@@ -105,6 +105,14 @@ export function SignInPage() {
             </Button>
           </form>
         )}
+        <p className="mt-4 text-center text-sm">
+          <Link
+            to="/rules"
+            className="font-medium text-ink-700 underline underline-offset-4 hover:text-brass-700"
+          >
+            {t('auth.readRules')}
+          </Link>
+        </p>
       </CardContent>
     </Card>
   )
