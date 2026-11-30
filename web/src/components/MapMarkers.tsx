@@ -7,6 +7,7 @@ import {
   type GameIconGlyph as GameIconGlyphSpec,
 } from '@/lib/game-icon-glyphs'
 import { NoblePawn } from '@/components/MapHeraldry'
+import type { ResolvedArms } from '@/lib/heraldry'
 import type { NobleAttributes } from '@/lib/noble-attributes'
 import type { Infrastructure, Noble, Point } from '@/types'
 import {
@@ -309,6 +310,8 @@ export function NobleMarker({
   color,
   scale,
   attributes,
+  arms,
+  captorColor,
   selected = false,
 }: {
   noble: Noble
@@ -317,6 +320,10 @@ export function NobleMarker({
   color: string
   scale: number
   attributes?: NobleAttributes
+  /** Arms of the owner, for a fief holder's surcoat. */
+  arms?: ResolvedArms
+  /** Tincture of the captor, for a hostage's sash. */
+  captorColor?: string
   /** Draws the brass selection halo behind the pawn. */
   selected?: boolean
 }) {
@@ -341,7 +348,13 @@ export function NobleMarker({
         />
       )}
       <title>{`${noble.name} (${noble.code})${prisoner ? ` · ${t(`orders.nobleStatus.${noble.status}` as MessageKey)}` : ''}`}</title>
-      <NoblePawn color={color} attributes={attributes} status={noble.status} />
+      <NoblePawn
+        color={color}
+        attributes={attributes}
+        status={noble.status}
+        arms={arms}
+        captorColor={captorColor}
+      />
     </g>
   )
 }

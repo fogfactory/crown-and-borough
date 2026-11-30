@@ -56,8 +56,17 @@ export const NEUTRAL_ARMY_COLOR = '#7d766a'
 export const METAL_COLORS = { or: '#d8ab35', argent: '#f1ede3' } as const
 /** Crowns of titled nobles and fiefs (`brass-400`). */
 export const CROWN_FILL = '#c9a24a'
-/** Robes of the cardinal and of the pope on a noble's pawn. */
-export const CARDINAL_ROBE = '#a4231c'
+/**
+ * Cardinal's mozzetta, hat and tassels (a purplish scarlet, apart from the
+ * red tincture of the first seat) and its gold trim.
+ */
+export const CARDINAL_SCARLET = '#a8183f'
+export const VESTMENT_TRIM = '#e8c765'
+/** Ball and chain at a prisoner's foot. */
+export const DUNGEON_IRON = '#4a4e55'
+/** Stand-in tint for a bishop whose bishopric is unknown. */
+export const BISHOPRIC_FALLBACK = '#a9803a'
+/** The pope's white robe on a noble's pawn. */
 export const POPE_ROBE = '#f1ede3'
 /** Number on an army banner. */
 export const SHIELD_NUMBER = '#ffffff'

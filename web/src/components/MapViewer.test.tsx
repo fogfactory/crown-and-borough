@@ -1455,10 +1455,28 @@ describe('MapViewer noble affiliation', () => {
       'fill',
       '#a84632',
     )
-    // A hostage's pawn turns ashen.
+    // A hostage keeps its owner's color and wears a sash in its captor's.
     expect(markers[1].querySelector('[data-part="base"]')).toHaveAttribute(
       'fill',
-      '#7d766a',
+      '#2d5f9e',
+    )
+    expect(markers[1].querySelector('[data-attribute="hostage-sash"]')).not.toBeNull()
+  })
+
+  it('sashes a hostage in the color of the army that holds it', () => {
+    const { svg } = renderMap(map, {
+      ...nobleState,
+      territories: nobleState.territories.map((territory) =>
+        territory.id === 'ROS'
+          ? { ...territory, army: { owner: 'P1', size: 3, chain: null } }
+          : territory,
+      ),
+    })
+    const hostage = svg.querySelector('[data-noble-marker="BOB"]')
+
+    expect(hostage?.querySelector('[data-attribute="hostage-sash"]')).toHaveAttribute(
+      'fill',
+      '#a84632',
     )
   })
 
@@ -1551,9 +1569,13 @@ describe('MapViewer noble affiliation', () => {
       titled.querySelector('[data-attribute="crown"] [data-crown="duchy"]'),
     ).not.toBeNull()
     expect(titled.querySelector('[data-attribute="crosier"]')).not.toBeNull()
-    expect(titled.querySelector('[data-part="body"]')).toHaveAttribute('fill', '#a4231c')
-    expect(titled.querySelector('[data-attribute="cardinal-hat"]')).not.toBeNull()
+    expect(titled.querySelector('[data-part="body"]')).toHaveAttribute('fill', '#a84632')
+    expect(titled.querySelector('[data-attribute="surcoat"]')).not.toBeNull()
+    expect(titled.querySelector('[data-attribute="cardinal-robe"]')).not.toBeNull()
+    // The crown of a fief holder replaces the cardinal's hat.
+    expect(titled.querySelector('[data-attribute="cardinal-hat"]')).toBeNull()
     expect(prisoner.querySelector('[data-attribute="dungeon"]')).not.toBeNull()
+    expect(prisoner.querySelector('[data-attribute="ball-and-chain"]')).not.toBeNull()
   })
 
   it('falls back to the tinctures when the state has no player color', () => {
@@ -1564,9 +1586,9 @@ describe('MapViewer noble affiliation', () => {
       'fill',
       '#b3322b',
     )
-    expect(markers[1].querySelector('[data-part="body"]')).toHaveAttribute(
+    expect(markers[1].querySelector('[data-part="base"]')).toHaveAttribute(
       'fill',
-      '#7d766a',
+      '#2b5c9e',
     )
   })
 
