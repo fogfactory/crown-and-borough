@@ -377,7 +377,7 @@ describe('MapViewer legend overlay', () => {
     renderMap(vi.fn(), { showIntentions: true, onToggleIntentions })
 
     fireEvent.click(screen.getByRole('button', { name: 'Show legend: Display' }))
-    expect(screen.getByText('Intentions overlay')).toBeInTheDocument()
+    expect(screen.getByText('Army movements overlay')).toBeInTheDocument()
     expect(screen.queryByText('Passable border')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('checkbox'))

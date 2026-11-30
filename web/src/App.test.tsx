@@ -230,6 +230,7 @@ describe('App command/report tabs', () => {
   })
 
   it('renders installed chains and winter investments in the hotseat map', async () => {
+    window.localStorage.setItem('cb.winterMovementsOverlay', 'true')
     const winterState: StateData = {
       ...state,
       turn: 4,

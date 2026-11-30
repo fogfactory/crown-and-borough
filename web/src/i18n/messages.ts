@@ -1308,9 +1308,12 @@ const englishMessages = {
   'legend.pawn.pope': 'Pope',
   'legend.control': 'Shield = controlled territory',
   'legend.controlOccupied': 'Greyed shield = occupied by another army',
-  'legend.intentions': 'Intentions overlay',
+  'legend.intentions': 'Army movements overlay',
   'legend.intentionsHint':
-    'Sketched and sealed orders + installed chains + winter investments · translucent map overlay',
+    'Sketched and sealed army orders + installed chains · translucent map overlay',
+  'legend.winterOrders': 'Winter orders overlay',
+  'legend.winterOrdersHint':
+    'Winter investments and transfers · translucent map overlay',
   'legend.intentionsDraft': 'Faded = sketch, not sealed yet',
   'legend.borderPassable': 'Passable border',
   'legend.borderPeaks': 'Mountains (impassable)',
@@ -3226,9 +3229,12 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'legend.pawn.pope': 'Pape',
   'legend.control': 'Blason = territoire contrôlé',
   'legend.controlOccupied': 'Blason grisé = occupé par une autre armée',
-  'legend.intentions': "Calque d'intentions",
+  'legend.intentions': "Calque des mouvements d'armées",
   'legend.intentionsHint':
-    "Esquisses et ordres scellés + chaînes installées + investissements d'hiver · calque translucide",
+    "Esquisses et ordres d'armées scellés + chaînes installées · calque translucide",
+  'legend.winterOrders': "Calque des ordres d'hiver",
+  'legend.winterOrdersHint':
+    "Investissements et transferts d'hiver · calque translucide",
   'legend.intentionsDraft': 'Atténué = esquisse, pas encore scellée',
   'legend.borderPassable': 'Frontière franchissable',
   'legend.borderPeaks': 'Montagnes (infranchissable)',

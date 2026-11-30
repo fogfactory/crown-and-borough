@@ -69,6 +69,7 @@ function renderMap(
   intentionsColor = '#a84632',
   showRegions = false,
   winterIntentions: WinterIntention[] = [],
+  showWinterOrders = true,
 ) {
   const result = render(
     <MapViewer
@@ -79,6 +80,7 @@ function renderMap(
       intentions={intentions}
       winterIntentions={winterIntentions}
       showIntentions={showIntentions}
+      showWinterOrders={showWinterOrders}
       intentionsColor={intentionsColor}
       showRegions={showRegions}
     />,
@@ -313,6 +315,74 @@ describe('MapViewer winter overlay', () => {
     expect(winterVeil?.compareDocumentPosition(overlay as Node)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     )
+  })
+
+  it('offers the winter orders checkbox only in winter', () => {
+    for (const [season, expected] of [
+      ['winter', true],
+      ['spring', false],
+    ] as const) {
+      const { unmount } = render(
+        <MapViewer
+          map={map}
+          state={{ ...state, season }}
+          onToggleIntentions={vi.fn()}
+          onToggleWinterOrders={vi.fn()}
+        />,
+      )
+      fireEvent.click(screen.getByRole('button', { name: /Show legend: Display/ }))
+      expect(screen.queryByText('Winter orders overlay') !== null).toBe(expected)
+      unmount()
+    }
+  })
+
+  it('toggles winter orders and army movements independently', () => {
+    const winterState: StateData = { ...state, season: 'winter' }
+    const winterIntentions: WinterIntention[] = [
+      {
+        kind: 'fief_found',
+        line: 1,
+        valid: true,
+        source: 'draft',
+        color: '#a84632',
+        territory: 'ROS',
+        territories: ['ROS'],
+        label: 'T F HUG ROS',
+        player: 'P1',
+      },
+    ]
+    const winterOnly = renderMap(
+      map,
+      winterState,
+      vi.fn(),
+      null,
+      [],
+      false,
+      '#a84632',
+      false,
+      winterIntentions,
+      true,
+    )
+    expect(
+      winterOnly.svg.querySelector('[data-winter-orders-overlay="true"]'),
+    ).toBeInTheDocument()
+    winterOnly.unmount()
+
+    const movementsOnly = renderMap(
+      map,
+      winterState,
+      vi.fn(),
+      null,
+      [],
+      true,
+      '#a84632',
+      false,
+      winterIntentions,
+      false,
+    )
+    expect(
+      movementsOnly.svg.querySelector('[data-winter-orders-overlay="true"]'),
+    ).not.toBeInTheDocument()
   })
 
   it('renders orange warnings next to markers for resource-short orders', () => {
