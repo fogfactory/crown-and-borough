@@ -71,6 +71,26 @@ spies… — can hand others what you thought only you knew.
 
 > [Appendix D](#rules-worked-example) walks through a full turn on an example.
 
+### Reading the map
+
+![Terrains and borders of the map](/rules/en/map-reading.webp)
+
+*Plain (GPN, PPR), forest (CHB, BPP), hill (RVN), mountain (CMB), swamp (BRD, MRY). Dotted lines can be crossed; chains of icons (reeds between CHB and BRD, a ridge between GPN and CLP, peaks between CMB and RSE) cannot.*
+
+- **A territory** bears the name of a town and a three-letter code, its
+  trigram (`ROS`, `BOI`…), which orders use.
+- **Terrain** is read from the symbols drawn on the territory: grass tufts for
+  **plain**, trees for **forest**, arcs for **hill**, peaks for **mountain**,
+  reeds for **swamp**. It feeds the army standing there (section 4).
+- **A dotted border** can be crossed: an army can go through it to attack or
+  move to the neighboring territory, one territory at most per season,
+  whatever the terrain.
+- **A border decorated with icons** (a chain of peaks, a jagged ridge, dense
+  reeds) is **impassable**: the two territories touch, but no army goes from
+  one to the other. The icon depends on the terrain on both sides.
+- **Two territories that only touch at a corner** are not neighbors: a lone
+  icon marks that point.
+
 ---
 
 ## 2. Commanding: nobles and chains

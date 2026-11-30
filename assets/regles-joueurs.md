@@ -75,6 +75,28 @@ tu croyais être le seul à savoir.
 
 > [L'annexe D](#rules-worked-example) déroule un tour complet sur un exemple.
 
+### Lire la carte
+
+![Terrains et frontières de la carte](/rules/fr/map-reading.webp)
+
+*Plaine (GPN, PPR), forêt (CHB, BPP), colline (RVN), montagne (CMB), marécage (BRD, MRY). Les pointillés se franchissent ; les chaînes d'icônes (roseaux entre CHB et BRD, crête entre GPN et CLP, pics entre CMB et RSE) ne se franchissent pas.*
+
+- **Un territoire** porte le nom d'une commune et un code de trois lettres, son
+  trigramme (`ROS`, `BOI`…), que les ordres utilisent.
+- **Le terrain** se lit aux symboles dessinés sur la case : touffes d'herbe
+  pour la **plaine**, arbres pour la **forêt**, arcs pour la **colline**, pics
+  pour la **montagne**, roseaux pour le **marécage**. Il nourrit l'armée qui
+  s'y trouve (section 4).
+- **Une frontière en pointillé** est franchissable : une armée peut la
+  traverser pour attaquer ou se déplacer vers la case voisine, d'une case au
+  plus par saison, quel que soit le terrain.
+- **Une frontière ornée d'icônes** (chaîne de pics, crête hachurée, roseaux
+  serrés) est **infranchissable** : les deux cases se touchent, mais aucune
+  armée ne passe de l'une à l'autre. L'icône dépend du terrain de part et
+  d'autre.
+- **Deux territoires qui ne se touchent que par un coin** ne sont pas voisins :
+  une icône isolée marque ce point.
+
 ---
 
 ## 2. Commander : nobles et chaînes
