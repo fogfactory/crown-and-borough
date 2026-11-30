@@ -412,3 +412,80 @@ func TestResolveWinterTransferRejectsOccupiedSource(t *testing.T) {
 		t.Errorf("source resources after winter conservation = %d, want 3 (ceil(5/2)), no transfer debit", got)
 	}
 }
+
+// TestResolveWinterTransferFundsRecipientWhateverPlayerIDs verifies that a
+// winter transfer is applied before the management orders of every player, so
+// a gift from a higher player identifier still pays the recipient's spending.
+func TestResolveWinterTransferFundsRecipientWhateverPlayerIDs(t *testing.T) {
+	state := testState(t, []models.Territory{
+		supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
+		supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA"),
+	}, []models.Army{
+		{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
+		{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1},
+	})
+	state.Turn = 4
+	state.Season = models.SeasonWinter
+	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "AAA"})
+	addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "BBB"})
+	setTerritoryResources(state, "BBB", 40)
+	validateTestState(t, state)
+
+	cost := testBalance().Costs.Castle
+	resolution, err := ResolveWinter(state, testBalance(), map[models.PlayerID][]models.WinterOrder{
+		"P1": {{ID: "O1", Type: models.WinterOrderTypeBuild, TerritoryID: "AAA", InfraType: models.InfraTypeCastle}},
+		"P2": {{ID: "O2", Type: models.WinterOrderTypeTransfer, SourceID: "BBB", TargetID: "AAA", Amount: cost}},
+	})
+	if err != nil {
+		t.Fatalf("ResolveWinter: %v", err)
+	}
+	if rejected := eventsOfType(resolution.Events, EventTypeRejected); len(rejected) != 0 {
+		t.Fatalf("rejected events = %#v, want none", rejected)
+	}
+	if len(eventsOfType(resolution.Events, EventTypeFortify)) != 1 {
+		t.Errorf("events = %#v, want one fortification funded by the gift", resolution.Events)
+	}
+}
+
+// TestResolveWinterTransferCannotBePassedOn verifies that a donor cannot give
+// what it receives in the same winter: gifts are credited after every G is
+// debited, so the outcome does not depend on the order of the players.
+func TestResolveWinterTransferCannotBePassedOn(t *testing.T) {
+	// chain lists the territories from the stock holder to the last recipient;
+	// territory AAA/BBB/CCC belong to P1/P2/P3.
+	for _, chain := range [][3]models.TerritoryID{{"AAA", "BBB", "CCC"}, {"CCC", "BBB", "AAA"}} {
+		state := testState(t, []models.Territory{
+			supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
+			supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA", "CCC"),
+			supplyTerritory("CCC", "CCC", models.TerrainPlain, "BBB"),
+		}, []models.Army{
+			{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
+			{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1},
+			{ID: "A3", OwnerID: "P3", TerritoryID: "CCC", Size: 1},
+		})
+		state.Turn = 4
+		state.Season = models.SeasonWinter
+		for _, id := range []models.TerritoryID{"AAA", "BBB", "CCC"} {
+			addInfrastructure(state, models.Infrastructure{ID: "I" + models.InfraID(id), Type: models.InfraTypeVillage, Level: 1, TerritoryID: id})
+		}
+		setTerritoryResources(state, chain[0], 10)
+		validateTestState(t, state)
+
+		owner := map[models.TerritoryID]models.PlayerID{"AAA": "P1", "BBB": "P2", "CCC": "P3"}
+		orders := map[models.PlayerID][]models.WinterOrder{
+			owner[chain[0]]: {{ID: "O1", Type: models.WinterOrderTypeTransfer, SourceID: chain[0], TargetID: chain[1], Amount: 10}},
+			owner[chain[1]]: {{ID: "O2", Type: models.WinterOrderTypeTransfer, SourceID: chain[1], TargetID: chain[2], Amount: 10}},
+		}
+		resolution, err := ResolveWinter(state, testBalance(), orders)
+		if err != nil {
+			t.Fatalf("ResolveWinter: %v", err)
+		}
+		rejected := eventsOfType(resolution.Events, EventTypeRejected)
+		if len(rejected) != 1 || rejected[0].Reason != "insufficient_resources" || rejected[0].OrderID != "O2" {
+			t.Fatalf("chain %v rejected = %#v, want the relay O2 rejected", chain, rejected)
+		}
+		if got := resolution.State.TerritoryStates[chain[2]].Resources; got != 0 {
+			t.Errorf("chain %v last recipient resources = %d, want 0", chain, got)
+		}
+	}
+}

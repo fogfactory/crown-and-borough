@@ -9,6 +9,12 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
+// pendingGift is a winter G credit waiting for the end of the transfer pass.
+type pendingGift struct {
+	targetID models.TerritoryID
+	amount   int
+}
+
 type resolutionContext struct {
 	state   *models.GameState
 	balance assetgen.Balance
@@ -20,6 +26,10 @@ type resolutionContext struct {
 	noblesByID       map[models.NobleID]*models.Noble
 	noblesByCode     map[models.NobleCode]models.NobleID
 	pendingMarriages []pendingMarriage
+	// pendingGifts holds the winter G credits of the transfer pass: they land
+	// once every G has been debited, so a gift cannot be passed on and the
+	// result does not depend on the order of the orders.
+	pendingGifts []pendingGift
 	// elections is the registry of the elections open when the winter began;
 	// electionOrders holds the candidacies and votes of the sheets until the
 	// election stage; pendingTitles holds the titles won, conferred at the

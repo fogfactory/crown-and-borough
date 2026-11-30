@@ -262,7 +262,10 @@ ceux du début de l'hiver pendant toutes les étapes.
    royaux `W …` (étape 2a de [hiver.md](hiver.md#ordre-de-résolution)) que ces
    ordres lisent. Les coûts en R sont
    prélevés à cette étape, sans prélèvement partiel ; un ordre rejeté pour une
-   condition ne prélève jamais.
+   condition ne prélève jamais. Les transferts `G` sont résolus d'abord, en une
+   passe : chaque `G` est débité du stock du donneur, et les dons ne sont
+   crédités qu'une fois tous les `G` débités. Un don finance donc les dépenses
+   du destinataire, mais ne peut pas être redonné le même hiver.
 3. **Actions des cardinaux** — enquêtes `Q HHH NNN`, puis dépôt des ordres de
    procès `J HHH NNN` (jugés à l'étape 9).
 4. **Dissolutions de mariage** — `X D NNN`, par couple.

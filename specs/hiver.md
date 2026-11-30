@@ -82,7 +82,7 @@ qu'il voit des autres.
 | 0 | **Instantané** | Fige le contrôle, l'occupation, les statuts, les mariages, les titres, et calcule le registre des élections ouvertes. | ce document |
 | 1 | **Sanctions pontificales** | `X E NNN` (excommunier), `X L NNN` (lever), dans l'ordre de la feuille du pape. | [religieux.md](religieux.md#excommunication) |
 | 2a | **Ordres royaux** | `W X`, `W R`, `W F`, `W G` du roi ou de la régente (autorisations, octroi gratuit) ; lus par l'étape 2. | [politique.md](politique.md#pouvoirs-royaux) |
-| 2 | **Ordres de gestion** | Ordres individuels actuels : `T N`, `R N`, `D N`, `C N`, `D C`, `A N`, `R T`, `C M/C/D`, `E C`, `O N`, `P N`, `H N`, `G`, `T F`, `T A`, `T X`, `T R`, `V C`, `S R` ; plus l'achat de cardinal (`N C NNN`). Joueurs par identifiant, ordres dans l'ordre saisi. | GDD, [succession.md](succession.md), [titres.md](titres.md) |
+| 2 | **Ordres de gestion** | Ordres individuels actuels : `T N`, `R N`, `D N`, `C N`, `D C`, `A N`, `R T`, `C M/C/D`, `E C`, `O N`, `P N`, `H N`, `G`, `T F`, `T A`, `T X`, `T R`, `V C`, `S R` ; plus l'achat de cardinal (`N C NNN`). Tous les transferts `G` d'abord, en une passe (débits immédiats, crédits en fin de passe : un don reçu ne peut pas être retransmis) ; puis les autres ordres. Joueurs par identifiant, ordres dans l'ordre saisi. | GDD, [succession.md](succession.md), [titres.md](titres.md) |
 | 3 | **Actions des cardinaux** | Enquêtes `Q HHH NNN` (dans l'ordre des joueurs, puis de la feuille) ; dépôt des ordres de procès `J HHH NNN` (jugés à l'étape 9). | [religieux.md](religieux.md#enquête) |
 | 4 | **Dissolutions de mariage** | `X D NNN` du pape et demande de l'époux, par couple. | [religieux.md](religieux.md#dissolution-de-mariage) |
 | 5 | **Mariages** | Ordres `M N` réciproques. | [succession.md](succession.md#conclusion-dun-mariage) |
@@ -238,6 +238,4 @@ l'instantané. Au jugement d'un procès :
 
 ## Hors périmètre
 
-- L'ordre actuel des transferts `G` (par identifiant de joueur) n'est pas
-  modifié.
 - La syntaxe `N C` (achat de cardinal) et `X D` (dissolution) est confirmée.

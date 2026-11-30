@@ -916,7 +916,7 @@ export interface OrdersPreview {
   warnings?: OrdersPreviewWarning[]
   chains: ChainPreview[]
   winter: WinterLinePreview[]
-  winterCost?: { spent: number; available: number }
+  winterCost?: { spent: number; given?: number; available: number }
 }
 
 export interface SubmittedOrdersResponse {
