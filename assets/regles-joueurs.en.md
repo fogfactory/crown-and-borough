@@ -57,16 +57,19 @@ turns: **spring, summer, autumn** (the action seasons) and **winter**.
 5. you find your turn report at the start of the next season.
 
 When you are done, you **seal** your orders. The turn is resolved as soon as
-every player has sealed theirs (the host can also force the resolution). The
-details are in appendix C.
+every player has sealed theirs (the host can also force the resolution).
+[Details in appendix C](#rules-sealing).
 
 **Winter** is a management season: no moves, no combat. You invest, make
-various purchases, draw cards, and manage your nobles and titles (section 5).
+various purchases, draw cards, marry your nobles, and this is where elections
+(bishops, pope, king) take place. See [section 5](#rules-winter).
 
 **What is public, what is secret.** The map, armies, stocks, infrastructure
 and noble positions are visible to everyone. Your **intentions** stay
 secret: others see only the outcome. But some games of power — hostages,
-dignities — can hand others what you thought only you knew.
+spies… — can hand others what you thought only you knew.
+
+> [Appendix D](#rules-worked-example) walks through a full turn on an example.
 
 ---
 
@@ -296,6 +299,8 @@ A ruin cannot be pillaged and produces nothing. The stock of a pillaged
 infrastructure is added to the pillager's loot.
 
 ---
+
+<a id="rules-winter"></a>
 
 ## 5. Winter: build and invest
 
@@ -917,6 +922,8 @@ the order of your sheet.
 
 ## Appendix C — Edge cases
 
+<a id="rules-sealing"></a>
+
 ### Sealing your orders
 
 Your house's orders have three states, visible to every player, house by
@@ -1119,6 +1126,8 @@ house:
 - Card resolution order: Tunnel, then Assassination, then Justice.
 
 ---
+
+<a id="rules-worked-example"></a>
 
 ## Appendix D — A turn, start to finish
 

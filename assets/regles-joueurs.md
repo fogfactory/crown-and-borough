@@ -59,18 +59,21 @@ quatre tours : **printemps, été, automne** (les saisons d'action) et **hiver**
 5. tu retrouves le rapport de tour au début de la saison suivante.
 
 Quand tu as fini, tu **scelles** tes ordres. Le tour est résolu dès que tous
-les joueurs ont scellé les leurs (l'hôte peut aussi forcer la résolution). Le
-détail est en annexe C.
+les joueurs ont scellé les leurs (l'hôte peut aussi forcer la résolution).
+[Détail en annexe C](#rules-sealing).
 
 **L'hiver** est une saison de gestion : pas de mouvement ni de combat. Tu y
-investis, tu fais divers achats, tu tires des cartes, et tu gères tes nobles
-et tes titres (section 5).
+investis, tu fais divers achats, tu tires des cartes, tu maries tes nobles, et
+c'est là que se tiennent les élections (évêques, pape, roi). Voir la
+[section 5](#rules-winter).
 
 **Ce qui est public, ce qui est secret.** La carte, les armées, les stocks, les
 infrastructures et la position des nobles sont visibles par tous. Tes
 **intentions** restent secrètes : les autres ne voient que le résultat. Mais
-certains jeux de pouvoir — otages, dignités — peuvent livrer à d'autres ce que
+certains jeux de pouvoir — otages, espions… — peuvent livrer à d'autres ce que
 tu croyais être le seul à savoir.
+
+> [L'annexe D](#rules-worked-example) déroule un tour complet sur un exemple.
 
 ---
 
@@ -303,6 +306,8 @@ Une ruine ne peut pas être pillée et ne produit rien. Le stock d'une
 infrastructure pillée s'ajoute au butin du pilleur.
 
 ---
+
+<a id="rules-winter"></a>
 
 ## 5. L'hiver : bâtir et investir
 
@@ -937,6 +942,8 @@ ordres dans l'ordre de ta feuille.
 
 ## Annexe C — Cas particuliers
 
+<a id="rules-sealing"></a>
+
 ### Sceller ses ordres
 
 Les ordres de ta maison ont trois états, visibles de tous les joueurs maison
@@ -1140,6 +1147,8 @@ par maison :
 - Ordre de résolution des cartes : Souterrain, puis Assassinat, puis Justice.
 
 ---
+
+<a id="rules-worked-example"></a>
 
 ## Annexe D — Un tour joué, de bout en bout
 

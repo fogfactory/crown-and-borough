@@ -201,7 +201,20 @@ export function RulesPanel({
                   />
                 ),
               a: ({ children, href, id }) =>
-                href ? (
+                href?.startsWith('#') ? (
+                  <a
+                    href={href}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      rulesContainerRef.current
+                        ?.querySelector<HTMLElement>(`#${CSS.escape(href.slice(1))}`)
+                        ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+                    }}
+                    className="font-medium text-vermilion-700 underline decoration-brass-700/40 underline-offset-2 hover:text-brass-700"
+                  >
+                    {children}
+                  </a>
+                ) : href ? (
                   <a
                     href={href}
                     target="_blank"
