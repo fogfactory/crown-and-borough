@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.13.0](https://github.com/fogfactory/crown-and-borough/compare/v1.12.0...v1.13.0) (2026-11-30)
+
+
+### Features
+
+* **engine:** split a fief with a winter T F order ([2ab4fcd](https://github.com/fogfactory/crown-and-borough/commit/2ab4fcde3f31eea6aa0843f7dc6d1250493793fe))
+* **web:** detail the armies consuming stock in the projected consumption ([fdfb17b](https://github.com/fogfactory/crown-and-borough/commit/fdfb17b5b14efd4ab3845e9b5d6403c358136928))
+* **web:** split winter orders and army movements map layers ([0d2e4fa](https://github.com/fogfactory/crown-and-borough/commit/0d2e4fa9d05312c4cb047ea0754fc22f5f118873)), closes [#836](https://github.com/fogfactory/crown-and-borough/issues/836)
+
+
+### Bug Fixes
+
+* **map:** tell cardinals and bishops apart with redesigned noble pawns ([559dd8d](https://github.com/fogfactory/crown-and-borough/commit/559dd8dabbb6377745dce2e84d8b01cb4a25d0fa)), closes [#842](https://github.com/fogfactory/crown-and-borough/issues/842)
+* **web:** show army origin in movements and house names instead of player ids ([43b6dad](https://github.com/fogfactory/crown-and-borough/commit/43b6dadf7f96b8ad38fe2431588b3ceb6e1ae3a0))
+
 ## [1.12.0](https://github.com/fogfactory/crown-and-borough/compare/v1.11.1...v1.12.0) (2026-11-30)
 
 
