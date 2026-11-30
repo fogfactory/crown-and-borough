@@ -363,6 +363,8 @@ export function SelectedTerritoryDetails({
                           noble={noble}
                           color={playerColor(noble.owner)}
                           attributes={pawnAttributes.get(noble.code)}
+                          arms={armsByOwner.get(noble.owner)}
+                          captorColor={holder ? playerColor(holder) : undefined}
                         />
                       </button>
                     </Popover.Trigger>

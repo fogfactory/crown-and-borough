@@ -62,6 +62,7 @@ import { useGameIntentions } from '@/lib/use-game-intentions'
 import { useDraftedProjection } from '@/lib/use-drafted-projection'
 import { useSupplyAndTransfer } from '@/lib/use-supply-and-transfer'
 import { SEASON_LABEL_KEYS, SEASON_TINT_BG } from '@/lib/season'
+import { useIntentionLayers } from '@/lib/use-intention-layers'
 import { useLocalStorageState } from '@/lib/storage'
 import {
   normalizeGameSummary,
@@ -288,10 +289,7 @@ export function GamePage() {
   const [offline, setOffline] = useState(!window.navigator.onLine)
   // Bumped to reload the game: once an incognito game starts, after a rename.
   const [reloadKey, setReloadKey] = useState(0)
-  const [showIntentions, setShowIntentions] = useLocalStorageState(
-    'cb.intentionsOverlay',
-    true,
-  )
+  const intentionLayers = useIntentionLayers()
   const [showCalamities, setShowCalamities] = useLocalStorageState(
     'cb.calamitiesOverlay',
     true,
@@ -1383,9 +1381,8 @@ export function GamePage() {
                 eventMarks={linkState.eventMarks}
                 intentions={intentions}
                 winterIntentions={winterIntentions}
-                showIntentions={showIntentions}
                 intentionsColor={intentionsColor}
-                onToggleIntentions={setShowIntentions}
+                {...intentionLayers.forSeason(state.season)}
                 showTerritoryColors={showTerritoryColors}
                 onToggleTerritoryColors={setShowTerritoryColors}
                 showRegions={showRegions}

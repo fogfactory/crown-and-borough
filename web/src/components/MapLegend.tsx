@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { BorderGlyph, TerrainGlyph } from '@/components/MapDecorations'
 import { ArmyIcon, ControlShieldIcon } from '@/components/ArmsIcons'
-import { NoblePawn } from '@/components/MapHeraldry'
+import { NOBLE_PAWN_VIEWBOX, NoblePawn } from '@/components/MapHeraldry'
 import {
   GameIconGlyph,
   GlyphPath,
@@ -25,6 +25,7 @@ import {
   MAP_PAPER_FILL,
   MAP_PARCHMENT,
   METAL_COLORS,
+  PLAYER_PALETTE,
   PLAYER_RED,
   RIVER_BLUE,
 } from '@/lib/map-palette'
@@ -189,6 +190,12 @@ function LegendArmy() {
   )
 }
 
+/** Sample arms of the legend's pawns: the first seat's gules, a bend argent. */
+const LEGEND_PAWN_ARMS: ResolvedArms = {
+  field: PLAYER_RED,
+  charge: { kind: 'bend', metal: METAL_COLORS.argent },
+}
+
 const NO_ATTRIBUTES: NobleAttributes = { crosier: false, excommunicated: false }
 
 /** Noble pawn samples: statuses, then title attributes. */
@@ -323,6 +330,9 @@ interface MapLegendProps {
   section?: LegendSectionId
   showIntentions?: boolean
   onToggleIntentions?: (show: boolean) => void
+  showWinterOrders?: boolean
+  /** Only provided in winter, the one season with winter orders. */
+  onToggleWinterOrders?: (show: boolean) => void
   showTerritoryColors?: boolean
   onToggleTerritoryColors?: (show: boolean) => void
   showRegions?: boolean
@@ -337,6 +347,8 @@ export function MapLegend({
   section,
   showIntentions = true,
   onToggleIntentions,
+  showWinterOrders = true,
+  onToggleWinterOrders,
   showTerritoryColors = false,
   onToggleTerritoryColors,
   showRegions = false,
@@ -369,6 +381,7 @@ export function MapLegend({
         >
           {(!section || section === 'display') &&
             (onToggleIntentions ||
+              onToggleWinterOrders ||
               onToggleTerritoryColors ||
               onToggleRegions ||
               onToggleCalamities ||
@@ -386,6 +399,25 @@ export function MapLegend({
                       <span className="font-semibold">{t('legend.intentions')}</span>
                       <span className="text-2xs text-ink-500">
                         {t('legend.intentionsHint')}
+                      </span>
+                      <span className="text-2xs text-ink-500">
+                        {t('legend.intentionsDraft')}
+                      </span>
+                    </span>
+                  </label>
+                )}
+                {onToggleWinterOrders && (
+                  <label className="flex items-center gap-2 rounded-md bg-paper-100 px-2 py-1.5">
+                    <input
+                      type="checkbox"
+                      checked={showWinterOrders}
+                      onChange={(event) => onToggleWinterOrders(event.target.checked)}
+                      className="size-3.5 shrink-0 accent-brass-700"
+                    />
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="font-semibold">{t('legend.winterOrders')}</span>
+                      <span className="text-2xs text-ink-500">
+                        {t('legend.winterOrdersHint')}
                       </span>
                       <span className="text-2xs text-ink-500">
                         {t('legend.intentionsDraft')}
@@ -519,14 +551,16 @@ export function MapLegend({
                     data-legend-pawn={key}
                   >
                     <svg
-                      className="h-5 w-4 shrink-0"
-                      viewBox="-11 -14 18 23"
+                      className="h-6 w-5 shrink-0"
+                      viewBox={NOBLE_PAWN_VIEWBOX}
                       aria-hidden="true"
                     >
                       <NoblePawn
                         color={PLAYER_RED}
                         status={status}
                         attributes={attributes}
+                        arms={LEGEND_PAWN_ARMS}
+                        captorColor={PLAYER_PALETTE[1]}
                       />
                     </svg>
                     <span>{t(label)}</span>

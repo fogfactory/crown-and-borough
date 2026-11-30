@@ -20,6 +20,7 @@ import { NobleRef, useMapLinks } from '@/components/MapLinks'
 import type { RulesSection } from '@/components/RulesPanel'
 import { SectionHeading } from '@/components/SectionHeading'
 import { NEUTRAL_PLAYER_ID, type CardKind, type Dignity, type FiefEdge, type FiefTitle, type Noble, type PlayerId, type Region, type Season, type StateData, type Territory } from '@/types'
+import { playerArms } from '@/lib/heraldry'
 
 const PLAYABLE_KINDS: CardKind[] = [
   'fair_weather',
@@ -946,7 +947,8 @@ export function TitleOrdersSection({
       />
       {holders.map((code) => {
         const noble = byCode.get(code)
-        const color = state.players.find((candidate) => candidate.id === noble?.owner)?.color
+        const ownerPlayer = state.players.find((candidate) => candidate.id === noble?.owner)
+        const color = ownerPlayer?.color
         const titles = titlesOf(code)
         return (
           <div key={code} data-holder-orders={code} className="space-y-1.5">
@@ -956,6 +958,11 @@ export function TitleOrdersSection({
                   noble={noble}
                   color={color ?? NEUTRAL_ARMY_COLOR}
                   attributes={attributes.get(code)}
+                  arms={
+                    ownerPlayer
+                      ? playerArms(ownerPlayer)
+                      : undefined
+                  }
                 />
               )}
               <NobleRef code={code} name={noble?.name} className="font-semibold" />
