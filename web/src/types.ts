@@ -608,11 +608,24 @@ export interface Player {
    */
   projectedConsumption?: number
   /**
+   * Armies behind projectedConsumption, largest first: only those drawing
+   * rations from a stock or the supply network. Their rations sum to
+   * projectedConsumption.
+   */
+  consumingArmies?: ArmyConsumption[]
+  /**
    * Armies that would starve next action turn if nothing changes before
    * resolution: an estimate only because orders aren't submitted yet and an
    * undrawn calamity card is never reflected (see ArmyRisk).
    */
   armiesAtRisk?: ArmyRisk[]
+}
+
+/** One army drawing rations from a stock or the supply network. */
+export interface ArmyConsumption {
+  territoryId: string
+  size: number
+  rations: number
 }
 
 /**
