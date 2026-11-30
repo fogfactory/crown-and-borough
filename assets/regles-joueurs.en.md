@@ -36,11 +36,10 @@ time**, season after season.
 
 ## 1. A year in four seasons
 
-A game lasts 1 to 50 years (10 by default). Each year has four turns:
-**spring, summer, autumn** (the action seasons) and **winter**. The interface
-shows the historical year `1000 + year`.
+The number of years in a game is set when it is created. Each year has four
+turns: **spring, summer, autumn** (the action seasons) and **winter**.
 
-**Setup.** A game seats 2 to 12 players. Each player starts with:
+**Setup.** Each player starts with:
 
 - a **capital**: a castle on a non-mountain territory, with
   {{starting_resources}} R in stock and an army of {{starting_troops}}
@@ -50,46 +49,24 @@ shows the historical year `1000 + year`.
 
 **An action season** goes like this:
 
-1. you write one order chain per noble, and play your cards;
-2. the engine resolves everyone together: supports, combats, moves, retreats
-   and transfers;
+1. you give your orders through your nobles, and play your cards;
+2. maneuvers and combats are resolved for everyone at the same time, dirty
+   tricks included;
 3. territory control is updated;
-4. supply is computed on these final positions: income, production, rations
-   and famine;
-5. everyone receives their turn report.
+4. income and army supply are computed on these final positions;
+5. you find your turn report at the start of the next season.
 
-**Your house's orders** have three states, visible to every player, house by
-house:
+When you are done, you **seal** your orders. The turn is resolved as soon as
+every player has sealed theirs (the host can also force the resolution). The
+details are in appendix C.
 
-| State | Meaning |
-|---|---|
-| **Pending** | you have recorded and sealed nothing this turn |
-| **Sketched** | a sketch is saved on the server; you find it again after a refresh or from another device |
-| **Sealed** | your orders are sealed: only sealed orders are read by the resolution and count to say your house has played |
-
-- **Save the sketch** keeps your orders as they are, even incomplete or
-  invalid, without checking anything. Nothing is saved automatically.
-- **Seal the orders** checks them: an error gets them refused whole (see
-  below). You can seal again over orders that are already sealed.
-- **Break the seal** turns your sealed orders back into an intact sketch
-  until the turn is resolved: the resolution does not read them until you seal
-  them again.
-- Only you read the content of your sketch; the other players see only the
-  state of your house.
-- When the turn is resolved, unsealed sketches are discarded. If the host
-  triggers the resolution before everyone has sealed, they seal your sketch for
-  you if it is valid; an invalid sketch is discarded and your house plays with
-  no orders this turn.
-
-**Winter** is a truce: no chains, no moves, no combat. You invest, and
-manage your nobles and titles (section 5).
+**Winter** is a management season: no moves, no combat. You invest, make
+various purchases, draw cards, and manage your nobles and titles (section 5).
 
 **What is public, what is secret.** The map, armies, stocks, infrastructure
 and noble positions are visible to everyone. Your **intentions** stay
-secret: online, only the participants in a chain or a combat see its
-details. Everyone else sees only the outcome.
-
-> Appendix D walks through a full turn on an example.
+secret: others see only the outcome. But some games of power — hostages,
+dignities — can hand others what you thought only you knew.
 
 ---
 
@@ -939,6 +916,31 @@ the order of your sheet.
 ---
 
 ## Appendix C — Edge cases
+
+### Sealing your orders
+
+Your house's orders have three states, visible to every player, house by
+house:
+
+| State | Meaning |
+|---|---|
+| **Pending** | you have recorded and sealed nothing this turn |
+| **Sketched** | a sketch is saved on the server; you find it again after a refresh or from another device |
+| **Sealed** | your orders are sealed: only sealed orders are read by the resolution and count to say your house has played |
+
+- **Save the sketch** keeps your orders as they are, even incomplete or
+  invalid, without checking anything. Nothing is saved automatically.
+- **Seal the orders** checks them: an error gets them refused whole (see
+  section 2). You can seal again over orders that are already sealed.
+- **Break the seal** turns your sealed orders back into an intact sketch
+  until the turn is resolved: the resolution does not read them until you seal
+  them again.
+- Only you read the content of your sketch; the other players see only the
+  state of your house.
+- When the turn is resolved, unsealed sketches are discarded. If the host
+  triggers the resolution before everyone has sealed, they seal your sketch for
+  you if it is valid; an invalid sketch is discarded and your house plays with
+  no orders this turn.
 
 ### Chains and orders
 

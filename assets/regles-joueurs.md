@@ -36,11 +36,10 @@ en secret, pour aider ou frapper alliés et ennemis. Tout est ensuite résolu
 
 ## 1. Une année en quatre saisons
 
-Une partie dure de 1 à 50 années (10 par défaut). Chaque année compte quatre
-tours : **printemps, été, automne** (les saisons d'action) et **hiver**.
-L'interface affiche l'année historique `1000 + année`.
+Le nombre d'années d'une partie est fixé à sa création. Chaque année compte
+quatre tours : **printemps, été, automne** (les saisons d'action) et **hiver**.
 
-**Mise en place.** Une partie réunit de 2 à 12 joueurs. Chacun démarre avec :
+**Mise en place.** Chaque joueur démarre avec :
 
 - une **capitale** : un château sur un territoire non montagneux, avec
   {{starting_resources}} R de stock et une armée de {{starting_troops}}
@@ -50,47 +49,28 @@ L'interface affiche l'année historique `1000 + année`.
 
 **Une saison d'action**, c'est :
 
-1. tu écris une chaîne d'ordres par noble, et tu joues tes cartes ;
-2. le moteur résout tout le monde ensemble : soutiens, combats, mouvements,
-   retraites et transferts ;
+1. tu donnes tes ordres par l'intermédiaire de tes nobles, et tu joues tes
+   cartes ;
+2. manœuvres et combats sont résolus pour tout le monde en même temps, coups
+   fourrés compris ;
 3. le contrôle des territoires est mis à jour ;
-4. le ravitaillement est calculé sur ces positions finales : revenus,
-   production, rations et famine ;
-5. chacun reçoit son rapport de tour.
+4. les revenus et l'approvisionnement des armées sont calculés sur ces
+   positions finales ;
+5. tu retrouves le rapport de tour au début de la saison suivante.
 
-**Les ordres de ta maison** ont trois états, visibles de tous les joueurs
-maison par maison :
+Quand tu as fini, tu **scelles** tes ordres. Le tour est résolu dès que tous
+les joueurs ont scellé les leurs (l'hôte peut aussi forcer la résolution). Le
+détail est en annexe C.
 
-| État | Sens |
-|---|---|
-| **En attente** | tu n'as rien enregistré ni scellé ce tour-ci |
-| **Esquissé** | une esquisse est enregistrée sur le serveur ; tu la retrouves après un rafraîchissement ou depuis un autre appareil |
-| **Scellé** | tes ordres sont scellés : seuls des ordres scellés sont lus par la résolution et comptent pour dire que ta maison a joué |
+**L'hiver** est une saison de gestion : pas de mouvement ni de combat. Tu y
+investis, tu fais divers achats, tu tires des cartes, et tu gères tes nobles
+et tes titres (section 5).
 
-- **Enregistrer l'esquisse** garde tes ordres tels quels, même incomplets ou
-  invalides, sans rien vérifier. Rien n'est enregistré automatiquement.
-- **Sceller les ordres** les vérifie : une erreur les fait refuser en entier
-  (voir plus bas). Tu peux resceller par-dessus des ordres déjà scellés.
-- **Rompre le sceau** rend tes ordres scellés à l'état d'esquisse, intacts, tant
-  que le tour n'est pas résolu : ils ne sont plus lus par la résolution tant
-  que tu ne les as pas rescellés.
-- Seul toi lis le contenu de ton esquisse ; les autres joueurs voient
-  uniquement l'état de ta maison.
-- Quand le tour est résolu, les esquisses non scellées sont écartées. Si
-  l'hôte déclenche la résolution avant que tout le monde ait scellé, il scelle
-  à ta place ton esquisse si elle est valide ; une esquisse invalide est
-  écartée et ta maison joue sans ordres ce tour-ci.
-
-**L'hiver** est une trêve : pas de chaîne, pas de mouvement, pas de combat.
-Tu y investis, tu y gères tes nobles et tes titres (section 5).
-
-**Ce qui est public, ce qui est secret.** La carte, les armées, les stocks,
-les infrastructures et la position des nobles sont visibles par tous. Tes
-**intentions** restent secrètes : en ligne, seuls les participants d'une
-chaîne ou d'un combat en voient le détail. Les autres ne voient que le
-résultat.
-
-> L'annexe D déroule un tour complet sur un exemple.
+**Ce qui est public, ce qui est secret.** La carte, les armées, les stocks, les
+infrastructures et la position des nobles sont visibles par tous. Tes
+**intentions** restent secrètes : les autres ne voient que le résultat. Mais
+certains jeux de pouvoir — otages, dignités — peuvent livrer à d'autres ce que
+tu croyais être le seul à savoir.
 
 ---
 
@@ -956,6 +936,31 @@ ordres dans l'ordre de ta feuille.
 ---
 
 ## Annexe C — Cas particuliers
+
+### Sceller ses ordres
+
+Les ordres de ta maison ont trois états, visibles de tous les joueurs maison
+par maison :
+
+| État | Sens |
+|---|---|
+| **En attente** | tu n'as rien enregistré ni scellé ce tour-ci |
+| **Esquissé** | une esquisse est enregistrée sur le serveur ; tu la retrouves après un rafraîchissement ou depuis un autre appareil |
+| **Scellé** | tes ordres sont scellés : seuls des ordres scellés sont lus par la résolution et comptent pour dire que ta maison a joué |
+
+- **Enregistrer l'esquisse** garde tes ordres tels quels, même incomplets ou
+  invalides, sans rien vérifier. Rien n'est enregistré automatiquement.
+- **Sceller les ordres** les vérifie : une erreur les fait refuser en entier
+  (voir section 2). Tu peux resceller par-dessus des ordres déjà scellés.
+- **Rompre le sceau** rend tes ordres scellés à l'état d'esquisse, intacts, tant
+  que le tour n'est pas résolu : ils ne sont plus lus par la résolution tant
+  que tu ne les as pas rescellés.
+- Seul toi lis le contenu de ton esquisse ; les autres joueurs voient
+  uniquement l'état de ta maison.
+- Quand le tour est résolu, les esquisses non scellées sont écartées. Si
+  l'hôte déclenche la résolution avant que tout le monde ait scellé, il scelle
+  à ta place ton esquisse si elle est valide ; une esquisse invalide est
+  écartée et ta maison joue sans ordres ce tour-ci.
 
 ### Chaînes et ordres
 
