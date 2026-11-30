@@ -347,6 +347,10 @@ La liste complète est en annexe B. Ce qu'il faut savoir :
   pas, l'ordre est refusé sans rien prélever.
 - **On ne bâtit que chez soi.** Le territoire doit être contrôlé par toi, et
   non occupé par l'ennemi.
+- **Les dons passent en premier.** Tous les ordres `G` sont payés avant les
+  autres ordres de gestion, et les R donnés n'arrivent qu'une fois tous les `G`
+  payés : un don finance les dépenses de son destinataire, mais ne peut pas
+  être redonné le même hiver.
 - **Les stocks fondent en hiver.** Chaque château, village et moulin ne garde
   que son stock divisé par {{winter_stock_divisor}}, arrondi au supérieur
   (5 R deviennent 3 R). Les dépôts gardent tout. Ce qui reste est ensuite

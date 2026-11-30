@@ -228,3 +228,23 @@ func TestPreviewOrdersTagsParseErrorsWithTheirDraft(t *testing.T) {
 		}
 	}
 }
+
+func TestPreviewOrdersWinterCostSubtractsGivenResources(t *testing.T) {
+	game := previewTestGame(t, "preview-winter-given")
+	game.Turn = 4
+	game.Season = models.SeasonForTurn(game.Turn)
+	source := gameArmyForPlayer(t, game, "P1").TerritoryID
+	target := gameArmyForPlayer(t, game, "P2").TerritoryID
+	sheet := "G " + string(source) + " " + string(target) + " 3"
+
+	preview, err := PreviewOrders(game, testBalance(), "P1", OrdersInput{
+		Winter: []WinterSubmission{{Player: "P1", Lines: sheet}},
+	})
+	if err != nil {
+		t.Fatalf("PreviewOrders: %v", err)
+	}
+	want := &WinterCostPreview{Given: 3, Available: testBalance().StartingResources - 3}
+	if !reflect.DeepEqual(preview.WinterCost, want) {
+		t.Errorf("winter cost = %#v (lines %#v, warnings %#v), want %#v", preview.WinterCost, preview.Winter, preview.Warnings, want)
+	}
+}

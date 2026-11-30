@@ -333,6 +333,7 @@ const englishMessages = {
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': 'Winter order diagnostics',
   'orders.winterCostEstimate': 'Estimated cost: {spent} / {available} resources',
+  'orders.winterCostGiven': 'Estimated cost: {spent} / {available} resources (given: {given})',
   'orders.submittedEditable':
     'Orders sealed. Break the seal to edit them, or reseal your changes.',
   'orders.sketchSaved': 'Sketch saved. Your orders are not sealed yet.',
@@ -2207,6 +2208,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': "Diagnostics des ordres d'hiver",
   'orders.winterCostEstimate': 'Coût estimé : {spent} / {available} ressources',
+  'orders.winterCostGiven': 'Coût estimé : {spent} / {available} ressources (donné : {given})',
   'orders.submittedEditable':
     'Ordres scellés. Rompez le sceau pour les modifier, ou scellez à nouveau vos modifications.',
   'orders.sketchSaved': 'Esquisse enregistrée. Vos ordres ne sont pas encore scellés.',

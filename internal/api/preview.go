@@ -60,6 +60,7 @@ type WinterLinePreviewView struct {
 // player's payment reserves.
 type WinterCostPreviewView struct {
 	Spent     int `json:"spent"`
+	Given     int `json:"given,omitempty"`
 	Available int `json:"available"`
 }
 
@@ -133,7 +134,7 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 		view.Winter = append(view.Winter, winterLineView(line, language))
 	}
 	if preview.WinterCost != nil {
-		view.WinterCost = &WinterCostPreviewView{Spent: preview.WinterCost.Spent, Available: preview.WinterCost.Available}
+		view.WinterCost = &WinterCostPreviewView{Spent: preview.WinterCost.Spent, Given: preview.WinterCost.Given, Available: preview.WinterCost.Available}
 	}
 	return view, nil
 }

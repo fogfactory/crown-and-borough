@@ -27,7 +27,6 @@ func (order transferOrder) Apply(ctx *ExecutionContext) {
 	if resolution.rejectIfOccupied(playerID, winterOrder, winterOrder.SourceID) {
 		return
 	}
-	targetState := resolution.state.TerritoryStates[winterOrder.TargetID]
 	targetControllerID, targetControlled := resolution.controllerAtStart(winterOrder.TargetID)
 	if !targetControlled || targetControllerID == playerID || !PlayerAlive(resolution.state, targetControllerID) || !resolution.hasActiveSettlement(winterOrder.TargetID) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "transfer_target_not_settlement")
@@ -38,8 +37,7 @@ func (order transferOrder) Apply(ctx *ExecutionContext) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "insufficient_resources")
 		return
 	}
-	targetState.Resources += winterOrder.Amount
-	resolution.state.TerritoryStates[winterOrder.TargetID] = targetState
+	resolution.pendingGifts = append(resolution.pendingGifts, pendingGift{targetID: winterOrder.TargetID, amount: winterOrder.Amount})
 	orderCopy := winterOrder
 	resolution.events = append(resolution.events, Event{
 		Type:           EventTypeTransfer,
@@ -53,4 +51,15 @@ func (order transferOrder) Apply(ctx *ExecutionContext) {
 		Outcome:        OutcomeSuccess,
 		WinterOrder:    &orderCopy,
 	})
+}
+
+// creditPendingGifts lands the credits of the winter G orders, once all of them
+// have been debited.
+func (ctx *resolutionContext) creditPendingGifts() {
+	for _, gift := range ctx.pendingGifts {
+		territoryState := ctx.state.TerritoryStates[gift.targetID]
+		territoryState.Resources += gift.amount
+		ctx.state.TerritoryStates[gift.targetID] = territoryState
+	}
+	ctx.pendingGifts = nil
 }
