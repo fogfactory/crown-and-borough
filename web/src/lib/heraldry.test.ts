@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { resolveArmsByOwner } from '@/lib/heraldry'
+import { crownShape, resolveArmsByOwner } from '@/lib/heraldry'
 import type { StateData } from '@/types'
 
 const state = {
@@ -32,5 +32,22 @@ describe('resolveArmsByOwner', () => {
   it('always provides the ashen neutral arms, for rebels and vacant fiefs', () => {
     const arms = resolveArmsByOwner(state, new Map())
     expect(arms.get('NEUTRAL')).toEqual({ field: '#7d766a', charge: null })
+  })
+})
+
+describe('crownShape', () => {
+  // Each pic is one closed sub-path above the circlet: the higher the rank,
+  // the fewer the pics.
+  const pics = (kind: Parameters<typeof crownShape>[0]) =>
+    (crownShape(kind).solid.match(/Z/g) ?? []).length - 1
+
+  it('has fewer pics as the rank rises', () => {
+    expect([pics('barony'), pics('county'), pics('marquisate'), pics('duchy')]).toEqual([
+      0, 7, 5, 3,
+    ])
+  })
+
+  it('closes the king crown with a central arch and a cross', () => {
+    expect(crownShape('king').solid).toContain('M-0.55 -2.2 V-5.5 H0.55 V-2.2 Z')
   })
 })

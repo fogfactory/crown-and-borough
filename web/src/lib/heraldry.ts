@@ -118,53 +118,46 @@ export function chargeShape(
   }
 }
 
+/** Height of the tallest crown drawing (the king's), in crown units. */
+export const CROWN_MAX_HEIGHT = 7.9
+
 /**
- * Crown drawings, 10 × 6 units, centred on x = 0 and resting on y = 0: a
- * circlet with pearls (baron, count), fleurons and pearls (marquis),
- * fleurons (duke), or closed arches and a cross (king).
+ * Crown drawings, 10 × 6 units, centred on x = 0 and resting on y = 0. The
+ * higher the rank, the fewer the points: a plain circlet (baron), seven
+ * points (count), five fleurons (marquis), three fleurons (duke), or closed
+ * arches, a central arch and a cross (king).
  */
 export function crownShape(kind: CrownKind): {
   solid: string
   pearls: Array<[number, number, number]>
 } {
   const circlet = 'M-5 0 V-2.2 H5 V0 Z'
-  const fleuron = (x: number, height: number) =>
-    `M${x - 1.1} -2.2 L${x - 0.9} ${-2.2 - height * 0.55} Q${x} ${-2.2 - height * 1.1} ${x + 0.9} ${-2.2 - height * 0.55} L${x + 1.1} -2.2 Z`
+  const point = (x: number) => `M${x - 0.7} -2.2 L${x} -4 L${x + 0.7} -2.2 Z`
+  const fleuron = (x: number, height: number, half: number) =>
+    `M${x - half} -2.2 L${x - half + 0.2} ${-2.2 - height * 0.55} Q${x} ${-2.2 - height * 1.1} ${x + half - 0.2} ${-2.2 - height * 0.55} L${x + half} -2.2 Z`
   switch (kind) {
     case 'barony':
-      return {
-        solid: circlet,
-        pearls: [
-          [-3.6, -3, 1],
-          [0, -3, 1],
-          [3.6, -3, 1],
-        ],
-      }
+      return { solid: `${circlet} M-5 -1.1 H5`, pearls: [] }
     case 'county':
       return {
-        solid: circlet,
-        pearls: Array.from({ length: 9 }, (_, index): [number, number, number] => [
-          -4.4 + index * 1.1,
-          -2.85,
-          0.55,
-        ]),
+        solid: `${circlet} ${[-4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2].map(point).join(' ')}`,
+        pearls: [],
       }
     case 'marquisate':
       return {
-        solid: `${circlet} ${fleuron(-3.4, 3.4)} ${fleuron(0, 3.8)} ${fleuron(3.4, 3.4)}`,
-        pearls: [
-          [-1.7, -2.9, 0.7],
-          [1.7, -2.9, 0.7],
-        ],
+        solid: `${circlet} ${[-4, -2, 0, 2, 4]
+          .map((x) => fleuron(x, 3.2, x === 0 ? 0.9 : 0.8))
+          .join(' ')}`,
+        pearls: [],
       }
     case 'duchy':
       return {
-        solid: `${circlet} ${fleuron(-3.4, 3.6)} ${fleuron(0, 4)} ${fleuron(3.4, 3.6)}`,
+        solid: `${circlet} ${fleuron(-3.4, 3.6, 1.1)} ${fleuron(0, 4, 1.1)} ${fleuron(3.4, 3.6, 1.1)}`,
         pearls: [],
       }
     case 'king':
       return {
-        solid: `${circlet} M-4.6 -2.2 Q-4.4 -5.4 0 -5.6 Q4.4 -5.4 4.6 -2.2 L3.5 -2.2 Q3.3 -4.5 0 -4.6 Q-3.3 -4.5 -3.5 -2.2 Z M-0.4 -5.4 V-7.9 H0.4 V-5.4 Z M-1.2 -7.3 H1.2 V-6.5 H-1.2 Z`,
+        solid: `${circlet} M-4.6 -2.2 Q-4.4 -5.4 0 -5.6 Q4.4 -5.4 4.6 -2.2 L3.5 -2.2 Q3.3 -4.5 0 -4.6 Q-3.3 -4.5 -3.5 -2.2 Z M-0.55 -2.2 V-5.5 H0.55 V-2.2 Z M-0.4 -5.4 V-7.9 H0.4 V-5.4 Z M-1.2 -7.3 H1.2 V-6.5 H-1.2 Z`,
         pearls: [[0, -5.7, 0.7]],
       }
   }

@@ -465,41 +465,53 @@ sa couronne au-dessus d'un blason `neutral`.
 
 ### Nobles : pion et attributs de titre
 
-- Chaque noble est un pion simple de 11 × 17 unités (socle, corps, tête) à la
-  teinture de son joueur.
-- Les titres s'ajoutent comme attributs **cumulatifs** posés sur le pion :
+- Chaque noble est un pion de 11 × 17 unités (socle, corps, tête) à la
+  teinture de son joueur, quel que soit son statut : la teinture reste
+  visible sur le socle et la tête.
+- Les titres s'habillent comme des attributs **cumulatifs** posés sur le pion :
 
   | Titre | Attribut |
   |---|---|
-  | Baron | Couronne simple : cercle et trois perles |
-  | Comte | Couronne à neuf perles |
-  | Marquis | Couronne à fleurons et perles alternés |
-  | Duc | Couronne à fleurons |
-  | Roi | Couronne fermée surmontée d'une croix |
-  | Évêque | Crosse tenue à côté du pion |
-  | Cardinal | Robe rouge et chapeau de cardinal |
-  | Pape | Robe blanche et tiare |
+  | Baron | Surcot aux armes du joueur ; couronne en simple anneau |
+  | Comte | Surcot aux armes ; couronne à sept pics |
+  | Marquis | Surcot aux armes ; couronne à cinq fleurons |
+  | Duc | Surcot aux armes ; couronne à trois fleurons |
+  | Roi | Surcot aux armes ; couronne fermée (arceaux, arceau central, croix) ; sceptre tenu à droite |
+  | Évêque | Chasuble, mitre et voile de crosse à la couleur de son évêché ; crosse dorée tenue à gauche |
+  | Cardinal | Mozzetta écarlate pourpré à liseré or, chapeau à glands ; crosse dorée dont le voile est à la teinture de sa maison |
+  | Pape | Robe blanche à croix d'or, tiare, férule dorée sans voile |
 
+  Plus le rang est haut, moins la couronne a de pics : un anneau (baron), sept
+  pics (comte), cinq (marquis), trois (duc), puis la couronne fermée du roi.
+  Les couronnes sont en `brass-400` cernées d'encre ; sur un pion elles
+  reposent à 7 unités au-dessus du socle, à l'échelle 0,62, sans halo de
+  papier : le bandeau se détache directement de la tête.
+  Le surcot est le même que celui des soldats : champ à la teinture du joueur
+  et pièce du métal de ses armes, cerné d'encre, avec une ceinture or.
   Un noble porte la couronne de son plus haut titre séculier et y ajoute ses
-  attributs religieux : un duc évêque porte la couronne de duc et la crosse.
-  Les couronnes sont en `brass-400` cernées d'encre ; la robe du cardinal
-  (`#a4231c`) et celle du pape (`#f1ede3`) tiennent lieu de teinture du corps ;
-  la teinture reste visible sur le socle.
-- Otage : pion grisé (cendré). Au cachot : pion grisé derrière des barreaux à
-  l'encre. Les attributs restent visibles.
+  attributs religieux. Toute couronne, de titre ou de courtoisie, remplace la
+  mitre de l'évêque et le chapeau du cardinal, dont la chasuble ou la mozzetta se raccourcit pour laisser voir
+  le bas du surcot ; chez le pape, elle ceint la base de la tiare et la robe
+  blanche se raccourcit de même. La couleur d'un évêché est celle de sa région
+  sur la carte (ordre alphabétique des identifiants de région).
+- Otage : le pion garde sa teinture et ses attributs, et porte une
+  bandoulière aux couleurs de son geôlier (le propriétaire de l'armée qui le
+  retient ; cendrée quand il n'est pas connu). Au cachot : le pion garde sa
+  teinture et ses attributs, se tient dans une niche voûtée sombre (`ink-900`
+  à 38 %, aussi haute que sa coiffe) et traîne un boulet à la cheville.
 - **Précision.** Un titre de courtoisie (baronne, comtesse, duchesse, reine ;
   [titres.md](titres.md#titres-de-courtoisie)) se montre par la couronne du
-  titre en simple filet `brass-700`, sans remplissage : il se lit sans se
-  confondre avec un titre réel. Un noble excommunié porte un socle cerné d'un
-  pointillé `ink-900`. Les dignités (bâtard, sorcière, astrologue, espion…)
-  ne figurent pas sur la carte : publiques, elles sont écrites dans les
-  fiches ; secrètes, seul leur propriétaire les voit.
+  titre en simple filet `brass-700`, sans remplissage ni surcot : il se lit
+  sans se confondre avec un titre réel. Un noble excommunié porte un socle
+  cerné d'un pointillé `ink-900`. Les dignités (bâtard, sorcière, astrologue,
+  espion…) ne figurent pas sur la carte : publiques, elles sont écrites dans
+  les fiches ; secrètes, seul leur propriétaire les voit.
 - Plusieurs nobles sur une case se placent côte à côte, espacés de 12 unités.
-- **Précision.** La crosse se tient à gauche du pion : les pions voisins se
-  peignent de gauche à droite et couvriraient une crosse tenue à droite. Le
-  chapeau du cardinal et la tiare du pape coiffent la tête ; la couronne
-  séculière se pose au-dessus. Le cachot dessine trois barreaux et deux
-  traverses à l'encre par-dessus le pion.
+- **Précision.** La crosse et la férule se tiennent à gauche du pion, le
+  sceptre à droite : les pions voisins se peignent de gauche à droite et
+  couvriraient une crosse tenue à droite. Le chapeau du cardinal, la mitre de
+  l'évêque et la tiare du pape coiffent la tête ; seule la tiare garde sa
+  place sous une couronne de courtoisie, qui se pose alors au-dessus.
 - Le pion est dessiné par `NobleMarker`.
 
 Les titres de fief ([titres.md](titres.md)), religieux

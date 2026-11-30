@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 import {
   BANNER_HEIGHT,
   BANNER_PATH,
@@ -16,12 +18,15 @@ import {
   SHIELD_WIDTH,
   chargeShape,
   crownShape,
+  CROWN_MAX_HEIGHT,
   type CrownKind,
   type ResolvedArms,
 } from '@/lib/heraldry'
 import {
-  CARDINAL_ROBE,
+  BISHOPRIC_FALLBACK,
+  CARDINAL_SCARLET,
   CROWN_FILL,
+  DUNGEON_IRON,
   MAP_HALO,
   MAP_INK,
   MARKER_BRASS,
@@ -31,6 +36,7 @@ import {
   SOLDIER_FACE,
   SOLDIER_SHADOW,
   SOLDIER_STEEL,
+  VESTMENT_TRIM,
 } from '@/lib/map-palette'
 import type { NobleAttributes } from '@/lib/noble-attributes'
 import type { NobleStatus } from '@/types'
@@ -73,6 +79,7 @@ export function ArmsField({
   clipId,
   box,
   casing = CASING,
+  halo = true,
 }: {
   arms: ResolvedArms
   outline: string
@@ -80,6 +87,8 @@ export function ArmsField({
   box: [number, number, number, number]
   /** Stroke of the ink casing, in units. */
   casing?: number
+  /** Paper halo around the outline, to read over a busy background. */
+  halo?: boolean
 }) {
   const charge = arms.charge
   const shape = charge ? chargeShape(charge.kind, ...box) : null
@@ -88,7 +97,9 @@ export function ArmsField({
       <clipPath id={clipId}>
         <path d={outline} />
       </clipPath>
-      <path d={outline} fill={MAP_HALO} stroke={MAP_HALO} strokeWidth={casing * 3} />
+      {halo && (
+        <path d={outline} fill={MAP_HALO} stroke={MAP_HALO} strokeWidth={casing * 3} />
+      )}
       <path d={outline} fill={arms.field} />
       {charge && shape && (
         <g clipPath={`url(#${clipId})`} data-charge={charge.kind}>
@@ -195,20 +206,27 @@ export function HeraldryDefs({
 export function CrownGlyph({
   kind,
   outline,
+  halo = true,
 }: {
   kind: CrownKind
   /** Courtesy title: the outline color, with no fill. */
   outline?: string
+  /** Paper halo around the crown, to read over a busy background. */
+  halo?: boolean
 }) {
   const { solid, pearls } = crownShape(kind)
   const fill = outline ? 'none' : CROWN_FILL
   const stroke = outline ?? MAP_INK
   return (
     <g data-crown={kind} strokeLinejoin="round">
-      <path d={solid} fill={MAP_HALO} stroke={MAP_HALO} strokeWidth={1.6} />
-      {pearls.map(([cx, cy, r]) => (
-        <circle key={`halo-${cx}`} cx={cx} cy={cy} r={r + 0.6} fill={MAP_HALO} />
-      ))}
+      {halo && (
+        <>
+          <path d={solid} fill={MAP_HALO} stroke={MAP_HALO} strokeWidth={1.6} />
+          {pearls.map(([cx, cy, r]) => (
+            <circle key={`halo-${cx}`} cx={cx} cy={cy} r={r + 0.6} fill={MAP_HALO} />
+          ))}
+        </>
+      )}
       <path d={solid} fill={fill} stroke={stroke} strokeWidth={0.5} />
       {pearls.map(([cx, cy, r]) => (
         <circle
@@ -440,55 +458,183 @@ export function NoblePawnSilhouette({ fill }: { fill?: string }) {
   )
 }
 
+// Noble pawn parts, in the pawn's own units.
+const BODY_BOX: [number, number, number, number] = [-4.1, -3.6, 8.2, 9.2]
+/** A vestment worn over a surcoat: it stops above the skirt. */
+const SHORT_VESTMENT = 'M-3.8 1.9 L-2 -2.6 Q0 -3.6 2 -2.6 L3.8 1.9 Q0 3.3 -3.8 1.9 Z'
+const ORPHREY_FULL = 'M-2.4 -2.6 L0 1.4 L2.4 -2.6 M0 1.4 V5.4'
+const ORPHREY_SHORT = 'M-2.2 -2.6 L0 0 L2.2 -2.6 M0 0 V2.4'
+const PAPAL_CROSS_FULL = 'M0 -3 V5.4 M-1.8 -0.4 H1.8'
+const PAPAL_CROSS_SHORT = 'M0 -2.8 V2.6 M-1.4 -0.8 H1.4'
+const HEM = 'M-3.6 4.6 H3.6'
+const BELT = 'M-3.5 3.2 H3.5'
+const MOZZETTA = 'M-5 2.6 L-3.7 -2.5 Q0 -4 3.7 -2.5 L5 2.6 Q0 4.2 -5 2.6 Z'
+const MOZZETTA_TRIM = 'M-4.6 2.2 Q0 3.8 4.6 2.2 M0 -3.6 V3.4'
 const CARDINAL_HAT =
-  'M-4.7 -7.9 Q0 -9.4 4.7 -7.9 Q0 -6.9 -4.7 -7.9 Z M-2.4 -8.3 Q0 -11.4 2.4 -8.3 Z'
+  'M-7 -7.5 Q0 -10.3 7 -7.5 Q0 -5.9 -7 -7.5 Z M-2.9 -8.5 Q0 -12.6 2.9 -8.5 Z'
+const TASSEL_X = [-6.6, 6.6]
+const CARDINAL_CORDS = 'M-6.4 -7 Q-7.6 -4.5 -6.6 -2.2 M6.4 -7 Q7.6 -4.5 6.6 -2.2'
+const MITRE = 'M-2.8 -7.7 Q-2.8 -11 0 -13.6 Q2.8 -11 2.8 -7.7 Q0 -6.8 -2.8 -7.7 Z'
+const MITRE_TRIM = 'M-2.8 -8.3 Q0 -7.4 2.8 -8.3 M0 -12.4 V-8.1'
 const TIARA = 'M-2.3 -7.9 Q-2.6 -12.4 0 -12.9 Q2.6 -12.4 2.3 -7.9 Z'
-const TIARA_BANDS = 'M-2.4 -9.3 H2.4 M-2.3 -10.9 H2.3'
+const TIARA_BAND_LOWER = 'M-2.4 -9.3 H2.4'
+/** A fief-holding pope: the crown of its title rings the base of the tiara. */
+const TIARA_CROWN_TRANSFORM = 'translate(0 -7.6) scale(0.5)'
+const TIARA_BAND_UPPER = 'M-2.3 -10.9 H2.3'
 // Held on the left: pawns side by side paint left to right, so a crosier on
 // the right would hide under the next pawn.
 const CROSIER = 'M-6.7 8.5 V-5.2 Q-6.7 -9.2 -9.1 -8.7 Q-10.7 -8.1 -9.7 -6.4'
-const DUNGEON_BARS = 'M-3.6 -9.5 V8.9 M0 -9.5 V8.9 M3.6 -9.5 V8.9 M-5 -9.5 H5 M-5 8.9 H5'
+const CROSIER_VEIL = 'M-6.7 -3.2 Q-9.6 -2.4 -8.8 2.6 L-7.8 1.4 L-6.7 3 Z'
+const FERULA = 'M-6.7 8.5 V-9.6 M-8.4 -7.4 H-5 M-8 -9 H-5.4'
+/** Cap inside a crown (crown units), raised above its circlet. */
+const CROWN_CAP = 'M-4.6 -2 Q-4.4 -6.6 0 -6.8 Q4.4 -6.6 4.6 -2 Z'
+const SCEPTRE = 'M6.8 8.5 V-3.6'
+const SASH = 'M-3.4 -2.9 L3.8 4.3 L2.2 5.7 L-4.4 -1.6 Z'
+const BALL_CHAIN = 'M4.2 7.2 Q6 8.6 7 8'
 
-/** Height of the crown's resting line above the pawn, by headwear. */
-const CROWN_REST = { none: -7.6, cardinal: -10.4, pope: -12.6 } as const
+/** Headwear of a pawn, with the line a crown rests on and the top it reaches. */
+type Headwear = 'none' | 'mitre' | 'galero' | 'tiara'
+const HEADWEAR: Record<Headwear, { rest: number; top: number }> = {
+  none: { rest: -7, top: -8.5 },
+  mitre: { rest: -12.4, top: -13.6 },
+  galero: { rest: -12.4, top: -12.6 },
+  tiara: { rest: -12.6, top: -12.9 },
+}
+/** A crown on a pawn is drawn at this scale; the tallest (the king's) reaches this high. */
+const PAWN_CROWN_SCALE = 0.62
+const CROWN_HEIGHT = CROWN_MAX_HEIGHT * PAWN_CROWN_SCALE
+/** Room between the top of a prisoner's headwear and the top of its niche. */
+const NICHE_MARGIN = 2.8
+
+/** Drawing area of a standalone pawn icon: crown or mitre, crosier, sceptre, ball and chain. */
+export const NOBLE_PAWN_VIEWBOX = '-11 -20 23 29'
+
+/** The dungeon niche: an arch behind the pawn, as tall as its headwear. */
+function nichePath(top: number): string {
+  return `M-6.4 9 V${top + 10.8} Q-6.4 ${top} 0 ${top} Q6.4 ${top} 6.4 ${top + 10.8} V9 Z`
+}
 
 /**
- * A noble's pawn in its owner's tincture, with its title attributes: the
- * crown of its highest secular title (a bare brass outline for a courtesy
- * title), the bishop's crosier, the cardinal's red robe and hat or the pope's
- * white robe and tiara. A hostage or a prisoner turns ashen, the latter
- * behind ink bars; an excommunicated noble's base is ringed with ink dots.
+ * A noble's pawn in its owner's tincture, whatever its status. Its attire
+ * follows its titles: a fief holder wears a surcoat in its owner's arms and
+ * the crown of its highest title (a bare brass outline for a courtesy title;
+ * the king adds a sceptre); a bishop a chasuble, a mitre and a crosier in
+ * the tint of its bishopric; a cardinal a scarlet mozzetta and a tasselled
+ * hat, with a crosier veiled in its house tincture; the pope a white robe, a
+ * tiara and a ferula. A crown replaces the mitre or the hat, and rings the
+ * pope's tiara. A hostage wears a sash in its captor's colors; a prisoner
+ * stands in a dungeon niche with a ball and chain. An excommunicated noble's
+ * base is ringed with ink dots.
  */
 export function NoblePawn({
   color,
   attributes,
   status = 'free',
+  arms,
+  captorColor,
 }: {
   color: string
   attributes?: NobleAttributes
   status?: NobleStatus
+  /** Arms of the owner, for a fief holder's surcoat; the tincture by default. */
+  arms?: ResolvedArms
+  /** Tincture of the captor, for a hostage's sash. */
+  captorColor?: string
 }) {
-  const tincture = status === 'free' ? color : NEUTRAL_ARMY_COLOR
+  const clipId = `${useId().replace(/:/g, '')}-surcoat`
   const robe = attributes?.robe
-  const bodyFill =
-    robe === 'pope' ? POPE_ROBE : robe === 'cardinal' ? CARDINAL_ROBE : tincture
-  const crown = attributes?.crown ?? attributes?.courtesyCrown
+  const realCrown = attributes?.crown
+  const crown = realCrown ?? attributes?.courtesyCrown
+  const surcoat = !!realCrown
+  const bishop = !!attributes?.crosier && !robe
+  // A crown takes the place of the mitre or the hat; the pope's tiara stays.
+  const headwear: Headwear =
+    robe === 'pope'
+      ? 'tiara'
+      : crown
+        ? 'none'
+        : robe
+          ? 'galero'
+          : bishop
+            ? 'mitre'
+            : 'none'
+  const bishopric = attributes?.bishopricColor ?? BISHOPRIC_FALLBACK
+  // The crown of a fief-holding pope rings the tiara instead.
+  const crownDrawn = !!crown && !(robe === 'pope' && realCrown)
+  const crownRest = HEADWEAR[headwear].rest
+  // A crown that takes the place of a mitre or a hat keeps its color: a cap
+  // in the bishopric's tint, or in cardinal scarlet, shows inside the crown.
+  const capColor = crownDrawn
+    ? robe === 'cardinal'
+      ? CARDINAL_SCARLET
+      : bishop
+        ? bishopric
+        : undefined
+    : undefined
+  const top = Math.min(HEADWEAR[headwear].top, crownDrawn ? crownRest - CROWN_HEIGHT : 0)
+  const bodyFill = robe === 'pope' && !surcoat ? POPE_ROBE : color
   return (
     <g data-noble-pawn={status} strokeLinejoin="round" strokeLinecap="round">
+      {status === 'dungeon' && (
+        <path
+          d={nichePath(top - NICHE_MARGIN)}
+          fill={MAP_INK}
+          fillOpacity={0.38}
+          stroke={MAP_INK}
+          strokeWidth={0.8}
+          data-attribute="dungeon"
+        />
+      )}
       <g fill={MAP_HALO} stroke={MAP_HALO} strokeWidth={2.6}>
         <NoblePawnSilhouette />
       </g>
-      {attributes?.crosier && (
-        <g data-attribute="crosier" fill="none">
-          <path d={CROSIER} stroke={MAP_HALO} strokeWidth={3} />
-          <path d={CROSIER} stroke={MAP_INK} strokeWidth={2} />
-          <path d={CROSIER} stroke={CROWN_FILL} strokeWidth={1} />
+      {robe === 'pope' ? (
+        <g data-attribute="ferula" fill="none">
+          <path d={FERULA} stroke={MAP_INK} strokeWidth={2} />
+          <path d={FERULA} stroke={CROWN_FILL} strokeWidth={1} />
+        </g>
+      ) : (
+        attributes?.crosier && (
+          <g data-attribute="crosier" fill="none">
+            <path d={CROSIER} stroke={MAP_HALO} strokeWidth={3} />
+            <path d={CROSIER} stroke={MAP_INK} strokeWidth={2} />
+            <path d={CROSIER} stroke={CROWN_FILL} strokeWidth={1} />
+            <path
+              d={CROSIER_VEIL}
+              fill={robe === 'cardinal' ? color : bishopric}
+              stroke={MAP_INK}
+              strokeWidth={0.5}
+              data-attribute="crosier-veil"
+            />
+            <circle
+              cx={-6.7}
+              cy={-3.2}
+              r={0.9}
+              fill={CROWN_FILL}
+              stroke={MAP_INK}
+              strokeWidth={0.4}
+            />
+          </g>
+        )
+      )}
+      {realCrown === 'king' && (
+        <g data-attribute="sceptre" fill="none">
+          <path d={SCEPTRE} stroke={MAP_INK} strokeWidth={2} />
+          <path d={SCEPTRE} stroke={CROWN_FILL} strokeWidth={1} />
+          <circle
+            cx={6.8}
+            cy={-5}
+            r={1.5}
+            fill={CROWN_FILL}
+            stroke={MAP_INK}
+            strokeWidth={0.5}
+          />
         </g>
       )}
       <path
         d={PAWN_BASE}
         data-part="base"
-        fill={tincture}
+        fill={color}
         stroke={MAP_INK}
         strokeWidth={attributes?.excommunicated ? 1.1 : 0.7}
         strokeDasharray={attributes?.excommunicated ? '0.1 1.5' : undefined}
@@ -500,45 +646,155 @@ export function NoblePawn({
         fill={bodyFill}
         stroke={MAP_INK}
         strokeWidth={0.7}
-        data-attribute={robe ? `${robe}-robe` : undefined}
+        data-attribute={robe === 'pope' && !surcoat ? 'pope-robe' : undefined}
       />
+      {surcoat && (
+        <g data-attribute="surcoat">
+          <ArmsField
+            arms={arms ?? { field: color, charge: null }}
+            outline={PAWN_BODY}
+            clipId={clipId}
+            box={BODY_BOX}
+            casing={0.7}
+            halo={false}
+          />
+          <path d={BELT} stroke={CROWN_FILL} strokeWidth={0.7} fill="none" />
+        </g>
+      )}
+      {bishop && (
+        <g data-attribute="chasuble">
+          <path
+            d={surcoat ? SHORT_VESTMENT : PAWN_BODY}
+            fill={bishopric}
+            stroke={MAP_INK}
+            strokeWidth={0.7}
+          />
+          <path
+            d={surcoat ? ORPHREY_SHORT : ORPHREY_FULL}
+            fill="none"
+            stroke={color}
+            strokeWidth={1.2}
+          />
+          {!surcoat && <path d={HEM} stroke={CROWN_FILL} strokeWidth={0.6} fill="none" />}
+        </g>
+      )}
+      {robe === 'pope' && surcoat && (
+        <g data-attribute="pope-robe">
+          <path d={SHORT_VESTMENT} fill={POPE_ROBE} stroke={MAP_INK} strokeWidth={0.7} />
+          <path d={PAPAL_CROSS_SHORT} stroke={CROWN_FILL} strokeWidth={0.7} fill="none" />
+        </g>
+      )}
+      {robe === 'pope' && !surcoat && (
+        <path d={PAPAL_CROSS_FULL} stroke={CROWN_FILL} strokeWidth={0.7} fill="none" />
+      )}
+      {robe === 'cardinal' && (
+        <g data-attribute="cardinal-robe">
+          <path d={MOZZETTA} fill={CARDINAL_SCARLET} stroke={MAP_INK} strokeWidth={0.7} />
+          <path d={MOZZETTA_TRIM} fill="none" stroke={VESTMENT_TRIM} strokeWidth={0.7} />
+        </g>
+      )}
+      {status === 'hostage' && (
+        <path
+          d={SASH}
+          fill={captorColor ?? NEUTRAL_ARMY_COLOR}
+          stroke={MAP_INK}
+          strokeWidth={0.5}
+          data-attribute="hostage-sash"
+        />
+      )}
       <circle
         cy={PAWN_HEAD.cy}
         r={PAWN_HEAD.r}
-        fill={tincture}
+        fill={color}
         stroke={MAP_INK}
         strokeWidth={0.7}
       />
-      {robe === 'cardinal' && (
-        <path
-          d={CARDINAL_HAT}
-          fill={CARDINAL_ROBE}
-          stroke={MAP_INK}
-          strokeWidth={0.6}
-          data-attribute="cardinal-hat"
-        />
-      )}
-      {robe === 'pope' && (
-        <g data-attribute="tiara">
-          <path d={TIARA} fill={POPE_ROBE} stroke={MAP_INK} strokeWidth={0.6} />
-          <path d={TIARA_BANDS} stroke={CROWN_FILL} strokeWidth={0.7} />
+      {headwear === 'mitre' && (
+        <g data-attribute="mitre">
+          <path d={MITRE} fill={bishopric} stroke={MAP_INK} strokeWidth={0.6} />
+          <path d={MITRE_TRIM} stroke={VESTMENT_TRIM} strokeWidth={0.8} fill="none" />
         </g>
       )}
-      {crown && (
+      {headwear === 'galero' && (
+        <g data-attribute="cardinal-hat">
+          <path
+            d={CARDINAL_CORDS}
+            fill="none"
+            stroke={CARDINAL_SCARLET}
+            strokeWidth={0.8}
+          />
+          {TASSEL_X.map((x) => (
+            <circle
+              key={x}
+              cx={x}
+              cy={-1.6}
+              r={1}
+              fill={CARDINAL_SCARLET}
+              stroke={MAP_INK}
+              strokeWidth={0.4}
+            />
+          ))}
+          <path
+            d={CARDINAL_HAT}
+            fill={CARDINAL_SCARLET}
+            stroke={MAP_INK}
+            strokeWidth={0.6}
+          />
+        </g>
+      )}
+      {headwear === 'tiara' && (
+        <g data-attribute="tiara">
+          <path d={TIARA} fill={POPE_ROBE} stroke={MAP_INK} strokeWidth={0.6} />
+          <path
+            d={realCrown ? TIARA_BAND_UPPER : `${TIARA_BAND_LOWER} ${TIARA_BAND_UPPER}`}
+            stroke={CROWN_FILL}
+            strokeWidth={0.7}
+          />
+          {realCrown && (
+            <g transform={TIARA_CROWN_TRANSFORM} data-attribute="crown">
+              <CrownGlyph kind={realCrown} halo={false} />
+            </g>
+          )}
+        </g>
+      )}
+      {crownDrawn && (
         <g
-          transform={`translate(0 ${CROWN_REST[robe ?? 'none']}) scale(0.62)`}
+          transform={`translate(0 ${crownRest}) scale(${PAWN_CROWN_SCALE})`}
           data-attribute={attributes?.crown ? 'crown' : 'courtesy-crown'}
         >
+          {capColor && (
+            <path
+              d={CROWN_CAP}
+              fill={capColor}
+              stroke={MAP_INK}
+              strokeWidth={0.5}
+              data-attribute="crown-cap"
+            />
+          )}
           <CrownGlyph
             kind={crown}
             outline={attributes?.crown ? undefined : COURTESY_OUTLINE}
+            halo={false}
           />
         </g>
       )}
       {status === 'dungeon' && (
-        <g data-attribute="dungeon" fill="none">
-          <path d={DUNGEON_BARS} stroke={MAP_HALO} strokeWidth={2} />
-          <path d={DUNGEON_BARS} stroke={MAP_INK} strokeWidth={0.9} />
+        <g data-attribute="ball-and-chain">
+          <path
+            d={BALL_CHAIN}
+            stroke={MAP_INK}
+            strokeWidth={1.4}
+            fill="none"
+            strokeDasharray="1.1 0.8"
+          />
+          <circle
+            cx={8}
+            cy={7.8}
+            r={2.1}
+            fill={DUNGEON_IRON}
+            stroke={MAP_INK}
+            strokeWidth={0.6}
+          />
         </g>
       )}
     </g>
