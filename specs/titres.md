@@ -150,6 +150,53 @@ L'attribution d'un fief vacant se fait par l'ordre d'hiver `T A NNN XXX` :
 Cet ordre est gratuit (0 R) et soumis à la même règle de ligne de succession
 que la constitution (`succession_rank_blocked`).
 
+## Scission d'un fief
+
+`T F NNN XXX YYY ZZZ …` dont le groupe est tiré d'un fief existant du joueur
+(la capitale `XXX` appartient déjà à un fief) est une **scission**, ordre
+d'hiver de gestion (étape 2) : le joueur découpe un de ses fiefs pour en constituer un nouveau, à moindre coût qu'une
+constitution. `NNN` est le noble titulaire du nouveau fief, soumis à la même
+ligne de succession que `T F` (`succession_rank_blocked`), `XXX` la capitale du
+nouveau fief et `YYY ZZZ …` le reste du groupe détaché. Les ordres se
+résolvent comme `T F` : par joueur puis dans l'ordre de la feuille, chacun
+lisant l'état courant, et un rejet ne prélève rien. Plusieurs scissions sont
+possibles le même hiver.
+
+Conditions, toutes vérifiées avant tout paiement :
+
+- tout le groupe appartient au **même fief** du joueur (`fief_not_owned`,
+  `split_not_same_fief`), compte au moins 3 territoires
+  (`fief_too_small`) sans doublon (`fief_duplicate_territory`), contigus par
+  des frontières franchissables (`fief_not_contiguous`) ;
+- `XXX` porte un château non ruiné (`fief_capital_requires_castle`,
+  `fief_capital_ruined`) qui n'est **pas la capitale du fief d'origine** : le
+  groupe ne contient jamais cette capitale (`split_origin_capital`) ;
+- aucune armée adverse ni `NEUTRAL` sur le groupe
+  (`fief_territory_occupied_by_other_player`) ;
+- le titre du nouveau fief, donné par sa taille (3 = baronnie, 4 = comté,
+  5 = marquisat, 6 et plus = duché), est **strictement inférieur** à celui du
+  fief d'origine (`split_title_not_lower`) : un baron n'est jamais découpable,
+  un comté ne donne qu'un fief de 3 territoires, un marquisat 3 ou 4, un duché
+  3 à 5 ;
+- le fief d'origine garde au moins 3 territoires, d'un seul tenant
+  (`split_origin_too_small`).
+
+Coût : `costs.split_per_territory` (1 R) par territoire du groupe détaché,
+payé comme les autres investissements d'hiver, débité sur `XXX`.
+
+Effets : le groupe quitte le fief d'origine et forme un nouveau fief dont le
+revenu va à `XXX`, qui devient une **cité** (même bonus de défense que pour une
+constitution). Le titre du fief d'origine est inchangé. Le nouveau fief vaut
+1 point de score et 1 R de rente du roi comme tout fief ; la capitale du joueur
+ne change pas, même si son territoire fait partie du groupe détaché.
+
+Équilibrage assumé : un fief vaut 1 point quelle que soit sa taille, donc la
+scission pousse vers des fiefs de 3 territoires, alors que les seuils de
+victoire sont calibrés sur `reference_fief_size` (4) ; elle enrichit aussi le
+roi (rente par fief) et réduit la taxe d'un fief (la carte Impôts ne double
+qu'un fief). Chaque noble titré garde une seule voix, quel que soit le nombre de ses fiefs ;
+seul un titulaire sans fief en gagne une.
+
 L'agrandissement d'un fief existant (annexion et changement de rang) est
 spécifié dans [politique.md](politique.md#seigneurie-et-annexion).
 

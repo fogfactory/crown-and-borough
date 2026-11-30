@@ -289,6 +289,10 @@ const REASON_KEYS: Record<string, MessageKey> = {
   annex_capital: 'reports.reason.annex_capital',
   annex_royal_accord_required: 'reports.reason.annex_royal_accord_required',
   annex_donor_too_small: 'reports.reason.annex_donor_too_small',
+  split_not_same_fief: 'reports.reason.split_not_same_fief',
+  split_origin_capital: 'reports.reason.split_origin_capital',
+  split_title_not_lower: 'reports.reason.split_title_not_lower',
+  split_origin_too_small: 'reports.reason.split_origin_too_small',
   rank_not_titular: 'reports.reason.rank_not_titular',
   rank_max: 'reports.reason.rank_max',
   rank_already_changed: 'reports.reason.rank_already_changed',
@@ -569,6 +573,7 @@ function investmentLabel(
       return `H N ${investment.nobleCode ?? '—'} ${territory}`
     case 'transfer':
       return `G ${territoryCode(map, investment.source, t)} ${territoryCode(map, investment.target, t)} ${investment.amount ?? '—'}`
+    case 'fief_split':
     case 'fief_founded': {
       const group = investment.territories?.length
         ? investment.territories
@@ -2745,6 +2750,8 @@ function winterDescription(
       return sentence(investment.kind, { noble, territory })
     case 'fief_founded':
       return sentence('fief_founded', { noble, territory })
+    case 'fief_split':
+      return sentence('fief_split', { noble, territory })
     case 'transfer':
       return sentence('transfer', {
         amount: investment.amount ?? '—',

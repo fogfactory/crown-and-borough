@@ -42,6 +42,7 @@ func testBalance() assetgen.Balance {
 			FiefPerTerritory:  2,
 			AnnexPerTerritory: 2,
 			RankPerTerritory:  3,
+			SplitPerTerritory: 1,
 		},
 		NobleLimit:        4,
 		NobleLimitMax:     6,
