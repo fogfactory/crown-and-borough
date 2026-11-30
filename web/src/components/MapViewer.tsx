@@ -131,6 +131,9 @@ interface MapViewerProps {
   showIntentions?: boolean
   intentionsColor?: string
   onToggleIntentions?: (show: boolean) => void
+  /** Winter orders layer, drawn and offered in the legend in winter only. */
+  showWinterOrders?: boolean
+  onToggleWinterOrders?: (show: boolean) => void
   /** Colours controlled and occupied territories by player (hidden by default). */
   showTerritoryColors?: boolean
   onToggleTerritoryColors?: (show: boolean) => void
@@ -161,6 +164,8 @@ export function MapViewer({
   showIntentions = false,
   intentionsColor = PLAYER_RED,
   onToggleIntentions,
+  showWinterOrders = true,
+  onToggleWinterOrders,
   showTerritoryColors = false,
   onToggleTerritoryColors,
   showRegions = false,
@@ -176,8 +181,11 @@ export function MapViewer({
   const selectedId =
     controlledSelectedId === undefined ? ownSelectedId : controlledSelectedId
   const [openLegends, setOpenLegends] = useState<LegendSectionId[]>([])
+  // Winter orders only exist in winter, so the legend only offers them then.
+  const winterOrdersToggle = state.season === 'winter' ? onToggleWinterOrders : undefined
   const hasDisplayToggles = Boolean(
     onToggleIntentions ||
+    winterOrdersToggle ||
     onToggleTerritoryColors ||
     onToggleRegions ||
     onToggleCalamities ||
@@ -770,7 +778,7 @@ export function MapViewer({
               />
             )}
 
-            {showIntentions &&
+            {showWinterOrders &&
               state.season === 'winter' &&
               winterIntentions.length > 0 && (
                 <WinterOrdersOverlay
@@ -839,6 +847,8 @@ export function MapViewer({
                 section={section}
                 showIntentions={showIntentions}
                 onToggleIntentions={onToggleIntentions}
+                showWinterOrders={showWinterOrders}
+                onToggleWinterOrders={winterOrdersToggle}
                 showTerritoryColors={showTerritoryColors}
                 onToggleTerritoryColors={onToggleTerritoryColors}
                 showRegions={showRegions}

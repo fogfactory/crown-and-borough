@@ -36,6 +36,7 @@ import { useDraftedProjection } from '@/lib/use-drafted-projection'
 import { useSupplyAndTransfer } from '@/lib/use-supply-and-transfer'
 import { SEASON_LABEL_KEYS, SEASON_TINT_BG } from '@/lib/season'
 import { useLocalStorageState, useLocalStorageText } from '@/lib/storage'
+import { useIntentionLayers } from '@/lib/use-intention-layers'
 import { LanguageProvider, useLanguage } from '@/i18n/LanguageContext'
 import { firebaseConfigured } from '@/lib/firebase'
 import { OnlineApp } from '@/online/OnlineApp'
@@ -151,10 +152,7 @@ function AppContent() {
     section: RulesSection
     key: number
   } | null>(null)
-  const [showIntentions, setShowIntentions] = useLocalStorageState(
-    'cb.intentionsOverlay',
-    true,
-  )
+  const intentionLayers = useIntentionLayers()
   const [showCalamities, setShowCalamities] = useLocalStorageState(
     'cb.calamitiesOverlay',
     true,
@@ -527,9 +525,8 @@ function AppContent() {
           eventMarks={linkState.eventMarks}
           intentions={intentions}
           winterIntentions={winterIntentions}
-          showIntentions={showIntentions}
           intentionsColor={intentionsColor}
-          onToggleIntentions={setShowIntentions}
+          {...intentionLayers.forSeason(state.season)}
           showTerritoryColors={showTerritoryColors}
           onToggleTerritoryColors={setShowTerritoryColors}
           showRegions={showRegions}
