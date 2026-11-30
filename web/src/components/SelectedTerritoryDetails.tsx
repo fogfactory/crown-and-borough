@@ -37,7 +37,6 @@ const TERRAIN_LABEL_KEYS: Record<MapData['territories'][number]['terrain'], Mess
     swamp: 'terrain.swamp',
   }
 
-
 const FIEF_TITLE_KEYS: Record<
   NonNullable<StateData['fiefs']>[number]['title'],
   MessageKey
@@ -210,7 +209,7 @@ export function SelectedTerritoryDetails({
               <span className="text-vermilion-700">
                 {' · '}
                 {t('app.occupiedBy', {
-                  player: displayOwner(army?.owner, army?.owner ?? ''),
+                  player: displayOwner(army?.owner, ''),
                 })}
               </span>
             )}
@@ -259,7 +258,10 @@ export function SelectedTerritoryDetails({
             <dd className="font-medium">
               {selectedFiefHolder ? (
                 <>
-                  <NobleRef code={selectedFiefHolder.code} name={selectedFiefHolder.name} />
+                  <NobleRef
+                    code={selectedFiefHolder.code}
+                    name={selectedFiefHolder.name}
+                  />
                   {selectedFief.exiled && ` · ${t('lineage.usurper')}`}
                 </>
               ) : (
@@ -268,7 +270,9 @@ export function SelectedTerritoryDetails({
             </dd>
             {selectedFiefExile && (
               <>
-                <dt className="text-xs text-ink-500">{t(`fief.exiledTitle.${selectedFief.title}` as MessageKey)}</dt>
+                <dt className="text-xs text-ink-500">
+                  {t(`fief.exiledTitle.${selectedFief.title}` as MessageKey)}
+                </dt>
                 <dd className="font-medium">
                   <NobleRef code={selectedFiefExile.code} name={selectedFiefExile.name} />
                 </dd>
@@ -318,7 +322,7 @@ export function SelectedTerritoryDetails({
                   size={army.size}
                 />
               )}
-              <span>{displayOwner(army.owner, army.owner)}</span>
+              <span>{displayOwner(army.owner, '')}</span>
               <span className="text-xs text-ink-500">
                 {t(army.size === 1 ? 'app.troop' : 'app.troops', { count: army.size })}
                 {' · '}
@@ -492,10 +496,10 @@ export function SelectedTerritoryDetails({
                               <dd className="font-medium text-ink-700">
                                 {noble.status === 'hostage'
                                   ? t('app.hostageBy', {
-                                      player: displayOwner(holder, holder),
+                                      player: displayOwner(holder, ''),
                                     })
                                   : t('app.dungeonBy', {
-                                      player: displayOwner(holder, holder),
+                                      player: displayOwner(holder, ''),
                                     })}
                               </dd>
                             </>

@@ -94,7 +94,7 @@ function ownerLabel(
   t: Translate,
 ): string {
   if (!owner) return t('app.noOwner')
-  return state ? ownerName(owner, state) : owner
+  return state ? ownerName(owner, state) : t('reports.unknownPlayer')
 }
 
 async function responseError(response: Response, t: Translate): Promise<string> {
@@ -710,7 +710,7 @@ function AppContent() {
         <SelectContent>
           {state?.players.map((player) => (
             <SelectItem key={player.id} value={player.id}>
-              {player.id} · {player.name}
+              {ownerName(player.id, state)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -907,7 +907,9 @@ function AppContent() {
                         winterDraft={winterDrafts[selectedPlayer] ?? ''}
                         specialDraft={specialDrafts[selectedPlayer] ?? ''}
                         status={
-                          submittedPlayers.includes(selectedPlayer) ? 'submitted' : 'pending'
+                          submittedPlayers.includes(selectedPlayer)
+                            ? 'submitted'
+                            : 'pending'
                         }
                         submitting={resolving ? 'seal' : null}
                         error={actionError}

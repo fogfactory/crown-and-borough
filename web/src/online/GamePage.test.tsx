@@ -334,7 +334,7 @@ describe('GamePage submission rehydration and divergence', () => {
     renderGame()
 
     await screen.findByText('Online game')
-    const textarea = await screen.findByLabelText('Noble card orders of P1')
+    const textarea = await screen.findByLabelText('Noble card orders of Alice')
     await waitFor(() => {
       expect(textarea).toHaveValue('R N TST ROS')
     })
@@ -401,7 +401,8 @@ describe('GamePage submission rehydration and divergence', () => {
       const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input)
         if (url.endsWith('/api/games/GAME1')) return Promise.resolve(jsonResponse({}))
-        if (url.endsWith('/api/games/GAME1/map')) return Promise.resolve(jsonResponse(map))
+        if (url.endsWith('/api/games/GAME1/map'))
+          return Promise.resolve(jsonResponse(map))
         if (url.endsWith('/api/games/GAME1/state')) {
           return Promise.resolve(jsonResponse({ ...state, revision: 1 }))
         }
@@ -441,7 +442,9 @@ describe('GamePage submission rehydration and divergence', () => {
       expect(statusLine()).toHaveTextContent('Pending')
       expect(screen.queryByText(/Unsaved changes/)).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Save sketch' })).toBeDisabled()
-      expect(screen.queryByRole('button', { name: 'Break the seal' })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Break the seal' }),
+      ).not.toBeInTheDocument()
 
       fireEvent.change(textarea, { target: { value: 'ROS H' } })
       expect(await screen.findByText(/Unsaved changes/)).toBeInTheDocument()
@@ -489,7 +492,9 @@ describe('GamePage submission rehydration and divergence', () => {
       await waitFor(() => expect(textarea).toHaveValue('ROS H'))
       expect(statusLine()).toHaveAttribute('data-orders-status', 'draft')
       expect(screen.queryByText(/Unsaved changes/)).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Break the seal' })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Break the seal' }),
+      ).not.toBeInTheDocument()
 
       fireEvent.change(textarea, { target: { value: 'ROS A BRU' } })
       expect(await screen.findByText(/Unsaved changes/)).toBeInTheDocument()
@@ -524,12 +529,18 @@ describe('GamePage submission rehydration and divergence', () => {
         status: 'draft',
         chains: [{ noble: 'JEA', text: 'JEA\nROS H' }],
       })
-      expect(screen.queryByRole('button', { name: 'Break the seal' })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Break the seal' }),
+      ).not.toBeInTheDocument()
     })
 
     it('seals with the submitted status', async () => {
       const posted: Posted[] = []
-      stubOrdersApi({ status: 'draft', chains: [{ noble: 'JEA', text: 'JEA\nROS H' }] }, posted, 'pending')
+      stubOrdersApi(
+        { status: 'draft', chains: [{ noble: 'JEA', text: 'JEA\nROS H' }] },
+        posted,
+        'pending',
+      )
       renderGame()
 
       const textarea = await screen.findByLabelText('Chain for JEA')
@@ -540,7 +551,9 @@ describe('GamePage submission rehydration and divergence', () => {
         expect(statusLine()).toHaveAttribute('data-orders-status', 'submitted')
       })
       expect(posted[0].body).toMatchObject({ status: 'submitted' })
-      expect(await screen.findByRole('button', { name: 'Break the seal' })).toBeInTheDocument()
+      expect(
+        await screen.findByRole('button', { name: 'Break the seal' }),
+      ).toBeInTheDocument()
     })
 
     it('warns before leaving the page while orders are unsaved', async () => {
@@ -636,19 +649,25 @@ describe('GamePage submission rehydration and divergence', () => {
     renderGame('fr')
 
     await screen.findByText('Online game')
-    const textarea = await screen.findByLabelText("Ordres d'hiver de P1")
+    const textarea = await screen.findByLabelText("Ordres d'hiver de Alice")
     await waitFor(() => {
       expect(textarea).toHaveValue('R T ROS')
     })
-    expect(screen.queryByText('Différent de la version du serveur')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Différent de la version du serveur'),
+    ).not.toBeInTheDocument()
 
     // Edit winter draft -> divergence note in French appears
     fireEvent.change(textarea, { target: { value: 'R T BRU' } })
-    expect(await screen.findByText('Différent de la version du serveur')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Différent de la version du serveur'),
+    ).toBeInTheDocument()
     const restoreBtn = screen.getByRole('button', { name: 'Restaurer depuis le serveur' })
     fireEvent.click(restoreBtn)
     expect(textarea).toHaveValue('R T ROS')
-    expect(screen.queryByText('Différent de la version du serveur')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Différent de la version du serveur'),
+    ).not.toBeInTheDocument()
   })
 
   it('renders submitted winter orders for an observer host', async () => {
@@ -925,7 +944,8 @@ describe('GamePage Discord notice', () => {
       'fetch',
       vi.fn((input: RequestInfo | URL) => {
         const url = String(input)
-        if (url.endsWith('/api/games/GAME1/map')) return Promise.resolve(jsonResponse(map))
+        if (url.endsWith('/api/games/GAME1/map'))
+          return Promise.resolve(jsonResponse(map))
         if (url.endsWith('/api/games/GAME1/state')) {
           return Promise.resolve(jsonResponse({ ...state, revision: 1 }))
         }
