@@ -53,6 +53,15 @@
         "--fg"
       ],
       "port": 8080
+    },
+    {
+      "name": "demo-hostage",
+      "runtimeExecutable": "scripts/demo.sh",
+      "runtimeArgs": [
+        "hostage",
+        "--fg"
+      ],
+      "port": 8080
     }
   ]
 }

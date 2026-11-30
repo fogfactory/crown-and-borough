@@ -689,16 +689,21 @@ func TestProjectMovementsRedactsByWhatTheViewerMayKnow(t *testing.T) {
 		CombatParticipation: map[models.PlayerID]map[string]bool{"P3": {"combat-BRU": true}},
 	}
 	owner := projectMovements(movements, "P1", privacy)
-	if len(owner) != 1 || owner[0].Visibility != "exact" || owner[0].Legs[0].From != "ROS" {
+	if len(owner) != 2 || owner[0].Visibility != "exact" || owner[0].Legs[0].From != "ROS" || owner[1].Legs[0].From != "" {
 		t.Fatalf("owner view = %+v, want its own move with the origin", owner)
 	}
 	participant := projectMovements(movements, "P3", privacy)
-	if len(participant) != 1 || participant[0].Army != "A1" || participant[0].Legs[0].From != "" {
+	if len(participant) != 2 || participant[0].Army != "A1" || participant[0].Legs[0].From != "" ||
+		participant[1].Army != "A2" || participant[1].Owner != "P2" || participant[1].Legs[0].From != "" || participant[1].Legs[0].To != "CHA" {
 		t.Fatalf("participant view = %+v, want the army without its origin", participant)
 	}
 	other := projectMovements(movements, "P4", privacy)
-	if len(other) != 1 || other[0].Visibility != "general" || other[0].Army != "" || other[0].Owner != "" || other[0].Legs[0].From != "" {
-		t.Fatalf("outsider view = %+v, want a general outcome with no army", other)
+	if len(other) != 2 || other[0].Visibility != "general" || other[0].Army != "" || other[0].Owner != "" || other[0].Legs[0].From != "" || other[1].Army != "A2" {
+		t.Fatalf("outsider view = %+v, want a general outcome with no army, and the unopposed move without its origin", other)
+	}
+	hidden := []engine.ArmyMovement{{Kind: engine.MovementFailure, Army: "A3", Owner: "P2", Chain: "c3", Legs: []engine.MovementLeg{{From: "VAL", To: "CHA"}}}}
+	if got := projectMovements(hidden, "P4", privacy); len(got) != 0 {
+		t.Fatalf("failed move of an unknown order = %+v, want it dropped", got)
 	}
 	if spectator := projectMovements(movements, models.SpectatorViewer, privacy); len(spectator) != 2 || spectator[1].Legs[0].From != "VAL" {
 		t.Fatalf("spectator view = %+v, want every move in full", spectator)
