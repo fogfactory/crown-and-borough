@@ -21,6 +21,7 @@ export function winterGroupOf(kind: string): WinterGroup {
     case 'fief_assigned':
     case 'fief_auto_assigned':
     case 'fief_annexed':
+    case 'fief_split':
     case 'fief_rank_changed':
       return 'titles'
     case 'marriage_refused':

@@ -219,7 +219,7 @@ describe('App command/report tabs', () => {
     await screen.findByText('Printemps 1001 · tour 1 sur 40')
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Joueur actif' }))
-    fireEvent.click(await screen.findByRole('option', { name: /P2 · Two/ }))
+    fireEvent.click(await screen.findByRole('option', { name: /^Two$/ }))
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -288,7 +288,7 @@ describe('App command/report tabs', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const { container } = render(<App initialLanguage="en" />)
-    const textarea = await screen.findByLabelText('Winter orders for P1')
+    const textarea = await screen.findByLabelText('Winter orders for One')
     fireEvent.change(textarea, { target: { value: 'C C ROS' } })
 
     await waitFor(() => {
@@ -708,7 +708,7 @@ describe('App command/report tabs', () => {
 
     expect(await screen.findByText('Turn report 1')).toBeInTheDocument()
     expect(
-      screen.getByText(withText('Army of P1 takes Bruyères (BRU)')),
+      screen.getByText(withText('Army of One takes Bruyères (BRU)')),
     ).toBeInTheDocument()
     expect(screen.getAllByText('ROS A BRU').length).toBeGreaterThanOrEqual(1)
   })
@@ -981,7 +981,7 @@ describe('App command/report tabs', () => {
     render(<App initialLanguage="fr" />)
     await screen.findByText('Printemps 1001 · tour 1 sur 40')
     fireEvent.click(screen.getByRole('combobox', { name: 'Joueur actif' }))
-    fireEvent.click(await screen.findByRole('option', { name: /P2 · Two/ }))
+    fireEvent.click(await screen.findByRole('option', { name: /^Two$/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Partie' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Résoudre' }))
 

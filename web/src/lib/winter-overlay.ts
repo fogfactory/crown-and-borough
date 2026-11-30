@@ -28,7 +28,7 @@ export interface WinterIntention {
   /** Player whose arms draw the intention's pieces. */
   player?: PlayerId
   territory?: string
-  /** Present only for `fief_found`: the whole group, capital first. */
+  /** Present only for `fief_found` (a founding or a split): the whole group, capital first. */
   territories?: string[]
   sourceTerritory?: string
   targetTerritory?: string

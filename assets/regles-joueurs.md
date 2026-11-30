@@ -333,6 +333,7 @@ investissements :
 | Construire un château, ou fortifier un village | `C C XXX` | {{costs.castle}} R |
 | Construire un dépôt de vivres | `C D XXX` | {{costs.supply_depot}} R |
 | Fonder un fief | `T F NNN XXX YYY ZZZ…` | {{costs.fief_per_territory}} R par territoire |
+| Scinder un fief | `T F NNN XXX YYY ZZZ…` sur des territoires d'un de tes fiefs | {{costs.split_per_territory}} R par territoire détaché |
 | Annexer un territoire à un fief | `T X NNN XXX YYY` | {{costs.annex_per_territory}} R |
 | Monter un fief d'un rang | `T R NNN XXX` | {{costs.rank_per_territory}} R par territoire |
 | Renoncer à une prétention | `T C HHH` | gratuit |
@@ -414,6 +415,14 @@ et plus). Le château de la capitale devient une **cité**.
   fait tomber (section 3).
 - Tu l'agrandis avec `T X` et le fais monter d'un rang avec `T R`, une fois
   par hiver.
+- Tu peux le **scinder** avec `T F NNN XXX YYY ZZZ…` : le groupe détaché
+  (3 territoires connexes ou plus, à l'exclusion de la capitale du fief) forme
+  un nouveau fief dont `XXX`, un château, devient la capitale (une cité), pour
+  {{costs.split_per_territory}} R par territoire détaché. Le nouveau fief doit
+  avoir un titre strictement inférieur à celui du fief d'origine (un comté
+  donne un fief de 3 territoires, un marquisat de 3 ou 4, un duché de 3 à 5),
+  et le fief d'origine garde au moins 3 territoires connexes. Le titre du fief
+  d'origine ne change pas.
 - Si son titulaire meurt, le fief devient **vacant** et reste à ton joueur.
   Il produit et compte toujours. Désigne un nouveau titulaire avec `T A`,
   sinon le premier noble de ta lignée le reçoit en fin d'hiver. Un fief vacant

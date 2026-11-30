@@ -6,6 +6,7 @@ import {
   regionSeedOf,
 } from '@/components/RegionBlocks'
 import { playerArms } from '@/lib/heraldry'
+import { playerDisplayName } from '@/lib/player-label'
 import { FIEF_RANK } from '@/lib/lineage'
 import {
   groupWinterReport,
@@ -289,6 +290,10 @@ const REASON_KEYS: Record<string, MessageKey> = {
   annex_capital: 'reports.reason.annex_capital',
   annex_royal_accord_required: 'reports.reason.annex_royal_accord_required',
   annex_donor_too_small: 'reports.reason.annex_donor_too_small',
+  split_not_same_fief: 'reports.reason.split_not_same_fief',
+  split_origin_capital: 'reports.reason.split_origin_capital',
+  split_title_not_lower: 'reports.reason.split_title_not_lower',
+  split_origin_too_small: 'reports.reason.split_origin_too_small',
   rank_not_titular: 'reports.reason.rank_not_titular',
   rank_max: 'reports.reason.rank_max',
   rank_already_changed: 'reports.reason.rank_already_changed',
@@ -372,8 +377,7 @@ function playerLabel(
   playerId: PlayerId | undefined,
   t: Translate,
 ): string {
-  if (!playerId) return t('reports.unknownPlayer')
-  return players.find((player) => player.id === playerId)?.name ?? playerId
+  return playerDisplayName(playerId, [players], t('reports.unknownPlayer'))
 }
 
 function playerColor(players: Player[], playerId?: PlayerId): string {
@@ -427,6 +431,7 @@ function outcomeLabel(outcome: Outcome, t: Translate): string {
 function armyDescription(
   report: TurnReport,
   map: MapData | null,
+  players: Player[],
   armyID: string,
   t: Translate,
 ): ReactNode {
@@ -435,7 +440,7 @@ function armyDescription(
     .find((candidate) => candidate.id === armyID)
   if (!army) return t('reports.unknownArmy')
   return richTranslate(t, 'reports.armyDescription', {
-    owner: army.owner,
+    owner: playerLabel(players, army.owner, t),
     territory: territoryLabel(map, army.territory, t),
   })
 }
@@ -569,6 +574,7 @@ function investmentLabel(
       return `H N ${investment.nobleCode ?? '—'} ${territory}`
     case 'transfer':
       return `G ${territoryCode(map, investment.source, t)} ${territoryCode(map, investment.target, t)} ${investment.amount ?? '—'}`
+    case 'fief_split':
     case 'fief_founded': {
       const group = investment.territories?.length
         ? investment.territories
@@ -779,10 +785,15 @@ function fiefEventLabel(
   }
 }
 
-function cardEventLabel(card: CardReport, map: MapData | null, t: Translate): ReactNode {
+function cardEventLabel(
+  card: CardReport,
+  map: MapData | null,
+  players: Player[],
+  t: Translate,
+): ReactNode {
   const label = formatCardLabel(card.kind, t)
   const region = regionLabel(map, card.region, t)
-  const player = card.player ?? t('reports.unknownPlayer')
+  const player = playerLabel(players, card.player, t)
   switch (card.eventType) {
     case 'deck_draw':
       return t('reports.cardDrawn', { card: label, player })
@@ -861,13 +872,14 @@ interface SeasonEffectGroup {
 function seasonEffectLine(
   effect: SeasonEffectReport,
   map: MapData | null,
+  players: Player[],
   t: Translate,
   index: number,
 ): SeasonEffectLine {
   const region = regionLabel(map, effect.region, t)
   const card = effect.cardKind ? formatCardLabel(effect.cardKind, t) : ''
   const key = `${effect.kind}-${effect.cardKind ?? ''}-${index}`
-  const owner = effect.owner ?? t('reports.unknownPlayer')
+  const owner = playerLabel(players, effect.owner, t)
   switch (effect.kind) {
     case 'calamity_applied':
       if (effect.army) {
@@ -991,7 +1003,7 @@ function seasonEffectLine(
             ? 'reports.justiceExecuted'
             : 'reports.justiceNoEffect',
           {
-            player: effect.owner ?? t('reports.unknownPlayer'),
+            player: playerLabel(players, effect.owner, t),
             noble: nobleLabel(effect.noble, effect.nobleName),
             territory: territoryLabel(map, effect.territory, t),
           },
@@ -1077,7 +1089,7 @@ function seasonEffectLine(
       const card = effect.cardKind ? formatCardLabel(effect.cardKind, t) : ''
       const target = effect.territory
         ? richTranslate(t, 'reports.cardCanceled', {
-            player: effect.owner ?? t('reports.unknownPlayer'),
+            player: playerLabel(players, effect.owner, t),
             card,
             territory: territoryLabel(map, effect.territory, t),
           })
@@ -1106,7 +1118,7 @@ function seasonEffectLine(
             ? 'reports.armyRevolt.neutralized'
             : 'reports.armyRevolt.suppressed',
           {
-            owner: effect.victimOwner ?? t('reports.unknownPlayer'),
+            owner: playerLabel(players, effect.victimOwner, t),
             territory: territoryLabel(map, effect.territory, t),
             size: effect.sizeBefore ?? 0,
             total: effect.troops ?? 0,
@@ -1144,6 +1156,7 @@ function revoltAppeasedKey(reason: string | undefined) {
 function groupSeasonEffects(
   effects: SeasonEffectReport[],
   map: MapData | null,
+  players: Player[],
   t: Translate,
 ): { flat: SeasonEffectLine[]; groups: SeasonEffectGroup[] } {
   const flat: SeasonEffectLine[] = []
@@ -1159,7 +1172,7 @@ function groupSeasonEffects(
   }
   effects.forEach((effect, index) => {
     const line = {
-      ...seasonEffectLine(effect, map, t, index),
+      ...seasonEffectLine(effect, map, players, t, index),
       // A region-level effect lights its whole region; a line about one
       // territory keeps to it (and the seat that names its region).
       territories: [
@@ -1224,7 +1237,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
   const rumors = report.rumors ?? report.winter?.rumors ?? []
   const cards = report.cards ?? report.winter?.cards ?? []
   const seasonEffects = report.seasonEffects ?? []
-  const seasonEffectView = groupSeasonEffects(seasonEffects, map, t)
+  const seasonEffectView = groupSeasonEffects(seasonEffects, map, players, t)
   const fiefs = report.fiefs ?? []
   const marriages = report.marriages ?? []
   const elections = report.elections ?? []
@@ -1304,7 +1317,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
               <ol className="space-y-1 text-sm text-ink-700">
                 {cards.map((card, index) => (
                   <li key={`${card.eventType}-${card.kind}-${index}`}>
-                    {cardEventLabel(card, map, t)}
+                    {cardEventLabel(card, map, players, t)}
                   </li>
                 ))}
               </ol>
@@ -1376,7 +1389,8 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
               owner={playerMarker(players, line.owner, t)}
               title={
                 <>
-                  {line.owner} · {territoryLabel(map, line.territory, t)}
+                  {playerLabel(players, line.owner, t)} ·{' '}
+                  {territoryLabel(map, line.territory, t)}
                 </>
               }
               detail={
@@ -1485,7 +1499,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
                     ? `${election.candidates
                         .map(
                           (candidate) =>
-                            `${candidate.nobleName} (${candidate.owner}) : ${candidate.votes}${
+                            `${candidate.nobleName} (${playerLabel(players, candidate.owner, t)}) : ${candidate.votes}${
                               candidate.anointed
                                 ? ` ${t('reports.electionAnointed')}`
                                 : ''
@@ -1890,13 +1904,17 @@ function MovementCard({
       )
     : undefined
   const destinations = [...new Set(movement.legs.map((leg) => leg.to))]
+  // The leg's origin, else the origin read from the army's own order.
+  const orderOrigin = armyOrigin(report, movement.army)
   const origins = [
     ...new Set(
-      movement.legs.map((leg) => leg.from).filter((id): id is string => Boolean(id)),
+      movement.legs
+        .map((leg) => leg.from ?? orderOrigin)
+        .filter((id): id is string => Boolean(id)),
     ),
   ]
   const to = territoryList(destinations, map, t)
-  const owner = movement.owner ?? t('reports.unknownPlayer')
+  const owner = playerLabel(players, movement.owner, t)
   const title = movement.army
     ? richTranslate(t, `reports.movement.${movement.kind}`, { owner, to })
     : richTranslate(
@@ -1909,7 +1927,7 @@ function MovementCard({
   const result: ReactNode = exact
     ? exact.winner
       ? richTranslate(t, 'reports.victory', {
-          army: armyDescription(report, map, exact.winner, t),
+          army: armyDescription(report, map, players, exact.winner, t),
         })
       : exact.standoff
         ? t('reports.standoff')
@@ -1951,7 +1969,7 @@ function MovementCard({
         ],
         arrows: arrows.length > 0 ? arrows : undefined,
       }}
-      more={exact ? combatDetails(report, map, exact, result, t) : undefined}
+      more={exact ? combatDetails(report, map, players, exact, result, t) : undefined}
     />
   )
 }
@@ -2006,6 +2024,7 @@ function supportSide(
 function combatDetails(
   report: TurnReport,
   map: MapData | null,
+  players: Player[],
   combat: CombatReport,
   result: ReactNode,
   t: Translate,
@@ -2019,14 +2038,17 @@ function combatDetails(
   }
   // The owner of an army, from the combat itself or else the report; a castle
   // defending alone has no army and no owner.
-  const owner = (army: string | undefined, known?: string): string | undefined =>
-    known ||
-    (army
-      ? (report.players
-          .flatMap((player) => player.armies)
-          .find((entry) => entry.id === army)?.owner ??
-        report.orders.find((order) => order.army === army)?.owner)
-      : undefined)
+  const owner = (army: string | undefined, known?: string): string | undefined => {
+    const id =
+      known ||
+      (army
+        ? (report.players
+            .flatMap((player) => player.armies)
+            .find((entry) => entry.id === army)?.owner ??
+          report.orders.find((order) => order.army === army)?.owner)
+        : undefined)
+    return id ? playerLabel(players, id, t) : undefined
+  }
   const cut = new Set(combat.cutSupporters ?? [])
   // A cut support still applies, so the engine lists it in both lists.
   const supporters = [...new Set([...(combat.supporters ?? []), ...cut])]
@@ -2110,7 +2132,7 @@ function combatDetails(
             <>
               {' · '}
               {richTranslate(t, 'reports.combat.dislodged', {
-                army: armyDescription(report, map, combat.dislodged, t),
+                army: armyDescription(report, map, players, combat.dislodged, t),
               })}
             </>
           )}
@@ -2745,6 +2767,8 @@ function winterDescription(
       return sentence(investment.kind, { noble, territory })
     case 'fief_founded':
       return sentence('fief_founded', { noble, territory })
+    case 'fief_split':
+      return sentence('fief_split', { noble, territory })
     case 'transfer':
       return sentence('transfer', {
         amount: investment.amount ?? '—',
@@ -2832,7 +2856,7 @@ function houseIdentity(
       ? t('reports.winterRealm')
       : kind === 'neutral'
         ? t('reports.groupNeutral')
-        : key)
+        : t('reports.unknownPlayer'))
   return { arms: player ? playerArms(player) : NEUTRAL_ARMS, name }
 }
 

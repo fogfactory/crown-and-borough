@@ -39,6 +39,10 @@ type WinterAids struct {
 	OwnFiefs              []FiefAid `json:"ownFiefs"`
 	AnnexCostPerTerritory int       `json:"annexCostPerTerritory"`
 	RankCostPerTerritory  int       `json:"rankCostPerTerritory"`
+	// SplitSites are the fiefs of the viewer a split T F could cut a group from, with
+	// the cost per detached territory.
+	SplitSites            []SplitSite `json:"splitSites"`
+	SplitCostPerTerritory int         `json:"splitCostPerTerritory"`
 	// Rituals are the Witches of the viewer that can order a ritual, with the
 	// region (seed village) the calamity would fall on.
 	Rituals []RitualOption `json:"rituals"`
@@ -101,6 +105,22 @@ type FiefSite struct {
 	Edges       []FiefEdge           `json:"edges"`
 }
 
+// SplitSite describes the territories a split T F can detach from one fief of the
+// viewer: every member but the fief's capital, free of foreign armies, with
+// the live castles among them (the possible new capitals) and the crossable
+// borders between them. Title is the origin fief's title: the detached group
+// must rank strictly below it.
+type SplitSite struct {
+	Capital models.TerritoryID `json:"capital"`
+	Title   models.FiefTitle   `json:"title"`
+	// MaxGroup is the largest group a T F can detach: ranking strictly below
+	// Title while leaving the fief at least FiefMinTerritories.
+	MaxGroup    int                  `json:"maxGroup"`
+	Territories []models.TerritoryID `json:"territories"`
+	Castles     []models.TerritoryID `json:"castles"`
+	Edges       []FiefEdge           `json:"edges"`
+}
+
 // FiefEdge is a crossable border between two territories of a fief site, with
 // From < To. It is an object rather than a pair because the Firestore views
 // that carry winter aids cannot hold nested arrays.
@@ -129,6 +149,8 @@ func ForecastWinterAids(state *models.GameState, balance assetgen.Balance, viewe
 		OwnFiefs:              []FiefAid{},
 		AnnexCostPerTerritory: balance.Costs.AnnexPerTerritory,
 		RankCostPerTerritory:  balance.Costs.RankPerTerritory,
+		SplitSites:            []SplitSite{},
+		SplitCostPerTerritory: balance.Costs.SplitPerTerritory,
 		Rituals:               []RitualOption{},
 	}
 	ctx.papalAids(viewer, aids)
@@ -137,6 +159,7 @@ func ForecastWinterAids(state *models.GameState, balance assetgen.Balance, viewe
 	ctx.dissolutionAids(viewer, aids)
 	ctx.fiefAids(viewer, aids)
 	ctx.ownFiefAids(viewer, aids)
+	ctx.splitAids(viewer, aids)
 	ctx.ritualAids(viewer, aids)
 	ctx.royalAids(viewer, aids)
 	return aids
@@ -327,5 +350,55 @@ func (ctx *resolutionContext) dissolutionAids(viewer models.PlayerID, aids *Wint
 			continue
 		}
 		aids.Dissolvable = append(aids.Dissolvable, DissolvableMarriage{Noble: models.NobleCode(a.Code), Spouse: models.NobleCode(b.Code)})
+	}
+}
+
+// splitAids lists the viewer's fiefs a split T F can cut: a title above barony and
+// room for a new fief of at least three territories next to the three the
+// origin keeps.
+func (ctx *resolutionContext) splitAids(viewer models.PlayerID, aids *WinterAids) {
+	for i := range ctx.state.Fiefs {
+		fief := &ctx.state.Fiefs[i]
+		if fief.OwnerID != viewer {
+			continue
+		}
+		site := SplitSite{
+			Capital: fief.CapitalTerritoryID, Title: fief.Title,
+			Territories: []models.TerritoryID{}, Castles: []models.TerritoryID{}, Edges: []FiefEdge{},
+		}
+		for size := models.FiefMinTerritories; size <= len(fief.Territories)-models.FiefMinTerritories; size++ {
+			if title, _ := models.FiefTitleForSize(size); title.Rank() < fief.Title.Rank() {
+				site.MaxGroup = size
+			}
+		}
+		if site.MaxGroup == 0 {
+			continue
+		}
+		for _, id := range fief.Territories {
+			if id == fief.CapitalTerritoryID || ctx.occupiedAgainstStartController(id, ctx.currentArmyAt(id)) {
+				continue
+			}
+			site.Territories = append(site.Territories, id)
+			if infrastructure := ctx.infrastructureAt(id); infrastructure != nil && infrastructure.IsLiveCastle() {
+				site.Castles = append(site.Castles, id)
+			}
+		}
+		if len(site.Castles) == 0 {
+			continue
+		}
+		eligible := make(map[models.TerritoryID]bool, len(site.Territories))
+		for _, id := range site.Territories {
+			eligible[id] = true
+		}
+		for _, id := range site.Territories {
+			for _, neighbor := range ctx.sortedNeighbors(id) {
+				if eligible[neighbor] && id < neighbor {
+					site.Edges = append(site.Edges, FiefEdge{From: id, To: neighbor})
+				}
+			}
+		}
+		sort.Slice(site.Territories, func(a, b int) bool { return site.Territories[a] < site.Territories[b] })
+		sort.Slice(site.Castles, func(a, b int) bool { return site.Castles[a] < site.Castles[b] })
+		aids.SplitSites = append(aids.SplitSites, site)
 	}
 }

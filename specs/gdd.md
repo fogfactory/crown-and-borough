@@ -107,7 +107,9 @@ liste d'investissements directs, traités dans l'ordre saisi :
   le château ou village `YYY` d'un autre joueur ;
 - `T F NNN XXX YYY ZZZ …` — constituer un fief : `NNN` est le noble titulaire,
   `XXX` la capitale (premier territoire, qui doit porter un château), suivi
-  du reste du groupe (voir [titres.md](titres.md#constitution-dun-fief)) ;
+  du reste du groupe (voir [titres.md](titres.md#constitution-dun-fief)) ; si
+  le groupe est tiré d'un fief existant du joueur, `T F` le scinde
+  ([titres.md](titres.md#scission-dun-fief)) ;
 - `T A NNN XXX` — attribuer le fief vacant de capitale `XXX` au noble
   `NNN` du joueur qui le détient ;
 - `T X NNN XXX YYY` — annexer le territoire `YYY` au fief de capitale `XXX`,

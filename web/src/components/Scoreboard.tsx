@@ -1,4 +1,5 @@
 import { ShieldIcon } from '@/components/ArmsIcons'
+import { playerDisplayName } from '@/lib/player-label'
 import { useLanguage } from '@/i18n/LanguageContext'
 import { playerArms } from '@/lib/heraldry'
 import type { MessageKey } from '@/i18n/messages'
@@ -34,7 +35,8 @@ export function Scoreboard({
   activePlayer?: string | null
 }) {
   const { t } = useLanguage()
-  const playerName = (id: string) => players.find((p) => p.id === id)?.name || id
+  const nameOf = (id: string) =>
+    playerDisplayName(id, [players], t('reports.unknownPlayer'))
   return (
     <section aria-labelledby="scoreboard-title" className="space-y-2">
       <h2
@@ -90,7 +92,7 @@ export function Scoreboard({
                 {goal?.mode === 'alliance' && goal.partner && (
                   <div className="contents" data-testid={`ally-${player.id}`}>
                     <dt className="text-ink-500">
-                      {t('score.ally', { partner: playerName(goal.partner) })}
+                      {t('score.ally', { partner: nameOf(goal.partner) })}
                     </dt>
                     <dd className="text-right font-medium">{score.ally ?? 0}</dd>
                   </div>
