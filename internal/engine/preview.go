@@ -61,7 +61,10 @@ type WinterLinePreview struct {
 // WinterCostPreview compares the resources the simulated winter sheet spends
 // with the player's payment reserves (controlled castles and villages).
 type WinterCostPreview struct {
-	Spent     int
+	Spent int
+	// Given is the sum of the G orders of the sheet: they resolve first and
+	// leave Available (net of them) to the other orders.
+	Given     int
 	Available int
 }
 
@@ -255,9 +258,16 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 			entry.Territory = winterOrderTerritory(game, *entry.Order)
 		}
 		if entry.Applied {
-			cost.Spent += entry.Cost
+			if entry.Order.Type == models.WinterOrderTypeTransfer {
+				cost.Given += entry.Cost
+			} else {
+				cost.Spent += entry.Cost
+			}
 		}
 	}
+	// G orders are paid first: what they give is no longer available to the
+	// other orders.
+	cost.Available -= cost.Given
 	return nil
 }
 

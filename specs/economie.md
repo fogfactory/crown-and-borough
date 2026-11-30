@@ -410,6 +410,13 @@ n'est pas interceptable et n'utilise pas le plafond de transport.
   destinataire.
 - Les armées, dépôts et caches nus ne peuvent pas être la destination d'un
   transfert hivernal.
+- Tous les transferts de l'hiver sont appliqués en une seule passe, avant les
+  autres ordres de gestion : un don finance donc les dépenses du destinataire,
+  quel que soit l'identifiant des joueurs. Chaque `G` est débité du stock du
+  donneur tel qu'il était au début de la passe ; les dons sont crédités une
+  fois tous les `G` débités. Un donneur ne peut donc pas retransmettre ce qu'il
+  reçoit le même hiver (pas de relais A → B → C), et le résultat ne dépend pas
+  de l'ordre des `G`.
 - Le transfert est appliqué avant la conservation et le rapatriement des stocks.
 - Les stocks d'un château ou d'un village sont conservés à `ceil(stock / 2)`.
 - Les stocks d'un dépôt de ravitaillement sont conservés intégralement.

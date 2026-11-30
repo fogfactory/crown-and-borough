@@ -1403,10 +1403,16 @@ export function OrdersPanel({
             aria-live="polite"
             className={`text-xs font-semibold ${winterEstimate.spent <= winterEstimate.available ? 'text-success-700' : 'text-vermilion-700'}`}
           >
-            {t('orders.winterCostEstimate', {
-              spent: winterEstimate.spent,
-              available: winterEstimate.available,
-            })}
+            {winterEstimate.given
+              ? t('orders.winterCostGiven', {
+                  spent: winterEstimate.spent,
+                  available: winterEstimate.available,
+                  given: winterEstimate.given,
+                })
+              : t('orders.winterCostEstimate', {
+                  spent: winterEstimate.spent,
+                  available: winterEstimate.available,
+                })}
           </p>
         )}
         <PreviewWarnings
