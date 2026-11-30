@@ -1,10 +1,15 @@
 # Règles du jeu — Crown & Borough
 
+> Des familles ambitieuses, un territoire à conquérir, l'histoire à écrire.
+> Négocie, trahis, complote pour obtenir titres et honneurs. Méfie-toi des
+> poignards cachés dans les fourrés et des alliances de circonstance : la
+> politique est parfois plus hasardeuse que la force des armes.
+
 Crown & Borough est un jeu de stratégie médiévale au tour par tour, sur une
-carte de territoires. Chacun écrit ses ordres en secret, puis tout le monde
-est résolu **en même temps**, saison après saison. Les nombres cités viennent
-de la configuration du serveur ; en cas de doute, c'est le moteur qui fait
-foi.
+carte de territoires. À chaque tour, les joueurs négocient si besoin dans le
+chat de la partie — promesses, menaces, alliances —, puis écrivent leurs ordres
+en secret, pour aider ou frapper alliés et ennemis. Tout est ensuite résolu
+**en même temps**, saison après saison.
 
 ---
 
@@ -13,21 +18,19 @@ foi.
 ![La carte et le poste de commandement au printemps](/rules/fr/overview.webp)
 
 - **On gagne avec des titres.** Chaque fief, la couronne et la papauté
-  rapportent 1 point d'influence. Les territoires, les armées et l'or ne
-  rapportent rien par eux-mêmes : ils servent à fonder et à tenir des fiefs.
-- **Atteins l'objectif avant la fin.** La partie s'arrête dès qu'un joueur, ou
-  un couple allié, atteint son objectif d'influence. Sinon, c'est le meilleur
-  score à la dernière année qui l'emporte.
-- **Tes nobles donnent les ordres.** Chaque noble écrit une seule chaîne
-  d'ordres par saison pour l'une de tes armées. Plus tu as de nobles, plus tu
-  peux agir.
+  rapportent 1 point d'influence ; territoires, armées et or ne servent qu'à
+  les fonder et les tenir.
+- **Fin de partie.** Elle s'arrête quand un joueur ou un couple allié remplit
+  les conditions de victoire, sinon au terme du nombre d'années fixé à la
+  création de la partie.
+- **Tes nobles donnent les ordres.** Chaque noble communique ses ordres à une
+  armée par saison : plus de nobles, plus de possibilités.
 - **Une grosse armée coûte très cher.** Le coût en vivres double à chaque
   troupe supplémentaire, et une armée coupée de son ravitaillement s'affame.
-- **L'hiver, on bâtit.** Pas de combat en hiver : on y construit, on fonde des
-  fiefs, on marie ses nobles et on élit évêques, pape et roi.
-- **Le mariage est une arme.** Un mariage de tête unit deux maisons pour une
-  victoire commune ; les autres mariages t'apportent l'influence des titres de ton
-  conjoint.
+- **Trois saisons de mouvement, une de gestion.** Printemps, été et automne :
+  on déplace et on combat. Hiver : on bâtit, on fonde, on marie et on élit.
+- **Le mariage ouvre une victoire à deux.** Un mariage de tête unit deux
+  maisons, qui gagnent ensemble.
 
 ---
 

@@ -1,10 +1,15 @@
 # Game Rules — Crown & Borough
 
+> Ambitious families, a land to conquer, history to write. Negotiate, betray,
+> scheme for titles and honors. Beware of daggers hidden in the thickets and
+> of alliances of convenience: politics can be a bigger gamble than force of
+> arms.
+
 Crown & Borough is a turn-based medieval strategy game played on a map of
-territories. Everyone writes their orders in secret, then all of them are
-resolved **at the same time**, season after season. The numbers quoted here
-come from the server configuration; when in doubt, the engine is the
-reference.
+territories. Each turn, players negotiate as needed in the game chat —
+promises, threats, alliances — then write their orders in secret, to help or
+strike allies and enemies alike. Everything is then resolved **at the same
+time**, season after season.
 
 ---
 
@@ -13,20 +18,19 @@ reference.
 ![The map and the command post in spring](/rules/en/overview.webp)
 
 - **You win with titles.** Each fief, the crown and the papacy is worth
-  1 influence point. Territories, armies and gold score nothing by
-  themselves: they are how you found and hold fiefs.
-- **Reach the goal before the end.** The game stops as soon as a player, or
-  an allied couple, reaches their influence goal. Otherwise the best score
-  in the last year wins.
-- **Your nobles give the orders.** Each noble writes a single order chain per
-  season for one of your armies. The more nobles you have, the more you can
-  do.
+  1 influence point; territories, armies and gold only serve to found and
+  hold them.
+- **End of the game.** It stops when a player or an allied couple meets the
+  victory conditions, otherwise after the number of years set when the game
+  was created.
+- **Your nobles give the orders.** Each noble passes their orders to one army
+  per season: more nobles, more possibilities.
 - **A big army is very expensive.** Its food cost doubles with every extra
   troop, and an army cut off from its supply goes famished.
-- **Winter is for building.** There is no fighting in winter: you build,
-  found fiefs, marry your nobles and elect bishops, popes and kings.
-- **Marriage is a weapon.** A head marriage joins two houses for a shared
-  victory; your other marriages bring you the influence of your spouse's titles.
+- **Three seasons of movement, one of management.** Spring, summer and
+  autumn: you move and fight. Winter: you build, found, marry and elect.
+- **Marriage opens a victory for two.** A head marriage joins two houses,
+  which win together.
 
 ---
 
