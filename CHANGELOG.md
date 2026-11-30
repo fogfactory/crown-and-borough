@@ -10,11 +10,8 @@
 
 ### Bug Fixes
 
-* **engine:** resolve winter G transfers first and credit gifts after the pass ([c7883e1](https://github.com/fogfactory/crown-and-borough/commit/c7883e1f2159a36ac154a2c07835604060c08e7e))
 * **engine:** resolve winter G transfers first and credit gifts after the pass ([7ddb87e](https://github.com/fogfactory/crown-and-borough/commit/7ddb87e0fa938f9433e02f48e298462964ebfb2c))
-* **report:** show a hostage's orders to its holder and list unopposed moves ([1f8f1f5](https://github.com/fogfactory/crown-and-borough/commit/1f8f1f574dfa89549cae47658067aad29ae4b9a7))
 * **report:** show a hostage's orders to its holder and list unopposed moves ([0462789](https://github.com/fogfactory/crown-and-borough/commit/0462789ca473cd2776081f46055850f74a69d45f))
-* **web:** make rules and faq readable without signing in ([5c1a6c8](https://github.com/fogfactory/crown-and-borough/commit/5c1a6c83a4c9f1f639dca4553c1aa4adb0f17d95))
 
 ## [1.11.1](https://github.com/fogfactory/crown-and-borough/compare/v1.11.0...v1.11.1) (2026-11-27)
 
