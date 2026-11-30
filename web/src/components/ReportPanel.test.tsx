@@ -353,7 +353,10 @@ const report: TurnReport = {
   rumors: [{ kind: 'fair_weather', key: 'rumor.fair_weather.level2', level: 2 }],
 }
 
-const players: StateData['players'] = [{ id: 'P1', name: 'One', color: '#a84632' }]
+const players: StateData['players'] = [
+  { id: 'P1', name: 'One', color: '#a84632' },
+  { id: 'P2', name: 'Two', color: '#3a5fa0' },
+]
 
 describe('ReportPanel', () => {
   it('renders complete order labels, ownership, noble, outcomes, and winter labels', () => {
@@ -405,9 +408,9 @@ describe('ReportPanel', () => {
       screen.getByText(withText(/Peste \(PE\) à venir en Été dans Rosemont \(ROS\)/)),
     ).toBeInTheDocument()
     expect(
-      screen.getByText(withText(/P1 : Révolte \(RE\) annulée à Bruyères \(BRU\)/)),
+      screen.getByText(withText(/One : Révolte \(RE\) annulée à Bruyères \(BRU\)/)),
     ).toBeInTheDocument()
-    expect(screen.getByText(/P1 : Révolte \(RE\) récupérée/)).toBeInTheDocument()
+    expect(screen.getByText(/One : Révolte \(RE\) récupérée/)).toBeInTheDocument()
     expect(
       screen.getByText(withText(/Mauvaise récolte \(MR\) active dans Rosemont \(ROS\)/)),
     ).toBeInTheDocument()
@@ -418,7 +421,7 @@ describe('ReportPanel', () => {
       screen.getByText(withText('Peste (PE) active dans Rosemont (ROS)')),
     ).toBeInTheDocument()
     expect(
-      screen.getByText(withText(/Armée de P1 à Rosemont \(ROS\) : 5 → 2 troupes/)),
+      screen.getByText(withText(/Armée de One à Rosemont \(ROS\) : 5 → 2 troupes/)),
     ).toBeInTheDocument()
     expect(
       screen.getByText(
@@ -433,7 +436,7 @@ describe('ReportPanel', () => {
     expect(
       screen.getByText(
         withText(
-          /Armée de P1 à Rosemont \(ROS\) : mouvement vers Bruyères \(BRU\) bloqué/,
+          /Armée de One à Rosemont \(ROS\) : mouvement vers Bruyères \(BRU\) bloqué/,
         ),
       ),
     ).toBeInTheDocument()
@@ -576,7 +579,7 @@ describe('ReportPanel', () => {
       </LanguageProvider>,
     )
     const text = container.textContent ?? ''
-    expect(text).toContain('Justice is done: P1 had noble Two (TWO) executed')
+    expect(text).toContain('Justice is done: One had noble Two (TWO) executed')
     expect(text).toContain('One (ONE) has no assassination to answer for')
   })
 
@@ -635,7 +638,7 @@ describe('ReportPanel', () => {
         />
       </LanguageProvider>,
     )
-    expect(container.textContent).toContain('P2')
+    expect(container.textContent).toContain('Two')
   })
 
   it('localizes the mill maximum-level rejection reason', () => {
@@ -755,7 +758,7 @@ describe('ReportPanel', () => {
     )
 
     const occupiedLine = screen.getByText(
-      withText('Bruyères (BRU) (fief of Rosemont (ROS)) occupied by P2'),
+      withText('Bruyères (BRU) (fief of Rosemont (ROS)) occupied by Two'),
     )
     expect(occupiedLine).toBeInTheDocument()
     expect(occupiedLine.closest('[data-event-card]')).toHaveClass('text-vermilion-700')
@@ -835,7 +838,7 @@ describe('ReportPanel', () => {
       screen.getByText('Sieur Kid gives up the claim on Dame Ann'),
     ).toBeInTheDocument()
     expect(
-      screen.getByText(/the capital is occupied by P2 without being conquered/),
+      screen.getByText(/the capital is occupied by Two without being conquered/),
     ).toBeInTheDocument()
   })
 
@@ -995,7 +998,7 @@ describe('ReportPanel', () => {
       </LanguageProvider>,
     )
 
-    expect(screen.getByText('P1: Ambush (EM) played')).toBeInTheDocument()
+    expect(screen.getByText('One: Ambush (EM) played')).toBeInTheDocument()
     expect(
       screen.getByText(
         withText(/^Ambush: .*JEN.* was captured when the army driven from/),
@@ -1508,6 +1511,49 @@ describe('ReportPanel event cards', () => {
     })
   })
 
+  it('shows the source of every move, from its leg or else its order, and house names only', () => {
+    const moving: TurnReport = {
+      ...report,
+      movements: [
+        {
+          visibility: 'exact',
+          kind: 'move',
+          army: 'A3',
+          owner: 'P1',
+          legs: [{ from: 'ROS', to: 'CHA' }],
+        },
+        {
+          visibility: 'exact',
+          kind: 'move',
+          army: 'A1',
+          owner: 'P2',
+          legs: [{ to: 'BRU' }],
+        },
+      ],
+      orders: [
+        {
+          visibility: 'known',
+          army: 'A1',
+          owner: 'P2',
+          type: 'attack',
+          source: 'ROS',
+          targets: ['BRU'],
+          outcome: 'success',
+        },
+      ],
+    }
+    render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={moving} map={map} players={players} viewerId="P1" />
+      </LanguageProvider>,
+    )
+    const group = document.querySelector('[data-movement-group="move"]') as HTMLElement
+    expect(group).toHaveTextContent('Army of One moves to Chavaux (CHA)')
+    expect(group).toHaveTextContent('Army of Two moves to Bruyères (BRU)')
+    expect(group.textContent?.match(/from Rosemont \(ROS\)/g)).toHaveLength(2)
+    expect(group.textContent).not.toMatch(/\bP[0-9]\b/)
+  })
+
   it('groups armies into conquests, moves and failures, and ends on the houses', () => {
     const moving: TurnReport = {
       ...report,
@@ -1612,9 +1658,11 @@ describe('ReportPanel event cards', () => {
     expect(kinds).toEqual(['victory', 'move', 'failure'])
     const group = (kind: string) =>
       document.querySelector(`[data-movement-group="${kind}"]`) as HTMLElement
-    expect(group('victory')).toHaveTextContent('Army of P1 takes Bruyères (BRU)')
-    expect(group('move')).toHaveTextContent('Army of P1 moves to Chavaux (CHA)')
-    expect(group('failure')).toHaveTextContent('Army of P1 fails to reach Rosemont (ROS)')
+    expect(group('victory')).toHaveTextContent('Army of One takes Bruyères (BRU)')
+    expect(group('move')).toHaveTextContent('Army of One moves to Chavaux (CHA)')
+    expect(group('failure')).toHaveTextContent(
+      'Army of One fails to reach Rosemont (ROS)',
+    )
     // An unopposed move is not a fight: only the conquest unfolds.
     expect(
       within(group('move')).queryByRole('button', { name: /combat details/ }),
@@ -1895,7 +1943,7 @@ describe('ReportPanel event cards', () => {
     ]) {
       expect(within(more).getByRole('heading', { name: heading })).toBeInTheDocument()
     }
-    expect(more).toHaveTextContent('P2')
+    expect(more).toHaveTextContent('Two')
     expect(more).toHaveTextContent('force 3 (+1 noble)')
     expect(more).toHaveTextContent('fortification +1')
     expect(more).toHaveTextContent('force 3 (1 own + 2 from supports)')

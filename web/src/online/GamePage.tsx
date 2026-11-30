@@ -421,7 +421,11 @@ export function GamePage() {
       void apiRequest<unknown>({ getIdToken }, `/api/games/${encodeURIComponent(gameId)}`)
         .then((detail) => {
           if (!active) return
-          const next = normalizeGameSummary(detail as Record<string, unknown>, gameId, user.uid)
+          const next = normalizeGameSummary(
+            detail as Record<string, unknown>,
+            gameId,
+            user.uid,
+          )
           if (next.started) setReloadKey((key) => key + 1)
           else setSummaryFromAPI(next)
         })
@@ -568,7 +572,9 @@ export function GamePage() {
   const localOrders = useMemo(
     () =>
       state && playerID
-        ? normalizeOrders(buildOrdersBody(state, playerID, { chainDrafts, winterDraft, specialDraft }))
+        ? normalizeOrders(
+            buildOrdersBody(state, playerID, { chainDrafts, winterDraft, specialDraft }),
+          )
         : null,
     [chainDrafts, playerID, specialDraft, state, winterDraft],
   )
@@ -609,7 +615,9 @@ export function GamePage() {
     }
     if (target) {
       const serverChain = submission.chains.find((chain) => chain.noble === target)
-      const serverText = serverChain ? stripNobleHeader(serverChain.noble, serverChain.text) : ''
+      const serverText = serverChain
+        ? stripNobleHeader(serverChain.noble, serverChain.text)
+        : ''
       setChainDrafts((current) => ({
         ...current,
         [target]: serverText,
@@ -1066,7 +1074,9 @@ export function GamePage() {
         >
           <IconArrowLeft aria-hidden="true" className="size-4" /> {t('online.backHome')}
         </Link>
-        <h1 className="font-display text-2xl font-semibold text-ink-900">{summary.name}</h1>
+        <h1 className="font-display text-2xl font-semibold text-ink-900">
+          {summary.name}
+        </h1>
         <Alert tone="info" size="banner">
           <p className="font-semibold">
             {t('online.waitingForPlayers', {
@@ -1333,8 +1343,7 @@ export function GamePage() {
         )}
         {summary.winner && (
           <Alert tone="info" size="banner" className="text-center font-semibold">
-            {t('online.victory')}:{' '}
-            {ownerName(summary.winner, state, summary.players, summary.winner)}
+            {t('online.victory')}: {ownerName(summary.winner, state, summary.players)}
           </Alert>
         )}
       </div>

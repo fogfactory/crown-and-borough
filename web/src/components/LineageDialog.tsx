@@ -1,4 +1,12 @@
-import { memo, useCallback, type MutableRefObject, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  memo,
+  useCallback,
+  type MutableRefObject,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
   IconChevronDown,
   IconChevronUp,
@@ -754,7 +762,7 @@ function SimulationBar({
       fief: line.fief,
     })
   }
-  const ownerName = (id: string) => playerDisplayName(id, [players], id)
+  const ownerName = (id: string) => playerDisplayName(id, [players], '')
   const ownExiledFiefs = noble ? exiledFiefs(noble.code, fiefs) : []
   const contestedFiefs = noble
     ? [...ownExiledFiefs, ...usurpedFiefs(noble.code, fiefs)]
@@ -1016,7 +1024,10 @@ function KillOptions({
     [code, nobles, fiefs, claims],
   )
   const settled = useMemo(() => affectedFiefs(code, fiefs), [code, fiefs])
-  const previewed = useMemo(() => (settled.length > 0 ? variants : []), [settled, variants])
+  const previewed = useMemo(
+    () => (settled.length > 0 ? variants : []),
+    [settled, variants],
+  )
   const previewStates = useActionPreviews(request, actions, previewed, previewCache)
   const outcomesOf = (variant: KillVariant): FiefOutcome[] | undefined => {
     const state = previewStates[variant.key]
@@ -1671,7 +1682,8 @@ const Cartouche = memo(function Cartouche({
         ref={content}
         className={cn(
           'pointer-events-auto relative flex flex-col',
-          edit && 'rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brass-700/60',
+          edit &&
+            'rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brass-700/60',
         )}
         style={{ minHeight: box.h, padding: `12px ${CARTOUCHE_PAD_X}px` }}
         role={edit ? 'button' : undefined}
@@ -1689,9 +1701,7 @@ const Cartouche = memo(function Cartouche({
             : undefined
         }
       >
-        {!member.dead && (
-          <span className="sr-only">{t('lineage.rank', { rank })}</span>
-        )}
+        {!member.dead && <span className="sr-only">{t('lineage.rank', { rank })}</span>}
         <div className="flex min-h-8 items-center gap-1.5">
           <span
             className={cn(

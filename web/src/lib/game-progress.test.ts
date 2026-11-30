@@ -62,10 +62,10 @@ describe('ownerName', () => {
     expect(ownerName('P2', stateWith())).toBe('Two')
   })
 
-  it('falls back to the provided fallback then the owner id', () => {
+  it('falls back to the provided fallback, never the raw owner id', () => {
     const state = stateWith({ players: [] })
     expect(ownerName('P9', state, [], 'Unknown')).toBe('Unknown')
-    expect(ownerName('P9', state)).toBe('P9')
+    expect(ownerName('P9', state)).toBe('')
     expect(ownerName(null, state, [], 'Nobody')).toBe('Nobody')
   })
 })
