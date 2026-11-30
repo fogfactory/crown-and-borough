@@ -734,6 +734,7 @@ describe('GamePage submission rehydration and divergence', () => {
   })
 
   it('renders installed action chains in the intentions layer during winter', async () => {
+    window.localStorage.setItem('cb.winterMovementsOverlay', 'true')
     const winterState: StateData = {
       ...state,
       turn: 4,
@@ -784,6 +785,7 @@ describe('GamePage submission rehydration and divergence', () => {
   })
 
   it('renders installed chains and winter investments together for a winter player', async () => {
+    window.localStorage.setItem('cb.winterMovementsOverlay', 'true')
     const winterState: StateData = {
       ...state,
       turn: 4,

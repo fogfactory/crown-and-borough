@@ -323,6 +323,9 @@ interface MapLegendProps {
   section?: LegendSectionId
   showIntentions?: boolean
   onToggleIntentions?: (show: boolean) => void
+  showWinterOrders?: boolean
+  /** Only provided in winter, the one season with winter orders. */
+  onToggleWinterOrders?: (show: boolean) => void
   showTerritoryColors?: boolean
   onToggleTerritoryColors?: (show: boolean) => void
   showRegions?: boolean
@@ -337,6 +340,8 @@ export function MapLegend({
   section,
   showIntentions = true,
   onToggleIntentions,
+  showWinterOrders = true,
+  onToggleWinterOrders,
   showTerritoryColors = false,
   onToggleTerritoryColors,
   showRegions = false,
@@ -369,6 +374,7 @@ export function MapLegend({
         >
           {(!section || section === 'display') &&
             (onToggleIntentions ||
+              onToggleWinterOrders ||
               onToggleTerritoryColors ||
               onToggleRegions ||
               onToggleCalamities ||
@@ -386,6 +392,25 @@ export function MapLegend({
                       <span className="font-semibold">{t('legend.intentions')}</span>
                       <span className="text-2xs text-ink-500">
                         {t('legend.intentionsHint')}
+                      </span>
+                      <span className="text-2xs text-ink-500">
+                        {t('legend.intentionsDraft')}
+                      </span>
+                    </span>
+                  </label>
+                )}
+                {onToggleWinterOrders && (
+                  <label className="flex items-center gap-2 rounded-md bg-paper-100 px-2 py-1.5">
+                    <input
+                      type="checkbox"
+                      checked={showWinterOrders}
+                      onChange={(event) => onToggleWinterOrders(event.target.checked)}
+                      className="size-3.5 shrink-0 accent-brass-700"
+                    />
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="font-semibold">{t('legend.winterOrders')}</span>
+                      <span className="text-2xs text-ink-500">
+                        {t('legend.winterOrdersHint')}
                       </span>
                       <span className="text-2xs text-ink-500">
                         {t('legend.intentionsDraft')}

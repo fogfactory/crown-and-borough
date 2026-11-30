@@ -77,7 +77,7 @@ describe('MapLegend', () => {
       </LanguageProvider>,
     )
 
-    expect(screen.queryByText("Calque d'intentions")).not.toBeInTheDocument()
+    expect(screen.queryByText("Calque des mouvements d'armées")).not.toBeInTheDocument()
   })
 
   it('toggles the intentions overlay through the legend checkbox', () => {
@@ -94,6 +94,20 @@ describe('MapLegend', () => {
     fireEvent.click(checkbox)
 
     expect(onToggleIntentions).toHaveBeenCalledWith(false)
+  })
+
+  it('toggles the winter orders layer through its own checkbox', () => {
+    const onToggleWinterOrders = vi.fn()
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <MapLegend showWinterOrders={true} onToggleWinterOrders={onToggleWinterOrders} />
+      </LanguageProvider>,
+    )
+
+    expect(screen.getByText("Calque des ordres d'hiver")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox'))
+
+    expect(onToggleWinterOrders).toHaveBeenCalledWith(false)
   })
 
   it('toggles the shared regions layer', () => {
