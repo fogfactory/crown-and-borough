@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.12.0](https://github.com/fogfactory/crown-and-borough/compare/v1.11.1...v1.12.0) (2026-11-30)
+
+
+### Features
+
+* **web:** make rules and faq readable without signing in ([453020b](https://github.com/fogfactory/crown-and-borough/commit/453020b5d5f48a0513aa34d2f191ce85fabe880f))
+
+
+### Bug Fixes
+
+* **engine:** resolve winter G transfers first and credit gifts after the pass ([7ddb87e](https://github.com/fogfactory/crown-and-borough/commit/7ddb87e0fa938f9433e02f48e298462964ebfb2c))
+* **report:** show a hostage's orders to its holder and list unopposed moves ([0462789](https://github.com/fogfactory/crown-and-borough/commit/0462789ca473cd2776081f46055850f74a69d45f))
+
 ## [1.11.1](https://github.com/fogfactory/crown-and-borough/compare/v1.11.0...v1.11.1) (2026-11-27)
 
 
