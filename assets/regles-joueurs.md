@@ -81,82 +81,85 @@ tu croyais être le seul à savoir.
 
 ### La chaîne d'ordres
 
-Une **chaîne** est une suite d'ordres écrite à l'avance pour **une armée
-entière**. Chaque noble libre ou otage en émet **une par saison**, pour
-n'importe quelle armée de son joueur, même éloignée. L'interface ajoute
-d'elle-même le nom du noble en tête : tu n'écris que les lignes d'ordres, une
-par ligne, sous la forme `POSITION SYMBOLE [cibles]`.
+Chaque saison d'action (printemps, été, automne), chaque noble libre ou otage
+peut envoyer des ordres à **une armée** de son joueur, même éloignée. Ces
+ordres forment une **chaîne**, ou feuille d'ordres, écrite à l'avance : une
+ligne par ordre, sous la forme `POSITION SYMBOLE [cibles]` (où est l'armée,
+ce qu'elle fait, vers où).
 
-![Deux chaînes en saisie, et leurs flèches sur la carte](/rules/fr/chain.webp)
+![Deux chaînes en saisie, une attaque et une manœuvre, et leurs flèches sur la carte](/rules/fr/chain.webp)
 
-- **Une ligne par saison.** Une armée exécute une seule ligne à chaque saison
-  d'action : avec `ROS A BOI` puis `BOI A ATL`, elle atteint BOI cette saison
-  et ATL la suivante. La chaîne reste attachée à l'armée jusqu'à son terme.
-- **single ou loop.** Une ligne simple casse la chaîne si elle échoue. Une
-  ligne entre parenthèses, `(…)`, est retentée chaque saison jusqu'à sa
-  réussite.
-- **Une nouvelle chaîne remplace l'ancienne.** Si deux de tes nobles visent la
-  même armée la même saison, aucune des deux chaînes n'est reçue.
-- **Sans chaîne, l'armée est « Sans Ordre ».** Elle reste sur place et se
-  défend normalement.
-- **Les erreurs sont refusées d'emblée.** Des ordres erronés (syntaxe,
-  cases non adjacentes, etc.) ne peuvent pas être scellés : ils sont rejetés
-  en entier, avec la ligne à corriger. L'interface les signale pendant la
-  saisie.
-- **Les avertissements ne bloquent rien.** L'interface signale aussi un ordre
-  accepté qui ne s'exécutera pas comme écrit : armée affamée qui attaque,
-  soutient ou transfère, pillage sans cible, transfert sans destinataire,
-  dispersion invalide, attaque d'une de tes armées qui reste en place, soutien qui n'apporte rien à l'une de tes armées, ou
-  chaîne qui en remplace une en cours. Une chaîne en cours dont l'ordre ne peut
-  plus s'exécuter ce tour-ci est signalée de la même façon : envoie un nouvel
-  ordre à l'armée, sinon elle risque de perdre sa chaîne. Un soutien à l'armée
-  d'un autre joueur n'est rappelé que par une note, sauf si tu lis sa chaîne parce qu'un de ses nobles est ton otage : le soutien est alors jugé comme pour tes propres armées.
+*Deux chaînes en saisie : une attaque (flèches `A`) et une manœuvre (flèches `M`), tracées sur la carte.*
+
+L'armée applique **une ligne par saison**, dans l'ordre. Chaque ligne part de
+la position où l'armée doit se trouver à ce moment-là. Dès qu'une ligne
+devient invalide (l'armée n'est pas à la position attendue), la chaîne est
+abandonnée et l'armée reste sur place, « Sans Ordre ».
+
+**Exemple.** Une armée en ROS reçoit cette chaîne :
+
+```orders
+ROS A BOI   # ROS attaque BOI
+BOI A ATL   # puis BOI attaque ATL
+P ATL       # puis pille ATL
+```
+
+| Saison | Exécution réussie | Exécution interrompue |
+|---|---|---|
+| Printemps | `ROS A BOI` : l'armée attaque BOI, une case vide, et s'y installe. | `ROS A BOI` : <span style="color:#b3261e">l'attaque échoue</span> (défenseur trop fort, égalité), ou l'armée est délogée. Elle n'est pas en BOI. |
+| Été | `BOI A ATL` : elle attaque ATL et y entre. | <span style="color:#b3261e">`BOI A ATL` : invalide, l'armée n'est pas en BOI. La chaîne est abandonnée.</span> |
+| Automne | `P ATL` : elle pille ATL. | *Sans ordre : l'armée reste sur place.* |
+
+**Boucles.** Une ligne entre parenthèses, `(…)`, est retentée chaque saison
+au lieu de casser la chaîne, jusqu'à ce que la boucle prenne fin ; la chaîne
+passe alors à l'ordre suivant. La fin dépend de l'ordre (dernière colonne du
+tableau ci-dessous).
+
+```orders
+(ROS A BOI)   # retente BOI chaque saison jusqu'à réussir
+BOI A ATL     # puis attaque ATL
+```
+
+Si l'attaque échoue au printemps puis à l'été, elle est retentée ; elle
+réussit à l'automne, et `BOI A ATL` est joué au printemps suivant.
 
 ### Les ordres
 
-| Ordre | Syntaxe | Effet |
-|---|---|---|
-| Attaque | `XXX A YYY` | Entre sur `YYY` adjacente, en combattant si besoin. |
-| Soutien défensif | `XXX S YYY` | Renforce l'armée qui reste sur `YYY`. |
-| Soutien offensif | `XXX S YYY - ZZZ` | Renforce l'attaque de `YYY` vers `ZZZ`. |
-| Manœuvre | `XXX M DEST1 DEST2 …` | Répartit l'armée entre des destinations, sans combattre (voir ci-dessous). |
-| Maintien (déprécié, voir `M`) | `H XXX` | Reste sur place. Utile pour patienter : `(H XXX)`. |
-| Jonction (dépréciée, voir `M`) | `XXX J YYY` | Rejoint pacifiquement `YYY` ; dernier ordre de la chaîne. |
-| Pillage | `P XXX` | Dégrade l'infrastructure de la case et rapporte {{pillage_bonus}} R. |
-| Dispersion (dépréciée, voir `M`) | `XXX D DEST1 DEST2 …` | Envoie une troupe vers chaque destination, dans l'ordre ; une même destination peut être répétée pour y envoyer plusieurs troupes. |
-| Transfert | `XXX T YYY N` | Envoie `N` R par le réseau de ravitaillement. |
+| Ordre | Syntaxe | Effet | Fin de la boucle `(…)` |
+|---|---|---|---|
+| Attaque | `XXX A YYY` | Entre sur `YYY` adjacente, en combattant si besoin. Une armée qui attaque ne reçoit aucun soutien défensif. | À la première réussite. |
+| Soutien défensif | `XXX S YYY` | Renforce l'armée qui reste sur `YYY`, à condition qu'elle n'attaque pas. Annulé si `XXX` subit une attaque. | Quand l'armée soutenue quitte `YYY` (déplacée ou délogée). |
+| Soutien offensif | `XXX S YYY - ZZZ` | Renforce l'attaque de `YYY` vers `ZZZ`. `XXX` doit être adjacente à `ZZZ`. Annulé si `XXX` subit une attaque (sauf depuis `ZZZ`). | Quand l'attaque soutenue réussit, ou qu'il n'y a plus d'armée sur `YYY`. |
+| Manœuvre | `XXX M DEST1 DEST2 …` | Répartit l'armée entre des destinations, sans combattre ([détail en annexe C](#rules-maneuver)). | Quand tous ses groupes sont livrés. |
+| Pillage | `P XXX` | Dégrade l'infrastructure de la case et rapporte {{pillage_bonus}} R. Sans infrastructure pillable, l'ordre est invalide. | Dès le premier pillage réussi. |
+| Transfert | `XXX T YYY N` | Envoie `N` R pris sur le stock de la case de l'armée, par le [réseau de ravitaillement](#rules-supply-network). | Quand le stock ne suffit plus (il envoie alors ce qui reste). |
 
 L'essentiel à retenir :
 
-- **Attaque et jonction** visent une case voisine par une frontière
-  franchissable. Une jonction ne combat jamais : elle échoue si la case est
-  disputée.
-- **Un soutien** renforce une armée de n'importe quel joueur. Le soutien
-  défensif ne compte que si l'armée soutenue reste sur sa case et n'attaque
-  pas. Une attaque contre l'armée qui soutient, venue d'ailleurs que de la
-  cible, **coupe** le soutien. Un soutien en boucle, `(XXX S YYY)`, ne
-  s'arrête pas sur un échec : un soutien défensif reste actif tant que l'armée
-  soutenue est sur `YYY`, même si le soutien est coupé ou sans effet ou si le
-  temps est mauvais, et la chaîne passe à l'ordre suivant dès que l'armée
-  soutenue a quitté `YYY` (partie, délogée ou détruite). Un soutien offensif en
-  boucle attend l'attaque soutenue jusqu'à ce qu'elle réussisse, ou que l'armée
-  soutenue ait quitté `YYY`.
-- **Une manœuvre** répartit une armée en groupes sans combattre : chaque
-  destination est écrite `TER/N` (N troupes) ou `TER+` (toutes les troupes
-  restantes), `TER` seul valant `TER/1`. Les troupes non affectées restent sur
-  place. Ses groupes ne partent qu'à la fin du tour ; l'armée garde pendant ce
-  temps la force de ses seules troupes restantes. La chaîne suit le groupe de la
-  dernière destination listée. `M` remplace la jonction, la dispersion et le
-  maintien, qui sont **dépréciés**.
-- **Un transfert** envoie des ressources à un château, un village ou une armée
-  d'un autre joueur, à portée de ravitaillement. Une armée adverse sur le
+- **Une attaque** vise une case voisine par une frontière franchissable. Une
+  armée qui attaque ne reçoit aucun soutien défensif, même si son attaque
+  échoue.
+- **Un soutien** renforce une armée de n'importe quel joueur. Il est annulé si
+  l'armée qui soutient subit une attaque (même si elle échoue), est délogée ou
+  affamée. Le détail des soutiens en boucle est en annexe C.
+- **Une manœuvre** répartit une armée en groupes, sans combattre.
+  - Chaque destination s'écrit `TER/N` (N troupes), `TER+` (toutes les troupes
+    restantes) ou `TER` seul (une troupe). Les troupes non affectées restent
+    sur place.
+  - Les groupes partent en fin de tour. Une attaque sur la case de départ
+    n'annule pas la manœuvre : les troupes restantes défendent la case.
+  - Un groupe reste sur sa case de départ si sa destination est tenue par
+    l'ennemi ou disputée. Une armée délogée bat en retraite en entier et ne
+    manœuvre pas.
+  - La chaîne suit le groupe de la dernière destination listée. Exemples et
+    détails en [annexe C](#rules-maneuver).
+- **Un transfert** envoie des ressources du stock de la case de l'armée vers
+  un château, un village ou une armée, tant qu'un chemin existe dans le
+  [réseau de ravitaillement](#rules-supply-network). Une armée adverse sur le
   trajet le bloque. Une armée qui transfère ne fait rien d'autre ce tour-là.
-- **Une jonction ou une dispersion est annulée** si sa case de départ est
-  attaquée. On ne fuit pas un combat. Une manœuvre n'est pas annulée : ses
-  troupes restantes défendent la case, celles qui partent ne comptent pas.
 
-Les détails (nobles dans une manœuvre, plafonds de transfert, cas limites)
-sont en annexe C.
+Les détails (manœuvres, nobles, plafonds de transfert, cas limites) sont en
+[annexe C](#rules-edge-cases).
 
 ---
 
@@ -250,6 +253,15 @@ en hiver. Une armée de `N` troupes demande `{{cost_base}}^(N − 1)` rations :
    de vivres sur le trajet ajoute {{depot_range_bonus}} cases. Seule une
    armée adverse arrête le flux.
 
+<a id="rules-supply-network"></a>
+
+**Le réseau de ravitaillement** est l'ensemble des cases que le flux de vivres
+atteint depuis une source : jusqu'à {{supply_range}} cases, plus
+{{depot_range_bonus}} par dépôt de vivres sur le trajet, sans jamais traverser
+une armée adverse. Il sert aussi aux transferts : l'ordre `T` expédie des R du
+stock de la case de l'armée vers un château, un village ou une armée, tant
+qu'un chemin existe dans le réseau.
+
 ![Fiche d'un territoire : ressources, armée, nobles présents](/rules/fr/territory.webp)
 
 Sélectionne une armée ou une source pour voir sa ligne ou sa zone de
@@ -285,7 +297,7 @@ elle.
 
 > **Bon à savoir.** Tu as toujours une saison complète pour réagir :
 > rapproche l'armée d'une source, divise-la, ou envoie-lui des vivres. Les
-> groupes nés d'une dispersion ou d'une manœuvre restent affamés jusqu'au ravitaillement
+> groupes nés d'une manœuvre restent affamés jusqu'au ravitaillement
 > suivant, mais chacun, plus petit, se nourrit plus facilement.
 
 ### Infrastructures et pillage
@@ -616,7 +628,7 @@ moins une fois dans le deck, même à petite table.
 | | Calamité | Effet sur sa région |
 |---|---|---|
 | <img src="/icons/reaper-scythe.svg" width="22" alt=""> | Peste | Divise les armées par {{special_orders.effects.plague_army_divisor}} et peut tuer des nobles. |
-| <img src="/icons/raining.svg" width="22" alt=""> | Mauvais temps | Bloque les mouvements qui partent de la région ou y entrent (sauf maintien et soutien défensif) ; les moulins ne produisent rien. |
+| <img src="/icons/raining.svg" width="22" alt=""> | Mauvais temps | Bloque les mouvements qui partent de la région ou y entrent (sauf les armées qui restent en place et les soutiens défensifs) ; les moulins ne produisent rien. |
 | <img src="/icons/desert-skull.svg" width="22" alt=""> | Mauvaise récolte | Supprime les rations de terrain et le revenu territorial. |
 
 Une calamité piochée est programmée pour l'année suivante, dans la limite des
@@ -851,10 +863,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 | `XXX S YYY` | Soutien défensif de l'armée sur `YYY` |
 | `XXX S YYY - ZZZ` | Soutien offensif de l'attaque `YYY` → `ZZZ` |
 | `XXX M DEST1 DEST2 …` | Manœuvre : `DEST` = `TER`, `TER/N` ou `TER+`, suivi de `*` ou `*NNN` pour y envoyer des nobles |
-| `H XXX` | Maintien (déprécié, voir `M`) |
-| `XXX J YYY` | Jonction pacifique, dernier ordre (dépréciée, voir `M`) |
 | `P XXX` | Pillage |
-| `XXX D DEST1 DEST2 …` | Dispersion (dépréciée, voir `M`) ; `*` ou `*NNN` après une destination y envoie des nobles |
 | `XXX T YYY N` | Transfert de `N` R |
 | `( … )` | Ligne en boucle, retentée jusqu'à sa réussite |
 
@@ -940,6 +949,8 @@ ordres dans l'ordre de ta feuille.
 
 ---
 
+<a id="rules-edge-cases"></a>
+
 ## Annexe C — Cas particuliers
 
 <a id="rules-sealing"></a>
@@ -973,91 +984,105 @@ par maison :
 
 - **Soutien offensif d'une de tes armées.** S'il ouvre la chaîne, ton armée
   soutenue doit avoir pour ordre en cours l'attaque annoncée.
+- **Soutien d'une armée adverse.** Soutenir l'armée d'un autre joueur n'est
+  rappelé que par une note, sauf si tu lis sa chaîne parce qu'un de ses nobles
+  est ton otage : le soutien est alors jugé comme pour tes propres armées.
+- **Soutien coupé.** Une attaque coupe un soutien dès qu'elle vise l'armée qui
+  soutient, même si elle échoue, sauf si elle vient de la case soutenue (`YYY`
+  pour un soutien défensif, `ZZZ` pour un soutien offensif). Seule l'attaque
+  d'un autre joueur coupe : celle de ta propre armée ne coupe pas le soutien,
+  sauf si elle déloge l'armée qui soutient.
+- **Soutiens en boucle.** `(XXX S YYY)` ne s'arrête pas sur un échec. Un
+  soutien défensif reste actif tant que l'armée soutenue est sur `YYY`, même
+  s'il est coupé, sans effet ou si le temps est mauvais, et la chaîne passe à
+  l'ordre suivant dès que l'armée soutenue a quitté `YYY` (partie, délogée ou
+  détruite). Un soutien offensif en boucle attend l'attaque soutenue jusqu'à
+  ce qu'elle réussisse, ou qu'il n'y ait plus d'armée sur `YYY`. Si `YYY` est
+  vide dès le début, la chaîne passe aussitôt à l'ordre suivant.
 - **Soutien défensif.** Toute armée qui ne quitte pas sa case le reçoit, y
-  compris une armée en maintien, en soutien, en pillage ou Sans Ordre. Une
+  compris une armée en soutien, en pillage ou Sans Ordre. Une
   armée qui attaque y renonce, même si son attaque échoue.
-- **Jonction (dépréciée, voir `M`).** Si une de tes attaques gagne sur la case visée, la jonction
-  fusionne avec l'armée victorieuse.
-- **Manœuvre.** `XXX M DEST [DEST …]`, où `DEST` s'écrit `TER`, `TER/N` ou
-  `TER+`, puis éventuellement `*NNN` (un noble) ou `*` (tous les nobles
-  restants). `TER` est adjacent à `XXX` ou égal à `XXX`. `TER` seul vaut
-  `TER/1`, `TER/N` envoie `N` troupes (`N ≥ 1`), `TER+` envoie toutes les
-  troupes non affectées aux autres destinations. Un seul `+` est permis, sur la
-  dernière destination. Les troupes non affectées sans `+` restent sur place ;
-  une destination répétée additionne ses troupes (`YYY/2 YYY` = `YYY/3`).
-  Exemples : `BRI M ATL+` (toute l'armée), `BRI M ATL/2` (deux troupes, le
-  reste demeure), `BRI M ATL/2 BRI+` (la chaîne reste avec le reste),
-  `BRI M ATL/2*HUG NOR+` (HUG part avec les deux troupes d'ATL).
-  - *Force pendant le tour.* L'ordre est planifié au début du tour : les
-    troupes qui restent forment la force de l'armée pour tout le tour
-    (défense, soutiens défensifs reçus, bonus de commandement de `+1` seulement
-    si un noble reste). Les troupes qui partent n'ont aucun effet sur le
-    combat. Une armée qui part en entier n'a plus de troupe pour se défendre,
-    mais les soutiens défensifs qu'elle reçoit s'appliquent quand même : des
-    soutiens peuvent couvrir la case pendant qu'elle se redéploie ; sans
-    soutien, seul le bonus fixe d'un château la défend, et garder une troupe
-    (`BRI M BRI/1 ATL+`) lui donne aussi un défenseur. Elle n'attaque ni ne
-    soutient. Une armée délogée bat en retraite en entier et ne manœuvre pas.
-    Une attaque sur la case de départ n'annule pas la manœuvre.
-  - *Arrivée.* À la fin du tour, après les retraites, les groupes arrivent en
-    même temps. Une case vide et non disputée accueille le groupe, qui s'y
-    installe. Une case tenue par une armée alliée (y compris celle qui vient de
-    se défendre ou l'attaquant allié vainqueur) le fusionne avec elle. Une case
-    tenue par l'ennemi, prise par un attaquant adverse ou vide mais disputée
-    renvoie le groupe sur la case de départ. Des groupes de propriétaires
-    différents vers une même case vide n'arrivent pas ; du même propriétaire,
-    ils s'empilent. Les renforts arrivés sur une armée qui manœuvre ne partent
-    pas avec elle.
-  - *Nobles.* Les nobles non affectés suivent le groupe qui porte la chaîne ;
-    `*NNN` et `*` les envoient ailleurs. Un noble affecté à un groupe qui
-    n'arrive pas reste avec les troupes de l'origine ; si aucune troupe n'y
-    reste, il suit le groupe qui porte la chaîne (à défaut, le dernier groupe
-    arrivé) : un noble ne reste jamais seul sur une case vide.
-  - *Sur la carte.* Chaque groupe est une flèche marquée `M`. Deux pastilles
-    disent ce qui l'accompagne :
-    <img src="/icons/intent-nobles.svg" width="22" alt="pion"> les nobles qui voyagent avec ce groupe (leur code est écrit à côté, `*` pour « tous les restants ») et
-    <img src="/icons/intent-chain.svg" width="22" alt="feuille"> la feuille d'ordres de la chaîne, qui suit le groupe de la dernière destination listée.
-    Les nobles que tu ne nommes pas voyagent avec cette feuille, sauf si un `*` les prend tous.
-
-    ![XXX M YYY/2*HUG ZZZ+ : 2 troupes et HUG vers YYY, le reste et la feuille d'ordres vers ZZZ](/rules/maneuver-example.svg)
-
-    Ici `XXX M YYY/2*HUG ZZZ+` envoie 2 troupes et HUG vers YYY ; les 4 autres
-    troupes et la feuille d'ordres vont vers ZZZ.
-  - *Chaîne.* Elle suit le groupe de la dernière destination listée (pas
-    forcément le dernier arrivé) ; si ce groupe n'arrive pas ou ne reçoit
-    aucune troupe, la chaîne est abandonnée. `M` n'est pas obligatoirement le
-    dernier ordre de la chaîne. Quand une chaîne de manœuvre rencontre une autre
-    chaîne (armée alliée hôte, groupes qui convergent) et qu'au moins l'une a
-    encore des ordres pour le tour suivant, seule la chaîne émise le plus
-    récemment continue ; émises le même tour, les deux sont annulées. Le rapport
-    signale l'abandon d'une chaîne qui avait encore des ordres.
-  - *Boucle.* `(XXX M …)` réécrit l'ordre à chaque saison : les destinations
-    déjà servies disparaissent, `+` est recalculé sur la taille courante, et la
-    chaîne reste sur l'armée d'origine jusqu'à ce que tous les groupes soient
-    livrés (un `+` sans troupe disponible compte pour fait), puis suit le
-    dernier groupe. Si `YYY/2` est livré et pas `ZZZ+`, la saison suivante
-    l'ordre devient `XXX M ZZZ+`.
-  - *Mauvais temps.* Une armée de départ dans une région touchée rend l'ordre
-    invalide (la chaîne attend) ; les groupes dont la destination est touchée
-    sont retirés ; s'il n'en reste aucun, l'ordre est invalide.
 - **Auto-capture.** Une armée peut attaquer ton propre château vide pour s'y
   installer, sans que la défense du château la repousse.
-- **Dispersion (dépréciée, voir `M`).** Les destinations sont adjacentes ou égales à la case de
-  départ, et peuvent se répéter. Une destination tenue par l'ennemi ou
-  disputée ne consomme pas de troupe. `*` envoie tous les nobles restants avec
-  le groupe, `*NNN` un seul noble. Les nobles non affectés restent sur place
-  tant qu'une troupe y demeure ; si toutes les troupes partent, ils suivent le
-  groupe de la dernière destination listée qui reçoit une troupe. La chaîne continue avec l'armée de la dernière
-  destination listée qui a reçu une troupe : l'ordre suivant part de cette
-  case. Pour la garder sur place, liste la case de départ en dernier :
-  `BRI D ATL NOR BRI`. En boucle, la dispersion retente jusqu'à remplir chaque
-  destination, et la chaîne reste sur le résidu.
 - **Transfert.** Le destinataire est un château, un village, ou une armée
   d'un autre joueur qui contrôle sa propre case. Le montant est plafonné à
   `{{cost_base}}^(N − 1)` pour une armée de `N` troupes. En boucle, un stock
   insuffisant envoie ce qui reste et termine l'ordre.
 - **Mauvais temps.** Un mouvement bloqué par le mauvais temps ne casse pas la
   chaîne : la ligne attend la saison suivante.
+
+<a id="rules-maneuver"></a>
+
+### Manœuvres
+
+`XXX M DEST [DEST …]`, où `DEST` s'écrit `TER`, `TER/N` ou
+`TER+`, puis éventuellement `*NNN` (un noble) ou `*` (tous les nobles
+restants). `TER` est adjacent à `XXX` ou égal à `XXX`. `TER` seul vaut
+`TER/1`, `TER/N` envoie `N` troupes (`N ≥ 1`), `TER+` envoie toutes les
+troupes non affectées aux autres destinations. Un seul `+` est permis, sur la
+dernière destination. Les troupes non affectées sans `+` restent sur place ;
+une destination répétée additionne ses troupes (`YYY/2 YYY` = `YYY/3`).
+Exemples :
+
+| Ordre | Effet |
+|---|---|
+| `BRI M ATL+` | Toute l'armée part pour ATL. |
+| `BRI M ATL/2` | Deux troupes partent pour ATL, le reste demeure. |
+| `BRI M ATL/2 BRI+` | Idem, et la chaîne reste avec le reste. |
+| `BRI M ATL/2*HUG NOR+` | HUG part avec les deux troupes d'ATL ; le reste, avec la chaîne, va à NOR. |
+
+- *Force pendant le tour.* L'ordre est planifié au début du tour : les
+  troupes qui restent forment la force de l'armée pour tout le tour
+  (défense, soutiens défensifs reçus, bonus de commandement de `+1` seulement
+  si un noble reste). Les troupes qui partent n'ont aucun effet sur le
+  combat. Une armée qui part en entier n'a plus de troupe pour se défendre,
+  mais les soutiens défensifs qu'elle reçoit s'appliquent quand même : des
+  soutiens peuvent couvrir la case pendant qu'elle se redéploie ; sans
+  soutien, seul le bonus fixe d'un château la défend, et garder une troupe
+  (`BRI M BRI/1 ATL+`) lui donne aussi un défenseur. Elle n'attaque ni ne
+  soutient. Une armée délogée bat en retraite en entier et ne manœuvre pas.
+  Une attaque sur la case de départ n'annule pas la manœuvre.
+- *Arrivée.* À la fin du tour, après les retraites, les groupes arrivent en
+  même temps. Une case vide et non disputée accueille le groupe, qui s'y
+  installe. Une case tenue par une armée alliée (y compris celle qui vient de
+  se défendre ou l'attaquant allié vainqueur) le fusionne avec elle. Une case
+  tenue par l'ennemi, prise par un attaquant adverse ou vide mais disputée
+  renvoie le groupe sur la case de départ. Des groupes de propriétaires
+  différents vers une même case vide n'arrivent pas ; du même propriétaire,
+  ils s'empilent. Les renforts arrivés sur une armée qui manœuvre ne partent
+  pas avec elle.
+- *Nobles.* Les nobles non affectés suivent le groupe qui porte la chaîne ;
+  `*NNN` et `*` les envoient ailleurs. Un noble affecté à un groupe qui
+  n'arrive pas reste avec les troupes de l'origine ; si aucune troupe n'y
+  reste, il suit le groupe qui porte la chaîne (à défaut, le dernier groupe
+  arrivé) : un noble ne reste jamais seul sur une case vide.
+- *Sur la carte.* Chaque groupe est une flèche marquée `M`. Deux pastilles
+  disent ce qui l'accompagne :
+  <img src="/icons/intent-nobles.svg" width="22" alt="pion"> les nobles qui voyagent avec ce groupe (leur code est écrit à côté, `*` pour « tous les restants ») et
+  <img src="/icons/intent-chain.svg" width="22" alt="feuille"> la feuille d'ordres de la chaîne, qui suit le groupe de la dernière destination listée.
+  Les nobles que tu ne nommes pas voyagent avec cette feuille, sauf si un `*` les prend tous.
+
+  ![XXX M YYY/2*HUG ZZZ+ : 2 troupes et HUG vers YYY, le reste et la feuille d'ordres vers ZZZ](/rules/maneuver-example.svg)
+
+  Ici `XXX M YYY/2*HUG ZZZ+` envoie 2 troupes et HUG vers YYY ; les 4 autres
+  troupes et la feuille d'ordres vont vers ZZZ.
+- *Chaîne.* Elle suit le groupe de la dernière destination listée (pas
+  forcément le dernier arrivé) ; si ce groupe n'arrive pas ou ne reçoit
+  aucune troupe, la chaîne est abandonnée. `M` n'est pas obligatoirement le
+  dernier ordre de la chaîne. Quand une chaîne de manœuvre rencontre une autre
+  chaîne (armée alliée hôte, groupes qui convergent) et qu'au moins l'une a
+  encore des ordres pour le tour suivant, seule la chaîne émise le plus
+  récemment continue ; émises le même tour, les deux sont annulées. Le rapport
+  signale l'abandon d'une chaîne qui avait encore des ordres.
+- *Boucle.* `(XXX M …)` réécrit l'ordre à chaque saison : les destinations
+  déjà servies disparaissent, `+` est recalculé sur la taille courante, et la
+  chaîne reste sur l'armée d'origine jusqu'à ce que tous les groupes soient
+  livrés (un `+` sans troupe disponible compte pour fait), puis suit le
+  dernier groupe. Si `YYY/2` est livré et pas `ZZZ+`, la saison suivante
+  l'ordre devient `XXX M ZZZ+`.
+- *Mauvais temps.* Une armée de départ dans une région touchée rend l'ordre
+  invalide (la chaîne attend) ; les groupes dont la destination est touchée
+  sont retirés ; s'il n'en reste aucun, l'ordre est invalide.
 
 ### Combat
 
