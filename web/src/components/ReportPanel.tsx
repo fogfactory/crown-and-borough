@@ -1516,18 +1516,36 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
           {(['victory', 'move', 'failure'] as const).map((kind) => {
             const group = movements.filter((movement) => movement.kind === kind)
             if (group.length === 0) return null
+            // Unopposed moves whose order the viewer does not know (no origin,
+            // not its own house) fold into "other maneuvers".
+            const isOther = (movement: ArmyMovement) =>
+              kind === 'move' &&
+              Boolean(viewerId) &&
+              movement.owner !== viewerId &&
+              movement.legs.every((leg) => !leg.from)
+            const others = group.filter(isOther)
+            const shown = group.filter((movement) => !isOther(movement))
+            const card = (movement: ArmyMovement, index: number) => (
+              <MovementCard
+                key={`${movement.army ?? movement.combat ?? movement.legs[0]?.to}-${index}`}
+                movement={movement}
+                report={report}
+                map={map}
+                players={players}
+              />
+            )
             return (
               <section key={kind} data-movement-group={kind} className="space-y-1.5">
                 <h5 className={SUBHEADING}>{t(`reports.movements.${kind}`)}</h5>
-                {group.map((movement, index) => (
-                  <MovementCard
-                    key={`${movement.army ?? movement.combat ?? movement.legs[0]?.to}-${index}`}
-                    movement={movement}
-                    report={report}
-                    map={map}
-                    players={players}
-                  />
-                ))}
+                {shown.map(card)}
+                {others.length > 0 && (
+                  <details data-movement-others className="space-y-1.5">
+                    <summary className="cursor-pointer text-sm text-ink-500">
+                      {t('reports.movements.others', { count: others.length })}
+                    </summary>
+                    <div className="mt-1.5 space-y-1.5">{others.map(card)}</div>
+                  </details>
+                )}
               </section>
             )
           })}
@@ -1583,7 +1601,11 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
             <HouseLog
               key={house.player}
               house={house}
-              open={house.player === viewerId || houseLogs.length === 1}
+              open={
+                house.player === viewerId ||
+                houseLogs.length === 1 ||
+                house.orders.length > 0
+              }
               map={map}
               players={players}
             />
@@ -1604,9 +1626,11 @@ interface HouseLogData {
 }
 
 /**
- * The receptions of every house, and the orders of the viewer's only: another
- * house's orders are not the viewer's to read (a spectator or a hotseat
- * screen, with no viewer, reads them all).
+ * The receptions of every house, and the orders the viewer may read: the server
+ * already hides the chains the viewer does not know, so the ones it returns
+ * are the viewer's own and those it learns by right (a hostage held by the
+ * viewer, an information dignity). They are listed under the house that gave
+ * them.
  */
 function groupHouseLogs(
   report: TurnReport,
@@ -1626,7 +1650,6 @@ function groupHouseLogs(
     house(reception.player).receptions.push(reception)
   for (const order of report.orders ?? []) {
     if (order.visibility === 'hidden' || !order.owner) continue
-    if (viewerId && order.owner !== viewerId) continue
     house(order.owner).orders.push(order)
   }
   const rank = (player: PlayerId) => houseRank(player, players, viewerId)
