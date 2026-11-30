@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { BorderGlyph, TerrainGlyph } from '@/components/MapDecorations'
 import { ArmyIcon, ControlShieldIcon } from '@/components/ArmsIcons'
-import { NoblePawn } from '@/components/MapHeraldry'
+import { NOBLE_PAWN_VIEWBOX, NoblePawn } from '@/components/MapHeraldry'
 import {
   GameIconGlyph,
   GlyphPath,
@@ -25,6 +25,7 @@ import {
   MAP_PAPER_FILL,
   MAP_PARCHMENT,
   METAL_COLORS,
+  PLAYER_PALETTE,
   PLAYER_RED,
   RIVER_BLUE,
 } from '@/lib/map-palette'
@@ -187,6 +188,12 @@ function LegendArmy() {
       <ArmyIcon id="legend-army" arms={LEGEND_ARMS} size={3} />
     </span>
   )
+}
+
+/** Sample arms of the legend's pawns: the first seat's gules, a bend argent. */
+const LEGEND_PAWN_ARMS: ResolvedArms = {
+  field: PLAYER_RED,
+  charge: { kind: 'bend', metal: METAL_COLORS.argent },
 }
 
 const NO_ATTRIBUTES: NobleAttributes = { crosier: false, excommunicated: false }
@@ -544,14 +551,16 @@ export function MapLegend({
                     data-legend-pawn={key}
                   >
                     <svg
-                      className="h-5 w-4 shrink-0"
-                      viewBox="-11 -14 18 23"
+                      className="h-6 w-5 shrink-0"
+                      viewBox={NOBLE_PAWN_VIEWBOX}
                       aria-hidden="true"
                     >
                       <NoblePawn
                         color={PLAYER_RED}
                         status={status}
                         attributes={attributes}
+                        arms={LEGEND_PAWN_ARMS}
+                        captorColor={PLAYER_PALETTE[1]}
                       />
                     </svg>
                     <span>{t(label)}</span>

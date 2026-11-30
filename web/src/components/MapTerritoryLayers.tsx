@@ -23,6 +23,7 @@ import {
   type FiefTitle,
   type Region,
   type StateData,
+  type Noble,
   type Territory,
   type TerritoryState,
 } from '@/types'
@@ -369,6 +370,13 @@ export function LiveLayer({
     if (!territoryState) {
       return []
     }
+    // A hostage or a prisoner travels with the army of its captor.
+    const captorColorOf = (noble: Noble): string | undefined => {
+      const captor = territoryState.army?.owner
+      return noble.status === 'hostage' && captor && captor !== noble.owner
+        ? playerColors.get(captor)
+        : undefined
+    }
 
     const [centerX, centerY] = centroid(territory.points)
     // The label's left edge is where the shield stands: its right edge
@@ -441,6 +449,8 @@ export function LiveLayer({
               color={playerColors.get(noble.owner) ?? UNKNOWN_OWNER_COLOR}
               scale={annotationScale}
               attributes={nobleAttributes.get(noble.code)}
+              arms={armsByOwner.get(noble.owner)}
+              captorColor={captorColorOf(noble)}
               selected={noble.code === selectedNoble}
             />
           ),

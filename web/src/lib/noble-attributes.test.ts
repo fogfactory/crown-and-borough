@@ -92,4 +92,19 @@ describe('nobleAttributesByCode', () => {
     // A noble with no title wears nothing.
     expect(attributes.has('RAS')).toBe(false)
   })
+
+  it('tints a bishop with its bishopric, regions in sorted id order', () => {
+    const attributes = nobleAttributesByCode(
+      stateWith({
+        nobles: [noble('EVQ')],
+        bishoprics: [
+          { region: 'R2', name: 'Two', territories: [], bishop: 'EVQ' },
+          { region: 'R1', name: 'One', territories: [] },
+        ],
+      }),
+    )
+
+    // R2 is the second region by id: the slate tint.
+    expect(attributes.get('EVQ')?.bishopricColor).toBe('#5f7d8c')
+  })
 })
