@@ -343,6 +343,9 @@ The full list is in appendix B. What you need to know:
   falls short, the order is refused and nothing is taken.
 - **You only build at home.** The territory must be controlled by you, and
   not occupied by the enemy.
+- **Gifts go first.** All `G` orders are paid before the other management
+  orders, and the R given only arrive once every `G` has been paid: a gift
+  funds its recipient's spending, but cannot be given on the same winter.
 - **Stocks melt in winter.** Each castle, village and mill keeps only its
   stock divided by {{winter_stock_divisor}}, rounded up (5 R becomes 3 R).
   Depots keep everything. What remains is then brought back to your capital,

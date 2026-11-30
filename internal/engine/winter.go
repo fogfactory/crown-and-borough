@@ -66,14 +66,13 @@ func ResolveWinterWithDeckOrders(
 	ctx.resolveRoyalOrders(orders, firstNameRNG)
 	// Stage 2: management orders, players by identifier then sheet order.
 	// Candidacies and votes are only recorded here, they resolve in stage 6.
-	for _, playerID := range sortedPlayerIDs(state.Players) {
-		for _, order := range orders[playerID] {
-			if order.Type.IsRoyal() {
-				continue
-			}
-			executeWinterOrder(ctx, playerID, order, firstNameRNG)
-		}
-	}
+	// Resource transfers (G) run first, in one pass, so that a gift funds the
+	// recipient's spending whatever the player identifiers are. Gifts are
+	// debited as they come but credited at the end of the pass: a donor cannot
+	// give what it receives, and the order of the G orders does not matter.
+	ctx.executeManagementOrders(orders, firstNameRNG, true)
+	ctx.creditPendingGifts()
+	ctx.executeManagementOrders(orders, firstNameRNG, false)
 	// Stage 3: inquiries of cardinals and of the pope.
 	ctx.resolveInquiries(orders)
 	ctx.fileWinterTrials(orders)
@@ -556,5 +555,19 @@ func (ctx *resolutionContext) emitWinterStockEvents(stockBefore map[models.Terri
 			StockBefore: stockBefore[territoryID],
 			StockAfter:  state.Resources,
 		})
+	}
+}
+
+// executeManagementOrders runs the non-royal orders of the sheets, players by
+// identifier then sheet order: only the resource transfers (G) when
+// transfers is true, every other order otherwise.
+func (ctx *resolutionContext) executeManagementOrders(orders map[models.PlayerID][]models.WinterOrder, firstNameRNG *rand.Rand, transfers bool) {
+	for _, playerID := range sortedPlayerIDs(ctx.state.Players) {
+		for _, order := range orders[playerID] {
+			if order.Type.IsRoyal() || (order.Type == models.WinterOrderTypeTransfer) != transfers {
+				continue
+			}
+			executeWinterOrder(ctx, playerID, order, firstNameRNG)
+		}
 	}
 }
