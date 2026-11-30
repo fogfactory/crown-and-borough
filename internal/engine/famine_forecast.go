@@ -30,6 +30,16 @@ type ArmyFamineRisk struct {
 	SavedByPillage        bool             `json:"savedByPillage,omitempty"`
 }
 
+// ArmyConsumption is one player army that draws rations from a stock or the
+// supply network this turn: Rations is what it actually takes (what it
+// receives when it starves, its whole demand otherwise).
+type ArmyConsumption struct {
+	ArmyID      models.ArmyID      `json:"armyId"`
+	TerritoryID models.TerritoryID `json:"territoryId"`
+	Size        int                `json:"size"`
+	Rations     int                `json:"rations"`
+}
+
 // FamineRiskForecast is one player's projected ravitaillement for the next
 // action turn: NetConsumption is the summed ration demand actually drawn
 // from stock or the supply network (an army fully fed by local production
@@ -38,7 +48,10 @@ type ArmyFamineRisk struct {
 // starve.
 type FamineRiskForecast struct {
 	NetConsumption int
-	ArmiesAtRisk   []ArmyFamineRisk
+	// Consumers lists the armies behind NetConsumption (their rations sum to
+	// it), largest consumption first.
+	Consumers    []ArmyConsumption
+	ArmiesAtRisk []ArmyFamineRisk
 }
 
 // ForecastFamineRisk computes, for every player, the ravitaillement outcome
@@ -88,12 +101,22 @@ func ForecastFamineRiskWith(state *models.GameState, balance assetgen.Balance, d
 
 		forecast := FamineRiskForecast{}
 		for _, assignment := range assignments {
+			rations := assignment.demand
 			if taken, famined := received[assignment.army.ID]; famined {
-				forecast.NetConsumption += taken
+				rations = taken
+			}
+			if rations <= 0 {
 				continue
 			}
-			forecast.NetConsumption += assignment.demand
+			forecast.NetConsumption += rations
+			forecast.Consumers = append(forecast.Consumers, ArmyConsumption{
+				ArmyID:      assignment.army.ID,
+				TerritoryID: assignment.army.TerritoryID,
+				Size:        assignment.army.Size,
+				Rations:     rations,
+			})
 		}
+		sortArmyConsumptions(forecast.Consumers)
 		for _, candidate := range direct {
 			forecast.ArmiesAtRisk = append(forecast.ArmiesAtRisk, ctx.armyFamineRisk(candidate))
 		}
@@ -104,6 +127,17 @@ func ForecastFamineRiskWith(state *models.GameState, balance assetgen.Balance, d
 		forecasts[ownerID] = forecast
 	}
 	return forecasts
+}
+
+// sortArmyConsumptions orders consumers by rations, largest first, then by
+// territory for a stable order.
+func sortArmyConsumptions(consumers []ArmyConsumption) {
+	sort.SliceStable(consumers, func(i, j int) bool {
+		if consumers[i].Rations != consumers[j].Rations {
+			return consumers[i].Rations > consumers[j].Rations
+		}
+		return consumers[i].TerritoryID < consumers[j].TerritoryID
+	})
 }
 
 func sortArmyFamineRisks(risks []ArmyFamineRisk) {

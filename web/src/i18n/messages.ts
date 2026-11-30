@@ -199,6 +199,9 @@ const englishMessages = {
   'app.currentResourcesAmount': 'Current stockpile: {amount} R',
   'app.projectedConsumption': 'Projected consumption',
   'app.projectedConsumptionAmount': '−{amount} R per action turn',
+  'app.armyConsumption': '{territory} ({size} troops)',
+  'app.armyConsumptionAtRisk': ' · at risk',
+  'app.armyConsumptionRations': ': −{rations} R',
   'app.armiesAtRiskTitle': 'Estimated famine risk',
   'app.armyAtRisk':
     '{territory} ({size} troops): −{deficit} R short, fed up to {supplied}',
@@ -2087,6 +2090,9 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'app.currentResourcesAmount': 'Stock actuel : {amount} R',
   'app.projectedConsumption': 'Consommation prévue',
   'app.projectedConsumptionAmount': '−{amount} R par tour d’action',
+  'app.armyConsumption': '{territory} ({size} troupes)',
+  'app.armyConsumptionAtRisk': ' · à risque',
+  'app.armyConsumptionRations': ' : −{rations} R',
   'app.armiesAtRiskTitle': 'Risque de famine estimé',
   'app.armyAtRisk':
     '{territory} ({size} troupes) : −{deficit} R manquantes, nourrie jusqu’à {supplied}',
