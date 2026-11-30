@@ -32,9 +32,5 @@ export function ownerName(
   preferredPlayers: readonly PlayerName[] = [],
   fallback?: string,
 ): string {
-  return playerDisplayName(
-    owner,
-    [preferredPlayers, state.players],
-    fallback ?? owner ?? '',
-  )
+  return playerDisplayName(owner, [preferredPlayers, state.players], fallback ?? '')
 }

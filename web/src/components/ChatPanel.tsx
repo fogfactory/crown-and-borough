@@ -234,7 +234,7 @@ export function ChatPanel({
   const marked = useRef(new Map<string, string>())
 
   const houseName = useCallback(
-    (id: string) => playerDisplayName(id, [state.players], id),
+    (id: string) => playerDisplayName(id, [state.players], ''),
     [state.players],
   )
   const playersById = useMemo(

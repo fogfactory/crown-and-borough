@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { playerDisplayName } from '@/lib/player-label'
 import { ArmyGlyph, CONTROL_REACH, ControlShield } from '@/components/MapHeraldry'
 import { FamineMarker, InfrastructureMarker, NobleMarker } from '@/components/MapMarkers'
 import { useLanguage } from '@/i18n/LanguageContext'
@@ -209,8 +210,7 @@ export function OwnershipLayer({
     }
     fiefByTerritory.set(fief.capital, fief)
   }
-  const playerName = (id: string | undefined) =>
-    state.players.find((player) => player.id === id)?.name ?? id ?? ''
+  const nameOf = (id: string | undefined) => playerDisplayName(id, [state.players], '')
 
   return (
     <g aria-label={t('map.control')} pointerEvents="none">
@@ -239,10 +239,10 @@ export function OwnershipLayer({
         const anchor = labelLayouts.get(territory.id)?.shieldAnchor ?? { x: 0, y: 0 }
         const footX = anchor.x - CONTROL_REACH
         const footY = anchor.y
-        const ownerName = playerName(owner)
+        const ownerName = nameOf(owner)
         const fiefCapital = fief && !isCapital ? fief.capital : undefined
         const occupantName = isOccupiedAgainstController(territoryState)
-          ? playerName(territoryState?.army?.owner)
+          ? nameOf(territoryState?.army?.owner)
           : null
         const control = vacant
           ? t('map.fiefVacant')

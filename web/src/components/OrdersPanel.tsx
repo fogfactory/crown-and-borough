@@ -1,5 +1,6 @@
 import { useId, useMemo } from 'react'
 import { IconBook, IconSnowflake } from '@tabler/icons-react'
+import { ownerName } from '@/lib/game-progress'
 
 import { Button } from '@/components/ui/button'
 import { OrderLauncher } from '@/components/OrderDialog'
@@ -13,7 +14,13 @@ import {
   type CodeSuggester,
   type CodeSuggestion,
 } from '@/lib/order-suggestions'
-import { AppeasementOrders, SpecialCardOrders, assassinationLauncher, justiceLauncher, TitleOrdersSection } from '@/components/TitleOrders'
+import {
+  AppeasementOrders,
+  SpecialCardOrders,
+  assassinationLauncher,
+  justiceLauncher,
+  TitleOrdersSection,
+} from '@/components/TitleOrders'
 import {
   Tooltip,
   TooltipContent,
@@ -24,7 +31,15 @@ import type { RulesSection } from '@/components/RulesPanel'
 import { SectionHeading } from '@/components/SectionHeading'
 import { RegionRef, useMapLinks } from '@/components/MapLinks'
 import { richTranslate } from '@/lib/rich-text'
-import { CALAMITY_KINDS, formatCardLabel, formatCardName, nobleCardHelp, nobleCardName, shortCode, specialCardHelp } from '@/lib/card-hand'
+import {
+  CALAMITY_KINDS,
+  formatCardLabel,
+  formatCardName,
+  nobleCardHelp,
+  nobleCardName,
+  shortCode,
+  specialCardHelp,
+} from '@/lib/card-hand'
 import { isSettlement } from '@/lib/supply'
 import { CardPictogram } from '@/components/CardPictogram'
 import { DeckContents, type DeckCard } from '@/components/DeckContents'
@@ -84,11 +99,22 @@ interface OrdersPanelProps {
 }
 
 // Dignities a married lady cannot receive (the others suit a married lady).
-const MARRIAGE_EXCLUDED_DIGNITIES: Dignity[] = ['d_arc', 'abbess', 'herbalist', 'chevalier_d_eon']
+const MARRIAGE_EXCLUDED_DIGNITIES: Dignity[] = [
+  'd_arc',
+  'abbess',
+  'herbalist',
+  'chevalier_d_eon',
+]
 
 // A lady dignity needs a lady; the bastard is open to any noble.
 // Dignities only their owner knows (the others see a lady without them).
-const HIDDEN_DIGNITIES: Dignity[] = ['chevalier_d_eon', 'correspondent', 'spy', 'poisoner', 'witch']
+const HIDDEN_DIGNITIES: Dignity[] = [
+  'chevalier_d_eon',
+  'correspondent',
+  'spy',
+  'poisoner',
+  'witch',
+]
 
 function isHiddenDignity(dignity: Dignity): boolean {
   return HIDDEN_DIGNITIES.includes(dignity)
@@ -134,7 +160,10 @@ function canReceiveCardinalCard(
     const fields = line.split(/\s+/)
     return (
       (fields[0] === 'N' && fields[1] === 'C' && fields[2] === noble.code) ||
-      (fields[0] === 'D' && fields[1] === 'N' && fields[2] === noble.code && fields[3] === 'CAR')
+      (fields[0] === 'D' &&
+        fields[1] === 'N' &&
+        fields[2] === noble.code &&
+        fields[3] === 'CAR')
     )
   })
 }
@@ -281,7 +310,8 @@ function PreviewWarnings({ warnings, label }: { warnings: DraftError[]; label: s
  * tells its kind; a typed one that also names a noble may mean the noble and
  * is left alone.
  */
-function useFollowOnMap(): ((code: string, kind?: CodeSuggestion['kind']) => void) | undefined {
+function useFollowOnMap():
+  ((code: string, kind?: CodeSuggestion['kind']) => void) | undefined {
   const links = useMapLinks()
   return useMemo(
     () =>
@@ -363,11 +393,17 @@ function CalamityWarnings({ state }: { state: StateData }) {
           <li
             key={`${announcement.year}-${announcement.season}-${announcement.kind}-${index}`}
           >
-            {richTranslate(t, announcement.ritual ? 'orders.calamityWarningItemOmens' : 'orders.calamityWarningItem', {
-              card: formatCardLabel(announcement.kind, t),
-              season: t(SEASON_LABEL_KEYS[announcement.season]),
-              region: <RegionRef id={announcement.region} />,
-            })}
+            {richTranslate(
+              t,
+              announcement.ritual
+                ? 'orders.calamityWarningItemOmens'
+                : 'orders.calamityWarningItem',
+              {
+                card: formatCardLabel(announcement.kind, t),
+                season: t(SEASON_LABEL_KEYS[announcement.season]),
+                region: <RegionRef id={announcement.region} />,
+              },
+            )}
           </li>
         ))}
       </ul>
@@ -498,12 +534,17 @@ function NobleCardActions({
   // included (own nobles first); a claim needs one of the player's own nobles as heir.
   const nobleOptions = [...state.nobles]
     .filter((noble) => {
-      if (isClaim) return noble.owner === player && !(noble.dignities ?? []).includes('bastard')
+      if (isClaim)
+        return noble.owner === player && !(noble.dignities ?? []).includes('bastard')
       const dignity = card.dignity ?? 'bastard'
-      if (dignity === 'cardinal') return canReceiveCardinalCard(state, noble, player, winterDraft)
+      if (dignity === 'cardinal')
+        return canReceiveCardinalCard(state, noble, player, winterDraft)
       // A hidden dignity goes on one of your own ladies only, so the
       // order cannot be used to probe other players' hidden dignities.
-      return canReceiveDignity(noble, dignity) && (noble.owner === player || !isHiddenDignity(dignity))
+      return (
+        canReceiveDignity(noble, dignity) &&
+        (noble.owner === player || !isHiddenDignity(dignity))
+      )
     })
     .sort((a, b) => Number(b.owner === player) - Number(a.owner === player))
     .map((noble) => ({
@@ -555,7 +596,11 @@ function NobleCardActions({
           ...(needsRegion
             ? [
                 regionOptions.length > 0
-                  ? { key: 'region', label: t('orders.field.region'), options: regionOptions }
+                  ? {
+                      key: 'region',
+                      label: t('orders.field.region'),
+                      options: regionOptions,
+                    }
                   : {
                       key: 'region',
                       label: t('orders.field.region'),
@@ -565,7 +610,13 @@ function NobleCardActions({
               ]
             : []),
         ]
-      : [{ key: 'territory', label: t('orders.field.territory'), options: territoryOptions }]
+      : [
+          {
+            key: 'territory',
+            label: t('orders.field.territory'),
+            options: territoryOptions,
+          },
+        ]
   const missingOptions = fields.some((field) => field.options?.length === 0)
   const buildOrder = (values: Record<string, string>) => {
     if (isClaim) {
@@ -838,24 +889,22 @@ function HandSection({
         ),
       }
     }),
-    ...hand.map(
-      (card): FanCard => ({
-        key: `noble:${card.id}`,
-        ...nobleCardFace(card, t),
-        discarded: draftDiscardCount(lines, card.code) > 0,
-        actions: (
-          <NobleCardActions
-            card={card}
-            player={player}
-            state={state}
-            regions={regions}
-            winterDraft={winterDraft}
-            onWinterChange={onWinterChange}
-            cardsOnly={cardsOnly}
-          />
-        ),
-      }),
-    ),
+    ...hand.map((card): FanCard => ({
+      key: `noble:${card.id}`,
+      ...nobleCardFace(card, t),
+      discarded: draftDiscardCount(lines, card.code) > 0,
+      actions: (
+        <NobleCardActions
+          card={card}
+          player={player}
+          state={state}
+          regions={regions}
+          winterDraft={winterDraft}
+          onWinterChange={onWinterChange}
+          cardsOnly={cardsOnly}
+        />
+      ),
+    })),
   ]
 
   return (
@@ -863,7 +912,9 @@ function HandSection({
       <SectionHeading
         title={t('orders.handTitle')}
         topic={t('orders.handTitle')}
-        summary={t(cardsOnly ? 'orders.nobleCardsActionDescription' : 'orders.nobleDeckSummary')}
+        summary={t(
+          cardsOnly ? 'orders.nobleCardsActionDescription' : 'orders.nobleDeckSummary',
+        )}
         help={t('orders.nobleDeckDescription')}
         rulesSection={cardsOnly ? 'action-orders' : 'winter-orders'}
         onOpenRules={onOpenRules}
@@ -873,7 +924,7 @@ function HandSection({
       {(state.spiedHands ?? []).map((spied) => (
         <p key={spied.player} className="text-xs font-medium text-ink-700">
           {t('orders.spiedHand', {
-            player: spied.player,
+            player: ownerName(spied.player, state),
             cards: [
               ...spied.specialHand.map((kind) => t(`card.${kind}` as MessageKey)),
               ...spied.nobleHand.map((card) => card.name ?? card.code),
@@ -911,7 +962,9 @@ function HandSection({
                 onOpenRules={onOpenRules}
               />
               <span aria-hidden="true">·</span>
-              <span>{t('deck.hand', { count: specialCount + hand.length, limit: handLimit })}</span>
+              <span>
+                {t('deck.hand', { count: specialCount + hand.length, limit: handLimit })}
+              </span>
             </span>
             {!cardsOnly && (
               <Button
@@ -996,7 +1049,9 @@ function OpenElectionsSection({
         {elections.map((election) => {
           const name =
             state.bishoprics?.find((bishopric) => bishopric.region === election.region)
-              ?.name ?? election.region ?? ''
+              ?.name ??
+            election.region ??
+            ''
           const isPope = election.kind === 'pope'
           const isKing = election.kind === 'king'
           const noSeat = isPope || isKing
@@ -1038,9 +1093,11 @@ function OpenElectionsSection({
                 {isKing && (
                   <p className="text-winter-700">
                     {t('orders.electionKingClergy', {
-                      count: election.voiceSources.filter((source) => source.title).length,
+                      count: election.voiceSources.filter((source) => source.title)
+                        .length,
                       cardinal: election.voiceSources.some(
-                        (source) => source.title === 'cardinal' || source.title === 'pope',
+                        (source) =>
+                          source.title === 'cardinal' || source.title === 'pope',
                       )
                         ? t('orders.electionKingCardinalYes')
                         : t('orders.electionKingCardinalNo'),
@@ -1094,21 +1151,29 @@ function OpenElectionsSection({
                       },
                     ]}
                     buildOrder={(values) => {
-                      const candidate = filable.find((entry) => entry.code === values.noble)
+                      const candidate = filable.find(
+                        (entry) => entry.code === values.noble,
+                      )
                       if (!candidate) return null
                       return {
                         line: orderLine('K', candidate.code),
-                        comment: t('orders.electionCandidacyComment', { name: candidate.name }),
+                        comment: t('orders.electionCandidacyComment', {
+                          name: candidate.name,
+                        }),
                         extra:
                           canVote && values.voteForMe === 'true'
                             ? {
                                 line: orderLine('V', candidate.code),
-                                comment: t('orders.comment.vote', { name: candidate.name }),
+                                comment: t('orders.comment.vote', {
+                                  name: candidate.name,
+                                }),
                               }
                             : undefined,
                       }
                     }}
-                    onConfirm={(line) => onWinterChange(appendDraftLine(winterDraft, line))}
+                    onConfirm={(line) =>
+                      onWinterChange(appendDraftLine(winterDraft, line))
+                    }
                   />
                   <OrderLauncher
                     label={t('orders.electionVoteLaunch')}
@@ -1140,11 +1205,14 @@ function OpenElectionsSection({
                         line: orderLine('V', code),
                         comment: t('orders.comment.vote', {
                           name:
-                            state.nobles.find((noble) => noble.code === code)?.name ?? code,
+                            state.nobles.find((noble) => noble.code === code)?.name ??
+                            code,
                         }),
                       }
                     }}
-                    onConfirm={(line) => onWinterChange(appendDraftLine(winterDraft, line))}
+                    onConfirm={(line) =>
+                      onWinterChange(appendDraftLine(winterDraft, line))
+                    }
                   />
                 </div>
                 {election.candidates.length === 0 && (
@@ -1167,7 +1235,8 @@ function withoutLines(errors: DraftError[], stale: boolean): DraftError[] {
 /** Text a body sends for each zone, to tell which zones changed since a preview. */
 function sentTexts(body: OrdersBody) {
   return {
-    chain: (noble: string) => body.chains.find((chain) => chain.noble === noble)?.text ?? '',
+    chain: (noble: string) =>
+      body.chains.find((chain) => chain.noble === noble)?.text ?? '',
     winter: body.winter[0]?.lines ?? '',
     special: body.special[0]?.text ?? '',
   }
@@ -1189,7 +1258,12 @@ function usePreviewDraftErrors(
 ): DraftErrors {
   const { chainDrafts, winterDraft, specialDraft } = drafts
   return useMemo(() => {
-    const errors = mapPreviewErrors(state, player, { chainDrafts, winterDraft, specialDraft }, preview)
+    const errors = mapPreviewErrors(
+      state,
+      player,
+      { chainDrafts, winterDraft, specialDraft },
+      preview,
+    )
     if (!ordersBody || !previewedBody) return errors
     const now = sentTexts(ordersBody)
     const then = sentTexts(previewedBody)
@@ -1205,7 +1279,16 @@ function usePreviewDraftErrors(
       special: withoutLines(errors.special, now.special !== then.special),
       other: errors.other,
     }
-  }, [state, player, chainDrafts, winterDraft, specialDraft, preview, ordersBody, previewedBody])
+  }, [
+    state,
+    player,
+    chainDrafts,
+    winterDraft,
+    specialDraft,
+    preview,
+    ordersBody,
+    previewedBody,
+  ])
 }
 
 /** Preview warnings sorted by draft, with the same stale-line handling as the errors. */
@@ -1219,7 +1302,12 @@ function usePreviewDraftWarnings(
 ): DraftWarnings {
   const { chainDrafts, winterDraft, specialDraft } = drafts
   return useMemo(() => {
-    const warnings = mapPreviewWarnings(state, player, { chainDrafts, winterDraft, specialDraft }, preview)
+    const warnings = mapPreviewWarnings(
+      state,
+      player,
+      { chainDrafts, winterDraft, specialDraft },
+      preview,
+    )
     if (!ordersBody || !previewedBody) return warnings
     const now = sentTexts(ordersBody)
     const then = sentTexts(previewedBody)
@@ -1234,7 +1322,16 @@ function usePreviewDraftWarnings(
       special: withoutLines(warnings.special, now.special !== then.special),
       other: warnings.other,
     }
-  }, [state, player, chainDrafts, winterDraft, specialDraft, preview, ordersBody, previewedBody])
+  }, [
+    state,
+    player,
+    chainDrafts,
+    winterDraft,
+    specialDraft,
+    preview,
+    ordersBody,
+    previewedBody,
+  ])
 }
 
 /**
@@ -1359,9 +1456,7 @@ export function OrdersPanel({
         {draftDiffers?.winter && (
           <DraftDiffersNote
             t={t}
-            onRestore={
-              onRestoreFromServer && (() => onRestoreFromServer('winter'))
-            }
+            onRestore={onRestoreFromServer && (() => onRestoreFromServer('winter'))}
           />
         )}
         <TitleOrdersSection
@@ -1395,7 +1490,7 @@ export function OrdersPanel({
           tone="winter"
           className="min-h-28"
           placeholder={t('orders.winterPlaceholder')}
-          ariaLabel={t('orders.winterAria', { player })}
+          ariaLabel={t('orders.winterAria', { player: ownerName(player, state) })}
         />
         {winterEstimate && (
           <p
@@ -1467,9 +1562,7 @@ export function OrdersPanel({
           {draftDiffers?.winter && (
             <DraftDiffersNote
               t={t}
-              onRestore={
-                onRestoreFromServer && (() => onRestoreFromServer('winter'))
-              }
+              onRestore={onRestoreFromServer && (() => onRestoreFromServer('winter'))}
             />
           )}
           <EditorZone
@@ -1480,7 +1573,7 @@ export function OrdersPanel({
             errorsLabel={t('orders.winterErrorsAria')}
             tone="winter"
             placeholder={t('orders.nobleCardsPlaceholder')}
-            ariaLabel={t('orders.nobleCardsAria', { player })}
+            ariaLabel={t('orders.nobleCardsAria', { player: ownerName(player, state) })}
           />
           <PreviewWarnings
             warnings={draftWarnings.winter}
@@ -1510,9 +1603,7 @@ export function OrdersPanel({
             {draftDiffers?.chains?.[noble.code] && (
               <DraftDiffersNote
                 t={t}
-                onRestore={
-                  onRestoreFromServer && (() => onRestoreFromServer(noble.code))
-                }
+                onRestore={onRestoreFromServer && (() => onRestoreFromServer(noble.code))}
               />
             )}
             <EditorZone
@@ -1520,7 +1611,9 @@ export function OrdersPanel({
               onChange={(text) => onChainChange(noble.code, text)}
               errors={draftErrors.chains[noble.code] ?? []}
               suggest={suggesters.chain}
-              errorsLabel={t('orders.chainErrorsOfAria', { noble: `${noble.name} (${noble.code})` })}
+              errorsLabel={t('orders.chainErrorsOfAria', {
+                noble: `${noble.name} (${noble.code})`,
+              })}
               disabled={noble.status === 'dungeon'}
               className="min-h-24"
               placeholder={chainPlaceholder()}
@@ -1528,13 +1621,18 @@ export function OrdersPanel({
             />
             <PreviewWarnings
               warnings={draftWarnings.chains[noble.code] ?? []}
-              label={t('orders.chainWarningsOfAria', { noble: `${noble.name} (${noble.code})` })}
+              label={t('orders.chainWarningsOfAria', {
+                noble: `${noble.name} (${noble.code})`,
+              })}
             />
           </div>
         ))
       )}
       <PreviewErrors errors={draftErrors.other} label={t('orders.chainErrorsAria')} />
-      <PreviewWarnings warnings={draftWarnings.other} label={t('orders.chainWarningsAria')} />
+      <PreviewWarnings
+        warnings={draftWarnings.other}
+        label={t('orders.chainWarningsAria')}
+      />
       {!hasEmittingNoble && (
         <p className="rounded-lg border border-dashed border-line bg-paper-100 p-3 text-sm italic text-ink-500">
           {t('orders.noEmittingNoble')}
