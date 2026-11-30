@@ -2,9 +2,11 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+const authState = vi.hoisted(() => ({ status: 'signed-in' }))
+
 vi.mock('@/auth/AuthProvider', () => ({
   useAuth: () => ({
-    status: 'signed-in',
+    status: authState.status,
     user: { uid: 'player-1' },
     profile: { displayName: 'Alice', email: 'alice@example.test' },
     profileLoading: false,
@@ -19,6 +21,7 @@ import { REPOSITORY_URL } from '@/lib/repository'
 import { OnlineRoutes } from '@/online/OnlineApp'
 
 afterEach(() => {
+  authState.status = 'signed-in'
   vi.unstubAllGlobals()
 })
 
@@ -62,5 +65,25 @@ describe('online information routes', () => {
     expect(await screen.findByRole('heading', { name: 'Game rules' })).toBeInTheDocument()
     expect(container.querySelector('[class*="max-h-"]')).not.toBeInTheDocument()
     expect(container.querySelector('[class*="overflow-y-auto"]')).not.toBeInTheDocument()
+  })
+
+  it('serves the rules to a signed-out visitor with a sign-in link', async () => {
+    authState.status = 'signed-out'
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('# Game Rules\n', { status: 200 }))),
+    )
+
+    render(
+      <LanguageProvider initialLanguage="en">
+        <MemoryRouter initialEntries={['/rules']}>
+          <OnlineRoutes />
+        </MemoryRouter>
+      </LanguageProvider>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Game rules' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/signin')
+    expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
   })
 })

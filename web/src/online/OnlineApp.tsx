@@ -30,7 +30,11 @@ import { firebaseConfigured } from '@/lib/firebase'
 import { useIsDesktop } from '@/lib/use-media-query'
 
 function OnlineHeader() {
-  const { profile, signOut } = useAuth()
+  const { profile, signOut, status } = useAuth()
+  const signedIn = status === 'signed-in'
+  // While the session restores, show neither button: a signed-in visitor would
+  // otherwise see "Sign in" flash on a reload of a public page.
+  const signedOut = status === 'signed-out'
   const { t } = useLanguage()
   const navigate = useNavigate()
 
@@ -73,7 +77,7 @@ function OnlineHeader() {
               {t('nav.faq')}
             </NavLink>
           </nav>
-          {profile && (
+          {signedIn && profile && (
             <Link
               to="/profile"
               className="max-w-32 truncate rounded-md px-2 py-1 text-sm font-medium text-ink-700 underline-offset-4 hover:text-brass-700 hover:underline sm:max-w-none"
@@ -82,16 +86,23 @@ function OnlineHeader() {
             </Link>
           )}
           <LanguageSwitcher />
-          <BugReportButton />
+          {signedIn && <BugReportButton />}
           <GithubLink />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void handleSignOut()}
-          >
-            {t('auth.signOut')}
-          </Button>
+          {signedIn && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void handleSignOut()}
+            >
+              {t('auth.signOut')}
+            </Button>
+          )}
+          {signedOut && (
+            <Button asChild variant="outline" size="sm">
+              <Link to="/signin">{t('auth.signIn')}</Link>
+            </Button>
+          )}
         </div>
       </div>
     </header>
@@ -233,6 +244,8 @@ export function OnlineRoutes() {
     <Routes>
       <Route path="/signin" element={<SignInRoute />} />
       <Route path="/finish" element={<FinishRoute />} />
+      <Route path="/rules" element={<InfoRoute kind="rules" />} />
+      <Route path="/faq" element={<InfoRoute kind="faq" />} />
       <Route element={<RequireAuth />}>
         <Route path="/profile" element={<ProfileRoute />} />
         <Route element={<RequireProfile />}>
@@ -244,8 +257,6 @@ export function OnlineRoutes() {
               </OnlineFrame>
             }
           />
-          <Route path="/rules" element={<InfoRoute kind="rules" />} />
-          <Route path="/faq" element={<InfoRoute kind="faq" />} />
           <Route path="/join" element={<JoinRoute />} />
           <Route path="/games/:gameId" element={<GameRoute />} />
         </Route>
