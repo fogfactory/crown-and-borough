@@ -517,11 +517,15 @@ const englishMessages = {
   'orders.calamityVeto': 'Strike a calamity off (V C)',
   'orders.foundFief': 'Found a fief (T F)',
   'orders.foundFiefHelp':
-    'Pick the capital (a castle) and the connected territories you control, free of fiefs and of foreign armies (3 at least).',
+    'Origin “New fief”: pick the capital (a castle) and the connected territories you control, free of fiefs and of foreign armies (3 at least). Origin “an existing fief”: pick one of its castles and 3 or more of its connected territories (never its capital) to split them off into a new fief of lower rank; the original fief keeps at least 3 territories.',
   'orders.assignFief': 'Assign a vacant fief (T A)',
   'orders.annexTerritory': 'Annex a territory (T X)',
   'orders.annexTerritoryHelp':
     'Add to a fief a free territory next to it that one of your armies holds alone. The title does not change.',
+  'orders.field.splitOrigin': 'Origin',
+  'orders.option.newFief': 'New fief',
+  'orders.hint.splitTooLarge': 'A detached group holds {max} territories at most (lower rank, and the original fief keeps 3).',
+  'orders.comment.splitFief': 'split fief {capital} for {name}',
   'orders.changeRank': 'Raise a fief by one rank (T R)',
   'orders.changeRankHelp':
     'Raises the fief to the next title (barony, county, marquisate, duchy). Once per winter and per fief; the cost grows with its territories.',
@@ -743,6 +747,7 @@ const englishMessages = {
   'reports.winterDesc.fief_assigned': 'Gives the fief of {territory} to {noble}.',
   'reports.winterDesc.fief_auto_assigned': 'The fief of {territory} goes to {noble} by default.',
   'reports.winterDesc.fief_annexed': 'Annexes {territory} to the fief of {noble}.',
+  'reports.winterDesc.fief_split': 'Splits off a fief held by {noble}, around {territory}.',
   'reports.winterDesc.fief_rank_changed': 'Raises the rank of the fief of {noble} at {territory}.',
   'reports.winterDesc.marriage_refused': 'Marriage proposed for {noble}: not reciprocated.',
   'reports.winterDesc.noble_draw': 'Draws a noble card.',
@@ -1229,6 +1234,10 @@ const englishMessages = {
     'The territory belongs to a fief: the king must grant an annexation accord (W X).',
   'reports.reason.annex_donor_too_small':
     'The fief giving up the territory would keep fewer than 3 territories.',
+  'reports.reason.split_not_same_fief': 'The whole group must belong to the same fief.',
+  'reports.reason.split_origin_capital': 'The detached group cannot contain the capital of the original fief.',
+  'reports.reason.split_title_not_lower': 'The new fief must rank strictly below the original one.',
+  'reports.reason.split_origin_too_small': 'The original fief must keep at least 3 connected territories.',
   'reports.reason.rank_not_titular': 'The noble is not the titulaire of this fief.',
   'reports.reason.rank_max': 'The fief is already a duchy.',
   'reports.reason.rank_already_changed': 'The fief already rose in rank this winter.',
@@ -2398,11 +2407,15 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.calamityVeto': 'Rayer une calamité (V C)',
   'orders.foundFief': 'Fonder un fief (T F)',
   'orders.foundFiefHelp':
-    'Choisissez la capitale (un château) et les territoires reliés que vous contrôlez, sans fief ni armée étrangère (3 au moins).',
+    'Origine « Nouveau fief » : choisissez la capitale (un château) et les territoires reliés que vous contrôlez, sans fief ni armée étrangère (3 au moins). Origine « un fief existant » : choisissez un de ses châteaux et 3 territoires connexes ou plus du fief (jamais sa capitale) pour les détacher en un fief de rang inférieur ; le fief d’origine garde au moins 3 territoires.',
   'orders.assignFief': 'Attribuer un fief vacant (T A)',
   'orders.annexTerritory': 'Annexer un territoire (T X)',
   'orders.annexTerritoryHelp':
     'Ajoute à un fief un territoire libre voisin que l’une de vos armées tient seule. Le titre ne change pas.',
+  'orders.field.splitOrigin': 'Origine',
+  'orders.option.newFief': 'Nouveau fief',
+  'orders.hint.splitTooLarge': "Le groupe détaché compte {max} territoires au plus (rang inférieur, et le fief d'origine en garde 3).",
+  'orders.comment.splitFief': 'scinder le fief {capital} pour {name}',
   'orders.changeRank': 'Monter un fief d’un rang (T R)',
   'orders.changeRankHelp':
     'Porte le fief au titre suivant (baronnie, comté, marquisat, duché). Une fois par hiver et par fief ; le coût croît avec ses territoires.',
@@ -2627,6 +2640,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.winterDesc.fief_assigned': 'Confie le fief de {territory} à {noble}.',
   'reports.winterDesc.fief_auto_assigned': 'Le fief de {territory} revient par défaut à {noble}.',
   'reports.winterDesc.fief_annexed': 'Annexe {territory} au fief de {noble}.',
+  'reports.winterDesc.fief_split': 'Détache un fief confié à {noble}, autour de {territory}.',
   'reports.winterDesc.fief_rank_changed': 'Élève le rang du fief de {noble} à {territory}.',
   'reports.winterDesc.marriage_refused': 'Mariage proposé pour {noble} : non réciproque.',
   'reports.winterDesc.noble_draw': 'Pioche une carte de noble.',
@@ -3131,6 +3145,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     "Le territoire appartient à un fief : le roi doit accorder l'annexion (W X).",
   'reports.reason.annex_donor_too_small':
     'Le fief cédant garderait moins de 3 territoires.',
+  'reports.reason.split_not_same_fief': 'Tout le groupe doit appartenir au même fief.',
+  'reports.reason.split_origin_capital': "Le groupe détaché ne peut pas contenir la capitale du fief d'origine.",
+  'reports.reason.split_title_not_lower': "Le titre du nouveau fief doit être strictement inférieur à celui du fief d'origine.",
+  'reports.reason.split_origin_too_small': "Le fief d'origine doit garder au moins 3 territoires connexes.",
   'reports.reason.rank_not_titular': "Le noble n'est pas le titulaire de ce fief.",
   'reports.reason.rank_max': 'Le fief est déjà un duché.',
   'reports.reason.rank_already_changed': 'Le fief a déjà monté en rang cet hiver.',

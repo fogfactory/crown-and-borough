@@ -41,6 +41,15 @@ func (order foundFiefOrder) Apply(ctx *ExecutionContext) {
 		return
 	}
 
+	// A group whose capital already belongs to a fief detaches it from that
+	// fief (titres.md § Scission d'un fief) instead of founding a new one.
+	if resolution.territoryExists(territories[0]) {
+		if origin := resolution.fiefContaining(territories[0]); origin != nil {
+			splitFief(ctx, winterOrder, noble, title, origin)
+			return
+		}
+	}
+
 	for _, territoryID := range territories {
 		if !resolution.territoryExists(territoryID) {
 			resolution.rejectWinterOrderAt(playerID, winterOrder, "unknown_territory", territoryID)
@@ -63,13 +72,7 @@ func (order foundFiefOrder) Apply(ctx *ExecutionContext) {
 	}
 
 	capitalID := territories[0]
-	capitalInfrastructure := resolution.infrastructureAt(capitalID)
-	if capitalInfrastructure == nil || capitalInfrastructure.Type != models.InfraTypeCastle {
-		resolution.rejectWinterOrder(playerID, winterOrder, "fief_capital_requires_castle")
-		return
-	}
-	if capitalInfrastructure.Ruined {
-		resolution.rejectWinterOrder(playerID, winterOrder, "fief_capital_ruined")
+	if !requireLiveCastle(resolution, playerID, winterOrder, capitalID) {
 		return
 	}
 	if !fiefGroupContiguous(resolution, territories) {
@@ -94,28 +97,34 @@ func (order foundFiefOrder) Apply(ctx *ExecutionContext) {
 		return
 	}
 
+	resolution.constituteFief(EventTypeFiefFounded, playerID, winterOrder, nobleID, noble, title, territories, spent)
+}
+
+// constituteFief appends the new fief (capital first in territories) held by
+// noble and records its event; shared by a founding and a split.
+func (ctx *resolutionContext) constituteFief(eventType EventType, playerID models.PlayerID, order models.WinterOrder, nobleID models.NobleID, noble *models.Noble, title models.FiefTitle, territories []models.TerritoryID, spent int) {
 	holderNobleID := nobleID
 	fief := models.Fief{
-		ID:                 nextFiefID(resolution.state.Fiefs),
+		ID:                 nextFiefID(ctx.state.Fiefs),
 		Title:              title,
-		CapitalTerritoryID: capitalID,
+		CapitalTerritoryID: territories[0],
 		Territories:        append([]models.TerritoryID(nil), territories...),
 		OwnerID:            playerID,
 		HolderNobleID:      &holderNobleID,
 	}
-	resolution.state.Fiefs = append(resolution.state.Fiefs, fief)
-	resolution.events = append(resolution.events, Event{
-		Type:            EventTypeFiefFounded,
+	ctx.state.Fiefs = append(ctx.state.Fiefs, fief)
+	ctx.events = append(ctx.events, Event{
+		Type:            eventType,
 		Phase:           winterPhase,
 		OwnerID:         playerID,
-		OrderID:         winterOrder.ID,
-		TerritoryID:     capitalID,
+		OrderID:         order.ID,
+		TerritoryID:     fief.CapitalTerritoryID,
 		FiefID:          fief.ID,
 		FiefTitle:       fief.Title,
 		FiefTerritories: fief.Territories,
 		NobleID:         nobleID,
 		NobleCode:       models.NobleCode(noble.Code),
-		NobleName:       resolution.state.NobleDisplayName(*noble),
+		NobleName:       ctx.state.NobleDisplayName(*noble),
 		ResourceSpent:   spent,
 	})
 }
@@ -146,4 +155,19 @@ func fiefGroupContiguous(ctx *resolutionContext, territories []models.TerritoryI
 		}
 	}
 	return len(visited) == len(inGroup)
+}
+
+// requireLiveCastle rejects the order unless capitalID holds a standing castle
+// (T F capital, founded or split off). It reports whether the order may go on.
+func requireLiveCastle(ctx *resolutionContext, playerID models.PlayerID, order models.WinterOrder, capitalID models.TerritoryID) bool {
+	infrastructure := ctx.infrastructureAt(capitalID)
+	if infrastructure == nil || infrastructure.Type != models.InfraTypeCastle {
+		ctx.rejectWinterOrder(playerID, order, "fief_capital_requires_castle")
+		return false
+	}
+	if infrastructure.Ruined {
+		ctx.rejectWinterOrder(playerID, order, "fief_capital_ruined")
+		return false
+	}
+	return true
 }

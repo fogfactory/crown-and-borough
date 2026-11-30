@@ -72,6 +72,7 @@ const (
 	EventTypeFiefFounded        EventType = "fief_founded"
 	EventTypeFiefAssigned       EventType = "fief_assigned"
 	EventTypeFiefAnnexed        EventType = "fief_annexed"
+	EventTypeFiefSplit          EventType = "fief_split"
 	EventTypeFiefRankChanged    EventType = "fief_rank_changed"
 	EventTypeRoyalAccord        EventType = "royal_accord"
 	EventTypeFiefGranted        EventType = "fief_granted"
