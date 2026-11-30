@@ -136,6 +136,10 @@ var demoScenarios = map[string]struct {
 		description: "spring, a bad harvest hits the region of P1's capital this very season and P1 holds Abundant harvest and Fair weather: the treasury forecast shows the lost income, and drafting `P RA <region seed>` (the seed is in the upcoming calamities) cancels it",
 		apply:       forgeHarvest,
 	},
+	"hostage": {
+		description: "spring, a noble of P2 is held hostage by a P1 army: P2 gives the hostage orders, P1 (the holder) reads them in its report next to its own receptions",
+		apply:       forgeHostage,
+	},
 	"action": {
 		description: "spring, P1 holds bonus cards; a famine is active, a bad weather is announced (one bent by a ritual)",
 		apply:       forgeAction,
@@ -1692,4 +1696,24 @@ func forgeSupport(state *models.GameState) error {
 		}
 	}
 	return fmt.Errorf("the base game lacks a P1 army on VAR")
+}
+
+// forgeHostage makes P2's first noble the hostage of the first army of P1. Her
+// chain still starts from a P2 army, so P1 only learns it as her holder.
+func forgeHostage(state *models.GameState) error {
+	var holder *models.Army
+	for index := range state.Armies {
+		if state.Armies[index].OwnerID == "P1" {
+			holder = &state.Armies[index]
+			break
+		}
+	}
+	owned := ownedNobles(state, "P2")
+	if holder == nil || len(owned) == 0 {
+		return fmt.Errorf("the base game lacks a P1 army or a P2 noble")
+	}
+	noble := &state.Nobles[owned[0]]
+	noble.Status = models.NobleStatusHostage
+	noble.LocationID = holder.TerritoryID
+	return nil
 }

@@ -1623,7 +1623,9 @@ describe('ReportPanel event cards', () => {
       within(group('victory')).getByRole('button', { name: /combat details/ }),
     ).toBeInTheDocument()
 
-    // The closing blocks: receptions of every house, orders of the viewer's only.
+    // The closing blocks: receptions of every house, then the orders the server
+    // lets the viewer read (here a known order of P2, as a hostage held by P1
+    // would give), under the house that gave them; hidden ones are not listed.
     const houses = document.querySelector(
       '[data-report-category="houses"]',
     ) as HTMLElement
@@ -1633,7 +1635,7 @@ describe('ReportPanel event cards', () => {
     expect(houses).toHaveTextContent(
       'The army at Bruyères (BRU) sends troops to Rosemont (ROS).',
     )
-    expect(houses).not.toHaveTextContent('holds its position')
+    expect(houses).toHaveTextContent('The army at Bruyères (BRU) holds its position.')
     const last = Array.from(document.querySelectorAll('[data-report-category]')).at(-1)
     expect(last).toBe(houses)
     const rumors = document.querySelector('[data-report-rumors]') as HTMLElement
