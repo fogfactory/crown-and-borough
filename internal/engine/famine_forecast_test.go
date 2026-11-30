@@ -45,8 +45,8 @@ func TestForecastFamineRiskNoRiskWithSufficientLocalProduction(t *testing.T) {
 	forecast := forecasts["P1"]
 	// armyCost(1, 2) = 1, plain terrain rations = 3, well above demand: 0 is
 	// drawn from stock or the network.
-	if forecast.NetConsumption != 0 || len(forecast.ArmiesAtRisk) != 0 {
-		t.Fatalf("forecast = %#v, want no army at risk", forecast)
+	if forecast.NetConsumption != 0 || len(forecast.ArmiesAtRisk) != 0 || len(forecast.Consumers) != 0 {
+		t.Fatalf("forecast = %#v, want no army at risk and no consumer", forecast)
 	}
 }
 
@@ -79,6 +79,10 @@ func TestForecastFamineRiskCountsReachableUncontestedSource(t *testing.T) {
 	// supply range, so it is not a deficit.
 	if forecast.NetConsumption != 3 || len(forecast.ArmiesAtRisk) != 0 {
 		t.Fatalf("forecast = %#v, want A1 covered by BBB's reachable stock", forecast)
+	}
+	want := ArmyConsumption{ArmyID: "A1", TerritoryID: "AAA", Size: 3, Rations: 3}
+	if len(forecast.Consumers) != 1 || forecast.Consumers[0] != want {
+		t.Errorf("consumers = %#v, want [%#v]", forecast.Consumers, want)
 	}
 }
 

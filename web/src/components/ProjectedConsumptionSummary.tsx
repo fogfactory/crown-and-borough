@@ -28,6 +28,8 @@ export function ProjectedConsumptionSummary({ state, playerId }: ProjectedConsum
     return null
   }
   const armiesAtRisk = player.armiesAtRisk ?? []
+  const consumingArmies = player.consumingArmies ?? []
+  const atRiskTerritories = new Set(armiesAtRisk.map((risk) => risk.territoryId))
 
   return (
     <div className="text-sm">
@@ -37,6 +39,20 @@ export function ProjectedConsumptionSummary({ state, playerId }: ProjectedConsum
       <p className="mt-1 font-medium">
         {t('app.projectedConsumptionAmount', { amount: player.projectedConsumption ?? 0 })}
       </p>
+      {consumingArmies.length > 0 && (
+        <ul className="mt-1 space-y-0.5">
+          {consumingArmies.map((consumer) => (
+            <li key={consumer.territoryId}>
+              {richTranslate(t, 'app.armyConsumption', {
+                territory: <TerritoryRef id={consumer.territoryId} />,
+                size: consumer.size,
+              })}
+              {atRiskTerritories.has(consumer.territoryId) ? t('app.armyConsumptionAtRisk') : ''}
+              {t('app.armyConsumptionRations', { rations: consumer.rations })}
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="mt-2 text-xs font-bold uppercase tracking-[0.16em] text-ink-500">
         {t('app.armiesAtRiskTitle')}
       </p>

@@ -15,6 +15,10 @@ const state: StateData = {
       name: 'Alice',
       color: '#a84632',
       projectedConsumption: 6,
+      consumingArmies: [
+        { territoryId: 'MOR', size: 2, rations: 4 },
+        { territoryId: 'VIL', size: 1, rations: 2 },
+      ],
       armiesAtRisk: [
         { territoryId: 'MOR', size: 2, deficit: 1, suppliedStrength: 1, expectedLoss: 1 },
       ],
@@ -38,6 +42,17 @@ describe('ProjectedConsumptionSummary', () => {
     expect(screen.getByText('Projected consumption')).toBeInTheDocument()
     expect(screen.getByText('−6 R per action turn')).toBeInTheDocument()
     expect(screen.getByText(withText('MOR (2 troops): −1 R short, fed up to 1 · −1 troops'))).toBeInTheDocument()
+  })
+
+  it('lists the armies drawing rations', () => {
+    render(
+      <LanguageProvider initialLanguage="en">
+        <ProjectedConsumptionSummary state={state} playerId="P1" />
+      </LanguageProvider>,
+    )
+
+    expect(screen.getByText(withText('MOR (2 troops) · at risk: −4 R'))).toBeInTheDocument()
+    expect(screen.getByText(withText('VIL (1 troops): −2 R'))).toBeInTheDocument()
   })
 
   it('tells which infrastructure a starving army pillages', () => {

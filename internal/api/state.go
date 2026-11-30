@@ -121,12 +121,23 @@ type PlayerView struct {
 	ProjectedMillIncome int                 `json:"projectedMillIncome"`
 	// ProjectedRoyalRent is the rent of the king or of the queen the player
 	// would receive this turn (see engine.ForecastRoyalRent).
-	ProjectedRoyalRent   int            `json:"projectedRoyalRent,omitempty"`
-	ProjectedConsumption int            `json:"projectedConsumption"`
-	ArmiesAtRisk         []ArmyRiskView `json:"armiesAtRisk,omitempty"`
+	ProjectedRoyalRent   int `json:"projectedRoyalRent,omitempty"`
+	ProjectedConsumption int `json:"projectedConsumption"`
+	// ConsumingArmies details ProjectedConsumption: one line per army drawing
+	// rations from a stock or the supply network, largest first. Their
+	// rations sum to ProjectedConsumption.
+	ConsumingArmies []ArmyConsumptionView `json:"consumingArmies,omitempty"`
+	ArmiesAtRisk    []ArmyRiskView        `json:"armiesAtRisk,omitempty"`
 	// Succession lists the codes of the player's living nobles in line of
 	// succession order (specs/succession.md § Lignée).
 	Succession []models.NobleCode `json:"succession"`
+}
+
+// ArmyConsumptionView is the public shape of engine.ArmyConsumption.
+type ArmyConsumptionView struct {
+	TerritoryID models.TerritoryID `json:"territoryId"`
+	Size        int                `json:"size"`
+	Rations     int                `json:"rations"`
 }
 
 // ArmyRiskView is the public shape of engine.ArmyFamineRisk: one army the
@@ -629,6 +640,13 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 		playerView := PlayerView{ID: player.ID, Name: player.Name, Color: player.Color, Arms: player.Arms, ProjectedIncome: projectedIncomeByPlayer[player.ID], ProjectedMillIncome: millIncomeByPlayer[player.ID], ProjectedRoyalRent: royalRentByPlayer[player.ID]}
 		if famineRisk, ok := famineRiskByPlayer[player.ID]; ok {
 			playerView.ProjectedConsumption = famineRisk.NetConsumption
+			for _, consumer := range famineRisk.Consumers {
+				playerView.ConsumingArmies = append(playerView.ConsumingArmies, ArmyConsumptionView{
+					TerritoryID: consumer.TerritoryID,
+					Size:        consumer.Size,
+					Rations:     consumer.Rations,
+				})
+			}
 			for _, risk := range famineRisk.ArmiesAtRisk {
 				playerView.ArmiesAtRisk = append(playerView.ArmiesAtRisk, ArmyRiskView{
 					TerritoryID: risk.TerritoryID,

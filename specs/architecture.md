@@ -218,6 +218,7 @@ L'état projeté sépare la couche dynamique du `GameState` de stockage :
       "projectedMillIncome": 2,
       "projectedRoyalRent": 3,
       "projectedConsumption": 4,
+      "consumingArmies": [{ "territoryId": "MOR", "size": 2, "rations": 4 }],
       "armiesAtRisk": [{ "territoryId": "MOR", "size": 2, "deficit": 1 }]
     }
   ],
@@ -345,7 +346,10 @@ ou du réseau de ravitaillement sur les positions **actuelles** des armées (une
 armée pleinement nourrie localement, ou qui finirait affamée, compte pour `0`,
 pas pour son coût total), avec les mêmes garanties que `projectedIncome`
 (calamité annoncée comprise ; cartes bonus du brouillon via `GET …/projection`) ; il vaut `0` en
-hiver, saison sans ravitaillement. `armiesAtRisk` liste les armées qui
+hiver, saison sans ravitaillement. `consumingArmies` détaille ce total : une
+ligne par armée qui prélève des rations (`rations` > 0), triée par rations
+décroissantes puis par code de territoire, dont la somme des `rations` vaut
+`projectedConsumption`. `armiesAtRisk` liste les armées qui
 seraient effectivement affamées si rien ne change avant la résolution : le
 calcul rejoue la même allocation que la résolution réelle
 (`assignSupply`/`allocateSupply`) sur un état jetable, y compris le partage contesté d'une même source entre plusieurs
