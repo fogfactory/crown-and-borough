@@ -329,6 +329,7 @@ investments:
 | Build a castle, or fortify a village | `C C XXX` | {{costs.castle}} R |
 | Build a supply depot | `C D XXX` | {{costs.supply_depot}} R |
 | Found a fief | `T F NNN XXX YYY ZZZ…` | {{costs.fief_per_territory}} R per territory |
+| Split a fief | `T F NNN XXX YYY ZZZ…` on territories of one of your fiefs | {{costs.split_per_territory}} R per detached territory |
 | Annex a territory to a fief | `T X NNN XXX YYY` | {{costs.annex_per_territory}} R |
 | Raise a fief by one rank | `T R NNN XXX` | {{costs.rank_per_territory}} R per territory |
 | Renounce a claim | `T C HHH` | free |
@@ -411,6 +412,13 @@ castle. Its title follows its size: **barony** (3), **county** (4),
   brings it down (section 3).
 - You expand it with `T X` and raise it one rank with `T R`, once per
   winter.
+- You can **split** it with `T F NNN XXX YYY ZZZ…`: the detached group (3 or
+  more connected territories, never the fief's capital) forms a new fief whose
+  capital `XXX`, a castle, becomes a city, for {{costs.split_per_territory}} R
+  per detached territory. The new fief must rank strictly below the original
+  one (a county yields a fief of 3 territories, a marquisate 3 or 4, a duchy 3
+  to 5), and the original fief keeps at least 3 connected territories. The
+  original fief's title does not change.
 - If its holder dies, the fief becomes **vacant** and stays with your player.
   It still produces and still counts. Name a new holder with `T A`, otherwise
   the first noble of your line receives it at the end of winter. A vacant fief

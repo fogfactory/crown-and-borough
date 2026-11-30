@@ -98,3 +98,24 @@ func TestWinterAidsRoyalPowersBelongToThePlayerOfTheKing(t *testing.T) {
 		t.Errorf("royal aid of a vacant throne = %+v, want none", vacant.Royal)
 	}
 }
+
+func TestWinterAidsSplitSites(t *testing.T) {
+	state := splitTestState(t)
+	aids := ForecastWinterAids(state, testBalance(), "P1")
+	if len(aids.SplitSites) != 1 {
+		t.Fatalf("split sites = %+v, want the duchy F1", aids.SplitSites)
+	}
+	site := aids.SplitSites[0]
+	if site.Capital != "AAA" || site.Title != models.FiefTitleDuchy || site.MaxGroup != 4 ||
+		len(site.Territories) != 6 || len(site.Castles) != 1 || site.Castles[0] != "EEE" {
+		t.Errorf("site = %+v", site)
+	}
+	if aids.SplitCostPerTerritory != testBalance().Costs.SplitPerTerritory {
+		t.Errorf("split cost = %d", aids.SplitCostPerTerritory)
+	}
+	// A barony cannot be split.
+	state.Fiefs[0].Title = models.FiefTitleBarony
+	if got := ForecastWinterAids(state, testBalance(), "P1").SplitSites; len(got) != 0 {
+		t.Errorf("split sites of a barony = %+v, want none", got)
+	}
+}

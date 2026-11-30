@@ -48,6 +48,7 @@ costs:
   fief_per_territory: 2
   annex_per_territory: 2
   rank_per_territory: 2
+  split_per_territory: 1
 victory:
   solo_territory_percent: 50
   alliance_territory_percent: 66

@@ -201,6 +201,8 @@ type Costs struct {
 	AnnexPerTerritory int `json:"annex_per_territory" yaml:"annex_per_territory"`
 	// RankPerTerritory is paid, per territory of the fief, by a T R order.
 	RankPerTerritory int `json:"rank_per_territory" yaml:"rank_per_territory"`
+	// SplitPerTerritory is paid, per territory of the detached group, by a T F order that splits a fief.
+	SplitPerTerritory int `json:"split_per_territory" yaml:"split_per_territory"`
 }
 
 type rawBalance struct {
@@ -312,6 +314,7 @@ type rawCosts struct {
 	FiefPerTerritory  *int   `yaml:"fief_per_territory"`
 	AnnexPerTerritory *int   `yaml:"annex_per_territory"`
 	RankPerTerritory  *int   `yaml:"rank_per_territory"`
+	SplitPerTerritory *int   `yaml:"split_per_territory"`
 }
 
 var balanceTerrains = [...]models.Terrain{
@@ -731,7 +734,12 @@ func (raw rawBalance) costs(path string) (Costs, error) {
 	if err != nil {
 		return Costs{}, err
 	}
+	splitPerTerritory, err := requiredNonNegativeInt(path, "costs.split_per_territory", raw.Costs.SplitPerTerritory)
+	if err != nil {
+		return Costs{}, err
+	}
 	return Costs{
+		SplitPerTerritory: splitPerTerritory,
 		AnnexPerTerritory: annexPerTerritory,
 		RankPerTerritory:  rankPerTerritory,
 		Castle:            castle,

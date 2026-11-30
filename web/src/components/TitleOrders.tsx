@@ -447,55 +447,80 @@ export function TitleOrdersSection({
     }
   }
 
-  if (sites.length > 0 && own.length > 0) {
-    const siteOf = (capital: string) => sites.find((site) => site.castles.includes(capital))
-    const group = (values: Record<string, string>): string[] => {
-      const site = siteOf(values.capital)
-      if (!site) return []
-      const picked = new Set(values.territories.split(' '))
-      const chosen = site.territories.filter((code) => picked.has(code))
-      return [values.capital, ...chosen.filter((code) => code !== values.capital)]
+  // T F: found a new fief on free territories, or, with an existing fief as
+  // origin, split a group of its territories off it (strictly lower rank).
+  const splitSites = aids.splitSites ?? []
+  if ((sites.length > 0 || splitSites.length > 0) && own.length > 0) {
+    const NEW_FIEF = 'new'
+    const isNew = (values: Record<string, string>) => !values.origin || values.origin === NEW_FIEF
+    const originSite = (values: Record<string, string>) =>
+      isNew(values) ? undefined : splitSites.find((site) => site.capital === values.origin)
+    // The castles that can be the capital, and the site whose territories can join it.
+    const castlesFor = (values: Record<string, string>): string[] =>
+      isNew(values) ? castles : (originSite(values)?.castles ?? [])
+    const siteOf = (values: Record<string, string>) =>
+      isNew(values) ? sites.find((site) => site.castles.includes(values.capital)) : originSite(values)
+    const evaluate = (values: Record<string, string>) => {
+      // A capital left over from another origin does not count.
+      const site = castlesFor(values).includes(values.capital) ? siteOf(values) : undefined
+      const picked = new Set((values.territories ?? '').split(' '))
+      const codes = site
+        ? [values.capital, ...site.territories.filter((code) => picked.has(code) && code !== values.capital)]
+        : []
+      const split = originSite(values)
+      let problem: string | null = null
+      if (!site || codes.length < 3) problem = t('orders.hint.fiefTooSmall')
+      else if (!groupConnected(codes, site.edges)) problem = t('orders.hint.fiefNotConnected')
+      else if (split && codes.length > split.maxGroup) {
+        problem = t('orders.hint.splitTooLarge', { max: split.maxGroup })
+      }
+      const perTerritory = split ? (aids.splitCostPerTerritory ?? 0) : aids.fiefCostPerTerritory
+      return { codes, problem, split, cost: codes.length * perTerritory }
     }
-    pushFor(undefined, 
+    pushFor(undefined,
       <OrderLauncher
         key="t-f"
         label={t('orders.foundFief')}
         title={t('orders.foundFief')}
         description={t('orders.foundFiefHelp')}
         hint={(values) => {
-          const codes = group(values)
-          if (codes.length < 3) return t('orders.hint.fiefTooSmall')
-          const site = siteOf(values.capital)
-          if (!site || !groupConnected(codes, site.edges)) return t('orders.hint.fiefNotConnected')
-          return t('orders.hint.fiefCost', {
-            title: t(fiefTitleKey(codes.length)),
-            count: codes.length,
-            cost: codes.length * aids.fiefCostPerTerritory,
-          })
+          const { codes, problem, cost } = evaluate(values)
+          return (
+            problem ??
+            t('orders.hint.fiefCost', { title: t(fiefTitleKey(codes.length)), count: codes.length, cost })
+          )
         }}
         fields={[
           { key: 'noble', label: t('orders.field.holder'), options: own.map(nobleOption) },
-          { key: 'capital', label: t('orders.field.capital'), options: castles.map(codeOption) },
+          {
+            key: 'origin',
+            label: t('orders.field.splitOrigin'),
+            options: [
+              ...(sites.length > 0 ? [{ value: NEW_FIEF, label: t('orders.option.newFief') }] : []),
+              ...splitSites.map((site): { value: string; label: string } => ({
+                value: site.capital,
+                label: `${site.capital} · ${t(`fief.title.${site.title}` as MessageKey)}`,
+              })),
+            ],
+          },
+          { key: 'capital', label: t('orders.field.capital'), options: (values) => castlesFor(values).map(codeOption) },
           {
             key: 'territories',
             label: t('orders.field.fiefTerritories'),
             multi: true,
             options: (values) =>
-              (siteOf(values.capital)?.territories ?? [])
+              (siteOf(values)?.territories ?? [])
                 .filter((code) => code !== values.capital)
                 .map(codeOption),
           },
         ]}
         buildOrder={(values) => {
-          const codes = group(values)
-          const site = siteOf(values.capital)
-          if (!values.noble || !site || codes.length < 3 || !groupConnected(codes, site.edges)) {
-            return null
-          }
+          const { codes, problem, split } = evaluate(values)
+          if (!values.noble || problem) return null
           return {
             line: `T F ${values.noble} ${codes.join(' ')}`,
-            comment: t('orders.comment.foundFief', {
-              capital: codes[0],
+            comment: t(split ? 'orders.comment.splitFief' : 'orders.comment.foundFief', {
+              capital: split?.capital ?? codes[0],
               name: nobleName(state, values.noble),
             }),
           }

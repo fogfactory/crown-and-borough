@@ -71,6 +71,7 @@ export type EventType =
   | 'fief_founded'
   | 'fief_assigned'
   | 'fief_annexed'
+  | 'fief_split'
   | 'fief_rank_changed'
   | 'royal_accord'
   | 'fief_granted'
@@ -384,6 +385,17 @@ export interface FiefAid {
   rankCost: number
 }
 
+/** Territories a split `T F` can detach from one fief of the viewer (never its capital). */
+export interface SplitSite {
+  capital: string
+  title: FiefTitle
+  /** Largest group a `T F` can detach from this fief. */
+  maxGroup: number
+  territories: string[]
+  castles: string[]
+  edges: FiefEdge[]
+}
+
 /** Winter orders that can succeed for the viewer, with their prices. */
 export interface WinterAids {
   excommunicable: ExcommunicationTarget[]
@@ -402,6 +414,9 @@ export interface WinterAids {
   fiefCostPerTerritory: number
   ownFiefs?: FiefAid[]
   annexCostPerTerritory?: number
+  /** The viewer's fiefs a split `T F` can cut a group from. */
+  splitSites?: SplitSite[]
+  splitCostPerTerritory?: number
   rankCostPerTerritory?: number
   /** The viewer's Witches able to perform a ritual, with the region it would hit. */
   rituals: Array<{ noble: string; region: string }>
@@ -1202,7 +1217,7 @@ export interface WinterInvestmentReport {
   noble?: string
   nobleCode?: string
   nobleName?: string
-  /** Present only for the fief winter events (`fief_founded`, `fief_assigned`, `fief_annexed`, `fief_rank_changed`, `fief_auto_assigned`, `fief_granted`). */
+  /** Present only for the fief winter events (`fief_founded`, `fief_assigned`, `fief_annexed`, `fief_split`, `fief_rank_changed`, `fief_auto_assigned`, `fief_granted`). */
   title?: FiefTitle
   territories?: string[]
   reason?: string

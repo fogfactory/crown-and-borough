@@ -64,6 +64,10 @@ var demoScenarios = map[string]struct {
 		description: "winter (see the winter scenario), plus a barony of P1 held by its first noble, with three free territories next to it each held by a one-troop P1 army: try T X (annex) and T R (raise by one rank)",
 		apply:       forgeAnnexation,
 	},
+	"split": {
+		description: "winter (see the winter scenario), plus a duchy of P1 on 8 connected free or own territories around its capital castle, held by its first noble, with a second castle inside it and plenty of R, plus a free area of 3-4 connected territories held by P1 armies with a castle on one: try T F with origin New fief on the free area, or with the duchy as origin to split it (3 to 5 territories, never its capital)",
+		apply:       forgeSplit,
+	},
 	"royal": {
 		description: "winter, annexation scenario plus a king (ZRK, P1), a barony of P2 held by ZRB, and a vacant crown fief of P3, who has no noble left: try W X, W R, W F, W G as P1 with the matching T X / T R / T F / T A from P1 and P2",
 		apply:       forgeRoyal,
@@ -1696,6 +1700,94 @@ func forgeSupport(state *models.GameState) error {
 		}
 	}
 	return fmt.Errorf("the base game lacks a P1 army on VAR")
+}
+
+// forgeSplit gives P1 a duchy of 8 territories connected through its own
+// territories around the capital castle, held by the first noble of P1, with a
+// second castle on a member far from the capital. The order to try: `T F
+// <noble> <castle> <territory>…` with a group taken from the duchy.
+func forgeSplit(state *models.GameState) error {
+	if err := forgeWinter(state); err != nil {
+		return err
+	}
+	capitalID := playerCapitalTerritory(state, "P1")
+	if capitalID == "" {
+		return fmt.Errorf("P1 has no capital castle")
+	}
+	adjacencies := make(map[models.TerritoryID][]models.TerritoryID, len(state.Territories))
+	for _, territory := range state.Territories {
+		adjacencies[territory.ID] = territory.Adjacencies
+	}
+	members := []models.TerritoryID{capitalID}
+	for index := 0; index < len(members) && len(members) < 8; index++ {
+		for _, id := range adjacencies[members[index]] {
+			owner, controlled := state.TerritoryController(id)
+			if len(members) < 8 && ((!controlled && state.TerritoryStates[id].Army == nil) || (controlled && owner == "P1")) && !containsTerritory(members, id) {
+				members = append(members, id)
+			}
+		}
+	}
+	// A duchy (6+) must keep room to split 3 off and keep 3.
+	if len(members) < 2*models.FiefMinTerritories {
+		return fmt.Errorf("only %d connected territories around %s", len(members), capitalID)
+	}
+	holderNoble := state.Nobles[ownedNobles(state, "P1")[0]]
+	holder := holderNoble.ID
+	state.Fiefs = append(state.Fiefs, models.Fief{
+		ID: "F1", Title: models.FiefTitleDuchy, CapitalTerritoryID: capitalID,
+		Territories: members, OwnerID: "P1", HolderNobleID: &holder,
+	})
+	castleID := members[len(members)-1]
+	state.Infrastructures = append(state.Infrastructures, models.Infrastructure{ID: "ZSC", Type: models.InfraTypeCastle, Level: 1, TerritoryID: castleID})
+	castleInfra := models.InfraID("ZSC")
+	castleState := state.TerritoryStates[castleID]
+	castleState.Infrastructures = &castleInfra
+	state.TerritoryStates[castleID] = castleState
+	territoryState := state.TerritoryStates[capitalID]
+	territoryState.Resources = 40
+	state.TerritoryStates[capitalID] = territoryState
+	// A second area to found a fief on: up to 4 connected free territories away
+	// from the duchy, each held by a one-troop P1 army, with a castle on the first.
+	free := func(id models.TerritoryID) bool {
+		_, controlled := state.TerritoryController(id)
+		return !controlled && state.TerritoryStates[id].Army == nil && !containsTerritory(members, id)
+	}
+	var site []models.TerritoryID
+	for _, territory := range state.Territories {
+		if !free(territory.ID) {
+			continue
+		}
+		group := []models.TerritoryID{territory.ID}
+		for index := 0; index < len(group) && len(group) < 4; index++ {
+			for _, id := range adjacencies[group[index]] {
+				if len(group) < 4 && free(id) && !containsTerritory(group, id) {
+					group = append(group, id)
+				}
+			}
+		}
+		if len(group) >= models.FiefMinTerritories {
+			site = group
+			break
+		}
+	}
+	if len(site) < models.FiefMinTerritories {
+		return fmt.Errorf("no free area of 3 territories to found a fief on")
+	}
+	siteCastle := models.InfraID("ZNC")
+	state.Infrastructures = append(state.Infrastructures, models.Infrastructure{ID: siteCastle, Type: models.InfraTypeCastle, Level: 1, TerritoryID: site[0]})
+	for index, id := range site {
+		armyID := models.ArmyID(fmt.Sprintf("ZX%d", index+1))
+		state.Armies = append(state.Armies, models.Army{ID: armyID, OwnerID: "P1", TerritoryID: id, Size: 1})
+		siteState := state.TerritoryStates[id]
+		siteState.Army = &armyID
+		if id == site[0] {
+			siteState.Infrastructures = &siteCastle
+		}
+		state.TerritoryStates[id] = siteState
+	}
+	state.NextArmyID += len(site)
+	fmt.Printf("demo split: duchy %v (holder %s), second castle on %s; free area %v with a castle on %s\n", members, holderNoble.Code, castleID, site, site[0])
+	return nil
 }
 
 // forgeHostage makes P2's first noble the hostage of the first army of P1. Her
