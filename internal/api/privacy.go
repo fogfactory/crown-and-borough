@@ -499,7 +499,9 @@ type MovementView struct {
 // knows (the origin included), then the armies of a fight it took part in
 // (their origin stays hidden unless it knows the chain), then, for any other
 // contested fight, its general outcome. A move nobody opposed whose order the
-// viewer does not know is dropped.
+// viewer does not know is still listed, with its army and destination (public
+// on the map) but not its origin; a failure never is, as it would reveal the
+// intended target of a hidden order.
 func projectMovements(movements []engine.ArmyMovement, viewer models.PlayerID, privacy *models.PrivacyMeta) []MovementView {
 	views := make([]MovementView, 0, len(movements))
 	for _, movement := range movements {
@@ -507,11 +509,13 @@ func projectMovements(movements []engine.ArmyMovement, viewer models.PlayerID, p
 		known := viewerKnowsChainSnapshot(privacy, viewer, movement.Chain)
 		participant := movement.Combat != "" && tookPartInCombat(privacy, viewer, movement.Combat)
 		switch {
-		case known || participant:
+		case known || participant || (movement.Combat == "" && movement.Kind == engine.MovementMove):
 			view.Visibility, view.Army, view.Owner = "exact", movement.Army, movement.Owner
 		case movement.Combat != "":
 			view.Visibility = "general"
 		default:
+			// A failed or unopposed-conquest entry without a fight would name
+			// the target of an order the viewer does not know.
 			continue
 		}
 		view.Legs = make([]engine.MovementLeg, len(movement.Legs))
