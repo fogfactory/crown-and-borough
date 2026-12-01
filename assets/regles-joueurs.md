@@ -535,7 +535,7 @@ la régence à sa place.
 
 **Élire un roi.** Si le trône est vacant, que 3 nobles titrés au moins
 peuvent voter et que le clergé peut oindre, une élection s'ouvre. Présente un
-candidat avec `K R NNN` (un homme libre détenteur d'un fief, non excommunié),
+candidat avec `K R NNN` (un homme, libre ou otage, détenteur d'un fief, non excommunié),
 puis vote avec `V R NNN`. Chaque noble titré donne une voix à son joueur.
 L'élu doit être seul en tête, avec **3 voix au moins**, dont l'**onction** :
 deux voix d'évêques, ou une voix de cardinal ou de pape.
@@ -560,7 +560,7 @@ Un évêché sans évêque ouvre une élection en hiver dès que **chacun de ses
 villages et châteaux** est tenu par un joueur.
 
 - **Candidature** : `K E NNN BBB`, où `BBB` est le chef-lieu de l'évêché. Le
-  candidat est un homme libre, célibataire, non excommunié.
+  candidat est un homme célibataire, non excommunié, libre ou otage (pas au cachot).
 - **Vote** : `V E NNN BBB`. Ton joueur pèse 1 voix par village ou château tenu dans
   l'évêché (2 pour le chef-lieu), plus 1 par évêque, 2 par cardinal, 3 pour
   le pape et 1 par abbesse de cet évêché.

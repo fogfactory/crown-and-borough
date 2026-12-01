@@ -448,6 +448,29 @@ describe('LineageDialog', () => {
       )
     })
 
+    it('fades the nobles an action cannot target while it waits for its second click', async () => {
+      const request = vi.fn(async () => projection(false))
+      renderDialog(request)
+      fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
+      const card = (code: string) => document.querySelector(`[data-noble="${code}"]`)!
+      fireEvent.click(card('EVE'))
+      fireEvent.click(screen.getByRole('button', { name: 'Marry to…' }))
+      // Nobody is married or titled in the fixture: every other noble is a target.
+      expect(card('JEA')).not.toHaveAttribute('data-dimmed')
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      fireEvent.click(card('EVE'))
+      fireEvent.click(screen.getByRole('button', { name: 'Claim on…' }))
+      // Nobody is married in the fixture: no noble can be claimed on.
+      expect(card('JEA')).toHaveAttribute('data-dimmed')
+      expect(card('EVE')).not.toHaveAttribute('data-dimmed')
+      const calls = request.mock.calls.length
+      fireEvent.click(card('JEA'))
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Click the noble Dame Eve lays a claim on',
+      )
+      expect(request.mock.calls.length).toBe(calls)
+    })
+
     it('conquers a fief with a noble of another house and renounces a claim', async () => {
       const base = projection(false)
       const request = vi.fn(

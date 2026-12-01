@@ -528,7 +528,7 @@ as regent in his place.
 
 **Electing a king.** If the throne is vacant, at least 3 titled nobles can
 vote and the clergy can anoint, an election opens. Put forward a candidate
-with `K R NNN` (a free man holding a fief, not excommunicated), then vote with
+with `K R NNN` (a man, free or hostage, holding a fief, not excommunicated), then vote with
 `V R NNN`. Each titled noble gives one vote to their player. The winner must
 be alone at the top, with **at least 3 votes**, including the
 **anointing**: two bishops' votes, or one vote from a cardinal or the pope.
@@ -552,7 +552,7 @@ A bishopric without a bishop opens an election in winter as soon as **each
 of its villages and castles** is held by a player.
 
 - **Candidacy**: `K E NNN BBB`, where `BBB` is the bishopric's seed village.
-  The candidate is a free, unmarried, non-excommunicated man.
+  The candidate is an unmarried, non-excommunicated man, free or hostage (not in a dungeon).
 - **Vote**: `V E NNN BBB`. Your player weighs 1 vote per village or castle held in
   the bishopric (2 for the seed village), plus 1 per bishop, 2 per cardinal,
   3 for the pope and 1 per abbess of that bishopric.

@@ -36,7 +36,8 @@ const (
 	SimulationKill SimulationActionKind = "kill"
 	// SimulationMarry: Noble and Other marry.
 	SimulationMarry SimulationActionKind = "marry"
-	// SimulationDivorce: the marriage of Noble and Other is dissolved.
+	// SimulationDivorce: the marriage of Noble and Other ends. The record is kept,
+	// marked dissolved, as after a papal dissolution.
 	SimulationDivorce SimulationActionKind = "divorce"
 	// SimulationClaim: Noble, the heir, stakes a claim on Other, a married
 	// noble of another house (specs/succession.md § Prétentions).
@@ -72,6 +73,23 @@ const (
 	// SimulationRenounceClaim: Noble, the heir, gives up their claim, as a
 	// winter T C order would. The claim card is not simulated.
 	SimulationRenounceClaim SimulationActionKind = "renounce_claim"
+	// SimulationBastard: Noble receives the bastard dignity, as a bastard card
+	// would (specs/succession.md § Bâtard). The card is not simulated; a claim
+	// the noble held as heir lapses.
+	SimulationBastard SimulationActionKind = "bastard"
+	// SimulationPope: Noble, a bishop or a cardinal, is elected pope, replacing
+	// any pope in place (who keeps their bishopric or cardinalate). The conclave
+	// itself (votes, quorum) is not simulated. A noble in a dungeon is elected all
+	// the same, with a SimulationWarningPopeInDungeon warning.
+	SimulationPope SimulationActionKind = "pope"
+	// SimulationFoundFief: Noble becomes titulaire of a new fief of rank Title
+	// (a barony by default), on an imaginary capital. Nothing about the map, the
+	// size or the cost is simulated.
+	SimulationFoundFief SimulationActionKind = "found_fief"
+	// SimulationRecruit: a new noble of the house Owner (of sex Sex, male by
+	// default) joins the house, last in its line of succession. The card, the
+	// noble limit and the placement are not simulated.
+	SimulationRecruit SimulationActionKind = "recruit"
 )
 
 // SimulationAction is one hypothetical change, nobles given by code.
@@ -84,6 +102,11 @@ type SimulationAction struct {
 	Fief models.TerritoryID
 	// AlsoKill is a second noble who dies with Noble in a kill action.
 	AlsoKill models.NobleCode
+	// Title is the rank of the fief of a found_fief action.
+	Title models.FiefTitle
+	// Owner and Sex describe the noble of a recruit action.
+	Owner models.PlayerID
+	Sex   models.Sex
 	// Garrison is a noble assumed to garrison, with an army, the capital of the
 	// fiefs a kill passes to the heir of a claim; NoGarrison assumes nobody does.
 	// At most one of them is set; with neither, the real armies decide.
@@ -101,6 +124,22 @@ type VictoryReading struct {
 	Missing int
 }
 
+// Simulation warning codes: an action went through although the game would not
+// allow it as such.
+const (
+	// SimulationWarningPopeInDungeon: the noble elected pope sits in a dungeon, so
+	// the conclave would not accept their candidacy.
+	SimulationWarningPopeInDungeon = "pope_in_dungeon"
+)
+
+// SimulationWarning flags an action (Action, counted from 1) that is applied
+// all the same.
+type SimulationWarning struct {
+	Action int
+	Code   string
+	Noble  models.NobleCode
+}
+
 // VictorySimulation compares every player's reading in the current state and
 // in the state obtained by applying the actions in order. State is the
 // hypothetical state, ready to be projected for a viewer.
@@ -108,6 +147,7 @@ type VictorySimulation struct {
 	Current   map[models.PlayerID]VictoryReading
 	Projected map[models.PlayerID]VictoryReading
 	State     *models.GameState
+	Warnings  []SimulationWarning
 }
 
 // SimulateVictory applies actions, in order, to a copy of state and reads every
@@ -119,7 +159,12 @@ func SimulateVictory(state *models.GameState, balance assetgen.Balance, actions 
 		return VictorySimulation{}, fmt.Errorf("engine: no state to simulate")
 	}
 	hypothetical := cloneGameState(state)
+	var warnings []SimulationWarning
 	for index, action := range actions {
+		if warning, warned := simulationWarningFor(hypothetical, action); warned {
+			warning.Action = index + 1
+			warnings = append(warnings, warning)
+		}
 		if err := applySimulationAction(hypothetical, action); err != nil {
 			return VictorySimulation{}, fmt.Errorf("action %d: %w", index+1, err)
 		}
@@ -128,7 +173,21 @@ func SimulateVictory(state *models.GameState, balance assetgen.Balance, actions 
 		Current:   readVictories(state, balance),
 		Projected: readVictories(hypothetical, balance),
 		State:     hypothetical,
+		Warnings:  warnings,
 	}, nil
+}
+
+// simulationWarningFor reads, before the action is applied, whether it goes
+// through although the game would refuse it.
+func simulationWarningFor(state *models.GameState, action SimulationAction) (SimulationWarning, bool) {
+	if action.Kind != SimulationPope {
+		return SimulationWarning{}, false
+	}
+	noble, err := noblePointer(state, action.Noble)
+	if err != nil || noble.Status != models.NobleStatusDungeon {
+		return SimulationWarning{}, false
+	}
+	return SimulationWarning{Code: SimulationWarningPopeInDungeon, Noble: action.Noble}, true
 }
 
 func noblePointer(state *models.GameState, code models.NobleCode) (*models.Noble, error) {
@@ -146,6 +205,8 @@ func applySimulationAction(state *models.GameState, action SimulationAction) err
 		return simulateRank(state, action)
 	case SimulationRestore:
 		return simulateRestore(state, action)
+	case SimulationRecruit:
+		return simulateRecruit(state, action)
 	case SimulationDethrone:
 		if state.King == nil {
 			return fmt.Errorf("the throne is already vacant")
@@ -182,6 +243,12 @@ func applySimulationAction(state *models.GameState, action SimulationAction) err
 		state.RefreshQueen()
 		state.ReturnOrphanFiefsToCrown()
 		return nil
+	case SimulationFoundFief:
+		return simulateFoundFief(state, *noble, action)
+	case SimulationBastard:
+		return simulateBastard(state, noble)
+	case SimulationPope:
+		return simulatePope(state, *noble)
 	case SimulationMarry, SimulationDivorce, SimulationClaim:
 	default:
 		return fmt.Errorf("unknown action %q", action.Kind)
@@ -207,11 +274,16 @@ func applySimulationAction(state *models.GameState, action SimulationAction) err
 		}
 		state.Marriages = append(state.Marriages, models.Marriage{NobleA: noble.ID, NobleB: other.ID, Turn: state.Turn})
 	case SimulationDivorce:
-		before := len(state.Marriages)
-		state.Marriages = slices.DeleteFunc(state.Marriages, func(m models.Marriage) bool {
-			return m.Active(state) && m.SpouseOf(noble.ID) == other.ID
-		})
-		if len(state.Marriages) == before {
+		// The marriage stays on record, marked as ended like a papal dissolution.
+		divorced := false
+		for index := range state.Marriages {
+			marriage := &state.Marriages[index]
+			if marriage.Active(state) && marriage.SpouseOf(noble.ID) == other.ID {
+				marriage.Dissolved, marriage.DissolvedTurn = true, state.Turn
+				divorced = true
+			}
+		}
+		if !divorced {
 			return fmt.Errorf("nobles %q and %q are not married", action.Noble, action.Other)
 		}
 	case SimulationClaim:
@@ -351,6 +423,117 @@ func simulateCrown(state *models.GameState, noble models.Noble) error {
 	}
 	id := noble.ID
 	state.King = &id
+	return nil
+}
+
+// simulateRecruit adds a hypothetical noble to the house, placed nowhere. Its
+// code and name are generated ("S1", "Recruit S1"...): it is only known inside the simulation.
+func simulateRecruit(state *models.GameState, action SimulationAction) error {
+	if !slices.ContainsFunc(state.Players, func(p models.Player) bool { return p.ID == action.Owner }) {
+		return fmt.Errorf("unknown house %q", action.Owner)
+	}
+	sex := action.Sex
+	if sex == "" {
+		sex = models.SexMale
+	}
+	if !sex.IsValid() {
+		return fmt.Errorf("unknown sex %q", sex)
+	}
+	code := ""
+	for sequence := 1; ; sequence++ {
+		code = fmt.Sprintf("S%d", sequence)
+		_, err := noblePointer(state, models.NobleCode(code))
+		// A recruit that died keeps its code in the record: do not reuse it.
+		if err != nil && !slices.ContainsFunc(state.RemovedNobles, func(r models.RemovedNoble) bool { return r.Code == code }) {
+			break
+		}
+	}
+	state.Nobles = append(state.Nobles, models.Noble{
+		ID:         nextNobleID(state.Nobles, state.RemovedNobles),
+		Code:       code,
+		Name:       "Recruit " + code,
+		Sex:        sex,
+		OwnerID:    action.Owner,
+		Status:     models.NobleStatusFree,
+		PlacedTurn: state.Turn,
+	})
+	return nil
+}
+
+// simulateFoundFief makes the noble titulaire of a new fief of the given title
+// (a barony without one). The map is not consulted: the fief has an imaginary
+// capital ("X1", "X2"...) and no territory of its own, and neither the size,
+// the castle, the cost nor the once-per-winter limit are simulated. Only the
+// succession line limits who can hold the title.
+func simulateFoundFief(state *models.GameState, noble models.Noble, action SimulationAction) error {
+	title := action.Title
+	if title == "" {
+		title = models.FiefTitleBarony
+	}
+	if !title.IsValid() {
+		return fmt.Errorf("unknown fief title %q", title)
+	}
+	if !state.CanReceiveTitle(noble.ID, title) {
+		return fmt.Errorf("noble %q cannot receive the title of %s", noble.Code, title)
+	}
+	capital := models.TerritoryID("")
+	for sequence := 1; capital == ""; sequence++ {
+		candidate := models.TerritoryID(fmt.Sprintf("X%d", sequence))
+		if state.FiefByCapital(candidate) == nil {
+			capital = candidate
+		}
+	}
+	holder := noble.ID
+	state.Fiefs = append(state.Fiefs, models.Fief{
+		ID:                 nextFiefID(state.Fiefs),
+		Title:              title,
+		CapitalTerritoryID: capital,
+		Territories:        []models.TerritoryID{capital},
+		OwnerID:            noble.OwnerID,
+		HolderNobleID:      &holder,
+	})
+	return nil
+}
+
+// simulateBastard gives the noble the bastard dignity, under the rules of a
+// dignity card; the noble keeps its titles and loses its claim as heir.
+func simulateBastard(state *models.GameState, noble *models.Noble) error {
+	_, married := state.MarriageOf(noble.ID)
+	if reason := models.DignityBastard.CanReceive(*noble, married); reason != "" {
+		return fmt.Errorf("noble %q cannot become a bastard: %s", noble.Code, reason)
+	}
+	noble.Dignities = append(noble.Dignities, models.DignityBastard)
+	state.ExpireClaims(func(claim models.Claim) (models.ClaimOutcome, bool) {
+		return models.ClaimLapsed, claim.Heir == noble.ID
+	})
+	return nil
+}
+
+// simulatePope elects the noble pope under the eligibility of a conclave
+// candidate: a bishop or a cardinal who can hold a religious title, is not
+// excommunicated and is not the king. A pope in place steps down; the
+// excommunications they pronounced end with their papacy.
+func simulatePope(state *models.GameState, noble models.Noble) error {
+	switch {
+	case state.IsPope(noble.ID):
+		return fmt.Errorf("noble %q is already pope", noble.Code)
+	case !noble.Sex.CanHoldReligiousOrRoyalTitle():
+		return fmt.Errorf("noble %q cannot be pope", noble.Code)
+	case !state.IsBishop(noble.ID) && !state.IsCardinal(noble.ID):
+		return fmt.Errorf("noble %q is neither bishop nor cardinal", noble.Code)
+	case state.IsKing(noble.ID):
+		return fmt.Errorf("noble %q is king and cannot be pope", noble.Code)
+	}
+	if _, excommunicated := state.ExcommunicationOf(noble.ID); excommunicated {
+		return fmt.Errorf("noble %q is excommunicated", noble.Code)
+	}
+	if state.Pope != nil {
+		state.Excommunications = slices.DeleteFunc(state.Excommunications, func(e models.Excommunication) bool {
+			return e.Reason == models.ExcommunicationPapal
+		})
+	}
+	id := noble.ID
+	state.Pope = &id
 	return nil
 }
 

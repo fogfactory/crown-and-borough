@@ -314,7 +314,7 @@ est dans [politique.md](politique.md).
 - **Élection.** Quand le trône est vacant au début de l'hiver, qu'au moins 3
   nobles titrés peuvent voter et que le clergé peut oindre, l'élection est
   ouverte (réévaluée chaque hiver tant que ces conditions tiennent). Un
-  candidat `K R NNN` est un homme libre, non excommunié, non bâtard, ni pape ni
+  candidat `K R NNN` est un homme (libre ou otage), non excommunié, non bâtard, ni pape ni
   élu pape cet hiver, qui détient au moins un fief. Chaque noble titré donne
   une voix (`V R NNN`), une seule quel que soit son nombre de titres ; les
   voix se lisent sur l'instantané des titres. Pour être élu, un candidat doit

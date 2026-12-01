@@ -554,3 +554,207 @@ func TestSimulateVictoryRefusesMarriageOfReligiousTitleHolder(t *testing.T) {
 		t.Fatal("SimulateVictory() = nil, want an error for a bishop's marriage")
 	}
 }
+
+func TestSimulateVictoryBastardVoidsTheAllianceAndIsRefusedTwice(t *testing.T) {
+	state := allianceState()
+	state.Marriages = []models.Marriage{{NobleA: "N1", NobleB: "N3", Turn: 1}}
+	for index := range state.Nobles {
+		state.Nobles[index].Code = "C" + string(state.Nobles[index].ID)
+	}
+
+	simulation, err := SimulateVictory(state, allianceBalance(), []SimulationAction{
+		{Kind: SimulationBastard, Noble: "CN1"},
+	})
+	if err != nil {
+		t.Fatalf("SimulateVictory: %v", err)
+	}
+	var projected models.Noble
+	for _, noble := range simulation.State.Nobles {
+		if noble.ID == "N1" {
+			projected = noble
+		}
+	}
+	if !projected.IsBastard() {
+		t.Fatal("N1 is not a bastard in the projected state")
+	}
+	if !isAlliance(state, state.Marriages[0]) {
+		t.Fatal("the marriage is not an alliance before the bastard dignity")
+	}
+	if isAlliance(simulation.State, simulation.State.Marriages[0]) {
+		t.Fatal("the marriage with a bastard is still an alliance")
+	}
+	for _, noble := range state.Nobles {
+		if noble.ID == "N1" && noble.IsBastard() {
+			t.Fatal("simulation mutated the source state")
+		}
+	}
+	if _, err := SimulateVictory(state, allianceBalance(), []SimulationAction{
+		{Kind: SimulationBastard, Noble: "CN1"},
+		{Kind: SimulationBastard, Noble: "CN1"},
+	}); err == nil {
+		t.Fatal("a second bastard dignity was accepted")
+	}
+}
+
+func TestSimulateVictoryPopeReplacesThePopeAndNeedsATitle(t *testing.T) {
+	state := allianceState()
+	for index := range state.Nobles {
+		state.Nobles[index].Code = "C" + string(state.Nobles[index].ID)
+		state.Nobles[index].Sex = models.SexMale
+	}
+	state.Cardinals = []models.NobleID{"N1", "N2"}
+	pope := models.NobleID("N1")
+	state.Pope = &pope
+
+	simulation, err := SimulateVictory(state, allianceBalance(), []SimulationAction{
+		{Kind: SimulationPope, Noble: "CN2"},
+	})
+	if err != nil {
+		t.Fatalf("SimulateVictory: %v", err)
+	}
+	if got := simulation.State.Pope; got == nil || *got != "N2" {
+		t.Fatalf("pope = %v, want N2", got)
+	}
+	if state.Pope == nil || *state.Pope != "N1" {
+		t.Fatal("simulation mutated the source state")
+	}
+	if _, err := SimulateVictory(state, allianceBalance(), []SimulationAction{
+		{Kind: SimulationPope, Noble: "CN3"},
+	}); err == nil {
+		t.Fatal("a noble without a religious title was elected pope")
+	}
+	if _, err := SimulateVictory(state, allianceBalance(), []SimulationAction{
+		{Kind: SimulationPope, Noble: "CN1"},
+	}); err == nil {
+		t.Fatal("the pope was elected pope again")
+	}
+}
+
+func TestSimulateVictoryRecruitAddsANobleOfTheHouse(t *testing.T) {
+	state := allianceState()
+	for index := range state.Nobles {
+		state.Nobles[index].Code = "C" + string(state.Nobles[index].ID)
+	}
+	simulation, err := SimulateVictory(state, allianceBalance(), []SimulationAction{
+		{Kind: SimulationRecruit, Owner: "P2", Sex: models.SexFemale},
+		{Kind: SimulationRecruit, Owner: "P2"},
+	})
+	if err != nil {
+		t.Fatalf("SimulateVictory: %v", err)
+	}
+	if got, want := len(simulation.State.Nobles), len(state.Nobles)+2; got != want {
+		t.Fatalf("nobles = %d, want %d", got, want)
+	}
+	first, second := simulation.State.Nobles[len(state.Nobles)], simulation.State.Nobles[len(state.Nobles)+1]
+	if first.Code == second.Code || first.ID == second.ID || first.OwnerID != "P2" || first.Sex != models.SexFemale || second.Sex != models.SexMale {
+		t.Fatalf("recruits = %+v and %+v", first, second)
+	}
+	if _, err := SimulateVictory(state, allianceBalance(), []SimulationAction{{Kind: SimulationRecruit, Owner: "P9"}}); err == nil {
+		t.Fatal("a noble was recruited for an unknown house")
+	}
+}
+
+func TestSimulateVictoryFoundFiefAddsATitleWhateverTheMap(t *testing.T) {
+	state := allianceState()
+	for index := range state.Nobles {
+		state.Nobles[index].Code = "C" + string(state.Nobles[index].ID)
+	}
+
+	simulation, err := SimulateVictory(state, allianceBalance(), []SimulationAction{
+		{Kind: SimulationFoundFief, Noble: "CN2", Title: models.FiefTitleCounty},
+		{Kind: SimulationFoundFief, Noble: "CN2"},
+	})
+	if err != nil {
+		t.Fatalf("SimulateVictory: %v", err)
+	}
+	fiefs := simulation.State.Fiefs
+	if len(fiefs) != 3 || fiefs[1].Title != models.FiefTitleCounty || fiefs[2].Title != models.FiefTitleBarony ||
+		fiefs[1].CapitalTerritoryID == fiefs[2].CapitalTerritoryID ||
+		fiefs[1].HolderNobleID == nil || *fiefs[1].HolderNobleID != "N2" {
+		t.Fatalf("fiefs = %+v, want a county then a barony on distinct capitals, held by N2", fiefs)
+	}
+	if got, want := simulation.Projected["P1"].Score.Titles, simulation.Current["P1"].Score.Titles+2; got != want {
+		t.Fatalf("P1 titles = %d, want %d", got, want)
+	}
+	if len(state.Fiefs) != 1 {
+		t.Fatal("simulation mutated the source state")
+	}
+	if _, err := SimulateVictory(state, allianceBalance(), []SimulationAction{
+		{Kind: SimulationFoundFief, Noble: "CN2", Title: "kingdom"},
+	}); err == nil {
+		t.Fatal("an unknown title was accepted")
+	}
+}
+
+func TestSimulateVictoryDivorceKeepsTheMarriageOnRecordAsEnded(t *testing.T) {
+	state := allianceState()
+	state.Marriages = []models.Marriage{{NobleA: "N1", NobleB: "N3", Turn: 1}}
+	for index := range state.Nobles {
+		state.Nobles[index].Code = "C" + string(state.Nobles[index].ID)
+	}
+	simulation, err := SimulateVictory(state, allianceBalance(), []SimulationAction{
+		{Kind: SimulationDivorce, Noble: "CN1", Other: "CN3"},
+	})
+	if err != nil {
+		t.Fatalf("SimulateVictory: %v", err)
+	}
+	marriages := simulation.State.Marriages
+	if len(marriages) != 1 || !marriages[0].Dissolved || marriages[0].Active(simulation.State) {
+		t.Fatalf("marriages = %+v, want one dissolved record", marriages)
+	}
+	if state.Marriages[0].Dissolved {
+		t.Fatal("simulation mutated the source state")
+	}
+	if _, err := SimulateVictory(state, allianceBalance(), []SimulationAction{
+		{Kind: SimulationDivorce, Noble: "CN1", Other: "CN3"},
+		{Kind: SimulationDivorce, Noble: "CN1", Other: "CN3"},
+	}); err == nil {
+		t.Fatal("an ended marriage was divorced again")
+	}
+	if _, err := SimulateVictory(state, allianceBalance(), []SimulationAction{
+		{Kind: SimulationDivorce, Noble: "CN1", Other: "CN3"},
+		{Kind: SimulationMarry, Noble: "CN1", Other: "CN4"},
+	}); err != nil {
+		t.Fatalf("remarriage after a divorce: %v", err)
+	}
+}
+
+func TestSimulateVictoryRecruitDoesNotReuseTheCodeOfADeadRecruit(t *testing.T) {
+	state := allianceState()
+	simulation, err := SimulateVictory(state, allianceBalance(), []SimulationAction{
+		{Kind: SimulationRecruit, Owner: "P1"},
+		{Kind: SimulationKill, Noble: "S1"},
+		{Kind: SimulationRecruit, Owner: "P1"},
+	})
+	if err != nil {
+		t.Fatalf("SimulateVictory: %v", err)
+	}
+	last := simulation.State.Nobles[len(simulation.State.Nobles)-1]
+	if last.Code != "S2" {
+		t.Fatalf("second recruit code = %q, want S2", last.Code)
+	}
+}
+
+func TestSimulateVictoryPopeInADungeonIsElectedWithAWarning(t *testing.T) {
+	state := allianceState()
+	for index := range state.Nobles {
+		state.Nobles[index].Code = "C" + string(state.Nobles[index].ID)
+		state.Nobles[index].Sex = models.SexMale
+	}
+	state.Nobles[1].Status = models.NobleStatusDungeon
+	state.Cardinals = []models.NobleID{"N2"}
+
+	simulation, err := SimulateVictory(state, allianceBalance(), []SimulationAction{
+		{Kind: SimulationPope, Noble: "CN2"},
+	})
+	if err != nil {
+		t.Fatalf("SimulateVictory: %v", err)
+	}
+	if got := simulation.State.Pope; got == nil || *got != "N2" {
+		t.Fatalf("pope = %v, want N2", got)
+	}
+	want := []SimulationWarning{{Action: 1, Code: SimulationWarningPopeInDungeon, Noble: "CN2"}}
+	if len(simulation.Warnings) != 1 || simulation.Warnings[0] != want[0] {
+		t.Fatalf("warnings = %+v, want %+v", simulation.Warnings, want)
+	}
+}
