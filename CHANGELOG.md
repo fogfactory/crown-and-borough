@@ -5,9 +5,7 @@
 
 ### Features
 
-* **simulator:** add bastard, pope, found fief and recruit actions ([5d36780](https://github.com/fogfactory/crown-and-borough/commit/5d367803927506117014503044d67af6db16f3cb))
 * **simulator:** add bastard, pope, found fief and recruit actions ([39076a3](https://github.com/fogfactory/crown-and-borough/commit/39076a3ba106d176b5702968b95d699b981652e1))
-* **web:** draw player colours as blobs ([96b9f5d](https://github.com/fogfactory/crown-and-borough/commit/96b9f5dc7300f79a7ca4df394ceca48473c9392e))
 * **web:** draw player colours as blobs ([8fccfe9](https://github.com/fogfactory/crown-and-borough/commit/8fccfe9933720c27ed38a6c16f8e5e55bd9869ad)), closes [#862](https://github.com/fogfactory/crown-and-borough/issues/862)
 
 ## [1.13.0](https://github.com/fogfactory/crown-and-borough/compare/v1.12.0...v1.13.0) (2026-11-30)
