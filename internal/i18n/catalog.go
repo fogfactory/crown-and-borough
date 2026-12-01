@@ -126,6 +126,7 @@ const (
 	DeckOrderKindNotPlayable     = "error.special.kind_not_playable"
 	DeckOrderRegionUnknown       = "error.special.region_unknown"
 	DeckOrderNobleUnknown        = "error.special.noble_unknown"
+	DeckOrderTaxNotFiefCapital   = "error.special.tax_not_fief_capital"
 
 	AppeasementOutOfSeason      = "error.appeasement.out_of_season"
 	AppeasementNotYourCleric    = "error.appeasement.not_your_cleric"
@@ -285,6 +286,7 @@ func init() {
 	register(AppeasementNotOwnRegion, "%q can only perform the free rite in the region where they stand", "%q ne peut tenter le rite gratuit que dans la région où il se trouve")
 	register(AppeasementAlreadyPlayed, "%q already appeases a revolt this turn", "%q apaise déjà une révolte ce tour-ci")
 	register(DeckOrderRegionUnknown, "region seed %q does not exist", "le seed de région %q n'existe pas")
+	register(DeckOrderTaxNotFiefCapital, "%q is not the capital of a fief: a seigneurial tax targets a fief capital (to tithe a bishopric, write P DI HHH XXX)", "%q n'est pas la capitale d'un fief : la taxe seigneuriale vise une capitale de fief (pour une dîme sur un évêché, écris P DI HHH XXX)")
 
 	register(ValidationUnknownNoble, "noble %q does not exist", "le noble %q n'existe pas")
 	register(ValidationEmptyChain, "a chain must contain at least one order", "une chaîne doit contenir au moins un ordre")
