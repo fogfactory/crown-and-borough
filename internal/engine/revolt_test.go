@@ -327,3 +327,59 @@ func TestFindSupplyServesNeutralArmy(t *testing.T) {
 		t.Fatalf("supply line = %#v, want an unfed neutral army without any source", line)
 	}
 }
+
+// A holder crushed by a revolt that merges into a friendly army or is destroyed
+// loses its command chain: no chain may keep pointing at the vanished army.
+func TestRevoltRemovingAChainedHolderDropsItsChain(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		friendly bool
+	}{
+		{name: "merged into a friendly army", friendly: true},
+		{name: "destroyed without retreat", friendly: false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			territories := []models.Territory{
+				supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
+				supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA"),
+			}
+			armies := []models.Army{
+				{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 5},
+				{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1},
+			}
+			regionTerritories := []models.TerritoryID{"AAA", "BBB"}
+			if test.friendly {
+				territories = []models.Territory{
+					supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
+					supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA", "CCC"),
+					supplyTerritory("CCC", "CCC", models.TerrainPlain, "BBB"),
+				}
+				armies = append(armies, models.Army{ID: "A3", OwnerID: "P2", TerritoryID: "CCC", Size: 2})
+				regionTerritories = append(regionTerritories, "CCC")
+			}
+			state := revoltTestState(t, territories, armies)
+			setTerritoryOwner(state, "AAA", "P1")
+			addNoble(state, "N2", "TWO", "P2", "BBB")
+			addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeHold, PositionID: "BBB", Liaison: models.LiaisonModeLoop})
+			state.Regions[0].Territories = regionTerritories
+			state.SpecialDeck.Hands["P1"] = []models.SpecialCardID{"C1", "C2"}
+			state.SpecialDeck.Cards = append(state.SpecialDeck.Cards, models.SpecialCard{ID: "C2", Kind: models.CardKindRevolt})
+			validateTestState(t, state)
+			balance := testBalance()
+			balance.SpecialOrders.Effects.RevoltArmyMinSize = 2
+			balance.SpecialOrders.Effects.RevoltArmyMaxSize = 2
+			resolution, err := ResolveWithDeckOrders(state, balance, map[models.PlayerID][]models.DeckOrder{
+				"P1": {
+					{ID: "O1", Type: models.DeckOrderTypePlay, Kind: models.CardKindRevolt, TargetTerritoryID: "BBB"},
+					{ID: "O2", Type: models.DeckOrderTypePlay, Kind: models.CardKindRevolt, TargetTerritoryID: "BBB"},
+				},
+			})
+			if err != nil {
+				t.Fatalf("ResolveWithDeckOrders: %v", err)
+			}
+			if len(resolution.State.Chains) != 0 {
+				t.Fatalf("chains = %#v, want the vanished holder's chain dropped", resolution.State.Chains)
+			}
+		})
+	}
+}
