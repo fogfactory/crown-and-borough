@@ -13,7 +13,7 @@ export function simulationLog(action: SimulationAction): {
   fief: string
 } {
   const noble = 'noble' in action ? action.noble : ''
-  const fief = 'fief' in action ? action.fief : ''
+  const fief = 'fief' in action ? (action.fief ?? '') : ''
   if (action.type === 'kill') {
     if (action.alsoKill)
       return { key: 'sim.log.killTogether', noble, other: action.alsoKill, fief }

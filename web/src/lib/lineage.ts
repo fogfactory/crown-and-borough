@@ -81,7 +81,11 @@ export interface House {
   members: HouseMember[]
 }
 
-export type EdgeKind = 'ended' | 'head' | 'secondary'
+/**
+ * `simple` is a standing marriage that is no alliance (a bastard's): it links
+ * the spouses and weighs nothing. `ended` is a marriage that is over.
+ */
+export type EdgeKind = 'ended' | 'simple' | 'head' | 'secondary'
 
 export interface LineageLink {
   key: string
@@ -103,14 +107,14 @@ export interface AlliancePair {
   links: LineageLink[]
   weight: number
   /** The strongest kind among the pair's active alliances. */
-  kind: Exclude<EdgeKind, 'ended'>
+  kind: Exclude<EdgeKind, 'ended' | 'simple'>
   /** True when one of the alliances is the active head of at least one side. */
   head: boolean
   /** The marriage carrying the alliance: cancelling it weakens or breaks the pair. */
   carrier: LineageLink
 }
 
-const KIND_RANK: Record<Exclude<EdgeKind, 'ended'>, number> = {
+const KIND_RANK: Record<Exclude<EdgeKind, 'ended' | 'simple'>, number> = {
   head: 2,
   secondary: 1,
 }
@@ -275,7 +279,8 @@ export function buildLinks(houses: House[], marriages: Marriage[]): LineageLink[
     const activeHeadFor = marriage.activeHeadFor ?? []
     const isActiveHead = activeHeadFor.length > 0
     let kind: EdgeKind = 'ended'
-    if (active && marriage.category) kind = isActiveHead ? 'head' : 'secondary'
+    if (active)
+      kind = marriage.category ? (isActiveHead ? 'head' : 'secondary') : 'simple'
     return {
       key,
       a: marriage.nobleA,
@@ -298,6 +303,7 @@ export function buildAlliancePairs(links: LineageLink[]): AlliancePair[] {
   for (const link of links) {
     if (
       link.kind === 'ended' ||
+      link.kind === 'simple' ||
       !link.houseA ||
       !link.houseB ||
       link.houseA === link.houseB

@@ -221,7 +221,7 @@ func TestIneligibleCandidates(t *testing.T) {
 		case "N1":
 			state.Nobles[index].Sex = models.SexFemale
 		case "N4":
-			state.Nobles[index].Status = models.NobleStatusHostage
+			state.Nobles[index].Status = models.NobleStatusDungeon
 		}
 	}
 	addNoble(state, "N5", "MAR", "P1", "AAA")
@@ -239,6 +239,21 @@ func TestIneligibleCandidates(t *testing.T) {
 		if reason := electionRejections(resolution.Events)[id]; reason != "candidate_not_eligible" {
 			t.Errorf("order %s rejected with %q, want candidate_not_eligible", id, reason)
 		}
+	}
+}
+
+func TestHostageStandsForElectionLikeAFreeNoble(t *testing.T) {
+	state := electionTestState(t)
+	for index := range state.Nobles {
+		if state.Nobles[index].ID == "N4" {
+			state.Nobles[index].Status = models.NobleStatusHostage
+		}
+	}
+	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
+		"P1": {candidacy("O1", "OTO", "AAA")},
+	})
+	if reason := electionRejections(resolution.Events)["O1"]; reason != "" {
+		t.Fatalf("hostage candidacy rejected with %q", reason)
 	}
 }
 

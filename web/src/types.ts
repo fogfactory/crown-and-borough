@@ -1491,6 +1491,14 @@ export interface VictorySimulation {
   projected: Record<PlayerId, VictoryReading>
   /** The hypothetical state, served like state.json. */
   state: StateData
+  /** Actions (counted from 1) that went through although the game would refuse them. */
+  warnings?: SimulationWarning[]
+}
+
+export interface SimulationWarning {
+  action: number
+  code: 'pope_in_dungeon'
+  noble?: string
 }
 
 /**
@@ -1501,8 +1509,10 @@ export interface VictorySimulation {
  */
 export type SimulationAction =
   | { type: 'kill'; noble: string; alsoKill?: string; garrison?: string; noGarrison?: boolean }
-  | { type: 'crown' | 'renounce_claim'; noble: string }
+  | { type: 'crown' | 'renounce_claim' | 'bastard' | 'pope'; noble: string }
+  | { type: 'found_fief'; noble: string; title?: FiefTitle }
   | { type: 'dethrone' }
+  | { type: 'recruit'; owner: string; sex?: 'male' | 'female' }
   | { type: 'rank' | 'restore'; fief: string }
   | { type: 'conquer' | 'renounce_title'; noble: string; fief: string }
   | { type: 'marry' | 'divorce' | 'claim'; noble: string; other: string }

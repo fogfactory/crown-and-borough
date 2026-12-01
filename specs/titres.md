@@ -517,9 +517,10 @@ Claim, etc.), sans engager l'action : `POST /api/games/{id}/victory/simulate`
 (voir `architecture.md`). Le simulateur est un mode de la vue « Lignée et alliances » : le bouton « Simuler » permet de cliquer un noble ou un lien de mariage, avec annuler/rétablir/réinitialiser. L'arbre, les liens, les scores, les statuts usurpateur et exilé et le panneau d'état de victoire de chaque maison (score avant/après, seuil, mode, statut) reflètent l'état hypothétique, jusqu'à réinitialisation.
 
 **Actions simulées.** Chaque action s'applique dans l'ordre à une copie de l'état :
-- noble : tuer, marier à…, prétendre à…, couronner, destituer le roi (hypothèse sans équivalent en jeu), conquérir un fief, renoncer à une prétention (`T C`), renoncer au titre exilé ou usurpé qu'il porte sur un fief (`T D`) ;
+- noble : tuer, marier à…, prétendre à…, couronner, rendre bâtard (dignité de bâtard, sans la carte), fonder un fief (au rang choisi, sur une capitale imaginaire : carte, taille et coût ne sont pas consultés ; seule la ligne de succession limite qui peut recevoir le titre), élire pape (évêque ou cardinal éligible ; le pape en place cède la tiare et garde son titre d'évêque ou de cardinal ; le conclave n'est pas simulé ; un évêque ou cardinal au cachot est élu avec un avertissement), destituer le roi (hypothèse sans équivalent en jeu), conquérir un fief, renoncer à une prétention (`T C`), renoncer au titre exilé ou usurpé qu'il porte sur un fief (`T D`) ;
+- maison : recruter un homme ou une femme (dernier de sa ligne de succession ; carte et plafond de nobles non simulés) ;
 - fief : monter d'un rang (`T R`), reprendre un fief dont le noble est l'exilé (restauration) ;
-- lien de mariage : rompre.
+- lien de mariage : rompre (le mariage reste dans la lignée, marqué terminé comme après une dissolution papale ; un mariage avec un bâtard reste un mariage simple, sans alliance).
 
 La conquête, la restauration et les renonciations appliquent les mêmes règles que le moteur (« Conquête d'un fief par un noble ») : le simulateur et la résolution partagent la même implémentation. Une action impossible est refusée avec son motif (noble inconnu, fief inconnu, fief déjà au propriétaire du conquérant, exilé et usurpateur de la même maison pour une restauration, noble sans titre exilé ni usurpé pour `T D`, noble sans prétention pour `T C`).
 

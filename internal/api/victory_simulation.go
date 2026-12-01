@@ -9,19 +9,26 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/store"
 )
 
-// simulationActionRequest is one hypothetical change: kill (noble), marry or
-// divorce (noble, other), claim (noble is the heir, other the target), rank
-// (fief is the capital of the fief), crown (noble), dethrone, conquer (noble
-// conquers the fief), restore (fief), renounce_title (noble gives up its exiled
-// or usurped title on the fief), renounce_claim (noble is the heir). A kill may
-// add alsoKill (a second noble dying with the first) and garrison (a noble
-// assumed on the capital of the claimed fiefs) or noGarrison. Nobles are given
-// by code.
+// simulationActionRequest is one hypothetical change, nobles given by code:
+//   - kill (noble), optionally with alsoKill (a second noble dying with the
+//     first) and garrison (a noble assumed on the capital of the claimed fiefs)
+//     or noGarrison;
+//   - marry or divorce (noble, other);
+//   - claim (noble is the heir, other the target);
+//   - rank (fief is the capital of the fief), restore (fief);
+//   - crown (noble), bastard (noble), pope (noble), dethrone;
+//   - conquer (noble conquers the fief);
+//   - renounce_title (noble gives up its exiled or usurped title on the fief),
+//     renounce_claim (noble is the heir);
+//   - recruit (owner, optional sex), found_fief (noble, optional title).
 type simulationActionRequest struct {
 	Type  engine.SimulationActionKind `json:"type"`
 	Noble models.NobleCode            `json:"noble"`
 	Other models.NobleCode            `json:"other,omitempty"`
 	Fief  models.TerritoryID          `json:"fief,omitempty"`
+	Owner models.PlayerID             `json:"owner,omitempty"`
+	Sex   models.Sex                  `json:"sex,omitempty"`
+	Title models.FiefTitle            `json:"title,omitempty"`
 
 	AlsoKill   models.NobleCode `json:"alsoKill,omitempty"`
 	Garrison   models.NobleCode `json:"garrison,omitempty"`
@@ -40,6 +47,14 @@ type VictoryReadingView struct {
 	Missing int                   `json:"missing"`
 }
 
+// SimulationWarningView flags an action that went through although the game
+// would refuse it: Action counts from 1, Code names the case.
+type SimulationWarningView struct {
+	Action int              `json:"action"`
+	Code   string           `json:"code"`
+	Noble  models.NobleCode `json:"noble,omitempty"`
+}
+
 // VictorySimulationView compares every player's reading now and after the
 // actions. State is the projected state, served like state.json so the client
 // draws the hypothetical board without re-implementing any rule.
@@ -47,6 +62,7 @@ type VictorySimulationView struct {
 	Current   map[models.PlayerID]VictoryReadingView `json:"current"`
 	Projected map[models.PlayerID]VictoryReadingView `json:"projected"`
 	State     StateView                              `json:"state"`
+	Warnings  []SimulationWarningView                `json:"warnings"`
 }
 
 func readingViews(readings map[models.PlayerID]engine.VictoryReading) map[models.PlayerID]VictoryReadingView {
@@ -78,7 +94,7 @@ func (h *GamesHandler) simulateVictory(w http.ResponseWriter, r *http.Request, a
 	}
 	actions := make([]engine.SimulationAction, 0, len(request.Actions))
 	for _, action := range request.Actions {
-		actions = append(actions, engine.SimulationAction{Kind: action.Type, Noble: action.Noble, Other: action.Other, Fief: action.Fief,
+		actions = append(actions, engine.SimulationAction{Kind: action.Type, Noble: action.Noble, Other: action.Other, Fief: action.Fief, Owner: action.Owner, Sex: action.Sex, Title: action.Title,
 			AlsoKill: action.AlsoKill, Garrison: action.Garrison, NoGarrison: action.NoGarrison,
 		})
 	}
@@ -87,9 +103,14 @@ func (h *GamesHandler) simulateVictory(w http.ResponseWriter, r *http.Request, a
 		writeAPIError(w, http.StatusUnprocessableEntity, "invalid_simulation", err.Error())
 		return
 	}
+	warnings := make([]SimulationWarningView, 0, len(simulation.Warnings))
+	for _, warning := range simulation.Warnings {
+		warnings = append(warnings, SimulationWarningView{Action: warning.Action, Code: warning.Code, Noble: warning.Noble})
+	}
 	writeJSON(w, http.StatusOK, VictorySimulationView{
 		Current:   readingViews(simulation.Current),
 		Projected: readingViews(simulation.Projected),
 		State:     projectStateForPlayer(simulation.State, viewerID, h.balance),
+		Warnings:  warnings,
 	})
 }
