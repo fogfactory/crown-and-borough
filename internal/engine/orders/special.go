@@ -186,15 +186,14 @@ func parseAmbushLine(fields []string, lineNumber int, game *models.GameState) (m
 
 func isTaxCode(code string) bool { return code == "TX" || code == "ST" }
 
-// isTitheCode reports the explicit tithe code ("P DI HHH XXX"), which keeps a
-// tithe distinct from a seigneurial tax when the target is both a fief capital
-// and a bishopric seed.
+// isTitheCode reports the tithe code ("P DI HHH XXX"). A tithe is never written
+// with the tax code: "P TX" only targets a fief capital.
 func isTitheCode(code string) bool { return code == "DI" || code == "TT" }
 
-// parseIssuedTaxLine parses "P TX HHH XXX": HHH is the issuing noble and XXX
-// the target, a fief capital (seigneurial tax) or a bishopric's seed village
-// (tithe, religieux.md "Dîme"). Whether the issuer may tax the target is
-// checked later by CanPlay.
+// parseIssuedTaxLine parses "P TX HHH XXX" (seigneurial or royal tax, XXX being
+// a fief capital) and "P DI HHH XXX" (tithe, religieux.md "Dîme", XXX being a
+// bishopric's seed village). HHH is the issuing noble. Whether the issuer may
+// tax the target is checked later by CanPlay.
 func parseIssuedTaxLine(fields []string, lineNumber int, game *models.GameState) (models.DeckOrder, *ParseError) {
 	if fields[0] != "P" {
 		error := parseMessage(lineNumber, ParseCodeUnknownSymbol, i18n.DeckOrderShape)
@@ -207,16 +206,16 @@ func parseIssuedTaxLine(fields []string, lineNumber int, game *models.GameState)
 	}
 	target := models.TerritoryID(fields[3])
 	tithe := isTitheCode(fields[1])
-	known := game.IsFiefCapital(target) || isSpecialRegionSeed(game, target)
-	if tithe {
-		known = isSpecialRegionSeed(game, target)
-	}
-	if !known {
-		error := parseMessage(lineNumber, ParseCodeSpecialRegion, i18n.DeckOrderRegionUnknown, fields[3])
+	if tithe && !isSpecialRegionSeed(game, target) || !tithe && !game.IsFiefCapital(target) {
+		message := i18n.DeckOrderRegionUnknown
+		// A bishopric's seed is no fief capital: its tithe must be asked for
+		// explicitly with "DI".
+		if !tithe && isSpecialRegionSeed(game, target) {
+			message = i18n.DeckOrderTaxNotFiefCapital
+		}
+		error := parseMessage(lineNumber, ParseCodeSpecialRegion, message, fields[3])
 		return models.DeckOrder{}, &error
 	}
-	// "P TX" on a bishopric seed that is no fief capital can only be a tithe.
-	tithe = tithe || !game.IsFiefCapital(target)
 	return models.DeckOrder{Type: models.DeckOrderTypePlay, Kind: models.CardKindSeigneurialTax, TargetNobleID: nobleID, TargetTerritoryID: target, Tithe: tithe}, nil
 }
 

@@ -117,6 +117,7 @@ func TestParseIssuedTaxLine(t *testing.T) {
 	game := &models.GameState{
 		Nobles:  []models.Noble{{ID: "N1", Code: "AAA"}},
 		Regions: []models.Region{{ID: "R1", Seed: "MIL"}},
+		Fiefs:   []models.Fief{{ID: "F1", CapitalTerritoryID: "MIL"}},
 	}
 	order, parseError := parseDeckOrderLine("P TX AAA MIL", 1, game)
 	if parseError != nil {
@@ -127,6 +128,19 @@ func TestParseIssuedTaxLine(t *testing.T) {
 	}
 	if _, parseError := parseDeckOrderLine("P RE AAA MIL", 1, game); parseError == nil {
 		t.Fatalf("a four-field order other than the tax must be rejected")
+	}
+}
+
+func TestParseTaxOnABishopricSeedRequiresTitheCode(t *testing.T) {
+	game := &models.GameState{
+		Nobles:  []models.Noble{{ID: "N1", Code: "AAA"}},
+		Regions: []models.Region{{ID: "R1", Seed: "MIL"}},
+	}
+	if _, parseError := parseDeckOrderLine("P TX AAA MIL", 1, game); parseError == nil {
+		t.Fatalf("P TX on a bishopric seed that is no fief capital must be rejected: the tithe is P DI")
+	}
+	if tithe, parseError := parseDeckOrderLine("P DI AAA MIL", 1, game); parseError != nil || !tithe.Tithe {
+		t.Fatalf("P DI = %#v, %v, want a tithe", tithe, parseError)
 	}
 }
 
