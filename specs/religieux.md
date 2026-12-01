@@ -228,11 +228,11 @@ revenu de territoire des fiefs, qui relève exclusivement de la taxe.
 
 Syntaxe : `P DI HHH XXX` dans la soumission `special`, `HHH` étant le noble
 émetteur et `XXX` le village seed de l'évêché visé ; la dîme du pape s'écrit
-`P DI HHH`, sans cible. `P TX HHH XXX` sur un village
-seed qui n'est la capitale d'aucun fief est aussi une dîme ; le code `DI` lève
-l'ambiguïté lorsque `XXX` est à la fois la capitale d'un fief et le seed d'un
-évêché : un même noble peut être seigneur et évêque et choisir, pour la même
-carte, la taxe ou la dîme.
+`P DI HHH`, sans cible. Le code `TX` ne vise jamais qu'une capitale de fief :
+`P TX` sur un village seed qui n'est la capitale d'aucun fief est refusé, la
+dîme s'écrit toujours `DI`. Lorsque `XXX` est à la fois la capitale d'un fief et
+le seed d'un évêché, un même noble peut être seigneur et évêque et choisir,
+pour la même carte, la taxe (`TX`) ou la dîme (`DI`).
 
 - **Priorité** : lorsque plusieurs dîmes visent le même évêché le même tour,
   l'**évêque** de cet évêché l'emporte sur les cardinaux et sur le pape ; les

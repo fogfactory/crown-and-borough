@@ -89,15 +89,14 @@ export function draftedTaxEffects(
 
 /**
  * Seeds of the bishoprics the drafted tithes cover: every bishopric for the
- * pope's untargeted tithe, the named one for a cardinal or a bishop. A `P TX
- * HHH XXX` on a fief capital is a tax, not a tithe.
+ * pope's untargeted tithe, the named one for a cardinal or a bishop. Only `P DI`
+ * is a tithe; `P TX` is always a tax.
  */
 export function draftedTitheSeeds(
   state: StateData,
   playerId: PlayerId,
   specialDraft: string,
 ): Set<string> {
-  const fiefCapitals = new Set((state.fiefs ?? []).map((fief) => fief.capital))
   const bishoprics = state.bishoprics ?? []
   const seeds = new Set<string>()
   for (const raw of specialDraft.split('\n')) {
@@ -105,10 +104,11 @@ export function draftedTitheSeeds(
     if (!line?.issuer) continue
     const cleric = state.nobles.find((noble) => noble.code === line.issuer && noble.owner === playerId)
     if (!cleric?.religiousTitle) continue
+    if (!line.tithe) continue
     if (cleric.religiousTitle === 'pope') {
-      if (line.tithe) for (const bishopric of bishoprics) seeds.add(bishopric.region)
+      for (const bishopric of bishoprics) seeds.add(bishopric.region)
     } else if (line.target && bishoprics.some((bishopric) => bishopric.region === line.target)) {
-      if (line.tithe || !fiefCapitals.has(line.target)) seeds.add(line.target)
+      seeds.add(line.target)
     }
   }
   return seeds
