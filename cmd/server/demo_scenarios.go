@@ -597,7 +597,19 @@ func forgeRoyal(state *models.GameState) error {
 		ID: "FZKCROWN", Title: models.FiefTitleBarony, CapitalTerritoryID: crownMembers[0],
 		Territories: crownMembers, OwnerID: "P3",
 	})
-	fmt.Printf("demo royal: king ZRK (P1); P2 barony %v (ZRB); crown fief %v\n", p2Members, crownMembers)
+	// A contested fief: the army standing on a member of P2's barony (never its
+	// capital) belongs to P4.
+	contested := p2Members[1]
+	occupierID := state.TerritoryStates[contested].Army
+	if occupierID == nil {
+		return fmt.Errorf("no army on %s to contest the P2 barony", contested)
+	}
+	for index := range state.Armies {
+		if state.Armies[index].ID == *occupierID {
+			state.Armies[index].OwnerID = "P4"
+		}
+	}
+	fmt.Printf("demo royal: king ZRK (P1); P2 barony %v (ZRB); crown fief %v; P4 occupies %s\n", p2Members, crownMembers, contested)
 	return nil
 }
 

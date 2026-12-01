@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 
+import { groupBlobs, type GroupBlob } from '@/lib/territory-blob'
 import { playerDisplayName } from '@/lib/player-label'
 import { ArmyGlyph, CONTROL_REACH, ControlShield } from '@/components/MapHeraldry'
 import { FamineMarker, InfrastructureMarker, NobleMarker } from '@/components/MapMarkers'
@@ -7,7 +8,7 @@ import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey } from '@/i18n/messages'
 import { armyDrawingOwner, type ResolvedArms } from '@/lib/heraldry'
 import type { NobleAttributes } from '@/lib/noble-attributes'
-import { centroid, pointsToPath, placeMarker } from '@/lib/map-svg-geometry'
+import { centroid, placeMarker } from '@/lib/map-svg-geometry'
 import { isOccupiedAgainstController } from '@/lib/occupation'
 import type { RegionStyle } from '@/lib/region-color'
 import {
@@ -91,6 +92,25 @@ const HATCH_OPACITY = 0.6
 /** Wide diagonal bands for occupied territories: stripe and period, in map units. */
 const HATCH_STRIPE = 8
 const HATCH_PERIOD = 18
+/** Stroke width of the rim around blobs; half of it shows outside the shape. */
+const BLOB_RIM_WIDTH = 3
+
+/**
+ * Blobs of the territories carrying a group key. The geometry depends on the
+ * map and on who holds what, not on the viewer's pan and zoom, so it is
+ * rebuilt only when those change.
+ */
+function useGroupBlobs(
+  territories: Territory[],
+  groupByTerritory: Map<string, string>,
+): GroupBlob[] {
+  const signature = [...groupByTerritory].join('|')
+  return useMemo(
+    () => groupBlobs(territories, (id) => groupByTerritory.get(id)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `signature` stands for the map
+    [territories, signature],
+  )
+}
 
 /**
  * Each controller's colour as a solid wash over the territories they
@@ -117,18 +137,43 @@ export function TerritoryColorLayer({
       player.capitalTerritory ? [player.capitalTerritory] : [],
     ),
   ])
-  const occupiers = new Set<string>()
-  const cells = territories.flatMap((territory) => {
+  const fiefOfTerritory = new Map<string, string>()
+  for (const fief of state.fiefs ?? []) {
+    for (const id of [fief.capital, ...fief.territories])
+      fiefOfTerritory.set(id, fief.capital)
+  }
+  const occupierByTerritory = new Map<string, string>()
+  const washByTerritory = new Map<string, string>()
+  // Group key of a washed territory: its fief, or itself when it has none.
+  const washGroupByTerritory = new Map<string, string>()
+  for (const territory of territories) {
     const territoryState = stateById.get(territory.id)
     const owner = anchored.has(territory.id) ? territoryState?.owner : undefined
     const wash =
       owner && owner !== NEUTRAL_PLAYER_ID ? playerColors.get(owner) : undefined
     const armyOwner = territoryState?.army?.owner
-    const occupier = armyOwner && armyOwner !== owner ? armyOwner : undefined
-    if (occupier) occupiers.add(occupier)
-    return wash || occupier ? [{ territory, wash, occupier }] : []
-  })
+    if (armyOwner && armyOwner !== owner) occupierByTerritory.set(territory.id, armyOwner)
+    if (!wash) continue
+    washByTerritory.set(territory.id, wash)
+    washGroupByTerritory.set(
+      territory.id,
+      fiefOfTerritory.get(territory.id) ?? territory.id,
+    )
+  }
+  const occupiers = new Set(occupierByTerritory.values())
+  // Adjacent territories of one fief or one occupier merge into a single blob
+  // over their whole footprint.
+  const washBlobs = useGroupBlobs(territories, washGroupByTerritory).map((blob) => ({
+    ...blob,
+    color: washByTerritory.get(blob.ids[0]) as string,
+  }))
+  const armyBlobs = useGroupBlobs(territories, occupierByTerritory).map((blob) => ({
+    ...blob,
+    color: playerColors.get(blob.key) ?? UNKNOWN_OWNER_COLOR,
+  }))
+  const rimBlobs = [...washBlobs, ...armyBlobs]
   const hatchId = (owner: string) => `territory-hatch-${owner.replace(/\W/g, '_')}`
+  const interiorMaskId = 'territory-blob-interior'
 
   return (
     <g aria-label={t('map.territoryColors')} data-territory-colors pointerEvents="none">
@@ -150,31 +195,59 @@ export function TerritoryColorLayer({
             />
           </pattern>
         ))}
+        <mask
+          id={interiorMaskId}
+          maskUnits="userSpaceOnUse"
+          x="-10000"
+          y="-10000"
+          width="20000"
+          height="20000"
+        >
+          <rect x="-10000" y="-10000" width="20000" height="20000" fill="white" />
+          {rimBlobs.map((blob) => (
+            <path
+              key={`mask-${blob.key}-${blob.ids[0]}`}
+              d={blob.path}
+              fill="black"
+              fillRule="evenodd"
+            />
+          ))}
+        </mask>
       </defs>
-      {cells.map(({ territory, wash, occupier }) => {
-        const d = pointsToPath(territory.points)
-        return (
-          <g key={territory.id}>
-            {wash && (
-              <path
-                data-territory-color={territory.id}
-                d={d}
-                fill={wash}
-                fillOpacity={COLOR_WASH_OPACITY}
-                stroke="none"
-              />
-            )}
-            {occupier && (
-              <path
-                data-territory-occupied={territory.id}
-                d={d}
-                fill={`url(#${hatchId(occupier)})`}
-                stroke="none"
-              />
-            )}
-          </g>
-        )
-      })}
+      <g opacity={COLOR_WASH_OPACITY}>
+        {washBlobs.map((blob) => (
+          <path
+            key={`wash-${blob.ids[0]}`}
+            data-territory-color={blob.ids[0]}
+            d={blob.path}
+            fill={blob.color}
+            fillRule="evenodd"
+            stroke="none"
+          />
+        ))}
+      </g>
+      {armyBlobs.map((blob) => (
+        <path
+          key={`army-${blob.ids[0]}`}
+          data-territory-occupied={blob.ids[0]}
+          d={blob.path}
+          fill={`url(#${hatchId(blob.key)})`}
+          fillRule="evenodd"
+          stroke="none"
+        />
+      ))}
+      {/* Rim: the outer half of a stroke around each blob. */}
+      <g mask={`url(#${interiorMaskId})`} opacity={HATCH_OPACITY} data-territory-rim>
+        {rimBlobs.map((blob) => (
+          <path
+            key={`rim-${blob.key}-${blob.ids[0]}`}
+            d={blob.path}
+            fill="none"
+            stroke={blob.color}
+            strokeWidth={BLOB_RIM_WIDTH}
+          />
+        ))}
+      </g>
     </g>
   )
 }

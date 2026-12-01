@@ -399,15 +399,27 @@ L'évêché se lit par trois éléments :
 - **Calque :** activable depuis la légende (« Couleurs des joueurs »,
   `cb.territoryColorsOverlay`), masqué par défaut. Il se pose sous les
   frontières, la sélection et les pièces, pour ne jamais les masquer.
-- **Territoire contrôlé** (case d'un fief ou capitale de joueur) : aplat de la
-  couleur du contrôleur, à 35 % d'opacité.
+- **Blobs :** la couleur ne remplit jamais un territoire jusqu'à ses limites.
+  Elle prend la forme d'un **blob** : une forme organique arrondie, posée sur
+  l'emprise des territoires concernés, avec un fin liseré à la couleur du
+  joueur (à 60 % d'opacité) autour de l'aplat. Des territoires voisins qui
+  partagent la même couleur (membres d'un même fief, armées d'un même
+  occupant) forment un seul blob sur toute leur emprise, rentré de 9 unités
+  par rapport à leur contour ; un territoire seul a un blob autour de son
+  centroïde, déterministe (semé par le trigramme) et contenu dans le
+  territoire. Le calcul vit dans `web/src/lib/territory-blob.ts`.
+- **Territoire contrôlé** (case d'un fief ou capitale de joueur) : blob plein
+  de la couleur du contrôleur, à 35 % d'opacité. Les territoires d'un même
+  fief se fondent en un blob ; la capitale d'un joueur sans fief a le sien.
+  Les fiefs n'ont pas d'autre contour : on lit leur étendue à ce blob.
 - **Territoire occupé** par une armée qui n'est pas celle de son contrôleur :
-  larges bandes diagonales (45°) de la couleur de l'occupant, à 60 %
-  d'opacité. Entre les bandes, l'aplat du contrôleur reste visible ; un
-  territoire que personne ne contrôle (tenu par la seule armée) laisse le
-  papier de la carte.
-- Un territoire neutre n'a pas d'aplat ; une armée de rebelles y hachure à la
-  couleur neutre.
+  blob de larges bandes diagonales (45°) de la couleur de l'occupant, à 60 %
+  d'opacité, par-dessus le blob du contrôleur, qui reste visible entre les
+  bandes. Un territoire que personne ne contrôle (tenu par la seule armée)
+  laisse le papier de la carte. Les armées d'un même joueur sur des
+  territoires voisins forment un seul blob.
+- Un territoire neutre n'a pas de blob de contrôle ; une armée de rebelles y
+  hachure à la couleur neutre.
 
 **Précision.** Le blason est l'écu de 15 × 19 unités réduit à 80 %, soit
 12 × 15 unités ; il se plante à gauche du nom, sa pointe sur la ligne de
