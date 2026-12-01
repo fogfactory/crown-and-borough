@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.1](https://github.com/fogfactory/crown-and-borough/compare/v1.14.0...v1.14.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **engine:** drop the chain of a holder removed by a revolt ([0a358f1](https://github.com/fogfactory/crown-and-borough/commit/0a358f14557760dc5dd13d331f5ae1d1a82c7bdc))
+
 ## [1.14.0](https://github.com/fogfactory/crown-and-borough/compare/v1.13.0...v1.14.0) (2026-12-01)
 
 
