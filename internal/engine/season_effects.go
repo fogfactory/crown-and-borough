@@ -701,6 +701,7 @@ func (ctx *resolutionContext) dislodgeRevoltOccupant(territoryID models.Territor
 				TroopsLost:       troopsLost,
 				Outcome:          OutcomeSuccess,
 			})
+			ctx.dropRevoltOccupantChain(occupant)
 			ctx.removeRevoltArmy(territoryID, occupant)
 			return
 		}
@@ -741,7 +742,17 @@ func (ctx *resolutionContext) removeRevoltArmy(territoryID models.TerritoryID, o
 	ctx.rebuildIndexes()
 }
 
+// dropRevoltOccupantChain drops the command chain of a defeated holder that
+// leaves the board (merged into a friendly army or destroyed): the chain must
+// not point at an army that no longer exists.
+func (ctx *resolutionContext) dropRevoltOccupantChain(occupant *models.Army) {
+	if occupant.ChainID != nil {
+		ctx.removeChain(*occupant.ChainID)
+	}
+}
+
 func (ctx *resolutionContext) destroyRevoltOccupant(territoryID models.TerritoryID, occupant *models.Army, displaced *dislodgedArmy) {
+	ctx.dropRevoltOccupantChain(occupant)
 	remaining := make([]models.Army, 0, len(ctx.state.Armies)-1)
 	for _, army := range ctx.state.Armies {
 		if army.ID != occupant.ID {
