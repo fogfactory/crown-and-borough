@@ -164,10 +164,10 @@ condition ne prélève jamais.
   élections, mais la candidature à une élection est rejetée
   (`candidate_not_eligible`) si le noble a été élu à un évêché plus tôt dans
   l'hiver.
-- Éligibilité évaluée à l'étape 6 : homme, célibataire, libre (ni `hostage`
-  ni `dungeon`), non excommunié. Élection épiscopale : en outre pas déjà
+- Éligibilité évaluée à l'étape 6 : homme, célibataire, non excommunié, pas au cachot
+  (`dungeon`) ; un otage (`hostage`) se présente comme un noble libre. Élection épiscopale : en outre pas déjà
   évêque. Conclave : **évêque ou cardinal** en titre à l'instantané (un
-  titre gagné cet hiver ne compte pas). Trône : homme libre, non excommunié,
+  titre gagné cet hiver ne compte pas). Trône : homme (libre ou otage), non excommunié,
   non bâtard, ni pape ni élu pape cet hiver, titulaire d'au moins un fief ;
   l'état civil est indifférent (le candidat peut être marié).
 - Un siège absent du registre de l'étape 0 rejette toute candidature

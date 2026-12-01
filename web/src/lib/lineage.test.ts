@@ -194,6 +194,15 @@ describe('lineage', () => {
     expect(pairs[0]).toMatchObject({ weight: 10, kind: 'head', head: true })
     expect(pairs[0].carrier.key).toBe('JEA-ANN')
   })
+
+  it("draws a standing marriage without category (a bastard's) as simple, outside the alliances", () => {
+    const links = buildLinks(
+      [],
+      [{ nobleA: 'JEA', nobleB: 'ANN', turn: 1, active: true }],
+    )
+    expect(links.map((l) => l.kind)).toEqual(['simple'])
+    expect(buildAlliancePairs(links)).toEqual([])
+  })
 })
 
 /** Houses from `{ P1: ['A1', 'A2'] }`: nobles in succession order. */
