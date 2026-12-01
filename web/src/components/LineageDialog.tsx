@@ -71,6 +71,8 @@ import type {
   PlayerId,
   ScoreBreakdown,
   SimulationAction,
+  SimulationWarning,
+  FiefTitle,
   VictoryStatus,
 } from '@/types'
 import {
@@ -105,7 +107,7 @@ import {
  * Stroke of a marriage by kind. The head marriage is a brown outlined bar
  * filled with gold, grown over with ivy; the secondary one is a double line (a
  * wide ink stroke with a thin line in the colour of the ground over it, a null
- * inner colour); an ended one is hatched.
+ * inner colour); a simple one (no alliance) is a single thin line; an ended one is hatched.
  */
 const EDGE_STYLE: Record<
   EdgeKind,
@@ -121,6 +123,7 @@ const EDGE_STYLE: Record<
     width: 5,
     inner: { color: null, width: 1.5 },
   },
+  simple: { stroke: LINEAGE_SECONDARY, width: 2, inner: null },
   ended: { stroke: 'url(#lineage-hatch)', width: 5, inner: null },
 }
 const LINE_WIDTH = 5
@@ -166,6 +169,8 @@ interface Pending {
 interface TreeEdit {
   selected: Selection | null
   pending: Pending | null
+  /** While an action waits for its second click: whether a noble can be that click. */
+  isTarget: (code: string) => boolean
   onNoble: (code: string) => void
   onLink: (a: string, b: string) => void
 }
@@ -433,11 +438,35 @@ export function LineageDialog(props: LineageDialogProps) {
     clearTransient()
   }
   const { push: pushAction } = history
+  const isTarget = useCallback(
+    (code: string) => {
+      if (!pending || code === pending.from) return false
+      const candidate = nobles.find((n) => n.code === code)
+      if (!candidate) return false
+      const from = nobles.find((n) => n.code === pending.from)
+      switch (pending.kind) {
+        case 'marry':
+          return !candidate.spouse && !candidate.religiousTitle
+        case 'claim': {
+          // The target is married into the heir's house, from another house.
+          const spouse = nobles.find((n) => n.code === candidate.spouse)
+          return (
+            Boolean(from && spouse) &&
+            candidate.owner !== from?.owner &&
+            spouse?.owner === from?.owner
+          )
+        }
+        case 'garrison':
+          return candidate.status === 'free'
+      }
+    },
+    [pending, nobles],
+  )
   const onNoble = useCallback(
     (code: string) => {
       setRejection(null)
       if (pending) {
-        if (code === pending.from) return
+        if (!isTarget(code)) return
         pushAction(
           pending.kind === 'garrison'
             ? { type: 'kill', noble: pending.from, garrison: code }
@@ -449,7 +478,7 @@ export function LineageDialog(props: LineageDialogProps) {
       }
       setSelection({ type: 'noble', code })
     },
-    [pending, pushAction],
+    [pending, pushAction, isTarget],
   )
   const onLink = useCallback(
     (a: string, b: string) => {
@@ -460,8 +489,11 @@ export function LineageDialog(props: LineageDialogProps) {
     [pending],
   )
   const edit = useMemo<TreeEdit | undefined>(
-    () => (simulating ? { selected: selection, pending, onNoble, onLink } : undefined),
-    [simulating, selection, pending, onNoble, onLink],
+    () =>
+      simulating
+        ? { selected: selection, pending, isTarget, onNoble, onLink }
+        : undefined,
+    [simulating, selection, pending, isTarget, onNoble, onLink],
   )
   const stopSimulating = () => {
     setSimulating(false)
@@ -607,6 +639,7 @@ export function LineageDialog(props: LineageDialogProps) {
                 canUndo={history.canUndo}
                 canRedo={history.canRedo}
                 loading={sim.loading}
+                warnings={projected?.warnings ?? []}
                 failed={sim.failed}
                 rejection={rejection}
                 nameOf={nameOf}
@@ -693,6 +726,7 @@ function SimulationBar({
   canUndo,
   canRedo,
   loading,
+  warnings,
   failed,
   rejection,
   nameOf,
@@ -719,6 +753,7 @@ function SimulationBar({
   canUndo: boolean
   canRedo: boolean
   loading: boolean
+  warnings: SimulationWarning[]
   failed: boolean
   rejection: string | null
   nameOf: (code: string) => string
@@ -926,6 +961,48 @@ function SimulationBar({
               {t('sim.crown')}
             </button>
           )}
+          {noble && (
+            <select
+              aria-label={t('sim.foundFief')}
+              className={button}
+              value=""
+              onChange={(event) => {
+                if (event.target.value)
+                  onAction({
+                    type: 'found_fief',
+                    noble: selection.code,
+                    title: event.target.value as FiefTitle,
+                  })
+              }}
+            >
+              <option value="">{t('sim.foundFief')}</option>
+              {(['barony', 'county', 'marquisate', 'duchy'] as const).map((title) => (
+                <option key={title} value={title}>
+                  {t(`fief.title.${title}`)}
+                </option>
+              ))}
+            </select>
+          )}
+          {noble && !noble.dignities?.includes('bastard') && (
+            <button
+              type="button"
+              className={button}
+              onClick={() => onAction({ type: 'bastard', noble: selection.code })}
+            >
+              {t('sim.bastard')}
+            </button>
+          )}
+          {noble &&
+            (noble.religiousTitle === 'bishop' ||
+              noble.religiousTitle === 'cardinal') && (
+              <button
+                type="button"
+                className={button}
+                onClick={() => onAction({ type: 'pope', noble: selection.code })}
+              >
+                {t('sim.pope')}
+              </button>
+            )}
           {noble && noble.code === king && (
             <button
               type="button"
@@ -958,7 +1035,23 @@ function SimulationBar({
           </button>
         </div>
       ) : (
-        <p>{t('sim.hint')}</p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <p>{t('sim.hint')}</p>
+          {players.flatMap((player) =>
+            (['male', 'female'] as const).map((sex) => (
+              <button
+                key={`${player.id}-${sex}`}
+                type="button"
+                className={button}
+                onClick={() => onAction({ type: 'recruit', owner: player.id, sex })}
+              >
+                {t(sex === 'male' ? 'sim.recruitMale' : 'sim.recruitFemale', {
+                  house: ownerName(player.id),
+                })}
+              </button>
+            )),
+          )}
+        </div>
       )}
       {rejection && (
         <p role="alert" className="font-semibold text-vermilion-700">
@@ -970,6 +1063,15 @@ function SimulationBar({
           {t('sim.failed')}
         </p>
       )}
+      {warnings.map((warning) => (
+        <p
+          key={`${warning.action}-${warning.code}`}
+          role="status"
+          className="font-semibold text-brass-700"
+        >
+          {t(`sim.warning.${warning.code}`, { noble: nameOf(warning.noble ?? '') })}
+        </p>
+      ))}
       {loading && <p className="text-ink-500">{t('sim.loading')}</p>}
       {actions.length > 0 && (
         <ol className="flex flex-wrap gap-1.5" aria-label={t('sim.panel')}>
@@ -1160,6 +1262,7 @@ function Legend() {
     ['noble', 'lineage.legend.noble'],
     ['head', 'lineage.legend.head'],
     ['secondary', 'lineage.legend.secondary'],
+    ['simple', 'lineage.legend.simple'],
     ['ended', 'lineage.legend.ended'],
     ['claim', 'lineage.legend.claim'],
   ]
@@ -1599,6 +1702,8 @@ const Cartouche = memo(function Cartouche({
   const { t } = useLanguage()
   const selected = edit?.selected?.type === 'noble' && edit.selected.code === member.code
   const pending = edit?.pending?.from === member.code
+  // While an action waits for its target, the nobles it cannot target fade.
+  const dimmed = Boolean(edit?.pending) && !pending && !edit?.isTarget(member.code)
   // The estimated height holds unless the text wraps further than expected: the
   // parchment then follows the text, so nothing spills outside the scroll.
   const content = useRef<HTMLDivElement>(null)
@@ -1611,7 +1716,9 @@ const Cartouche = memo(function Cartouche({
       className={cn(
         'pointer-events-none absolute text-center text-xs',
         edit && 'cursor-pointer',
+        dimmed && 'opacity-35 grayscale',
       )}
+      data-dimmed={dimmed || undefined}
       onClick={edit ? () => edit.onNoble(member.code) : undefined}
       style={{ left: box.x, top: box.y, width: box.w, minHeight: box.h }}
     >
@@ -1689,6 +1796,7 @@ const Cartouche = memo(function Cartouche({
         role={edit ? 'button' : undefined}
         tabIndex={edit ? 0 : undefined}
         aria-pressed={edit ? selected : undefined}
+        aria-disabled={dimmed || undefined}
         onKeyDown={
           choose
             ? (event) => {

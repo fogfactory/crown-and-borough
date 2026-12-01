@@ -221,12 +221,13 @@ func (ctx *resolutionContext) allHeld(places []models.TerritoryID) bool {
 }
 
 // commonCandidateRejection holds the eligibility conditions every election
-// shares: a free, unmarried, unexcommunicated man.
+// shares: an unmarried, unexcommunicated man who is not in a dungeon (a
+// hostage stands like a free noble).
 func (ctx *resolutionContext) commonCandidateRejection(noble *models.Noble) string {
 	switch {
 	case !noble.Sex.CanHoldReligiousOrRoyalTitle():
 		return "candidate_not_eligible"
-	case noble.Status != models.NobleStatusFree:
+	case noble.Status == models.NobleStatusDungeon:
 		return "candidate_not_eligible"
 	}
 	if _, married := ctx.state.MarriageOf(noble.ID); married {
@@ -253,14 +254,15 @@ func (ctx *resolutionContext) bishopCandidateRejection(noble *models.Noble) stri
 	return ""
 }
 
-// kingCandidateRejection holds the eligibility for the crown: a free man who
+// kingCandidateRejection holds the eligibility for the crown: a man, not in a
+// dungeon (a hostage stands like a free noble), who
 // can be king (no bastard) and is not excommunicated, holding at least one
 // fief title. His marital status is irrelevant.
 func (ctx *resolutionContext) kingCandidateRejection(noble *models.Noble) string {
 	switch {
 	case !noble.Sex.CanHoldReligiousOrRoyalTitle(), !noble.CanBeKing():
 		return "candidate_not_eligible"
-	case noble.Status != models.NobleStatusFree:
+	case noble.Status == models.NobleStatusDungeon:
 		return "candidate_not_eligible"
 	}
 	if _, excommunicated := ctx.state.ExcommunicationOf(noble.ID); excommunicated {

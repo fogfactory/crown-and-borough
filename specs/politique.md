@@ -42,7 +42,7 @@ réévaluée à chaque hiver, sans ordre dédié pour la relancer. Un trône vac
 dès le début de la partie suit la même règle.
 
 **Candidature.** `K R NNN` (gratuit) : le joueur présente le noble `NNN`. Il
-doit être un homme, libre (ni `hostage` ni `dungeon`), non excommunié, non
+doit être un homme, libre ou otage (pas au cachot, `dungeon`), non excommunié, non
 bâtard, ni pape ni élu pape cet hiver, et détenir au moins un titre de fief (baronnie, comté, marquisat,
 duché) à l'instantané ; son état civil est indifférent. Un joueur ne présente
 qu'une candidature par élection (la première valide de la feuille).
