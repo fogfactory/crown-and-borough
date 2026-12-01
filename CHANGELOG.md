@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.2](https://github.com/fogfactory/crown-and-borough/compare/v1.14.1...v1.14.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **orders:** require the DI code for a tithe on a bishopric ([58333e7](https://github.com/fogfactory/crown-and-borough/commit/58333e787c40912612c738b3a1f0ada5b4234003)), closes [#869](https://github.com/fogfactory/crown-and-borough/issues/869)
+
 ## [1.14.1](https://github.com/fogfactory/crown-and-borough/compare/v1.14.0...v1.14.1) (2026-12-01)
 
 
