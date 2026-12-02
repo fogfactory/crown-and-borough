@@ -660,9 +660,13 @@ bonus ne s'applique qu'une fois par région et par saison.
 
 Chaque carte lève de {{special_orders.effects.revolt_army_min_size}} à
 {{special_orders.effects.revolt_army_max_size}} troupes rebelles neutres, qui
-combattent l'occupant. Si les rebelles l'emportent, l'occupant est délogé et
-bat en retraite comme n'importe quelle armée vaincue ; s'ils échouent, ils
-battent eux-mêmes en retraite, ou sont détruits sans destination possible.
+attaquent l'occupant, sans soutien, en même temps que les autres attaques du
+tour : l'occupant se défend avec sa force et ses soutiens défensifs, et cette
+attaque coupe les soutiens qu'il apporte depuis sa case. Un occupant qui quitte
+la case en attaquant n'est pas rattrapé : les rebelles s'y installent. Si les
+rebelles l'emportent, l'occupant est délogé et bat en retraite comme
+n'importe quelle armée vaincue ; s'ils échouent, ils battent eux-mêmes en
+retraite, ou sont détruits sans destination possible.
 Jouée sur une **armée affamée**, la carte ne lève
 aucun rebelle : si le total des jets atteint la taille de l'armée, celle-ci
 devient neutre et ses nobles libres meurent.
