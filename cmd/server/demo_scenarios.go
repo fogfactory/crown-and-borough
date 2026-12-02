@@ -1406,6 +1406,42 @@ func forgeTithe(state *models.GameState) error {
 		Territories: territories, OwnerID: "P1", HolderNobleID: &holder,
 	})
 	fmt.Printf("demo tithe: %s is bishop of %s and holds a fief whose capital is %s\n", bishop.Code, region.Seed, region.Seed)
+	return forgeTitheMill(state, region)
+}
+
+// forgeTitheMill puts a mill of a different level for P2, P3 and P1 in the
+// bishopric (the bishopric has little room left, so no other house fits): the
+// first two are held by a one-troop army, P1's by its fief, so the tithe
+// report shows the tithed houses and the collector.
+func forgeTitheMill(state *models.GameState, region models.Region) error {
+	next := 0
+	for index, owner := range []models.PlayerID{"P2", "P3", "P1"} {
+		millID, held := models.TerritoryID(""), false
+		for ; next < len(region.Territories) && millID == ""; next++ {
+			territoryID := region.Territories[next]
+			territoryState := state.TerritoryStates[territoryID]
+			_, controlled := state.TerritoryController(territoryID)
+			if territoryID == region.Seed || territoryState.Infrastructures != nil || territoryState.Army != nil || (controlled && owner != "P1") {
+				continue
+			}
+			millID, held = territoryID, controlled
+		}
+		if millID == "" {
+			return fmt.Errorf("the bishopric %s has no free territory for the mill of %s", region.Seed, owner)
+		}
+		level := index + 1
+		infrastructureID := models.InfraID(fmt.Sprintf("ZTM%d", index))
+		state.Infrastructures = append(state.Infrastructures, models.Infrastructure{ID: infrastructureID, Type: models.InfraTypeMill, Level: level, TerritoryID: millID})
+		millState := state.TerritoryStates[millID]
+		millState.Infrastructures = &infrastructureID
+		if !held {
+			armyID := models.ArmyID(fmt.Sprintf("ZTA%d", index))
+			state.Armies = append(state.Armies, models.Army{ID: armyID, OwnerID: owner, TerritoryID: millID, Size: 1})
+			millState.Army = &armyID
+		}
+		state.TerritoryStates[millID] = millState
+		fmt.Printf("demo tithe: level %d mill on %s held by %s in the bishopric of %s\n", level, millID, owner, region.Seed)
+	}
 	return nil
 }
 

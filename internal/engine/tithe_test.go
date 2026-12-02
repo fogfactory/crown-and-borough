@@ -70,6 +70,13 @@ func TestTitheDivertsMillProductionToTheCapital(t *testing.T) {
 	if len(mills) != 1 || mills[0].Production != 0 {
 		t.Errorf("mill events = %#v, want the mill's own production diverted", mills)
 	}
+	if mills[0].TithedProduction != 3 {
+		t.Errorf("mill TithedProduction = %d, want the 3 R handed over", mills[0].TithedProduction)
+	}
+	incomes := eventsOfType(resolution.Events, EventTypeTitheIncome)
+	if len(incomes) != 1 || incomes[0].OwnerID != "P1" || incomes[0].Production != 3 || incomes[0].DestinationID != "PCP" {
+		t.Errorf("tithe income events = %#v, want 3 R reported to P1's capital", incomes)
+	}
 	if len(resolution.State.TithedRegions) != 1 {
 		t.Errorf("TithedRegions = %#v, want one window", resolution.State.TithedRegions)
 	}

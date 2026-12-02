@@ -2357,6 +2357,29 @@ describe('ReportPanel event cards', () => {
     )
   })
 
+  it('shows the tithe on the mill and on the collector\'s balance', () => {
+    render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel
+          report={{
+            ...report,
+            mills: [
+              { territory: 'ROS', owner: 'P2', level: 3, destination: 'ROS', production: 0, tithed: 3 },
+            ],
+            tithes: [{ region: 'ROS', owner: 'P1', capital: 'ROS', amount: 3 }],
+            production: [],
+            consumption: [],
+            income: [],
+          }}
+          map={null}
+          players={[]}
+        />
+      </LanguageProvider>,
+    )
+    expect(screen.getByText('tithed: 3')).toBeInTheDocument()
+    expect(screen.getByText(/Tithe on the mills of/)).toBeInTheDocument()
+  })
+
   it('drops the army tally from the economy summary when no army is fed', () => {
     render(
       <LanguageProvider initialLanguage="en">
