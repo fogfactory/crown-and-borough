@@ -65,6 +65,7 @@ import type {
   FiefReport,
   MarriageReport,
   MillReport,
+  TitheIncomeReport,
   PlayerReport,
   ArmyMovement,
   OrderReport,
@@ -1248,8 +1249,9 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
     (line) => line.lost || line.credited > 0 || (line.suppressed ?? 0) > 0,
   )
   const millLines = mills.filter(
-    (line) => line.production > 0 || (line.suppressed ?? 0) > 0,
+    (line) => line.production > 0 || (line.suppressed ?? 0) > 0 || (line.tithed ?? 0) > 0,
   )
+  const titheLines = (report.tithes ?? []).filter((line) => line.amount > 0)
   const famines = consumption.filter((line) => line.famine)
   const stockLines = winterStocks.filter(isHalved)
   const movements = report.movements ?? []
@@ -1262,7 +1264,10 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
     marriages.length > 0 ||
     elections.length > 0
   const showEconomy =
-    incomeLines.length > 0 || millLines.length > 0 || consumption.length > 0
+    incomeLines.length > 0 ||
+    millLines.length > 0 ||
+    titheLines.length > 0 ||
+    consumption.length > 0
   const hasEconomy = showEconomy
   const hasWinter = winterInvestments.length > 0 || stockLines.length > 0
   const empty =
@@ -1595,6 +1600,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
               stocks={report.players}
               income={incomeLines}
               mills={millLines}
+              tithes={titheLines}
               production={production}
               supply={consumption}
               map={map}
@@ -2333,6 +2339,7 @@ function EconomyCard({
   stocks,
   income,
   mills,
+  tithes,
   production,
   supply,
   map,
@@ -2343,6 +2350,7 @@ function EconomyCard({
   stocks: PlayerReport[]
   income: IncomeReport[]
   mills: MillReport[]
+  tithes: TitheIncomeReport[]
   production: ProductionReport[]
   supply: ConsumptionReport[]
   map: MapData | null
@@ -2362,7 +2370,9 @@ function EconomyCard({
   )
   const rank = (key: string) => houseRank(key, players, viewerId)
   const houses = Array.from(
-    new Set([...income, ...mills, ...supply].map((line) => houseOf(line.owner))),
+    new Set(
+      [...income, ...mills, ...tithes, ...supply].map((line) => houseOf(line.owner)),
+    ),
   ).sort((a, b) => rank(a) - rank(b))
   const lineTotal = (line: IncomeReport) => (line.lost ? 0 : line.credited)
   // A fair-weather mill credits its production twice: the bonus is reported apart.
@@ -2387,6 +2397,7 @@ function EconomyCard({
     const houseIncome = income.filter(own).sort((a, b) => titleRank(b) - titleRank(a))
     const houseMills = mills.filter(own)
     const houseSupply = supply.filter(own)
+    const houseTithes = tithes.filter(own)
     const { arms, name } = houseIdentity(
       key === NEUTRAL_PLAYER_ID ? 'neutral' : 'player',
       key,
@@ -2413,7 +2424,10 @@ function EconomyCard({
     })
     const withMills = (line: IncomeReport) =>
       lineTotal(line) + sum((attached.get(line) ?? []).map(millTotal))
-    const earned = sum(houseIncome.map(lineTotal)) + sum(houseMills.map(millTotal))
+    const earned =
+      sum(houseIncome.map(lineTotal)) +
+      sum(houseMills.map(millTotal)) +
+      sum(houseTithes.map((line) => line.amount))
     const net = earned - consumedOf(houseSupply)
     const stock = stocks.find((candidate) => candidate.id === key)
 
@@ -2443,6 +2457,7 @@ function EconomyCard({
     )
     const millRow = (mill: MillReport, index: number) => {
       const stopped = mill.production === 0 && (mill.suppressed ?? 0) > 0
+      const tithed = mill.tithed ?? 0
       return gainRow(
         `mill-${mill.territory}-${index}`,
         <IconBuildingWindTurbine />,
@@ -2452,7 +2467,18 @@ function EconomyCard({
             {t('reports.economyMillLevel', { level: mill.level })}
           </span>
         </>,
-        stopped ? t('reports.millStopped') : gain(millTotal(mill)),
+        stopped ? (
+          t('reports.millStopped')
+        ) : (
+          <>
+            {tithed > 0 && (
+              <span className="mr-1.5 font-normal text-brass-700">
+                {t('reports.economyMillTithed', { count: tithed })}
+              </span>
+            )}
+            {gain(millTotal(mill))}
+          </>
+        ),
         stopped,
       )
     }
@@ -2647,7 +2673,7 @@ function EconomyCard({
           }
           inner="space-y-3 px-2.5 py-2"
         >
-          {(houseIncome.length > 0 || loose.length > 0) && (
+          {(houseIncome.length > 0 || loose.length > 0 || houseTithes.length > 0) && (
             <section className="space-y-1.5">
               <h4 className={`${heading} flex items-center justify-between gap-3`}>
                 {t('reports.economyIn')}
@@ -2655,6 +2681,23 @@ function EconomyCard({
               </h4>
               <ul className="space-y-1.5">
                 {houseIncome.map(renderIncome)}
+                {houseTithes.length > 0 && (
+                  <li className="rounded-md border border-line-soft bg-paper-50 px-2 py-1.5">
+                    <ul className="space-y-0.5">
+                      {houseTithes.map((line) =>
+                        gainRow(
+                          `tithe-${line.region}-${line.owner}`,
+                          <IconBuildingWindTurbine />,
+                          richTranslate(t, 'reports.economyTithe', {
+                            region: regionLabel(map, line.region, t),
+                            capital: territoryLabel(map, line.capital, t),
+                          }),
+                          gain(line.amount),
+                        ),
+                      )}
+                    </ul>
+                  </li>
+                )}
                 {loose.length > 0 && (
                   <li className="rounded-md border border-line-soft bg-paper-50 px-2 py-1.5">
                     <ul className="space-y-0.5">{loose.map(millRow)}</ul>
@@ -2717,7 +2760,10 @@ function EconomyCard({
       icon={<IconCoins />}
       summary={t('reports.summary.economy', {
         net: signed(
-          sum(income.map(lineTotal)) + sum(mills.map(millTotal)) - consumedOf(supply),
+          sum(income.map(lineTotal)) +
+            sum(mills.map(millTotal)) +
+            sum(tithes.map((line) => line.amount)) -
+            consumedOf(supply),
         ),
         armies: armyTally(supply, t),
       })}

@@ -17,6 +17,7 @@ type TurnReport struct {
 	Receptions  []ReceptionReport   `json:"receptions"`
 	Income      []IncomeReport      `json:"income"`
 	Mills       []MillReport        `json:"mills"`
+	Tithes      []TitheIncomeReport `json:"tithes"`
 	Production  []ProductionReport  `json:"production"`
 	Consumption []ConsumptionReport `json:"consumption"`
 	Combats     []CombatReport      `json:"combats"`
@@ -154,6 +155,18 @@ type MillReport struct {
 	Production  int                `json:"production"`
 	Bonus       int                `json:"bonus,omitempty"`
 	Suppressed  int                `json:"suppressed,omitempty"`
+	// Tithed is the production (bonus included) the mill handed over to the
+	// players tithing its bishopric; Production counts only what it kept.
+	Tithed int `json:"tithed,omitempty"`
+}
+
+// TitheIncomeReport is the mill production a tithing player collects at its
+// capital from one tithed bishopric (religieux.md "Dîme").
+type TitheIncomeReport struct {
+	Region  models.TerritoryID `json:"region"`
+	Owner   models.PlayerID    `json:"owner"`
+	Capital models.TerritoryID `json:"capital"`
+	Amount  int                `json:"amount"`
 }
 
 // ProductionReport is the per-territory supply ledger: local ration
@@ -464,6 +477,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 		Receptions:    []ReceptionReport{},
 		Income:        []IncomeReport{},
 		Mills:         []MillReport{},
+		Tithes:        []TitheIncomeReport{},
 		Production:    []ProductionReport{},
 		Consumption:   []ConsumptionReport{},
 		Combats:       []CombatReport{},
@@ -553,6 +567,12 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 				Fief: event.FiefCapitalID, Region: event.RegionSeed,
 				Destination: event.DestinationID, Production: event.Production,
 				Bonus: event.BonusProduction, Suppressed: event.SuppressedProduction,
+				Tithed: event.TithedProduction,
+			})
+		case EventTypeTitheIncome:
+			report.Tithes = append(report.Tithes, TitheIncomeReport{
+				Region: event.RegionSeed, Owner: event.OwnerID,
+				Capital: event.DestinationID, Amount: event.Production,
 			})
 		case EventTypeProduction:
 			report.Production = append(report.Production, ProductionReport{

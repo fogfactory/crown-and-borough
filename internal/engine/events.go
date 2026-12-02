@@ -65,6 +65,7 @@ const (
 	EventTypeBadWeatherLoss     EventType = "bad_weather_loss"
 	EventTypeProduction         EventType = "production"
 	EventTypeMillProduction     EventType = "mill_production"
+	EventTypeTitheIncome        EventType = "tithe_income"
 	EventTypeIncome             EventType = "income"
 	EventTypeConsumption        EventType = "consumption"
 	EventTypeCardCanceled       EventType = "card_canceled"
@@ -266,6 +267,7 @@ type Event struct {
 	SuppressedRations    int                        `json:"suppressedRations,omitempty"`
 	BaseProduction       int                        `json:"baseProduction,omitempty"`
 	MillProduction       int                        `json:"millProduction,omitempty"`
+	TithedProduction     int                        `json:"tithed,omitempty"` // mill production diverted to tithing players
 	BonusProduction      int                        `json:"bonusProduction,omitempty"`
 	SuppressedProduction int                        `json:"suppressedProduction,omitempty"`
 	ReceivedLocal        int                        `json:"receivedLocal,omitempty"`
