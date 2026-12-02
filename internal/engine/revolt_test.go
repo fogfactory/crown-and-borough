@@ -118,8 +118,10 @@ func TestRevoltResolvesAsCombatOnOccupiedTerritory(t *testing.T) {
 	for _, event := range resolution.Events {
 		if event.Type == EventTypeCombat && event.TerritoryID == "BBB" && event.WinnerArmyID == rebels.ID {
 			combatFound = true
-			if rebelForce := event.Contenders[0].Force; rebelForce != 3 {
-				t.Fatalf("rebel force = %d, want the fixed roll of 3", rebelForce)
+			for _, contender := range event.Contenders {
+				if !contender.Defender && contender.Force != 3 {
+					t.Fatalf("rebel force = %d, want the fixed roll of 3", contender.Force)
+				}
 			}
 		}
 	}
@@ -485,24 +487,193 @@ func TestRevoltsSharingAFallbackNeverStackArmies(t *testing.T) {
 	}
 }
 
-// TestRevoltsSharingAFallbackDestroyTheSecondHolderOfAnotherOwner checks the
-// same situation with holders of different owners: the first takes the empty
-// territory, the second has nowhere left to go and is destroyed.
-func TestRevoltsSharingAFallbackDestroyTheSecondHolderOfAnotherOwner(t *testing.T) {
+// TestRevoltsSharingAFallbackDestroyBothHoldersOfDifferentOwners checks the
+// standard retreat rule on revolt losers: two armies of different owners with no
+// way out but the same empty territory are both destroyed.
+func TestRevoltsSharingAFallbackDestroyBothHoldersOfDifferentOwners(t *testing.T) {
 	resolution := resolveTwoRevolts(t, twoRevoltsTestState(t, "P3"))
-	onCCC := 0
 	for _, army := range resolution.State.Armies {
-		if army.TerritoryID == "CCC" {
-			onCCC++
-			if army.ID != "A2" || army.Size != 2 {
-				t.Fatalf("CCC army = %#v, want A2 intact", army)
-			}
-		}
-		if army.ID == "A3" {
-			t.Fatalf("A3 = %#v, want it destroyed with no fallback left", army)
+		if army.ID == "A2" || army.ID == "A3" || army.TerritoryID == "CCC" {
+			t.Fatalf("army = %#v, want both holders destroyed and CCC empty", army)
 		}
 	}
-	if onCCC != 1 {
-		t.Fatalf("armies = %#v, want exactly one army on CCC", resolution.State.Armies)
+	collisions := 0
+	for _, event := range resolution.Events {
+		if event.Type == EventTypeArmyDestroyed && event.Reason == "retreat_collision" {
+			collisions++
+		}
+	}
+	if collisions != 2 {
+		t.Fatalf("events = %#v, want two retreat_collision destructions", resolution.Events)
+	}
+}
+
+// revoltBattleState: P2's army A2 on BBB, P2's army A3 on DDD attacking P1's
+// army A1 on CCC with A2's support (its own 2 plus the noble bonus, tied with the defense of 3 without the support), and a
+// revolt of 3 on BBB played by P1.
+func revoltBattleState(t *testing.T, a2Order models.Order) *models.GameState {
+	t.Helper()
+	state := revoltTestState(t,
+		[]models.Territory{
+			supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
+			supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA", "CCC", "EEE"),
+			supplyTerritory("CCC", "CCC", models.TerrainPlain, "BBB", "DDD"),
+			supplyTerritory("DDD", "DDD", models.TerrainPlain, "CCC"),
+			supplyTerritory("EEE", "EEE", models.TerrainPlain, "BBB"),
+		},
+		[]models.Army{
+			{ID: "A1", OwnerID: "P1", TerritoryID: "CCC", Size: 3},
+			{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 2},
+			{ID: "A3", OwnerID: "P2", TerritoryID: "DDD", Size: 2},
+		},
+	)
+	state.Regions[0].Territories = []models.TerritoryID{"AAA", "BBB", "CCC", "DDD", "EEE"}
+	addNoble(state, "N2", "TWO", "P2", "BBB")
+	addNoble(state, "N3", "TRI", "P2", "DDD")
+	addChain(t, state, "A2", "N2", a2Order)
+	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeAttack, PositionID: "DDD", TargetIDs: []models.TerritoryID{"CCC"}})
+	validateTestState(t, state)
+	return state
+}
+
+func resolveRevoltBattle(t *testing.T, state *models.GameState, revolt bool) Resolution {
+	t.Helper()
+	balance := testBalance()
+	balance.SpecialOrders.Effects.RevoltArmyMinSize = 3
+	balance.SpecialOrders.Effects.RevoltArmyMaxSize = 3
+	orders := map[models.PlayerID][]models.DeckOrder{}
+	if revolt {
+		orders["P1"] = []models.DeckOrder{{ID: "O1", Type: models.DeckOrderTypePlay, Kind: models.CardKindRevolt, TargetTerritoryID: "BBB"}}
+	}
+	resolution, err := ResolveWithDeckOrders(state, balance, orders)
+	if err != nil {
+		t.Fatalf("ResolveWithDeckOrders: %v", err)
+	}
+	return resolution
+}
+
+func revoltArmy(resolution Resolution, id models.ArmyID) (models.Army, bool) {
+	for _, army := range resolution.State.Armies {
+		if army.ID == id {
+			return army, true
+		}
+	}
+	return models.Army{}, false
+}
+
+// TestRevoltCutsTheSupportOfTheAttackedHolder checks that a revolt is an attack
+// on its territory: the support the holder gives from it is cut, as by any
+// attack on a supporter.
+func TestRevoltCutsTheSupportOfTheAttackedHolder(t *testing.T) {
+	support := models.Order{Type: models.OrderTypeSupport, PositionID: "BBB", TargetIDs: []models.TerritoryID{"DDD", "CCC"}}
+	if resolution := resolveRevoltBattle(t, revoltBattleState(t, support), false); true {
+		if army, found := revoltArmy(resolution, "A3"); !found || army.TerritoryID != "CCC" {
+			t.Fatalf("without a revolt A3 = %#v, found=%t, want it to take CCC with the support", army, found)
+		}
+	}
+	resolution := resolveRevoltBattle(t, revoltBattleState(t, support), true)
+	if army, found := revoltArmy(resolution, "A3"); !found || army.TerritoryID != "DDD" {
+		t.Fatalf("with a revolt A3 = %#v, found=%t, want the attack to fail without the cut support", army, found)
+	}
+	cut := false
+	for _, event := range resolution.Events {
+		if event.Type == EventTypeCombat && event.TerritoryID == "CCC" {
+			for _, supporter := range event.CutSupporterIDs {
+				cut = cut || supporter == "A2"
+			}
+		}
+	}
+	if !cut {
+		t.Fatalf("events = %#v, want A2's support cut at CCC", resolution.Events)
+	}
+}
+
+// TestRevoltDoesNotCatchAHolderThatAttacksAway checks the simultaneity: a holder
+// that moves out of the revolting territory is not dislodged, and the rebels
+// take the empty territory.
+func TestRevoltDoesNotCatchAHolderThatAttacksAway(t *testing.T) {
+	away := models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"EEE"}}
+	resolution := resolveRevoltBattle(t, revoltBattleState(t, away), true)
+	if army, found := revoltArmy(resolution, "A2"); !found || army.TerritoryID != "EEE" || army.Size != 2 {
+		t.Fatalf("A2 = %#v, found=%t, want it intact on EEE", army, found)
+	}
+	if rebels := neutralArmyAt(t, resolution.State, "BBB"); rebels.Size == 0 {
+		t.Fatalf("rebels = %#v, want an army on the vacated BBB", rebels)
+	}
+}
+
+// TestRevoltDislodgesAManeuveringHolderWhoLeavesNoDefense checks the maneuver
+// rules against a revolt: the maneuver defends with the troops it keeps (none
+// when everything leaves), a dislodged army retreats whole and does not
+// maneuver, and the rebels settle on its territory.
+func TestRevoltDislodgesAManeuveringHolderWhoLeavesNoDefense(t *testing.T) {
+	for _, counts := range [][]int{{-1}, {1}} {
+		maneuver := models.Order{Type: models.OrderTypeManeuver, PositionID: "BBB", TargetIDs: []models.TerritoryID{"EEE"}, Counts: counts}
+		state := revoltBattleState(t, maneuver)
+		for index := range state.Armies {
+			if state.Armies[index].ID == "A2" {
+				state.Armies[index].Size = 3
+			}
+		}
+		resolution := resolveRevoltBattle(t, state, true)
+		army, found := revoltArmy(resolution, "A2")
+		if !found || army.TerritoryID != "AAA" || army.Size != 3 {
+			t.Fatalf("counts %v: A2 = %#v, found=%t, want it whole on AAA, without maneuvering", counts, army, found)
+		}
+		neutralArmyAt(t, resolution.State, "BBB")
+		for _, other := range resolution.State.Armies {
+			if other.TerritoryID == "EEE" {
+				t.Fatalf("counts %v: army %#v on EEE, want the dislodged army's maneuver dropped", counts, other)
+			}
+		}
+	}
+}
+
+// revoltArrivalState: P2's army A2 holds BBB against a revolt of 3, and P2's
+// army A5 (3 troops, on from) sends a group of one troop to dest by maneuver.
+func revoltArrivalState(t *testing.T, from, dest models.TerritoryID) *models.GameState {
+	t.Helper()
+	state := revoltTestState(t,
+		[]models.Territory{
+			supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB", "FFF"),
+			supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA", "CCC", "EEE"),
+			supplyTerritory("CCC", "CCC", models.TerrainPlain, "BBB"),
+			supplyTerritory("EEE", "EEE", models.TerrainPlain, "BBB"),
+			supplyTerritory("FFF", "FFF", models.TerrainPlain, "AAA"),
+		},
+		[]models.Army{
+			{ID: "A1", OwnerID: "P1", TerritoryID: "CCC", Size: 1},
+			{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 2},
+			{ID: "A5", OwnerID: "P2", TerritoryID: from, Size: 3},
+		},
+	)
+	state.Regions[0].Territories = []models.TerritoryID{"AAA", "BBB", "CCC", "EEE", "FFF"}
+	addNoble(state, "N5", "FIV", "P2", from)
+	addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeManeuver, PositionID: from, TargetIDs: []models.TerritoryID{dest}, Counts: []int{1}})
+	validateTestState(t, state)
+	return state
+}
+
+// TestManeuverGroupBoundForTheRebelTerritoryReturnsToItsOrigin checks the
+// arrival rule: a group whose destination ends the turn held by the rebels
+// goes back to its origin.
+func TestManeuverGroupBoundForTheRebelTerritoryReturnsToItsOrigin(t *testing.T) {
+	resolution := resolveRevoltBattle(t, revoltArrivalState(t, "EEE", "BBB"), true)
+	if army, found := revoltArmy(resolution, "A5"); !found || army.TerritoryID != "EEE" || army.Size != 3 {
+		t.Fatalf("A5 = %#v, found=%t, want its group back on EEE with 3 troops", army, found)
+	}
+	neutralArmyAt(t, resolution.State, "BBB")
+}
+
+// TestManeuverGroupJoinsTheArmyRetreatingToItsDestination checks the arrival
+// rule against a revolt retreat: the retreats settle first, so the group
+// merges into the dislodged holder that fell back on its destination.
+func TestManeuverGroupJoinsTheArmyRetreatingToItsDestination(t *testing.T) {
+	resolution := resolveRevoltBattle(t, revoltArrivalState(t, "FFF", "AAA"), true)
+	if army, found := revoltArmy(resolution, "A2"); !found || army.TerritoryID != "AAA" || army.Size != 3 {
+		t.Fatalf("A2 = %#v, found=%t, want the retreated holder (2) merged with the group (1) on AAA", army, found)
+	}
+	if army, found := revoltArmy(resolution, "A5"); !found || army.TerritoryID != "FFF" || army.Size != 2 {
+		t.Fatalf("A5 = %#v, found=%t, want 2 troops left on FFF", army, found)
 	}
 }

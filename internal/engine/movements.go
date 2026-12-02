@@ -53,7 +53,7 @@ func buildMovements(combats []CombatReport, orders []OrderReport) []ArmyMovement
 			continue
 		}
 		for _, contender := range combat.Contenders {
-			if contender.Defender || contender.ArmyID == "" {
+			if contender.Defender || contender.ArmyID == "" || contender.OwnerID == models.NeutralPlayerID {
 				continue
 			}
 			order := orderOf[contender.ArmyID]

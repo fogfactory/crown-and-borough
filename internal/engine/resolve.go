@@ -99,6 +99,7 @@ func resolveFromControl(game *models.GameState, balance assetgen.Balance, deckOr
 	// Chains are attached before Resolve is called; this function only handles
 	// the simultaneous resolution core.
 	enumerateIntentions(ctx)
+	enumerateRevoltAttacks(ctx)
 	applyPendingTunnels(ctx)
 	applyPendingAmbushes(ctx)
 	cancelAttackedOriginPeaceful(ctx)
@@ -110,7 +111,6 @@ func resolveFromControl(game *models.GameState, balance assetgen.Balance, deckOr
 		return Resolution{}, err
 	}
 	applyArrivalPlague(ctx)
-	resolveRevoltCombats(ctx)
 	progressChainsAndControl(ctx)
 	// Ravitaillement (territory income, rations, mills, famine) resolves last,
 	// on the armies' post-combat, post-movement, post-control positions: an

@@ -61,6 +61,9 @@ func executeMovementsAndRetreats(ctx *resolutionContext) error {
 func startingRiders(ctx *resolutionContext) map[models.ArmyID][]models.NobleID {
 	riders := make(map[models.ArmyID][]models.NobleID, len(ctx.startArmiesByID))
 	for _, armyID := range sortedArmyMap(ctx.startArmiesByID) {
+		if _, rebel := ctx.revoltRebels[armyID]; rebel {
+			continue
+		}
 		army := ctx.startArmiesByID[armyID]
 		riders[armyID] = ctx.noblesAt(army.TerritoryID)
 	}
@@ -696,12 +699,19 @@ func (ctx *resolutionContext) hasUnresolvedJoinAt(territoryID models.TerritoryID
 }
 
 func executeNormalMovements(ctx *resolutionContext, riders map[models.ArmyID][]models.NobleID) error {
-	live := make(map[models.ArmyID]models.Army, len(ctx.state.Armies)-len(ctx.dislodged))
+	live := make(map[models.ArmyID]models.Army, len(ctx.state.Armies))
 	for _, army := range ctx.state.Armies {
 		if ctx.dislodged[army.ID] != nil {
 			continue
 		}
 		live[army.ID] = army
+	}
+	// Rebels that took the territory they attacked join the board.
+	for _, rebelID := range sortedArmyMap(ctx.revoltRebels) {
+		territoryID := ctx.revoltRebels[rebelID]
+		if ctx.contest.results[territoryID].winnerID == rebelID {
+			live[rebelID] = ctx.startArmiesByID[rebelID]
+		}
 	}
 	for _, armyID := range sortedArmyMap(ctx.attacks) {
 		record := ctx.records[armyID]

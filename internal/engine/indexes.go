@@ -109,6 +109,9 @@ type resolutionContext struct {
 	supplyConsumption   map[models.ArmyID]*consumptionDetail
 	poolRations         map[models.TerritoryID]map[models.TerritoryID]int
 	pendingRevoltSizes  map[models.TerritoryID]int
+	// revoltRebels maps each rebel army fighting a held territory this turn to
+	// that territory (enumerateRevoltAttacks).
+	revoltRebels map[models.ArmyID]models.TerritoryID
 	// armyRevoltRolls sums, per starving army, the revolt rolls played on it
 	// this turn: every card is resolved together by resolveArmyRevolts.
 	armyRevoltRolls map[models.ArmyID]int
@@ -199,6 +202,7 @@ func newResolutionContext(state *models.GameState, balance assetgen.Balance) *re
 		supplyConsumption:     make(map[models.ArmyID]*consumptionDetail),
 		poolRations:           make(map[models.TerritoryID]map[models.TerritoryID]int),
 		pendingRevoltSizes:    make(map[models.TerritoryID]int),
+		revoltRebels:          make(map[models.ArmyID]models.TerritoryID),
 		armyRevoltRolls:       make(map[models.ArmyID]int),
 		tunneledAttacks:       make(map[models.ArmyID]bool),
 		ambushAttacks:         make(map[models.ArmyID]deckOrderIntent),

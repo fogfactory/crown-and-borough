@@ -74,6 +74,19 @@ func resolveContests(ctx *resolutionContext) (err error) {
 			attackerOriginID: result.attackerOriginID,
 		}
 	}
+	// A rebel army that does not take the territory it attacked cannot stay on
+	// it: it retreats like any other beaten army (neutral armies carry no
+	// nobles, and no attacker beat them).
+	for _, rebelID := range sortedArmyMap(ctx.revoltRebels) {
+		territoryID := ctx.revoltRebels[rebelID]
+		if ctx.contest.results[territoryID].winnerID == rebelID {
+			continue
+		}
+		ctx.dislodged[rebelID] = &dislodgedArmy{
+			army:     ctx.startArmiesByID[rebelID],
+			originID: territoryID,
+		}
+	}
 	ctx.emitCombatEvents()
 	ctx.applyContestOutcomes()
 	return nil
