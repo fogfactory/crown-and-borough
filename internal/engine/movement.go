@@ -61,7 +61,7 @@ func executeMovementsAndRetreats(ctx *resolutionContext) error {
 func startingRiders(ctx *resolutionContext) map[models.ArmyID][]models.NobleID {
 	riders := make(map[models.ArmyID][]models.NobleID, len(ctx.startArmiesByID))
 	for _, armyID := range sortedArmyMap(ctx.startArmiesByID) {
-		if _, rebel := ctx.revoltRebels[armyID]; rebel {
+		if ctx.isRebel(armyID) {
 			continue
 		}
 		army := ctx.startArmiesByID[armyID]
@@ -706,12 +706,8 @@ func executeNormalMovements(ctx *resolutionContext, riders map[models.ArmyID][]m
 		}
 		live[army.ID] = army
 	}
-	// Rebels that took the territory they attacked join the board.
-	for _, rebelID := range sortedArmyMap(ctx.revoltRebels) {
-		territoryID := ctx.revoltRebels[rebelID]
-		if ctx.contest.results[territoryID].winnerID == rebelID {
-			live[rebelID] = ctx.startArmiesByID[rebelID]
-		}
+	for _, rebels := range ctx.victoriousRebels() {
+		live[rebels.ID] = rebels
 	}
 	for _, armyID := range sortedArmyMap(ctx.attacks) {
 		record := ctx.records[armyID]

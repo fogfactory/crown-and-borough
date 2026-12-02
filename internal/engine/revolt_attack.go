@@ -26,3 +26,42 @@ func enumerateRevoltAttacks(ctx *resolutionContext) {
 	}
 	ctx.pendingRevoltSizes = make(map[models.TerritoryID]int)
 }
+
+// isRebel reports whether the army is a rebel army of this turn's revolts.
+func (ctx *resolutionContext) isRebel(armyID models.ArmyID) bool {
+	_, rebel := ctx.revoltRebels[armyID]
+	return rebel
+}
+
+// tookTerritory reports whether the rebel army won the fight for its territory.
+func (ctx *resolutionContext) tookTerritory(rebelID models.ArmyID) bool {
+	return ctx.contest.results[ctx.revoltRebels[rebelID]].winnerID == rebelID
+}
+
+// victoriousRebels lists the rebel armies that took the territory they
+// attacked: they join the board with the other armies that moved.
+func (ctx *resolutionContext) victoriousRebels() []models.Army {
+	var winners []models.Army
+	for _, rebelID := range sortedArmyMap(ctx.revoltRebels) {
+		if ctx.tookTerritory(rebelID) {
+			winners = append(winners, ctx.startArmiesByID[rebelID])
+		}
+	}
+	return winners
+}
+
+// dislodgeBeatenRebels sends the rebel armies that did not take their territory
+// to the retreat planner like any other beaten army: they cannot stay on a cell
+// still held by its holder. Neutral armies carry no nobles and no attacker
+// beat them, so they have neither riders nor an attacker origin.
+func (ctx *resolutionContext) dislodgeBeatenRebels() {
+	for _, rebelID := range sortedArmyMap(ctx.revoltRebels) {
+		if ctx.tookTerritory(rebelID) {
+			continue
+		}
+		ctx.dislodged[rebelID] = &dislodgedArmy{
+			army:     ctx.startArmiesByID[rebelID],
+			originID: ctx.revoltRebels[rebelID],
+		}
+	}
+}

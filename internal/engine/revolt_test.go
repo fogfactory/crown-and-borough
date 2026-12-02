@@ -566,10 +566,9 @@ func revoltArmy(resolution Resolution, id models.ArmyID) (models.Army, bool) {
 // attack on a supporter.
 func TestRevoltCutsTheSupportOfTheAttackedHolder(t *testing.T) {
 	support := models.Order{Type: models.OrderTypeSupport, PositionID: "BBB", TargetIDs: []models.TerritoryID{"DDD", "CCC"}}
-	if resolution := resolveRevoltBattle(t, revoltBattleState(t, support), false); true {
-		if army, found := revoltArmy(resolution, "A3"); !found || army.TerritoryID != "CCC" {
-			t.Fatalf("without a revolt A3 = %#v, found=%t, want it to take CCC with the support", army, found)
-		}
+	without := resolveRevoltBattle(t, revoltBattleState(t, support), false)
+	if army, found := revoltArmy(without, "A3"); !found || army.TerritoryID != "CCC" {
+		t.Fatalf("without a revolt A3 = %#v, found=%t, want it to take CCC with the support", army, found)
 	}
 	resolution := resolveRevoltBattle(t, revoltBattleState(t, support), true)
 	if army, found := revoltArmy(resolution, "A3"); !found || army.TerritoryID != "DDD" {
