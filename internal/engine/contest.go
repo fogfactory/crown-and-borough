@@ -74,6 +74,7 @@ func resolveContests(ctx *resolutionContext) (err error) {
 			attackerOriginID: result.attackerOriginID,
 		}
 	}
+	ctx.dislodgeBeatenRebels()
 	ctx.emitCombatEvents()
 	ctx.applyContestOutcomes()
 	return nil
