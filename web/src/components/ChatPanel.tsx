@@ -79,22 +79,22 @@ interface ChatPanelProps {
   /** The chat is on screen: what is read there counts as read. */
   visible: boolean
   onUnreadChange?: (count: number) => void
+  /** Number of channels whose last message awaits the reader's reply. */
+  onUnansweredChange?: (count: number) => void
 }
 
-/** Pill with an unread count (drawer bookmark, channel buttons). */
-export function ChatUnreadBadge({ count }: { count: number }) {
-  const { t } = useLanguage()
-  if (count <= 0) return null
-  return (
-    <span
-      data-chat-unread={count}
-      role="img"
-      aria-label={t('chat.unreadMany', { count })}
-      className="inline-flex min-w-4 items-center justify-center rounded-full bg-vermilion-700 px-1 text-2xs font-semibold leading-4 text-paper-50"
-    >
-      {count > 99 ? '99+' : count}
-    </span>
-  )
+/** Pastille of the drawer bookmark: unread eye, else reply bubble. */
+export function ChatUnreadBadge({
+  count,
+  unanswered = 0,
+}: {
+  count: number
+  unanswered?: number
+}) {
+  // Unread messages first; else a reply still awaited; else nothing.
+  if (count > 0) return <OptionBadge kind="unread" count={count} />
+  if (unanswered > 0) return <OptionBadge kind="unanswered" count={0} />
+  return null
 }
 
 /**
@@ -215,6 +215,7 @@ export function ChatPanel({
   observer,
   visible,
   onUnreadChange,
+  onUnansweredChange,
 }: ChatPanelProps) {
   const { language, t } = useLanguage()
   const [open, setOpen] = useState<string>(PUBLIC_CHANNEL)
@@ -323,6 +324,10 @@ export function ChatPanel({
     }
     return keys
   }, [acknowledged, channels, house, lastRead, specs])
+  const unansweredTotal = unansweredKeys.length
+  useEffect(() => {
+    onUnansweredChange?.(unansweredTotal)
+  }, [onUnansweredChange, unansweredTotal])
 
   // `settled`: the channel shown first is known, chosen by the reader or by the
   // rule below. Nothing is marked read before that.
