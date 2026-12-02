@@ -615,7 +615,17 @@ Les règles de combat sont les suivantes :
   face-à-face ;
 - des attaques en cercle (A vers B, B vers C, C vers A) réussissent toutes
   lorsque rien d'autre ne s'y oppose ;
-- une armée délogée perd son déplacement et doit battre en retraite ;
+- une révolte jouée sur un territoire tenu par une armée est une attaque de ce
+  territoire sur lui-même, par une armée `NEUTRAL` de la somme des jets et sans
+  soutien (ordres-speciaux.md) : elle se résout avec les autres attaques du
+  tour, face à la défense de l'occupant, soutiens défensifs compris. Comme toute
+  attaque, elle coupe les soutiens que l'armée attaquée apporte depuis sa case,
+  et l'occupant qui quitte la case par une attaque réussie n'est pas rattrapé :
+  les rebelles s'installent alors sur la case vide, sous réserve de ses
+  fortifications ;
+- une armée délogée perd son déplacement et doit battre en retraite ; les
+  rebelles qui échouent battent en retraite de la même façon, et leurs retraites
+  se résolvent avec celles de tous les autres combats du tour ;
 - une manœuvre (`M`, section 6) est planifiée au début du tour et appliquée à
   la fin. Les troupes qui restent sur l'origine forment la force de l'armée pour
   tout le tour : défense, soutiens défensifs reçus, bonus de commandement de

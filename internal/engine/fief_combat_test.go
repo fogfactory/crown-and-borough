@@ -216,12 +216,13 @@ func TestRevoltAgainstCityUsesCityBonus(t *testing.T) {
 		ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "AAA",
 		Territories: []models.TerritoryID{"AAA", "BBB"}, OwnerID: "P1",
 	}}
+	state.NextArmyID = 2
 	ctx := newResolutionContext(state, testBalance())
-	occupant := ctx.currentArmyAt("AAA")
-	if occupant == nil {
-		t.Fatalf("no occupant at AAA")
+	ctx.pendingRevoltSizes["AAA"] = 2
+	enumerateRevoltAttacks(ctx)
+	if err := resolveContests(ctx); err != nil {
+		t.Fatalf("resolveContests: %v", err)
 	}
-	resolveRevoltCombat(ctx, "AAA", 2, occupant)
 
 	event, found := combatAt(ctx.events, "AAA")
 	if !found || event.CastleBonus != 2 {

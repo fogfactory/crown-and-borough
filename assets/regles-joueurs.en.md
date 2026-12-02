@@ -204,8 +204,9 @@ of preference:
    your capital;
 2. another empty territory, with no active castle, that was not attacked
    this turn;
-3. one of your neighboring armies, which absorbs it. Armies that are not
-   famished come first, then the smallest.
+3. one of your neighboring armies, which absorbs it: the host army gains
+   `N − 1` troops (1 if the beaten army has only one), so one troop is lost
+   in the merge. Armies that are not famished come first, then the smallest.
 
 With nowhere to go, the army is **destroyed**. Its nobles are then captured
 by the enemy army there, and become its hostages.
@@ -651,7 +652,14 @@ The bonus applies only once per region and per season.
 
 Each card raises {{special_orders.effects.revolt_army_min_size}} to
 {{special_orders.effects.revolt_army_max_size}} neutral rebel troops, who
-fight the occupier. Played on a **famished army**, the card raises no
+attack the occupier, without support, at the same time as the other attacks
+of the turn: the occupier defends with its strength and its defensive supports,
+and the attack cuts the supports it gives from its territory. An occupier that
+leaves the territory by attacking is not caught: the rebels settle there. If
+the rebels win, the occupier is dislodged and retreats like any beaten army; if
+they fail, they retreat themselves, or are destroyed when they have nowhere to
+go.
+Played on a **famished army**, the card raises no
 rebels: if the rolls add up to the army's size, it turns neutral and its free
 nobles die.
 
