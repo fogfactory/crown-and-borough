@@ -926,9 +926,19 @@ The admin interface (`/admin`, `POST /api/admin/games/{id}/add-troops`,
 `add-mill`, `add-resources`, `disable-invitation`) is reserved to accounts whose Firebase Auth
 custom claim `admin` is `true`. It is granted by hand, like `game_creator`, and
 only takes effect once the account's ID token is renewed (sign out and in, or
-wait up to an hour). Grant it with the same script as `game_creator`, setting
-`claims.admin = true` (or deleting it to revoke), which preserves the other
-claims. Anyone else gets `404` on the admin routes and sees no admin link.
+wait up to an hour). Grant it with the helper used for `game_creator`, passing `--claim admin`
+(`grant` by default, `revoke` to remove it; the other claims are preserved):
+
+```bash
+cd scripts/grant-game-creator
+npm install
+gcloud auth application-default login
+export FIREBASE_PROJECT_ID="$PROJECT_ID"
+npm run grant -- admin@example.com grant --claim admin
+```
+
+The account must have completed an email-link sign-in once (it must appear in
+Firebase Console > Authentication > Users). Anyone else gets `404` on the admin routes and sees no admin link.
 
 Every applied repair leaves a document in `games/{id}/adminLog` (who, when,
 action, parameters, diff); clients cannot read it. Review the accounts holding
