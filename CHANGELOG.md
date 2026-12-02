@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.16.0](https://github.com/fogfactory/crown-and-borough/compare/v1.15.0...v1.16.0) (2026-12-02)
+
+
+### Features
+
+* **report:** show where a dislodged army retreated ([726e206](https://github.com/fogfactory/crown-and-borough/commit/726e2066d5fd4079977ed312ac443b0da6b82284))
+
+
+### Bug Fixes
+
+* **engine:** index rebels and retreated armies during revolt combats ([b40f2ae](https://github.com/fogfactory/crown-and-borough/commit/b40f2ae5d6fdeadbda459ad5c2de3ca2c144cce8))
+* **engine:** keep troops merged into a friendly host after a revolt ([6e01529](https://github.com/fogfactory/crown-and-borough/commit/6e0152974d3312abe33d776745382e92f53a7879))
+* **engine:** resolve revolts as attacks of a territory on itself ([0f2ef78](https://github.com/fogfactory/crown-and-borough/commit/0f2ef787dc2bb867e8a26f3c7b9e1cab58e52881))
+* **engine:** resolve revolts as attacks of a territory on itself ([19fda96](https://github.com/fogfactory/crown-and-borough/commit/19fda96ad51d268ec4a6e611234e6cae91324ef5))
+
+
+### Documentation
+
+* **rules:** describe revolts as attacks of a territory on itself ([d53bee2](https://github.com/fogfactory/crown-and-borough/commit/d53bee2f4ae01ceb6acdd5060bbfb5167c9468a8))
+* **rules:** explain the troop lost in a retreat merge and revolt retreats ([b81650f](https://github.com/fogfactory/crown-and-borough/commit/b81650f27ce169f5a63c17fcf4726d76c35f8ee4))
+
+
+### Refactoring
+
+* **engine:** gather the rebel army handling in revolt_attack.go ([ddaac84](https://github.com/fogfactory/crown-and-borough/commit/ddaac8437b74356903360be165fc9893771c71b6))
+* **report:** drop unused retreat fields and factor the revolt test balance ([c751619](https://github.com/fogfactory/crown-and-borough/commit/c751619277be3205c2e7ba0c243a8c329746073a))
+
 ## [1.15.0](https://github.com/fogfactory/crown-and-borough/compare/v1.14.2...v1.15.0) (2026-12-02)
 
 
