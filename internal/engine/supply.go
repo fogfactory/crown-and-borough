@@ -118,6 +118,7 @@ func resolveSupply(ctx *resolutionContext) {
 	// Mill production is captured now, before any famine auto-pillage can
 	// remove the infrastructure that just produced it (see #195).
 	millProductions := computeMillProduction(ctx)
+	ctx.emitTitheIncomeEvents()
 	allSources := make([]*supplySource, 0)
 	directFamine := make([]famineCandidate, 0)
 	assignedFamine := make([]famineCandidate, 0)
@@ -863,6 +864,35 @@ func (ctx *resolutionContext) emitProductionEvents() {
 	}
 }
 
+// emitTitheIncomeEvents reports, per tithed bishopric and collecting player,
+// the mill production delivered to the player's capital: the same equal share
+// titheProductionAtCapital credits.
+func (ctx *resolutionContext) emitTitheIncomeEvents() {
+	seeds := make([]models.TerritoryID, 0, len(ctx.tithesThisTurn))
+	for seed := range ctx.tithesThisTurn {
+		seeds = append(seeds, seed)
+	}
+	sort.Slice(seeds, func(i, j int) bool { return seeds[i] < seeds[j] })
+	for _, seed := range seeds {
+		collectors := ctx.titheCollectors(seed)
+		if len(collectors) == 0 {
+			continue
+		}
+		total := ctx.titheShare(seed, len(collectors))
+		if total == 0 {
+			continue
+		}
+		for _, playerID := range collectors {
+			capital, _, _ := ctx.capitalTerritory(playerID)
+			ctx.events = append(ctx.events, Event{
+				Type: EventTypeTitheIncome, Phase: 6, RegionSeed: seed, OwnerID: playerID,
+				DestinationID: capital, Production: total,
+				Season: ctx.state.Season, Year: ctx.state.Year(),
+			})
+		}
+	}
+}
+
 // emitMillProductionEvents reports one line per mill: its level, single
 // destination, harvest-and-weather-adjusted production, and any production
 // lost to bad weather (see #195). mills is captured before famine's
@@ -887,6 +917,7 @@ func (ctx *resolutionContext) emitMillProductionEvents(mills []millProduction) {
 			Production:           mill.production,
 			BonusProduction:      mill.bonus,
 			SuppressedProduction: mill.suppressed,
+			TithedProduction:     mill.tithed,
 			Season:               ctx.state.Season,
 			Year:                 ctx.state.Year(),
 		})

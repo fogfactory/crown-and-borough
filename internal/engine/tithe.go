@@ -207,16 +207,24 @@ func (ctx *resolutionContext) titheProductionAtCapital(territoryID models.Territ
 		if !isCollector {
 			continue
 		}
-		for _, millID := range regionTerritoriesBySeed(ctx, seed) {
-			infrastructure := ctx.infrastructureAt(millID)
-			if infrastructure == nil || infrastructure.Type != models.InfraTypeMill {
-				continue
-			}
-			production, bonus, _ := millRawProduction(ctx, millID, infrastructure.Level)
-			received += (production + bonus) / len(collectors)
-		}
+		received += ctx.titheShare(seed, len(collectors))
 	}
 	return received
+}
+
+// titheShare is what each of collectors players receives from the mills of
+// the bishopric seeded at seed: every mill's raw production divided equally.
+func (ctx *resolutionContext) titheShare(seed models.TerritoryID, collectors int) int {
+	share := 0
+	for _, millID := range regionTerritoriesBySeed(ctx, seed) {
+		infrastructure := ctx.infrastructureAt(millID)
+		if infrastructure == nil || infrastructure.Type != models.InfraTypeMill {
+			continue
+		}
+		production, bonus, _ := millRawProduction(ctx, millID, infrastructure.Level)
+		share += (production + bonus) / collectors
+	}
+	return share
 }
 
 func regionTerritoriesBySeed(ctx *resolutionContext, seed models.TerritoryID) []models.TerritoryID {

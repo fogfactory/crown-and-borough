@@ -1077,6 +1077,16 @@ export interface MillReport {
   production: number
   bonus?: number
   suppressed?: number
+  /** Production handed over to the players tithing the mill's bishopric. */
+  tithed?: number
+}
+
+/** Mill production a tithing player collects at its capital. */
+export interface TitheIncomeReport {
+  region: string
+  owner: PlayerId
+  capital: string
+  amount: number
 }
 
 export interface ProductionReport {
@@ -1420,6 +1430,7 @@ export interface TurnReport {
   receptions: ReceptionReport[]
   income?: IncomeReport[]
   mills?: MillReport[]
+  tithes?: TitheIncomeReport[]
   production: ProductionReport[]
   consumption: ConsumptionReport[]
   combats: CombatReport[]
