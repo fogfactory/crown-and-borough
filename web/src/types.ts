@@ -1223,6 +1223,8 @@ export interface MoveReport {
   partial?: boolean
   previousOwner?: PlayerId
   owner?: PlayerId
+  destinationKind?: string
+  troopsMerged?: number
 }
 
 export interface WinterInvestmentReport {

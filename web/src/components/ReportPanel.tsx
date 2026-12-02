@@ -2140,11 +2140,40 @@ function combatDetails(
               {richTranslate(t, 'reports.combat.dislodged', {
                 army: armyDescription(report, map, players, combat.dislodged, t),
               })}
+              {retreatSummary(report, map, combat.dislodged, t)}
             </>
           )}
         </p>
       </section>
     </div>
+  )
+}
+
+/** What became of a dislodged army: where it fell back, or that it was lost. */
+function retreatSummary(
+  report: TurnReport,
+  map: MapData | null,
+  armyId: string,
+  t: Translate,
+): ReactNode {
+  const move = report.moves?.find(
+    (entry) =>
+      entry.army === armyId &&
+      (entry.kind === 'retreat' || entry.kind === 'army_destroyed'),
+  )
+  if (!move) return null
+  if (move.kind === 'army_destroyed')
+    return <> · {t('reports.combat.retreatDestroyed')}</>
+  const to = territoryLabel(map, move.destination, t)
+  const key =
+    move.destinationKind === 'friendly_army'
+      ? 'reports.combat.retreatMerged'
+      : 'reports.combat.retreatTo'
+  return (
+    <>
+      {' · '}
+      {richTranslate(t, key, { to, count: String(move.troopsMerged ?? 0) })}
+    </>
   )
 }
 
