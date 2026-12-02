@@ -281,9 +281,7 @@ type MoveReport struct {
 	PreviousOwner      models.PlayerID    `json:"previousOwner,omitempty"`
 	Owner              models.PlayerID    `json:"owner,omitempty"`
 	DestinationKind    string             `json:"destinationKind,omitempty"`
-	HostArmy           models.ArmyID      `json:"hostArmy,omitempty"`
 	TroopsMerged       int                `json:"troopsMerged,omitempty"`
-	TroopsLost         int                `json:"troopsLost,omitempty"`
 }
 
 type NobleReport struct {
@@ -706,8 +704,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 				InfrastructureType: event.InfrastructureType, ResourceCredit: event.ResourceCredit,
 				ResourceAmount: event.ResourceAmount, Partial: event.Partial, CreditTerritory: event.CreditTerritoryID,
 				PreviousOwner: event.PreviousOwnerID, Owner: event.OwnerID,
-				DestinationKind: event.DestinationKind, HostArmy: event.HostArmyID,
-				TroopsMerged: event.TroopsMerged, TroopsLost: event.TroopsLost,
+				DestinationKind: event.DestinationKind, TroopsMerged: event.TroopsMerged,
 			})
 		case EventTypeNobleMovement, EventTypeCapture, EventTypeNobleTransfer:
 			noble := afterNobles[event.NobleID]

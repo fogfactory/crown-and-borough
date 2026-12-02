@@ -3,8 +3,17 @@ package engine
 import (
 	"testing"
 
+	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
+
+// revoltBalance fixes the rebel roll of every revolt card to size troops.
+func revoltBalance(size int) assetgen.Balance {
+	balance := testBalance()
+	balance.SpecialOrders.Effects.RevoltArmyMinSize = size
+	balance.SpecialOrders.Effects.RevoltArmyMaxSize = size
+	return balance
+}
 
 func revoltTestState(t *testing.T, territories []models.Territory, armies []models.Army) *models.GameState {
 	t.Helper()
@@ -87,9 +96,7 @@ func TestRevoltResolvesAsCombatOnOccupiedTerritory(t *testing.T) {
 	)
 	setTerritoryOwner(state, "AAA", "P1")
 	validateTestState(t, state)
-	balance := testBalance()
-	balance.SpecialOrders.Effects.RevoltArmyMinSize = 3
-	balance.SpecialOrders.Effects.RevoltArmyMaxSize = 3
+	balance := revoltBalance(3)
 	resolution, err := ResolveWithDeckOrders(state, balance, map[models.PlayerID][]models.DeckOrder{
 		"P1": {{ID: "O1", Type: models.DeckOrderTypePlay, Kind: models.CardKindRevolt, TargetTerritoryID: "BBB"}},
 	})
@@ -406,9 +413,7 @@ func TestRevoltDefeatedHolderMergesItsTroopsIntoFriendlyHost(t *testing.T) {
 	)
 	setTerritoryOwner(state, "AAA", "P1")
 	validateTestState(t, state)
-	balance := testBalance()
-	balance.SpecialOrders.Effects.RevoltArmyMinSize = 3
-	balance.SpecialOrders.Effects.RevoltArmyMaxSize = 3
+	balance := revoltBalance(3)
 	resolution, err := ResolveWithDeckOrders(state, balance, map[models.PlayerID][]models.DeckOrder{
 		"P1": {{ID: "O1", Type: models.DeckOrderTypePlay, Kind: models.CardKindRevolt, TargetTerritoryID: "BBB"}},
 	})
@@ -456,9 +461,7 @@ func twoRevoltsTestState(t *testing.T, ownerOfD models.PlayerID) *models.GameSta
 
 func resolveTwoRevolts(t *testing.T, state *models.GameState) Resolution {
 	t.Helper()
-	balance := testBalance()
-	balance.SpecialOrders.Effects.RevoltArmyMinSize = 3
-	balance.SpecialOrders.Effects.RevoltArmyMaxSize = 3
+	balance := revoltBalance(3)
 	resolution, err := ResolveWithDeckOrders(state, balance, map[models.PlayerID][]models.DeckOrder{
 		"P1": {
 			{ID: "O1", Type: models.DeckOrderTypePlay, Kind: models.CardKindRevolt, TargetTerritoryID: "BBB"},
@@ -538,9 +541,7 @@ func revoltBattleState(t *testing.T, a2Order models.Order) *models.GameState {
 
 func resolveRevoltBattle(t *testing.T, state *models.GameState, revolt bool) Resolution {
 	t.Helper()
-	balance := testBalance()
-	balance.SpecialOrders.Effects.RevoltArmyMinSize = 3
-	balance.SpecialOrders.Effects.RevoltArmyMaxSize = 3
+	balance := revoltBalance(3)
 	orders := map[models.PlayerID][]models.DeckOrder{}
 	if revolt {
 		orders["P1"] = []models.DeckOrder{{ID: "O1", Type: models.DeckOrderTypePlay, Kind: models.CardKindRevolt, TargetTerritoryID: "BBB"}}
