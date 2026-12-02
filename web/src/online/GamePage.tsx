@@ -269,6 +269,7 @@ export function GamePage() {
   >(null)
   const [lineageOpen, setLineageOpen] = useState(false)
   const [chatUnread, setChatUnread] = useState(0)
+  const [chatUnanswered, setChatUnanswered] = useState(0)
   const desktop = useIsDesktop()
   const [activePanel, setActivePanel] = useState<Panel>(desktop ? 'orders' : 'map')
   const [showTerritoryColors, setShowTerritoryColors] = useLocalStorageState(
@@ -1403,7 +1404,9 @@ export function GamePage() {
               activePanel={activePanel}
               onPanelChange={setActivePanel}
               season={state.season}
-              chatLabelExtra={<ChatUnreadBadge count={chatUnread} />}
+              chatLabelExtra={
+                <ChatUnreadBadge count={chatUnread} unanswered={chatUnanswered} />
+              }
               reportLabelExtra={
                 report ? (
                   <span className="text-ink-500">· {report.header.turn}</span>
@@ -1503,6 +1506,7 @@ export function GamePage() {
                       observer={summary.spectator === true}
                       visible={activePanel === 'chat'}
                       onUnreadChange={setChatUnread}
+                      onUnansweredChange={setChatUnanswered}
                     />
                   ) : undefined,
                 rules: (
