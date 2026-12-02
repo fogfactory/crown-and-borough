@@ -12,7 +12,6 @@
 
 * **engine:** index rebels and retreated armies during revolt combats ([b40f2ae](https://github.com/fogfactory/crown-and-borough/commit/b40f2ae5d6fdeadbda459ad5c2de3ca2c144cce8))
 * **engine:** keep troops merged into a friendly host after a revolt ([6e01529](https://github.com/fogfactory/crown-and-borough/commit/6e0152974d3312abe33d776745382e92f53a7879))
-* **engine:** resolve revolts as attacks of a territory on itself ([0f2ef78](https://github.com/fogfactory/crown-and-borough/commit/0f2ef787dc2bb867e8a26f3c7b9e1cab58e52881))
 * **engine:** resolve revolts as attacks of a territory on itself ([19fda96](https://github.com/fogfactory/crown-and-borough/commit/19fda96ad51d268ec4a6e611234e6cae91324ef5))
 
 
