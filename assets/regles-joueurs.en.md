@@ -528,7 +528,7 @@ as regent in his place.
 
 **Electing a king.** If the throne is vacant, at least 3 titled nobles can
 vote and the clergy can anoint, an election opens. Put forward a candidate
-with `K R NNN` (a man, free or hostage, holding a fief, not excommunicated), then vote with
+with `K R NNN` (a man, free or hostage, holding a fief, not excommunicated, neither bishop, cardinal nor pope), then vote with
 `V R NNN`. Each titled noble gives one vote to their player. The winner must
 be alone at the top, with **at least 3 votes**, including the
 **anointing**: two bishops' votes, or one vote from a cardinal or the pope.

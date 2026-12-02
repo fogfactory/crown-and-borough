@@ -535,7 +535,7 @@ la régence à sa place.
 
 **Élire un roi.** Si le trône est vacant, que 3 nobles titrés au moins
 peuvent voter et que le clergé peut oindre, une élection s'ouvre. Présente un
-candidat avec `K R NNN` (un homme, libre ou otage, détenteur d'un fief, non excommunié),
+candidat avec `K R NNN` (un homme, libre ou otage, détenteur d'un fief, non excommunié, ni évêque, ni cardinal, ni pape),
 puis vote avec `V R NNN`. Chaque noble titré donne une voix à son joueur.
 L'élu doit être seul en tête, avec **3 voix au moins**, dont l'**onction** :
 deux voix d'évêques, ou une voix de cardinal ou de pape.

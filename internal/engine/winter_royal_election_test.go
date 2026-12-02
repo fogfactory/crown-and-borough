@@ -102,8 +102,8 @@ func TestRoyalElectionNeedsAnointment(t *testing.T) {
 func TestRoyalElectionVoicesAndThresholds(t *testing.T) {
 	t.Run("below three voices", func(t *testing.T) {
 		resolution := resolveElectionSheets(t, royalTestState(t), map[models.PlayerID][]models.WinterOrder{
-			"P1": {royalCandidacy("O1", "HUG"), royalBallot("O2", "HUG")},
-			"P2": {royalBallot("O1", "HUG")},
+			"P3": {royalCandidacy("O1", "ABE"), royalBallot("O2", "ABE")},
+			"P1": {royalBallot("O1", "ABE")},
 		})
 		if resolution.State.King != nil {
 			t.Fatal("two voices must not elect a king")
@@ -113,9 +113,13 @@ func TestRoyalElectionVoicesAndThresholds(t *testing.T) {
 		}
 	})
 	t.Run("tie", func(t *testing.T) {
-		resolution := resolveElectionSheets(t, royalTestState(t), map[models.PlayerID][]models.WinterOrder{
-			"P1": {royalCandidacy("O1", "HUG"), royalBallot("O2", "HUG")},
-			"P2": {royalCandidacy("O1", "LEO"), royalBallot("O2", "LEO")},
+		state := royalTestState(t)
+		addNoble(state, "N5", "EDO", "P1", "AAA")
+		holdFief(state, "N5")
+		// EDO gets the two voices of P1 (HUG and EDO), ABE those of P2 and P3.
+		resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
+			"P1": {royalCandidacy("O1", "EDO"), royalBallot("O2", "EDO")},
+			"P2": {royalBallot("O1", "ABE")},
 			"P3": {royalCandidacy("O1", "ABE"), royalBallot("O2", "ABE")},
 		})
 		if resolution.State.King != nil || royalResult(t, resolution.Events).Result != ElectionTie {
@@ -128,8 +132,8 @@ func TestRoyalElectionVoicesAndThresholds(t *testing.T) {
 		holdFief(state, "N5")
 		setNobleStatus(state, "N3", models.NobleStatusDungeon)
 		resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
-			"P1": {royalCandidacy("O1", "HUG"), royalBallot("O2", "HUG")},
-			"P3": {royalBallot("O1", "HUG")},
+			"P1": {royalCandidacy("O1", "EDO"), royalBallot("O2", "EDO")},
+			"P3": {royalBallot("O1", "EDO")},
 		})
 		if reason := electionRejections(resolution.Events)["O1"]; reason != electionNoVoiceError {
 			t.Fatalf("dungeon vote rejected with %q, want no_voice", reason)
@@ -164,7 +168,7 @@ func TestRoyalElectionOpening(t *testing.T) {
 		state := royalTestState(t)
 		state.Bishops = state.Bishops[:1]
 		state.Cardinals = []models.NobleID{"N1"}
-		resolution := resolveElectionSheets(t, state, sheets)
+		resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{"P3": {royalCandidacy("O1", "ABE")}})
 		if reason := electionRejections(resolution.Events)["O1"]; reason != "" {
 			t.Fatalf("candidacy rejected with %q", reason)
 		}
@@ -173,25 +177,28 @@ func TestRoyalElectionOpening(t *testing.T) {
 
 func TestRoyalCandidateEligibility(t *testing.T) {
 	state := royalTestState(t)
-	// OTO has no fief; a married baron stays eligible; a bastard is not.
-	state.Marriages = append(state.Marriages, models.Marriage{NobleA: "N1", NobleB: "N9"})
+	// OTO has no fief; a married baron stays eligible; a bastard, a bishop and
+	// a cardinal are not.
+	addNoble(state, "N5", "EDO", "P1", "AAA")
+	holdFief(state, "N5")
+	state.Marriages = append(state.Marriages, models.Marriage{NobleA: "N3", NobleB: "N9"})
 	state.Nobles = append(state.Nobles, models.Noble{ID: "N9", Code: "ANN", Name: "ANN", Sex: models.SexFemale, OwnerID: "P2", LocationID: "CCC", Status: models.NobleStatusFree})
 	for index := range state.Nobles {
-		if state.Nobles[index].ID == "N3" {
+		if state.Nobles[index].ID == "N5" {
 			state.Nobles[index].Dignities = []models.Dignity{models.DignityBastard}
 		}
 	}
 	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
-		"P1": {royalCandidacy("O1", "HUG"), royalCandidacy("O2", "OTO")},
-		"P2": {royalCandidacy("O1", "ANN")},
+		"P1": {royalCandidacy("O1", "HUG"), royalCandidacy("O2", "OTO"), royalCandidacy("O3", "EDO")},
+		"P2": {royalCandidacy("O1", "ANN"), royalCandidacy("O2", "LEO")},
 		"P3": {royalCandidacy("O1", "ABE")},
 	})
 	if reason := electionRejections(resolution.Events)["O2"]; reason != "candidate_not_eligible" {
 		t.Fatalf("OTO (no fief) rejected with %q", reason)
 	}
 	result := royalResult(t, resolution.Events)
-	if len(result.Candidates) != 1 || result.Candidates[0].NobleCode != "HUG" {
-		t.Fatalf("candidates = %#v, want only the married baron HUG", result.Candidates)
+	if len(result.Candidates) != 1 || result.Candidates[0].NobleCode != "ABE" {
+		t.Fatalf("candidates = %#v, want only the married baron ABE", result.Candidates)
 	}
 }
 
@@ -211,14 +218,16 @@ func TestRoyalHostageVoiceGoesToItsOwner(t *testing.T) {
 	state := royalTestState(t)
 	// ABE (P3) is held hostage by P1: his voice stays with P3, never with P1.
 	setNobleStatus(state, "N3", models.NobleStatusHostage)
+	addNoble(state, "N5", "EDO", "P1", "AAA")
+	holdFief(state, "N5")
 	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
-		"P1": {royalCandidacy("O1", "HUG"), royalBallot("O2", "HUG")},
-		"P2": {royalBallot("O1", "HUG")},
-		"P3": {royalBallot("O1", "HUG")},
+		"P1": {royalCandidacy("O1", "EDO"), royalBallot("O2", "EDO")},
+		"P2": {royalBallot("O1", "EDO")},
+		"P3": {royalBallot("O1", "EDO")},
 	})
 	result := royalResult(t, resolution.Events)
-	if result.Result != ElectionElected || result.Candidates[0].Votes != 3 {
-		t.Fatalf("result = %#v, want HUG elected with the three voices", result)
+	if result.Result != ElectionElected || result.Candidates[0].Votes != 4 {
+		t.Fatalf("result = %#v, want EDO elected with the four voices (HUG, EDO, LEO and the hostage ABE)", result)
 	}
 }
 
@@ -256,6 +265,23 @@ func TestBastardCardPlayedOnCandidateRemovesHimFromTheRace(t *testing.T) {
 	}
 	if got := royalResult(t, resolution.Events).Result; got != ElectionNoCandidate {
 		t.Fatalf("result = %q, want no_candidate", got)
+	}
+}
+
+func TestNobleElectedBishopThisWinterCannotStandForTheThrone(t *testing.T) {
+	state := royalTestState(t)
+	// R2 is vacant: ABE is elected its bishop before the royal election, but
+	// is not invested yet.
+	state.Bishops = state.Bishops[:1]
+	state.Cardinals = []models.NobleID{"N1"}
+	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
+		"P3": {candidacy("O1", "ABE", "DDD"), ballot("O2", "ABE", "DDD"), royalCandidacy("O3", "ABE")},
+	})
+	if bishop, ok := resolution.State.BishopOf("R2"); !ok || bishop != "N3" {
+		t.Fatalf("bishop of R2 = %q, %v, want N3 (rejections %#v)", bishop, ok, electionRejections(resolution.Events))
+	}
+	if reason := electionRejections(resolution.Events)["O3"]; reason != "candidate_not_eligible" {
+		t.Fatalf("royal candidacy of the noble elected bishop rejected with %q", reason)
 	}
 }
 
