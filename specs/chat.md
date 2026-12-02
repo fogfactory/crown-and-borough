@@ -134,12 +134,12 @@ répondu, retire le marqueur sans répondre par
 en arrière) ; un nouveau message d'une autre maison rend le canal non lu, puis
 non répondu. Répondre retire le marqueur sans autre action. Le non-répondu
 porte un indicateur distinct de la pastille de non-lu, dans le sélecteur de
-canal et sur son déclencheur (pour les autres canaux) ; il ne compte pas dans
-la pastille de l'onglet.
+canal et sur son déclencheur (pour les autres canaux).
 
 Le nombre de non-lus d'un canal est celui des messages d'autres maisons
 postérieurs à `lastReadAt` (tous, si le canal n'a jamais été lu). Sur l'onglet,
-une pastille affiche la somme. Dans le sélecteur de canal, chaque entrée avec
+une pastille de non-lu affiche la somme ; s'il n'y a aucun non-lu mais au moins
+un canal non répondu, l'onglet porte à la place l'indicateur de non-répondu. Dans le sélecteur de canal, chaque entrée avec
 du non-lu porte une pastille par maison auteure, à la couleur de cette maison ;
 le déclencheur du sélecteur affiche de même le non-lu des autres canaux.
 À la première ouverture du panneau, une fois le salon public et les

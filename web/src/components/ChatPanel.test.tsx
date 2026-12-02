@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ChatPanel } from '@/components/ChatPanel'
+import { ChatPanel, ChatUnreadBadge } from '@/components/ChatPanel'
 import { MapLinksProvider, type MapLinks } from '@/components/MapLinks'
 import { LanguageProvider } from '@/i18n/LanguageContext'
 import { toChatTimestamp, type ChatMessage } from '@/lib/chat'
@@ -581,5 +581,42 @@ describe('ChatPanel', () => {
         trigger(CHANNELS).querySelector('[data-chat-unanswered-channel="P1_P3"]'),
       ).not.toBeNull()
     })
+
+    it('reports the unanswered channels to the tab badge once everything is read', () => {
+      setChat(
+        {
+          ...NO_CONVERSATION,
+          public: channel([]),
+          P1_P3: channel([message('1', 'P3', 1, 'P1_P3')]),
+        },
+        READ,
+      )
+      const onUnansweredChange = vi.fn()
+      renderPanel({ onUnansweredChange })
+      expect(onUnansweredChange).toHaveBeenLastCalledWith(1)
+    })
+  })
+})
+
+describe('ChatUnreadBadge', () => {
+  const badge = (count: number, unanswered: number) =>
+    render(
+      <LanguageProvider initialLanguage="en">
+        <ChatUnreadBadge count={count} unanswered={unanswered} />
+      </LanguageProvider>,
+    ).container
+
+  it('stays flagged when nothing is unread but a reply is awaited', () => {
+    expect(badge(0, 1).querySelector('[data-chat-unanswered]')).not.toBeNull()
+  })
+
+  it('shows the unread pastille, not the reply one, when both apply', () => {
+    const container = badge(2, 1)
+    expect(container.querySelector('[data-chat-unread="2"]')).not.toBeNull()
+    expect(container.querySelector('[data-chat-unanswered]')).toBeNull()
+  })
+
+  it('shows nothing when nothing is unread or awaited', () => {
+    expect(badge(0, 0).firstChild).toBeNull()
   })
 })
