@@ -257,7 +257,8 @@ func (ctx *resolutionContext) bishopCandidateRejection(noble *models.Noble) stri
 // kingCandidateRejection holds the eligibility for the crown: a man, not in a
 // dungeon (a hostage stands like a free noble), who
 // can be king (no bastard) and is not excommunicated, holding at least one
-// fief title. His marital status is irrelevant.
+// fief title and no religious title (bishop, cardinal or pope, elected or not yet invested). His marital
+// status is irrelevant.
 func (ctx *resolutionContext) kingCandidateRejection(noble *models.Noble) string {
 	switch {
 	case !noble.Sex.CanHoldReligiousOrRoyalTitle(), !noble.CanBeKing():
@@ -271,9 +272,11 @@ func (ctx *resolutionContext) kingCandidateRejection(noble *models.Noble) string
 	if ctx.state.HighestHeldFief(noble.ID) == nil {
 		return "candidate_not_eligible"
 	}
-	// The crown and the tiara never go to the same noble: neither the pope nor
-	// the noble elected pope earlier this winter (the conclave comes first).
-	if ctx.state.IsPope(noble.ID) || ctx.pendingTitle(noble.ID, models.ElectionPope) {
+	// The crown never goes to a churchman: neither a bishop nor a cardinal, nor
+	// the pope, nor a noble elected bishop or pope earlier this winter (the
+	// bishoprics and the conclave come first).
+	if ctx.state.IsBishop(noble.ID) || ctx.state.IsCardinal(noble.ID) || ctx.state.IsPope(noble.ID) ||
+		ctx.pendingTitle(noble.ID, models.ElectionBishop) || ctx.pendingTitle(noble.ID, models.ElectionPope) {
 		return "candidate_not_eligible"
 	}
 	return ""
