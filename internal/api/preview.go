@@ -28,6 +28,7 @@ type OrdersPreviewView struct {
 	Warnings   []engine.PreviewWarning `json:"warnings"`
 	Chains     []ChainPreviewView      `json:"chains"`
 	Winter     []WinterLinePreviewView `json:"winter"`
+	Special    []WinterLinePreviewView `json:"special"`
 	WinterCost *WinterCostPreviewView  `json:"winterCost,omitempty"`
 }
 
@@ -115,6 +116,7 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 		Warnings: make([]engine.PreviewWarning, len(preview.Warnings)),
 		Chains:   make([]ChainPreviewView, 0, len(preview.Chains)),
 		Winter:   make([]WinterLinePreviewView, 0, len(preview.Winter)),
+		Special:  make([]WinterLinePreviewView, 0, len(preview.Special)),
 	}
 	for index, inputError := range preview.Errors {
 		view.Errors[index] = localizedInputError(inputError, language)
@@ -132,6 +134,9 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 	}
 	for _, line := range preview.Winter {
 		view.Winter = append(view.Winter, winterLineView(line, language))
+	}
+	for _, line := range preview.Special {
+		view.Special = append(view.Special, winterLineView(line, language))
 	}
 	if preview.WinterCost != nil {
 		view.WinterCost = &WinterCostPreviewView{Spent: preview.WinterCost.Spent, Given: preview.WinterCost.Given, Available: preview.WinterCost.Available}

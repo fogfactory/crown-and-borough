@@ -832,6 +832,10 @@ function HandSection({
   const hand = state.nobleHand ?? []
   const deckSize = state.nobleDeckSize ?? 0
   const specialDeckSize = state.specialDeckSize ?? 0
+  // Outside winter the card orders of the noble deck are typed with the
+  // special orders; in winter they share the winter sheet.
+  const cardDraft = cardsOnly ? (specialDraft ?? '') : winterDraft
+  const onCardDraftChange = cardsOnly ? (onSpecialChange ?? onWinterChange) : onWinterChange
   const drawn = draftHasNobleDraw(winterDraft)
   const handLimit = state.handLimit ?? DEFAULT_HAND_LIMIT
   const specialHand = state.specialHand ?? []
@@ -899,8 +903,8 @@ function HandSection({
           player={player}
           state={state}
           regions={regions}
-          winterDraft={winterDraft}
-          onWinterChange={onWinterChange}
+          winterDraft={cardDraft}
+          onWinterChange={onCardDraftChange}
           cardsOnly={cardsOnly}
         />
       ),
@@ -1557,30 +1561,6 @@ export function OrdersPanel({
         differs={draftDiffers?.special}
         onRestore={onRestoreFromServer && (() => onRestoreFromServer('special'))}
       />
-      {(state.nobleHand ?? []).length > 0 && (
-        <>
-          {draftDiffers?.winter && (
-            <DraftDiffersNote
-              t={t}
-              onRestore={onRestoreFromServer && (() => onRestoreFromServer('winter'))}
-            />
-          )}
-          <EditorZone
-            value={winterDraft}
-            onChange={onWinterChange}
-            errors={draftErrors.winter}
-            suggest={suggesters.winter}
-            errorsLabel={t('orders.winterErrorsAria')}
-            tone="winter"
-            placeholder={t('orders.nobleCardsPlaceholder')}
-            ariaLabel={t('orders.nobleCardsAria', { player: ownerName(player, state) })}
-          />
-          <PreviewWarnings
-            warnings={draftWarnings.winter}
-            label={t('orders.winterDiagnosticsAria')}
-          />
-        </>
-      )}
       {nobles.length === 0 ? (
         <p className="rounded-lg border border-dashed border-line bg-paper-100 p-3 text-sm italic text-ink-500">
           {t('orders.noNobleAvailable')}

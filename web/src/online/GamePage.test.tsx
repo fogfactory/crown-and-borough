@@ -301,7 +301,7 @@ describe('GamePage submission rehydration and divergence', () => {
     expect(screen.queryByText('Differs from the server version')).not.toBeInTheDocument()
   })
 
-  it('rehydrates saved card orders outside winter and shows divergence', async () => {
+  it('rehydrates the card orders saved with the special orders outside winter and shows divergence', async () => {
     const handState = {
       ...state,
       nobleHand: [{ id: '1', kind: 'noble', code: 'TST', name: 'Test' }],
@@ -320,7 +320,7 @@ describe('GamePage submission rehydration and divergence', () => {
             season: 'spring',
             status: 'submitted',
             chains: [],
-            winter: { lines: 'R N TST ROS' },
+            special: [{ text: 'R N TST ROS' }],
           }),
         )
       }
@@ -334,7 +334,7 @@ describe('GamePage submission rehydration and divergence', () => {
     renderGame()
 
     await screen.findByText('Online game')
-    const textarea = await screen.findByLabelText('Noble card orders of Alice')
+    const textarea = await screen.findByLabelText('Special card orders')
     await waitFor(() => {
       expect(textarea).toHaveValue('R N TST ROS')
     })

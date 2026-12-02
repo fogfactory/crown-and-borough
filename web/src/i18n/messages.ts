@@ -662,9 +662,7 @@ const englishMessages = {
   'orders.comment.discardSpecial': 'discard {card}',
   'orders.comment.discard': 'discard {name}',
   'orders.nobleCardsActionDescription':
-    'Noble, claim and bastard cards can be played in any season.',
-  'orders.nobleCardsPlaceholder': 'R N CCC XXX\nC N HHH CCC\nD N NNN BAS',
-  'orders.nobleCardsAria': 'Noble card orders of {player}',
+    'Noble, claim and bastard cards can be played in any season: outside winter, type them with the special orders.',
   'reports.reason.noble_draw_already_used': 'A noble card was already drawn this winter.',
   'reports.reason.noble_deck_empty': 'The noble deck is empty.',
   'reports.reason.hand_limit_reached':
@@ -689,7 +687,7 @@ const englishMessages = {
     'The hand is replenished automatically in winter. Discard the cards you do not want to keep before the refill.',
   'orders.deckHand': 'Hand',
   'orders.deckEmpty': 'Empty',
-  'orders.deckPlaceholder': 'P BT ROS',
+  'orders.deckPlaceholder': 'P BT ROS\nR N CCC XXX\nC N HHH CCC\nD N NNN BAS',
   'orders.deckAria': 'Special card orders',
   'orders.calamityWarningTitle': 'Upcoming calamities',
   'orders.calamityWarningItem': '{card} — {season} in {region}',
@@ -2600,9 +2598,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.comment.discardSpecial': 'défausser {card}',
   'orders.comment.discard': 'défausser {name}',
   'orders.nobleCardsActionDescription':
-    'Les cartes de noble, de prétention et de bâtard se jouent à n’importe quelle saison.',
-  'orders.nobleCardsPlaceholder': 'R N CCC XXX\nC N HHH CCC\nD N NNN BAS',
-  'orders.nobleCardsAria': 'Ordres de cartes de noble de {player}',
+    'Les cartes de noble, de prétention et de bâtard se jouent à n’importe quelle saison : hors hiver, saisis-les avec les ordres spéciaux.',
   'reports.reason.noble_draw_already_used':
     'Une carte de noble a déjà été piochée cet hiver.',
   'reports.reason.noble_deck_empty': 'Le deck de nobles est vide.',
@@ -2629,7 +2625,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'La main est reconstituée automatiquement en hiver. Défaussez les cartes que vous ne voulez pas garder avant la reconstitution.',
   'orders.deckHand': 'Main',
   'orders.deckEmpty': 'Vide',
-  'orders.deckPlaceholder': 'P BT ROS',
+  'orders.deckPlaceholder': 'P BT ROS\nR N CCC XXX\nC N HHH CCC\nD N NNN BAS',
   'orders.deckAria': 'Ordres de cartes spéciales',
   'orders.calamityWarningTitle': 'Calamités à venir',
   'orders.calamityWarningItem': '{card} — {season} dans {region}',

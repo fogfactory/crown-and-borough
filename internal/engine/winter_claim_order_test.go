@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -358,7 +359,8 @@ func TestCharacterCardOrdersCanBePlayedInActionSeasons(t *testing.T) {
 	}
 }
 
-func TestResolveTurnAcceptsOnlyCardOrdersOutsideWinter(t *testing.T) {
+func outsideWinterTwoPlayerState(t *testing.T) *models.GameState {
+	t.Helper()
 	state := actionSeasonClaimState(t)
 	// A second living player keeps the game from being finished.
 	state.Territories = append(state.Territories, territory("BBB", "Bbb", "AAA"))
@@ -366,11 +368,74 @@ func TestResolveTurnAcceptsOnlyCardOrdersOutsideWinter(t *testing.T) {
 	state.Armies = append(state.Armies, models.Army{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1})
 	state.TerritoryStates["BBB"] = models.TerritoryState{Army: armyPointer("A2")}
 	state.NextArmyID = 3
-	for line, wantErr := range map[string]bool{"C N KID ANN": false, "R T AAA": true, "T N": true, "D C CLM": true} {
+	return state
+}
+
+func TestResolveTurnAcceptsCardOrdersOfTheSpecialBoxOutsideWinter(t *testing.T) {
+	state := outsideWinterTwoPlayerState(t)
+	report, err := ResolveTurn(state, testBalance(), OrdersInput{Special: []DeckSubmission{{Player: "P1", Text: "C N KID ANN"}}})
+	if err != nil {
+		t.Fatalf("ResolveTurn(special C N) = %v, want accepted", err)
+	}
+	if len(report.State.Claims) != 1 {
+		t.Errorf("claims = %+v, want the claim recorded from the special orders", report.State.Claims)
+	}
+}
+
+func TestResolveTurnRejectsTheWinterSheetOutsideWinter(t *testing.T) {
+	state := outsideWinterTwoPlayerState(t)
+	for _, line := range []string{"C N KID ANN", "C M AAA", "R T AAA", "T N", "D C CLM"} {
 		_, err := ResolveTurn(state, testBalance(), OrdersInput{Winter: []WinterSubmission{{Player: "P1", Lines: line}}})
-		if (err != nil) != wantErr {
-			t.Errorf("ResolveTurn(%q) error = %v, want error %v", line, err, wantErr)
+		var inputErrors *InputErrors
+		if !errors.As(err, &inputErrors) {
+			t.Errorf("ResolveTurn(winter %q) error = %v, want input errors", line, err)
+			continue
 		}
+		found := false
+		for _, inputError := range inputErrors.Errors {
+			found = found || inputError.Code == "winter_out_of_season"
+		}
+		if !found {
+			t.Errorf("ResolveTurn(winter %q) errors = %+v, want winter_out_of_season", line, inputErrors.Errors)
+		}
+	}
+}
+
+func TestCardOrdersOfTheSpecialBoxArePlayedAtTheStartOfTheTurn(t *testing.T) {
+	state := outsideWinterTwoPlayerState(t)
+	giveNobleCard(state, "P1", "ELE", "Eleonore", models.SexFemale)
+	validateTestState(t, state)
+	report, err := ResolveTurn(state, testBalance(), OrdersInput{Special: []DeckSubmission{{Player: "P1", Text: "R N ELE AAA\nC N KID ANN"}}})
+	if err != nil {
+		t.Fatalf("ResolveTurn: %v", err)
+	}
+	if len(report.State.Claims) != 1 {
+		t.Errorf("claims = %+v, want the claim recorded", report.State.Claims)
+	}
+	last := report.State.Nobles[len(report.State.Nobles)-1]
+	if last.Code != "ELE" || last.PlacedTurn != state.Turn {
+		t.Errorf("recruited noble = %+v, want ELE placed on turn %d", last, state.Turn)
+	}
+}
+
+func TestPreviewReportsCardOrdersOnTheSpecialEntries(t *testing.T) {
+	state := outsideWinterTwoPlayerState(t)
+	input := OrdersInput{Special: []DeckSubmission{{Player: "P1", Text: "\nC N KID ANN\nC N KID"}}}
+	preview, err := PreviewOrders(state, testBalance(), "P1", input)
+	if err != nil {
+		t.Fatalf("PreviewOrders: %v", err)
+	}
+	if len(preview.Winter) != 0 {
+		t.Errorf("winter entries = %+v, want none outside winter", preview.Winter)
+	}
+	if len(preview.Special) != 2 {
+		t.Fatalf("special entries = %+v, want 2", preview.Special)
+	}
+	if entry := preview.Special[0]; entry.Line != 2 || entry.Order == nil || !entry.Applied {
+		t.Errorf("first special entry = %+v, want an applied card order on line 2", entry)
+	}
+	if entry := preview.Special[1]; entry.Line != 3 || entry.ParseError == nil {
+		t.Errorf("second special entry = %+v, want a parse error on line 3", entry)
 	}
 }
 

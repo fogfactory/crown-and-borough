@@ -385,7 +385,9 @@ cards (a first name, a sex) and dignity cards.
   `D C CCC` discards a card.
 
 Noble cards (`R N`), claim cards (`C N`) and dignity cards (`D N`) can be
-played in any season.
+played in any season: in spring, summer and autumn you write them in the
+special orders box; in winter, on the winter sheet. They take effect at the
+start of the turn, before any movement.
 
 ### Hostages and prisoners
 

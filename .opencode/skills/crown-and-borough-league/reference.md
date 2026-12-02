@@ -66,5 +66,6 @@ Bots: `PUT /api/auth/me`, `POST /api/games/{id}/join`, `GET .../state`,
 The model answers one JSON object:
 `{"thoughts", "messages":[{"to":"public|P2","body"}], "orders":{"chains":[{"noble","text"}],"winter":[{"lines"}],"special":[{"text"}]}, "memory"}`.
 Chains may omit the noble line and winter may be a list of strings; the parser
-normalizes both. Messages are cut to 500 characters, at most 4 per call and 1
+normalizes both. `winter` is only sent in winter; outside winter the noble-deck
+card orders (`R N`, `C N`, `D N`) go in `special`. Messages are cut to 500 characters, at most 4 per call and 1
 public, sent one per 1.1 s (the server limit is one per second).

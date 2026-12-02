@@ -119,6 +119,9 @@ export function mapPreviewErrors(
   for (const line of preview.winter) {
     if (line.status === 'invalid') addWinter(line.line, line.message ?? '')
   }
+  for (const line of preview.special ?? []) {
+    if (line.status === 'invalid') addSpecial(line.line, line.message ?? '')
+  }
   return result
 }
 
@@ -166,6 +169,10 @@ export function mapPreviewWarnings(
         pushUnique(result[place.zone], { ...base, line: place.line, reason: warning.code })
         break
       }
+      case 'special':
+        // A card order of the noble deck the simulation rejects.
+        pushUnique(result.special, { ...base, line: warning.line || undefined, reason: warning.code })
+        break
     }
   }
   return result
