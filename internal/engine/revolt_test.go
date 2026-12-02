@@ -676,3 +676,34 @@ func TestManeuverGroupJoinsTheArmyRetreatingToItsDestination(t *testing.T) {
 		t.Fatalf("A5 = %#v, found=%t, want 2 troops left on FFF", army, found)
 	}
 }
+
+// TestRevoltAndAnAttackOnTheSameTerritoryResolveTogether checks that the rebels
+// are one attacker among the others: a stronger attack takes the territory, the
+// holder is dislodged, and the beaten rebels retreat like it, each to its own
+// fallback.
+func TestRevoltAndAnAttackOnTheSameTerritoryResolveTogether(t *testing.T) {
+	state := revoltArrivalState(t, "EEE", "BBB")
+	state.Chains = nil
+	for index := range state.Armies {
+		state.Armies[index].ChainID = nil
+		if state.Armies[index].ID == "A5" {
+			state.Armies[index].OwnerID = "P3"
+		}
+	}
+	state.Nobles = nil
+	addNoble(state, "N5", "FIV", "P3", "EEE")
+	addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeAttack, PositionID: "EEE", TargetIDs: []models.TerritoryID{"BBB"}})
+	validateTestState(t, state)
+	resolution := resolveRevoltBattle(t, state, true)
+	if army, found := revoltArmy(resolution, "A5"); !found || army.TerritoryID != "BBB" {
+		t.Fatalf("A5 = %#v, found=%t, want the strongest attack to take BBB", army, found)
+	}
+	if army, found := revoltArmy(resolution, "A2"); !found || army.TerritoryID != "AAA" {
+		t.Fatalf("A2 = %#v, found=%t, want the holder fallen back on AAA", army, found)
+	}
+	for _, army := range resolution.State.Armies {
+		if army.OwnerID == models.NeutralPlayerID && army.TerritoryID == "BBB" {
+			t.Fatalf("army %#v on BBB, want the beaten rebels gone from it", army)
+		}
+	}
+}
