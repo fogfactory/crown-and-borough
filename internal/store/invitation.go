@@ -28,7 +28,10 @@ type MemoryInvitationStore struct {
 	now         func() time.Time
 }
 
-var _ InvitationStore = (*MemoryInvitationStore)(nil)
+var (
+	_ InvitationStore        = (*MemoryInvitationStore)(nil)
+	_ GameInvitationDisabler = (*MemoryInvitationStore)(nil)
+)
 
 func NewMemoryInvitationStore() *MemoryInvitationStore {
 	return NewMemoryInvitationStoreWithGenerator(nil)
@@ -120,6 +123,28 @@ func (s *MemoryInvitationStore) DisableInvitation(ctx context.Context, codeHash 
 	invitation.Active = false
 	s.invitations[codeHash] = invitation
 	return nil
+}
+
+// DisableGameInvitations deactivates every active code of the game and returns
+// how many there were; with apply false nothing is changed.
+func (s *MemoryInvitationStore) DisableGameInvitations(ctx context.Context, id GameID, apply bool) (int, error) {
+	if err := contextError(ctx); err != nil {
+		return 0, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	count := 0
+	for hash, invitation := range s.invitations {
+		if invitation.GameID != id || !invitation.Active {
+			continue
+		}
+		count++
+		if apply {
+			invitation.Active = false
+			s.invitations[hash] = invitation
+		}
+	}
+	return count, nil
 }
 
 func InvitationCodeHash(code string) string {

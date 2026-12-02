@@ -5,14 +5,25 @@ import { spawnSync } from 'node:child_process'
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 
-const USAGE = 'Usage: npm run grant -- <email> [grant|revoke]'
+const USAGE =
+  'Usage: npm run grant -- <email> [grant|revoke] [--claim game_creator|admin]'
 
 function failUsage(): never {
   process.stderr.write(`${USAGE}\n`)
   process.exit(2)
 }
 
-const args = process.argv.slice(2)
+// --claim picks the custom claim to set (game_creator by default).
+const rawArgs = process.argv.slice(2)
+let claim = 'game_creator'
+const args: string[] = []
+for (let index = 0; index < rawArgs.length; index++) {
+  const arg = rawArgs[index]
+  if (arg === '--claim') claim = (rawArgs[++index] ?? '').trim()
+  else if (arg.startsWith('--claim=')) claim = arg.slice('--claim='.length).trim()
+  else args.push(arg)
+}
+if (claim !== 'game_creator' && claim !== 'admin') failUsage()
 if (args.length < 1 || args.length > 2) failUsage()
 
 const email = args[0]?.trim()
@@ -47,8 +58,8 @@ async function main(): Promise<void> {
   const auth = getAuth()
   const user = await auth.getUserByEmail(email)
   const claims = { ...(user.customClaims ?? {}) }
-  if (action === 'grant') claims.game_creator = true
-  else delete claims.game_creator
+  if (action === 'grant') claims[claim] = true
+  else delete claims[claim]
 
   await auth.setCustomUserClaims(user.uid, claims)
   const updatedUser = await auth.getUser(user.uid)
@@ -57,6 +68,7 @@ async function main(): Promise<void> {
       {
         email: updatedUser.email,
         uid: updatedUser.uid,
+        claim,
         action,
         customClaims: updatedUser.customClaims ?? {},
       },

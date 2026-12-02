@@ -44,11 +44,11 @@ func (h *GamesHandler) hostOnly(w http.ResponseWriter, r *http.Request, actor st
 	}
 	snapshot, err := h.store.Get(r.Context(), actor, id)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return store.GameSnapshot{}, false
 	}
 	if creator := strings.TrimSpace(snapshot.CreatedBy); creator == "" || creator != strings.TrimSpace(actor.ID) {
-		h.writeStoreError(w, store.ErrNotCreator)
+		writeStoreError(w, store.ErrNotCreator)
 		return store.GameSnapshot{}, false
 	}
 	return snapshot, true

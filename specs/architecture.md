@@ -538,6 +538,67 @@ l'URL, charge utile, nouvelles tentatives) tourne tel quel et l'URL du webhook
 n'est jamais transmise au récepteur. Un binaire de production ne contient pas ce
 code.
 
+### Interface admin de réparation
+
+Quand un bug fait rater un ordre à un joueur, l'interface admin corrige l'état
+d'une partie côté serveur, avec le code existant, au lieu d'une édition manuelle
+des documents Firestore (qui peut rendre la partie illisible : `Validate()`,
+`revision` et `turn` communs à `games/{id}` et `canonical/current`, vues
+dérivées).
+
+- **Activation** : claim Firebase Auth personnalisé `admin: true`, posé à la main
+  sur le compte, sur le modèle de `game_creator` (voir `docs/deploy-cloudrun.md`).
+  Il est lu dans le jeton vérifié (`auth.Identity.Admin`, `store.Actor.Admin`),
+  sans lecture Firestore, et n'est pris en compte qu'après renouvellement du
+  jeton. Aucun champ de requête ne peut le positionner.
+- **Routes** : `POST /api/admin/games/{id}/add-troops`, `add-mill`,
+  `add-resources` et `disable-invitation`. Un appelant authentifié sans le claim reçoit `404`,
+  comme pour une route inexistante ; le front ne montre ni le lien ni l'écran
+  (`/admin`) sans le claim. `dryRun` vaut `true` si le champ est absent : seul
+  `"dryRun": false` écrit.
+- **Sélecteurs** : `GET /api/admin/games` liste les parties en cours (nom, tour,
+  saison, maisons) et `GET /api/admin/games/{id}/houses` les maisons d'une
+  partie (nom de la maison, compte joueur hors partie incognito, capitale).
+  L'écran en fait deux listes déroulantes ; choisir une maison propose sa
+  capitale comme territoire.
+- **Troupes** (`territory`, `player`, `troops` ≥ 1, sans plafond) : sur une
+  armée du joueur, `size += troops` ; sans armée, création de `A<nextArmyId>`
+  (`chain: null`), `nextArmyId` incrémenté et `territoryStates[…].army`
+  renseigné. `player` peut valoir `NEUTRAL` pour poser des troupes neutres (aucune
+  maison, jamais de chaîne). Refus si le territoire porte l'armée d'une autre
+  maison ou d'un autre camp, si la maison est éliminée (pas de résurrection)
+  ou inconnue.
+- **Moulin** (`territory`) : refus si le territoire porte déjà une
+  infrastructure ou n'est contrôlé par aucune maison ; création d'un moulin de
+  niveau `MinLevel` avec l'identifiant suivant de `engine.NextInfrastructureID`.
+  Les règles de placement du jeu (terrain, voisinage) ne sont pas appliquées.
+- **Ressources** (`territory`, `resources` ≥ 1) : ajoute des R au stock du
+  territoire, qui doit être contrôlé par une maison.
+- **Code d'invitation** (`disable-invitation`) : désactive tous les codes actifs
+  de la partie, en jeu ou en salon d'attente, sans régénération. Un code
+  désactivé répond `403 invalid_invitation`, comme un code inconnu.
+- **Garde-fous** : partie `playing` (refus sinon, sauf le code d'invitation) ;
+  une seule transaction Firestore qui écrit `canonical/current`, `games/{id}`
+  (`revision` +1 sur les deux, `scores` et `requiredUids` recalculés), les
+  vues de tous les joueurs et l'observateur ; refus si une résolution est en
+  cours (bail non expiré), si `Validate()` échoue après modification, ou si
+  un ordre déjà scellé du tour ne se résoudrait plus sur l'état modifié. Les
+  rapports passés ne sont pas modifiés.
+- **Compatibilité** : aucun document existant ne change de forme et le
+  `schemaVersion` reste inchangé ; seule s'ajoute la sous-collection
+  `games/{id}/adminLog/*`.
+- **Journal d'audit** : un document par réparation appliquée (qui, quand,
+  action, paramètres, diff, révisions avant et après), illisible par les
+  clients (`firestore.rules`). Les joueurs ne sont pas prévenus : le
+  changement n'apparaît dans aucun rapport de tour.
+- **Code** : `api.AdminHandler` (monté sur `/api/admin/`, hors de l'API des
+  parties et de sa vérification de version du client) ; `store.AdminGameStore`
+  (interface optionnelle, découverte par assertion de type) ; règle commune
+  d'une réparation d'état `store.PlanAdminRepair` ; la désactivation des codes
+  a sa propre méthode, `AdminDisableInvitations`, car elle ne touche pas
+  l'état ; implémentations `internal/store/memory_admin.go` et
+  `internal/store/firestore/admin.go`.
+
 ### Limites HTTP
 
 Le serveur impose des timeouts (en-têtes 10 s, requête 30 s, réponse 60 s,

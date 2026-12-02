@@ -85,10 +85,12 @@ func (v *FirebaseVerifier) VerifyIDToken(ctx context.Context, idToken string) (I
 	}
 	email, _ := token.Claims["email"].(string)
 	gameCreator, _ := token.Claims["game_creator"].(bool)
+	admin, _ := token.Claims["admin"].(bool)
 	return Identity{
 		UID:         strings.TrimSpace(token.UID),
 		Email:       strings.TrimSpace(email),
 		GameCreator: gameCreator,
+		Admin:       admin,
 	}, nil
 }
 

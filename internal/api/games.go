@@ -209,7 +209,7 @@ func (h *GamesHandler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	games, err := h.store.List(r.Context(), actor)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	response := make([]gameListView, 0, len(games))
@@ -254,7 +254,7 @@ func (h *GamesHandler) create(w http.ResponseWriter, r *http.Request) {
 	}); ok {
 		creation, createErr := creator.CreateWithInvitation(r.Context(), actor, request)
 		if createErr != nil {
-			h.writeStoreError(w, createErr)
+			writeStoreError(w, createErr)
 			return
 		}
 		snapshot = creation.Snapshot
@@ -263,7 +263,7 @@ func (h *GamesHandler) create(w http.ResponseWriter, r *http.Request) {
 		var createErr error
 		snapshot, createErr = h.store.Create(r.Context(), actor, request)
 		if createErr != nil {
-			h.writeStoreError(w, createErr)
+			writeStoreError(w, createErr)
 			return
 		}
 	}
@@ -275,7 +275,7 @@ func (h *GamesHandler) create(w http.ResponseWriter, r *http.Request) {
 			var inviteErr error
 			invitation, inviteErr = inviter.CreateInvitation(r.Context(), actor, snapshot.ID)
 			if inviteErr != nil {
-				h.writeStoreError(w, inviteErr)
+				writeStoreError(w, inviteErr)
 				return
 			}
 		}
@@ -290,7 +290,7 @@ func (h *GamesHandler) create(w http.ResponseWriter, r *http.Request) {
 func (h *GamesHandler) detail(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
 	snapshot, err := h.store.Get(r.Context(), actor, id)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	view := makeAuthenticatedGameDetailView(snapshot, actor)
@@ -302,7 +302,7 @@ func (h *GamesHandler) detail(w http.ResponseWriter, r *http.Request, actor stor
 func (h *GamesHandler) getMap(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
 	mapData, err := h.store.Map(r.Context(), actor, id)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, mapData)
@@ -311,7 +311,7 @@ func (h *GamesHandler) getMap(w http.ResponseWriter, r *http.Request, actor stor
 func (h *GamesHandler) getState(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
 	snapshot, viewerID, err := h.viewerState(r.Context(), actor, id)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, h.playerStateView(snapshot, viewerID))
@@ -365,7 +365,7 @@ func (h *GamesHandler) PlayerState(ctx context.Context, actor store.Actor, id st
 
 func (h *GamesHandler) getBalance(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
 	if _, err := h.store.Get(r.Context(), actor, id); err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, winterCostsView(h.balance))
@@ -385,7 +385,7 @@ func (h *GamesHandler) getSupply(w http.ResponseWriter, r *http.Request, actor s
 		}
 		line, err := transferStore.TransferSupply(r.Context(), actor, id, territory, target)
 		if err != nil {
-			h.writeStoreError(w, err)
+			writeStoreError(w, err)
 			return
 		}
 		writeJSON(w, http.StatusOK, line)
@@ -395,7 +395,7 @@ func (h *GamesHandler) getSupply(w http.ResponseWriter, r *http.Request, actor s
 	// reflects the cards they intend to play this turn.
 	line, err := h.store.Supply(r.Context(), actor, id, territory, r.URL.Query().Get("special"))
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, line)
@@ -429,7 +429,7 @@ func parseDraftedDeckOrders(text string, state *models.GameState) []models.DeckO
 func (h *GamesHandler) getProjection(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
 	snapshot, viewerID, err := h.viewerState(r.Context(), actor, id)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	var deckOrders map[models.PlayerID][]models.DeckOrder
@@ -446,7 +446,7 @@ func (h *GamesHandler) getProjection(w http.ResponseWriter, r *http.Request, act
 
 func (h *GamesHandler) getRules(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
 	if _, err := h.store.Get(r.Context(), actor, id); err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	h.serveRules(w, r)
@@ -482,7 +482,7 @@ func (h *GamesHandler) submit(w http.ResponseWriter, r *http.Request, actor stor
 	if request.Force && expectedRevision == 0 {
 		snapshot, err := h.store.Get(r.Context(), actor, id)
 		if err != nil {
-			h.writeStoreError(w, err)
+			writeStoreError(w, err)
 			return
 		}
 		expectedRevision = snapshot.Revision
@@ -501,7 +501,7 @@ func (h *GamesHandler) submit(w http.ResponseWriter, r *http.Request, actor stor
 		return
 	}
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	h.writeSubmitResult(w, r, actor, result)
@@ -526,7 +526,7 @@ func toWinterSubmissions(requests []winterOrderRequest) []engine.WinterSubmissio
 func (h *GamesHandler) mySubmission(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
 	submission, err := h.store.MySubmission(r.Context(), actor, id)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	chains := make([]chainSubmissionView, len(submission.Orders.Chains))
@@ -559,7 +559,7 @@ func (h *GamesHandler) mySubmission(w http.ResponseWriter, r *http.Request, acto
 func (h *GamesHandler) submittedOrders(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
 	snapshot, err := h.store.Get(r.Context(), actor, id)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	if !store.IsSpectator(snapshot.SpectatorUID, actor) {
@@ -567,7 +567,7 @@ func (h *GamesHandler) submittedOrders(w http.ResponseWriter, r *http.Request, a
 		return
 	}
 	if !snapshot.Started() {
-		h.writeStoreError(w, store.ErrGameNotStarted)
+		writeStoreError(w, store.ErrGameNotStarted)
 		return
 	}
 	response := submittedOrdersView{
@@ -590,7 +590,7 @@ func (h *GamesHandler) submittedOrders(w http.ResponseWriter, r *http.Request, a
 		}
 		preview, err := previewView(snapshot.State, h.balance, player.ID, input, i18n.FromRequest(r))
 		if err != nil {
-			h.writeStoreError(w, err)
+			writeStoreError(w, err)
 			return
 		}
 		response.Submissions = append(response.Submissions, submittedPlayerOrdersView{
@@ -636,7 +636,7 @@ func (h *GamesHandler) join(w http.ResponseWriter, r *http.Request, actor store.
 		SeedRanking: request.SeedRanking,
 	})
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	response := joinResponse(result.Snapshot, actor, result.Player, result.Joined)
@@ -665,7 +665,7 @@ func (h *GamesHandler) joinPreview(w http.ResponseWriter, r *http.Request, actor
 	}
 	preview, err := previewer.JoinPreview(r.Context(), actor, id, r.URL.Query().Get("inviteCode"))
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	view := joinPreviewView{
@@ -723,7 +723,7 @@ func (h *GamesHandler) renameHouse(w http.ResponseWriter, r *http.Request, actor
 	}
 	result, err := renamer.RenameHouse(r.Context(), actor, id, request.Name)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	if h.chat != nil && result.Snapshot.Started() && result.PreviousName != result.Player.Name {
@@ -750,7 +750,7 @@ func (h *GamesHandler) setSeedVote(w http.ResponseWriter, r *http.Request, actor
 	}
 	snapshot, err := voter.SetSeedVote(r.Context(), actor, id, request.Ranking)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, makeAuthenticatedGameDetailView(snapshot, actor))
@@ -767,7 +767,7 @@ func (h *GamesHandler) confirmLobby(w http.ResponseWriter, r *http.Request, acto
 	}
 	result, err := lobby.ConfirmLobby(r.Context(), actor, id)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	response := joinResponse(result.Snapshot, actor, result.Player, false)
@@ -800,14 +800,14 @@ func (h *GamesHandler) seedCandidateMap(w http.ResponseWriter, r *http.Request, 
 	// call (one read), the cache and the browser only save the generation.
 	preview, err := lobby.JoinPreview(r.Context(), actor, id, r.URL.Query().Get("inviteCode"))
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	entry, err := h.candidateMaps.get(string(id)+"#"+strconv.Itoa(index), func() (store.CandidateMap, error) {
 		return lobby.SeedCandidateMap(id, preview.Players, index)
 	})
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-cache")
@@ -835,7 +835,7 @@ func (h *GamesHandler) invite(w http.ResponseWriter, r *http.Request, actor stor
 	}
 	secret, err := inviter.CreateInvitation(r.Context(), actor, id)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, invitationView{
@@ -848,11 +848,11 @@ func (h *GamesHandler) invite(w http.ResponseWriter, r *http.Request, actor stor
 func (h *GamesHandler) resolve(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
 	snapshot, err := h.store.Get(r.Context(), actor, id)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	if strings.TrimSpace(snapshot.CreatedBy) != strings.TrimSpace(actor.ID) {
-		h.writeStoreError(w, store.ErrNotCreator)
+		writeStoreError(w, store.ErrNotCreator)
 		return
 	}
 	var result store.SubmitResult
@@ -862,7 +862,7 @@ func (h *GamesHandler) resolve(w http.ResponseWriter, r *http.Request, actor sto
 		result, err = h.store.Resolve(r.Context(), actor, id)
 	}
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	h.writeSubmitResult(w, r, actor, result)
@@ -871,7 +871,7 @@ func (h *GamesHandler) resolve(w http.ResponseWriter, r *http.Request, actor sto
 func (h *GamesHandler) reportsList(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
 	records, err := h.store.Reports(r.Context(), actor, id)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	response := make([]reportSummaryView, len(records))
@@ -889,7 +889,7 @@ func (h *GamesHandler) report(w http.ResponseWriter, r *http.Request, actor stor
 	}
 	record, err := h.store.Report(r.Context(), actor, id, index)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	playerID, ok := h.viewerIDForGame(r.Context(), actor, id)
@@ -964,7 +964,7 @@ func (h *GamesHandler) resolveActor(w http.ResponseWriter, r *http.Request) (sto
 	return actor, true
 }
 
-func (h *GamesHandler) writeStoreError(w http.ResponseWriter, err error) {
+func writeStoreError(w http.ResponseWriter, err error) {
 	var inputErrors *engine.InputErrors
 	switch {
 	case errors.As(err, &inputErrors):

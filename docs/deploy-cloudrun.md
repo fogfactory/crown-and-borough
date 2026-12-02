@@ -908,9 +908,10 @@ the player. Otherwise every player behind that address shares one bucket.
   stored (`invitations/{hash}`); the clear code is shown to the game creator
   only and is never logged.
 - A code has no expiry. It is valid until the invitation is disabled
-  (`Active: false`, `DisableInvitation`). No application route disables it
-  today: revoking a code is an operator action on the `invitations/{hash}`
-  document (hash = `sha256` of the upper-case code).
+  (`Active: false`). An admin revokes the codes of a game from the admin
+  screen (`/admin`, "Disable the invitation code") or with
+  `POST /api/admin/games/{id}/disable-invitation` (preview by default, send
+  `"dryRun": false` to apply); no need to compute the hash. See "Admin claim".
 - A code is not single-use: it is shared with every house of the game. A member
   presenting it again gets the idempotent answer (`joined: false`); once the
   game is full a new joiner gets `409 game_full`.
@@ -918,3 +919,27 @@ the player. Otherwise every player behind that address shares one bucket.
   codes all answer `403 invalid_invitation` with the same body, so the response
   does not reveal whether a code exists.
 - Guesses are bounded by the invitation rate limit above (`429` beyond it).
+
+## Admin claim
+
+The admin interface (`/admin`, `POST /api/admin/games/{id}/add-troops`,
+`add-mill`, `add-resources`, `disable-invitation`) is reserved to accounts whose Firebase Auth
+custom claim `admin` is `true`. It is granted by hand, like `game_creator`, and
+only takes effect once the account's ID token is renewed (sign out and in, or
+wait up to an hour). Grant it with the helper used for `game_creator`, passing `--claim admin`
+(`grant` by default, `revoke` to remove it; the other claims are preserved):
+
+```bash
+cd scripts/grant-game-creator
+npm install
+gcloud auth application-default login
+export FIREBASE_PROJECT_ID="$PROJECT_ID"
+npm run grant -- admin@example.com grant --claim admin
+```
+
+The account must have completed an email-link sign-in once (it must appear in
+Firebase Console > Authentication > Users). Anyone else gets `404` on the admin routes and sees no admin link.
+
+Every applied repair leaves a document in `games/{id}/adminLog` (who, when,
+action, parameters, diff); clients cannot read it. Review the accounts holding
+`admin` as often as those holding `game_creator`.
