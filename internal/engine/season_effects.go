@@ -556,22 +556,15 @@ func resolveRevoltCombat(ctx *resolutionContext, territoryID models.TerritoryID,
 	}
 }
 
-// liveArmy returns the army of the current army list. The by-ID index may
-// point into an older backing array once the rebel army was appended, so a
-// write through it would be lost when the list is copied.
-func (ctx *resolutionContext) liveArmy(id models.ArmyID) *models.Army {
-	for index := range ctx.state.Armies {
-		if ctx.state.Armies[index].ID == id {
-			return &ctx.state.Armies[index]
-		}
-	}
-	return nil
-}
-
+// placeRevoltArmyForCombat adds the rebels next to the holder they fight.
+// Appending may move the army list, so the indexes are rebuilt: a pointer taken
+// from them afterwards (a retreat host, for one) must address the live list or
+// its writes are lost.
 func placeRevoltArmyForCombat(ctx *resolutionContext, territoryID models.TerritoryID, size int) *models.Army {
 	army := models.Army{ID: ctx.allocateArmyID(), OwnerID: models.NeutralPlayerID, TerritoryID: territoryID, Size: size}
 	ctx.state.Armies = append(ctx.state.Armies, army)
 	ctx.startArmiesByID[army.ID] = army
+	ctx.rebuildIndexes()
 	return &army
 }
 
@@ -605,7 +598,7 @@ func (ctx *resolutionContext) retreatRebelArmy(rebel *models.Army, territoryID m
 	}
 	if destination == "" && len(buckets.friendlyArmies) > 0 {
 		hostID := buckets.friendlyArmies[0]
-		host := ctx.liveArmy(hostID)
+		host := ctx.armiesByID[hostID]
 		if host != nil {
 			n := rebel.Size
 			troopsMerged := 1
@@ -646,6 +639,9 @@ func (ctx *resolutionContext) retreatRebelArmy(rebel *models.Army, territoryID m
 	army := *rebel
 	army.TerritoryID = destination
 	ctx.state.Armies = append(ctx.state.Armies, army)
+	// The retreated army must be visible to the revolts still to resolve, or
+	// they would stack a second army on its cell.
+	ctx.rebuildIndexes()
 	ctx.events = append(ctx.events, Event{
 		Type:             EventTypeRetreat,
 		Phase:            4,
@@ -689,7 +685,7 @@ func (ctx *resolutionContext) dislodgeRevoltOccupant(territoryID models.Territor
 	}
 	if destination == "" && len(buckets.friendlyArmies) > 0 {
 		hostID := buckets.friendlyArmies[0]
-		host := ctx.liveArmy(hostID)
+		host := ctx.armiesByID[hostID]
 		if host != nil {
 			n := occupant.Size
 			troopsMerged := 1
@@ -726,6 +722,9 @@ func (ctx *resolutionContext) dislodgeRevoltOccupant(territoryID models.Territor
 	army := *occupant
 	army.TerritoryID = destination
 	ctx.state.Armies = append(ctx.state.Armies, army)
+	// The retreated army must be visible to the revolts still to resolve, or
+	// they would stack a second army on its cell.
+	ctx.rebuildIndexes()
 	ctx.moveNobles(displaced.nobleIDs, destination, army.ID)
 	ctx.events = append(ctx.events, Event{
 		Type:             EventTypeRetreat,

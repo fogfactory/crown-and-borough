@@ -96,10 +96,9 @@ func TestRevoltResolvesAsCombatOnOccupiedTerritory(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveWithDeckOrders: %v", err)
 	}
+	// The rebels fight at the fixed roll of 3; the supply phase then feeds them
+	// like any neutral army, so their final size is not asserted here.
 	rebels := neutralArmyAt(t, resolution.State, "BBB")
-	if rebels.Size != 3 {
-		t.Fatalf("rebel size = %d, want the fixed roll of 3", rebels.Size)
-	}
 	if occupant := resolution.State.TerritoryStates["BBB"].Army; occupant == nil || *occupant != rebels.ID {
 		t.Fatalf("BBB occupancy = %#v, want the rebels in control", resolution.State.TerritoryStates["BBB"].Army)
 	}
@@ -119,6 +118,9 @@ func TestRevoltResolvesAsCombatOnOccupiedTerritory(t *testing.T) {
 	for _, event := range resolution.Events {
 		if event.Type == EventTypeCombat && event.TerritoryID == "BBB" && event.WinnerArmyID == rebels.ID {
 			combatFound = true
+			if rebelForce := event.Contenders[0].Force; rebelForce != 3 {
+				t.Fatalf("rebel force = %d, want the fixed roll of 3", rebelForce)
+			}
 		}
 	}
 	if !combatFound {
@@ -422,5 +424,85 @@ func TestRevoltDefeatedHolderMergesItsTroopsIntoFriendlyHost(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("armies = %#v, want the host A3 to survive", resolution.State.Armies)
+	}
+}
+
+// twoRevoltsTestState holds two P2 armies (BBB, DDD) that share a single empty
+// fallback (CCC) and two revolt cards held by P1.
+func twoRevoltsTestState(t *testing.T, ownerOfD models.PlayerID) *models.GameState {
+	t.Helper()
+	state := revoltTestState(t,
+		[]models.Territory{
+			supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
+			supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA", "CCC"),
+			supplyTerritory("CCC", "CCC", models.TerrainPlain, "BBB", "DDD"),
+			supplyTerritory("DDD", "DDD", models.TerrainPlain, "CCC"),
+		},
+		[]models.Army{
+			{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
+			{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 2},
+			{ID: "A3", OwnerID: ownerOfD, TerritoryID: "DDD", Size: 2},
+		},
+	)
+	state.Regions = []models.Region{{ID: "ROS", Seed: "ROS", Territories: []models.TerritoryID{"AAA", "BBB", "CCC", "DDD"}}}
+	state.SpecialDeck.Cards = append(state.SpecialDeck.Cards, models.SpecialCard{ID: "C2", Kind: models.CardKindRevolt})
+	state.SpecialDeck.Hands["P1"] = []models.SpecialCardID{"C1", "C2"}
+	setTerritoryOwner(state, "AAA", "P1")
+	validateTestState(t, state)
+	return state
+}
+
+func resolveTwoRevolts(t *testing.T, state *models.GameState) Resolution {
+	t.Helper()
+	balance := testBalance()
+	balance.SpecialOrders.Effects.RevoltArmyMinSize = 3
+	balance.SpecialOrders.Effects.RevoltArmyMaxSize = 3
+	resolution, err := ResolveWithDeckOrders(state, balance, map[models.PlayerID][]models.DeckOrder{
+		"P1": {
+			{ID: "O1", Type: models.DeckOrderTypePlay, Kind: models.CardKindRevolt, TargetTerritoryID: "BBB"},
+			{ID: "O2", Type: models.DeckOrderTypePlay, Kind: models.CardKindRevolt, TargetTerritoryID: "DDD"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("ResolveWithDeckOrders: %v", err)
+	}
+	return resolution
+}
+
+// TestRevoltsSharingAFallbackNeverStackArmies checks that two holders beaten in
+// the same turn do not both fall back onto the same empty territory: the first
+// takes it, the second is absorbed by it as by any friendly army.
+func TestRevoltsSharingAFallbackNeverStackArmies(t *testing.T) {
+	resolution := resolveTwoRevolts(t, twoRevoltsTestState(t, "P2"))
+	var host *models.Army
+	for index := range resolution.State.Armies {
+		if resolution.State.Armies[index].TerritoryID == "CCC" {
+			host = &resolution.State.Armies[index]
+		}
+	}
+	if host == nil || host.OwnerID != "P2" || host.Size != 3 {
+		t.Fatalf("armies = %#v, want one P2 army of 3 troops on CCC (2 + 1 absorbed)", resolution.State.Armies)
+	}
+}
+
+// TestRevoltsSharingAFallbackDestroyTheSecondHolderOfAnotherOwner checks the
+// same situation with holders of different owners: the first takes the empty
+// territory, the second has nowhere left to go and is destroyed.
+func TestRevoltsSharingAFallbackDestroyTheSecondHolderOfAnotherOwner(t *testing.T) {
+	resolution := resolveTwoRevolts(t, twoRevoltsTestState(t, "P3"))
+	onCCC := 0
+	for _, army := range resolution.State.Armies {
+		if army.TerritoryID == "CCC" {
+			onCCC++
+			if army.ID != "A2" || army.Size != 2 {
+				t.Fatalf("CCC army = %#v, want A2 intact", army)
+			}
+		}
+		if army.ID == "A3" {
+			t.Fatalf("A3 = %#v, want it destroyed with no fallback left", army)
+		}
+	}
+	if onCCC != 1 {
+		t.Fatalf("armies = %#v, want exactly one army on CCC", resolution.State.Armies)
 	}
 }
