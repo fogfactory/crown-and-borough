@@ -360,6 +360,9 @@ func newApplicationServer(options serverOptions) *http.ServeMux {
 	}
 	mux.Handle("/api/games", gamesRoute)
 	mux.Handle("/api/games/", gamesRoute)
+	// The admin repair interface answers 404 to anyone but an administrator and
+	// is not behind the games API's client version gate.
+	mux.Handle("/api/admin/", api.NewAdminHandler(options.Store, resolveActor))
 	mux.Handle("/api/auth/", api.NewAuthHandler(profiles, resolveActor))
 	// Firestore keeps bug reports in their own collection; without it the
 	// handler keeps them in memory.

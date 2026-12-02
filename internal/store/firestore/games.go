@@ -481,9 +481,14 @@ func decodeSeedRanking(document *cloudfirestore.DocumentSnapshot, err error) ([]
 
 // readSubmissions reads the orders of a turn: the sealed ones and the drafts.
 func (s *FirestoreStore) readSubmissions(ctx context.Context, id store.GameID, turn int) (sealed, drafts map[models.PlayerID]engine.OrdersInput, err error) {
+	return s.collectSubmissions(submissionCollection(s.client, id, turn).Documents(ctx))
+}
+
+// collectSubmissions decodes the submission documents of documents (which it
+// stops) and sorts them into sealed orders and drafts.
+func (s *FirestoreStore) collectSubmissions(documents *cloudfirestore.DocumentIterator) (sealed, drafts map[models.PlayerID]engine.OrdersInput, err error) {
 	sealed = make(map[models.PlayerID]engine.OrdersInput)
 	drafts = make(map[models.PlayerID]engine.OrdersInput)
-	documents := submissionCollection(s.client, id, turn).Documents(ctx)
 	defer documents.Stop()
 	for {
 		snapshot, err := documents.Next()

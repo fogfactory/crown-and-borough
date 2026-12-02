@@ -84,7 +84,7 @@ func (h *GamesHandler) simulateVictory(w http.ResponseWriter, r *http.Request, a
 	}
 	snapshot, err := h.store.State(r.Context(), actor, id)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	viewerID, ok := snapshot.ViewerFor(actor)

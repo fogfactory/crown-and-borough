@@ -72,11 +72,14 @@ type memoryGame struct {
 	// awaitingCreator: the creator, seated from the creation, has not confirmed
 	// their house name and vote yet (see GameSnapshot.AwaitingCreator).
 	awaitingCreator bool
+	// adminLog is the audit trail of the applied admin repairs.
+	adminLog []AdminLogEntry
 }
 
 var (
 	_ InvitationGameStore = (*MemoryStore)(nil)
 	_ LobbyStore          = (*MemoryStore)(nil)
+	_ AdminGameStore      = (*MemoryStore)(nil)
 )
 
 func NewMemoryStore(balance assetgen.Balance, assets assetgen.Assets) *MemoryStore {
