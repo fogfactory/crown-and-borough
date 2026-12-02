@@ -135,6 +135,6 @@ func (h *GamesHandler) writeChatError(w http.ResponseWriter, err error) {
 	case errors.Is(err, store.ErrChatNoHouse):
 		writeAPIError(w, http.StatusForbidden, "no_house", "only a house can take part in the chat")
 	default:
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 	}
 }

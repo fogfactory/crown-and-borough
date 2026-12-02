@@ -95,6 +95,11 @@ service cloud.firestore {
         allow read, write: if false;
       }
 
+      // Audit trail of the admin repairs (who, when, what): backend only.
+      match /adminLog/{entry} {
+        allow read, write: if false;
+      }
+
       match /canonical/{document} {
         allow read, write: if false;
       }

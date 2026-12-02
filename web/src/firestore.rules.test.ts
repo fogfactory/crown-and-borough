@@ -341,6 +341,7 @@ suite('Firestore security rules', () => {
       'games/game-1/turns/1/submissions/alice',
       'games/game-1/reports/1',
       'games/game-1/chat_state/alice',
+      'games/game-1/adminLog/entry-1',
       'games/game-1/notify_state/alice',
       'invitations/hash',
       'bugReports/some-report',
@@ -361,6 +362,7 @@ suite('Firestore security rules', () => {
       await assertFails(getDocs(collection(db, 'games/game-1/turns/1/submissions')))
       await assertFails(getDocs(collection(db, 'games/game-1/reports')))
       await assertFails(getDocs(collection(db, 'games/game-1/canonical')))
+      await assertFails(getDocs(collection(db, 'games/game-1/adminLog')))
     }
   })
 

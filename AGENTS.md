@@ -43,6 +43,12 @@ The chat only exists online: `scripts/chat-demo.sh` starts the local online
 stack (Firebase emulators and server), creates a two-house game where one
 house writes to the other, and prints a sign-in link for the reader.
 
+The admin repair interface (`/admin`) is demonstrated by
+`scripts/admin-demo.sh`: it starts the same stack, creates a started two-house
+game, gives the `admin` claim to admin@mail.com and prints a sign-in link that
+opens the screen. Set `COMPOSE_PROJECT_NAME` and the `*_PORT` variables when
+another stack is already running.
+
 The Discord webhook of a game is demonstrated by `scripts/discord-demo.sh`: it
 starts the same stack with a `-tags demo` server that hands the announcements to
 a local receiver instead of discord.com (the URL validation stays the

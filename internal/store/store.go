@@ -26,7 +26,10 @@ type Actor struct {
 	ID          string `json:"id"`
 	Email       string `json:"-"`
 	GameCreator bool   `json:"-"`
-	Development bool   `json:"-"`
+	// Admin comes from the verified "admin" token claim; it is never read
+	// from a request body.
+	Admin       bool `json:"-"`
+	Development bool `json:"-"`
 }
 
 // PlayerProfile is the application-owned part of a Firebase identity. UID and

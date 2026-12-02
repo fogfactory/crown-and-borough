@@ -17,6 +17,7 @@ import { Seal } from '@/components/Seal'
 import { Alert } from '@/components/ui/alert'
 import { FinishPage, ProfilePage, SignInPage } from '@/online/AuthPages'
 import { GamePage } from '@/online/GamePage'
+import { AdminPage } from '@/online/AdminPage'
 import { HomePage } from '@/online/HomePage'
 import { JoinPage } from '@/online/JoinPage'
 import { InfoPage, type InfoPageKind } from '@/components/InfoPage'
@@ -30,7 +31,7 @@ import { firebaseConfigured } from '@/lib/firebase'
 import { useIsDesktop } from '@/lib/use-media-query'
 
 function OnlineHeader() {
-  const { profile, signOut, status } = useAuth()
+  const { isAdmin, profile, signOut, status } = useAuth()
   const signedIn = status === 'signed-in'
   // While the session restores, show neither button: a signed-in visitor would
   // otherwise see "Sign in" flash on a reload of a public page.
@@ -76,6 +77,16 @@ function OnlineHeader() {
             >
               {t('nav.faq')}
             </NavLink>
+            {isAdmin && (
+              <NavLink
+                to="/admin"
+                className={({ isActive }) =>
+                  `rounded-md px-2.5 py-1.5 text-sm font-semibold transition ${isActive ? 'bg-paper-100 text-brass-700 shadow-sm' : 'text-ink-500 hover:bg-paper-100 hover:text-ink-900'}`
+                }
+              >
+                {t('admin.nav')}
+              </NavLink>
+            )}
           </nav>
           {signedIn && profile && (
             <Link
@@ -258,6 +269,14 @@ export function OnlineRoutes() {
             }
           />
           <Route path="/join" element={<JoinRoute />} />
+          <Route
+            path="/admin"
+            element={
+              <OnlineFrame>
+                <AdminPage />
+              </OnlineFrame>
+            }
+          />
           <Route path="/games/:gameId" element={<GameRoute />} />
         </Route>
       </Route>
