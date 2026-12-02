@@ -556,6 +556,18 @@ func resolveRevoltCombat(ctx *resolutionContext, territoryID models.TerritoryID,
 	}
 }
 
+// liveArmy returns the army of the current army list. The by-ID index may
+// point into an older backing array once the rebel army was appended, so a
+// write through it would be lost when the list is copied.
+func (ctx *resolutionContext) liveArmy(id models.ArmyID) *models.Army {
+	for index := range ctx.state.Armies {
+		if ctx.state.Armies[index].ID == id {
+			return &ctx.state.Armies[index]
+		}
+	}
+	return nil
+}
+
 func placeRevoltArmyForCombat(ctx *resolutionContext, territoryID models.TerritoryID, size int) *models.Army {
 	army := models.Army{ID: ctx.allocateArmyID(), OwnerID: models.NeutralPlayerID, TerritoryID: territoryID, Size: size}
 	ctx.state.Armies = append(ctx.state.Armies, army)
@@ -593,7 +605,7 @@ func (ctx *resolutionContext) retreatRebelArmy(rebel *models.Army, territoryID m
 	}
 	if destination == "" && len(buckets.friendlyArmies) > 0 {
 		hostID := buckets.friendlyArmies[0]
-		host := ctx.armiesByID[hostID]
+		host := ctx.liveArmy(hostID)
 		if host != nil {
 			n := rebel.Size
 			troopsMerged := 1
@@ -677,7 +689,7 @@ func (ctx *resolutionContext) dislodgeRevoltOccupant(territoryID models.Territor
 	}
 	if destination == "" && len(buckets.friendlyArmies) > 0 {
 		hostID := buckets.friendlyArmies[0]
-		host := ctx.armiesByID[hostID]
+		host := ctx.liveArmy(hostID)
 		if host != nil {
 			n := occupant.Size
 			troopsMerged := 1

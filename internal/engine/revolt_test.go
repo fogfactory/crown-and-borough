@@ -383,3 +383,44 @@ func TestRevoltRemovingAChainedHolderDropsItsChain(t *testing.T) {
 		})
 	}
 }
+
+// TestRevoltDefeatedHolderMergesItsTroopsIntoFriendlyHost checks that a holder
+// dislodged by a revolt with no empty territory to fall back to is absorbed by
+// a friendly army (host gains N-1 troops) and that the gain is kept.
+func TestRevoltDefeatedHolderMergesItsTroopsIntoFriendlyHost(t *testing.T) {
+	state := revoltTestState(t,
+		[]models.Territory{
+			supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
+			supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA", "CCC"),
+			supplyTerritory("CCC", "CCC", models.TerrainPlain, "BBB"),
+		},
+		[]models.Army{
+			{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
+			{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 2},
+			{ID: "A3", OwnerID: "P2", TerritoryID: "CCC", Size: 1},
+		},
+	)
+	setTerritoryOwner(state, "AAA", "P1")
+	validateTestState(t, state)
+	balance := testBalance()
+	balance.SpecialOrders.Effects.RevoltArmyMinSize = 3
+	balance.SpecialOrders.Effects.RevoltArmyMaxSize = 3
+	resolution, err := ResolveWithDeckOrders(state, balance, map[models.PlayerID][]models.DeckOrder{
+		"P1": {{ID: "O1", Type: models.DeckOrderTypePlay, Kind: models.CardKindRevolt, TargetTerritoryID: "BBB"}},
+	})
+	if err != nil {
+		t.Fatalf("ResolveWithDeckOrders: %v", err)
+	}
+	found := false
+	for _, army := range resolution.State.Armies {
+		if army.ID == "A3" {
+			found = true
+			if army.Size != 2 {
+				t.Fatalf("A3 size = %d, want 2 (1 + the 1 troop absorbed from A2)", army.Size)
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("armies = %#v, want the host A3 to survive", resolution.State.Armies)
+	}
+}
