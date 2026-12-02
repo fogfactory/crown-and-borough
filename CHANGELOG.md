@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.15.0](https://github.com/fogfactory/crown-and-borough/compare/v1.14.2...v1.15.0) (2026-12-02)
+
+
+### Features
+
+* **admin:** let the claim helper grant the admin claim ([3d769fd](https://github.com/fogfactory/crown-and-borough/commit/3d769fd8fee2641e4f264d2c8e93867c447c4394))
+* **admin:** repair a game in production from an admin interface ([1c2f52b](https://github.com/fogfactory/crown-and-borough/commit/1c2f52bda702885f103b6f114fbf3b4a2ed1c6b2))
+* **bugs:** purge private bug reports when their issue is closed ([4813336](https://github.com/fogfactory/crown-and-borough/commit/48133366978ee22b34ee00b76b265482143f39b3))
+
+
+### Bug Fixes
+
+* **chat:** keep the tab badge while a reply is awaited ([d089017](https://github.com/fogfactory/crown-and-borough/commit/d0890176637a5c86a45fc3e3032b2c2808d5b1b0))
+* **engine:** exclude bishops and cardinals from royal candidacy ([d24aa4e](https://github.com/fogfactory/crown-and-borough/commit/d24aa4ebe9284dc788cd61a65b5224b9b589b353))
+* **reports:** show the tithe on the tithed mills and the collector's economy ([55678f9](https://github.com/fogfactory/crown-and-borough/commit/55678f9a0a0a6dfff8c05d162cfa6bb9d852c176))
+* **reports:** show the tithe on tithed mills and in the collector's economy ([f06321b](https://github.com/fogfactory/crown-and-borough/commit/f06321b116a377c1073bb94af68e8e5b3ce084c0))
+
+
+### Documentation
+
+* **rules:** clarify who can levy the tithe ([c76122a](https://github.com/fogfactory/crown-and-borough/commit/c76122abdef43fe3223224e812469fff1e12236b))
+
 ## [1.14.2](https://github.com/fogfactory/crown-and-borough/compare/v1.14.1...v1.14.2) (2026-12-01)
 
 
