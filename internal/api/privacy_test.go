@@ -275,6 +275,16 @@ func TestProjectReportKeepsMills(t *testing.T) {
 	}
 }
 
+func TestProjectReportKeepsTithes(t *testing.T) {
+	report := engine.TurnReport{
+		Tithes: []engine.TitheIncomeReport{{Region: "VPR", Owner: "P1", Capital: "VPR", Amount: 3}},
+	}
+	view := projectReport(report, "P2", nil)
+	if len(view.Tithes) != 1 || view.Tithes[0].Amount != 3 || view.Tithes[0].Owner != "P1" {
+		t.Fatalf("projected tithes = %#v, want the report's tithe line preserved", view.Tithes)
+	}
+}
+
 func TestCombatParticipationIncludesSupportingArmies(t *testing.T) {
 	before := &models.GameState{Armies: []models.Army{
 		{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},

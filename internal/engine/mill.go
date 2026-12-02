@@ -16,6 +16,7 @@ type millProduction struct {
 	// read with the rest of the snapshot, before a famine auto-pillage can
 	// dissolve the fief.
 	fiefCapitalID models.TerritoryID
+	tithed        int // part diverted to the tithing players of its bishopric
 	production    int // base mill production, 0 when suppressed by bad weather
 	bonus         int // fair-weather bonus, equal to level when it applies
 	suppressed    int // production lost to bad weather, equal to level when it applies
@@ -47,6 +48,7 @@ func computeMillProduction(ctx *resolutionContext) []millProduction {
 			continue
 		}
 		production, bonus, suppressed := millWeatherProduction(ctx, territoryID, infrastructure.Level)
+		rawProduction, rawBonus, _ := millRawProduction(ctx, territoryID, infrastructure.Level)
 		var fiefCapitalID models.TerritoryID
 		if owner := controllerPointer(ctx.controllerNow, territoryID); owner != nil {
 			if fief := ctx.territoryFief(*owner, territoryID); fief != nil {
@@ -63,6 +65,7 @@ func computeMillProduction(ctx *resolutionContext) []millProduction {
 			production:       production,
 			bonus:            bonus,
 			suppressed:       suppressed,
+			tithed:           rawProduction + rawBonus - production - bonus,
 		})
 	}
 	return mills
