@@ -303,7 +303,7 @@ func orderSymbol(orderType models.OrderType) string {
 // warnings. The code is the engine's rejection reason, which has no server-side
 // message: the client words it. A line the player cannot pay yet is a plain
 // warning, since the reserves can still change before the sheet resolves.
-func rejectedWinterWarnings(playerID models.PlayerID, lines []WinterLinePreview) []PreviewWarning {
+func rejectedWinterWarnings(playerID models.PlayerID, lines []WinterLinePreview, source string) []PreviewWarning {
 	warnings := []PreviewWarning{}
 	for _, line := range lines {
 		if line.Applied || line.ParseError != nil || line.Discard != nil || (line.Order == nil && line.Play == nil) {
@@ -320,7 +320,7 @@ func rejectedWinterWarnings(playerID models.PlayerID, lines []WinterLinePreview)
 			level = WarningLevelWarning
 		}
 		warning := PreviewWarning{
-			InputError: InputError{Player: playerID, Line: line.Line, Source: InputSourceWinter, Code: reason, Message: reason},
+			InputError: InputError{Player: playerID, Line: line.Line, Source: source, Code: reason, Message: reason},
 			Level:      level,
 		}
 		warnings = append(warnings, warning)

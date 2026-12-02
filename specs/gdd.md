@@ -87,7 +87,7 @@ L'hiver est une trêve de gestion : aucune chaîne d'action, aucun mouvement,
 aucun combat et aucun ravitaillement ne sont résolus. Le joueur soumet une
 liste d'investissements directs, traités dans l'ordre saisi :
 
-- `T N` — piocher une carte dans le deck de nobles (une fois par hiver) ; les ordres qui jouent une carte du deck de nobles (`R N`, `C N`, `D N`) se soumettent aussi pendant les saisons d'action, dans le champ `winter` ;
+- `T N` — piocher une carte dans le deck de nobles (une fois par hiver) ; les ordres qui jouent une carte du deck de nobles (`R N`, `C N`, `D N`) se soumettent aussi pendant les saisons d'action, dans le champ `special` (la feuille d'hiver, champ `winter`, n'existe qu'en hiver) ;
 - `R N CCC XXX` — jouer la carte de noble `CCC` de la main pour recruter ce noble sur `XXX` ;
 - `C N HHH CCC` — consomme une carte de prétention : l'héritier `HHH` (noble du joueur posé pendant un mariage de `CCC`) réclame les titres de fief du noble `CCC` d'un autre joueur ([succession.md](succession.md#prétentions-claims)) ;
 - `D N NNN CCC` — jouer la carte de dignité `CCC` (`BAS` : bâtard ; `ARC`, `CTL`, `ABB`, `HRB`, `AST`, `EON`, `COR`, `ESP`, `EMP`, `SOR` : dignités des dames ; `D N NNN ABB TER` pour l'Abbesse, voir `specs/dames.md`) de la main sur le noble `NNN` ;

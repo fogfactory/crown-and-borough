@@ -390,7 +390,9 @@ des cartes de noble (un prénom, un sexe) et des cartes de dignité.
   confondus. `D C CCC` défausse une carte.
 
 Les cartes de noble (`R N`), de prétention (`C N`) et de dignité (`D N`) se
-jouent en toute saison.
+jouent en toute saison : au printemps, en été et en automne, tu les écris dans
+la zone des ordres spéciaux ; en hiver, sur la feuille d'hiver. Elles prennent
+effet au début du tour, avant les mouvements.
 
 ### Otages et prisonniers
 

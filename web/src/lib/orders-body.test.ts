@@ -30,17 +30,17 @@ const state: StateData = {
 }
 
 describe('buildOrdersBody', () => {
-  it('sends one headed chain per noble able to emit and the card orders', () => {
+  it('sends one headed chain per noble able to emit and the special orders as typed', () => {
     const body = buildOrdersBody(state, 'P1', {
       chainDrafts: { HUG: 'ROS A BRU', JEA: 'ROS H', BOB: 'BRU H' },
-      winterDraft: 'R T ROS\nC N HUG BOB\nR N ELE ROS',
-      specialDraft: 'P BH ROS',
+      winterDraft: 'R T ROS',
+      specialDraft: 'P BH ROS\nC N HUG BOB\nR N ELE ROS\nnonsense',
     })
 
     expect(body).toEqual({
       chains: [{ noble: 'HUG', text: 'HUG\nROS A BRU' }],
-      winter: [{ lines: 'C N HUG BOB\nR N ELE ROS' }],
-      special: [{ text: 'P BH ROS' }],
+      winter: [],
+      special: [{ text: 'P BH ROS\nC N HUG BOB\nR N ELE ROS\nnonsense' }],
     })
   })
 
@@ -84,15 +84,9 @@ describe('winterSheet', () => {
     })
   })
 
-  it('keeps only the card orders outside winter', () => {
+  it('has no winter sheet outside winter', () => {
     expect(
-      winterSheet(at('spring'), { winterDraft: 'R T AAA\nR N XYZ AAA\n\nd n AAA BAS', specialDraft: 'C' }),
-    ).toEqual({
-      lines: 'R N XYZ AAA\nd n AAA BAS',
-      origins: [
-        { draft: 'winter', line: 2 },
-        { draft: 'winter', line: 4 },
-      ],
-    })
+      winterSheet(at('spring'), { winterDraft: 'R T AAA', specialDraft: 'R N XYZ AAA' }),
+    ).toEqual({ lines: '', origins: [] })
   })
 })

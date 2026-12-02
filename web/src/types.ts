@@ -944,6 +944,8 @@ export interface OrdersPreview {
   warnings?: OrdersPreviewWarning[]
   chains: ChainPreview[]
   winter: WinterLinePreview[]
+  /** Card orders (`R N`, `C N`, `D N`) and malformed lines of the special orders, outside winter. */
+  special?: WinterLinePreview[]
   winterCost?: { spent: number; given?: number; available: number }
 }
 

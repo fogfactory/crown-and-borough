@@ -97,19 +97,38 @@ describe('mapPreviewErrors', () => {
     expect(result.other).toEqual([{ message: 'elsewhere' }])
   })
 
-  it('maps the card orders kept outside winter back to the winter draft', () => {
+  it('puts the invalid special lines of a preview on the special draft outside winter', () => {
+    const preview = {
+      ...previewOf([]),
+      special: [
+        { line: 2, status: 'invalid' as const, message: 'bad card' },
+        { line: 3, status: 'applied' as const },
+      ],
+    }
     const result = mapPreviewErrors(
       stateOf('spring'),
       'P1',
-      { ...drafts, winterDraft: 'B AAA 3\nR N XYZ 1\n\nD N AAA BBB\nC N AAA' },
-      previewOf([
-        { source: 'winter', line: 2, code: 'x', message: 'second card' },
-        { source: 'winter', line: 0, code: 'winter_out_of_season', message: 'season' },
-      ]),
+      { ...drafts, specialDraft: 'P BT ROS\nR N XYZ\nC N ABC DEF' },
+      preview,
     )
-    expect(result.winter).toEqual([
-      { line: 4, message: 'second card' },
-      { line: undefined, message: 'season' },
+    expect(result.special).toEqual([{ line: 2, message: 'bad card' }])
+    expect(result.winter).toEqual([])
+  })
+
+  it('puts the rejected card orders of the special draft in its warnings', () => {
+    const result = mapPreviewWarnings(
+      stateOf('spring'),
+      'P1',
+      { ...drafts, specialDraft: 'P BT ROS\nR N XYZ AAA' },
+      {
+        ...previewOf([]),
+        warnings: [
+          { source: 'special', line: 2, code: 'card_not_in_hand', message: 'card_not_in_hand', level: 'error' },
+        ],
+      },
+    )
+    expect(result.special).toEqual([
+      { line: 2, message: 'card_not_in_hand', level: 'error', reason: 'card_not_in_hand' },
     ])
   })
 

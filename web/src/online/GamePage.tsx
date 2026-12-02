@@ -528,10 +528,11 @@ export function GamePage() {
 
   // Fills the editors with the server version: the saved sketch or the sealed orders.
   const applyServerOrders = useCallback((submission: MySubmissionResponse) => {
-    // Outside winter the winter sheet only carries the card orders
-    // (R N / C N / D N); restore it in every season.
-    setWinterDraft(submission.winter?.lines ?? '')
-    if (submission.season !== 'winter') {
+    // The winter sheet exists in winter only: outside it, the card orders of
+    // the noble deck (R N / C N / D N) travel with the special orders.
+    if (submission.season === 'winter') {
+      setWinterDraft(submission.winter?.lines ?? '')
+    } else {
       setSpecialDraft(serverSpecial(submission))
       const chains: Record<string, string> = {}
       for (const chain of submission.chains) {
@@ -547,10 +548,11 @@ export function GamePage() {
     hydratedTurnRef.current = state.turn
 
     if (serverSubmission.status !== 'pending') {
-      setWinterDraft((current) =>
-        current.trim() === '' ? (serverSubmission.winter?.lines ?? '') : current,
-      )
-      if (serverSubmission.season !== 'winter') {
+      if (serverSubmission.season === 'winter') {
+        setWinterDraft((current) =>
+          current.trim() === '' ? (serverSubmission.winter?.lines ?? '') : current,
+        )
+      } else {
         setSpecialDraft((current) =>
           current.trim() === '' ? serverSpecial(serverSubmission) : current,
         )
@@ -595,7 +597,7 @@ export function GamePage() {
         state.season !== 'winter' && Object.keys(ordersDifference.chains).length > 0
           ? ordersDifference.chains
           : undefined,
-      winter: ordersDifference.winter,
+      winter: state.season === 'winter' ? ordersDifference.winter : undefined,
       special: state.season !== 'winter' ? ordersDifference.special : undefined,
     }
   }, [ordersDifference, serverStatus, state])
