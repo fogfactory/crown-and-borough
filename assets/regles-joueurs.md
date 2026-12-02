@@ -670,7 +670,11 @@ devient neutre et ses nobles libres meurent.
   montant que le revenu d'un fief qui n'est pas le tien.
 - **Dîme** (`P DI HHH XXX`, ou `P DI HHH` pour le pape sur tous les
   évêchés) : détourne vers ta capitale la production des moulins de
-  l'évêché.
+  l'évêché. Un évêque ne la lève que sur son propre évêché ; un cardinal
+  peut la lever sur n'importe quel évêché, même celui d'un autre joueur, sans
+  que le suzerain du fief qui le contient puisse s'y opposer. En revanche,
+  si l'évêque de l'évêché lève lui-même la dîme, il passe avant les
+  cardinaux. Une dîme s'écrit toujours `DI`, jamais `TX`.
 
 Toute taxe rend le fief ou l'évêché éligible à la Révolte pendant deux
 saisons.

@@ -660,7 +660,11 @@ nobles die.
 - **Royal tax** (`P TX KKK XXX`, by the king): creates for you the same amount
   as the income of a fief that is not yours.
 - **Tithe** (`P DI HHH XXX`, or `P DI HHH` for the pope over every
-  bishopric): diverts the bishopric's mill output to your capital.
+  bishopric): diverts the bishopric's mill output to your capital. A bishop
+  can only tithe their own bishopric; a cardinal can tithe any bishopric,
+  even another player's, whatever the lord of the fief that contains it
+  says. However, if the bishopric's own bishop levies the tithe, they come
+  before the cardinals. A tithe is always written `DI`, never `TX`.
 
 Any tax makes the fief or bishopric eligible for Revolt for two seasons.
 
