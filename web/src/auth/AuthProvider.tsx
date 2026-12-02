@@ -37,6 +37,11 @@ interface AuthContextValue extends TokenProvider {
   profileLoading: boolean
   profileError: string | null
   authError: string | null
+  /**
+   * Whether the verified ID token carries the `admin` claim; null while the
+   * claims are being read, so a screen can wait instead of bouncing the user.
+   */
+  isAdmin: boolean | null
   sendSignInLink: (email: string, redirectPath?: string) => Promise<void>
   completeSignIn: (href?: string, email?: string) => Promise<boolean>
   updateProfile: (displayName: string) => Promise<ProfileData>
@@ -74,6 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [profileLoading, setProfileLoading] = useState(Boolean(services))
   const [profileError, setProfileError] = useState<string | null>(null)
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
 
   useEffect(() => {
     if (!services) return
@@ -100,6 +106,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       unsubscribe()
     }
   }, [errorMessage, services])
+
+  // The admin claim only unlocks the screen: every admin route checks it again
+  // on the server. It is read from the cached token, so a claim granted
+  // while signed in shows up after the token renews.
+  useEffect(() => {
+    let active = true
+    setIsAdmin(null)
+    if (!user || typeof user.getIdTokenResult !== 'function') {
+      setIsAdmin(false)
+      return
+    }
+    void user
+      .getIdTokenResult()
+      .then((result) => {
+        if (active) setIsAdmin(result.claims.admin === true)
+      })
+      .catch(() => {
+        if (active) setIsAdmin(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [user])
 
   const getIdToken = useCallback(async () => {
     if (!user) return null
@@ -248,6 +277,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profileLoading,
       profileError,
       authError,
+      isAdmin,
       getIdToken,
       sendSignInLink,
       completeSignIn,
@@ -262,6 +292,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       authReady,
       completeSignIn,
       getIdToken,
+      isAdmin,
       profile,
       profileError,
       profileLoading,

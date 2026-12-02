@@ -380,7 +380,7 @@ func millCostForLevel(costs assetgen.Costs, targetLevel int) (int, bool) {
 
 func (ctx *resolutionContext) addWinterInfrastructure(infrastructureType models.InfraType, territoryID models.TerritoryID) *models.Infrastructure {
 	infrastructure := models.Infrastructure{
-		ID:          nextInfrastructureID(ctx.state.Infrastructures),
+		ID:          NextInfrastructureID(ctx.state.Infrastructures),
 		Type:        infrastructureType,
 		Level:       infrastructureType.StartingLevel(),
 		TerritoryID: territoryID,
@@ -405,7 +405,8 @@ func nextNobleID(nobles []models.Noble, removedNobles []models.RemovedNoble) mod
 	return models.NobleID(fmt.Sprintf("N%d", nextIDSequence(ids, 'N')))
 }
 
-func nextInfrastructureID(infrastructures []models.Infrastructure) models.InfraID {
+// NextInfrastructureID is the identifier the next infrastructure takes.
+func NextInfrastructureID(infrastructures []models.Infrastructure) models.InfraID {
 	return models.InfraID(fmt.Sprintf("I%d", nextIDSequence(infrastructureIDs(infrastructures), 'I')))
 }
 

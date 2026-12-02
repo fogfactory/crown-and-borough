@@ -75,7 +75,7 @@ func (h *GamesHandler) preview(w http.ResponseWriter, r *http.Request, actor sto
 	}
 	snapshot, err := h.store.State(r.Context(), actor, id)
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	playerID, ok := snapshot.PlayerFor(actor)
@@ -94,12 +94,12 @@ func (h *GamesHandler) preview(w http.ResponseWriter, r *http.Request, actor sto
 		return
 	}
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	view, err := previewView(snapshot.State, h.balance, playerID, input, i18n.FromRequest(r))
 	if err != nil {
-		h.writeStoreError(w, err)
+		writeStoreError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, view)
