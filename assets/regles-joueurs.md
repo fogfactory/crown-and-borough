@@ -535,7 +535,7 @@ la régence à sa place.
 
 **Élire un roi.** Si le trône est vacant, que 3 nobles titrés au moins
 peuvent voter et que le clergé peut oindre, une élection s'ouvre. Présente un
-candidat avec `K R NNN` (un homme, libre ou otage, détenteur d'un fief, non excommunié),
+candidat avec `K R NNN` (un homme, libre ou otage, détenteur d'un fief, non excommunié, ni évêque, ni cardinal, ni pape),
 puis vote avec `V R NNN`. Chaque noble titré donne une voix à son joueur.
 L'élu doit être seul en tête, avec **3 voix au moins**, dont l'**onction** :
 deux voix d'évêques, ou une voix de cardinal ou de pape.
@@ -670,7 +670,11 @@ devient neutre et ses nobles libres meurent.
   montant que le revenu d'un fief qui n'est pas le tien.
 - **Dîme** (`P DI HHH XXX`, ou `P DI HHH` pour le pape sur tous les
   évêchés) : détourne vers ta capitale la production des moulins de
-  l'évêché.
+  l'évêché. Un évêque ne la lève que sur son propre évêché ; un cardinal
+  peut la lever sur n'importe quel évêché, même celui d'un autre joueur, sans
+  que le suzerain du fief qui le contient puisse s'y opposer. En revanche,
+  si l'évêque de l'évêché lève lui-même la dîme, il passe avant les
+  cardinaux. Une dîme s'écrit toujours `DI`, jamais `TX`.
 
 Toute taxe rend le fief ou l'évêché éligible à la Révolte pendant deux
 saisons.

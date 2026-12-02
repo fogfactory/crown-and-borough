@@ -528,7 +528,7 @@ as regent in his place.
 
 **Electing a king.** If the throne is vacant, at least 3 titled nobles can
 vote and the clergy can anoint, an election opens. Put forward a candidate
-with `K R NNN` (a man, free or hostage, holding a fief, not excommunicated), then vote with
+with `K R NNN` (a man, free or hostage, holding a fief, not excommunicated, neither bishop, cardinal nor pope), then vote with
 `V R NNN`. Each titled noble gives one vote to their player. The winner must
 be alone at the top, with **at least 3 votes**, including the
 **anointing**: two bishops' votes, or one vote from a cardinal or the pope.
@@ -660,7 +660,11 @@ nobles die.
 - **Royal tax** (`P TX KKK XXX`, by the king): creates for you the same amount
   as the income of a fief that is not yours.
 - **Tithe** (`P DI HHH XXX`, or `P DI HHH` for the pope over every
-  bishopric): diverts the bishopric's mill output to your capital.
+  bishopric): diverts the bishopric's mill output to your capital. A bishop
+  can only tithe their own bishopric; a cardinal can tithe any bishopric,
+  even another player's, whatever the lord of the fief that contains it
+  says. However, if the bishopric's own bishop levies the tithe, they come
+  before the cardinals. A tithe is always written `DI`, never `TX`.
 
 Any tax makes the fief or bishopric eligible for Revolt for two seasons.
 
