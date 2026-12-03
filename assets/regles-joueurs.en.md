@@ -1,10 +1,15 @@
 # Game Rules — Crown & Borough
 
+> Ambitious families, a land to conquer, history to write. Negotiate, betray,
+> scheme for titles and honors. Beware of daggers hidden in the thickets and
+> of alliances of convenience: politics can be a bigger gamble than force of
+> arms.
+
 Crown & Borough is a turn-based medieval strategy game played on a map of
-territories. Everyone writes their orders in secret, then all of them are
-resolved **at the same time**, season after season. The numbers quoted here
-come from the server configuration; when in doubt, the engine is the
-reference.
+territories. Each turn, players negotiate as needed in the game chat —
+promises, threats, alliances — then write their orders in secret, to help or
+strike allies and enemies alike. Everything is then resolved **at the same
+time**, season after season.
 
 ---
 
@@ -13,30 +18,28 @@ reference.
 ![The map and the command post in spring](/rules/en/overview.webp)
 
 - **You win with titles.** Each fief, the crown and the papacy is worth
-  1 influence point. Territories, armies and gold score nothing by
-  themselves: they are how you found and hold fiefs.
-- **Reach the goal before the end.** The game stops as soon as a player, or
-  an allied couple, reaches their influence goal. Otherwise the best score
-  in the last year wins.
-- **Your nobles give the orders.** Each noble writes a single order chain per
-  season for one of your armies. The more nobles you have, the more you can
-  do.
+  1 influence point; territories, armies and gold only serve to found and
+  hold them.
+- **End of the game.** It stops when a player or an allied couple meets the
+  victory conditions, otherwise after the number of years set when the game
+  was created.
+- **Your nobles give the orders.** Each noble passes their orders to one army
+  per season: more nobles, more possibilities.
 - **A big army is very expensive.** Its food cost doubles with every extra
   troop, and an army cut off from its supply goes famished.
-- **Winter is for building.** There is no fighting in winter: you build,
-  found fiefs, marry your nobles and elect bishops, popes and kings.
-- **Marriage is a weapon.** A head marriage joins two houses for a shared
-  victory; your other marriages bring you the influence of your spouse's titles.
+- **Three seasons of movement, one of management.** Spring, summer and
+  autumn: you move and fight. Winter: you build, found, marry and elect.
+- **Marriage opens a victory for two.** A head marriage joins two houses,
+  which win together.
 
 ---
 
 ## 1. A year in four seasons
 
-A game lasts 1 to 50 years (10 by default). Each year has four turns:
-**spring, summer, autumn** (the action seasons) and **winter**. The interface
-shows the historical year `1000 + year`.
+The number of years in a game is set when it is created. Each year has four
+turns: **spring, summer, autumn** (the action seasons) and **winter**.
 
-**Setup.** A game seats 2 to 12 players. Each player starts with:
+**Setup.** Each player starts with:
 
 - a **capital**: a castle on a non-mountain territory, with
   {{starting_resources}} R in stock and an army of {{starting_troops}}
@@ -46,46 +49,47 @@ shows the historical year `1000 + year`.
 
 **An action season** goes like this:
 
-1. you write one order chain per noble, and play your cards;
-2. the engine resolves everyone together: supports, combats, moves, retreats
-   and transfers;
+1. you give your orders through your nobles, and play your cards;
+2. maneuvers and combats are resolved for everyone at the same time, dirty
+   tricks included;
 3. territory control is updated;
-4. supply is computed on these final positions: income, production, rations
-   and famine;
-5. everyone receives their turn report.
+4. income and army supply are computed on these final positions;
+5. you find your turn report at the start of the next season.
 
-**Your house's orders** have three states, visible to every player, house by
-house:
+When you are done, you **seal** your orders. The turn is resolved as soon as
+every player has sealed theirs (the host can also force the resolution).
+[Details in appendix C](#rules-sealing).
 
-| State | Meaning |
-|---|---|
-| **Pending** | you have recorded and sealed nothing this turn |
-| **Sketched** | a sketch is saved on the server; you find it again after a refresh or from another device |
-| **Sealed** | your orders are sealed: only sealed orders are read by the resolution and count to say your house has played |
-
-- **Save the sketch** keeps your orders as they are, even incomplete or
-  invalid, without checking anything. Nothing is saved automatically.
-- **Seal the orders** checks them: an error gets them refused whole (see
-  below). You can seal again over orders that are already sealed.
-- **Break the seal** turns your sealed orders back into an intact sketch
-  until the turn is resolved: the resolution does not read them until you seal
-  them again.
-- Only you read the content of your sketch; the other players see only the
-  state of your house.
-- When the turn is resolved, unsealed sketches are discarded. If the host
-  triggers the resolution before everyone has sealed, they seal your sketch for
-  you if it is valid; an invalid sketch is discarded and your house plays with
-  no orders this turn.
-
-**Winter** is a truce: no chains, no moves, no combat. You invest, and
-manage your nobles and titles (section 5).
+**Winter** is a management season: no moves, no combat. You invest, make
+various purchases, draw cards, marry your nobles, and this is where elections
+(bishops, pope, king) take place. See [section 5](#rules-winter).
 
 **What is public, what is secret.** The map, armies, stocks, infrastructure
 and noble positions are visible to everyone. Your **intentions** stay
-secret: online, only the participants in a chain or a combat see its
-details. Everyone else sees only the outcome.
+secret: others see only the outcome. But some games of power — hostages,
+spies… — can hand others what you thought only you knew.
 
-> Appendix D walks through a full turn on an example.
+> [Appendix D](#rules-worked-example) walks through a full turn on an example.
+
+### Reading the map
+
+![Terrains and borders of the map](/rules/en/map-reading.webp)
+
+*Plain (GPN, PPR), forest (CHB, BPP), hill (RVN), mountain (CMB), swamp (BRD, MRY). Dotted lines can be crossed; chains of icons (reeds between CHB and BRD, a ridge between GPN and CLP, peaks between CMB and RSE) cannot.*
+
+- **A territory** bears the name of a town and a three-letter code, its
+  trigram (`ROS`, `BOI`…), which orders use.
+- **Terrain** is read from the symbols drawn on the territory: grass tufts for
+  **plain**, trees for **forest**, arcs for **hill**, peaks for **mountain**,
+  reeds for **swamp**. It feeds the army standing there (section 4).
+- **A dotted border** can be crossed: an army can go through it to attack or
+  move to the neighboring territory, one territory at most per season,
+  whatever the terrain.
+- **A border decorated with icons** (a chain of peaks, a jagged ridge, dense
+  reeds) is **impassable**: the two territories touch, but no army goes from
+  one to the other. The icon depends on the terrain on both sides.
+- **Two territories that only touch at a corner** are not neighbors: a lone
+  icon marks that point.
 
 ---
 
@@ -93,80 +97,82 @@ details. Everyone else sees only the outcome.
 
 ### The order chain
 
-A **chain** is a sequence of orders written in advance for **a whole army**.
-Each free or hostage noble issues **one per season**, for any army of their
-player, even a distant one. The interface adds the noble's name at the top
-for you: you only write the order lines, one per line, in the form
-`POSITION SYMBOL [targets]`.
+Each action season (spring, summer, autumn), each free or hostage noble can
+send orders to **one army** of their player, even a distant one. These orders
+form a **chain**, or order sheet, written in advance: one line per order, in
+the form `POSITION SYMBOL [targets]` (where the army is, what it does, toward
+where).
 
-![Two chains being written, and their arrows on the map](/rules/en/chain.webp)
+![Two chains being written, an attack and a maneuver, and their arrows on the map](/rules/en/chain.webp)
 
-- **One line per season.** An army carries out a single line each action
-  season: with `ROS A BOI` then `BOI A ATL`, it reaches BOI this season and
-  ATL the next. The chain stays attached to the army until it ends.
-- **single or loop.** A plain line breaks the chain if it fails. A line in
-  parentheses, `(…)`, is retried every season until it succeeds.
-- **A new chain replaces the old one.** If two of your nobles target the
-  same army in the same season, neither chain is received.
-- **Without a chain, the army has "No Orders".** It stays put and defends
-  normally.
-- **Errors are refused up front.** Faulty orders (syntax, territories
-  that are not adjacent, and so on) cannot be sealed: they are rejected whole,
-  with the line to fix. The interface flags these while you type.
-- **Warnings block nothing.** The interface also flags an accepted order that
-  will not run as written: a starving army that attacks, supports or
-  transfers, a pillage with nothing to pillage, a transfer without a
-  recipient, an invalid dispersion, an attack on one of your own armies that stays in place, a support that brings nothing to one of
-  your armies, or a chain that replaces one under way. A chain under way whose
-  order cannot run this season is flagged the same way: send the army a new
-  order, or it risks losing its chain. Supporting another player's army is
-  only recalled by a note, unless you can read its chain because one of its nobles
-  is your hostage: the support is then judged as for your own armies.
+*Two chains being written: an attack (`A` arrows) and a maneuver (`M` arrows), drawn on the map.*
+
+The army applies **one line per season**, in order. Each line starts from the
+position the army must be in at that moment. As soon as a line becomes invalid
+(the army is not at the expected position), the chain is dropped and the army
+stays put, with "No Orders".
+
+**Example.** An army in ROS receives this chain:
+
+```orders
+ROS A BOI   # ROS attacks BOI
+BOI A ATL   # then BOI attacks ATL
+P ATL       # then pillages ATL
+```
+
+| Season | Successful run | Interrupted run |
+|---|---|---|
+| Spring | `ROS A BOI`: the army attacks BOI, an empty territory, and settles there. | `ROS A BOI`: <span style="color:#b3261e">the attack fails</span> (defender too strong, tie), or the army is dislodged. It is not in BOI. |
+| Summer | `BOI A ATL`: it attacks ATL and enters it. | <span style="color:#b3261e">`BOI A ATL`: invalid, the army is not in BOI. The chain is dropped.</span> |
+| Autumn | `P ATL`: it pillages ATL. | *No order: the army stays put.* |
+
+**Loops.** A line in parentheses, `(…)`, is retried every season instead of
+breaking the chain, until the loop ends; the chain then moves on to the next
+order. How it ends depends on the order (last column of the table below).
+
+```orders
+(ROS A BOI)   # retries BOI every season until it succeeds
+BOI A ATL     # then attacks ATL
+```
+
+If the attack fails in spring and again in summer, it is retried; it succeeds
+in autumn, and `BOI A ATL` is played the following spring.
 
 ### The orders
 
-| Order | Syntax | Effect |
-|---|---|---|
-| Attack | `XXX A YYY` | Enters adjacent `YYY`, fighting if needed. |
-| Defensive support | `XXX S YYY` | Strengthens the army that stays on `YYY`. |
-| Offensive support | `XXX S YYY - ZZZ` | Strengthens the attack from `YYY` to `ZZZ`. |
-| Maneuver | `XXX M DEST1 DEST2 …` | Splits the army among destinations without fighting (see below). |
-| Hold (deprecated, see `M`) | `H XXX` | Stays put. Useful for waiting: `(H XXX)`. |
-| Join (deprecated, see `M`) | `XXX J YYY` | Peacefully joins `YYY`; last order of the chain. |
-| Pillage | `P XXX` | Degrades the territory's infrastructure and yields {{pillage_bonus}} R. |
-| Dispersal (deprecated, see `M`) | `XXX D DEST1 DEST2 …` | Sends one troop to each destination, in order; repeat a destination to send several troops there. |
-| Transfer | `XXX T YYY N` | Sends `N` R through the supply network. |
+| Order | Syntax | Effect | Loop `(…)` ends |
+|---|---|---|---|
+| Attack | `XXX A YYY` | Enters adjacent `YYY`, fighting if needed. An army that attacks receives no defensive support. | At the first success. |
+| Defensive support | `XXX S YYY` | Strengthens the army that stays on `YYY`, provided it does not attack. Cancelled if `XXX` is attacked. | When the supported army leaves `YYY`, or there is no (longer) an army on `YYY`. |
+| Offensive support | `XXX S YYY - ZZZ` | Strengthens the attack from `YYY` to `ZZZ`. `XXX` must be adjacent to `ZZZ`. Cancelled if `XXX` is attacked (unless from `ZZZ`). | When the supported attack succeeds, or there is no longer an army on `YYY`. |
+| Maneuver | `XXX M DEST1 DEST2 …` | Splits the army among destinations without fighting ([details in appendix C](#rules-maneuver)). | When all its groups are delivered. |
+| Pillage | `P XXX` | Degrades the territory's infrastructure and yields {{pillage_bonus}} R. With no infrastructure to pillage, the order is invalid. | At the first successful pillage. |
+| Transfer | `XXX T YYY N` | Sends `N` R taken from the stock of the army's territory, through the [supply network](#rules-supply-network). | When the stock is no longer enough (it then sends what is left). |
 
 What to remember:
 
-- **Attack and join** target a neighboring territory across a passable
-  border. A join never fights: it fails if the territory is contested.
-- **A support** strengthens an army of any player. A defensive support only
-  counts if the supported army stays on its territory and does not attack.
-  An attack on the supporting army, coming from anywhere but the target,
-  **cuts** the support. A looping support, `(XXX S YYY)`, does not stop on a
-  failure: a defensive support stays active while the supported army is on
-  `YYY`, even if the support is cut or has no effect or the weather is bad, and
-  the chain moves on to the next order as soon as the supported army has
-  left `YYY` (moved away, dislodged or destroyed). A looping offensive support
-  waits for the supported attack until it succeeds, or until the supported army
-  has left `YYY`.
-- **A maneuver** splits an army into groups without fighting: each
-  destination is written `TER/N` (N troops) or `TER+` (all remaining troops),
-  a bare `TER` meaning `TER/1`. Unassigned troops stay behind. Its groups only
-  leave at the end of the turn; meanwhile the army has the strength of its
-  remaining troops alone. The chain follows the group of the last listed
-  destination. `M` replaces the join, the dispersal and the hold, which are
-  **deprecated**.
-- **A transfer** sends resources to a castle, a village or another player's
-  army within supply range. An enemy army on the way blocks it. An army that
-  transfers does nothing else that turn.
-- **A join or a dispersal is cancelled** if its starting territory is
-  attacked. You cannot flee a combat. A maneuver is not cancelled: its
-  remaining troops defend the territory, the departing ones do not count.
+- **An attack** targets a neighboring territory across a passable border. An
+  army that attacks receives no defensive support, even if its attack fails.
+- **A support** strengthens an army of any player. It is cancelled if the
+  supporting army is attacked (even if the attack fails), dislodged or
+  starving. The details of looping supports are in appendix C.
+- **A maneuver** splits an army into groups, without fighting.
+  - Each destination is written `TER/N` (N troops), `TER+` (all remaining
+    troops) or a bare `TER` (one troop). Unassigned troops stay behind.
+  - Groups leave at the end of the turn. An attack on the starting territory
+    does not cancel the maneuver: the remaining troops defend the territory.
+  - A group stays on its starting territory if its destination is held by the
+    enemy or contested. A dislodged army retreats whole and does not
+    maneuver.
+  - The chain follows the group of the last listed destination. Examples and
+    details in [appendix C](#rules-maneuver).
+- **A transfer** sends resources from the stock of the army's territory to a
+  castle, a village or an army, as long as a path exists in the [supply
+  network](#rules-supply-network). An enemy army on the way blocks it. An army
+  that transfers does nothing else that turn.
 
-The details (nobles in a maneuver, transfer caps, edge cases) are in
-appendix C.
+The details (maneuvers, nobles, transfer caps, edge cases) are in
+[appendix C](#rules-edge-cases).
 
 ---
 
@@ -174,65 +180,60 @@ appendix C.
 
 ### Who wins
 
-A territory never holds more than one army. Its **strength** is:
+A territory never holds more than one army. Its **strength** is the sum of:
 
-- its **size** in troops;
-- **+{{noble_command_bonus}}** if one of your free nobles stands on its
-  territory;
-- **+ each support**, worth the size of the supporting army (with the same
-  noble bonus);
-- in defense only, **+{{castle_defense_bonus}}** for an active castle or
-  fortified village, and **+{{city_defense_bonus}}** for a city, the castle
-  of a fief capital.
+- its size in troops;
+- **+{{noble_command_bonus}}** if one of your free nobles accompanies it;
+- the size of each army supporting it (noble bonus included);
+- in defense only, **+{{castle_defense_bonus}}** with an active castle or
+  fortified village, **+{{city_defense_bonus}}** with a city (the castle of a
+  fief capital).
 
-**The strongest wins, provided it is alone at the top.** A tie at the top is
-a standoff: nobody gets in.
+The strongest wins if it is alone at the top. In a tie, nobody gets in.
 
 - Two armies attacking each other: the stronger dislodges the other.
 - Attacks in a circle (A→B, B→C, C→A) all succeed if nothing stands in the
   way.
-- An attack on your own army that stays in place is resolved like any other:
-  if it is strictly the strongest, the attacked army is dislodged and
-  retreats. Two of your armies attacking each other both fail.
+- Attacking your own army is a combat like any other. Two of your armies
+  attacking each other both fail.
 
 ### Retreating
 
-The beaten army falls back whole to a neighboring territory, in this order
-of preference:
+An army that is **dislodged**, driven off its territory by a winning attack,
+falls back whole to a neighboring territory. An attack that fails does not
+move. Order of preference:
 
-1. an empty territory **anchored** to you: a member of one of your fiefs, or
-   your capital;
-2. another empty territory, with no active castle, that was not attacked
-   this turn;
-3. one of your neighboring armies, which absorbs it: the host army gains
-   `N − 1` troops (1 if the beaten army has only one), so one troop is lost
-   in the merge. Armies that are not famished come first, then the smallest.
+1. an empty territory **anchored** to you (a member of one of your fiefs, or
+   your capital), even if it is attacked this turn;
+2. another empty territory, with no active castle, not attacked this turn;
+3. one of your neighboring armies, which absorbs it: it gains `N − 1` troops (1
+   if the beaten army has only one), so one troop is lost in the merge
+   (non-famished armies first, then the smallest).
 
-With nowhere to go, the army is **destroyed**. Its nobles are then captured
-by the enemy army there, and become its hostages.
-
-> **Tip.** A fief always offers a safe fallback, even on a territory fought
-> over this turn. The full tie-breaks are in appendix C.
+With nowhere to go, the army is **destroyed** and its nobles become hostages
+of the enemy army there. Tie-breaks are in appendix C.
 
 ### Control and occupation
 
-- **Outside a fief, control is ephemeral.** A territory is yours as long as
-  one of your armies stands on it. As soon as it leaves, the territory turns
-  neutral again.
-- **A fief is solid.** Its members stay yours even if an enemy army stops
-  there: it **occupies** them without taking them. Only conquering the **fief's
-  capital** brings down the whole fief at once, and only an army carrying a
-  **free noble** conquers it (see "Fiefs"). An army without a noble occupies
-  the capital without taking it.
+- **Outside a fief**, a territory is yours as long as one of your armies
+  stands on it; it turns neutral again as soon as it leaves.
+- **A fief is solid.** Its members stay yours even when occupied by the
+  enemy. Only conquering the **fief's capital** brings it down, and that
+  takes an army accompanied by a free noble (see "Fiefs"). Without a noble,
+  the army occupies the capital without taking it.
 - **A territory occupied by the enemy** serves neither as a source nor as a
   depot, and accepts no winter investment. Its income still comes to you.
 - **Your capital** stays yours, even when empty.
 
-### Nobles in combat
+### Nobles and armies
 
-Nobles follow their army in all its moves. They count neither in losses nor
-in supply. The command bonus only comes from a noble **present** on the
-territory: commanding from afar gives none.
+A noble always accompanies an army, which acts as their escort and which they
+follow in all its moves. As long as a free noble accompanies it, the army
+gets **+{{noble_command_bonus}}** strength. Nobles count neither in losses nor
+in supply.
+
+A noble can send orders to any army of their player (section 2), but only the
+one who accompanies it gives the bonus.
 
 ---
 
@@ -258,6 +259,14 @@ An army of `N` troops needs `{{cost_base}}^(N − 1)` rations:
    armies within **{{supply_range}} territories**. Each of your supply depots
    on the way adds {{depot_range_bonus}} territories. Only an enemy army
    stops the flow.
+
+<a id="rules-supply-network"></a>
+
+**The supply network** is the set of territories the food flow reaches from a
+source: up to {{supply_range}} territories, plus {{depot_range_bonus}} per
+supply depot on the way, never crossing an enemy army. It is also used by
+transfers: the `T` order ships R from the stock of the army's territory to a
+castle, a village or an army, as long as a path exists in the network.
 
 ![A territory card: resources, army, nobles present](/rules/en/territory.webp)
 
@@ -293,8 +302,8 @@ until it is back down to `s`. At `s = 0`, it disappears and its nobles die
 with it.
 
 > **Good to know.** You always have one full season to react: move the army
-> closer to a source, split it, or send it food. The groups a dispersal
-> or a maneuver creates stay famished until the next supply, but each one, being smaller,
+> closer to a source, split it, or send it food. The groups a maneuver
+> creates stay famished until the next supply, but each one, being smaller,
 > is easier to feed.
 
 ### Infrastructure and pillage
@@ -315,6 +324,8 @@ A ruin cannot be pillaged and produces nothing. The stock of a pillaged
 infrastructure is added to the pillager's loot.
 
 ---
+
+<a id="rules-winter"></a>
 
 ## 5. Winter: build and invest
 
@@ -619,7 +630,7 @@ least once in the deck, even at a small table.
 | | Calamity | Effect on its region |
 |---|---|---|
 | <img src="/icons/reaper-scythe.svg" width="22" alt=""> | Plague | Divides armies by {{special_orders.effects.plague_army_divisor}} and can kill nobles. |
-| <img src="/icons/raining.svg" width="22" alt=""> | Bad weather | Blocks moves leaving or entering the region (except hold and defensive support); mills produce nothing. |
+| <img src="/icons/raining.svg" width="22" alt=""> | Bad weather | Blocks moves leaving or entering the region (except armies that stay put and defensive supports); mills produce nothing. |
 | <img src="/icons/desert-skull.svg" width="22" alt=""> | Bad harvest | Removes terrain rations and territory income. |
 
 A drawn calamity is scheduled for the following year, within the slots of
@@ -844,10 +855,7 @@ card. Army orders are free.
 | `XXX S YYY` | Defensive support of the army on `YYY` |
 | `XXX S YYY - ZZZ` | Offensive support of the attack `YYY` → `ZZZ` |
 | `XXX M DEST1 DEST2 …` | Maneuver: `DEST` = `TER`, `TER/N` or `TER+`, then `*` or `*NNN` to send nobles there |
-| `H XXX` | Hold (deprecated, see `M`) |
-| `XXX J YYY` | Peaceful join, last order (deprecated, see `M`) |
 | `P XXX` | Pillage |
-| `XXX D DEST1 DEST2 …` | Dispersal (deprecated, see `M`); `*` or `*NNN` after a destination sends nobles there |
 | `XXX T YYY N` | Transfer of `N` R |
 | `( … )` | Loop line, retried until it succeeds |
 
@@ -934,96 +942,137 @@ the order of your sheet.
 
 ---
 
+<a id="rules-edge-cases"></a>
+
 ## Appendix C — Edge cases
+
+<a id="rules-sealing"></a>
+
+### Sealing your orders
+
+Your house's orders have three states, visible to every player, house by
+house:
+
+| State | Meaning |
+|---|---|
+| **Pending** | you have recorded and sealed nothing this turn |
+| **Sketched** | a sketch is saved on the server; you find it again after a refresh or from another device |
+| **Sealed** | your orders are sealed: only sealed orders are read by the resolution and count to say your house has played |
+
+- **Save the sketch** keeps your orders as they are, even incomplete or
+  invalid, without checking anything. Nothing is saved automatically.
+- **Seal the orders** checks them: an error gets them refused whole (see
+  section 2). You can seal again over orders that are already sealed.
+- **Break the seal** turns your sealed orders back into an intact sketch
+  until the turn is resolved: the resolution does not read them until you seal
+  them again.
+- Only you read the content of your sketch; the other players see only the
+  state of your house.
+- When the turn is resolved, unsealed sketches are discarded. If the host
+  triggers the resolution before everyone has sealed, they seal your sketch for
+  you if it is valid; an invalid sketch is discarded and your house plays with
+  no orders this turn.
 
 ### Chains and orders
 
 - **Offensive support of one of your armies.** If it opens the chain, your
   supported army must have the announced attack as its current order.
+- **Supporting another player's army.** It is only recalled by a note, unless
+  you can read its chain because one of its nobles is your hostage: the
+  support is then judged as for your own armies.
+- **Cut support.** An attack cuts a support as soon as it targets the
+  supporting army, even if it fails, unless it comes from the supported
+  territory (`YYY` for a defensive support, `ZZZ` for an offensive one). Only
+  another player's attack cuts: an attack from your own army does not cut the
+  support, unless it dislodges the supporting army.
+- **Looping supports.** `(XXX S YYY)` does not stop on a failure. A defensive
+  support stays active while the supported army is on `YYY`, even if it is cut,
+  has no effect or the weather is bad, and the chain moves on to the next order
+  as soon as the supported army has left `YYY` (moved away, dislodged or
+  destroyed). A looping offensive support waits for the supported attack until
+  it succeeds, or until there is no longer an army on `YYY`. If `YYY` is empty
+  from the start, the chain moves on to the next order at once.
 - **Defensive support.** Any army that does not leave its territory receives
-  it, including an army holding, supporting, pillaging or with No Orders. An
+  it, including an army supporting, pillaging or with No Orders. An
   army that attacks gives it up, even if its attack fails.
-- **Join (deprecated, see `M`).** If one of your attacks wins on the target territory, the join
-  merges with the victorious army.
-- **Maneuver.** `XXX M DEST [DEST …]`, where `DEST` is written `TER`,
-  `TER/N` or `TER+`, optionally followed by `*NNN` (one noble) or `*` (all
-  remaining nobles). `TER` is adjacent to `XXX` or equal to `XXX`. A bare `TER`
-  means `TER/1`, `TER/N` sends `N` troops (`N ≥ 1`), `TER+` sends all the
-  troops not assigned to the other destinations. Only one `+` is allowed, on
-  the last destination. Unassigned troops stay behind when there is no `+`; a
-  repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
-  `BRI M ATL+` (the whole army), `BRI M ATL/2` (two troops, the rest stays),
-  `BRI M ATL/2 BRI+` (the chain stays with the rest), `BRI M ATL/2*HUG NOR+`
-  (HUG leaves with the two troops sent to ATL).
-  - *Strength during the turn.* The order is planned at the start of the turn:
-    the troops that stay make up the army's strength for the whole turn
-    (defense, defensive supports received, the `+1` command bonus only if a
-    noble stays). Departing troops have no effect on combat. An army that
-    leaves entirely has no troops of its own to defend with, but the defensive
-    supports it receives still apply, so supporters can cover the territory
-    while the army redeploys; without support only a castle's fixed bonus
-    defends it, and keeping one troop (`BRI M BRI/1 ATL+`) also gives it a
-    defender. It neither attacks nor supports. A dislodged army retreats whole and does not maneuver. An attack
-    on the starting territory does not cancel the maneuver.
-  - *Arrival.* At the end of the turn, after retreats, the groups arrive
-    simultaneously. An empty, uncontested territory receives the group, which
-    settles there. A territory held by an allied army (including one that just
-    defended or the winning allied attacker) merges the group with it. A
-    territory held by the enemy, taken by an enemy attacker, or empty but
-    contested sends the group back to its starting territory. Groups of
-    different owners heading for the same empty territory do not arrive; from
-    the same owner they stack. Reinforcements that reach an army that is
-    maneuvering do not leave with it.
-  - *Nobles.* Unassigned nobles follow the group that carries the chain;
-    `*NNN` and `*` send them elsewhere. A noble assigned to a group that does
-    not arrive stays with the troops on the origin; if no troop stays, it
-    follows the group that carries the chain (otherwise the last group to
-    arrive): a noble never stays alone on an empty territory.
-  - *On the map.* Each group is an arrow marked `M`. Two badges say what
-    travels with it:
-    <img src="/icons/intent-nobles.svg" width="22" alt="pawn"> the nobles that go with this group (their code is written beside it, `*` for "all the remaining ones") and
-    <img src="/icons/intent-chain.svg" width="22" alt="sheet"> the chain's order sheet, which follows the group of the last listed destination.
-    The nobles you do not name travel with that sheet, unless a `*` takes them all.
-
-    ![XXX M YYY/2*HUG ZZZ+: 2 troops and HUG to YYY, the rest and the order sheet to ZZZ](/rules/maneuver-example.svg)
-
-    Here `XXX M YYY/2*HUG ZZZ+` sends 2 troops and HUG to YYY; the other 4
-    troops and the order sheet go to ZZZ.
-  - *Chain.* It follows the group of the last listed destination (not
-    necessarily the last to arrive); if that group does not arrive or gets no
-    troop, the chain is dropped. `M` need not be the last order of the chain.
-    When a maneuver chain meets another chain (allied host army, converging
-    groups) and at least one of them has orders left for the next turn, only
-    the most recently emitted chain continues; if both were emitted the same
-    turn, both are cancelled. The report mentions the dropping of a chain that
-    still had orders.
-  - *Loop.* `(XXX M …)` rewrites the order each season: destinations already
-    carried out disappear, `+` is recomputed from the current size, and the
-    chain stays on the original army until every group is delivered (a `+`
-    with no troop left counts as done), then follows the last group. If `YYY/2`
-    is delivered and `ZZZ+` is not, next season the order becomes `XXX M ZZZ+`.
-  - *Bad weather.* A starting army in a hit region makes the order invalid
-    (the chain waits); groups whose destination is hit are dropped; if none
-    is left, the order is invalid.
 - **Self-capture.** An army can attack your own empty castle to move in,
   without the castle's defense pushing it back.
-- **Dispersal (deprecated, see `M`).** Destinations are adjacent to the starting territory or equal
-  to it, and can repeat. A destination held by the enemy or contested uses up
-  no troop. `*` sends all remaining nobles with the group, `*NNN` a single
-  noble. Unassigned nobles stay behind as long as a troop remains there; if every
-  troop leaves, they follow the group of the last listed destination that
-  receives a troop. The
-  chain continues with the army on the last listed destination that received
-  a troop: the next order starts from that territory. To keep it in place, list
-  the starting territory last: `BRI D ATL NOR BRI`. As a loop, the dispersal
-  retries until every destination is filled, and the chain stays on the
-  residual.
 - **Transfer.** The recipient is a castle, a village, or another player's
   army that controls its own territory. The amount is capped at
   `{{cost_base}}^(N − 1)` for an army of `N` troops. As a loop, a short stock
   sends what is left and ends the order.
 - **Bad weather.** A move blocked by bad weather does not break the chain:
   the line waits for the next season.
+
+<a id="rules-maneuver"></a>
+
+### Maneuvers
+
+`XXX M DEST [DEST …]`, where `DEST` is written `TER`,
+`TER/N` or `TER+`, optionally followed by `*NNN` (one noble) or `*` (all
+remaining nobles). `TER` is adjacent to `XXX` or equal to `XXX`. A bare `TER`
+means `TER/1`, `TER/N` sends `N` troops (`N ≥ 1`), `TER+` sends all the
+troops not assigned to the other destinations. Only one `+` is allowed, on
+the last destination. Unassigned troops stay behind when there is no `+`; a
+repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
+
+| Order | Effect |
+|---|---|
+| `BRI M ATL+` | The whole army leaves for ATL. |
+| `BRI M ATL/2` | Two troops leave for ATL, the rest stays. |
+| `BRI M ATL/2 BRI+` | Same, and the chain stays with the rest. |
+| `BRI M ATL/2*HUG NOR+` | HUG leaves with the two troops sent to ATL; the rest, with the chain, goes to NOR. |
+
+- *Strength during the turn.* The order is planned at the start of the turn:
+  the troops that stay make up the army's strength for the whole turn
+  (defense, defensive supports received, the `+1` command bonus only if a
+  noble stays). Departing troops have no effect on combat. An army that
+  leaves entirely has no troops of its own to defend with, but the defensive
+  supports it receives still apply, so supporters can cover the territory
+  while the army redeploys; without support only a castle's fixed bonus
+  defends it, and keeping one troop (`BRI M BRI/1 ATL+`) also gives it a
+  defender. It neither attacks nor supports. A dislodged army retreats whole and does not maneuver. An attack
+  on the starting territory does not cancel the maneuver.
+- *Arrival.* At the end of the turn, after retreats, the groups arrive
+  simultaneously. An empty, uncontested territory receives the group, which
+  settles there. A territory held by an allied army (including one that just
+  defended or the winning allied attacker) merges the group with it. A
+  territory held by the enemy, taken by an enemy attacker, or empty but
+  contested sends the group back to its starting territory. Groups of
+  different owners heading for the same empty territory do not arrive; from
+  the same owner they stack. Reinforcements that reach an army that is
+  maneuvering do not leave with it.
+- *Nobles.* Unassigned nobles follow the group that carries the chain;
+  `*NNN` and `*` send them elsewhere. A noble assigned to a group that does
+  not arrive stays with the troops on the origin; if no troop stays, it
+  follows the group that carries the chain (otherwise the last group to
+  arrive): a noble never stays alone on an empty territory.
+- *On the map.* Each group is an arrow marked `M`. Two badges say what
+  travels with it:
+  <img src="/icons/intent-nobles.svg" width="22" alt="pawn"> the nobles that go with this group (their code is written beside it, `*` for "all the remaining ones") and
+  <img src="/icons/intent-chain.svg" width="22" alt="sheet"> the chain's order sheet, which follows the group of the last listed destination.
+  The nobles you do not name travel with that sheet, unless a `*` takes them all.
+
+  ![XXX M YYY/2*HUG ZZZ+: 2 troops and HUG to YYY, the rest and the order sheet to ZZZ](/rules/maneuver-example.svg)
+
+  Here `XXX M YYY/2*HUG ZZZ+` sends 2 troops and HUG to YYY; the other 4
+  troops and the order sheet go to ZZZ.
+- *Chain.* It follows the group of the last listed destination (not
+  necessarily the last to arrive); if that group does not arrive or gets no
+  troop, the chain is dropped. `M` need not be the last order of the chain.
+  When a maneuver chain meets another chain (allied host army, converging
+  groups) and at least one of them has orders left for the next turn, only
+  the most recently emitted chain continues; if both were emitted the same
+  turn, both are cancelled. The report mentions the dropping of a chain that
+  still had orders.
+- *Loop.* `(XXX M …)` rewrites the order each season: destinations already
+  carried out disappear, `+` is recomputed from the current size, and the
+  chain stays on the original army until every group is delivered (a `+`
+  with no troop left counts as done), then follows the last group. If `YYY/2`
+  is delivered and `ZZZ+` is not, next season the order becomes `XXX M ZZZ+`.
+- *Bad weather.* A starting army in a hit region makes the order invalid
+  (the chain waits); groups whose destination is hit are dropped; if none
+  is left, the order is invalid.
 
 ### Combat
 
@@ -1113,6 +1162,8 @@ the order of your sheet.
 - Card resolution order: Tunnel, then Assassination, then Justice.
 
 ---
+
+<a id="rules-worked-example"></a>
 
 ## Appendix D — A turn, start to finish
 

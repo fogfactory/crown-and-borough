@@ -120,6 +120,31 @@ describe('RulesPanel', () => {
     })
   })
 
+  it('draws an orders block like the order editor, with muted # comments', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          text: async () =>
+            '# Règles\n\n```orders\nROS A BOI   # attaque BOI\nP ATL\n```\n',
+        } as Response),
+      ),
+    )
+
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <RulesPanel />
+      </LanguageProvider>,
+    )
+
+    const comment = await screen.findByText('# attaque BOI')
+    expect(comment.tagName).toBe('SPAN')
+    expect(comment.className).toContain('italic')
+    expect(screen.getAllByText('A')[0].tagName).toBe('STRONG')
+    expect(screen.getByText('P').tagName).toBe('STRONG')
+  })
+
   it('loads the English document and keeps the section anchors of the document', async () => {
     const fetchMock = vi.fn(() =>
       Promise.resolve({

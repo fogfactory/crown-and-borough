@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import {
+  Children,
+  isValidElement,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import ReactMarkdown from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
 import remarkGfm from 'remark-gfm'
@@ -18,6 +25,44 @@ export const RULE_SECTION_IDS = {
 } as const
 
 export type RulesSection = keyof typeof RULE_SECTION_IDS
+
+// An order sheet written in the rules (```orders block), drawn like the order
+// editor: monospace, bold order symbols, `#` comments muted.
+function OrdersSheet({ text }: { text: string }) {
+  return (
+    <pre className="mt-3 overflow-x-auto rounded-lg border border-line/60 bg-paper-50 p-3 font-mono text-xs leading-relaxed text-ink-900">
+      {text
+        .replace(/\n$/, '')
+        .split('\n')
+        .map((line, index) => {
+          const hash = line.indexOf('#')
+          const order = hash < 0 ? line : line.slice(0, hash)
+          const comment = hash < 0 ? '' : line.slice(hash)
+          return (
+            <div key={index}>
+              {order.split(/(\s+)/).map((token, tokenIndex) =>
+                /^[A-Z]$/.test(token) ? (
+                  <strong key={tokenIndex} className="font-bold text-brass-700">
+                    {token}
+                  </strong>
+                ) : (
+                  token
+                ),
+              )}
+              {comment && <span className="italic text-ink-500">{comment}</span>}
+            </div>
+          )
+        })}
+    </pre>
+  )
+}
+
+function ordersSheetText(children: ReactNode): string | null {
+  const child = Children.toArray(children)[0]
+  if (!isValidElement<{ className?: string; children?: ReactNode }>(child)) return null
+  if (!child.props.className?.includes('language-orders')) return null
+  return Children.toArray(child.props.children).join('')
+}
 
 interface RulesPanelProps {
   variant?: 'panel' | 'page'
@@ -161,11 +206,15 @@ export function RulesPanel({
                   {children}
                 </code>
               ),
-              pre: ({ children }) => (
-                <pre className="mt-3 overflow-x-auto rounded-lg border border-line/60 bg-ink-900 p-3 font-mono text-xs leading-relaxed text-paper-50">
-                  {children}
-                </pre>
-              ),
+              pre: ({ children }) => {
+                const sheet = ordersSheetText(children)
+                if (sheet !== null) return <OrdersSheet text={sheet} />
+                return (
+                  <pre className="mt-3 overflow-x-auto rounded-lg border border-line/60 bg-ink-900 p-3 font-mono text-xs leading-relaxed text-paper-50">
+                    {children}
+                  </pre>
+                )
+              },
               table: ({ children }) => (
                 <div className="mt-3 overflow-x-auto rounded-lg border border-line/60">
                   <table className="min-w-full border-collapse text-left text-xs">
@@ -201,7 +250,20 @@ export function RulesPanel({
                   />
                 ),
               a: ({ children, href, id }) =>
-                href ? (
+                href?.startsWith('#') ? (
+                  <a
+                    href={href}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      rulesContainerRef.current
+                        ?.querySelector<HTMLElement>(`#${CSS.escape(href.slice(1))}`)
+                        ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+                    }}
+                    className="font-medium text-vermilion-700 underline decoration-brass-700/40 underline-offset-2 hover:text-brass-700"
+                  >
+                    {children}
+                  </a>
+                ) : href ? (
                   <a
                     href={href}
                     target="_blank"
