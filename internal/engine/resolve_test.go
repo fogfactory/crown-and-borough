@@ -1507,3 +1507,69 @@ func TestResolveRejectsAStoredChainThatFailsStaticValidation(t *testing.T) {
 		t.Fatalf("Resolve = %v, want a statically invalid chain error", err)
 	}
 }
+
+// loopPillageState puts a P1 army on AAA with a looping pillage followed by a
+// hold, and the given infrastructure (if any) under it.
+func loopPillageState(t *testing.T, infrastructure *models.Infrastructure) *models.GameState {
+	t.Helper()
+	state := testState(t,
+		[]models.Territory{territory("AAA", "AAA", "BBB"), territory("BBB", "BBB", "AAA")},
+		[]models.Army{{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1}},
+	)
+	addNoble(state, "N1", "ONE", "P1", "AAA")
+	if infrastructure != nil {
+		infrastructure.TerritoryID = "AAA"
+		addInfrastructure(state, *infrastructure)
+	}
+	addChainOrders(t, state, "A1", "N1",
+		models.Order{Type: models.OrderTypePillage, PositionID: "AAA", Liaison: models.LiaisonModeLoop},
+		models.Order{Type: models.OrderTypeHold, PositionID: "AAA", Liaison: models.LiaisonModeLoop},
+	)
+	validateTestState(t, state)
+	return state
+}
+
+func requireChainIndex(t *testing.T, resolution Resolution, want int) {
+	t.Helper()
+	if len(resolution.State.Chains) != 1 || resolution.State.Chains[0].CurrentIndex != want {
+		t.Fatalf("chains = %+v, want one chain on order %d", resolution.State.Chains, want)
+	}
+}
+
+func TestResolveLoopPillageRepeatsThenAdvances(t *testing.T) {
+	state := loopPillageState(t, &models.Infrastructure{ID: "I1", Type: models.InfraTypeMill, Level: 2})
+
+	first, err := Resolve(state, testBalance())
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	requireChainIndex(t, first, 0)
+	second, err := Resolve(first.State, testBalance())
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	requireChainIndex(t, second, 1)
+	for _, event := range append(first.Events, second.Events...) {
+		if event.Type == EventTypeOrderOutcome && event.Outcome == OutcomeInvalid {
+			t.Errorf("event %+v invalid, want the loop to end without error", event)
+		}
+	}
+}
+
+func TestResolveLoopPillageOnEmptyTerritoryAdvances(t *testing.T) {
+	resolution, err := Resolve(loopPillageState(t, nil), testBalance())
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	requireChainIndex(t, resolution, 1)
+}
+
+func TestResolveLoopPillageAdvancesWhenItLeavesARuin(t *testing.T) {
+	state := loopPillageState(t, &models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1})
+
+	resolution, err := Resolve(state, testBalance())
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	requireChainIndex(t, resolution, 1)
+}

@@ -107,8 +107,10 @@ par ligne, sous la forme `POSITION SYMBOLE [cibles]`.
   d'action : avec `ROS A BOI` puis `BOI A ATL`, elle atteint BOI cette saison
   et ATL la suivante. La chaîne reste attachée à l'armée jusqu'à son terme.
 - **single ou loop.** Une ligne simple casse la chaîne si elle échoue. Une
-  ligne entre parenthèses, `(…)`, est retentée chaque saison jusqu'à sa
-  réussite.
+  ligne entre parenthèses, `(…)`, reste sur son ordre jusqu'à ce qu'il soit
+  accompli, puis la chaîne passe à la ligne suivante. Un ordre qui échoue est
+  retenté ; un pillage se répète tant que la case porte une infrastructure
+  pillable.
 - **Une nouvelle chaîne remplace l'ancienne.** Si deux de tes nobles visent la
   même armée la même saison, aucune des deux chaînes n'est reçue.
 - **Sans chaîne, l'armée est « Sans Ordre ».** Elle reste sur place et se
@@ -136,7 +138,7 @@ par ligne, sous la forme `POSITION SYMBOLE [cibles]`.
 | Manœuvre | `XXX M DEST1 DEST2 …` | Répartit l'armée entre des destinations, sans combattre (voir ci-dessous). |
 | Maintien (déprécié, voir `M`) | `H XXX` | Reste sur place. Utile pour patienter : `(H XXX)`. |
 | Jonction (dépréciée, voir `M`) | `XXX J YYY` | Rejoint pacifiquement `YYY` ; dernier ordre de la chaîne. |
-| Pillage | `P XXX` | Dégrade l'infrastructure de la case et rapporte {{pillage_bonus}} R. |
+| Pillage | `P XXX` | Dégrade l'infrastructure de la case et rapporte {{pillage_bonus}} R. En boucle, `(P XXX)` pille chaque saison tant que la case porte une infrastructure pillable, puis la chaîne passe à l'ordre suivant. |
 | Dispersion (dépréciée, voir `M`) | `XXX D DEST1 DEST2 …` | Envoie une troupe vers chaque destination, dans l'ordre ; une même destination peut être répétée pour y envoyer plusieurs troupes. |
 | Transfert | `XXX T YYY N` | Envoie `N` R par le réseau de ravitaillement. |
 
@@ -868,7 +870,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 | `P XXX` | Pillage |
 | `XXX D DEST1 DEST2 …` | Dispersion (dépréciée, voir `M`) ; `*` ou `*NNN` après une destination y envoie des nobles |
 | `XXX T YYY N` | Transfert de `N` R |
-| `( … )` | Ligne en boucle, retentée jusqu'à sa réussite |
+| `( … )` | Ligne en boucle : reste sur son ordre jusqu'à ce qu'il soit accompli |
 
 **Cartes de noble** (toute saison)
 

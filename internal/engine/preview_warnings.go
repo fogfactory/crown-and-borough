@@ -122,8 +122,18 @@ func orderWarnings(ctx *resolutionContext, playerID models.PlayerID, army models
 		return inapplicableOrder(playerID, noble, line, isSubmitted, army, order, code, key, args...)
 	}
 
-	if record.outcome == OutcomeFailure || record.outcome == OutcomeInvalid {
-		switch record.reason {
+	reason := record.reason
+	if reason == reasonNothingToPillage {
+		// A looping pillage ends without error, but the player still wants to
+		// know that it will not pillage anything: report what it found.
+		reason = "ruined_infrastructure"
+		if ctx.infrastructureAt(army.TerritoryID) == nil {
+			reason = "no_infrastructure"
+		}
+	}
+
+	if record.outcome == OutcomeFailure || record.outcome == OutcomeInvalid || record.reason == reasonNothingToPillage {
+		switch reason {
 		case "position_mismatch":
 			return inapplicable("position", "")
 		case "famished_attacker":
