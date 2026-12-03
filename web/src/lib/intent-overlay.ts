@@ -726,6 +726,14 @@ function appendChainIntentions(
   }
 }
 
+/** The command bonus applies only when a free noble of the owner stands with the army. */
+function isCommanded(state: StateData, player: PlayerId, territory: string): boolean {
+  return state.nobles.some(
+    (noble) =>
+      noble.owner === player && noble.status === 'free' && noble.location === territory,
+  )
+}
+
 export function buildIntentions(
   map: MapData,
   state: StateData,
@@ -760,7 +768,7 @@ export function buildIntentions(
         'chain',
         undefined,
         options.color,
-        Boolean(chain.noble),
+        isCommanded(state, player, territoryState.id),
       )
     }
   }
@@ -791,7 +799,7 @@ export function buildIntentions(
         options.source ?? 'draft',
         nobleCode,
         options.color,
-        true,
+        isCommanded(state, player, territoryState.id),
       )
     }
   }

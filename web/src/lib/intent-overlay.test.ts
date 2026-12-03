@@ -808,6 +808,15 @@ describe('buildIntentions', () => {
       expect(defensive().defensive?.value).toBe(5)
     })
 
+    it('omits the noble bonus when no free noble of the owner stands with the army', () => {
+      const away = supportState()
+      away.nobles = away.nobles.map((noble) => ({ ...noble, location: 'BOR' }))
+      const [intention] = buildIntentions(supportMap, away, 'P1', {
+        HUG: 'HUG\nART S BOR',
+      })
+      expect(intention.segments[0].defensive?.value).toBe(4)
+    })
+
     it('keeps the tributary inside the two territories it links and ends on the attack tip', () => {
       // ART is [0,50]x[0,50], CID is [50,100]x[50,100].
       const inside = ([x, y]: [number, number]) =>
