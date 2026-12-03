@@ -94,25 +94,46 @@ export function useGameIntentions({
     )
   }, [map, spectator, state])
 
+  // The chains of the other houses the player has read (a hostage's, for
+  // instance): the server only puts them in the state when they are known.
+  const knownIntentions = useMemo(() => {
+    if (spectator || !state || !map || !playerID) return []
+    return state.players
+      .filter((player) => player.id !== playerID)
+      .flatMap((player) =>
+        buildIntentions(
+          map,
+          state,
+          player.id,
+          {},
+          { color: player.color, includeInstalledInWinter: state.season === 'winter' },
+        ),
+      )
+  }, [map, playerID, spectator, state])
+
   const intentions = useMemo(
     () =>
       spectator
         ? assignSupportSlots([...installedIntentions, ...submittedIntentions])
         : state && playerID
-          ? buildIntentions(
-              map ?? { territories: [] },
-              state,
-              playerID,
-              draftOrdersByNoble(preview?.chains),
-              {
-                includeInstalledInWinter: state.season === 'winter',
-                color: state.players.find((player) => player.id === playerID)?.color,
-                source: ownOrdersSealed ? 'submitted' : 'draft',
-              },
-            )
+          ? assignSupportSlots([
+              ...buildIntentions(
+                map ?? { territories: [] },
+                state,
+                playerID,
+                draftOrdersByNoble(preview?.chains),
+                {
+                  includeInstalledInWinter: state.season === 'winter',
+                  color: state.players.find((player) => player.id === playerID)?.color,
+                  source: ownOrdersSealed ? 'submitted' : 'draft',
+                },
+              ),
+              ...knownIntentions,
+            ])
           : [],
     [
       installedIntentions,
+      knownIntentions,
       map,
       ownOrdersSealed,
       playerID,

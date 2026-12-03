@@ -187,9 +187,26 @@ Les détails (manœuvres, nobles, plafonds de transfert, cas limites) sont en
 
 ## 3. Combattre
 
+### Ce qui déclenche un combat
+
+Une case ne porte jamais qu'une seule armée. Une armée qui **attaque** une case
+voisine occupée par une autre armée déclenche un combat ; vers une case libre,
+elle ne fait qu'avancer.
+
+Les armées des cases voisines de la case attaquée peuvent **soutenir** l'une
+des deux : l'attaquant (soutien offensif) ou le défenseur (soutien défensif).
+Leur force s'ajoute à celle de l'armée soutenue.
+
+![Une attaque soutenue contre une défense soutenue, tracées sur la carte par deux maisons](/rules/fr/combat.webp)
+
+*Le même combat, lu par le joueur rouge. Rouge attaque FRM depuis GRA (flèche
+`A`), soutenu depuis RVT (flèche courbe, `+3`). Bleu défend FRM avec le soutien
+de PRT (palissade, `+3`). Rouge lit les ordres de bleu, car il tient l'un de
+ses nobles en otage.*
+
 ### Qui l'emporte
 
-Une case ne porte jamais qu'une seule armée. Sa **force** est la somme de :
+La **force** d'une armée, en attaque comme en défense, est la somme de :
 
 - sa taille en troupes ;
 - **+{{noble_command_bonus}}** si un de tes nobles libres l'accompagne ;
@@ -200,6 +217,10 @@ Une case ne porte jamais qu'une seule armée. Sa **force** est la somme de :
 
 La plus forte l'emporte si elle est seule en tête. En cas d'égalité, personne
 n'entre.
+
+Dans l'exemple, l'attaque pèse 2 troupes + 1 de noble + 3 de soutien (2 troupes
+et un noble) = **6** ; la défense, 2 troupes + 3 de soutien = **5**. L'attaque
+l'emporte : l'armée de FRM est délogée et bat en retraite.
 
 - Deux armées qui s'attaquent mutuellement : la plus forte déloge l'autre.
 - Des attaques en cercle (A→B, B→C, C→A) réussissent toutes si rien ne s'y

@@ -178,9 +178,26 @@ The details (maneuvers, nobles, transfer caps, edge cases) are in
 
 ## 3. Combat
 
+### What triggers a combat
+
+A territory never holds more than one army. An army that **attacks** a
+neighboring territory held by another army triggers a combat; toward an empty
+territory, it simply advances.
+
+The armies on territories neighboring the attacked one can **support** either
+side: the attacker (offensive support) or the defender (defensive support).
+Their strength adds to that of the army they support.
+
+![An attack with support against a defense with support, drawn on the map by two houses](/rules/en/combat.webp)
+
+*The same combat, read by the red player. Red attacks FRM from GRA (`A` arrow),
+supported from RVT (curved arrow, `+3`). Blue defends FRM with the support of
+PRT (palisade, `+3`). Red reads blue's orders because it holds one of its
+nobles hostage.*
+
 ### Who wins
 
-A territory never holds more than one army. Its **strength** is the sum of:
+The **strength** of an army, attacking or defending, is the sum of:
 
 - its size in troops;
 - **+{{noble_command_bonus}}** if one of your free nobles accompanies it;
@@ -190,6 +207,10 @@ A territory never holds more than one army. Its **strength** is the sum of:
   fief capital).
 
 The strongest wins if it is alone at the top. In a tie, nobody gets in.
+
+In the example, the attack weighs 2 troops + 1 for the noble + 3 of support
+(2 troops and a noble) = **6**; the defense, 2 troops + 3 of support = **5**.
+The attack wins: the army on FRM is dislodged and retreats.
 
 - Two armies attacking each other: the stronger dislodges the other.
 - Attacks in a circle (A→B, B→C, C→A) all succeed if nothing stands in the

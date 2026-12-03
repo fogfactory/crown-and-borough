@@ -213,6 +213,37 @@ describe('useGameIntentions', () => {
     })
   })
 
+  it("draws the known chains of another house in its color, for a player", () => {
+    const knownState: StateData = {
+      ...state,
+      territories: state.territories.map((territory) =>
+        territory.id === 'BRU'
+          ? {
+              ...territory,
+              army: {
+                owner: 'P2',
+                size: 2,
+                chain: {
+                  visibility: 'known',
+                  currentIndex: 0,
+                  noble: 'BOB',
+                  orders: [
+                    { type: 'attack', position: 'BRU', targets: ['ROS'], liaison: 'single' },
+                  ],
+                },
+              },
+            }
+          : territory,
+      ),
+    }
+    const { result } = buildHook({ state: knownState })
+
+    expect(result.current.intentions.map((intention) => intention.color)).toEqual([
+      '#a84632',
+      '#2d5f9e',
+    ])
+  })
+
   it('defaults the color when the player is unknown', () => {
     const { result } = buildHook({ playerID: null, preview: null })
 

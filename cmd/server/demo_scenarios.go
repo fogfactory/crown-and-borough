@@ -128,6 +128,10 @@ var demoScenarios = map[string]struct {
 		description: "spring (see the action scenario), plus up to two mills (levels 2 and 1) under the armies of each house, a six-territory duchy for P1 with villages of several levels, and two six-troop armies next to it that the supply cannot feed: end the turn to read the Economy card with several houses, fiefs, regions and a famine",
 		apply:       forgeProduction,
 	},
+	"combat": {
+		description: "spring; the chains are already installed: P1's army on GRA (2 troops + noble) attacks P2's army on FRM (2 troops), supported by a two-troop P1 army with a noble on RVT, while P2's army on PRT (2 troops + noble) supports FRM. P2's second noble is a hostage of the army on GRA: P1 reads the P2 chain and the map draws both houses' orders",
+		apply:       forgeCombat,
+	},
 	"conquest": {
 		description: "spring, P1's army on PYL has four troops: order `PYL A GRA` then `GRA A FRM` to take FRM from a one-troop P2 army and read a conquest in the Movements section of the turn report",
 		apply:       forgeConquest,
@@ -1855,5 +1859,104 @@ func forgeHostage(state *models.GameState) error {
 	noble := &state.Nobles[owned[0]]
 	noble.Status = models.NobleStatusHostage
 	noble.LocationID = holder.TerritoryID
+	return nil
+}
+
+// forgeCombat stages the combat of the player rules: a P1 army on GRA
+// attacks a P2 army on FRM with the support of a P1 army on RVT, and a P2
+// army on PRT supports the defense. The nobles of P2 are hostages of the army
+// on GRA, whose holder reads their orders.
+func forgeCombat(state *models.GameState) error {
+	place := func(id models.TerritoryID, army models.Army) {
+		territory := state.TerritoryStates[id]
+		armyID := army.ID
+		territory.Army = &armyID
+		state.TerritoryStates[id] = territory
+	}
+	var attacker, defender, supporter, supporterDefense *models.Army
+	for index := range state.Armies {
+		army := &state.Armies[index]
+		switch {
+		case army.OwnerID == "P1" && army.TerritoryID == "PYL":
+			attacker = army
+		case army.OwnerID == "P2" && army.TerritoryID == "FRM":
+			defender = army
+		case army.OwnerID == "P2" && army.TerritoryID == "PRT":
+			supporterDefense = army
+		case army.OwnerID == "P1" && army.TerritoryID == "VAR":
+			supporter = army
+		}
+	}
+	if attacker == nil || defender == nil || supporter == nil || supporterDefense == nil {
+		return fmt.Errorf("the base game lacks the armies of the combat (PYL, FRM, PRT, VAR)")
+	}
+	for _, id := range []models.TerritoryID{"GRA", "RVT"} {
+		if state.TerritoryStates[id].Army != nil {
+			return fmt.Errorf("%s is not free", id)
+		}
+	}
+	// The PYL army moves to GRA with its noble; the PCT noble joins the
+	// supporting army on RVT.
+	for index := range state.Nobles {
+		switch state.Nobles[index].LocationID {
+		case "PYL":
+			state.Nobles[index].LocationID = "GRA"
+		case "PCT":
+			state.Nobles[index].LocationID = "RVT"
+		}
+	}
+	vacated := state.TerritoryStates["PYL"]
+	vacated.Army = nil
+	state.TerritoryStates["PYL"] = vacated
+	vacated = state.TerritoryStates["VAR"]
+	vacated.Army = nil
+	state.TerritoryStates["VAR"] = vacated
+	attacker.TerritoryID, attacker.Size = "GRA", 2
+	supporter.TerritoryID, supporter.Size = "RVT", 2
+	defender.Size, supporterDefense.Size = 2, 2
+	place("GRA", *attacker)
+	place("RVT", *supporter)
+	// P2's second noble is the hostage of the army on GRA and still commands
+	// the army on PRT; the first one stays free with it.
+	owned := ownedNobles(state, "P2")
+	if len(owned) < 2 {
+		return fmt.Errorf("the base game lacks nobles for P2")
+	}
+	state.Nobles[owned[0]].LocationID = "PRT"
+	state.Nobles[owned[1]].Status = models.NobleStatusHostage
+	state.Nobles[owned[1]].LocationID = "GRA"
+	hostages := []int{owned[1]}
+	p1 := ownedNobles(state, "P1")
+	if len(p1) < 2 || len(hostages) < 1 {
+		return fmt.Errorf("the base game lacks nobles for the combat")
+	}
+	// Chains received by their armies and read by P1: its own two, and the
+	// support of P2, which P1 reads through the hostage noble.
+	addChain := func(noble models.Noble, army *models.Army, order models.Order) {
+		id := models.ChainID(fmt.Sprintf("C%d", state.NextChainID))
+		state.NextChainID++
+		order.ID, order.ArmyID, order.Liaison = "O1", army.ID, models.LiaisonModeSingle
+		chain := models.Chain{ID: id, NobleID: noble.ID, ArmyID: army.ID, Orders: []models.Order{order}, EmittedTurn: state.Turn}
+		state.Chains = append(state.Chains, chain)
+		army.ChainID = &id
+		privacy := state.Privacy
+		if privacy == nil {
+			privacy = &models.PrivacyMeta{}
+			state.Privacy = privacy
+		}
+		if privacy.ChainKnowledge == nil {
+			privacy.ChainKnowledge = make(map[models.PlayerID]map[models.ChainID]models.ChainSnapshot)
+		}
+		snapshot := models.ChainSnapshot{ID: id, NobleID: noble.ID, ArmyID: army.ID, Orders: chain.Orders, CapturedTurn: state.Turn}
+		for _, viewer := range []models.PlayerID{noble.OwnerID, "P1"} {
+			if privacy.ChainKnowledge[viewer] == nil {
+				privacy.ChainKnowledge[viewer] = make(map[models.ChainID]models.ChainSnapshot)
+			}
+			privacy.ChainKnowledge[viewer][id] = snapshot
+		}
+	}
+	addChain(state.Nobles[p1[1]], attacker, models.Order{Type: models.OrderTypeAttack, PositionID: "GRA", TargetIDs: []models.TerritoryID{"FRM"}})
+	addChain(state.Nobles[p1[0]], supporter, models.Order{Type: models.OrderTypeSupport, PositionID: "RVT", TargetIDs: []models.TerritoryID{"GRA", "FRM"}})
+	addChain(state.Nobles[hostages[0]], supporterDefense, models.Order{Type: models.OrderTypeSupport, PositionID: "PRT", TargetIDs: []models.TerritoryID{"FRM"}})
 	return nil
 }
