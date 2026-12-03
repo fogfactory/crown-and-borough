@@ -32,6 +32,30 @@ describe('authenticated API client', () => {
     expect(fetchMock).toHaveBeenCalledOnce()
   })
 
+  it('sends the headers of the token provider, such as the observer view-as', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers)
+      expect(headers.get('X-View-As')).toBe('P2')
+      expect(headers.get('X-View-As-Mode')).toBe('read')
+      expect(headers.get('Authorization')).toBe('Bearer firebase-token')
+      return new Response('{}', {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await apiRequest(
+      {
+        getIdToken: async () => 'firebase-token',
+        headers: { 'X-View-As': 'P2', 'X-View-As-Mode': 'read' },
+      },
+      '/api/games/game-1/state',
+    )
+
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
   it('does not retry or force-refresh a rejected token', async () => {
     const getIdToken = vi.fn(async () => 'expired-token')
     vi.stubGlobal(

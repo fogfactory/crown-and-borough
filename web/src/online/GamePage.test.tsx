@@ -881,7 +881,7 @@ describe('GamePage notices', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
   })
 
-  it('shows the observer banner as a plain notice, not an alert', async () => {
+  it('shows no banner or alert for the observer', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: RequestInfo | URL) => {
@@ -898,7 +898,8 @@ describe('GamePage notices', () => {
       }),
     )
     renderGame()
-    expect(await screen.findByText('You are observing this game.')).toBeInTheDocument()
+    await screen.findByRole('button', { name: 'Players' })
+    expect(screen.queryByText(/observing|observateur/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -916,8 +917,7 @@ describe('GamePage notices', () => {
       }),
     )
     renderGame()
-    await screen.findByText('You are observing this game.')
-    fireEvent.click(screen.getByRole('button', { name: 'Players' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Players' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).queryByText(/scores/i)).not.toBeInTheDocument()
   })
@@ -967,7 +967,7 @@ describe('GamePage Discord notice', () => {
 
   it('says nothing without a webhook', async () => {
     renderWithDetail({ spectator: true, discordWebhook: false })
-    await screen.findByText('You are observing this game.')
+    await screen.findByRole('button', { name: 'Players' })
     expect(screen.queryByRole('img', { name: /Discord webhook/ })).not.toBeInTheDocument()
   })
 })

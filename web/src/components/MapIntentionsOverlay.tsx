@@ -6,15 +6,19 @@ import {
   middleOf,
   type AffluentPath,
   type DefensiveSupport,
+  supportTotals,
   type Intention,
 } from '@/lib/intent-overlay'
 import { distanceBetween, midpointOf } from '@/lib/map-gestures'
-import { NoblePawnSilhouette } from '@/components/MapHeraldry'
+import { BANNER_HEIGHT, BANNER_WIDTH, FIGURE_HEAD_TOP } from '@/lib/heraldry'
+import { BANNER_LIFT, NoblePawnSilhouette } from '@/components/MapHeraldry'
 import { IntentBadge } from '@/components/MapMarkers'
 import {
   DRAFT_INTENTION_OPACITY,
   INTENT_OUTLINE_COLOR,
   MAP_PARCHMENT,
+  NEUTRAL_ARMY_COLOR,
+  SHIELD_NUMBER,
 } from '@/lib/map-palette'
 
 /** The disc of the order's colour that holds a mark on a leg. */
@@ -155,6 +159,7 @@ function SupportValueDisc({
   label,
   turnLabel,
   shape = 'shield',
+  light = false,
 }: {
   x: number
   y: number
@@ -164,6 +169,8 @@ function SupportValueDisc({
   label: string
   turnLabel?: string
   shape?: 'shield' | 'disc'
+  /** White field rimmed with `color`, instead of `color` rimmed with parchment. */
+  light?: boolean
 }) {
   return (
     <g transform={`translate(${x} ${y})`} data-intent-support-value={value}>
@@ -178,9 +185,9 @@ function SupportValueDisc({
       ) : (
         <path
           d={`M ${-8 * scale} ${-9 * scale} H ${8 * scale} V ${1 * scale} C ${8 * scale} ${6 * scale} ${3 * scale} ${9 * scale} 0 ${11 * scale} C ${-3 * scale} ${9 * scale} ${-8 * scale} ${6 * scale} ${-8 * scale} ${1 * scale} Z`}
-          fill={color}
-          stroke={MAP_PARCHMENT}
-          strokeWidth={1.5 * scale}
+          fill={light ? SHIELD_NUMBER : color}
+          stroke={light ? color : MAP_PARCHMENT}
+          strokeWidth={(light ? 2 : 1.5) * scale}
           strokeLinejoin="round"
         />
       )}
@@ -188,7 +195,7 @@ function SupportValueDisc({
         y={(shape === 'disc' ? 0 : -1) * scale}
         textAnchor="middle"
         dominantBaseline="central"
-        fill={MAP_PARCHMENT}
+        fill={light ? INTENT_OUTLINE_COLOR : MAP_PARCHMENT}
         fontSize={9 * scale}
         fontWeight="700"
       >
@@ -213,12 +220,18 @@ function SupportValueDisc({
   )
 }
 
+/** Where an army stands on the map: what the defensive supports it receives are drawn against. */
+export interface ArmyPack {
+  /** Foot of the flag bearer, in map units. */
+  foot: [number, number]
+  owner: string
+}
+
 /**
- * A defensive support: a row of stakes along each passable border of the held
- * territory, bases inside and points towards the border, in the supporter's
- * colour. Several supports share each border side by side.
+ * A defensive support: a thin link from the supporting army to the border of
+ * the supported territory, ending in a small shield with its value.
  */
-function Palisade({
+function DefensiveSupportMark({
   support,
   from,
   color,
@@ -233,48 +246,14 @@ function Palisade({
   dash?: string
   label: string
 }) {
-  const depth = 9 * scale
-  const width = 3.6 * scale
-  const spacing = 6 * scale
-  const t0 = support.slot / support.slots
-  const t1 = (support.slot + 1) / support.slots
-  const anchor = borderSlotPoint(support.link, support.slot, support.slots)
-  const stakes: string[] = []
-  for (const border of support.borders) {
-    const length = distanceBetween(border.from, border.to)
-    const count = Math.max(1, Math.round(((t1 - t0) * length) / spacing))
-    const ux = (border.to[0] - border.from[0]) / (length || 1)
-    const uy = (border.to[1] - border.from[1]) / (length || 1)
-    for (let index = 0; index < count; index += 1) {
-      const t = t0 + ((t1 - t0) * (index + 0.5)) / count
-      // The point of the stake sits just inside the border, its base deeper in.
-      const tx =
-        border.from[0] +
-        (border.to[0] - border.from[0]) * t +
-        border.inward[0] * 1.5 * scale
-      const ty =
-        border.from[1] +
-        (border.to[1] - border.from[1]) * t +
-        border.inward[1] * 1.5 * scale
-      const bx = tx + border.inward[0] * depth
-      const by = ty + border.inward[1] * depth
-      stakes.push(
-        `M ${tx} ${ty} L ${bx + (ux * width) / 2} ${by + (uy * width) / 2} L ${bx - (ux * width) / 2} ${by - (uy * width) / 2} Z`,
-      )
-    }
-  }
-  const path = stakes.join(' ')
+  const border = borderSlotPoint(support.link, support.slot, support.slots)
+  // The shield stands inside the supported territory, past the border.
+  const anchor: [number, number] = [
+    border[0] + support.link.inward[0] * 12 * scale,
+    border[1] + support.link.inward[1] * 12 * scale,
+  ]
   return (
-    <g data-intent-palisade={support.supported}>
-      <path
-        d={path}
-        data-intent-outline="true"
-        fill={INTENT_OUTLINE_COLOR}
-        stroke={INTENT_OUTLINE_COLOR}
-        strokeWidth={1.6 * scale}
-        strokeLinejoin="round"
-      />
-      <path d={path} fill={color} stroke={color} strokeWidth={0.4 * scale} />
+    <g data-intent-defensive-support={support.supported}>
       <line
         data-intent-outline="true"
         x1={from[0]}
@@ -297,19 +276,82 @@ function Palisade({
         strokeDasharray={dash}
         strokeLinecap="round"
       />
-      {support.borders.map((border, index) => {
-        const [x, y] = borderSlotPoint(border, support.slot, support.slots)
-        return (
-          <SupportValueDisc
-            key={index}
-            x={x + border.inward[0] * 17 * scale}
-            y={y + border.inward[1] * 17 * scale}
-            value={support.value}
-            color={color}
-            scale={scale}
-            label={label}
+      <SupportValueDisc
+        x={anchor[0]}
+        y={anchor[1]}
+        value={support.value}
+        color={color}
+        scale={scale * 0.8}
+        label={label}
+      />
+    </g>
+  )
+}
+
+/** Scale of the shield that adds up the supports, relative to a support's own shield. */
+const TOTAL_SHIELD_SCALE = 0.65
+
+/**
+ * The sum of the supports a supported army receives: a small white shield
+ * rimmed with its owner's colour, right of its flag.
+ */
+function SupportTotal({
+  pack,
+  color,
+  total,
+  scale,
+}: {
+  pack: ArmyPack
+  /** Colour of the army's owner. */
+  color: string
+  total: number
+  scale: number
+}) {
+  return (
+    <g data-intent-support-total={total}>
+      <SupportValueDisc
+        x={pack.foot[0] + (BANNER_WIDTH + 7) * scale}
+        y={pack.foot[1] + (FIGURE_HEAD_TOP - BANNER_LIFT - BANNER_HEIGHT / 2) * scale}
+        value={total}
+        color={color}
+        scale={scale * TOTAL_SHIELD_SCALE}
+        light
+        label={`+${total}`}
+      />
+    </g>
+  )
+}
+
+/**
+ * The sum of the defensive supports each supported army receives, on a small
+ * shield beside its flag. Drawn under the live layer.
+ */
+export function SupportTotalsLayer({
+  intentions,
+  armyPacks,
+  playerColors,
+  annotationScale,
+}: {
+  intentions: Intention[]
+  armyPacks: Map<string, ArmyPack>
+  playerColors: Map<string, string>
+  annotationScale: number
+}) {
+  const totals = supportTotals(intentions)
+  if (totals.size === 0) return null
+  return (
+    <g pointerEvents="none" data-intent-support-totals="true">
+      {Array.from(totals, ([territory, total]) => {
+        const pack = armyPacks.get(territory)
+        return pack ? (
+          <SupportTotal
+            key={territory}
+            pack={pack}
+            color={playerColors.get(pack.owner) ?? NEUTRAL_ARMY_COLOR}
+            total={total}
+            scale={annotationScale}
           />
-        )
+        ) : null
       })}
     </g>
   )
@@ -436,7 +478,7 @@ export function IntentionsOverlay({
                 const badgeAt = midpointOf(segment.from, middleOf(segment.defensive.link))
                 return (
                   <g key={segmentIndex}>
-                    <Palisade
+                    <DefensiveSupportMark
                       support={segment.defensive}
                       from={segment.from}
                       color={intentionColor}

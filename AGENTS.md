@@ -43,6 +43,11 @@ The chat only exists online: `scripts/chat-demo.sh` starts the local online
 stack (Firebase emulators and server), creates a two-house game where one
 house writes to the other, and prints a sign-in link for the reader.
 
+The observer's "view as a house" switch is demonstrated by
+`scripts/view-as-demo.sh`: it starts the same stack, creates a started two-house
+game hosted by an observer and prints a sign-in link for admin@mail.com, who
+picks a house in the "Vue" bar.
+
 The turn rhythm is demonstrated by `scripts/rhythm-demo.sh [--soon[=SECONDS]]`:
 it starts the same stack, creates a started two-house game with a sliding
 rhythm (one hour per turn), saves a sketch for one house and seals the orders of

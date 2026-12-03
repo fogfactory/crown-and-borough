@@ -35,14 +35,12 @@ export interface BorderEdge {
 }
 
 /**
- * A defensive support: a palisade along the passable borders of the supported
- * territory, a value disc, and a thin link from the supporting army.
+ * A defensive support: a thin link from the supporting army to the border of
+ * the supported territory, ending in a value shield inside it.
  */
 export interface DefensiveSupport {
   supported: string
   value: number
-  /** Every passable border of the supported territory. */
-  borders: BorderEdge[]
   /** The border the supporting army is linked to. */
   link: BorderEdge
   /** Place among the supports of the same territory (see `assignSupportSlots`). */
@@ -298,7 +296,7 @@ function offensiveSupportGeometry(
   }
 }
 
-/** A palisade on the passable borders of the held territory, linked to the supporting army. */
+/** The link of a defensive support: the passable border of the held territory the supporting army is linked to. */
 function defensiveSupportGeometry(
   map: MapData,
   position: string,
@@ -317,7 +315,7 @@ function defensiveSupportGeometry(
   )
   const facing = borders.filter((border) => touching.has(edgeKey(border.from, border.to)))
   const link = nearestBorder(facing.length > 0 ? facing : borders, origin)
-  return link ? { supported, value, borders, link, ...place } : null
+  return link ? { supported, value, link, ...place } : null
 }
 
 type Cubic = [Point, Point, Point, Point]
@@ -726,6 +724,42 @@ function appendChainIntentions(
   }
 }
 
+/**
+ * The command bonus applies only when a free noble of the owner stands with
+ * the army and it is not famished: a mirror of the engine's `nobleCommandBonus`.
+ */
+function isCommanded(
+  state: StateData,
+  army: { owner: PlayerId; starving?: boolean },
+  territory: string,
+): boolean {
+  // A famished army gets no command bonus (engine `nobleCommandBonus`).
+  if (army.starving) return false
+  return state.nobles.some(
+    (noble) =>
+      noble.owner === army.owner &&
+      noble.status === 'free' &&
+      noble.location === territory,
+  )
+}
+
+/** The sum of the defensive supports each territory receives. */
+export function supportTotals(intentions: Intention[]): Map<string, number> {
+  const totals = new Map<string, number>()
+  for (const intention of intentions) {
+    for (const segment of intention.segments) {
+      const support = segment.defensive
+      if (support) {
+        totals.set(
+          support.supported,
+          (totals.get(support.supported) ?? 0) + support.value,
+        )
+      }
+    }
+  }
+  return totals
+}
+
 export function buildIntentions(
   map: MapData,
   state: StateData,
@@ -735,6 +769,8 @@ export function buildIntentions(
   options: {
     includeInstalled?: boolean
     includeInstalledInWinter?: boolean
+    /** Also draws the chains of other players' armies this player knows (a hostage's, say). */
+    includeKnownForeign?: boolean
     source?: IntentionSource
     color?: string
   } = {},
@@ -747,7 +783,9 @@ export function buildIntentions(
   if (options.includeInstalled !== false) {
     for (const territoryState of state.territories) {
       const army = territoryState.army
-      if (!army || army.owner !== player) continue
+      if (!army) continue
+      const foreign = army.owner !== player
+      if (foreign && !options.includeKnownForeign) continue
       const chain = army.chain
       if (!chain || (chain.visibility ?? 'known') === 'hidden') continue
       const orders = chain.orders ?? []
@@ -759,8 +797,11 @@ export function buildIntentions(
         intentions,
         'chain',
         undefined,
-        options.color,
-        Boolean(chain.noble),
+        foreign
+          ? (state.players.find((candidate) => candidate.id === army.owner)?.color ??
+              options.color)
+          : options.color,
+        isCommanded(state, army, territoryState.id),
       )
     }
   }
@@ -791,7 +832,7 @@ export function buildIntentions(
         options.source ?? 'draft',
         nobleCode,
         options.color,
-        true,
+        isCommanded(state, territoryState.army, territoryState.id),
       )
     }
   }

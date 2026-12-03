@@ -1675,9 +1675,22 @@ const englishMessages = {
   'online.lobby': 'Players',
   'online.emptySlot': 'Open slot',
   'online.you': 'You',
-  'online.spectatorBanner': 'You are observing this game.',
-  'online.spectatorDescription':
-    'You have full visibility but do not occupy a player slot. You can still resolve a stalled turn.',
+  'viewAs.label': 'View',
+  'viewAs.select': 'View the game as',
+  'viewAs.observer': 'Observer (full view)',
+  'viewAs.takeControl': 'Act as {house}',
+  'viewAs.backToReadOnly': 'Back to read-only',
+  'viewAs.readBanner': 'Viewing as {house}',
+  'viewAs.readDescription':
+    'This is what that house sees of the board and its orders. Nothing can be changed and nothing is marked as read. The chat stays the observer’s: it shows every conversation.',
+  'viewAs.writeBanner': 'Acting as {house}',
+  'viewAs.writeDescription':
+    'Orders and chat messages are recorded in the name of that house.',
+  'viewAs.confirmDescription':
+    'Orders you save and messages you send will be those of {house}, and its player will see them. The action is logged.',
+  'viewAs.confirm': 'Act as this house',
+  'viewAs.cancel': 'Cancel',
+  'online.observerMark': 'Observer: you see everything but play no house',
   'online.spectatorReadOnly': 'The command post is read-only while you observe.',
   'online.waiting': 'Pending',
   'online.sketched': 'Sketched',
@@ -3700,9 +3713,22 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'online.lobby': 'Joueurs',
   'online.emptySlot': 'Place libre',
   'online.you': 'Vous',
-  'online.spectatorBanner': 'Vous observez cette partie.',
-  'online.spectatorDescription':
-    'Vous voyez tout, mais n’occupez aucune place de joueur. Vous pouvez résoudre un tour bloqué.',
+  'viewAs.label': 'Vue',
+  'viewAs.select': 'Voir la partie comme',
+  'viewAs.observer': 'Observateur (vue complète)',
+  'viewAs.takeControl': 'Agir en tant que {house}',
+  'viewAs.backToReadOnly': 'Repasser en lecture seule',
+  'viewAs.readBanner': 'Vue de {house}',
+  'viewAs.readDescription':
+    'C’est ce que cette maison voit de la carte et de ses ordres. Rien ne peut être modifié et rien n’est marqué comme lu. Le chat reste celui de l’observateur : il montre toutes les conversations.',
+  'viewAs.writeBanner': 'Agit pour {house}',
+  'viewAs.writeDescription':
+    'Les ordres et les messages du chat sont enregistrés au nom de cette maison.',
+  'viewAs.confirmDescription':
+    'Les ordres que vous enregistrez et les messages que vous envoyez seront ceux de {house}, et son joueur les verra. L’action est journalisée.',
+  'viewAs.confirm': 'Agir pour cette maison',
+  'viewAs.cancel': 'Annuler',
+  'online.observerMark': 'Observateur : vous voyez tout mais ne jouez aucune maison',
   'online.spectatorReadOnly': 'Le poste de commandement est en lecture seule.',
   'online.waiting': 'En attente',
   'online.sketched': 'Esquissé',

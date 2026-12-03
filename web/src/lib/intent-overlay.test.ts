@@ -808,6 +808,75 @@ describe('buildIntentions', () => {
       expect(defensive().defensive?.value).toBe(5)
     })
 
+    it('omits the noble bonus when no free noble of the owner stands with the army', () => {
+      const away = supportState()
+      away.nobles = away.nobles.map((noble) => ({ ...noble, location: 'BOR' }))
+      const [intention] = buildIntentions(supportMap, away, 'P1', {
+        HUG: 'HUG\nART S BOR',
+      })
+      expect(intention.segments[0].defensive?.value).toBe(4)
+    })
+
+    it('omits the noble bonus when the army is famished', () => {
+      const famished = supportState()
+      famished.territories = famished.territories.map((territory) =>
+        territory.id === 'ART' && territory.army
+          ? { ...territory, army: { ...territory.army, starving: true } }
+          : territory,
+      )
+      const [intention] = buildIntentions(supportMap, famished, 'P1', {
+        HUG: 'HUG\nART S BOR',
+      })
+      expect(intention.segments[0].defensive?.value).toBe(4)
+    })
+
+    it('draws a known chain of another player only when asked, in that player colour', () => {
+      const state = supportState()
+      state.players = [
+        { id: 'P1', name: 'One', color: '#a84632' },
+        { id: 'P2', name: 'Two', color: '#2b5c9e' },
+      ]
+      state.territories = state.territories.map((territory) =>
+        territory.id === 'ART'
+          ? {
+              ...territory,
+              army: {
+                owner: 'P2',
+                size: 2,
+                chain: {
+                  noble: 'JEN',
+                  currentIndex: 0,
+                  visibility: 'known',
+                  orders: [
+                    {
+                      id: 'o1',
+                      type: 'support',
+                      position: 'ART',
+                      targets: ['BOR'],
+                      nobleAssignments: {},
+                      liaison: 'single',
+                    },
+                  ],
+                },
+              },
+            }
+          : territory,
+      )
+      expect(buildIntentions(supportMap, state, 'P1', {})).toHaveLength(0)
+      const [intention] = buildIntentions(
+        supportMap,
+        state,
+        'P1',
+        {},
+        {
+          includeKnownForeign: true,
+        },
+      )
+      expect(intention.color).toBe('#2b5c9e')
+      // The hostage noble of P2 is not a free noble of P2 on ART.
+      expect(intention.segments[0].defensive?.value).toBe(2)
+    })
+
     it('keeps the tributary inside the two territories it links and ends on the attack tip', () => {
       // ART is [0,50]x[0,50], CID is [50,100]x[50,100].
       const inside = ([x, y]: [number, number]) =>
@@ -827,20 +896,14 @@ describe('buildIntentions', () => {
       expect(offensive().offensive?.start).toEqual([50, 50])
     })
 
-    it('lists every passable border of the held territory with an inward normal', () => {
-      const palisade = defensive().defensive!
-      expect(palisade.borders).toHaveLength(2)
-      for (const border of palisade.borders) {
-        const middle = [
-          (border.from[0] + border.to[0]) / 2,
-          (border.from[1] + border.to[1]) / 2,
-        ]
-        // BOR is the square [50..100] x [0..50]: inward points to its center.
-        expect(
-          (75 - middle[0]) * border.inward[0] + (25 - middle[1]) * border.inward[1],
-        ).toBeGreaterThan(0)
-      }
-      expect(palisade.link.from).toEqual([50, 50])
+    it('links the supporter to the nearest border of the held territory, with an inward normal', () => {
+      const { link } = defensive().defensive!
+      const middle = [(link.from[0] + link.to[0]) / 2, (link.from[1] + link.to[1]) / 2]
+      // BOR is the square [50..100] x [0..50]: inward points to its center.
+      expect(
+        (75 - middle[0]) * link.inward[0] + (25 - middle[1]) * link.inward[1],
+      ).toBeGreaterThan(0)
+      expect(link.from).toEqual([50, 50])
     })
 
     describe('a supporter that does not touch the supported army', () => {

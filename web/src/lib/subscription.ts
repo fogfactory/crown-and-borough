@@ -545,7 +545,7 @@ export function useGameListSubscription(
           if (!active) return
           setState({
             games: snapshot.docs.map((document) =>
-              normalizeGameSummary(document.data(), document.id),
+              normalizeGameSummary(document.data(), document.id, uid),
             ),
             enabled: true,
             loading: false,

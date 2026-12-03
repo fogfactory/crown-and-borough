@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '@/auth/AuthProvider'
+import { ObserverMark } from '@/components/ObserverMark'
 import { PageHeader } from '@/components/PageHeader'
 import { RhythmFields } from '@/components/RhythmFields'
 import { Seal } from '@/components/Seal'
@@ -73,7 +74,7 @@ function GameCard({ game }: { game: GameSummary }) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <CardTitle className="font-display text-xl text-ink-900">
-              {game.name}
+              {game.name} {game.spectator && <ObserverMark />}
             </CardTitle>
             <CardDescription className="mt-1 text-ink-500">
               {t('online.currentTurn', {
