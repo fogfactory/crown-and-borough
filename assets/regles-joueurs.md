@@ -189,66 +189,61 @@ Les détails (manœuvres, nobles, plafonds de transfert, cas limites) sont en
 
 ### Qui l'emporte
 
-Une case ne porte jamais qu'une seule armée. Sa **force** se calcule ainsi :
+Une case ne porte jamais qu'une seule armée. Sa **force** est la somme de :
 
-- sa **taille** en troupes ;
-- **+{{noble_command_bonus}}** si un de tes nobles libres est sur sa case ;
-- **+ chaque soutien**, qui pèse la taille de l'armée qui soutient (avec le
-  même bonus de noble) ;
-- en défense seulement, **+{{castle_defense_bonus}}** pour un château ou un
-  village fortifié actif, et **+{{city_defense_bonus}}** pour une cité, le
-  château d'une capitale de fief.
+- sa taille en troupes ;
+- **+{{noble_command_bonus}}** si un de tes nobles libres l'accompagne ;
+- la taille de chaque armée qui la soutient (bonus de noble compris) ;
+- en défense seulement, **+{{castle_defense_bonus}}** avec un château ou un
+  village fortifié actif, **+{{city_defense_bonus}}** avec une cité (le
+  château d'une capitale de fief).
 
-**La plus forte l'emporte, à condition d'être seule en tête.** Une égalité au
-sommet produit un statu quo : personne n'entre.
+La plus forte l'emporte si elle est seule en tête. En cas d'égalité, personne
+n'entre.
 
 - Deux armées qui s'attaquent mutuellement : la plus forte déloge l'autre.
 - Des attaques en cercle (A→B, B→C, C→A) réussissent toutes si rien ne s'y
   oppose.
-- Une attaque contre ta propre armée qui reste en place se résout comme
-  n'importe quelle autre : si elle est strictement la plus forte, l'armée
-  attaquée est délogée et bat en retraite. Deux de tes armées qui s'attaquent
-  mutuellement échouent toutes les deux.
+- Attaquer ta propre armée est un combat comme un autre. Deux de tes armées
+  qui s'attaquent mutuellement échouent toutes les deux.
 
 ### Battre en retraite
 
-L'armée vaincue recule en entier vers une case voisine, dans cet ordre de
+Une armée **délogée**, chassée de sa case par une attaque victorieuse, recule
+en entier vers une case voisine. Une attaque qui échoue ne bouge pas. Ordre de
 préférence :
 
-1. une case vide **ancrée** chez toi : un membre de l'un de tes fiefs, ou ta
-   capitale ;
-2. une autre case vide, sans château actif, qui n'a pas été attaquée ce
-   tour ;
-3. une de tes armées voisines, qui l'absorbe : l'armée hôte gagne `N − 1`
-   troupes (1 si l'armée vaincue n'en compte qu'une), donc une troupe se perd
-   dans la fusion. Les armées qui ne sont pas affamées passent en premier,
-   puis la plus petite.
+1. une case vide **ancrée** chez toi (membre de l'un de tes fiefs, ou ta
+   capitale), même si elle est attaquée ce tour ;
+2. une autre case vide, sans château actif, non attaquée ce tour ;
+3. une de tes armées voisines, qui l'absorbe : elle gagne `N − 1` troupes (1 si
+   l'armée vaincue n'en a qu'une), donc une troupe se perd dans la fusion
+   (d'abord les armées non affamées, puis la plus petite).
 
-Sans destination possible, l'armée est **détruite**. Ses nobles sont alors
-capturés par l'armée ennemie présente, et deviennent ses otages.
-
-> **Astuce.** Un fief offre toujours un repli sûr, même sur une case
-> combattue ce tour-ci. Les tie-breaks complets sont en annexe C.
+Sans destination possible, l'armée est **détruite** et ses nobles deviennent
+les otages de l'armée ennemie présente. Les départages sont en annexe C.
 
 ### Contrôle et occupation
 
-- **Hors fief, le contrôle est éphémère.** Une case est à toi tant qu'une de
-  tes armées y stationne. Dès qu'elle part, la case redevient neutre.
-- **Un fief est solide.** Ses membres restent à toi même si une armée ennemie
-  s'y arrête : elle les **occupe** sans les prendre. Seule la conquête de la
-  **capitale du fief** fait tomber tout le fief d'un coup, et seule une armée
-  qui porte un **noble libre** la conquiert (voir « Les fiefs »). Une armée
-  sans noble occupe la capitale sans la prendre.
-- **Une case occupée par l'ennemi** ne sert ni de source ni de dépôt, et
+- **Hors fief**, une case est à toi tant qu'une de tes armées y stationne ;
+  elle redevient neutre dès qu'elle part.
+- **Un fief est solide.** Ses membres restent à toi même occupés par l'ennemi.
+  Seule la conquête de la **capitale du fief** le fait tomber, et il y faut
+  une armée accompagnée d'un noble libre (voir « Les fiefs »). Sans noble,
+  l'armée occupe la capitale sans la prendre.
+- **Une case occupée par l'ennemi** ne sert ni de source ni de dépôt et
   n'accepte aucun investissement d'hiver. Son revenu continue de te revenir.
 - **Ta capitale** reste à toi, même vide.
 
-### Les nobles au combat
+### Les nobles et les armées
 
-Les nobles suivent leur armée dans tous ses mouvements. Ils ne comptent ni
-dans les pertes ni dans le ravitaillement. Le bonus de commandement ne vient
-que d'un noble **présent** sur la case : commander à distance n'en donne
-aucun.
+Un noble accompagne toujours une armée, qui lui sert d'escorte et qu'il suit
+dans tous ses mouvements. Tant qu'un noble libre l'accompagne, l'armée gagne
+**+{{noble_command_bonus}}** de force. Les nobles ne comptent ni dans les
+pertes ni dans le ravitaillement.
+
+Un noble peut envoyer des ordres à n'importe quelle armée de son joueur
+(section 2), mais seul celui qui l'accompagne lui donne le bonus.
 
 ---
 

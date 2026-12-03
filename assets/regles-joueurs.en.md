@@ -180,65 +180,60 @@ The details (maneuvers, nobles, transfer caps, edge cases) are in
 
 ### Who wins
 
-A territory never holds more than one army. Its **strength** is:
+A territory never holds more than one army. Its **strength** is the sum of:
 
-- its **size** in troops;
-- **+{{noble_command_bonus}}** if one of your free nobles stands on its
-  territory;
-- **+ each support**, worth the size of the supporting army (with the same
-  noble bonus);
-- in defense only, **+{{castle_defense_bonus}}** for an active castle or
-  fortified village, and **+{{city_defense_bonus}}** for a city, the castle
-  of a fief capital.
+- its size in troops;
+- **+{{noble_command_bonus}}** if one of your free nobles accompanies it;
+- the size of each army supporting it (noble bonus included);
+- in defense only, **+{{castle_defense_bonus}}** with an active castle or
+  fortified village, **+{{city_defense_bonus}}** with a city (the castle of a
+  fief capital).
 
-**The strongest wins, provided it is alone at the top.** A tie at the top is
-a standoff: nobody gets in.
+The strongest wins if it is alone at the top. In a tie, nobody gets in.
 
 - Two armies attacking each other: the stronger dislodges the other.
 - Attacks in a circle (A→B, B→C, C→A) all succeed if nothing stands in the
   way.
-- An attack on your own army that stays in place is resolved like any other:
-  if it is strictly the strongest, the attacked army is dislodged and
-  retreats. Two of your armies attacking each other both fail.
+- Attacking your own army is a combat like any other. Two of your armies
+  attacking each other both fail.
 
 ### Retreating
 
-The beaten army falls back whole to a neighboring territory, in this order
-of preference:
+An army that is **dislodged**, driven off its territory by a winning attack,
+falls back whole to a neighboring territory. An attack that fails does not
+move. Order of preference:
 
-1. an empty territory **anchored** to you: a member of one of your fiefs, or
-   your capital;
-2. another empty territory, with no active castle, that was not attacked
-   this turn;
-3. one of your neighboring armies, which absorbs it: the host army gains
-   `N − 1` troops (1 if the beaten army has only one), so one troop is lost
-   in the merge. Armies that are not famished come first, then the smallest.
+1. an empty territory **anchored** to you (a member of one of your fiefs, or
+   your capital), even if it is attacked this turn;
+2. another empty territory, with no active castle, not attacked this turn;
+3. one of your neighboring armies, which absorbs it: it gains `N − 1` troops (1
+   if the beaten army has only one), so one troop is lost in the merge
+   (non-famished armies first, then the smallest).
 
-With nowhere to go, the army is **destroyed**. Its nobles are then captured
-by the enemy army there, and become its hostages.
-
-> **Tip.** A fief always offers a safe fallback, even on a territory fought
-> over this turn. The full tie-breaks are in appendix C.
+With nowhere to go, the army is **destroyed** and its nobles become hostages
+of the enemy army there. Tie-breaks are in appendix C.
 
 ### Control and occupation
 
-- **Outside a fief, control is ephemeral.** A territory is yours as long as
-  one of your armies stands on it. As soon as it leaves, the territory turns
-  neutral again.
-- **A fief is solid.** Its members stay yours even if an enemy army stops
-  there: it **occupies** them without taking them. Only conquering the **fief's
-  capital** brings down the whole fief at once, and only an army carrying a
-  **free noble** conquers it (see "Fiefs"). An army without a noble occupies
-  the capital without taking it.
+- **Outside a fief**, a territory is yours as long as one of your armies
+  stands on it; it turns neutral again as soon as it leaves.
+- **A fief is solid.** Its members stay yours even when occupied by the
+  enemy. Only conquering the **fief's capital** brings it down, and that
+  takes an army accompanied by a free noble (see "Fiefs"). Without a noble,
+  the army occupies the capital without taking it.
 - **A territory occupied by the enemy** serves neither as a source nor as a
   depot, and accepts no winter investment. Its income still comes to you.
 - **Your capital** stays yours, even when empty.
 
-### Nobles in combat
+### Nobles and armies
 
-Nobles follow their army in all its moves. They count neither in losses nor
-in supply. The command bonus only comes from a noble **present** on the
-territory: commanding from afar gives none.
+A noble always accompanies an army, which acts as their escort and which they
+follow in all its moves. As long as a free noble accompanies it, the army
+gets **+{{noble_command_bonus}}** strength. Nobles count neither in losses nor
+in supply.
+
+A noble can send orders to any army of their player (section 2), but only the
+one who accompanies it gives the bonus.
 
 ---
 
