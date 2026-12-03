@@ -112,19 +112,19 @@ position the army must be in at that moment. As soon as a line becomes invalid
 (the army is not at the expected position), the chain is dropped and the army
 stays put, with "No Orders".
 
-**Example.** An army in ROS receives this chain:
-
-```orders
-ROS A BOI   # ROS attacks BOI
-BOI A ATL   # then BOI attacks ATL
-P ATL       # then pillages ATL
-```
-
-| Season | Successful run | Interrupted run |
-|---|---|---|
-| Spring | `ROS A BOI`: the army attacks BOI, an empty territory, and settles there. | `ROS A BOI`: <span style="color:#b3261e">the attack fails</span> (defender too strong, tie), or the army is dislodged. It is not in BOI. |
-| Summer | `BOI A ATL`: it attacks ATL and enters it. | <span style="color:#b3261e">`BOI A ATL`: invalid, the army is not in BOI. The chain is dropped.</span> |
-| Autumn | `P ATL`: it pillages ATL. | *No order: the army stays put.* |
+> **Example.** An army in ROS receives this chain:
+>
+> ```orders
+> ROS A BOI   # ROS attacks BOI
+> BOI A ATL   # then BOI attacks ATL
+> P ATL       # then pillages ATL
+> ```
+>
+> | Season | Successful run | Interrupted run |
+> |---|---|---|
+> | Spring | `ROS A BOI`: the army attacks BOI, an empty territory, and settles there. | `ROS A BOI`: <span style="color:#b3261e">the attack fails</span> (defender too strong, tie), or the army is dislodged. It is not in BOI. |
+> | Summer | `BOI A ATL`: it attacks ATL and enters it. | <span style="color:#b3261e">`BOI A ATL`: invalid, the army is not in BOI. The chain is dropped.</span> |
+> | Autumn | `P ATL`: it pillages ATL. | *No order: the army stays put.* |
 
 **Loops.** A line in parentheses, `(…)`, is retried every season instead of
 breaking the chain, until the loop ends; the chain then moves on to the next
@@ -190,10 +190,12 @@ Their strength adds to that of the army they support.
 
 ![An attack with support against a defense with support, drawn on the map by two houses](/rules/en/combat.webp)
 
-*The same combat, read by the red player. Red attacks FRM from GRA (`A` arrow),
-supported from RVT (curved arrow, `+3`). Blue defends FRM with the support of
-PRT (palisade, `+3`). Red reads blue's orders because it holds one of its
-nobles hostage.*
+> **Example.** Red orders `GRA A FRM`: the 2-troop army of Grandval attacks
+> Fromentval, held by 2 blue troops. Red supports it with the 2-troop army of
+> Ravincourt (`RVT S GRA - FRM`); blue supports the defense with the 2-troop
+> army of Prérond (`PRT S FRM`). A noble accompanies each of the armies of
+> Grandval, Ravincourt and Prérond; Fromentval has none. Each support is worth
+> 2 troops + 1 for the noble = `+3`.
 
 ### Who wins
 
@@ -206,17 +208,27 @@ The **strength** of an army, attacking or defending, is the sum of:
   fortified village, **+{{city_defense_bonus}}** with a city (the castle of a
   fief capital).
 
-The strongest wins if it is alone at the top. In a tie, nobody gets in.
+The strongest wins if it is alone at the top. In a tie, **the defense has the
+edge**: the attacking army stays where it is. The beaten army is
+**dislodged**: it retreats (see below) and the attacker enters its territory.
 
-In the example, the attack weighs 2 troops + 1 for the noble + 3 of support
-(2 troops and a noble) = **6**; the defense, 2 troops + 3 of support = **5**.
-The attack wins: the army on FRM is dislodged and retreats.
+> **Example (the attack wins).** At Grandval, the attack weighs 2 troops
+> + 1 for the noble + 3 of support = **6**. At Fromentval, the defense weighs
+> 2 troops + 3 of support = **5**. The attack wins: the army of Fromentval is
+> dislodged and the army of Grandval enters.
 
+> **Example (tie).** If the noble of Ravincourt is absent, its support is only
+> worth `+2` and the attack weighs 5, like the defense: the defense has the
+> edge and the army of Grandval stays where it is.
+
+- Several attacks tied on the same territory: none of them gets in.
 - Two armies attacking each other: the stronger dislodges the other.
 - Attacks in a circle (A→B, B→C, C→A) all succeed if nothing stands in the
   way.
 - Attacking your own army is a combat like any other. Two of your armies
   attacking each other both fail.
+- Entering a territory changes who controls it: see [Control and
+  occupation](#rules-control).
 
 ### Retreating
 
@@ -231,27 +243,22 @@ move. Order of preference:
    if the beaten army has only one), so one troop is lost in the merge
    (non-famished armies first, then the smallest).
 
-With nowhere to go, the army is **destroyed** and its nobles become hostages
-of the enemy army there. Tie-breaks are in appendix C.
+With nowhere to go, the army is **destroyed** (the fate of its nobles is
+described below). Tie-breaks are in appendix C.
 
-### Control and occupation
-
-- **Outside a fief**, a territory is yours as long as one of your armies
-  stands on it; it turns neutral again as soon as it leaves.
-- **A fief is solid.** Its members stay yours even when occupied by the
-  enemy. Only conquering the **fief's capital** brings it down, and that
-  takes an army accompanied by a free noble (see "Fiefs"). Without a noble,
-  the army occupies the capital without taking it.
-- **A territory occupied by the enemy** serves neither as a source nor as a
-  depot, and accepts no winter investment. Its income still comes to you.
-- **Your capital** stays yours, even when empty.
+> **Note.** All the combats of a turn are resolved at the same time, retreats
+> included. Two dislodged armies whose only way out is the same empty territory
+> are therefore both destroyed if they belong to different players.
 
 ### Nobles and armies
 
 A noble always accompanies an army, which acts as their escort and which they
 follow in all its moves. As long as a free noble accompanies it, the army
-gets **+{{noble_command_bonus}}** strength. Nobles count neither in losses nor
-in supply.
+gets **+{{noble_command_bonus}}** strength, once: several nobles on the same
+army do not stack the bonus. Nobles count neither in losses nor in supply.
+
+When an army is **destroyed**, its nobles are captured and become hostages of
+the army of another player holding the territory; otherwise, they die.
 
 A noble can send orders to any army of their player (section 2), but only the
 one who accompanies it gives the bonus.
@@ -470,6 +477,20 @@ exiled or usurped title for free. Details in the FAQ.
 bastards always last. A noble only receives a title if the nobles **of the
 same sex** ahead of them already hold a title at least as high. Clergy block
 no one.
+
+<a id="rules-control"></a>
+
+### Control and occupation
+
+- **Outside a fief**, a territory is yours as long as one of your armies
+  stands on it; it turns neutral again as soon as it leaves.
+- **A fief is solid.** Its members stay yours even when occupied by the
+  enemy. Only conquering the **fief's capital** brings it down, and that
+  takes an army accompanied by a free noble (see "Fiefs" above). Without a noble,
+  the army occupies the capital without taking it.
+- **A territory occupied by the enemy** serves neither as a source nor as a
+  depot, and accepts no winter investment. Its income still comes to you.
+- **Your capital** stays yours, even when empty.
 
 ### Marriages and alliances
 

@@ -118,19 +118,19 @@ la position où l'armée doit se trouver à ce moment-là. Dès qu'une ligne
 devient invalide (l'armée n'est pas à la position attendue), la chaîne est
 abandonnée et l'armée reste sur place, « Sans Ordre ».
 
-**Exemple.** Une armée en ROS reçoit cette chaîne :
-
-```orders
-ROS A BOI   # ROS attaque BOI
-BOI A ATL   # puis BOI attaque ATL
-P ATL       # puis pille ATL
-```
-
-| Saison | Exécution réussie | Exécution interrompue |
-|---|---|---|
-| Printemps | `ROS A BOI` : l'armée attaque BOI, une case vide, et s'y installe. | `ROS A BOI` : <span style="color:#b3261e">l'attaque échoue</span> (défenseur trop fort, égalité), ou l'armée est délogée. Elle n'est pas en BOI. |
-| Été | `BOI A ATL` : elle attaque ATL et y entre. | <span style="color:#b3261e">`BOI A ATL` : invalide, l'armée n'est pas en BOI. La chaîne est abandonnée.</span> |
-| Automne | `P ATL` : elle pille ATL. | *Sans ordre : l'armée reste sur place.* |
+> **Exemple.** Une armée en ROS reçoit cette chaîne :
+>
+> ```orders
+> ROS A BOI   # ROS attaque BOI
+> BOI A ATL   # puis BOI attaque ATL
+> P ATL       # puis pille ATL
+> ```
+>
+> | Saison | Exécution réussie | Exécution interrompue |
+> |---|---|---|
+> | Printemps | `ROS A BOI` : l'armée attaque BOI, une case vide, et s'y installe. | `ROS A BOI` : <span style="color:#b3261e">l'attaque échoue</span> (défenseur trop fort, égalité), ou l'armée est délogée. Elle n'est pas en BOI. |
+> | Été | `BOI A ATL` : elle attaque ATL et y entre. | <span style="color:#b3261e">`BOI A ATL` : invalide, l'armée n'est pas en BOI. La chaîne est abandonnée.</span> |
+> | Automne | `P ATL` : elle pille ATL. | *Sans ordre : l'armée reste sur place.* |
 
 **Boucles.** Une ligne entre parenthèses, `(…)`, est retentée chaque saison
 au lieu de casser la chaîne, jusqu'à ce que la boucle prenne fin ; la chaîne
@@ -199,10 +199,12 @@ Leur force s'ajoute à celle de l'armée soutenue.
 
 ![Une attaque soutenue contre une défense soutenue, tracées sur la carte par deux maisons](/rules/fr/combat.webp)
 
-*Le même combat, lu par le joueur rouge. Rouge attaque FRM depuis GRA (flèche
-`A`), soutenu depuis RVT (flèche courbe, `+3`). Bleu défend FRM avec le soutien
-de PRT (palissade, `+3`). Rouge lit les ordres de bleu, car il tient l'un de
-ses nobles en otage.*
+> **Exemple.** Rouge ordonne `GRA A FRM` : l'armée de 2 troupes de
+> Grandval attaque Fromentval, tenue par 2 troupes bleues. Rouge la soutient
+> avec l'armée de 2 troupes de Ravincourt (`RVT S GRA - FRM`) ; bleu soutient
+> la défense avec l'armée de 2 troupes de Prérond (`PRT S FRM`). Un noble
+> accompagne chacune des armées de Grandval, Ravincourt et Prérond ; Fromentval
+> n'en a pas. Chaque soutien vaut 2 troupes + 1 de noble = `+3`.
 
 ### Qui l'emporte
 
@@ -215,18 +217,28 @@ La **force** d'une armée, en attaque comme en défense, est la somme de :
   village fortifié actif, **+{{city_defense_bonus}}** avec une cité (le
   château d'une capitale de fief).
 
-La plus forte l'emporte si elle est seule en tête. En cas d'égalité, personne
-n'entre.
+La plus forte l'emporte si elle est seule en tête. En cas d'égalité, **avantage
+à la défense** : l'armée attaquante reste sur place. L'armée vaincue est
+**délogée** : elle bat en retraite (voir ci-dessous) et l'attaquante entre sur
+sa case.
 
-Dans l'exemple, l'attaque pèse 2 troupes + 1 de noble + 3 de soutien (2 troupes
-et un noble) = **6** ; la défense, 2 troupes + 3 de soutien = **5**. L'attaque
-l'emporte : l'armée de FRM est délogée et bat en retraite.
+> **Exemple (victoire de l'attaque).** À Grandval, l'attaque pèse 2 troupes
+> + 1 de noble + 3 de soutien = **6**. À Fromentval, la défense pèse 2 troupes
+> + 3 de soutien = **5**. L'attaque l'emporte : l'armée de Fromentval est
+> délogée et l'armée de Grandval y entre.
 
+> **Exemple (égalité).** Si le noble de Ravincourt est absent, son soutien ne
+> vaut plus que `+2` et l'attaque pèse 5, comme la défense : avantage à la
+> défense, l'armée de Grandval reste sur place.
+
+- Plusieurs attaques à égalité sur une même case : aucune n'y entre.
 - Deux armées qui s'attaquent mutuellement : la plus forte déloge l'autre.
 - Des attaques en cercle (A→B, B→C, C→A) réussissent toutes si rien ne s'y
   oppose.
 - Attaquer ta propre armée est un combat comme un autre. Deux de tes armées
   qui s'attaquent mutuellement échouent toutes les deux.
+- Entrer sur une case en change le contrôle : voir [Contrôle et
+  occupation](#rules-control).
 
 ### Battre en retraite
 
@@ -241,27 +253,23 @@ préférence :
    l'armée vaincue n'en a qu'une), donc une troupe se perd dans la fusion
    (d'abord les armées non affamées, puis la plus petite).
 
-Sans destination possible, l'armée est **détruite** et ses nobles deviennent
-les otages de l'armée ennemie présente. Les départages sont en annexe C.
+Sans destination possible, l'armée est **détruite** (le sort de ses nobles est
+décrit plus bas). Les départages sont en annexe C.
 
-### Contrôle et occupation
-
-- **Hors fief**, une case est à toi tant qu'une de tes armées y stationne ;
-  elle redevient neutre dès qu'elle part.
-- **Un fief est solide.** Ses membres restent à toi même occupés par l'ennemi.
-  Seule la conquête de la **capitale du fief** le fait tomber, et il y faut
-  une armée accompagnée d'un noble libre (voir « Les fiefs »). Sans noble,
-  l'armée occupe la capitale sans la prendre.
-- **Une case occupée par l'ennemi** ne sert ni de source ni de dépôt et
-  n'accepte aucun investissement d'hiver. Son revenu continue de te revenir.
-- **Ta capitale** reste à toi, même vide.
+> **À noter.** Tous les combats du tour sont résolus en même temps, retraites
+> comprises. Deux armées délogées dont la seule issue est la même case vide sont
+> donc détruites si elles appartiennent à des joueurs différents.
 
 ### Les nobles et les armées
 
 Un noble accompagne toujours une armée, qui lui sert d'escorte et qu'il suit
 dans tous ses mouvements. Tant qu'un noble libre l'accompagne, l'armée gagne
-**+{{noble_command_bonus}}** de force. Les nobles ne comptent ni dans les
-pertes ni dans le ravitaillement.
+**+{{noble_command_bonus}}** de force, une seule fois : plusieurs nobles sur une
+même armée ne cumulent pas le bonus. Les nobles ne comptent ni dans les pertes
+ni dans le ravitaillement.
+
+Quand une armée est **détruite**, ses nobles sont capturés et deviennent les
+otages de l'armée d'un autre joueur qui tient la case ; sinon, ils meurent.
 
 Un noble peut envoyer des ordres à n'importe quelle armée de son joueur
 (section 2), mais seul celui qui l'accompagne lui donne le bonus.
@@ -481,6 +489,20 @@ gratuitement à un titre exilé ou usurpé. Détails dans la FAQ.
 bâtards toujours en dernier. Un noble ne reçoit un titre que si les nobles
 **du même sexe** placés avant lui détiennent déjà un titre au moins
 équivalent. Le clergé ne bloque personne.
+
+<a id="rules-control"></a>
+
+### Contrôle et occupation
+
+- **Hors fief**, une case est à toi tant qu'une de tes armées y stationne ;
+  elle redevient neutre dès qu'elle part.
+- **Un fief est solide.** Ses membres restent à toi même occupés par l'ennemi.
+  Seule la conquête de la **capitale du fief** le fait tomber, et il y faut
+  une armée accompagnée d'un noble libre (voir « Les fiefs » ci-dessus). Sans noble,
+  l'armée occupe la capitale sans la prendre.
+- **Une case occupée par l'ennemi** ne sert ni de source ni de dépôt et
+  n'accepte aucun investissement d'hiver. Son revenu continue de te revenir.
+- **Ta capitale** reste à toi, même vide.
 
 ### Mariages et alliances
 
