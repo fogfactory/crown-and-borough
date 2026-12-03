@@ -35,14 +35,12 @@ export interface BorderEdge {
 }
 
 /**
- * A defensive support: a palisade along the passable borders of the supported
- * territory, a value disc, and a thin link from the supporting army.
+ * A defensive support: a thin link from the supporting army to the border of
+ * the supported territory, ending in a value shield inside it.
  */
 export interface DefensiveSupport {
   supported: string
   value: number
-  /** Every passable border of the supported territory. */
-  borders: BorderEdge[]
   /** The border the supporting army is linked to. */
   link: BorderEdge
   /** Place among the supports of the same territory (see `assignSupportSlots`). */
@@ -298,7 +296,7 @@ function offensiveSupportGeometry(
   }
 }
 
-/** A palisade on the passable borders of the held territory, linked to the supporting army. */
+/** The link of a defensive support: the passable border of the held territory the supporting army is linked to. */
 function defensiveSupportGeometry(
   map: MapData,
   position: string,
@@ -317,7 +315,7 @@ function defensiveSupportGeometry(
   )
   const facing = borders.filter((border) => touching.has(edgeKey(border.from, border.to)))
   const link = nearestBorder(facing.length > 0 ? facing : borders, origin)
-  return link ? { supported, value, borders, link, ...place } : null
+  return link ? { supported, value, link, ...place } : null
 }
 
 type Cubic = [Point, Point, Point, Point]
@@ -726,12 +724,40 @@ function appendChainIntentions(
   }
 }
 
-/** The command bonus applies only when a free noble of the owner stands with the army. */
-function isCommanded(state: StateData, player: PlayerId, territory: string): boolean {
+/**
+ * The command bonus applies only when a free noble of the owner stands with
+ * the army and it is not famished: a mirror of the engine's `nobleCommandBonus`.
+ */
+function isCommanded(
+  state: StateData,
+  army: { owner: PlayerId; starving?: boolean },
+  territory: string,
+): boolean {
+  // A famished army gets no command bonus (engine `nobleCommandBonus`).
+  if (army.starving) return false
   return state.nobles.some(
     (noble) =>
-      noble.owner === player && noble.status === 'free' && noble.location === territory,
+      noble.owner === army.owner &&
+      noble.status === 'free' &&
+      noble.location === territory,
   )
+}
+
+/** The sum of the defensive supports each territory receives. */
+export function supportTotals(intentions: Intention[]): Map<string, number> {
+  const totals = new Map<string, number>()
+  for (const intention of intentions) {
+    for (const segment of intention.segments) {
+      const support = segment.defensive
+      if (support) {
+        totals.set(
+          support.supported,
+          (totals.get(support.supported) ?? 0) + support.value,
+        )
+      }
+    }
+  }
+  return totals
 }
 
 export function buildIntentions(
@@ -775,7 +801,7 @@ export function buildIntentions(
           ? (state.players.find((candidate) => candidate.id === army.owner)?.color ??
               options.color)
           : options.color,
-        isCommanded(state, army.owner, territoryState.id),
+        isCommanded(state, army, territoryState.id),
       )
     }
   }
@@ -806,7 +832,7 @@ export function buildIntentions(
         options.source ?? 'draft',
         nobleCode,
         options.color,
-        isCommanded(state, player, territoryState.id),
+        isCommanded(state, territoryState.army, territoryState.id),
       )
     }
   }

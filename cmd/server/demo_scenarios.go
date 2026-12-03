@@ -133,7 +133,7 @@ var demoScenarios = map[string]struct {
 		apply:       forgeConquest,
 	},
 	"support": {
-		description: "spring; P1's armies on PCT and PYL (noble RAI on PCT, HUO on PYL) and on VAR, commanded by HUO, who leaves PYL. VAR touches MOU and VAG, which touch each other: `VAR S MOU - VAG` draws an offensive support (a tributary joining the MOU to VAG arrow); `PCT S PYL` draws a defensive one (a palisade on PYL)",
+		description: "spring; P1's armies on PCT and PYL (noble RAI on PCT, HUO on PYL) and on VAR, commanded by HUO, who leaves PYL. VAR touches MOU and VAG, which touch each other: `VAR S MOU - VAG` draws an offensive support (a tributary joining the MOU to VAG arrow); `PCT S PYL` draws a defensive one (a link ending in a shield on PYL)",
 		apply:       forgeSupport,
 	},
 	"support-colors": {

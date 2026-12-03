@@ -6,16 +6,18 @@ import {
   middleOf,
   type AffluentPath,
   type DefensiveSupport,
+  supportTotals,
   type Intention,
 } from '@/lib/intent-overlay'
 import { distanceBetween, midpointOf } from '@/lib/map-gestures'
 import { BANNER_HEIGHT, BANNER_WIDTH, FIGURE_HEAD_TOP } from '@/lib/heraldry'
-import { NoblePawnSilhouette } from '@/components/MapHeraldry'
+import { BANNER_LIFT, NoblePawnSilhouette } from '@/components/MapHeraldry'
 import { IntentBadge } from '@/components/MapMarkers'
 import {
   DRAFT_INTENTION_OPACITY,
   INTENT_OUTLINE_COLOR,
   MAP_PARCHMENT,
+  NEUTRAL_ARMY_COLOR,
   SHIELD_NUMBER,
 } from '@/lib/map-palette'
 
@@ -218,18 +220,11 @@ function SupportValueDisc({
   )
 }
 
-/** Room between the standard-bearer's head and the banner above it (as in `ArmyGlyph`). */
-const BANNER_LIFT = 2
-
 /** Where an army stands on the map: what the defensive supports it receives are drawn against. */
 export interface ArmyPack {
-  /** Horizontal centre of the pack and the baseline its feet rest on, in map units. */
-  x: number
-  feet: number
-  /** Foot of the flag bearer from that point, in unscaled units. */
-  bearerFoot: [number, number]
-  /** Colour of the army's owner. */
-  color: string
+  /** Foot of the flag bearer, in map units. */
+  foot: [number, number]
+  owner: string
 }
 
 /**
@@ -302,22 +297,23 @@ const TOTAL_SHIELD_SCALE = 0.65
  */
 function SupportTotal({
   pack,
+  color,
   total,
   scale,
 }: {
   pack: ArmyPack
+  /** Colour of the army's owner. */
+  color: string
   total: number
   scale: number
 }) {
-  const [poleX, bearerY] = pack.bearerFoot
-  const flagMiddle = bearerY + FIGURE_HEAD_TOP - BANNER_LIFT - BANNER_HEIGHT / 2
   return (
     <g data-intent-support-total={total}>
       <SupportValueDisc
-        x={pack.x + (poleX + BANNER_WIDTH + 7) * scale}
-        y={pack.feet + flagMiddle * scale}
+        x={pack.foot[0] + (BANNER_WIDTH + 7) * scale}
+        y={pack.foot[1] + (FIGURE_HEAD_TOP - BANNER_LIFT - BANNER_HEIGHT / 2) * scale}
         value={total}
-        color={pack.color}
+        color={color}
         scale={scale * TOTAL_SHIELD_SCALE}
         light
         label={`+${total}`}
@@ -333,24 +329,15 @@ function SupportTotal({
 export function SupportTotalsLayer({
   intentions,
   armyPacks,
+  playerColors,
   annotationScale,
 }: {
   intentions: Intention[]
   armyPacks: Map<string, ArmyPack>
+  playerColors: Map<string, string>
   annotationScale: number
 }) {
-  const totals = new Map<string, number>()
-  for (const intention of intentions) {
-    for (const segment of intention.segments) {
-      const support = segment.defensive
-      if (support) {
-        totals.set(
-          support.supported,
-          (totals.get(support.supported) ?? 0) + support.value,
-        )
-      }
-    }
-  }
+  const totals = supportTotals(intentions)
   if (totals.size === 0) return null
   return (
     <g pointerEvents="none" data-intent-support-totals="true">
@@ -360,6 +347,7 @@ export function SupportTotalsLayer({
           <SupportTotal
             key={territory}
             pack={pack}
+            color={playerColors.get(pack.owner) ?? NEUTRAL_ARMY_COLOR}
             total={total}
             scale={annotationScale}
           />

@@ -303,10 +303,12 @@ export function MapViewer({
     [map.territories, particularIds, showOrdinaryNames],
   )
 
-  // Intentions leave the foot of the flag of the army's pack.
-  const anchoredIntentions = useMemo(() => {
-    if (!showIntentions || intentions.length === 0) return intentions
-    const anchors = new Map<string, [number, number]>()
+  // Where each army's pack stands: intentions leave the foot of its flag and
+  // the supports it receives are summed beside it.
+  const hasIntentions = showIntentions && intentions.length > 0
+  const armyPacks = useMemo(() => {
+    const packs = new Map<string, ArmyPack>()
+    if (!hasIntentions) return packs
     const territoriesById = new Map(
       map.territories.map((territory) => [territory.id, territory]),
     )
@@ -324,21 +326,31 @@ export function MapViewer({
         territory.id,
         !showOrdinaryNames,
       )
-      anchors.set(territory.id, [
-        x + footX * annotationScale,
-        feet + footY * annotationScale,
-      ])
+      packs.set(territory.id, {
+        foot: [x + footX * annotationScale, feet + footY * annotationScale],
+        owner: territoryState.army.owner,
+      })
     }
-    return anchorIntentions(map, intentions, anchors)
+    return packs
   }, [
     annotationScale,
-    intentions,
+    hasIntentions,
     labelLayouts,
     map,
-    showIntentions,
     showOrdinaryNames,
     state.territories,
   ])
+
+  const anchoredIntentions = useMemo(() => {
+    if (!showIntentions || intentions.length === 0) return intentions
+    const anchors = new Map(
+      Array.from(
+        armyPacks,
+        ([id, pack]) => [id, pack.foot] as [string, [number, number]],
+      ),
+    )
+    return anchorIntentions(map, intentions, anchors)
+  }, [armyPacks, intentions, map, showIntentions])
 
   const colorsByPlayer = new Map(state.players.map((player) => [player.id, player.color]))
   const owners = Array.from(
@@ -362,30 +374,6 @@ export function MapViewer({
     ]),
   )
   const armsByOwner = resolveArmsByOwner(state, playerColors)
-  const armyPacks = new Map<string, ArmyPack>()
-  if (showIntentions) {
-    for (const territoryState of state.territories) {
-      const territory = map.territories.find(
-        (candidate) => candidate.id === territoryState.id,
-      )
-      if (!territoryState.army || !territory) continue
-      const [x, feet] = armyAnchor(
-        territory,
-        labelLayouts.get(territory.id),
-        annotationScale,
-      )
-      armyPacks.set(territory.id, {
-        x,
-        feet,
-        bearerFoot: armyBearerFoot(
-          territoryState.army.size,
-          territory.id,
-          !showOrdinaryNames,
-        ),
-        color: playerColors.get(territoryState.army.owner) ?? NEUTRAL_ARMY_COLOR,
-      })
-    }
-  }
   const armyOwners = new Set(
     state.territories.flatMap((territoryState) =>
       territoryState.army
@@ -761,6 +749,7 @@ export function MapViewer({
               <SupportTotalsLayer
                 intentions={anchoredIntentions}
                 armyPacks={armyPacks}
+                playerColors={playerColors}
                 annotationScale={annotationScale}
               />
             )}
