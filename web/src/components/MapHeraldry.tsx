@@ -79,7 +79,7 @@ export function ArmsField({
   clipId,
   box,
   casing = CASING,
-  halo = true,
+  halo = false,
 }: {
   arms: ResolvedArms
   outline: string
@@ -87,7 +87,7 @@ export function ArmsField({
   box: [number, number, number, number]
   /** Stroke of the ink casing, in units. */
   casing?: number
-  /** Paper halo around the outline, to read over a busy background. */
+  /** Paper halo around the outline, off by default: icons sit on the map without one. */
   halo?: boolean
 }) {
   const charge = arms.charge
@@ -206,12 +206,12 @@ export function HeraldryDefs({
 export function CrownGlyph({
   kind,
   outline,
-  halo = true,
+  halo = false,
 }: {
   kind: CrownKind
   /** Courtesy title: the outline color, with no fill. */
   outline?: string
-  /** Paper halo around the crown, to read over a busy background. */
+  /** Paper halo around the crown, off by default: icons sit on the map without one. */
   halo?: boolean
 }) {
   const { solid, pearls } = crownShape(kind)

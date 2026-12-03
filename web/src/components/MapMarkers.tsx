@@ -229,14 +229,6 @@ export function InfrastructureMarker({
           data-fortified-marker={fortified || undefined}
         >
           <RuinClipPath id={ruinClipId} kind={ruinKind} />
-          {/* Paper halo keeps the glyph readable over the terrain symbols. */}
-          <GlyphPath
-            d={glyph}
-            ruinClipId={ruinClipId}
-            fill={MAP_HALO}
-            stroke={MAP_HALO}
-            strokeWidth={28}
-          />
           {/* Owner tincture fills the building, ink casing defines its shape. */}
           <GlyphPath d={glyph} ruinClipId={ruinClipId} fill={fill} />
           <GlyphPath
@@ -248,15 +240,9 @@ export function InfrastructureMarker({
           />
           {fortified && (
             /* Fortification wall sits in front of the village glyph, along
-               its bottom edge, same halo/fill/casing treatment, light grey
+               its bottom edge, same fill/casing treatment, light grey
                stone tone. */
             <g transform={FORTIFICATION_WALL_TRANSFORM}>
-              <path
-                d={FORTIFICATION_WALL_GLYPH}
-                fill={MAP_HALO}
-                stroke={MAP_HALO}
-                strokeWidth={28}
-              />
               <path d={FORTIFICATION_WALL_GLYPH} fill={FORTIFICATION_WALL_FILL} />
               <path
                 d={FORTIFICATION_WALL_GLYPH}
@@ -274,9 +260,6 @@ export function InfrastructureMarker({
           transform="translate(0 -20) scale(0.5)"
           pointerEvents="none"
         >
-          <g stroke={MAP_HALO} strokeWidth={4}>
-            <TablerMarkerPaths paths={[CROWN_PATH]} />
-          </g>
           <g stroke={MARKER_BRASS} strokeWidth={2}>
             <TablerMarkerPaths paths={[CROWN_PATH]} />
           </g>
