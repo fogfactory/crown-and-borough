@@ -232,6 +232,13 @@ sa case.
 > défense, l'armée de Grandval reste sur place.
 
 - Plusieurs attaques à égalité sur une même case : aucune n'y entre.
+
+  > **Exemple.** Fromentval est vide. Rouge ordonne `GRA A FRM` (1 troupe de
+  > Grandval) avec le soutien `RVT S GRA - FRM` (1 troupe de Ravincourt) :
+  > l'attaque pèse 1 + 1 = **2**. Bleu ordonne `PRT A FRM` (2 troupes de
+  > Prérond) : **2** aussi. Aucun noble n'est présent. Égalité : personne
+  > n'entre à Fromentval, les armées restent sur place.
+
 - Deux armées qui s'attaquent mutuellement : la plus forte déloge l'autre.
 - Des attaques en cercle (A→B, B→C, C→A) réussissent toutes si rien ne s'y
   oppose.
