@@ -992,7 +992,7 @@ describe('App command/report tabs', () => {
         expect.objectContaining({ method: 'POST' }),
       )
     })
-    expect(fetchMock).toHaveBeenCalledWith(`${GAME_PATH}/reports/0?player=P2`)
+    expect(fetchMock).toHaveBeenCalledWith(`${GAME_PATH}/reports/0?player=P2&lang=fr`)
     expect(await screen.findByText('Rapport du tour 1')).toBeInTheDocument()
   })
 

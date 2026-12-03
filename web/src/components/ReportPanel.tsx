@@ -1,4 +1,5 @@
 import { ShieldIcon } from '@/components/ArmsIcons'
+import { Alert } from '@/components/ui/alert'
 import {
   BLOCK_FRAME,
   BLOCK_HEADER,
@@ -65,6 +66,7 @@ import type {
   FiefReport,
   MarriageReport,
   MillReport,
+  OrderDiscard,
   TitheIncomeReport,
   PlayerReport,
   ArmyMovement,
@@ -372,6 +374,67 @@ function regionLabel(
 function nobleLabel(code: string | undefined, name: string | undefined): ReactNode {
   if (!code) return name || '—'
   return <NobleRef code={code} name={name} />
+}
+
+// One line of the "orders set aside" block: what was left out, then the engine
+// message that says why.
+function discardItem(
+  discard: OrderDiscard,
+  players: Player[],
+  viewerId: PlayerId | undefined,
+  t: Translate,
+): ReactNode {
+  // Without a viewer (observer, hotseat) every discard belongs to a house.
+  const own = viewerId !== undefined && discard.player === viewerId
+  let what: ReactNode
+  if (discard.scope === 'draft') {
+    what = own
+      ? t('reports.discards.draft')
+      : t('reports.discards.draftOf', { player: playerLabel(players, discard.player, t) })
+  } else if (discard.source === 'chain') {
+    what = richTranslate(
+      t,
+      discard.line ? 'reports.discards.chainLine' : 'reports.discards.chain',
+      { noble: nobleLabel(discard.noble, undefined), line: discard.line ?? 0 },
+    )
+  } else if (discard.source === 'winter') {
+    what = t(discard.line ? 'reports.discards.winterLine' : 'reports.discards.winter', {
+      line: discard.line ?? 0,
+    })
+  } else if (discard.source === 'special') {
+    what = t(discard.line ? 'reports.discards.specialLine' : 'reports.discards.special', {
+      line: discard.line ?? 0,
+    })
+  } else {
+    what = t('reports.discards.other')
+  }
+  // Another house's discard names the house first; a whole-sketch sentence
+  // already names it. "no_valid_line" is fully said by the sentence itself, the
+  // other codes carry the engine's explanation.
+  const named = !own && discard.scope !== 'draft'
+  return (
+    <>
+      {!own && <>{playerMarker(players, discard.player, t)} </>}
+      {named && (
+        <>
+          {houseName(players, discard.player, t)}
+          {' · '}
+        </>
+      )}
+      <span className="font-semibold">{what}</span>
+      {discard.code !== 'no_valid_line' && (
+        <>
+          {' : '}
+          {discard.message}
+        </>
+      )}
+    </>
+  )
+}
+
+// A house name in bold, after its colour marker where the caller puts one.
+function houseName(players: Player[], playerId: PlayerId | undefined, t: Translate) {
+  return <span className="font-semibold">{playerLabel(players, playerId, t)}</span>
 }
 
 function playerLabel(
@@ -1243,6 +1306,8 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
   const fiefs = report.fiefs ?? []
   const marriages = report.marriages ?? []
   const elections = report.elections ?? []
+  const discards = report.discards ?? []
+  const noOrders = report.noOrders ?? []
 
   // Repetitive results fold into one summary card each; lines without
   // effect (nothing credited, a stock unchanged) are left out.
@@ -1278,7 +1343,9 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
     !hasEvents &&
     !hasEconomy &&
     rumors.length === 0 &&
-    cards.length === 0
+    cards.length === 0 &&
+    discards.length === 0 &&
+    noOrders.length === 0
 
   return (
     <section className="min-w-0 space-y-4">
@@ -1290,6 +1357,41 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
           {t('reports.resolutionComplete')}
         </h3>
       </div>
+
+      {discards.length > 0 && (
+        <Alert role="alert" data-report-discards className="space-y-1.5">
+          <h4 className="text-sm font-semibold">{t('reports.discards.title')}</h4>
+          <p className="text-xs">{t('reports.discards.intro')}</p>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {discards.map((discard, index) => (
+              <li key={`${discard.player}-${discard.source ?? 'draft'}-${index}`}>
+                {discardItem(discard, players, viewerId, t)}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      )}
+
+      {noOrders.length > 0 && (
+        <div
+          data-report-no-orders
+          className="space-y-1 rounded-md border border-ink-900/15 bg-parchment-100/60 px-3 py-2 text-sm text-ink-700"
+        >
+          {viewerId !== undefined && noOrders.includes(viewerId) && (
+            <p className="font-semibold">{t('reports.noOrders.own')}</p>
+          )}
+          <p>
+            {t('reports.noOrders.houses')}{' '}
+            {noOrders.map((playerId, index) => (
+              <span key={playerId}>
+                {index > 0 && ', '}
+                {playerMarker(players, playerId, t)} {houseName(players, playerId, t)}
+              </span>
+            ))}
+            . {t('reports.noOrders.effect')}
+          </p>
+        </div>
+      )}
 
       {empty && (
         <p className="text-sm italic text-ink-500">{t('reports.nothingToReport')}</p>

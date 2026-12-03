@@ -1749,3 +1749,30 @@ describe('revolt appeasement orders', () => {
     expect(screen.queryByRole('button', { name: /Appease a revolt/ })).not.toBeInTheDocument()
   })
 })
+
+describe('SealOrders after the turn deadline', () => {
+  it('disables saving, sealing and breaking the seal once locked', () => {
+    render(
+      <LanguageProvider initialLanguage="en">
+        <SealOrders
+          state={{ ...state, season: 'spring' }}
+          player="P1"
+          winterDraft=""
+          specialDraft="P TX ZRK"
+          status="submitted"
+          hasUnsavedChanges
+          submitting={null}
+          error={null}
+          locked
+          onSketch={vi.fn()}
+          onSeal={vi.fn()}
+          onBreakSeal={vi.fn()}
+        />
+      </LanguageProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Save sketch' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Break the seal' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Reseal orders' })).toBeDisabled()
+    expect(screen.getByText(/orders can no longer change/)).toBeInTheDocument()
+  })
+})

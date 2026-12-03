@@ -392,6 +392,12 @@ type TurnReportView struct {
 	Fiefs         []engine.FiefReport         `json:"fiefs"`
 	Marriages     []engine.MarriageReport     `json:"marriages"`
 	Elections     []engine.ElectionResult     `json:"elections"`
+	// Discards are the lines a forced resolution set aside; only their author
+	// and the observer read them.
+	Discards []engine.OrderDiscard `json:"discards"`
+	// NoOrders lists the houses that sealed no orders when the turn resolved;
+	// it is public, like the sealing statuses.
+	NoOrders []models.PlayerID `json:"noOrders"`
 }
 
 // OrderReportView keeps order outcomes useful to spectators without returning
@@ -614,6 +620,8 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 		Fiefs:         append([]engine.FiefReport{}, report.Fiefs...),
 		Marriages:     append([]engine.MarriageReport{}, report.Marriages...),
 		Elections:     append([]engine.ElectionResult{}, report.Elections...),
+		Discards:      visibleDiscards(report.Discards, viewer),
+		NoOrders:      append([]models.PlayerID{}, report.NoOrders...),
 	}
 	view.Winter = redactHiddenDignities(report.Winter, viewer)
 	for _, order := range report.Orders {
@@ -935,6 +943,18 @@ func visibleCards(cards []engine.CardReport, viewer models.PlayerID) []engine.Ca
 			continue
 		}
 		visible = append(visible, card)
+	}
+	return visible
+}
+
+// visibleDiscards keeps the discards of the viewer's own sketch, or all of
+// them for the observer; they would reveal the content of someone's draft.
+func visibleDiscards(discards []engine.OrderDiscard, viewer models.PlayerID) []engine.OrderDiscard {
+	visible := []engine.OrderDiscard{}
+	for _, discard := range discards {
+		if viewer == models.SpectatorViewer || discard.Player == viewer {
+			visible = append(visible, discard)
+		}
 	}
 	return visible
 }

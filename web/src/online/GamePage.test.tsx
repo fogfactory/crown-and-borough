@@ -971,3 +971,114 @@ describe('GamePage Discord notice', () => {
     expect(screen.queryByRole('img', { name: /Discord webhook/ })).not.toBeInTheDocument()
   })
 })
+
+describe('GamePage turn deadline', () => {
+  const rhythm = { mode: 'sliding', maxHours: 24 }
+
+  function stubGame(detail: Record<string, unknown>, orders?: () => Response) {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/api/games/GAME1')) return Promise.resolve(jsonResponse(detail))
+      if (url.endsWith('/api/games/GAME1/map')) return Promise.resolve(jsonResponse(map))
+      if (url.endsWith('/api/games/GAME1/state')) {
+        return Promise.resolve(jsonResponse({ ...state, revision: 1 }))
+      }
+      if (url.endsWith('/api/games/GAME1/my-submission')) {
+        return Promise.resolve(
+          jsonResponse({ turn: 1, season: 'spring', status: 'pending', chains: [] }),
+        )
+      }
+      if (url.includes('/orders/preview')) {
+        return Promise.resolve(jsonResponse({ errors: [], chains: [], winter: [] }))
+      }
+      if (orders && url.includes('/api/games/GAME1/orders?')) {
+        return Promise.resolve(orders())
+      }
+      throw new Error(`unexpected request: ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+
+  it('shows the next deadline with a countdown to every player', async () => {
+    const deadline = new Date(Date.now() + 3 * 3_600_000 + 5 * 60_000).toISOString()
+    stubGame({ rhythm, turnDeadline: deadline })
+    renderGame()
+
+    const banner = await waitFor(() => {
+      const found = document.querySelector('[data-turn-deadline]')
+      expect(found).not.toBeNull()
+      return found as Element
+    })
+    expect(banner).toHaveAttribute('data-turn-deadline', 'pending')
+    expect(banner).toHaveTextContent(/Next deadline:.*3 h/)
+    expect(screen.getByRole('button', { name: 'Seal orders' })).toBeEnabled()
+  })
+
+  it('shows nothing without a rhythm', async () => {
+    stubGame({})
+    renderGame()
+    await screen.findByText('Online game')
+    expect(document.querySelector('[data-turn-deadline]')).toBeNull()
+  })
+
+  it('says the automatic resolution is engaged and locks the orders once the deadline passed', async () => {
+    stubGame({ rhythm, turnDeadline: new Date(Date.now() - 60_000).toISOString() })
+    renderGame()
+
+    expect(await screen.findByText('Automatic resolution engaged')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Seal orders' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save sketch' })).toBeDisabled()
+  })
+
+  it('answers resolution_engaged with a clear message, locks the orders and reads the game again', async () => {
+    const deadline = new Date(Date.now() + 3_600_000).toISOString()
+    const fetchMock = stubGame(
+      { rhythm, turnDeadline: deadline },
+      () =>
+        new Response(
+          JSON.stringify({ error: 'resolution_engaged', message: 'engaged' }),
+          { status: 409, headers: { 'Content-Type': 'application/json' } },
+        ),
+    )
+    renderGame()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Seal orders' }))
+
+    expect(
+      (await screen.findAllByText(/the automatic resolution is engaged/)).length,
+    ).toBeGreaterThan(0)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Seal orders' })).toBeDisabled(),
+    )
+    expect(await screen.findByText('Automatic resolution engaged')).toBeInTheDocument()
+    // A nudge reads the game again (the first one is the initial load).
+    const detailReads = () =>
+      fetchMock.mock.calls.filter((call) => String(call[0]).endsWith('/api/games/GAME1'))
+        .length
+    expect(detailReads()).toBe(1)
+    await waitFor(() => expect(detailReads()).toBeGreaterThan(1), { timeout: 4000 })
+  })
+
+  it('sends the game revision with the orders', async () => {
+    const posted: RequestInit[] = []
+    stubGame({ revision: 7 }, () =>
+      jsonResponse({
+        status: 'draft',
+        submitted: [],
+        remaining: ['P1', 'P2'],
+        state,
+        revision: 8,
+      }),
+    )
+    const inner = globalThis.fetch
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/orders?') && init) posted.push(init)
+      return inner(input, init)
+    })
+    renderGame()
+    fireEvent.click(await screen.findByRole('button', { name: 'Seal orders' }))
+    await waitFor(() => expect(posted).toHaveLength(1))
+    expect(JSON.parse(String(posted[0].body))).toMatchObject({ revision: 7 })
+  })
+})

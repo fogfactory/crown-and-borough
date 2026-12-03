@@ -1638,6 +1638,11 @@ interface SealOrdersProps {
   /** The action in progress, if any. */
   submitting: 'resolve' | 'seal' | 'sketch' | 'unseal' | null
   error: string | null
+  /**
+   * The turn deadline passed: the automatic resolution is engaged and no
+   * order can change, so saving, sealing and breaking the seal are disabled.
+   */
+  locked?: boolean
   /** Without it (hotseat keeps no sketch) the button is not offered. */
   onSketch?: () => void
   onSeal: () => void
@@ -1658,6 +1663,7 @@ export function SealOrders({
   hasUnsavedChanges: unsaved,
   submitting,
   error,
+  locked = false,
   onSketch,
   onSeal,
   onBreakSeal,
@@ -1667,7 +1673,7 @@ export function SealOrders({
   const sealed = status === 'submitted'
   const hasUnsavedChanges = unsaved === true
   const sealedAsShown = sealed && unsaved === false
-  const busy = submitting !== null
+  const busy = submitting !== null || locked
   const nothingToSeal =
     !winter &&
     !hasEmittingNobleOf(state, player) &&
@@ -1683,6 +1689,11 @@ export function SealOrders({
   return (
     <>
       <OrderError error={error} />
+      {locked && (
+        <p data-orders-locked className="text-xs font-semibold text-brass-700">
+          {t('rhythm.passedHint')}
+        </p>
+      )}
       <p
         role="status"
         data-orders-status={status}

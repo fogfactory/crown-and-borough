@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	cloudfirestore "cloud.google.com/go/firestore"
 	"google.golang.org/api/iterator"
@@ -24,6 +25,11 @@ import (
 
 var errAlreadyJoined = errors.New("firestorestore: actor already joined")
 
+// errNotDue is the claim of an automatic resolution that finds nothing to do:
+// the game is not started, is over, or its deadline has not passed (or moved
+// on, another instance having resolved the turn).
+var errNotDue = errors.New("firestorestore: no turn is due")
+
 type submissionWriteResult struct {
 	Revision  store.Revision
 	PlayerID  models.PlayerID
@@ -35,6 +41,9 @@ type resolutionClaimResult struct {
 	Claim    resolutionClaim
 	Game     gameDocument
 	PlayerID models.PlayerID
+	// At is when the turn is resolved: the clock, or the instant an automatic
+	// resolution was asked for.
+	At time.Time
 }
 
 // Join takes a slot with an invitation code. In a lobby the joiner's entry
@@ -310,6 +319,11 @@ func (s *FirestoreStore) startLobby(transaction *cloudfirestore.Transaction, act
 	if err != nil {
 		return lobbyJoinResult{}, err
 	}
+	startedAt := s.now().UTC()
+	firstDeadline, err := store.FirstDeadline(game.Rhythm, startedAt)
+	if err != nil {
+		return lobbyJoinResult{}, err
+	}
 	started := gameDocumentFromSnapshot(store.GameSnapshot{
 		ID:           id,
 		Name:         game.Name,
@@ -324,6 +338,9 @@ func (s *FirestoreStore) startLobby(transaction *cloudfirestore.Transaction, act
 		CreatedBy:    game.OwnerUID,
 		SpectatorUID: game.SpectatorUID,
 		Incognito:    game.Incognito,
+		Rhythm:       game.Rhythm,
+		TurnDeadline: firstDeadline,
+		StartedAt:    startedAt,
 	}, game.CreatedAt, game.UpdatedAt)
 	stateMap, err := jsonMap(plan.State)
 	if err != nil {
@@ -693,6 +710,9 @@ func (s *FirestoreStore) Submit(ctx context.Context, actor store.Actor, id store
 	if !engine.PlayerAlive(snapshot.State, playerID) {
 		return store.SubmitResult{}, store.ErrEliminated
 	}
+	if store.DeadlinePassed(snapshot.TurnDeadline, s.now()) {
+		return store.SubmitResult{}, store.ErrResolutionEngaged
+	}
 	if request.ExpectedRevision != 0 && request.ExpectedRevision != snapshot.Revision {
 		return store.SubmitResult{}, store.ErrRevisionConflict
 	}
@@ -767,16 +787,24 @@ func (s *FirestoreStore) ResolveAt(ctx context.Context, actor store.Actor, id st
 }
 
 func (s *FirestoreStore) resolveInternal(ctx context.Context, actor store.Actor, id store.GameID, expected store.Revision, forced bool) (store.SubmitResult, error) {
+	return s.resolve(ctx, actor, id, expected, forced, nil)
+}
+
+// resolve resolves the current turn. due is nil for a resolution asked by a
+// player or the host; for the automatic resolution it is the instant the
+// deadlines are compared to: no actor is checked, and the turn is resolved
+// only if its deadline has passed at that instant.
+func (s *FirestoreStore) resolve(ctx context.Context, actor store.Actor, id store.GameID, expected store.Revision, forced bool, due *time.Time) (store.SubmitResult, error) {
 	if err := s.requireClient(); err != nil {
 		return store.SubmitResult{}, err
 	}
 	operationContext, cancel := s.operationContext(ctx)
 	defer cancel()
-	claim, err := s.claimResolution(operationContext, actor, id, expected, forced)
+	claim, err := s.claimResolution(operationContext, actor, id, expected, forced, due)
 	if err != nil {
 		return store.SubmitResult{}, err
 	}
-	snapshot, err := s.loadSnapshot(operationContext, actor, id, true)
+	snapshot, err := s.loadSnapshot(operationContext, actor, id, due == nil)
 	if err != nil {
 		s.releaseFailedResolution(ctx, id, claim.Claim)
 		return store.SubmitResult{}, err
@@ -787,13 +815,14 @@ func (s *FirestoreStore) resolveInternal(ctx context.Context, actor store.Actor,
 	}
 	// The resolution seals the drafts that pass validation.
 	sealed := snapshot.Submissions
+	var discards []engine.OrderDiscard
 	if len(snapshot.Drafted) > 0 {
 		_, drafts, readErr := s.readSubmissions(operationContext, id, snapshot.State.Turn)
 		if readErr != nil {
 			s.releaseFailedResolution(ctx, id, claim.Claim)
 			return store.SubmitResult{}, readErr
 		}
-		sealed = turn.SealDrafts(snapshot.State, s.balance, snapshot.Submissions, drafts)
+		sealed, discards = turn.SealDraftsReport(snapshot.State, s.balance, snapshot.Submissions, drafts)
 	}
 	submitted, remaining := turn.Progress(snapshot.State, func(playerID models.PlayerID) bool {
 		_, ok := sealed[playerID]
@@ -805,13 +834,15 @@ func (s *FirestoreStore) resolveInternal(ctx context.Context, actor store.Actor,
 		return store.SubmitResult{}, err
 	}
 	report := resolution.Report
+	report.Discards = append(report.Discards, discards...)
+	report.NoOrders = append([]models.PlayerID{}, remaining...)
 	if err := s.commitResolution(operationContext, claim, snapshot, report, sealed); err != nil {
 		// Without a release the game would stay locked, every order and
 		// resolution answering a revision conflict, until the lease expires.
 		s.releaseFailedResolution(ctx, id, claim.Claim)
 		return store.SubmitResult{}, err
 	}
-	updated, err := s.Get(operationContext, actor, id)
+	updated, err := s.loadSnapshot(operationContext, actor, id, due == nil)
 	if err != nil {
 		return store.SubmitResult{}, err
 	}
@@ -822,13 +853,14 @@ func (s *FirestoreStore) resolveInternal(ctx context.Context, actor store.Actor,
 		Submitted: submitted,
 		Remaining: remaining,
 		Resolved:  true,
-		Forced:    forced,
+		Forced:    forced || due != nil,
+		Auto:      due != nil,
 		Report:    &record,
 		Snapshot:  updated,
 	}, nil
 }
 
-func (s *FirestoreStore) claimResolution(ctx context.Context, actor store.Actor, id store.GameID, expected store.Revision, forced bool) (resolutionClaimResult, error) {
+func (s *FirestoreStore) claimResolution(ctx context.Context, actor store.Actor, id store.GameID, expected store.Revision, forced bool, due *time.Time) (resolutionClaimResult, error) {
 	operationID, err := newOperationID()
 	if err != nil {
 		return resolutionClaimResult{}, err
@@ -848,18 +880,29 @@ func (s *FirestoreStore) claimResolution(ctx context.Context, actor store.Actor,
 		if err != nil {
 			return err
 		}
-		if forced && game.OwnerUID != strings.TrimSpace(actor.ID) {
-			return store.ErrNotCreator
-		}
-		playerID, member := playerIDForActor(game, actor)
-		if !member && !membershipForActor(game, actor) {
-			return store.ErrNotMember
-		}
-		if game.Phase == store.PhaseLobby {
-			return store.ErrGameNotStarted
-		}
-		if game.Status == store.StatusFinished {
-			return store.ErrGameFinished
+		var playerID models.PlayerID
+		if due != nil {
+			// The deadline is checked on the document read by this very
+			// transaction: a turn another instance resolved meanwhile has a
+			// new deadline and is left alone.
+			if !game.dueAt(*due) {
+				return errNotDue
+			}
+		} else {
+			if forced && game.OwnerUID != strings.TrimSpace(actor.ID) {
+				return store.ErrNotCreator
+			}
+			var member bool
+			playerID, member = playerIDForActor(game, actor)
+			if !member && !membershipForActor(game, actor) {
+				return store.ErrNotMember
+			}
+			if game.Phase == store.PhaseLobby {
+				return store.ErrGameNotStarted
+			}
+			if game.Status == store.StatusFinished {
+				return store.ErrGameFinished
+			}
 		}
 		canonicalSnapshot, err := transaction.Get(canonicalRef(s.client, id))
 		s.recordReads(1)
@@ -880,6 +923,10 @@ func (s *FirestoreStore) claimResolution(ctx context.Context, actor store.Actor,
 			return store.ErrRevisionConflict
 		}
 		now := s.now().UTC()
+		at := now
+		if due != nil {
+			at = due.UTC()
+		}
 		claim := resolutionClaim{
 			OperationID:  operationID,
 			ClaimedAt:    now,
@@ -893,7 +940,7 @@ func (s *FirestoreStore) claimResolution(ctx context.Context, actor store.Actor,
 			return err
 		}
 		s.recordWrites(1)
-		result = resolutionClaimResult{Claim: claim, Game: game, PlayerID: playerID}
+		result = resolutionClaimResult{Claim: claim, Game: game, PlayerID: playerID, At: at}
 		return nil
 	})
 	if err != nil {
@@ -983,6 +1030,15 @@ func (s *FirestoreStore) commitResolution(ctx context.Context, claim resolutionC
 		game.RequiredUIDs = sortedRequiredUIDs(report.State, playerSlots(game.Players))
 		game.UpdatedAt = updatedAt
 		game.Status, game.WinnerUID = statusForState(report.State, s.balance)
+		// The next turn's deadline: pushed a slot further when this turn ended
+		// before its own; none once the game is over.
+		previousDeadline := game.DeadlineAt
+		game.DeadlineAt = nil
+		if game.Status != store.StatusFinished {
+			if game.DeadlineAt, err = store.NextDeadline(game.Rhythm, startedAtOf(game), previousDeadline, claim.At); err != nil {
+				return err
+			}
+		}
 		rawReport := reportDocument{
 			SchemaVersion: schemaVersion,
 			GameID:        snapshot.ID,
@@ -1185,6 +1241,7 @@ var passthroughErrors = []error{
 	store.ErrInvalidInvitation, store.ErrInvitationInactive, store.ErrSpectator, store.ErrGameFinished,
 	store.ErrProfileNotFound, store.ErrGameNotStarted, store.ErrGameStarted, store.ErrInvalidSeedRanking,
 	store.ErrInvalidCandidate, store.ErrNameLocked, store.ErrHouseNameTaken, store.ErrInvalidDisplayName,
+	store.ErrResolutionEngaged, errNotDue,
 }
 
 func wrapTransactionResult(err error) error {
@@ -1263,6 +1320,11 @@ func (s *FirestoreStore) writeSubmissionForGame(ctx context.Context, actor store
 		}
 		if game.Status == store.StatusFinished {
 			return store.ErrGameFinished
+		}
+		// Past the deadline the automatic resolution is engaged: it comes
+		// before the lease check, which would report its claim as a conflict.
+		if store.DeadlinePassed(game.DeadlineAt, s.now()) {
+			return store.ErrResolutionEngaged
 		}
 		canonicalSnapshot, err := transaction.Get(canonicalRef(s.client, id))
 		s.recordReads(1)
@@ -1470,6 +1532,7 @@ func (s *FirestoreStore) JoinPreview(ctx context.Context, actor store.Actor, id 
 		Incognito: game.Incognito,
 		Started:   game.Phase != store.PhaseLobby,
 		Member:    member,
+		Rhythm:    game.Rhythm,
 	}
 	if game.Phase == store.PhaseLobby && game.FixedSeed == "" {
 		preview.SeedCandidates = store.SeedCandidates(id, s.balance.SeedCandidateCount(), s.assets)

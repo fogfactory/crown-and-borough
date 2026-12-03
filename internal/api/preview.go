@@ -179,6 +179,31 @@ func winterLineView(line engine.WinterLinePreview, language i18n.Language) Winte
 	return view
 }
 
+// localizeDiscards renders the discard messages in language from their catalog
+// key, in place: the slice comes from a projection and is the caller's own.
+// Entries without a key keep their English message.
+func localizeDiscards(discards []engine.OrderDiscard, language i18n.Language) []engine.OrderDiscard {
+	for index := range discards {
+		if key := discards[index].MessageKey; key != "" {
+			discards[index].Message = i18n.Translate(language, i18n.Message{Key: key, Args: narrowArgs(discards[index].MessageArgs)})
+		}
+	}
+	return discards
+}
+
+// narrowArgs turns the whole numbers that went through a JSON round trip
+// (float64) back into ints, so that %d formats still render.
+func narrowArgs(args []any) []any {
+	narrowed := make([]any, len(args))
+	for index, arg := range args {
+		if number, ok := arg.(float64); ok && number == float64(int(number)) {
+			arg = int(number)
+		}
+		narrowed[index] = arg
+	}
+	return narrowed
+}
+
 func localizedInputError(inputError engine.InputError, language i18n.Language) engine.InputError {
 	if inputError.MessageKey != "" {
 		inputError.Message = i18n.Translate(language, i18n.Message{Key: inputError.MessageKey, Args: inputError.MessageArgs})

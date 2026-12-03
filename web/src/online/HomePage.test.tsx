@@ -199,7 +199,13 @@ describe('online home', () => {
   })
 
   it('shows the scores derived by the API over the stale live summary', async () => {
-    const player = { id: 'P1', name: 'Anne', color: '#fff', submitted: false, required: true }
+    const player = {
+      id: 'P1',
+      name: 'Anne',
+      color: '#fff',
+      submitted: false,
+      required: true,
+    }
     realtime.current = {
       games: [
         {
@@ -222,22 +228,23 @@ describe('online home', () => {
     }
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify([
-            {
-              id: 'game-1',
-              name: 'Northern Marches',
-              status: 'playing',
-              turn: 3,
-              season: 'spring',
-              revision: 1,
-              players: [player],
-              scores: { P1: { titles: 4, alliance: 0, ally: 0, total: 4 } },
-            },
-          ]),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify([
+              {
+                id: 'game-1',
+                name: 'Northern Marches',
+                status: 'playing',
+                turn: 3,
+                season: 'spring',
+                revision: 1,
+                players: [player],
+                scores: { P1: { titles: 4, alliance: 0, ally: 0, total: 4 } },
+              },
+            ]),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
       ),
     )
 
@@ -282,6 +289,93 @@ describe('online home', () => {
     expect(body.players).toBe(4)
     expect(body.spectate).toBe(false)
     expect(body.years).toBe(10)
+  })
+
+  describe('rhythm of a new game', () => {
+    function stubCreation() {
+      const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          return new Response(
+            JSON.stringify({
+              id: 'g',
+              inviteCode: 'AB12CD',
+              inviteUrl: 'https://x/join',
+            }),
+            { status: 201, headers: { 'Content-Type': 'application/json' } },
+          )
+        }
+        return new Response('[]', { status: 200 })
+      })
+      vi.stubGlobal('fetch', fetchMock)
+      return () => {
+        const call = fetchMock.mock.calls.find((entry) => entry[1]?.method === 'POST')
+        return call
+          ? (JSON.parse(String(call[1]?.body)) as Record<string, unknown>)
+          : null
+      }
+    }
+
+    async function openForm() {
+      renderHome()
+      fireEvent.click(await screen.findByRole('button', { name: 'Create a game' }))
+    }
+
+    it('sends no rhythm by default', async () => {
+      const posted = stubCreation()
+      await openForm()
+      expect(screen.getByLabelText(/No deadline/)).toBeChecked()
+      fireEvent.click(screen.getByRole('button', { name: 'Create and invite' }))
+      await screen.findByText('AB12CD')
+      expect(posted()).not.toHaveProperty('rhythm')
+    })
+
+    it('sends a daily rhythm with the browser time zone', async () => {
+      const posted = stubCreation()
+      await openForm()
+      fireEvent.click(screen.getByLabelText(/fixed time of day/))
+      fireEvent.change(screen.getByLabelText('Every (days)'), { target: { value: '2' } })
+      fireEvent.change(screen.getByLabelText('Hour'), { target: { value: '20' } })
+      fireEvent.change(screen.getByLabelText('Minute'), { target: { value: '15' } })
+      expect(screen.getByLabelText('Time zone')).toHaveValue(
+        Intl.DateTimeFormat().resolvedOptions().timeZone,
+      )
+      fireEvent.change(screen.getByLabelText('Time zone'), {
+        target: { value: 'Europe/Pari' },
+      })
+      expect(screen.getByRole('alert')).toHaveTextContent('Unknown time zone')
+      expect(screen.getByRole('button', { name: 'Create and invite' })).toBeDisabled()
+      fireEvent.click(screen.getByRole('option', { name: 'Europe/Paris' }))
+      expect(screen.getByLabelText('Time zone')).toHaveValue('Europe/Paris')
+      fireEvent.click(screen.getByRole('button', { name: 'Create and invite' }))
+      await screen.findByText('AB12CD')
+      expect(posted()?.rhythm).toEqual({
+        mode: 'daily',
+        everyDays: 2,
+        timeOfDay: '20:15',
+        timezone: 'Europe/Paris',
+      })
+    })
+
+    it('sends a sliding rhythm in hours, converting days', async () => {
+      const posted = stubCreation()
+      await openForm()
+      fireEvent.click(screen.getByLabelText(/maximum duration/))
+      fireEvent.change(screen.getByLabelText('Duration'), { target: { value: '3' } })
+      fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'days' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Create and invite' }))
+      await screen.findByText('AB12CD')
+      expect(posted()?.rhythm).toEqual({ mode: 'sliding', maxHours: 72 })
+    })
+
+    it('blocks an invalid rhythm and explains why', async () => {
+      const posted = stubCreation()
+      await openForm()
+      fireEvent.click(screen.getByLabelText(/maximum duration/))
+      fireEvent.change(screen.getByLabelText('Duration'), { target: { value: '721' } })
+      expect(screen.getByRole('alert')).toHaveTextContent('between 1 and 720 hours')
+      expect(screen.getByRole('button', { name: 'Create and invite' })).toBeDisabled()
+      expect(posted()).toBeNull()
+    })
   })
 
   it('can create a game as a non-playing spectator host', async () => {

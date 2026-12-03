@@ -179,6 +179,19 @@ export interface SeedCandidate {
   seed: string
 }
 
+/** The pace the creator chose: a deadline at a time of day, or a duration per turn. */
+export interface GameRhythm {
+  mode: 'daily' | 'sliding'
+  /** Daily mode: a deadline every this many days (1 to 7). */
+  everyDays?: number
+  /** Daily mode: "HH:MM" in `timezone`. */
+  timeOfDay?: string
+  /** Daily mode: IANA time zone of the creator. */
+  timezone?: string
+  /** Sliding mode: duration of a turn, in hours (1 to 720). */
+  maxHours?: number
+}
+
 /** What an invitation lets a future member see of a game. */
 export interface JoinPreview {
   name: string
@@ -187,6 +200,8 @@ export interface JoinPreview {
   started: boolean
   member: boolean
   seedCandidates: SeedCandidate[]
+  /** Absent without a rhythm. */
+  rhythm?: GameRhythm
 }
 
 /** The caller's own part of a game whose lobby is open. */
@@ -224,6 +239,10 @@ export interface GameSummary {
   /** The game announces to a Discord webhook: its name and turn leave for a
    * third party (REST detail only; the URL is never exposed). */
   discordWebhook?: boolean
+  /** Pace of the game; absent when the game has no deadline. */
+  rhythm?: GameRhythm
+  /** When the current turn resolves by itself (ISO, UTC); absent without a rhythm. */
+  turnDeadline?: string
   players: GameSlot[]
   turn: number
   season: Season
@@ -965,6 +984,9 @@ export interface OrdersResponse {
   revision?: number
   resolved?: boolean
   forced?: boolean
+  rhythm?: GameRhythm
+  /** Deadline of the turn the game is at after this response. */
+  turnDeadline?: string
 }
 
 export interface ReceptionReport {
@@ -1451,6 +1473,24 @@ export interface TurnReport {
   fiefs?: FiefReport[]
   marriages?: MarriageReport[]
   elections?: ElectionReport[]
+  discards?: OrderDiscard[]
+  /** Houses that had no sealed orders when the turn resolved; public. */
+  noOrders?: PlayerId[]
+}
+
+/** An order of a sketch the forced resolution did not read. */
+export interface OrderDiscard {
+  player: PlayerId
+  /** `line`: one line or chain was left out; `draft`: the whole sketch was not read. */
+  scope: 'line' | 'draft'
+  source?: 'chain' | 'winter' | 'special'
+  noble?: string
+  line?: number
+  code: string
+  /** The engine error, in the language asked from the API (English by default). */
+  message: string
+  messageKey?: string
+  messageArgs?: unknown[]
 }
 
 export interface ElectionCandidateReport {

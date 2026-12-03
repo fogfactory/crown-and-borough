@@ -29,9 +29,9 @@ Le MVP online adopte les limites suivantes :
 - le choix de session persistante ne signifie pas `sessions/{token}` : les
   secrets d'authentification restent gérés par Firebase, tandis que Firestore
   persiste le profil et les memberships ;
-- aucune deadline automatique n'est introduite ;
 - une action explicite de résolution forcée empêche une partie entre amis de
-  rester bloquée indéfiniment ;
+  rester bloquée indéfiniment ; un rythme facultatif donne à chaque tour une
+  échéance après laquelle le serveur résout le tour seul, sans client ouvert ;
 - un joueur éliminé est automatiquement considéré comme ayant soumis ;
 - les tailles d'armées, ressources, infrastructures et positions des nobles
   restent publiques ; le brouillard de guerre général reste hors périmètre ;
@@ -125,7 +125,7 @@ Chaque mutation vérifie le tour et la révision dans une transaction. Une
 résolution concurrente est d'abord revendiquée atomiquement, puis le moteur
 pur calcule le résultat et un commit conditionnel publie l'état, le rapport et
 les projections. La revendication possède un lease interne récupérable après
-crash ; il ne s'agit pas d'une deadline automatique de jeu.
+crash ; ce lease n'est pas l'échéance d'un tour.
 
 Cloud Run est la cible unique du MVP : HTTPS géré, scale-to-zero, image OCI
 unique et `max-instances=1` comme choix initial de coût, sans en faire une

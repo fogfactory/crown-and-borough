@@ -68,14 +68,42 @@ house:
 - **Seal the orders** checks them: an error gets them refused whole (see
   below). You can seal again over orders that are already sealed.
 - **Break the seal** turns your sealed orders back into an intact sketch
-  until the turn is resolved: the resolution does not read them until you seal
-  them again.
+  until the turn is resolved and, if the game has a rhythm, until its deadline
+  has passed: the resolution does not read them until you seal them again.
 - Only you read the content of your sketch; the other players see only the
   state of your house.
 - When the turn is resolved, unsealed sketches are discarded. If the host
-  triggers the resolution before everyone has sealed, they seal your sketch for
-  you if it is valid; an invalid sketch is discarded and your house plays with
-  no orders this turn.
+  triggers the resolution before everyone has sealed, or if the deadline of the
+  turn arrives, your sketch is sealed for you, but only with its valid lines: an
+  invalid chain is discarded whole, an invalid line of your winter sheet or of
+  your special orders is discarded alone. If nothing valid remains, or if you
+  recorded nothing (Pending), your house plays with no orders this turn.
+  Whatever is set aside appears in the turn report, as an error, in an "Orders
+  set aside" block that only your house reads: each chain or line set aside with
+  the reason, or your whole sketch if nothing could be read. The report also
+  names, for every player, the houses that had no sealed orders when the turn
+  was resolved ("No orders this turn"); their orders were not read.
+
+**The rhythm of the game.** The creator can give the game a rhythm, which every
+player knows from the invitation. In every case, a turn is resolved as soon
+as all houses have sealed, and the host can force the resolution at any time.
+Without a rhythm, the game has no deadline. With a rhythm, each turn has a
+**deadline**, shown to everyone with the time left:
+
+- **Daily**: a fixed time (for example 18:00, in the creator's time zone),
+  every 1 to 7 days. The deadline is the next occurrence of that time. If a
+  turn is resolved before its deadline (everyone sealed, or the host
+  resolved), and for the first turn of the game, the next occurrence is
+  skipped: the deadline of the following turn is the one after it.
+- **Sliding**: a maximum duration per turn, from 1 hour to 30 days, counted
+  from the start of the turn.
+
+At the deadline, the resolution is forced: sketches are sealed in place of their authors, Pending houses
+play with no orders, then the server resolves the turn, with nobody needing to
+be connected. If all houses seal before the deadline, the turn is resolved at
+once. Once the deadline has passed, the automatic resolution is engaged (the
+interface says so): you cannot save the sketch, seal the orders or break
+the seal.
 
 **Winter** is a truce: no chains, no moves, no combat. You invest, and
 manage your nobles and titles (section 5).
@@ -802,6 +830,9 @@ creator has confirmed.
   nobody voted, the first candidate wins. A player who ranks nothing does not
   vote. Your ranking stays private, and you can change it until the game
   starts. If the creator imposes a seed, there is no vote.
+- **The rhythm.** If there is one, the lobby and the invitation screen state it
+  in plain words (for example "Every day at 18:00 (Europe/Paris)"). The first
+  deadline only starts running once the game has begun.
 - **Before you join.** On the invitation screen you see the candidate maps and can already rank them and choose the name of your house: these choices count even if you are the last to arrive. You do not vote if you leave the maps in the order shown.
 - **Your house name.** You choose the family name of your house in the lobby.
   It is free until your house seals its first orders in the game, including

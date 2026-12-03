@@ -14,6 +14,7 @@ import { getFirebaseServices } from '@/lib/firebase'
 import { DEFAULT_HAND_LIMIT } from '@/types'
 import type {
   GameLobby,
+  GameRhythm,
   GameSlot,
   GameSummary,
   GameViewDocument,
@@ -154,6 +155,24 @@ function slotsFromData(data: DocumentData, currentUID?: string): GameSlot[] {
   })
 }
 
+/** The rhythm of a game document or REST view; undefined when absent or unreadable. */
+export function rhythmFromData(value: unknown): GameRhythm | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const source = value as DocumentData
+  if (source.mode === 'sliding' && typeof source.maxHours === 'number') {
+    return { mode: 'sliding', maxHours: source.maxHours }
+  }
+  if (source.mode === 'daily') {
+    return {
+      mode: 'daily',
+      everyDays: numberValue(source.everyDays, 1),
+      timeOfDay: stringValue(source.timeOfDay),
+      timezone: stringValue(source.timezone),
+    }
+  }
+  return undefined
+}
+
 function lobbyFromData(value: unknown): GameLobby | undefined {
   if (typeof value !== 'object' || value === null) return undefined
   const lobby = value as DocumentData
@@ -218,6 +237,9 @@ export function normalizeGameSummary(
   const canInvite = data.canInvite === true || stringValue(data.ownerUid) === currentUID
   const inviteAvailable =
     typeof data.inviteAvailable === 'boolean' ? data.inviteAvailable : undefined
+  const rhythm = rhythmFromData(data.rhythm)
+  // REST views carry `turnDeadline`, the Firestore document `deadlineAt`.
+  const turnDeadline = timestampToISO(data.turnDeadline ?? data.deadlineAt)
   const discordWebhook =
     typeof data.discordWebhook === 'boolean' ? data.discordWebhook : undefined
   return {
@@ -237,6 +259,8 @@ export function normalizeGameSummary(
     ...(started === false || incognito ? { seated } : {}),
     ...(started !== undefined ? { started } : {}),
     ...(lobby ? { lobby } : {}),
+    ...(rhythm ? { rhythm } : {}),
+    ...(rhythm && turnDeadline ? { turnDeadline } : {}),
     players,
     turn: numberValue(data.turn, 1),
     season: seasonValue(data.season),

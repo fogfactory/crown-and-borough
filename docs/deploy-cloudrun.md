@@ -36,6 +36,12 @@ The initial service settings are `min-instances=0`, `max-instances=1`, one CPU,
 the Firestore transactions and conditional commits must remain correct if the
 instance limit is increased later.
 
+Games with a turn rhythm are resolved at their deadline by a sweeper inside the
+server process: at startup, every 30 seconds while the instance lives, and when
+a game is read. It sends no request to itself, so `min-instances=0` still lets
+the service scale to zero; with no running instance and no visitor, an overdue
+turn is resolved at the next instance start.
+
 ## Prerequisites
 
 Install and authenticate the following tools locally:
