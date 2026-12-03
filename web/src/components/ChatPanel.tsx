@@ -76,6 +76,12 @@ interface ChatPanelProps {
   house: PlayerId | null
   /** The observer plays no house and reads every conversation. */
   observer: boolean
+  /**
+   * The house the observer speaks for (write mode of the "view as" toggle):
+   * messages are posted in its name. The observer keeps reading every
+   * conversation and moves no read cursor.
+   */
+  actAs?: PlayerId | null
   /** The chat is on screen: what is read there counts as read. */
   visible: boolean
   onUnreadChange?: (count: number) => void
@@ -213,6 +219,7 @@ export function ChatPanel({
   map,
   house,
   observer,
+  actAs = null,
   visible,
   onUnreadChange,
   onUnansweredChange,
@@ -539,7 +546,8 @@ export function ChatPanel({
   const channelTrigger = useRef<HTMLButtonElement>(null)
   const pickedNewConversation = useRef(false)
 
-  const canWrite = house !== null && isOwnChannel(open, house)
+  const speaker = house ?? actAs
+  const canWrite = speaker !== null && isOwnChannel(open, speaker)
   const draft = drafts[open] ?? ''
   const length = chatLength(draft)
   const parts = useMemo(() => splitChatMessage(draft).length, [draft])
@@ -548,9 +556,9 @@ export function ChatPanel({
   const canSend = canWrite && !sending && length > 0 && !tooLong && !tooManyParts
 
   const send = async () => {
-    if (!canSend || !house) return
+    if (!canSend || !speaker) return
     const channel = open
-    const recipient = apiChannel(channel, house)
+    const recipient = apiChannel(channel, speaker)
     if (!recipient) return
     const controller = new AbortController()
     abort.current = controller
