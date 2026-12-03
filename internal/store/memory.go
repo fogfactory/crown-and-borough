@@ -618,7 +618,7 @@ func (s *MemoryStore) startLocked(ctx context.Context, game *memoryGame) error {
 // engagedLocked reports whether the turn deadline has passed: the automatic
 // resolution is engaged and orders can no longer change.
 func (game *memoryGame) engagedLocked(now time.Time) bool {
-	return game.deadline != nil && !now.Before(*game.deadline)
+	return DeadlinePassed(game.deadline, now)
 }
 
 // ConfirmLobby is the creator's confirmation that their house name and vote
@@ -1149,6 +1149,7 @@ func (s *MemoryStore) resolveLocked(game *memoryGame, actor Actor, playerID mode
 	}
 	report := resolution.Report
 	report.Discards = append(report.Discards, discards...)
+	report.NoOrders = append([]models.PlayerID{}, remaining...)
 	record := ReportRecord{
 		Report:  cloneReport(report),
 		Privacy: clonePrivacy(report.State.Privacy),

@@ -181,45 +181,34 @@ func CloneOrders(input engine.OrdersInput) engine.OrdersInput {
 	}
 }
 
-// SealDrafts returns the submissions the resolution reads once the drafts are
-// sealed: the sealed orders plus, for every house that has not sealed, the
-// lines of its draft that are valid (see ValidLines). A house whose draft has
-// no valid line left plays with no orders; a house that already sealed orders
-// keeps them. Neither input map is modified; without drafts, submissions
-// itself is returned and must be treated as read-only.
-func SealDrafts(state *models.GameState, balance assetgen.Balance, submissions, drafts map[models.PlayerID]engine.OrdersInput) map[models.PlayerID]engine.OrdersInput {
-	sealed, _ := SealDraftsReport(state, balance, submissions, drafts)
-	return sealed
-}
-
-// SealDraftsReport is SealDrafts that also returns what it set aside, to put
-// in the turn report: one discard per removed line or chain, and one for a
-// draft read no further. The discards follow the player order of the state,
-// then the source and line of each entry; a draft that validates fully yields
-// none.
+// SealDraftsReport returns the submissions the resolution reads once the
+// drafts are sealed: the sealed orders plus, for every house that has not
+// sealed, the lines of its draft that are valid (see ValidLines). A house whose
+// draft has no valid line left plays with no orders; a house that already
+// sealed orders keeps them. Neither input map is modified; without drafts,
+// submissions itself is returned and must be treated as read-only.
+//
+// It also returns what it set aside, to put in the turn report: one discard
+// per removed line or chain, and one for a draft read no further. The discards
+// follow the player order of the state, then the source and line of each
+// entry; a draft that validates fully yields none.
 func SealDraftsReport(state *models.GameState, balance assetgen.Balance, submissions, drafts map[models.PlayerID]engine.OrdersInput) (sealed map[models.PlayerID]engine.OrdersInput, discards []engine.OrderDiscard) {
 	if len(drafts) == 0 {
 		return submissions, nil
 	}
-	rank := make(map[models.PlayerID]int)
+	// The state's player order first, then any other owner by identifier.
+	players := make([]models.PlayerID, 0, len(drafts))
 	if state != nil {
-		for index, player := range state.Players {
-			rank[player.ID] = index
+		for _, player := range state.Players {
+			if _, ok := drafts[player.ID]; ok {
+				players = append(players, player.ID)
+			}
 		}
 	}
-	players := slices.SortedFunc(maps.Keys(drafts), func(a, b models.PlayerID) int {
-		ra, okA := rank[a]
-		rb, okB := rank[b]
-		switch {
-		case okA && okB:
-			return ra - rb
-		case okA:
-			return -1
-		case okB:
-			return 1
-		}
-		return strings.Compare(string(a), string(b))
+	others := slices.DeleteFunc(slices.Sorted(maps.Keys(drafts)), func(id models.PlayerID) bool {
+		return slices.Contains(players, id)
 	})
+	players = append(players, others...)
 	sealed = make(map[models.PlayerID]engine.OrdersInput, len(submissions)+len(drafts))
 	maps.Copy(sealed, submissions)
 	for _, playerID := range players {
@@ -258,6 +247,11 @@ const (
 // "draft" discard saying why the whole draft is not read (an unattributable
 // error then replaces the line discards, since nothing is read).
 func ValidLines(state *models.GameState, balance assetgen.Balance, input engine.OrdersInput) (valid engine.OrdersInput, dropped []engine.OrderDiscard, ok bool) {
+	// The common case, a draft that validates as it is, copies nothing.
+	firstErr := ValidateSubmission(state, balance, input)
+	if firstErr == nil {
+		return input, nil, true
+	}
 	current := CloneOrders(input)
 	bound := len(current.Chains) + len(current.Winter) + len(current.Special) + 2
 	for _, entry := range current.Winter {
@@ -266,11 +260,15 @@ func ValidLines(state *models.GameState, balance assetgen.Balance, input engine.
 	for _, entry := range current.Special {
 		bound += strings.Count(entry.Text, "\n") + 1
 	}
-	whole := func(code, message string) (engine.OrdersInput, []engine.OrderDiscard, bool) {
-		return engine.OrdersInput{}, []engine.OrderDiscard{{Scope: engine.DiscardScopeDraft, Code: code, Message: message}}, false
+	whole := func(discard engine.OrderDiscard) (engine.OrdersInput, []engine.OrderDiscard, bool) {
+		discard.Scope = engine.DiscardScopeDraft
+		return engine.OrdersInput{}, []engine.OrderDiscard{discard}, false
 	}
 	for pass := 0; pass < bound; pass++ {
-		err := ValidateSubmission(state, balance, current)
+		err := firstErr
+		if pass > 0 {
+			err = ValidateSubmission(state, balance, current)
+		}
 		if err == nil {
 			if pass > 0 && !hasOrders(current) {
 				dropped = sortDiscards(dropped)
@@ -282,20 +280,26 @@ func ValidLines(state *models.GameState, balance assetgen.Balance, input engine.
 		}
 		var inputErrors *engine.InputErrors
 		if !errors.As(err, &inputErrors) || len(inputErrors.Errors) == 0 {
-			return whole(discardInvalidDraft, err.Error())
+			return whole(engine.OrderDiscard{Code: discardInvalidDraft, Message: err.Error()})
 		}
 		if !removeInvalid(state, &current, inputErrors.Errors) {
-			first := inputErrors.Errors[0]
-			return whole(first.Code, first.Message)
+			return whole(discardOf(inputErrors.Errors[0]))
 		}
 		for _, found := range inputErrors.Errors {
-			dropped = append(dropped, engine.OrderDiscard{
-				Scope: engine.DiscardScopeLine, Source: found.Source, Noble: found.Noble,
-				Line: found.Line, Code: found.Code, Message: found.Message,
-			})
+			line := discardOf(found)
+			line.Scope = engine.DiscardScopeLine
+			dropped = append(dropped, line)
 		}
 	}
-	return whole(discardInvalidDraft, "the sketch could not be reduced to valid lines")
+	return whole(engine.OrderDiscard{Code: discardInvalidDraft, Message: "the sketch could not be reduced to valid lines"})
+}
+
+// discardOf is the discard an engine error stands for, without its scope.
+func discardOf(found engine.InputError) engine.OrderDiscard {
+	return engine.OrderDiscard{
+		Source: found.Source, Noble: found.Noble, Line: found.Line, Code: found.Code,
+		Message: found.Message, MessageKey: found.MessageKey, MessageArgs: found.MessageArgs,
+	}
 }
 
 // sortDiscards orders discards by source (chains, winter, special, then the

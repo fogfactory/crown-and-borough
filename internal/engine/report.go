@@ -40,7 +40,10 @@ type TurnReport struct {
 	// Discards lists what a forced resolution (the host's, or the deadline's)
 	// set aside when it sealed a house's sketch. Only the house concerned
 	// reads its own entries.
-	Discards []OrderDiscard    `json:"discards"`
+	Discards []OrderDiscard `json:"discards"`
+	// NoOrders lists the houses expected to submit that had no sealed orders
+	// when the turn resolved: they played empty. Always a JSON array.
+	NoOrders []models.PlayerID `json:"noOrders"`
 	State    *models.GameState `json:"-"`
 }
 
@@ -63,6 +66,10 @@ type OrderDiscard struct {
 	Line    int              `json:"line,omitempty"`
 	Code    string           `json:"code"`
 	Message string           `json:"message"`
+	// MessageKey and MessageArgs let the API render Message in the reader's
+	// language; they are empty for the synthetic codes of the turn package.
+	MessageKey  string `json:"messageKey,omitempty"`
+	MessageArgs []any  `json:"messageArgs,omitempty"`
 }
 
 // ReportHeader identifies the season described by the report, before the
@@ -520,6 +527,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 		Marriages:     []MarriageReport{},
 		Elections:     []ElectionResult{},
 		Discards:      []OrderDiscard{},
+		NoOrders:      []models.PlayerID{},
 	}
 	report.Receptions = append(report.Receptions, receptions...)
 	if before != nil {

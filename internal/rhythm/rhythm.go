@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -22,10 +23,10 @@ const (
 )
 
 const (
-	MinEveryDays = 1
-	MaxEveryDays = 7
-	MinMaxHours  = 1
-	MaxMaxHours  = 720
+	minEveryDays = 1
+	maxEveryDays = 7
+	minMaxHours  = 1
+	maxMaxHours  = 720
 )
 
 // ErrInvalid is wrapped by every validation failure of a Rhythm.
@@ -42,6 +43,27 @@ type Rhythm struct {
 	Timezone  string `json:"timezone,omitempty" firestore:"timezone,omitempty"`
 	// MaxHours is the duration of a turn in the sliding mode.
 	MaxHours int `json:"maxHours,omitempty" firestore:"maxHours,omitempty"`
+}
+
+// locations caches the zones already loaded: a deadline is computed at every
+// turn start, and loading a zone parses the zone database each time.
+var locations sync.Map // zone name -> *time.Location
+
+// loadLocation is time.LoadLocation with a cache, and refuses "Local": it is
+// the zone of the server host, not an IANA name.
+func loadLocation(name string) (*time.Location, error) {
+	if cached, ok := locations.Load(name); ok {
+		return cached.(*time.Location), nil
+	}
+	if name == "Local" {
+		return nil, invalid("unknown timezone %q", name)
+	}
+	location, err := time.LoadLocation(name)
+	if err != nil {
+		return nil, invalid("unknown timezone %q", name)
+	}
+	locations.Store(name, location)
+	return location, nil
 }
 
 func invalid(format string, args ...any) error {
@@ -66,8 +88,8 @@ func parseTimeOfDay(value string) (hour, minute int, err error) {
 func (r Rhythm) Validate() error {
 	switch r.Mode {
 	case ModeDaily:
-		if r.EveryDays < MinEveryDays || r.EveryDays > MaxEveryDays {
-			return invalid("everyDays must be between %d and %d", MinEveryDays, MaxEveryDays)
+		if r.EveryDays < minEveryDays || r.EveryDays > maxEveryDays {
+			return invalid("everyDays must be between %d and %d", minEveryDays, maxEveryDays)
 		}
 		if _, _, err := parseTimeOfDay(r.TimeOfDay); err != nil {
 			return err
@@ -75,16 +97,15 @@ func (r Rhythm) Validate() error {
 		if strings.TrimSpace(r.Timezone) == "" {
 			return invalid("timezone is required")
 		}
-		// "Local" would be the zone of the server host, not an IANA name.
-		if _, err := time.LoadLocation(r.Timezone); err != nil || r.Timezone == "Local" {
-			return invalid("unknown timezone %q", r.Timezone)
+		if _, err := loadLocation(r.Timezone); err != nil {
+			return err
 		}
 		if r.MaxHours != 0 {
 			return invalid("maxHours belongs to the sliding mode")
 		}
 	case ModeSliding:
-		if r.MaxHours < MinMaxHours || r.MaxHours > MaxMaxHours {
-			return invalid("maxHours must be between %d and %d", MinMaxHours, MaxMaxHours)
+		if r.MaxHours < minMaxHours || r.MaxHours > maxMaxHours {
+			return invalid("maxHours must be between %d and %d", minMaxHours, maxMaxHours)
 		}
 		if r.EveryDays != 0 || r.TimeOfDay != "" || r.Timezone != "" {
 			return invalid("everyDays, timeOfDay and timezone belong to the daily mode")
@@ -118,9 +139,9 @@ func Next(r Rhythm, in Deadline) (time.Time, error) {
 		// Whole seconds: the stores keep time at different precisions.
 		return in.TurnStart.Truncate(time.Second).Add(time.Duration(r.MaxHours) * time.Hour).UTC(), nil
 	}
-	location, err := time.LoadLocation(r.Timezone)
+	location, err := loadLocation(r.Timezone)
 	if err != nil {
-		return time.Time{}, invalid("unknown timezone %q", r.Timezone)
+		return time.Time{}, err
 	}
 	hour, minute, err := parseTimeOfDay(r.TimeOfDay)
 	if err != nil {

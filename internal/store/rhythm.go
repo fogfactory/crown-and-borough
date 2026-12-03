@@ -36,3 +36,10 @@ func NextDeadline(gameRhythm *rhythm.Rhythm, gameStart time.Time, previous *time
 	}
 	return &deadline, nil
 }
+
+// DeadlinePassed reports whether a turn deadline is at or before now: the
+// automatic resolution is engaged and orders can no longer change. A turn
+// without deadline never passes.
+func DeadlinePassed(deadline *time.Time, now time.Time) bool {
+	return deadline != nil && !now.Before(*deadline)
+}

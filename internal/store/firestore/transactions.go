@@ -710,7 +710,7 @@ func (s *FirestoreStore) Submit(ctx context.Context, actor store.Actor, id store
 	if !engine.PlayerAlive(snapshot.State, playerID) {
 		return store.SubmitResult{}, store.ErrEliminated
 	}
-	if snapshot.TurnDeadline != nil && !s.now().Before(*snapshot.TurnDeadline) {
+	if store.DeadlinePassed(snapshot.TurnDeadline, s.now()) {
 		return store.SubmitResult{}, store.ErrResolutionEngaged
 	}
 	if request.ExpectedRevision != 0 && request.ExpectedRevision != snapshot.Revision {
@@ -835,6 +835,7 @@ func (s *FirestoreStore) resolve(ctx context.Context, actor store.Actor, id stor
 	}
 	report := resolution.Report
 	report.Discards = append(report.Discards, discards...)
+	report.NoOrders = append([]models.PlayerID{}, remaining...)
 	if err := s.commitResolution(operationContext, claim, snapshot, report, sealed); err != nil {
 		// Without a release the game would stay locked, every order and
 		// resolution answering a revision conflict, until the lease expires.
@@ -884,7 +885,7 @@ func (s *FirestoreStore) claimResolution(ctx context.Context, actor store.Actor,
 			// The deadline is checked on the document read by this very
 			// transaction: a turn another instance resolved meanwhile has a
 			// new deadline and is left alone.
-			if game.Phase == store.PhaseLobby || game.Status == store.StatusFinished || game.DeadlineAt == nil || game.DeadlineAt.After(*due) {
+			if !game.dueAt(*due) {
 				return errNotDue
 			}
 		} else {
@@ -1322,7 +1323,7 @@ func (s *FirestoreStore) writeSubmissionForGame(ctx context.Context, actor store
 		}
 		// Past the deadline the automatic resolution is engaged: it comes
 		// before the lease check, which would report its claim as a conflict.
-		if game.DeadlineAt != nil && !s.now().Before(*game.DeadlineAt) {
+		if store.DeadlinePassed(game.DeadlineAt, s.now()) {
 			return store.ErrResolutionEngaged
 		}
 		canonicalSnapshot, err := transaction.Get(canonicalRef(s.client, id))

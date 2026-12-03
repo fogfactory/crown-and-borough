@@ -1474,6 +1474,8 @@ export interface TurnReport {
   marriages?: MarriageReport[]
   elections?: ElectionReport[]
   discards?: OrderDiscard[]
+  /** Houses that had no sealed orders when the turn resolved; public. */
+  noOrders?: PlayerId[]
 }
 
 /** An order of a sketch the forced resolution did not read. */
@@ -1485,8 +1487,10 @@ export interface OrderDiscard {
   noble?: string
   line?: number
   code: string
-  /** Canonical English text of the engine error. */
+  /** The engine error, in the language asked from the API (English by default). */
   message: string
+  messageKey?: string
+  messageArgs?: unknown[]
 }
 
 export interface ElectionCandidateReport {

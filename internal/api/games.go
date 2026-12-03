@@ -342,28 +342,32 @@ func (h *GamesHandler) getState(w http.ResponseWriter, r *http.Request, actor st
 type playerStateView struct {
 	StateView
 	Revision store.Revision `json:"revision"`
-	// Rhythm and TurnDeadline are the pace of the game and the UTC instant the
-	// current turn resolves by itself; absent without a rhythm.
-	Rhythm       *rhythm.Rhythm `json:"rhythm,omitempty"`
-	TurnDeadline *time.Time     `json:"turnDeadline,omitempty"`
+	rhythmView
 }
 
 func (h *GamesHandler) playerStateView(snapshot store.GameSnapshot, viewerID models.PlayerID) playerStateView {
 	return playerStateView{
-		StateView:    projectStateForPlayer(snapshot.State, viewerID, h.balance),
-		Revision:     snapshot.Revision,
-		Rhythm:       snapshot.Rhythm,
-		TurnDeadline: deadlineView(snapshot.TurnDeadline),
+		StateView:  projectStateForPlayer(snapshot.State, viewerID, h.balance),
+		Revision:   snapshot.Revision,
+		rhythmView: newRhythmView(snapshot),
 	}
 }
 
-// deadlineView is a turn deadline as the API shows it: in UTC.
-func deadlineView(deadline *time.Time) *time.Time {
-	if deadline == nil {
-		return nil
+// rhythmView is the pace of a game and the UTC instant its current turn
+// resolves by itself, as every game view shows them; both are absent without a
+// rhythm.
+type rhythmView struct {
+	Rhythm       *rhythm.Rhythm `json:"rhythm,omitempty"`
+	TurnDeadline *time.Time     `json:"turnDeadline,omitempty"`
+}
+
+func newRhythmView(snapshot store.GameSnapshot) rhythmView {
+	view := rhythmView{Rhythm: snapshot.Rhythm}
+	if snapshot.TurnDeadline != nil {
+		deadline := snapshot.TurnDeadline.UTC()
+		view.TurnDeadline = &deadline
 	}
-	utc := deadline.UTC()
-	return &utc
+	return view
 }
 
 // viewerState loads the game state with the actor's viewer identity.
@@ -939,7 +943,15 @@ func (h *GamesHandler) report(w http.ResponseWriter, r *http.Request, actor stor
 		writeAPIError(w, http.StatusForbidden, "not_member", "actor is not a member of this game")
 		return
 	}
-	writeJSON(w, http.StatusOK, projectReport(record.Report, playerID, record.Privacy))
+	writeJSON(w, http.StatusOK, projectReportFor(r, record.Report, playerID, record.Privacy))
+}
+
+// projectReportFor is projectReport with the messages in the language of the
+// request: every route that serves a report to a reader goes through it.
+func projectReportFor(r *http.Request, report engine.TurnReport, viewer models.PlayerID, privacy *models.PrivacyMeta) TurnReportView {
+	view := projectReport(report, viewer, privacy)
+	view.Discards = localizeDiscards(view.Discards, i18n.FromRequest(r))
+	return view
 }
 
 // writeSubmitResult answers a submit or resolve request, then tells the houses
@@ -965,11 +977,10 @@ func (h *GamesHandler) writeSubmitResult(w http.ResponseWriter, r *http.Request,
 		Revision:  result.Snapshot.Revision,
 		State:     projectStateForPlayer(result.Snapshot.State, viewerID, h.balance),
 
-		Rhythm:       result.Snapshot.Rhythm,
-		TurnDeadline: deadlineView(result.Snapshot.TurnDeadline),
+		rhythmView: newRhythmView(result.Snapshot),
 	}
 	if result.Report != nil {
-		report := projectReport(result.Report.Report, viewerID, result.Report.Privacy)
+		report := projectReportFor(r, result.Report.Report, viewerID, result.Report.Privacy)
 		response.Report = &report
 	}
 	if result.Resolved {
@@ -1192,10 +1203,8 @@ type gameOrdersResponse struct {
 	Revision  store.Revision    `json:"revision"`
 	State     StateView         `json:"state"`
 	Report    *TurnReportView   `json:"report,omitempty"`
-	// Rhythm and TurnDeadline: see playerStateView. After a resolution, the
-	// deadline is the new turn's.
-	Rhythm       *rhythm.Rhythm `json:"rhythm,omitempty"`
-	TurnDeadline *time.Time     `json:"turnDeadline,omitempty"`
+	// After a resolution, the deadline is the new turn's.
+	rhythmView
 }
 
 type gameListView struct {
@@ -1216,9 +1225,7 @@ type gameListView struct {
 	Started bool `json:"started"`
 	// Seated counts the player slots taken so far.
 	Seated int `json:"seated"`
-	// Rhythm and TurnDeadline: see playerStateView.
-	Rhythm       *rhythm.Rhythm `json:"rhythm,omitempty"`
-	TurnDeadline *time.Time     `json:"turnDeadline,omitempty"`
+	rhythmView
 }
 
 type gameDetailView struct {
@@ -1245,9 +1252,7 @@ type gameDetailView struct {
 	// DiscordWebhook is true while the game announces to a Discord webhook.
 	// Only the boolean is ever exposed.
 	DiscordWebhook bool `json:"discordWebhook"`
-	// Rhythm and TurnDeadline: see playerStateView.
-	Rhythm       *rhythm.Rhythm `json:"rhythm,omitempty"`
-	TurnDeadline *time.Time     `json:"turnDeadline,omitempty"`
+	rhythmView
 	// Lobby is present while the lobby is open.
 	Lobby *lobbyView `json:"lobby,omitempty"`
 }
@@ -1304,8 +1309,7 @@ func makeGameListView(snapshot store.GameSnapshot, actor store.Actor) gameListVi
 		Started:   snapshot.Started(),
 		Seated:    store.SeatedCount(snapshot.Players),
 
-		Rhythm:       snapshot.Rhythm,
-		TurnDeadline: deadlineView(snapshot.TurnDeadline),
+		rhythmView: newRhythmView(snapshot),
 		Spectator: strings.TrimSpace(snapshot.SpectatorUID) != "" &&
 			strings.TrimSpace(snapshot.SpectatorUID) == strings.TrimSpace(actor.ID),
 	}
@@ -1330,8 +1334,7 @@ func makeGameDetailView(snapshot store.GameSnapshot) gameDetailView {
 		Seated:    store.SeatedCount(snapshot.Players),
 		Lobby:     makeLobbyView(snapshot),
 
-		Rhythm:       snapshot.Rhythm,
-		TurnDeadline: deadlineView(snapshot.TurnDeadline),
+		rhythmView: newRhythmView(snapshot),
 	}
 }
 

@@ -1278,7 +1278,15 @@ tiges disent tout. Le graphe d'alliances est un encart replié par défaut.
   `role="alert"`, vermillon) ouvre le rapport, avant toute catégorie : titre
   « Ordres écartés », une phrase d'explication, puis une ligne par chaîne ou
   ligne écartée (noble ou feuille, numéro de ligne, message du moteur) ou
-  « Ton esquisse entière n'a pas été lue ». Sans entrée, l'encadré est absent.
+  « Ton esquisse entière n'a pas été lue ». Pour l'observateur (et en
+  hotseat), chaque entrée est préfixée de la pastille et du nom de la maison
+  (« L'esquisse entière de X n'a pas été lue » pour l'esquisse) et « Ton » n'est
+  jamais employé. Sans entrée, l'encadré est absent.
+- **Sans ordres :** sous l'encadré des ordres écartés, un bandeau neutre (bord
+  `ink`, fond `parchment`, pas de ton erreur) « Sans ordres ce tour : » suivi
+  des maisons (pastille et nom), puis « Aucun ordre de leur part n'a été lu. » ;
+  quand la maison du lecteur en fait partie, une ligne en gras « Tu n'as scellé
+  aucun ordre ce tour. » le précède. Sans maison concernée, le bandeau est absent.
 - `ReportPanel.tsx` affiche ces cartes.
 
 **Précision.** Le rapport se range en catégories : rumeurs et cartes,

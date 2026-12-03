@@ -6,9 +6,8 @@ import type { GameRhythm } from '@/types'
 // Bounds of the backend (internal/rhythm): the form mirrors them.
 export const MIN_EVERY_DAYS = 1
 export const MAX_EVERY_DAYS = 7
-export const MIN_MAX_HOURS = 1
-export const MAX_MAX_HOURS = 720
-export const MAX_SLIDING_DAYS = MAX_MAX_HOURS / 24
+const MIN_MAX_HOURS = 1
+const MAX_MAX_HOURS = 720
 
 export type RhythmKind = 'none' | 'daily' | 'sliding'
 export type DurationUnit = 'hours' | 'days'
@@ -101,6 +100,8 @@ function knownTimezones(): string[] {
 }
 
 let cachedTimezones: string[] | null = null
+let timezoneSet: Set<string> | null = null
+let normalizedTimezones: Map<string, string> | null = null
 
 /** The zones offered by the time zone combobox, sorted. */
 export function timezoneOptions(): string[] {
@@ -118,6 +119,12 @@ const normalizeZone = (value: string) =>
 export function filterTimezones(query: string, zones = timezoneOptions()): string[] {
   const wanted = normalizeZone(query)
   if (wanted === '') return zones
+  // The normalized spelling of each listed zone is computed once.
+  if (zones === cachedTimezones) {
+    normalizedTimezones ??= new Map(zones.map((zone) => [zone, normalizeZone(zone)]))
+    const normalized = normalizedTimezones
+    return zones.filter((zone) => normalized.get(zone)?.includes(wanted))
+  }
   return zones.filter((zone) => normalizeZone(zone).includes(wanted))
 }
 
@@ -129,7 +136,8 @@ export function isValidTimezone(timezone: string): boolean {
   } catch {
     return false
   }
-  return timezoneOptions().includes(timezone.trim())
+  timezoneSet ??= new Set(timezoneOptions())
+  return timezoneSet.has(timezone.trim())
 }
 
 const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -241,11 +249,20 @@ export function formatCountdown(remainingMs: number, t: Translate): string {
 
 /** The deadline as an absolute local date and time. */
 export function formatDeadline(deadline: Date, language: string): string {
-  return new Intl.DateTimeFormat(language, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(deadline)
+  let formatter = deadlineFormatters.get(language)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(language, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    })
+    deadlineFormatters.set(language, formatter)
+  }
+  return formatter.format(deadline)
 }
+
+// Building an Intl formatter is the costly part, and the label re-renders each
+// second in the last hour: one formatter per language.
+const deadlineFormatters = new Map<string, Intl.DateTimeFormat>()
 
 /**
  * Whether the deadline is passed, and the time left: re-rendered once a
@@ -257,9 +274,7 @@ export function useCountdown(deadlineISO: string | undefined): {
   remainingMs: number
   passed: boolean
 } {
-  const deadline = deadlineISO ? new Date(deadlineISO) : null
-  const deadlineMs =
-    deadline && !Number.isNaN(deadline.getTime()) ? deadline.getTime() : null
+  const deadlineMs = parseDeadline(deadlineISO)?.getTime() ?? null
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {

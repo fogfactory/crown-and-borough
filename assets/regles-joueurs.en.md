@@ -80,7 +80,9 @@ house:
   recorded nothing (Pending), your house plays with no orders this turn.
   Whatever is set aside appears in the turn report, as an error, in an "Orders
   set aside" block that only your house reads: each chain or line set aside with
-  the reason, or your whole sketch if nothing could be read.
+  the reason, or your whole sketch if nothing could be read. The report also
+  names, for every player, the houses that had no sealed orders when the turn
+  was resolved ("No orders this turn"); their orders were not read.
 
 **The rhythm of the game.** The creator can give the game a rhythm, which every
 player knows from the invitation. In every case, a turn is resolved as soon

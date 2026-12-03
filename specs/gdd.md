@@ -61,6 +61,8 @@ ordres) :
   ou ligne écartée (avec l'erreur du moteur), et une entrée pour l'esquisse
   entière quand aucune ligne valide ne reste ou qu'une erreur ne se rattache à
   aucune ligne. Seule la maison concernée (et l'observateur) lit ces entrées.
+  Le rapport de tour liste aussi, pour tous, les maisons qui n'avaient aucun
+  ordre scellé à la résolution (« Sans ordres ce tour »).
 - Un tour se résout de lui-même dès que toutes les maisons attendues ont
   scellé, avec ou sans rythme. L'hôte peut aussi forcer la résolution à tout
   moment, quel que soit le rythme (c'est le recours quand une partie est

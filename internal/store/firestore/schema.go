@@ -376,3 +376,11 @@ func decodeInvitationDocument(snapshot *cloudfirestore.DocumentSnapshot) (invita
 	}
 	return document, nil
 }
+
+// dueAt reports whether the game is started, not over, and its turn deadline
+// is at or before now: the one condition the due-games query and the claim of
+// an automatic resolution both apply.
+func (game gameDocument) dueAt(now time.Time) bool {
+	return game.Phase != store.PhaseLobby && game.Status != store.StatusFinished &&
+		store.DeadlinePassed(game.DeadlineAt, now)
+}

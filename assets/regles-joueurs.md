@@ -83,7 +83,9 @@ maison par maison :
   (En attente), ta maison joue sans ordres ce tour-ci. Ce qui est écarté
   apparaît dans le rapport du tour, en erreur, dans un bloc « Ordres écartés »
   que seule ta maison lit : chaque chaîne ou ligne écartée avec la raison, ou
-  ton esquisse entière si rien n'a pu être lu.
+  ton esquisse entière si rien n'a pu être lu. Le rapport nomme aussi, pour
+  tous les joueurs, les maisons qui n'avaient aucun ordre scellé à la
+  résolution (« Sans ordres ce tour ») ; leurs ordres n'ont pas été lus.
 
 **Le rythme de la partie.** Le créateur peut donner un rythme à la partie, que
 tous les joueurs connaissent dès l'invitation. Dans tous les cas, un tour se

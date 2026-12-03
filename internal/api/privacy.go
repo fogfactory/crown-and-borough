@@ -395,6 +395,9 @@ type TurnReportView struct {
 	// Discards are the lines a forced resolution set aside; only their author
 	// and the observer read them.
 	Discards []engine.OrderDiscard `json:"discards"`
+	// NoOrders lists the houses that sealed no orders when the turn resolved;
+	// it is public, like the sealing statuses.
+	NoOrders []models.PlayerID `json:"noOrders"`
 }
 
 // OrderReportView keeps order outcomes useful to spectators without returning
@@ -618,6 +621,7 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 		Marriages:     append([]engine.MarriageReport{}, report.Marriages...),
 		Elections:     append([]engine.ElectionResult{}, report.Elections...),
 		Discards:      visibleDiscards(report.Discards, viewer),
+		NoOrders:      append([]models.PlayerID{}, report.NoOrders...),
 	}
 	view.Winter = redactHiddenDignities(report.Winter, viewer)
 	for _, order := range report.Orders {

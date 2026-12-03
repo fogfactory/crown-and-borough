@@ -456,7 +456,6 @@ export function GamePage() {
       window.clearInterval(timer)
     }
   }, [gameId, getIdToken, user, waitingForMap])
-  const summaryDeadline = summary?.turnDeadline
   useEffect(() => {
     if (!deadlinePassed || !gameId || !user || stateTurnForDeadline === undefined) return
     let active = true
@@ -495,7 +494,7 @@ export function GamePage() {
       active = false
       clearTimeout(timer)
     }
-  }, [deadlinePassed, gameId, getIdToken, stateTurnForDeadline, summaryDeadline, user])
+  }, [deadlinePassed, gameId, getIdToken, stateTurnForDeadline, user])
   const stateTurn = state?.turn
   const stateSeason = state?.season
 
@@ -823,7 +822,7 @@ export function GamePage() {
         }
         const latestReport = await apiRequest<TurnReport>(
           { getIdToken },
-          `/api/games/${encodeURIComponent(gameId)}/reports/${latest.index}`,
+          `/api/games/${encodeURIComponent(gameId)}/reports/${latest.index}?lang=${language}`,
         )
         if (active) setReport(latestReport)
       })
@@ -842,7 +841,17 @@ export function GamePage() {
     return () => {
       active = false
     }
-  }, [gameId, getIdToken, hasSummary, navigate, signOut, summaryRevision, t, user])
+  }, [
+    gameId,
+    getIdToken,
+    hasSummary,
+    language,
+    navigate,
+    signOut,
+    summaryRevision,
+    t,
+    user,
+  ])
 
   const loadReport = async (index: number) => {
     if (!gameId) return
@@ -851,7 +860,7 @@ export function GamePage() {
     try {
       const nextReport = await apiRequest<TurnReport>(
         { getIdToken },
-        `/api/games/${encodeURIComponent(gameId)}/reports/${index}`,
+        `/api/games/${encodeURIComponent(gameId)}/reports/${index}?lang=${language}`,
       )
       setReport(nextReport)
       setActivePanel('report')
@@ -945,7 +954,7 @@ export function GamePage() {
       if (force) {
         response = await apiRequest<OrdersResponse>(
           { getIdToken },
-          `/api/games/${encodeURIComponent(gameId)}/resolve`,
+          `/api/games/${encodeURIComponent(gameId)}/resolve?lang=${language}`,
           { method: 'POST' },
         )
       } else {

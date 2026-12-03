@@ -47,7 +47,7 @@ func (s *FirestoreStore) ResolveDue(ctx context.Context, now time.Time) ([]store
 			errs = append(errs, err)
 			continue
 		}
-		if game.Phase == store.PhaseLobby || game.Status == store.StatusFinished || game.DeadlineAt == nil {
+		if !game.dueAt(now) {
 			continue
 		}
 		candidates = append(candidates, game)

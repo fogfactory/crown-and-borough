@@ -64,9 +64,9 @@ import type {
   CombatReport,
   ConsumptionReport,
   FiefReport,
-  OrderDiscard,
   MarriageReport,
   MillReport,
+  OrderDiscard,
   TitheIncomeReport,
   PlayerReport,
   ArmyMovement,
@@ -384,7 +384,8 @@ function discardItem(
   viewerId: PlayerId | undefined,
   t: Translate,
 ): ReactNode {
-  const own = !viewerId || discard.player === viewerId
+  // Without a viewer (observer, hotseat) every discard belongs to a house.
+  const own = viewerId !== undefined && discard.player === viewerId
   let what: ReactNode
   if (discard.scope === 'draft') {
     what = own
@@ -407,13 +408,33 @@ function discardItem(
   } else {
     what = t('reports.discards.other')
   }
+  // Another house's discard names the house first; a whole-sketch sentence
+  // already names it. "no_valid_line" is fully said by the sentence itself, the
+  // other codes carry the engine's explanation.
+  const named = !own && discard.scope !== 'draft'
   return (
     <>
+      {!own && <>{playerMarker(players, discard.player, t)} </>}
+      {named && (
+        <>
+          {houseName(players, discard.player, t)}
+          {' · '}
+        </>
+      )}
       <span className="font-semibold">{what}</span>
-      {' : '}
-      {discard.message}
+      {discard.code !== 'no_valid_line' && (
+        <>
+          {' : '}
+          {discard.message}
+        </>
+      )}
     </>
   )
+}
+
+// A house name in bold, after its colour marker where the caller puts one.
+function houseName(players: Player[], playerId: PlayerId | undefined, t: Translate) {
+  return <span className="font-semibold">{playerLabel(players, playerId, t)}</span>
 }
 
 function playerLabel(
@@ -1286,6 +1307,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
   const marriages = report.marriages ?? []
   const elections = report.elections ?? []
   const discards = report.discards ?? []
+  const noOrders = report.noOrders ?? []
 
   // Repetitive results fold into one summary card each; lines without
   // effect (nothing credited, a stock unchanged) are left out.
@@ -1321,7 +1343,9 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
     !hasEvents &&
     !hasEconomy &&
     rumors.length === 0 &&
-    cards.length === 0
+    cards.length === 0 &&
+    discards.length === 0 &&
+    noOrders.length === 0
 
   return (
     <section className="min-w-0 space-y-4">
@@ -1346,6 +1370,27 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
             ))}
           </ul>
         </Alert>
+      )}
+
+      {noOrders.length > 0 && (
+        <div
+          data-report-no-orders
+          className="space-y-1 rounded-md border border-ink-900/15 bg-parchment-100/60 px-3 py-2 text-sm text-ink-700"
+        >
+          {viewerId !== undefined && noOrders.includes(viewerId) && (
+            <p className="font-semibold">{t('reports.noOrders.own')}</p>
+          )}
+          <p>
+            {t('reports.noOrders.houses')}{' '}
+            {noOrders.map((playerId, index) => (
+              <span key={playerId}>
+                {index > 0 && ', '}
+                {playerMarker(players, playerId, t)} {houseName(players, playerId, t)}
+              </span>
+            ))}
+            . {t('reports.noOrders.effect')}
+          </p>
+        </div>
       )}
 
       {empty && (

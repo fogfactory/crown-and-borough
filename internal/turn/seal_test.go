@@ -9,6 +9,12 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
+// sealDrafts is SealDraftsReport without the discards.
+func sealDrafts(state *models.GameState, balance assetgen.Balance, submissions, drafts map[models.PlayerID]engine.OrdersInput) map[models.PlayerID]engine.OrdersInput {
+	sealed, _ := SealDraftsReport(state, balance, submissions, drafts)
+	return sealed
+}
+
 func sealTestGame(t *testing.T) (*models.GameState, assetgen.Balance) {
 	t.Helper()
 	assets, err := assetgen.Load("../../assets")
@@ -55,7 +61,7 @@ func TestSealDraftsKeepsOnlyTheValidChains(t *testing.T) {
 	garbage := engine.ChainSubmission{Player: "P1", Noble: chains[1].Noble, Text: string(chains[1].Noble) + "\nnot an order"}
 	draft := engine.OrdersInput{Chains: []engine.ChainSubmission{chains[0], garbage}}
 
-	sealed := SealDrafts(state, balance, map[models.PlayerID]engine.OrdersInput{}, map[models.PlayerID]engine.OrdersInput{"P1": draft})
+	sealed := sealDrafts(state, balance, map[models.PlayerID]engine.OrdersInput{}, map[models.PlayerID]engine.OrdersInput{"P1": draft})
 	got, ok := sealed["P1"]
 	if !ok || len(got.Chains) != 1 || got.Chains[0] != chains[0] {
 		t.Fatalf("sealed = %#v, want the valid chain only", sealed)
@@ -68,7 +74,7 @@ func TestSealDraftsKeepsOnlyTheValidChains(t *testing.T) {
 func TestSealDraftsKeepsAValidDraftAsItIs(t *testing.T) {
 	state, balance := sealTestGame(t)
 	draft := engine.OrdersInput{Chains: ownChains(state)}
-	sealed := SealDrafts(state, balance, nil, map[models.PlayerID]engine.OrdersInput{"P1": draft})
+	sealed := sealDrafts(state, balance, nil, map[models.PlayerID]engine.OrdersInput{"P1": draft})
 	if !reflect.DeepEqual(sealed["P1"], draft) {
 		t.Fatalf("sealed = %#v, want %#v", sealed["P1"], draft)
 	}
@@ -81,7 +87,7 @@ func TestSealDraftsLeavesAHouseWithoutValidLinesOut(t *testing.T) {
 		Winter:  []engine.WinterSubmission{{Player: "P1", Lines: "not an order"}},
 		Special: []engine.DeckSubmission{{Player: "P1", Text: "not an order either"}},
 	}
-	sealed := SealDrafts(state, balance, nil, map[models.PlayerID]engine.OrdersInput{"P1": draft})
+	sealed := sealDrafts(state, balance, nil, map[models.PlayerID]engine.OrdersInput{"P1": draft})
 	if _, ok := sealed["P1"]; ok {
 		t.Fatalf("sealed = %#v, want no orders for P1", sealed)
 	}
@@ -95,7 +101,7 @@ func TestSealDraftsDropsInvalidSpecialAndWinterEntriesButKeepsChains(t *testing.
 		Winter:  []engine.WinterSubmission{{Player: "P1", Lines: "not an order"}},
 		Special: []engine.DeckSubmission{{Player: "P1", Text: "not an order either"}},
 	}
-	sealed := SealDrafts(state, balance, nil, map[models.PlayerID]engine.OrdersInput{"P1": draft})
+	sealed := sealDrafts(state, balance, nil, map[models.PlayerID]engine.OrdersInput{"P1": draft})
 	got, ok := sealed["P1"]
 	if !ok || len(got.Chains) != 1 || len(got.Winter) != 0 || len(got.Special) != 0 {
 		t.Fatalf("sealed = %#v, want the chain alone", sealed)
@@ -107,7 +113,7 @@ func TestSealDraftsKeepsSealedOrdersOverDrafts(t *testing.T) {
 	chains := ownChains(state)
 	submitted := engine.OrdersInput{Chains: chains[:1]}
 	drafts := map[models.PlayerID]engine.OrdersInput{"P1": {Chains: chains}}
-	sealed := SealDrafts(state, balance, map[models.PlayerID]engine.OrdersInput{"P1": submitted}, drafts)
+	sealed := sealDrafts(state, balance, map[models.PlayerID]engine.OrdersInput{"P1": submitted}, drafts)
 	if !reflect.DeepEqual(sealed["P1"], submitted) {
 		t.Fatalf("sealed = %#v, want the sealed orders", sealed["P1"])
 	}
@@ -132,7 +138,7 @@ func TestSealDraftsReportListsWhatItSetAside(t *testing.T) {
 		t.Fatalf("discards = %#v, want one line of P1 and two entries of P2", discards)
 	}
 	first := discards[0]
-	if first.Player != "P1" || first.Scope != engine.DiscardScopeLine || first.Source != engine.InputSourceChain || first.Noble != garbage.Noble || first.Code == "" || first.Message == "" {
+	if first.Player != "P1" || first.Scope != engine.DiscardScopeLine || first.Source != engine.InputSourceChain || first.Noble != garbage.Noble || first.Code == "" || first.Message == "" || first.MessageKey == "" {
 		t.Fatalf("P1 discard = %#v", first)
 	}
 	last := discards[2]
