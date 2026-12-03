@@ -221,14 +221,15 @@ edge**: the attacking army stays where it is. The beaten army is
 > worth `+2` and the attack weighs 5, like the defense: the defense has the
 > edge and the army of Grandval stays where it is.
 
+![Two tied attacks on Fromentval, drawn on the map](/rules/en/combat-tie.webp)
+
+> **Example (two tied attacks).** Fromentval is empty. Red orders `GRA A FRM` (1 troop from
+> Grandval) with the support `RVT S GRA - FRM` (1 troop from Ravincourt): the
+> attack weighs 1 + 1 = **2**. Blue orders `PRT A FRM` (2 troops from
+> Prérond): **2** as well. No noble is present. A tie: nobody enters
+> Fromentval, the armies stay where they are.
+
 - Several attacks tied on the same territory: none of them gets in.
-
-  > **Example.** Fromentval is empty. Red orders `GRA A FRM` (1 troop from
-  > Grandval) with the support `RVT S GRA - FRM` (1 troop from Ravincourt): the
-  > attack weighs 1 + 1 = **2**. Blue orders `PRT A FRM` (2 troops from
-  > Prérond): **2** as well. No noble is present. A tie: nobody enters
-  > Fromentval, the armies stay where they are.
-
 - Two armies attacking each other: the stronger dislodges the other.
 - Attacks in a circle (A→B, B→C, C→A) all succeed if nothing stands in the
   way.

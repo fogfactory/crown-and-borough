@@ -132,6 +132,10 @@ var demoScenarios = map[string]struct {
 		description: "spring; the chains are already installed: P1's army on GRA (2 troops + noble) attacks P2's army on FRM (2 troops), supported by a two-troop P1 army with a noble on RVT, while P2's army on PRT (2 troops + noble) supports FRM. P2's second noble is a hostage of the army on GRA: P1 reads the P2 chain and the map draws both houses' orders",
 		apply:       forgeCombat,
 	},
+	"combat-tie": {
+		description: "spring; the combat scenario's tie: FRM is empty, P1's armies on GRA (1 troop) and RVT (1 troop, supports GRA - FRM) face P2's army on PRT (2 troops), which attacks FRM too. No noble accompanies an army: both sides weigh 2 and nobody enters FRM",
+		apply:       func(state *models.GameState) error { return forgeCombatWith(state, true) },
+	},
 	"conquest": {
 		description: "spring, P1's army on PYL has four troops: order `PYL A GRA` then `GRA A FRM` to take FRM from a one-troop P2 army and read a conquest in the Movements section of the turn report",
 		apply:       forgeConquest,
@@ -1866,7 +1870,12 @@ func forgeHostage(state *models.GameState) error {
 // attacks a P2 army on FRM with the support of a P1 army on RVT, and a P2
 // army on PRT supports the defense. The nobles of P2 are hostages of the army
 // on GRA, whose holder reads their orders.
-func forgeCombat(state *models.GameState) error {
+func forgeCombat(state *models.GameState) error { return forgeCombatWith(state, false) }
+
+// forgeCombatWith stages the combat; tie empties FRM, makes the armies
+// weigh the same on it (P2's army on PRT attacks it) and keeps every noble
+// away from them.
+func forgeCombatWith(state *models.GameState, tie bool) error {
 	place := func(id models.TerritoryID, army models.Army) {
 		territory := state.TerritoryStates[id]
 		armyID := army.ID
@@ -1957,6 +1966,22 @@ func forgeCombat(state *models.GameState) error {
 	}
 	addChain(state.Nobles[p1[1]], attacker, models.Order{Type: models.OrderTypeAttack, PositionID: "GRA", TargetIDs: []models.TerritoryID{"FRM"}})
 	addChain(state.Nobles[p1[0]], supporter, models.Order{Type: models.OrderTypeSupport, PositionID: "RVT", TargetIDs: []models.TerritoryID{"GRA", "FRM"}})
-	addChain(state.Nobles[hostages[0]], supporterDefense, models.Order{Type: models.OrderTypeSupport, PositionID: "PRT", TargetIDs: []models.TerritoryID{"FRM"}})
+	if !tie {
+		addChain(state.Nobles[hostages[0]], supporterDefense, models.Order{Type: models.OrderTypeSupport, PositionID: "PRT", TargetIDs: []models.TerritoryID{"FRM"}})
+		return nil
+	}
+	addChain(state.Nobles[hostages[0]], supporterDefense, models.Order{Type: models.OrderTypeAttack, PositionID: "PRT", TargetIDs: []models.TerritoryID{"FRM"}})
+	for _, index := range append(append([]int{}, p1...), owned...) {
+		if state.Nobles[index].Status == models.NobleStatusFree {
+			state.Nobles[index].LocationID = "PCT"
+		}
+	}
+	state.Nobles[owned[1]].Status, state.Nobles[owned[0]].Status = models.NobleStatusHostage, models.NobleStatusHostage
+	state.Nobles[owned[0]].LocationID = "GRA"
+	attacker.Size, supporter.Size = 1, 1
+	state.Armies = slices.DeleteFunc(state.Armies, func(army models.Army) bool { return army.ID == defender.ID })
+	emptied := state.TerritoryStates["FRM"]
+	emptied.Army = nil
+	state.TerritoryStates["FRM"] = emptied
 	return nil
 }
