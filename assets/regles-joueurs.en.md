@@ -78,6 +78,9 @@ house:
   invalid chain is discarded whole, an invalid line of your winter sheet or of
   your special orders is discarded alone. If nothing valid remains, or if you
   recorded nothing (Pending), your house plays with no orders this turn.
+  Whatever is set aside appears in the turn report, as an error, in an "Orders
+  set aside" block that only your house reads: each chain or line set aside with
+  the reason, or your whole sketch if nothing could be read.
 
 **The rhythm of the game.** The creator can give the game a rhythm, which every
 player knows from the invitation. In every case, a turn is resolved as soon

@@ -2357,14 +2357,21 @@ describe('ReportPanel event cards', () => {
     )
   })
 
-  it('shows the tithe on the mill and on the collector\'s balance', () => {
+  it("shows the tithe on the mill and on the collector's balance", () => {
     render(
       <LanguageProvider initialLanguage="en">
         <ReportPanel
           report={{
             ...report,
             mills: [
-              { territory: 'ROS', owner: 'P2', level: 3, destination: 'ROS', production: 0, tithed: 3 },
+              {
+                territory: 'ROS',
+                owner: 'P2',
+                level: 3,
+                destination: 'ROS',
+                production: 0,
+                tithed: 3,
+              },
             ],
             tithes: [{ region: 'ROS', owner: 'P1', capital: 'ROS', amount: 3 }],
             production: [],
@@ -2502,5 +2509,55 @@ describe('ReportPanel event cards', () => {
     expect(house).toHaveTextContent('Outside fiefs')
     expect(house).not.toHaveTextContent('+0 R')
     expect(house).toHaveTextContent('Balance+9 R')
+  })
+
+  it('lists the orders set aside by the forced resolution as an error', () => {
+    render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel
+          report={{
+            ...report,
+            discards: [
+              {
+                player: 'P1',
+                scope: 'line',
+                source: 'chain',
+                noble: 'JEA',
+                line: 2,
+                code: 'bad_order',
+                message: 'unknown order',
+              },
+              {
+                player: 'P1',
+                scope: 'draft',
+                code: 'no_valid_line',
+                message: 'none left',
+              },
+            ],
+          }}
+          map={map}
+          players={players}
+          viewerId="P1"
+        />
+      </LanguageProvider>,
+    )
+    const block = screen.getByRole('alert')
+    expect(within(block).getByText('Orders set aside')).toBeInTheDocument()
+    expect(
+      within(block).getByText(withText(/Chain of .*JEA.*, line 2.*unknown order/)),
+    ).toBeInTheDocument()
+    expect(
+      within(block).getByText(withText(/Your whole sketch was not read.*none left/)),
+    ).toBeInTheDocument()
+  })
+
+  it('shows no block without discards', () => {
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <ReportPanel report={{ ...report, discards: [] }} map={map} players={players} />
+      </LanguageProvider>,
+    )
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ordres écartés')).not.toBeInTheDocument()
   })
 })

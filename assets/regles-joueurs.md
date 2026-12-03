@@ -80,7 +80,10 @@ maison par maison :
   seulement avec ses lignes valides : une chaîne invalide est écartée tout
   entière, une ligne invalide de ta feuille d'hiver ou de tes ordres spéciaux
   est écartée seule. Si rien de valide ne reste, ou si tu n'as rien enregistré
-  (En attente), ta maison joue sans ordres ce tour-ci.
+  (En attente), ta maison joue sans ordres ce tour-ci. Ce qui est écarté
+  apparaît dans le rapport du tour, en erreur, dans un bloc « Ordres écartés »
+  que seule ta maison lit : chaque chaîne ou ligne écartée avec la raison, ou
+  ton esquisse entière si rien n'a pu être lu.
 
 **Le rythme de la partie.** Le créateur peut donner un rythme à la partie, que
 tous les joueurs connaissent dès l'invitation. Dans tous les cas, un tour se

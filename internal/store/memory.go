@@ -615,37 +615,6 @@ func (s *MemoryStore) startLocked(ctx context.Context, game *memoryGame) error {
 	return nil
 }
 
-// FirstDeadline is the deadline of the first turn of a game started at now: the
-// second slot after the start, so that the first turn is never rushed. It is
-// nil without a rhythm.
-func FirstDeadline(gameRhythm *rhythm.Rhythm, now time.Time) (*time.Time, error) {
-	if gameRhythm == nil {
-		return nil, nil
-	}
-	deadline, err := rhythm.Next(*gameRhythm, rhythm.Deadline{GameStart: now, TurnStart: now, Skip: true})
-	if err != nil {
-		return nil, err
-	}
-	return &deadline, nil
-}
-
-// NextDeadline is the deadline of the turn that starts at now when the turn
-// whose deadline was previous resolves: nil without a rhythm.
-func NextDeadline(gameRhythm *rhythm.Rhythm, gameStart time.Time, previous *time.Time, now time.Time) (*time.Time, error) {
-	if gameRhythm == nil {
-		return nil, nil
-	}
-	deadline, err := rhythm.Next(*gameRhythm, rhythm.Deadline{
-		GameStart: gameStart,
-		TurnStart: now,
-		Skip:      rhythm.ShouldSkip(previous, now),
-	})
-	if err != nil {
-		return nil, err
-	}
-	return &deadline, nil
-}
-
 // engagedLocked reports whether the turn deadline has passed: the automatic
 // resolution is engaged and orders can no longer change.
 func (game *memoryGame) engagedLocked(now time.Time) bool {
@@ -1169,7 +1138,7 @@ func (s *MemoryStore) saveDraftLocked(game *memoryGame, actor Actor, playerID mo
 func (s *MemoryStore) resolveLocked(game *memoryGame, actor Actor, playerID models.PlayerID, forced, auto bool, now time.Time) (SubmitResult, error) {
 	before := game.state
 	// The host's resolution seals the drafts that pass validation.
-	sealed := turn.SealDrafts(before, s.balance, game.submissions, game.drafts)
+	sealed, discards := turn.SealDraftsReport(before, s.balance, game.submissions, game.drafts)
 	submitted, remaining := turn.Progress(before, func(playerID models.PlayerID) bool {
 		_, ok := sealed[playerID]
 		return ok
@@ -1179,6 +1148,7 @@ func (s *MemoryStore) resolveLocked(game *memoryGame, actor Actor, playerID mode
 		return SubmitResult{}, err
 	}
 	report := resolution.Report
+	report.Discards = append(report.Discards, discards...)
 	record := ReportRecord{
 		Report:  cloneReport(report),
 		Privacy: clonePrivacy(report.State.Privacy),

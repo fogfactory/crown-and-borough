@@ -282,3 +282,40 @@ export function useCountdown(deadlineISO: string | undefined): {
   const remainingMs = deadlineMs - now
   return { deadline: new Date(deadlineMs), remainingMs, passed: remainingMs <= 0 }
 }
+
+/** The deadline as a Date, null when absent or unreadable. */
+export function parseDeadline(deadlineISO: string | undefined): Date | null {
+  if (!deadlineISO) return null
+  const deadline = new Date(deadlineISO)
+  return Number.isNaN(deadline.getTime()) ? null : deadline
+}
+
+// The longest delay a timer accepts (about 24.8 days).
+const MAX_TIMER_MS = 2 ** 31 - 1
+
+/**
+ * Whether the deadline is passed. Unlike `useCountdown` it renders once, when
+ * the deadline is reached, so a page can lock itself without re-rendering every
+ * second.
+ */
+export function useDeadlinePassed(deadlineISO: string | undefined): boolean {
+  const deadlineMs = parseDeadline(deadlineISO)?.getTime() ?? null
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (deadlineMs === null) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const wait = () => {
+      const left = deadlineMs - Date.now()
+      if (left <= 0) {
+        setNow(Date.now())
+        return
+      }
+      timer = setTimeout(wait, Math.min(left, MAX_TIMER_MS))
+    }
+    wait()
+    return () => clearTimeout(timer)
+  }, [deadlineMs])
+
+  return deadlineMs !== null && deadlineMs - now <= 0
+}

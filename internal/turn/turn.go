@@ -188,23 +188,62 @@ func CloneOrders(input engine.OrdersInput) engine.OrdersInput {
 // keeps them. Neither input map is modified; without drafts, submissions
 // itself is returned and must be treated as read-only.
 func SealDrafts(state *models.GameState, balance assetgen.Balance, submissions, drafts map[models.PlayerID]engine.OrdersInput) map[models.PlayerID]engine.OrdersInput {
+	sealed, _ := SealDraftsReport(state, balance, submissions, drafts)
+	return sealed
+}
+
+// SealDraftsReport is SealDrafts that also returns what it set aside, to put
+// in the turn report: one discard per removed line or chain, and one for a
+// draft read no further. The discards follow the player order of the state,
+// then the source and line of each entry; a draft that validates fully yields
+// none.
+func SealDraftsReport(state *models.GameState, balance assetgen.Balance, submissions, drafts map[models.PlayerID]engine.OrdersInput) (sealed map[models.PlayerID]engine.OrdersInput, discards []engine.OrderDiscard) {
 	if len(drafts) == 0 {
-		return submissions
+		return submissions, nil
 	}
-	sealed := make(map[models.PlayerID]engine.OrdersInput, len(submissions)+len(drafts))
+	rank := make(map[models.PlayerID]int)
+	if state != nil {
+		for index, player := range state.Players {
+			rank[player.ID] = index
+		}
+	}
+	players := slices.SortedFunc(maps.Keys(drafts), func(a, b models.PlayerID) int {
+		ra, okA := rank[a]
+		rb, okB := rank[b]
+		switch {
+		case okA && okB:
+			return ra - rb
+		case okA:
+			return -1
+		case okB:
+			return 1
+		}
+		return strings.Compare(string(a), string(b))
+	})
+	sealed = make(map[models.PlayerID]engine.OrdersInput, len(submissions)+len(drafts))
 	maps.Copy(sealed, submissions)
-	for playerID, input := range drafts {
+	for _, playerID := range players {
 		if _, ok := sealed[playerID]; ok {
 			continue
 		}
-		valid, ok := ValidLines(state, balance, input)
+		valid, dropped, ok := ValidLines(state, balance, drafts[playerID])
+		for _, discard := range dropped {
+			discard.Player = playerID
+			discards = append(discards, discard)
+		}
 		if !ok {
 			continue
 		}
 		sealed[playerID] = valid
 	}
-	return sealed
+	return sealed, discards
 }
+
+// Codes of the discards that no engine error gives.
+const (
+	discardNoValidLine  = "no_valid_line"
+	discardInvalidDraft = "invalid_draft"
+)
 
 // ValidLines keeps of a draft what validates on its own: the chains, the
 // winter lines and the special order lines that the engine accepts. A draft
@@ -213,7 +252,12 @@ func SealDrafts(state *models.GameState, balance assetgen.Balance, submissions, 
 // as the support of a chain, only shows once the earlier ones are clean), and
 // ok is false when nothing valid remains or an error cannot be attributed to
 // an entry. The input is never modified.
-func ValidLines(state *models.GameState, balance assetgen.Balance, input engine.OrdersInput) (valid engine.OrdersInput, ok bool) {
+//
+// dropped says what was set aside, without the player: a "line" discard per
+// removed entry carrying the engine error, then, when ok is false, a single
+// "draft" discard saying why the whole draft is not read (an unattributable
+// error then replaces the line discards, since nothing is read).
+func ValidLines(state *models.GameState, balance assetgen.Balance, input engine.OrdersInput) (valid engine.OrdersInput, dropped []engine.OrderDiscard, ok bool) {
 	current := CloneOrders(input)
 	bound := len(current.Chains) + len(current.Winter) + len(current.Special) + 2
 	for _, entry := range current.Winter {
@@ -222,20 +266,63 @@ func ValidLines(state *models.GameState, balance assetgen.Balance, input engine.
 	for _, entry := range current.Special {
 		bound += strings.Count(entry.Text, "\n") + 1
 	}
+	whole := func(code, message string) (engine.OrdersInput, []engine.OrderDiscard, bool) {
+		return engine.OrdersInput{}, []engine.OrderDiscard{{Scope: engine.DiscardScopeDraft, Code: code, Message: message}}, false
+	}
 	for pass := 0; pass < bound; pass++ {
 		err := ValidateSubmission(state, balance, current)
 		if err == nil {
-			return current, pass == 0 || hasOrders(current)
+			if pass > 0 && !hasOrders(current) {
+				dropped = sortDiscards(dropped)
+				return engine.OrdersInput{}, append(dropped, engine.OrderDiscard{
+					Scope: engine.DiscardScopeDraft, Code: discardNoValidLine, Message: "no valid line remains in the sketch",
+				}), false
+			}
+			return current, sortDiscards(dropped), true
 		}
 		var inputErrors *engine.InputErrors
-		if !errors.As(err, &inputErrors) {
-			return engine.OrdersInput{}, false
+		if !errors.As(err, &inputErrors) || len(inputErrors.Errors) == 0 {
+			return whole(discardInvalidDraft, err.Error())
 		}
 		if !removeInvalid(state, &current, inputErrors.Errors) {
-			return engine.OrdersInput{}, false
+			first := inputErrors.Errors[0]
+			return whole(first.Code, first.Message)
+		}
+		for _, found := range inputErrors.Errors {
+			dropped = append(dropped, engine.OrderDiscard{
+				Scope: engine.DiscardScopeLine, Source: found.Source, Noble: found.Noble,
+				Line: found.Line, Code: found.Code, Message: found.Message,
+			})
 		}
 	}
-	return engine.OrdersInput{}, false
+	return whole(discardInvalidDraft, "the sketch could not be reduced to valid lines")
+}
+
+// sortDiscards orders discards by source (chains, winter, special, then the
+// errors without source) and, outside the chains, by line; the removal order
+// is kept otherwise.
+func sortDiscards(discards []engine.OrderDiscard) []engine.OrderDiscard {
+	rank := func(source string) int {
+		switch source {
+		case engine.InputSourceChain:
+			return 0
+		case engine.InputSourceWinter:
+			return 1
+		case engine.InputSourceSpecial:
+			return 2
+		}
+		return 3
+	}
+	slices.SortStableFunc(discards, func(a, b engine.OrderDiscard) int {
+		if d := rank(a.Source) - rank(b.Source); d != 0 {
+			return d
+		}
+		if a.Source == engine.InputSourceChain {
+			return 0
+		}
+		return a.Line - b.Line
+	})
+	return discards
 }
 
 func hasOrders(input engine.OrdersInput) bool {

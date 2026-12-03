@@ -1,4 +1,5 @@
 import { ShieldIcon } from '@/components/ArmsIcons'
+import { Alert } from '@/components/ui/alert'
 import {
   BLOCK_FRAME,
   BLOCK_HEADER,
@@ -63,6 +64,7 @@ import type {
   CombatReport,
   ConsumptionReport,
   FiefReport,
+  OrderDiscard,
   MarriageReport,
   MillReport,
   TitheIncomeReport,
@@ -372,6 +374,46 @@ function regionLabel(
 function nobleLabel(code: string | undefined, name: string | undefined): ReactNode {
   if (!code) return name || '—'
   return <NobleRef code={code} name={name} />
+}
+
+// One line of the "orders set aside" block: what was left out, then the engine
+// message that says why.
+function discardItem(
+  discard: OrderDiscard,
+  players: Player[],
+  viewerId: PlayerId | undefined,
+  t: Translate,
+): ReactNode {
+  const own = !viewerId || discard.player === viewerId
+  let what: ReactNode
+  if (discard.scope === 'draft') {
+    what = own
+      ? t('reports.discards.draft')
+      : t('reports.discards.draftOf', { player: playerLabel(players, discard.player, t) })
+  } else if (discard.source === 'chain') {
+    what = richTranslate(
+      t,
+      discard.line ? 'reports.discards.chainLine' : 'reports.discards.chain',
+      { noble: nobleLabel(discard.noble, undefined), line: discard.line ?? 0 },
+    )
+  } else if (discard.source === 'winter') {
+    what = t(discard.line ? 'reports.discards.winterLine' : 'reports.discards.winter', {
+      line: discard.line ?? 0,
+    })
+  } else if (discard.source === 'special') {
+    what = t(discard.line ? 'reports.discards.specialLine' : 'reports.discards.special', {
+      line: discard.line ?? 0,
+    })
+  } else {
+    what = t('reports.discards.other')
+  }
+  return (
+    <>
+      <span className="font-semibold">{what}</span>
+      {' : '}
+      {discard.message}
+    </>
+  )
 }
 
 function playerLabel(
@@ -1243,6 +1285,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
   const fiefs = report.fiefs ?? []
   const marriages = report.marriages ?? []
   const elections = report.elections ?? []
+  const discards = report.discards ?? []
 
   // Repetitive results fold into one summary card each; lines without
   // effect (nothing credited, a stock unchanged) are left out.
@@ -1290,6 +1333,20 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
           {t('reports.resolutionComplete')}
         </h3>
       </div>
+
+      {discards.length > 0 && (
+        <Alert role="alert" data-report-discards className="space-y-1.5">
+          <h4 className="text-sm font-semibold">{t('reports.discards.title')}</h4>
+          <p className="text-xs">{t('reports.discards.intro')}</p>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {discards.map((discard, index) => (
+              <li key={`${discard.player}-${discard.source ?? 'draft'}-${index}`}>
+                {discardItem(discard, players, viewerId, t)}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      )}
 
       {empty && (
         <p className="text-sm italic text-ink-500">{t('reports.nothingToReport')}</p>

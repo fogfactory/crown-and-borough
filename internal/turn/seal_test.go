@@ -113,6 +113,45 @@ func TestSealDraftsKeepsSealedOrdersOverDrafts(t *testing.T) {
 	}
 }
 
+func TestSealDraftsReportListsWhatItSetAside(t *testing.T) {
+	state, balance := sealTestGame(t)
+	chains := ownChains(state)
+	garbage := engine.ChainSubmission{Player: "P1", Noble: chains[1].Noble, Text: string(chains[1].Noble) + "\nnot an order"}
+	drafts := map[models.PlayerID]engine.OrdersInput{
+		"P2": {Chains: []engine.ChainSubmission{{Player: "P2", Noble: "ZZZ", Text: "nonsense"}}},
+		"P1": {Chains: []engine.ChainSubmission{chains[0], garbage}},
+	}
+	sealed, discards := SealDraftsReport(state, balance, nil, drafts)
+	if len(sealed["P1"].Chains) != 1 {
+		t.Fatalf("sealed = %#v, want the valid chain of P1", sealed)
+	}
+	if _, ok := sealed["P2"]; ok {
+		t.Fatalf("sealed = %#v, want nothing for P2", sealed)
+	}
+	if len(discards) != 3 {
+		t.Fatalf("discards = %#v, want one line of P1 and two entries of P2", discards)
+	}
+	first := discards[0]
+	if first.Player != "P1" || first.Scope != engine.DiscardScopeLine || first.Source != engine.InputSourceChain || first.Noble != garbage.Noble || first.Code == "" || first.Message == "" {
+		t.Fatalf("P1 discard = %#v", first)
+	}
+	last := discards[2]
+	if last.Player != "P2" || last.Scope != engine.DiscardScopeDraft || last.Code != discardNoValidLine {
+		t.Fatalf("P2 draft discard = %#v", last)
+	}
+	if discards[1].Player != "P2" || discards[1].Scope != engine.DiscardScopeLine {
+		t.Fatalf("P2 line discard = %#v", discards[1])
+	}
+}
+
+func TestSealDraftsReportHasNoDiscardForAValidDraft(t *testing.T) {
+	state, balance := sealTestGame(t)
+	draft := engine.OrdersInput{Chains: ownChains(state)}
+	if _, discards := SealDraftsReport(state, balance, nil, map[models.PlayerID]engine.OrdersInput{"P1": draft, "P2": {}}); len(discards) != 0 {
+		t.Fatalf("discards = %#v, want none", discards)
+	}
+}
+
 func TestValidLinesBlanksOnlyTheBadLinesOfATextSheet(t *testing.T) {
 	text := blankLine("A\nB\nC", 2)
 	if text != "A\n\nC" {
@@ -217,5 +256,50 @@ func TestRemoveInvalid(t *testing.T) {
 				t.Fatalf("input = %#v, want %#v", input, test.want)
 			}
 		})
+	}
+}
+
+// An engine error that names no house, line or noble cannot be attributed to
+// an entry of the draft: the whole draft is set aside, with that error.
+func TestValidLinesSetsTheWholeDraftAsideForAnUnattributableError(t *testing.T) {
+	state, balance := sealTestGame(t)
+	winter := *state
+	winter.Turn, winter.Season = 4, models.SeasonWinter
+	draft := engine.OrdersInput{Chains: ownChains(&winter)}
+
+	valid, dropped, ok := ValidLines(&winter, balance, draft)
+	if ok || hasOrders(valid) {
+		t.Fatalf("ValidLines = %#v, ok=%v, want nothing read", valid, ok)
+	}
+	if len(dropped) != 1 {
+		t.Fatalf("dropped = %#v, want one whole-draft entry", dropped)
+	}
+	got := dropped[0]
+	if got.Scope != engine.DiscardScopeDraft || got.Code != "chains_in_winter" || got.Message == "" {
+		t.Fatalf("discard = %#v, want the draft set aside with the engine error", got)
+	}
+
+	sealed, discards := SealDraftsReport(&winter, balance, nil, map[models.PlayerID]engine.OrdersInput{"P1": draft})
+	if _, read := sealed["P1"]; read {
+		t.Fatalf("sealed = %#v, want the draft of P1 unread", sealed)
+	}
+	if len(discards) != 1 || discards[0].Player != "P1" || discards[0].Code != "chains_in_winter" {
+		t.Fatalf("discards = %#v, want the error attached to P1", discards)
+	}
+}
+
+// An error that is not an input error (here a finished game) leaves nothing to
+// reduce: the draft is set aside as invalid.
+func TestValidLinesSetsTheDraftAsideWhenTheErrorIsNotAnInputError(t *testing.T) {
+	state, balance := sealTestGame(t)
+	finished := *state
+	finished.YearCount = 1
+	finished.Turn = 5
+	if !engine.GameFinished(&finished, balance) {
+		t.Fatal("the game should be over after its last year")
+	}
+	_, dropped, ok := ValidLines(&finished, balance, engine.OrdersInput{Chains: ownChains(&finished)})
+	if ok || len(dropped) != 1 || dropped[0].Scope != engine.DiscardScopeDraft || dropped[0].Code != discardInvalidDraft {
+		t.Fatalf("ValidLines ok=%v dropped=%#v, want one invalid_draft entry", ok, dropped)
 	}
 }

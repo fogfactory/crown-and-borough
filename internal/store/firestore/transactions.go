@@ -815,13 +815,14 @@ func (s *FirestoreStore) resolve(ctx context.Context, actor store.Actor, id stor
 	}
 	// The resolution seals the drafts that pass validation.
 	sealed := snapshot.Submissions
+	var discards []engine.OrderDiscard
 	if len(snapshot.Drafted) > 0 {
 		_, drafts, readErr := s.readSubmissions(operationContext, id, snapshot.State.Turn)
 		if readErr != nil {
 			s.releaseFailedResolution(ctx, id, claim.Claim)
 			return store.SubmitResult{}, readErr
 		}
-		sealed = turn.SealDrafts(snapshot.State, s.balance, snapshot.Submissions, drafts)
+		sealed, discards = turn.SealDraftsReport(snapshot.State, s.balance, snapshot.Submissions, drafts)
 	}
 	submitted, remaining := turn.Progress(snapshot.State, func(playerID models.PlayerID) bool {
 		_, ok := sealed[playerID]
@@ -833,6 +834,7 @@ func (s *FirestoreStore) resolve(ctx context.Context, actor store.Actor, id stor
 		return store.SubmitResult{}, err
 	}
 	report := resolution.Report
+	report.Discards = append(report.Discards, discards...)
 	if err := s.commitResolution(operationContext, claim, snapshot, report, sealed); err != nil {
 		// Without a release the game would stay locked, every order and
 		// resolution answering a revision conflict, until the lease expires.

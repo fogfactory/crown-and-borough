@@ -13,6 +13,7 @@ import {
   formatRhythm,
   rhythmPayload,
   useCountdown,
+  useDeadlinePassed,
   validateRhythmDraft,
   type RhythmDraft,
 } from '@/lib/rhythm'
@@ -228,21 +229,15 @@ describe('useCountdown', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2030-01-01T10:00:00Z'))
     function Harness() {
-      const countdown = useCountdown('2030-01-01T10:00:10Z')
-      return countdown.deadline ? (
-        <TurnDeadline
-          deadline={countdown.deadline}
-          remainingMs={countdown.remainingMs}
-          passed={countdown.passed}
-        />
-      ) : null
+      const passed = useDeadlinePassed('2030-01-01T10:00:10Z')
+      return <TurnDeadline deadline={new Date('2030-01-01T10:00:10Z')} passed={passed} />
     }
     render(
       <LanguageProvider initialLanguage="en">
         <Harness />
       </LanguageProvider>,
     )
-    const status = screen.getByRole('status')
+    const status = screen.getByRole('timer')
     expect(status).toHaveAttribute('data-turn-deadline', 'pending')
     expect(status).toHaveTextContent('Next deadline:')
     expect(status).toHaveTextContent('0 min 10 s left')

@@ -56,7 +56,11 @@ ordres) :
   valides de son esquisse : une chaîne invalide est écartée tout entière, une
   ligne invalide de la feuille d'hiver ou de la feuille `special` est écartée
   seule. Une maison dont l'esquisse n'a plus aucune ligne valide, et une maison
-  En attente, jouent sans ordres.
+  En attente, jouent sans ordres. Tout ce que ce scellement écarte figure dans
+  le rapport de tour de la maison concernée, en erreur : une entrée par chaîne
+  ou ligne écartée (avec l'erreur du moteur), et une entrée pour l'esquisse
+  entière quand aucune ligne valide ne reste ou qu'une erreur ne se rattache à
+  aucune ligne. Seule la maison concernée (et l'observateur) lit ces entrées.
 - Un tour se résout de lui-même dès que toutes les maisons attendues ont
   scellé, avec ou sans rythme. L'hôte peut aussi forcer la résolution à tout
   moment, quel que soit le rythme (c'est le recours quand une partie est

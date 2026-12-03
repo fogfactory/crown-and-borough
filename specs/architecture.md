@@ -459,6 +459,19 @@ exemple être réduite à :
 }
 ```
 
+Le rapport porte aussi `discards` (toujours un tableau, vide à défaut ; un
+ancien rapport sans le champ se relit `[]`) : ce que la résolution forcée (celle
+de l'hôte ou de l'échéance) a écarté en scellant l'esquisse d'une maison, via
+`turn.SealDraftsReport`. Chaque entrée est `{ player, scope, source?, noble?,
+line?, code, message }` : `scope: "line"` pour une chaîne ou une ligne écartée
+(`source` = `chain`, `winter` ou `special`, avec l'erreur du moteur), `scope:
+"draft"` quand l'esquisse entière n'est pas lue (`code: "no_valid_line"` si plus
+aucune ligne valide ne reste, ou l'erreur du moteur qu'aucune ligne n'explique) ;
+`message` est le texte anglais canonique. Les entrées suivent l'ordre des
+joueurs de l'état, puis la source et la ligne. Elles révèlent le contenu d'une
+esquisse : la projection n'en montre à un joueur que les siennes, à l'observateur
+toutes, aux autres aucune.
+
 La connaissance privée ne doit pas être déduite uniquement de l'état courant.
 Le serveur conserve des métadonnées par partie, joueur, chaîne et combat. Le
 schéma de persistance indicatif est :

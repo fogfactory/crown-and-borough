@@ -75,7 +75,8 @@ func (r Rhythm) Validate() error {
 		if strings.TrimSpace(r.Timezone) == "" {
 			return invalid("timezone is required")
 		}
-		if _, err := time.LoadLocation(r.Timezone); err != nil {
+		// "Local" would be the zone of the server host, not an IANA name.
+		if _, err := time.LoadLocation(r.Timezone); err != nil || r.Timezone == "Local" {
 			return invalid("unknown timezone %q", r.Timezone)
 		}
 		if r.MaxHours != 0 {

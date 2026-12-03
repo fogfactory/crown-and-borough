@@ -771,3 +771,35 @@ func TestEmitterHouseAlwaysKnowsItsChain(t *testing.T) {
 		t.Fatal("emitter house lost its chain after the noble died")
 	}
 }
+
+func TestProjectReportShowsDiscardsToTheirAuthorAndTheObserverOnly(t *testing.T) {
+	report := engine.TurnReport{Discards: []engine.OrderDiscard{
+		{Player: "P1", Scope: engine.DiscardScopeLine, Source: engine.InputSourceChain, Noble: "HUG", Line: 2, Code: "bad", Message: "bad line"},
+		{Player: "P2", Scope: engine.DiscardScopeDraft, Code: "no_valid_line", Message: "none"},
+	}}
+	if got := projectReport(report, "P1", nil).Discards; len(got) != 1 || got[0].Player != "P1" {
+		t.Fatalf("P1 discards = %#v, want its own", got)
+	}
+	if got := projectReport(report, models.SpectatorViewer, nil).Discards; len(got) != 2 {
+		t.Fatalf("observer discards = %#v, want both", got)
+	}
+	other := projectReport(report, "P3", nil)
+	if other.Discards == nil || len(other.Discards) != 0 {
+		t.Fatalf("P3 discards = %#v, want an empty list", other.Discards)
+	}
+	data, err := json.Marshal(other)
+	if err != nil || !strings.Contains(string(data), `"discards":[]`) {
+		t.Fatalf("json = %s, %v, want discards as an empty array", data, err)
+	}
+}
+
+func TestProjectReportDecodesAnOldReportWithoutDiscards(t *testing.T) {
+	var report engine.TurnReport
+	if err := json.Unmarshal([]byte(`{"header":{"year":1,"season":"spring","turn":1}}`), &report); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	view := projectReport(report, "P1", nil)
+	if view.Discards == nil || len(view.Discards) != 0 {
+		t.Fatalf("discards = %#v, want an empty list", view.Discards)
+	}
+}

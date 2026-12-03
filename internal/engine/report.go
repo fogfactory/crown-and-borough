@@ -36,8 +36,33 @@ type TurnReport struct {
 	Marriages     []MarriageReport     `json:"marriages"`
 	// Elections are the public results of the winter elections: candidates
 	// and total voices, never the individual ballots.
-	Elections []ElectionResult  `json:"elections"`
-	State     *models.GameState `json:"-"`
+	Elections []ElectionResult `json:"elections"`
+	// Discards lists what a forced resolution (the host's, or the deadline's)
+	// set aside when it sealed a house's sketch. Only the house concerned
+	// reads its own entries.
+	Discards []OrderDiscard    `json:"discards"`
+	State    *models.GameState `json:"-"`
+}
+
+// Scopes of an OrderDiscard.
+const (
+	// DiscardScopeLine means one line or chain of the sketch was not read.
+	DiscardScopeLine = "line"
+	// DiscardScopeDraft means the whole sketch was not read.
+	DiscardScopeDraft = "draft"
+)
+
+// OrderDiscard records an order of a sketch that the forced resolution did not
+// read, with the error that made it invalid. Source (InputSource*), Noble and
+// Line are set when the error points at a line or a chain.
+type OrderDiscard struct {
+	Player  models.PlayerID  `json:"player"`
+	Scope   string           `json:"scope"`
+	Source  string           `json:"source,omitempty"`
+	Noble   models.NobleCode `json:"noble,omitempty"`
+	Line    int              `json:"line,omitempty"`
+	Code    string           `json:"code"`
+	Message string           `json:"message"`
 }
 
 // ReportHeader identifies the season described by the report, before the
@@ -494,6 +519,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 		Fiefs:         []FiefReport{},
 		Marriages:     []MarriageReport{},
 		Elections:     []ElectionResult{},
+		Discards:      []OrderDiscard{},
 	}
 	report.Receptions = append(report.Receptions, receptions...)
 	if before != nil {

@@ -33,6 +33,7 @@ func TestValidate(t *testing.T) {
 		{Mode: ModeDaily, EveryDays: 0, TimeOfDay: "20:00", Timezone: "UTC"},
 		{Mode: ModeDaily, EveryDays: 8, TimeOfDay: "20:00", Timezone: "UTC"},
 		{Mode: ModeDaily, EveryDays: 1, TimeOfDay: "8:00", Timezone: "UTC"},
+		{Mode: ModeDaily, EveryDays: 1, TimeOfDay: "20:00", Timezone: "Local"},
 		{Mode: ModeDaily, EveryDays: 1, TimeOfDay: "24:00", Timezone: "UTC"},
 		{Mode: ModeDaily, EveryDays: 1, TimeOfDay: "20:60", Timezone: "UTC"},
 		{Mode: ModeDaily, EveryDays: 1, TimeOfDay: "20:00", Timezone: "Mars/Olympus"},

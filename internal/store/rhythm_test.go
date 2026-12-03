@@ -136,6 +136,21 @@ func TestMemoryStoreResolveDueSealsDraftsAndIsIdempotent(t *testing.T) {
 		t.Fatalf("next deadline = %v, want %v", result.Snapshot.TurnDeadline, want)
 	}
 
+	if result.Report == nil || len(result.Report.Report.Discards) != 2 {
+		t.Fatalf("discards = %#v, want the chain of P2 and its whole sketch", result.Report)
+	}
+	chain, whole := result.Report.Report.Discards[0], result.Report.Report.Discards[1]
+	if chain.Player != "P2" || chain.Scope != engine.DiscardScopeLine || chain.Source != engine.InputSourceChain || chain.Code == "" || chain.Message == "" {
+		t.Fatalf("chain discard = %#v", chain)
+	}
+	if whole.Player != "P2" || whole.Scope != engine.DiscardScopeDraft || whole.Code == "" || whole.Message == "" {
+		t.Fatalf("draft discard = %#v", whole)
+	}
+	stored, err := gameStore.Reports(ctx, Actor{ID: "P1"}, created.ID)
+	if err != nil || len(stored) != 1 || len(stored[0].Report.Discards) != 2 {
+		t.Fatalf("stored reports = %#v, %v, want the discards kept", stored, err)
+	}
+
 	again, err := gameStore.ResolveDue(ctx, clock.Now())
 	if err != nil || len(again) != 0 {
 		t.Fatalf("second call = %v, %v, want nothing", again, err)
@@ -328,5 +343,23 @@ func TestMemoryStoreHostCanForceResolutionWhateverTheRhythm(t *testing.T) {
 				t.Fatalf("result = %#v, want a forced resolution to turn 2", result)
 			}
 		})
+	}
+}
+
+func TestMemoryStoreHostResolveReportsTheDiscardsOfDrafts(t *testing.T) {
+	ctx := context.Background()
+	clock := &testClock{now: time.Date(2026, 3, 10, 9, 0, 0, 0, time.UTC)}
+	gameStore := newRhythmStore(t, clock, false)
+	created := newRhythmGame(t, gameStore, nil)
+	valid := hold(created, "P1")
+	if _, err := gameStore.Submit(ctx, Actor{ID: "P1"}, created.ID, SubmitRequest{Status: OrdersDraft, Chains: valid}); err != nil {
+		t.Fatalf("draft P1: %v", err)
+	}
+	result, err := gameStore.Resolve(ctx, Actor{ID: "P1"}, created.ID)
+	if err != nil || !result.Resolved {
+		t.Fatalf("resolve = %#v, %v", result, err)
+	}
+	if result.Report == nil || result.Report.Report.Discards == nil || len(result.Report.Report.Discards) != 0 {
+		t.Fatalf("discards = %#v, want an empty list for a valid draft", result.Report)
 	}
 }

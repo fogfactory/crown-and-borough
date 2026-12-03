@@ -1273,6 +1273,12 @@ tiges disent tout. Le graphe d'alliances est un encart replié par défaut.
 - **Rumeurs :** un encadré « On dit au marché… » en Alegreya italique, sur
   `paper-100` avec un filet `line` ; les cartes jouées et calamités à venir
   forment un encadré voisin, en texte droit.
+- **Ordres écartés :** quand la résolution forcée a écarté des lignes de
+  l'esquisse du joueur, un encadré d'erreur (`Alert` ton `error`,
+  `role="alert"`, vermillon) ouvre le rapport, avant toute catégorie : titre
+  « Ordres écartés », une phrase d'explication, puis une ligne par chaîne ou
+  ligne écartée (noble ou feuille, numéro de ligne, message du moteur) ou
+  « Ton esquisse entière n'a pas été lue ». Sans entrée, l'encadré est absent.
 - `ReportPanel.tsx` affiche ces cartes.
 
 **Précision.** Le rapport se range en catégories : rumeurs et cartes,

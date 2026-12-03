@@ -83,7 +83,11 @@ export function TimezoneCombobox({ value, onChange }: TimezoneComboboxProps) {
         spellCheck={false}
         value={value}
         className="mt-1.5"
-        onFocus={show}
+        onFocus={(event) => {
+          // Typing replaces the zone instead of extending it.
+          event.currentTarget.select()
+          show()
+        }}
         onClick={show}
         onChange={(event) => {
           onChange(event.target.value)

@@ -1473,6 +1473,20 @@ export interface TurnReport {
   fiefs?: FiefReport[]
   marriages?: MarriageReport[]
   elections?: ElectionReport[]
+  discards?: OrderDiscard[]
+}
+
+/** An order of a sketch the forced resolution did not read. */
+export interface OrderDiscard {
+  player: PlayerId
+  /** `line`: one line or chain was left out; `draft`: the whole sketch was not read. */
+  scope: 'line' | 'draft'
+  source?: 'chain' | 'winter' | 'special'
+  noble?: string
+  line?: number
+  code: string
+  /** Canonical English text of the engine error. */
+  message: string
 }
 
 export interface ElectionCandidateReport {

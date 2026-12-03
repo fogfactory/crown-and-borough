@@ -48,7 +48,7 @@ import {
 } from '@/components/ui/card'
 import { ApiError, apiRequest, type TokenProvider } from '@/lib/api'
 import { errorText } from '@/lib/api-error'
-import { formatRhythm, useCountdown } from '@/lib/rhythm'
+import { formatRhythm, parseDeadline, useDeadlinePassed } from '@/lib/rhythm'
 import { stripNobleHeader } from '@/lib/order-text'
 import { buildOrdersBody } from '@/lib/orders-body'
 import { compareOrders, normalizeOrders, submissionBody } from '@/lib/orders-sync'
@@ -426,10 +426,10 @@ export function GamePage() {
   // The turn whose orders the server refused as `resolution_engaged`: the
   // deadline passed there even if this clock says otherwise.
   const [engagedTurn, setEngagedTurn] = useState<number | null>(null)
-  const countdown = useCountdown(summary?.turnDeadline)
+  const deadlineReached = useDeadlinePassed(summary?.turnDeadline)
   const gameOver = summary?.status === 'finished' || state?.finished === true
   const deadlinePassed =
-    !gameOver && (countdown.passed || (state !== null && engagedTurn === state.turn))
+    !gameOver && (deadlineReached || (state !== null && engagedTurn === state.turn))
   const stateTurnForDeadline = state?.turn
 
   // An incognito game that has not loaded its map is waiting for its last
@@ -485,7 +485,6 @@ export function GamePage() {
           setReloadKey((key) => key + 1)
           return
         }
-        if (next.turnDeadline !== summaryDeadline) return
       } catch {
         // Offline or failing: the next attempt tries again.
       }
@@ -1239,13 +1238,10 @@ export function GamePage() {
     desktop && selectedTerritory ? renderTerritoryDetails(false) : null
 
   // Shown to every player and observer of a game with a rhythm, nothing else.
+  const turnDeadline = parseDeadline(summary.turnDeadline)
   const deadlineBanner =
-    countdown.deadline && !gameOver ? (
-      <TurnDeadline
-        deadline={countdown.deadline}
-        remainingMs={countdown.remainingMs}
-        passed={deadlinePassed}
-      />
+    turnDeadline && !gameOver ? (
+      <TurnDeadline deadline={turnDeadline} passed={deadlinePassed} />
     ) : null
 
   return (
