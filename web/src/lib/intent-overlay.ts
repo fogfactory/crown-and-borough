@@ -743,6 +743,8 @@ export function buildIntentions(
   options: {
     includeInstalled?: boolean
     includeInstalledInWinter?: boolean
+    /** Also draws the chains of other players' armies this player knows (a hostage's, say). */
+    includeKnownForeign?: boolean
     source?: IntentionSource
     color?: string
   } = {},
@@ -755,7 +757,9 @@ export function buildIntentions(
   if (options.includeInstalled !== false) {
     for (const territoryState of state.territories) {
       const army = territoryState.army
-      if (!army || army.owner !== player) continue
+      if (!army) continue
+      const foreign = army.owner !== player
+      if (foreign && !options.includeKnownForeign) continue
       const chain = army.chain
       if (!chain || (chain.visibility ?? 'known') === 'hidden') continue
       const orders = chain.orders ?? []
@@ -767,8 +771,11 @@ export function buildIntentions(
         intentions,
         'chain',
         undefined,
-        options.color,
-        isCommanded(state, player, territoryState.id),
+        foreign
+          ? (state.players.find((candidate) => candidate.id === army.owner)?.color ??
+              options.color)
+          : options.color,
+        isCommanded(state, army.owner, territoryState.id),
       )
     }
   }

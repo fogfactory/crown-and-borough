@@ -136,6 +136,10 @@ var demoScenarios = map[string]struct {
 		description: "spring; P1's armies on PCT and PYL (noble RAI on PCT, HUO on PYL) and on VAR, commanded by HUO, who leaves PYL. VAR touches MOU and VAG, which touch each other: `VAR S MOU - VAG` draws an offensive support (a tributary joining the MOU to VAG arrow); `PCT S PYL` draws a defensive one (a palisade on PYL)",
 		apply:       forgeSupport,
 	},
+	"support-colors": {
+		description: "spring; a P1 army of 3 on a free territory is supported by three neighbouring armies of P2, P3 and P4, one each. The nobles of P2, P3 and P4 are P1's hostages held by three other P1 armies and their chains are installed, so P1 knows them: the defensive supports show in three colours",
+		apply:       forgeSupportColors,
+	},
 	"harvest": {
 		description: "spring, a bad harvest hits the region of P1's capital this very season and P1 holds Abundant harvest and Fair weather: the treasury forecast shows the lost income, and drafting `P RA <region seed>` (the seed is in the upcoming calamities) cancels it",
 		apply:       forgeHarvest,
@@ -1725,6 +1729,97 @@ func forgeConquest(state *models.GameState) error {
 		}
 	}
 	return fmt.Errorf("the base game lacks a P1 army on PYL")
+}
+
+// forgeSupportColors puts a P1 army on a free territory with at least three
+// free neighbours, an army of P2, P3 and P4 on three of them, and gives each a
+// chain supporting the P1 army, emitted by a noble the P1 army holds hostage.
+func forgeSupportColors(state *models.GameState) error {
+	free := func(id models.TerritoryID) bool {
+		_, controlled := state.TerritoryController(id)
+		return !controlled && state.TerritoryStates[id].Army == nil
+	}
+	var center models.TerritoryID
+	var around []models.TerritoryID
+	for _, territory := range state.Territories {
+		if !free(territory.ID) {
+			continue
+		}
+		around = around[:0]
+		for _, neighbour := range territory.Adjacencies {
+			if free(neighbour) {
+				around = append(around, neighbour)
+			}
+		}
+		if len(around) >= 3 {
+			center = territory.ID
+			break
+		}
+	}
+	if center == "" {
+		return fmt.Errorf("no free territory with three free neighbours")
+	}
+	place := func(id models.TerritoryID, owner models.PlayerID, size int) models.ArmyID {
+		armyID := models.ArmyID(fmt.Sprintf("ZK%d", state.NextArmyID))
+		state.NextArmyID++
+		state.Armies = append(state.Armies, models.Army{ID: armyID, OwnerID: owner, TerritoryID: id, Size: size})
+		territoryState := state.TerritoryStates[id]
+		territoryState.Army = &armyID
+		state.TerritoryStates[id] = territoryState
+		return armyID
+	}
+	place(center, "P1", 3)
+	// The hostages stand with other P1 armies, to keep the supported pack readable.
+	var holders []models.TerritoryID
+	for _, army := range state.Armies {
+		if army.OwnerID == "P1" && army.TerritoryID != center {
+			holders = append(holders, army.TerritoryID)
+		}
+	}
+	if len(holders) < 3 {
+		return fmt.Errorf("the base game lacks three other P1 armies")
+	}
+	if state.Privacy == nil {
+		state.Privacy = &models.PrivacyMeta{}
+	}
+	if state.Privacy.ChainKnowledge == nil {
+		state.Privacy.ChainKnowledge = map[models.PlayerID]map[models.ChainID]models.ChainSnapshot{}
+	}
+	if state.Privacy.ChainKnowledge["P1"] == nil {
+		state.Privacy.ChainKnowledge["P1"] = map[models.ChainID]models.ChainSnapshot{}
+	}
+	for index, owner := range []models.PlayerID{"P2", "P3", "P4"} {
+		owned := ownedNobles(state, owner)
+		if len(owned) == 0 {
+			return fmt.Errorf("the base game lacks a noble for %s", owner)
+		}
+		armyID := place(around[index], owner, 2)
+		noble := &state.Nobles[owned[0]]
+		noble.Status = models.NobleStatusHostage
+		noble.LocationID = holders[index]
+		chainID := models.ChainID(fmt.Sprintf("ZKC%d", state.NextChainID))
+		state.NextChainID++
+		chain := models.Chain{
+			ID: chainID, NobleID: noble.ID, ArmyID: armyID, EmittedTurn: state.Turn,
+			Orders: []models.Order{{
+				ID: "o1", Type: models.OrderTypeSupport, ArmyID: armyID,
+				PositionID: around[index], TargetIDs: []models.TerritoryID{center},
+				Liaison: models.LiaisonModeSingle,
+			}},
+		}
+		state.Chains = append(state.Chains, chain)
+		// P1 holds the hostage, so it knows the chain.
+		state.Privacy.ChainKnowledge["P1"][chainID] = models.ChainSnapshot{
+			ID: chainID, NobleID: noble.ID, ArmyID: armyID, Orders: chain.Orders, CapturedTurn: state.Turn,
+		}
+		for armyIndex := range state.Armies {
+			if state.Armies[armyIndex].ID == armyID {
+				state.Armies[armyIndex].ChainID = &chainID
+			}
+		}
+	}
+	fmt.Printf("demo support-colors: P1 army on %s supported from %v by P2, P3 and P4\n", center, around[:3])
+	return nil
 }
 
 func forgeSupport(state *models.GameState) error {

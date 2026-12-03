@@ -21,7 +21,11 @@ import {
   CardIconLayer,
   ImpassableBorderChain,
 } from '@/components/MapIconLayers'
-import { IntentionsOverlay } from '@/components/MapIntentionsOverlay'
+import {
+  IntentionsOverlay,
+  SupportTotalsLayer,
+  type ArmyPack,
+} from '@/components/MapIntentionsOverlay'
 import { anchorIntentions } from '@/lib/intent-overlay'
 import {
   RegionBadges,
@@ -358,6 +362,30 @@ export function MapViewer({
     ]),
   )
   const armsByOwner = resolveArmsByOwner(state, playerColors)
+  const armyPacks = new Map<string, ArmyPack>()
+  if (showIntentions) {
+    for (const territoryState of state.territories) {
+      const territory = map.territories.find(
+        (candidate) => candidate.id === territoryState.id,
+      )
+      if (!territoryState.army || !territory) continue
+      const [x, feet] = armyAnchor(
+        territory,
+        labelLayouts.get(territory.id),
+        annotationScale,
+      )
+      armyPacks.set(territory.id, {
+        x,
+        feet,
+        bearerFoot: armyBearerFoot(
+          territoryState.army.size,
+          territory.id,
+          !showOrdinaryNames,
+        ),
+        color: playerColors.get(territoryState.army.owner) ?? NEUTRAL_ARMY_COLOR,
+      })
+    }
+  }
   const armyOwners = new Set(
     state.territories.flatMap((territoryState) =>
       territoryState.army
@@ -729,6 +757,13 @@ export function MapViewer({
               fiefs={state.fiefs ?? []}
               labelLayouts={labelLayouts}
             />
+            {showIntentions && (
+              <SupportTotalsLayer
+                intentions={anchoredIntentions}
+                armyPacks={armyPacks}
+                annotationScale={annotationScale}
+              />
+            )}
             <LiveLayer
               territories={map.territories}
               state={state}

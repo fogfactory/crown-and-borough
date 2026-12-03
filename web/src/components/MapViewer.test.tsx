@@ -1743,29 +1743,34 @@ describe('MapViewer intentions overlay', () => {
     ])
   })
 
-  it('renders defensive support as a palisade with a value disc and a thin link', () => {
+  it('renders defensive support as a link ending in a shield and a total shield', () => {
     const { svg } = renderMap(
       triangleMap,
-      armedState,
+      {
+        ...armedState,
+        territories: armedState.territories.map((territory) =>
+          territory.id === 'BRU'
+            ? { ...territory, army: { owner: 'P1', size: 2, chain: null } }
+            : territory,
+        ),
+      },
       vi.fn(),
       null,
       intentionsFor('HUG\nROS S BRU'),
     )
     const overlay = svg.querySelector('g[aria-label="Intentions overlay"]')
-    const palisade = overlay?.querySelector('[data-intent-palisade="BRU"]')
+    const support = overlay?.querySelector('[data-intent-defensive-support="BRU"]')
 
-    expect(palisade).toBeInTheDocument()
-    // One shield per passable border of the held territory.
-    const shields = palisade?.querySelectorAll('[data-intent-support-value="4"]') ?? []
-    expect(shields.length).toBeGreaterThan(0)
-    // Two stake paths, then one path per shield.
-    expect(palisade?.querySelectorAll('path')).toHaveLength(2 + shields.length)
-    expect(palisade?.querySelector('[data-intent-support-link]')).toHaveAttribute(
+    expect(support).toBeInTheDocument()
+    // The link ends in one shield carrying the value (3 troops and the noble).
+    const shield = support?.querySelector('[data-intent-support-value="4"]')
+    expect(shield).toHaveTextContent('+4')
+    expect(support?.querySelector('[data-intent-support-link]')).toHaveAttribute(
       'stroke',
       '#a84632',
     )
-    // 3 troops and the noble commanding them.
-    for (const shield of shields) expect(shield).toHaveTextContent('+4')
+    // The shield beside the flag adds up every support received.
+    expect(svg.querySelector('[data-intent-support-total="4"]')).toHaveTextContent('+4')
     expect(overlay?.querySelector('marker-end, [marker-end]')).toBeNull()
   })
 
