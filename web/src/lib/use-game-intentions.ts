@@ -106,6 +106,7 @@ export function useGameIntentions({
               draftOrdersByNoble(preview?.chains),
               {
                 includeInstalledInWinter: state.season === 'winter',
+                includeKnownForeign: true,
                 color: state.players.find((player) => player.id === playerID)?.color,
                 source: ownOrdersSealed ? 'submitted' : 'draft',
               },

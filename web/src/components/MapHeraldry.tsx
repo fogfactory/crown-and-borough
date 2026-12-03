@@ -79,7 +79,6 @@ export function ArmsField({
   clipId,
   box,
   casing = CASING,
-  halo = true,
 }: {
   arms: ResolvedArms
   outline: string
@@ -87,8 +86,6 @@ export function ArmsField({
   box: [number, number, number, number]
   /** Stroke of the ink casing, in units. */
   casing?: number
-  /** Paper halo around the outline, to read over a busy background. */
-  halo?: boolean
 }) {
   const charge = arms.charge
   const shape = charge ? chargeShape(charge.kind, ...box) : null
@@ -97,9 +94,6 @@ export function ArmsField({
       <clipPath id={clipId}>
         <path d={outline} />
       </clipPath>
-      {halo && (
-        <path d={outline} fill={MAP_HALO} stroke={MAP_HALO} strokeWidth={casing * 3} />
-      )}
       <path d={outline} fill={arms.field} />
       {charge && shape && (
         <g clipPath={`url(#${clipId})`} data-charge={charge.kind}>
@@ -206,27 +200,16 @@ export function HeraldryDefs({
 export function CrownGlyph({
   kind,
   outline,
-  halo = true,
 }: {
   kind: CrownKind
   /** Courtesy title: the outline color, with no fill. */
   outline?: string
-  /** Paper halo around the crown, to read over a busy background. */
-  halo?: boolean
 }) {
   const { solid, pearls } = crownShape(kind)
   const fill = outline ? 'none' : CROWN_FILL
   const stroke = outline ?? MAP_INK
   return (
     <g data-crown={kind} strokeLinejoin="round">
-      {halo && (
-        <>
-          <path d={solid} fill={MAP_HALO} stroke={MAP_HALO} strokeWidth={1.6} />
-          {pearls.map(([cx, cy, r]) => (
-            <circle key={`halo-${cx}`} cx={cx} cy={cy} r={r + 0.6} fill={MAP_HALO} />
-          ))}
-        </>
-      )}
       <path d={solid} fill={fill} stroke={stroke} strokeWidth={0.5} />
       {pearls.map(([cx, cy, r]) => (
         <circle
@@ -285,7 +268,7 @@ export function Soldier({ arms, clipId }: { arms: ResolvedArms; clipId: string }
 }
 
 /** Room between the standard-bearer's head and the banner above it, in units. */
-const BANNER_LIFT = 2
+export const BANNER_LIFT = 2
 
 /**
  * Where the flag bearer of an army stands, at the foot of the flag, from the
@@ -656,7 +639,6 @@ export function NoblePawn({
             clipId={clipId}
             box={BODY_BOX}
             casing={0.7}
-            halo={false}
           />
           <path d={BELT} stroke={CROWN_FILL} strokeWidth={0.7} fill="none" />
         </g>
@@ -752,7 +734,7 @@ export function NoblePawn({
           />
           {realCrown && (
             <g transform={TIARA_CROWN_TRANSFORM} data-attribute="crown">
-              <CrownGlyph kind={realCrown} halo={false} />
+              <CrownGlyph kind={realCrown} />
             </g>
           )}
         </g>
@@ -774,7 +756,6 @@ export function NoblePawn({
           <CrownGlyph
             kind={crown}
             outline={attributes?.crown ? undefined : COURTESY_OUTLINE}
-            halo={false}
           />
         </g>
       )}
