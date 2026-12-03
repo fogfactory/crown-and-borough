@@ -5,6 +5,7 @@ import (
 	cryptorand "crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/engine"
 	"github.com/fogfactory/crown-and-borough/internal/engine/mapgen"
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/rhythm"
 	"github.com/fogfactory/crown-and-borough/internal/turn"
 )
 
@@ -26,6 +28,8 @@ type MemoryStoreOptions struct {
 	ProfileStore     ProfileStore
 	InvitationStore  InvitationStore
 	StrictMembership bool
+	// Now is the clock of the store (time.Now when nil); tests inject theirs.
+	Now func() time.Time
 }
 
 type MemoryStore struct {
@@ -74,9 +78,16 @@ type memoryGame struct {
 	awaitingCreator bool
 	// adminLog is the audit trail of the applied admin repairs.
 	adminLog []AdminLogEntry
+	// rhythm is the optional pace of the game; deadline is when the current
+	// turn resolves by itself (nil without a rhythm or once finished);
+	// startedAt anchors the daily slots.
+	rhythm    *rhythm.Rhythm
+	deadline  *time.Time
+	startedAt time.Time
 }
 
 var (
+	_ DueResolver         = (*MemoryStore)(nil)
 	_ InvitationGameStore = (*MemoryStore)(nil)
 	_ LobbyStore          = (*MemoryStore)(nil)
 	_ AdminGameStore      = (*MemoryStore)(nil)
@@ -98,6 +109,9 @@ func NewMemoryStoreWithOptions(balance assetgen.Balance, assets assetgen.Assets,
 	}
 	if options.InvitationStore == nil {
 		options.InvitationStore = NewMemoryInvitationStore()
+	}
+	if options.Now == nil {
+		options.Now = time.Now
 	}
 	return &MemoryStore{
 		games:       make(map[GameID]*memoryGame),
@@ -161,7 +175,20 @@ func trackOwnerChainKnowledge(_ *models.GameState, after *models.GameState, _ en
 	}
 }
 
+// now is the store's clock, in UTC.
+func (s *MemoryStore) now() time.Time {
+	return s.options.Now().UTC()
+}
+
 func (s *MemoryStore) Create(_ context.Context, actor Actor, request CreateRequest) (GameSnapshot, error) {
+	var gameRhythm *rhythm.Rhythm
+	if request.Rhythm != nil {
+		if err := request.Rhythm.Validate(); err != nil {
+			return GameSnapshot{}, err
+		}
+		copied := *request.Rhythm
+		gameRhythm = &copied
+	}
 	if request.Incognito {
 		// Houses start under the engine placeholders; the players name them.
 		blanked := make([]engine.PlayerInit, len(request.Players))
@@ -230,7 +257,7 @@ func (s *MemoryStore) Create(_ context.Context, actor Actor, request CreateReque
 	}
 	slots := make([]PlayerSlot, len(roster))
 	joinedAt := make(map[models.PlayerID]time.Time, len(roster))
-	now := time.Now().UTC()
+	now := s.now()
 	for index, player := range roster {
 		slotActorID := ""
 		if !strictMembership {
@@ -274,6 +301,13 @@ func (s *MemoryStore) Create(_ context.Context, actor Actor, request CreateReque
 		strictMembership: strictMembership,
 		incognito:        request.Incognito,
 		yearCount:        yearCount,
+		rhythm:           gameRhythm,
+	}
+	if phase == PhaseStarted {
+		game.startedAt = now
+		if game.deadline, err = FirstDeadline(gameRhythm, now); err != nil {
+			return GameSnapshot{}, err
+		}
 	}
 	if strictMembership {
 		game.fixedSeed = seed
@@ -471,7 +505,7 @@ func (s *MemoryStore) Join(ctx context.Context, actor Actor, id GameID, code str
 	if game.joinedAt == nil {
 		game.joinedAt = make(map[models.PlayerID]time.Time)
 	}
-	game.joinedAt[slotID] = time.Now().UTC()
+	game.joinedAt[slotID] = s.now()
 	if step.Final {
 		if err := s.startLocked(ctx, game); err != nil {
 			game.players = previous
@@ -514,6 +548,7 @@ func (s *MemoryStore) JoinPreview(ctx context.Context, actor Actor, id GameID, c
 		Incognito: game.incognito,
 		Started:   game.started(),
 		Member:    member,
+		Rhythm:    cloneRhythm(game.rhythm),
 	}
 	preview.Seated = SeatedCount(game.players)
 	if !game.started() && game.fixedSeed == "" {
@@ -565,13 +600,56 @@ func (s *MemoryStore) startLocked(ctx context.Context, game *memoryGame) error {
 	for _, slot := range plan.Slots {
 		game.joinedAt[slot.ID] = joinedByActor[slot.ActorID]
 	}
+	startedAt := s.now()
+	deadline, err := FirstDeadline(game.rhythm, startedAt)
+	if err != nil {
+		return err
+	}
 	game.players = plan.Slots
 	game.seed = plan.Seed
 	game.state = plan.State
 	game.mapData = plan.Map
 	game.phase = PhaseStarted
 	game.lobby = nil
+	game.startedAt, game.deadline = startedAt, deadline
 	return nil
+}
+
+// FirstDeadline is the deadline of the first turn of a game started at now: the
+// second slot after the start, so that the first turn is never rushed. It is
+// nil without a rhythm.
+func FirstDeadline(gameRhythm *rhythm.Rhythm, now time.Time) (*time.Time, error) {
+	if gameRhythm == nil {
+		return nil, nil
+	}
+	deadline, err := rhythm.Next(*gameRhythm, rhythm.Deadline{GameStart: now, TurnStart: now, Skip: true})
+	if err != nil {
+		return nil, err
+	}
+	return &deadline, nil
+}
+
+// NextDeadline is the deadline of the turn that starts at now when the turn
+// whose deadline was previous resolves: nil without a rhythm.
+func NextDeadline(gameRhythm *rhythm.Rhythm, gameStart time.Time, previous *time.Time, now time.Time) (*time.Time, error) {
+	if gameRhythm == nil {
+		return nil, nil
+	}
+	deadline, err := rhythm.Next(*gameRhythm, rhythm.Deadline{
+		GameStart: gameStart,
+		TurnStart: now,
+		Skip:      rhythm.ShouldSkip(previous, now),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &deadline, nil
+}
+
+// engagedLocked reports whether the turn deadline has passed: the automatic
+// resolution is engaged and orders can no longer change.
+func (game *memoryGame) engagedLocked(now time.Time) bool {
+	return game.deadline != nil && !now.Before(*game.deadline)
 }
 
 // ConfirmLobby is the creator's confirmation that their house name and vote
@@ -870,7 +948,53 @@ func (s *MemoryStore) ResolveAt(_ context.Context, actor Actor, id GameID, expec
 	if expected != 0 && expected != game.revision {
 		return SubmitResult{}, ErrRevisionConflict
 	}
-	return s.resolveLocked(game, actor, playerID, true)
+	return s.resolveLocked(game, actor, playerID, true, false, s.now())
+}
+
+// ResolveDue resolves every started game whose deadline is at or before now.
+func (s *MemoryStore) ResolveDue(ctx context.Context, now time.Time) ([]SubmitResult, error) {
+	now = now.UTC()
+	s.indexMu.RLock()
+	candidates := make([]*memoryGame, 0, len(s.games))
+	for _, game := range s.games {
+		candidates = append(candidates, game)
+	}
+	s.indexMu.RUnlock()
+	var (
+		results []SubmitResult
+		errs    []error
+	)
+	for _, game := range candidates {
+		if err := contextError(ctx); err != nil {
+			errs = append(errs, err)
+			break
+		}
+		result, resolved, err := s.resolveDueGame(game, now)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("resolve due game %s: %w", game.id, err))
+			continue
+		}
+		if resolved {
+			results = append(results, result)
+		}
+	}
+	return results, errors.Join(errs...)
+}
+
+// resolveDueGame resolves game when its deadline has passed. The check is made
+// under the game lock, so a game resolved meanwhile (its deadline moved on) is
+// left alone.
+func (s *MemoryStore) resolveDueGame(game *memoryGame, now time.Time) (SubmitResult, bool, error) {
+	game.mu.Lock()
+	defer game.mu.Unlock()
+	if !game.started() || game.status == StatusFinished || !game.engagedLocked(now) {
+		return SubmitResult{}, false, nil
+	}
+	result, err := s.resolveLocked(game, Actor{}, "", true, true, now)
+	if err != nil {
+		return SubmitResult{}, false, err
+	}
+	return result, true, nil
 }
 
 func (s *MemoryStore) Reports(_ context.Context, actor Actor, id GameID) ([]ReportRecord, error) {
@@ -934,6 +1058,9 @@ func (s *MemoryStore) submitLocked(game *memoryGame, actor Actor, playerID model
 	if game.status == StatusFinished {
 		return SubmitResult{}, ErrGameFinished
 	}
+	if game.engagedLocked(s.now()) {
+		return SubmitResult{}, ErrResolutionEngaged
+	}
 	if !game.isAliveLocked(playerID) {
 		return SubmitResult{}, ErrEliminated
 	}
@@ -980,7 +1107,7 @@ func (s *MemoryStore) submitLocked(game *memoryGame, actor Actor, playerID model
 
 	submitted, remaining := game.submissionStatusLocked()
 	if request.Force || len(remaining) == 0 {
-		result, resolveErr := s.resolveLocked(game, actor, playerID, request.Force)
+		result, resolveErr := s.resolveLocked(game, actor, playerID, request.Force, false, s.now())
 		if resolveErr != nil {
 			rollback()
 			return SubmitResult{}, resolveErr
@@ -1037,7 +1164,9 @@ func (s *MemoryStore) saveDraftLocked(game *memoryGame, actor Actor, playerID mo
 	}, nil
 }
 
-func (s *MemoryStore) resolveLocked(game *memoryGame, actor Actor, playerID models.PlayerID, forced bool) (SubmitResult, error) {
+// resolveLocked resolves the current turn at now. auto marks a resolution
+// triggered by the deadline rather than by a player or the host.
+func (s *MemoryStore) resolveLocked(game *memoryGame, actor Actor, playerID models.PlayerID, forced, auto bool, now time.Time) (SubmitResult, error) {
 	before := game.state
 	// The host's resolution seals the drafts that pass validation.
 	sealed := turn.SealDrafts(before, s.balance, game.submissions, game.drafts)
@@ -1074,6 +1203,8 @@ func (s *MemoryStore) resolveLocked(game *memoryGame, actor Actor, playerID mode
 		strictMembership: game.strictMembership,
 		incognito:        game.incognito,
 		joinedAt:         cloneJoinedAt(game.joinedAt),
+		rhythm:           game.rhythm,
+		startedAt:        game.startedAt,
 	}
 	// Sealing, by the house or by the host's resolution, locks the house name.
 	for playerID := range sealed {
@@ -1082,6 +1213,12 @@ func (s *MemoryStore) resolveLocked(game *memoryGame, actor Actor, playerID mode
 		}
 	}
 	nextGame.updateStatusLocked(s.balance)
+	if nextGame.status != StatusFinished {
+		// A turn resolved before its deadline pushes the next one a slot further.
+		if nextGame.deadline, err = NextDeadline(game.rhythm, game.startedAt, game.deadline, now); err != nil {
+			return SubmitResult{}, err
+		}
+	}
 	snapshot, err := s.snapshotLocked(nextGame, actor)
 	if err != nil {
 		return SubmitResult{}, err
@@ -1094,6 +1231,7 @@ func (s *MemoryStore) resolveLocked(game *memoryGame, actor Actor, playerID mode
 	game.revision = nextGame.revision
 	game.status = nextGame.status
 	game.winner = nextGame.winner
+	game.deadline = nextGame.deadline
 
 	result := SubmitResult{
 		Status:    "resolved",
@@ -1102,6 +1240,7 @@ func (s *MemoryStore) resolveLocked(game *memoryGame, actor Actor, playerID mode
 		Remaining: remaining,
 		Resolved:  true,
 		Forced:    forced,
+		Auto:      auto,
 		Report:    &ReportRecord{Report: cloneReport(record.Report), Privacy: clonePrivacy(record.Privacy)},
 		Snapshot:  snapshot,
 	}
@@ -1201,6 +1340,12 @@ func (s *MemoryStore) snapshotLocked(game *memoryGame, actor Actor) (GameSnapsho
 		SpectatorUID: game.spectatorUID,
 		Incognito:    game.incognito,
 		FixedSeed:    game.fixedSeed,
+		Rhythm:       cloneRhythm(game.rhythm),
+		StartedAt:    game.startedAt,
+	}
+	if game.deadline != nil {
+		deadline := *game.deadline
+		snapshot.TurnDeadline = &deadline
 	}
 	if !game.started() {
 		snapshot.AwaitingCreator = game.awaitingCreator
@@ -1214,6 +1359,14 @@ func (s *MemoryStore) snapshotLocked(game *memoryGame, actor Actor) (GameSnapsho
 		}
 	}
 	return snapshot, nil
+}
+
+func cloneRhythm(source *rhythm.Rhythm) *rhythm.Rhythm {
+	if source == nil {
+		return nil
+	}
+	clone := *source
+	return &clone
 }
 
 func normalizePlayers(players []engine.PlayerInit) ([]engine.PlayerInit, error) {

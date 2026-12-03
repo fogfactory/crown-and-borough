@@ -69,14 +69,39 @@ maison par maison :
 - **Sceller les ordres** les vérifie : une erreur les fait refuser en entier
   (voir plus bas). Tu peux resceller par-dessus des ordres déjà scellés.
 - **Rompre le sceau** rend tes ordres scellés à l'état d'esquisse, intacts, tant
-  que le tour n'est pas résolu : ils ne sont plus lus par la résolution tant
-  que tu ne les as pas rescellés.
+  que le tour n'est pas résolu et, si la partie a un rythme, que son échéance
+  n'est pas passée : ils ne sont plus lus par la résolution tant que tu ne les
+  as pas rescellés.
 - Seul toi lis le contenu de ton esquisse ; les autres joueurs voient
   uniquement l'état de ta maison.
 - Quand le tour est résolu, les esquisses non scellées sont écartées. Si
-  l'hôte déclenche la résolution avant que tout le monde ait scellé, il scelle
-  à ta place ton esquisse si elle est valide ; une esquisse invalide est
-  écartée et ta maison joue sans ordres ce tour-ci.
+  l'hôte déclenche la résolution avant que tout le monde ait scellé, ou si
+  l'échéance du tour arrive, ton esquisse est scellée à ta place, mais
+  seulement avec ses lignes valides : une chaîne invalide est écartée tout
+  entière, une ligne invalide de ta feuille d'hiver ou de tes ordres spéciaux
+  est écartée seule. Si rien de valide ne reste, ou si tu n'as rien enregistré
+  (En attente), ta maison joue sans ordres ce tour-ci.
+
+**Le rythme de la partie.** Le créateur peut donner un rythme à la partie, que
+tous les joueurs connaissent dès l'invitation. Dans tous les cas, un tour se
+résout dès que toutes les maisons ont scellé, et l'hôte peut forcer la
+résolution à tout moment. Sans rythme, la partie n'a pas d'échéance. Avec un
+rythme, chaque tour a une **échéance**, affichée à tous avec le temps restant :
+
+- **Quotidien** : une heure fixe (par exemple 18:00, dans le fuseau horaire du
+  créateur), tous les 1 à 7 jours. L'échéance est la prochaine occurrence de
+  cette heure. Si un tour est résolu avant son échéance (tout le monde a scellé,
+  ou l'hôte a résolu), et pour le premier tour de la partie, la prochaine
+  occurrence est sautée : l'échéance du tour suivant est celle d'après.
+- **Glissant** : une durée maximale par tour, de 1 heure à 30 jours, comptée
+  depuis le début du tour.
+
+À l'échéance, la résolution est forcée : les esquisses sont scellées à la place de leurs auteurs, les
+maisons En attente jouent sans ordres, puis le tour est résolu par le serveur,
+sans que personne ait besoin d'être connecté. Si toutes les maisons scellent
+avant l'échéance, le tour est résolu aussitôt. Une fois l'échéance passée, la
+résolution automatique est engagée (l'interface l'indique) : tu ne peux plus
+enregistrer l'esquisse, sceller les ordres ni rompre le sceau.
 
 **L'hiver** est une trêve : pas de chaîne, pas de mouvement, pas de combat.
 Tu y investis, tu y gères tes nobles et tes titres (section 5).
@@ -822,6 +847,9 @@ vote.
   classe rien ne vote pas. Ton classement reste privé, et tu peux le modifier
   jusqu'au début de la partie. Si le créateur impose une graine, il n'y a pas
   de vote.
+- **Le rythme.** S'il y en a un, le salon et l'écran d'invitation l'indiquent
+  en clair (par exemple « Chaque jour à 18:00 (Europe/Paris) »). La première
+  échéance ne court qu'une fois la partie commencée.
 - **Avant de rejoindre.** Sur l'écran d'invitation, tu vois les cartes candidates et tu peux déjà classer les cartes et choisir le nom de ta maison : ces choix comptent même si tu es le dernier à arriver. Tu ne votes pas si tu laisses les cartes dans l'ordre proposé.
 - **Le nom de ta maison.** Tu choisis le nom de famille de ta maison dans le
   salon. Il est libre jusqu'au premier scellement d'ordres de ta maison

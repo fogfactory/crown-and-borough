@@ -34,6 +34,7 @@ func (s *FirestoreStore) Create(ctx context.Context, actor store.Actor, request 
 	initializer := store.NewMemoryStoreWithOptions(s.balance, s.assets, store.MemoryStoreOptions{
 		PrivacyTracker:   s.privacyTracker,
 		StrictMembership: s.strictMembership,
+		Now:              s.now,
 	})
 	snapshot, err := initializer.Create(operationContext, actor, request)
 	if err != nil {
@@ -448,6 +449,7 @@ func (s *FirestoreStore) buildLobbySnapshot(actor store.Actor, game gameDocument
 		FixedSeed:    game.FixedSeed,
 
 		AwaitingCreator: game.AwaitingCreator,
+		Rhythm:          game.Rhythm,
 	}
 	if _, member := playerIDForActor(game, actor); member {
 		view := &store.LobbyView{
@@ -640,6 +642,11 @@ func gameDocumentFromSnapshot(snapshot store.GameSnapshot, createdAt, updatedAt 
 	if snapshot.Winner != nil {
 		winner = string(*snapshot.Winner)
 	}
+	var startedAt *time.Time
+	if !snapshot.StartedAt.IsZero() {
+		value := snapshot.StartedAt
+		startedAt = &value
+	}
 	turn, season := 0, models.Season("")
 	submittedUIDs, requiredUIDs := []string{}, []string{}
 	if snapshot.Started() {
@@ -668,6 +675,9 @@ func gameDocumentFromSnapshot(snapshot store.GameSnapshot, createdAt, updatedAt 
 		Phase:           snapshot.Phase,
 		FixedSeed:       snapshot.FixedSeed,
 		AwaitingCreator: snapshot.AwaitingCreator,
+		Rhythm:          snapshot.Rhythm,
+		DeadlineAt:      snapshot.TurnDeadline,
+		StartedAt:       startedAt,
 		Revision:        int64(snapshot.Revision),
 		CreatedAt:       createdAt,
 		UpdatedAt:       updatedAt,
@@ -701,7 +711,19 @@ func gameSnapshot(balance assetgen.Balance, document gameDocument, state *models
 		CreatedBy:    document.OwnerUID,
 		SpectatorUID: document.SpectatorUID,
 		Incognito:    document.Incognito,
+		Rhythm:       document.Rhythm,
+		TurnDeadline: document.DeadlineAt,
+		StartedAt:    startedAtOf(document),
 	}
+}
+
+// startedAtOf is when the game started, the creation for a document written
+// before the anchor was stored.
+func startedAtOf(document gameDocument) time.Time {
+	if document.StartedAt != nil {
+		return *document.StartedAt
+	}
+	return document.CreatedAt
 }
 
 func scoreDocuments(scores map[models.PlayerID]engine.ScoreBreakdown) map[string]engine.ScoreBreakdown {

@@ -46,8 +46,11 @@ Les décisions structurantes sont communes à toutes les sous-issues online :
   `chain.visibility: "hidden"` qu'une chaîne existe sans détail révélé ;
 - les combats portent `visibility: "exact"` ou `"general"`, avec suppression
   des forces et identifiants dans la vue générale ;
-- la résolution forcée est explicite et aucune deadline automatique n'est
-  ajoutée ;
+- la résolution forcée est explicite ; un rythme facultatif, choisi par le
+  créateur, donne à chaque tour une échéance à laquelle le serveur résout le
+  tour seul (`specs/architecture.md`, « Rythme et échéance des tours ») ; sans
+  rythme, aucune échéance n'existe, et l'hôte peut forcer la résolution à tout
+  moment, avec ou sans rythme ;
 - l'identité est fournie par Firebase Authentication avec un lien de connexion
   par email ; le serveur valide le JWT Firebase porté en Bearer ;
 - les profils, appartenances et parties sont persistés dans Firestore ; aucun
@@ -103,7 +106,7 @@ sur la révision de la partie ; le moteur déterministe calcule ensuite le nouve
 état et un commit conditionnel publie l'état canonique, le rapport et toutes
 les projections. Une tentative concurrente est rejetée ou rejouée après
 relecture, sans double résolution. Une revendication abandonnée possède un
-lease interne récupérable ; ce lease n'est pas une deadline de jeu.
+lease interne récupérable ; ce lease n'est pas l'échéance d'un tour.
 
 Le free tier Firestore et Cloud Run est un objectif de coût, pas une garantie :
 les lectures des listeners, les écritures de projections, le stockage, les

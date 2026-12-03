@@ -11,6 +11,7 @@ import (
 
 	"github.com/fogfactory/crown-and-borough/internal/engine"
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/rhythm"
 	"github.com/fogfactory/crown-and-borough/internal/store"
 )
 
@@ -59,11 +60,19 @@ type gameDocument struct {
 	SubmittedUIDs []string                         `firestore:"submittedUids"`
 	// DraftUIDs are the members holding an unsealed draft this turn: the
 	// status is public, the content (in the submission documents) is not.
-	DraftUIDs    []string  `firestore:"draftUids,omitempty"`
-	RequiredUIDs []string  `firestore:"requiredUids"`
-	Revision     int64     `firestore:"revision"`
-	CreatedAt    time.Time `firestore:"createdAt"`
-	UpdatedAt    time.Time `firestore:"updatedAt"`
+	DraftUIDs    []string `firestore:"draftUids,omitempty"`
+	RequiredUIDs []string `firestore:"requiredUids"`
+	// Rhythm is the optional pace of the game and DeadlineAt when the current
+	// turn resolves by itself (UTC); both are on the document the front
+	// listens to. DeadlineAt is absent without a rhythm, in a lobby and once
+	// the game is over, which is what keeps it out of the due-games query.
+	// StartedAt anchors the daily slots of the rhythm.
+	Rhythm     *rhythm.Rhythm `firestore:"rhythm,omitempty"`
+	DeadlineAt *time.Time     `firestore:"deadlineAt,omitempty"`
+	StartedAt  *time.Time     `firestore:"startedAt,omitempty"`
+	Revision   int64          `firestore:"revision"`
+	CreatedAt  time.Time      `firestore:"createdAt"`
+	UpdatedAt  time.Time      `firestore:"updatedAt"`
 }
 
 // lobbyDocument holds a member's seed ranking in the lobby of games/{id}. It

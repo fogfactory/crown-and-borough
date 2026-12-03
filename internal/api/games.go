@@ -18,6 +18,7 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/i18n"
 	"github.com/fogfactory/crown-and-borough/internal/models"
 	"github.com/fogfactory/crown-and-borough/internal/notify"
+	"github.com/fogfactory/crown-and-borough/internal/rhythm"
 	"github.com/fogfactory/crown-and-borough/internal/store"
 )
 
@@ -38,6 +39,7 @@ type GamesHandler struct {
 	notifier         Notifier
 	discord          *notify.DiscordService
 	candidateMaps    *candidateMapCache
+	sweeper          *DueSweeper
 	mux              *http.ServeMux
 }
 
@@ -126,6 +128,9 @@ func NewGamesHandlerWithOptions(gameStore store.GameStore, rules assetgen.Rules,
 		discord:          options.Discord,
 		candidateMaps:    newCandidateMapCache(),
 	}
+	if resolver, ok := gameStore.(store.DueResolver); ok {
+		h.sweeper = NewDueSweeper(resolver, options.Notifier)
+	}
 	h.mux = h.routes()
 	return h
 }
@@ -141,7 +146,23 @@ func (h *GamesHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusInternalServerError, "store_unavailable", "game store is not configured")
 		return
 	}
+	// Reads are the occasion to resolve the turns whose deadline passed while
+	// no tick was running (a server scaled to zero). Writes are not: an order
+	// sent just after a deadline must be refused, not land in the next turn.
+	if h.sweeper != nil && r.Method == http.MethodGet {
+		h.sweeper.Opportunistic(r.Context())
+	}
 	h.mux.ServeHTTP(w, r)
+}
+
+// RunSweeper resolves the due turns at startup and then every sweep interval
+// until ctx is done. It makes no request to the server itself, so it never
+// keeps a scaled-to-zero instance alive; it does nothing for a store that
+// cannot resolve due turns.
+func (h *GamesHandler) RunSweeper(ctx context.Context) {
+	if h.sweeper != nil {
+		h.sweeper.Run(ctx)
+	}
 }
 
 // gameResourceHandler is a route handler that already has its actor and game
@@ -321,10 +342,28 @@ func (h *GamesHandler) getState(w http.ResponseWriter, r *http.Request, actor st
 type playerStateView struct {
 	StateView
 	Revision store.Revision `json:"revision"`
+	// Rhythm and TurnDeadline are the pace of the game and the UTC instant the
+	// current turn resolves by itself; absent without a rhythm.
+	Rhythm       *rhythm.Rhythm `json:"rhythm,omitempty"`
+	TurnDeadline *time.Time     `json:"turnDeadline,omitempty"`
 }
 
 func (h *GamesHandler) playerStateView(snapshot store.GameSnapshot, viewerID models.PlayerID) playerStateView {
-	return playerStateView{StateView: projectStateForPlayer(snapshot.State, viewerID, h.balance), Revision: snapshot.Revision}
+	return playerStateView{
+		StateView:    projectStateForPlayer(snapshot.State, viewerID, h.balance),
+		Revision:     snapshot.Revision,
+		Rhythm:       snapshot.Rhythm,
+		TurnDeadline: deadlineView(snapshot.TurnDeadline),
+	}
+}
+
+// deadlineView is a turn deadline as the API shows it: in UTC.
+func deadlineView(deadline *time.Time) *time.Time {
+	if deadline == nil {
+		return nil
+	}
+	utc := deadline.UTC()
+	return &utc
 }
 
 // viewerState loads the game state with the actor's viewer identity.
@@ -677,6 +716,7 @@ func (h *GamesHandler) joinPreview(w http.ResponseWriter, r *http.Request, actor
 		Started:        preview.Started,
 		Member:         preview.Member,
 		SeedCandidates: seedCandidateViews(preview.SeedCandidates),
+		Rhythm:         preview.Rhythm,
 	}
 	writeJSON(w, http.StatusOK, view)
 }
@@ -704,6 +744,8 @@ type joinPreviewView struct {
 	Started        bool                `json:"started"`
 	Member         bool                `json:"member"`
 	SeedCandidates []seedCandidateView `json:"seedCandidates"`
+	// Rhythm is the pace of the game, absent without one.
+	Rhythm *rhythm.Rhythm `json:"rhythm,omitempty"`
 }
 
 // renameHouse sets the name of the actor's house (a pending name in the lobby,
@@ -922,6 +964,9 @@ func (h *GamesHandler) writeSubmitResult(w http.ResponseWriter, r *http.Request,
 		Forced:    result.Forced,
 		Revision:  result.Snapshot.Revision,
 		State:     projectStateForPlayer(result.Snapshot.State, viewerID, h.balance),
+
+		Rhythm:       result.Snapshot.Rhythm,
+		TurnDeadline: deadlineView(result.Snapshot.TurnDeadline),
 	}
 	if result.Report != nil {
 		report := projectReport(result.Report.Report, viewerID, result.Report.Privacy)
@@ -979,6 +1024,10 @@ func writeStoreError(w http.ResponseWriter, err error) {
 		writeAPIError(w, http.StatusBadRequest, "invalid_players", err.Error())
 	case errors.Is(err, store.ErrInvalidYears):
 		writeAPIError(w, http.StatusBadRequest, "invalid_years", err.Error())
+	case errors.Is(err, store.ErrInvalidRhythm):
+		writeAPIError(w, http.StatusBadRequest, "invalid_rhythm", err.Error())
+	case errors.Is(err, store.ErrResolutionEngaged):
+		writeAPIError(w, http.StatusConflict, "resolution_engaged", "the turn deadline has passed: the automatic resolution is engaged and orders can no longer change")
 	case errors.Is(err, store.ErrGameFull):
 		writeAPIError(w, http.StatusConflict, "game_full", err.Error())
 	case errors.Is(err, store.ErrInvalidInvitation), errors.Is(err, store.ErrInvitationInactive):
@@ -1143,6 +1192,10 @@ type gameOrdersResponse struct {
 	Revision  store.Revision    `json:"revision"`
 	State     StateView         `json:"state"`
 	Report    *TurnReportView   `json:"report,omitempty"`
+	// Rhythm and TurnDeadline: see playerStateView. After a resolution, the
+	// deadline is the new turn's.
+	Rhythm       *rhythm.Rhythm `json:"rhythm,omitempty"`
+	TurnDeadline *time.Time     `json:"turnDeadline,omitempty"`
 }
 
 type gameListView struct {
@@ -1163,6 +1216,9 @@ type gameListView struct {
 	Started bool `json:"started"`
 	// Seated counts the player slots taken so far.
 	Seated int `json:"seated"`
+	// Rhythm and TurnDeadline: see playerStateView.
+	Rhythm       *rhythm.Rhythm `json:"rhythm,omitempty"`
+	TurnDeadline *time.Time     `json:"turnDeadline,omitempty"`
 }
 
 type gameDetailView struct {
@@ -1189,6 +1245,9 @@ type gameDetailView struct {
 	// DiscordWebhook is true while the game announces to a Discord webhook.
 	// Only the boolean is ever exposed.
 	DiscordWebhook bool `json:"discordWebhook"`
+	// Rhythm and TurnDeadline: see playerStateView.
+	Rhythm       *rhythm.Rhythm `json:"rhythm,omitempty"`
+	TurnDeadline *time.Time     `json:"turnDeadline,omitempty"`
 	// Lobby is present while the lobby is open.
 	Lobby *lobbyView `json:"lobby,omitempty"`
 }
@@ -1244,6 +1303,9 @@ func makeGameListView(snapshot store.GameSnapshot, actor store.Actor) gameListVi
 		Incognito: snapshot.Incognito,
 		Started:   snapshot.Started(),
 		Seated:    store.SeatedCount(snapshot.Players),
+
+		Rhythm:       snapshot.Rhythm,
+		TurnDeadline: deadlineView(snapshot.TurnDeadline),
 		Spectator: strings.TrimSpace(snapshot.SpectatorUID) != "" &&
 			strings.TrimSpace(snapshot.SpectatorUID) == strings.TrimSpace(actor.ID),
 	}
@@ -1267,6 +1329,9 @@ func makeGameDetailView(snapshot store.GameSnapshot) gameDetailView {
 		Started:   snapshot.Started(),
 		Seated:    store.SeatedCount(snapshot.Players),
 		Lobby:     makeLobbyView(snapshot),
+
+		Rhythm:       snapshot.Rhythm,
+		TurnDeadline: deadlineView(snapshot.TurnDeadline),
 	}
 }
 
@@ -1360,6 +1425,8 @@ type createGameBody struct {
 	// Incognito hides the accounts behind the houses; see store.CreateRequest.
 	Incognito bool            `json:"incognito,omitempty"`
 	Players   json.RawMessage `json:"players"`
+	// Rhythm is the optional pace of the game; absent means no deadline.
+	Rhythm *rhythm.Rhythm `json:"rhythm,omitempty"`
 }
 
 func decodeCreateRequest(r *http.Request) (store.CreateRequest, error) {
@@ -1373,7 +1440,7 @@ func decodeCreateRequest(r *http.Request) (store.CreateRequest, error) {
 	if err != nil {
 		return store.CreateRequest{}, err
 	}
-	return store.CreateRequest{Name: body.Name, Seed: body.Seed, Players: players, YearCount: body.Years, Spectate: body.Spectate, Incognito: body.Incognito}, nil
+	return store.CreateRequest{Name: body.Name, Seed: body.Seed, Players: players, YearCount: body.Years, Spectate: body.Spectate, Incognito: body.Incognito, Rhythm: body.Rhythm}, nil
 }
 
 func decodeCreatePlayers(raw json.RawMessage) ([]engine.PlayerInit, error) {

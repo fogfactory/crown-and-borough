@@ -736,6 +736,23 @@ La carte occupe toute la largeur ; les panneaux passent dans un tiroir :
   serveur » dès que le serveur détient quelque chose. Quitter la page, ou suivre
   un lien vers une autre partie, avec des modifications non enregistrées
   demande confirmation.
+- **Échéance du tour :** dans une partie qui a un rythme, la barre du haut (sous
+  la barre, sur une ligne à part, au téléphone) écrit pour tous les joueurs et
+  observateurs « Prochaine échéance : » suivie de la date et de l'heure locales
+  absolues puis du temps restant (« encore 2 j 3 h », « encore 1 h 5 min », puis
+  « encore 4 min 10 s » dans la dernière heure ; le compte à rebours se
+  rafraîchit à la minute puis à la seconde, sans requête), avec une icône
+  d'horloge, en `ink-700`. Une fois l'échéance passée, la ligne devient
+  « Résolution automatique engagée » en `brass-700`, le pied du tiroir ajoute
+  « L'échéance est passée : les ordres ne peuvent plus changer, et le tour se
+  résout seul. » et les boutons « Enregistrer l'esquisse », « Sceller les
+  ordres » et « Rompre le sceau » sont inactifs. Sans rythme, rien n'est
+  affiché. Le rythme s'écrit en clair dans le salon, sur l'écran d'invitation
+  et dans le formulaire de création (aucune échéance, quotidienne à heure fixe
+  avec son fuseau horaire, ou durée maximale par tour en heures ou en jours). Le
+  fuseau horaire se choisit dans une liste déroulante à recherche (combobox ARIA,
+  fuseaux IANA, navigable au clavier) qui propose d'abord celui du navigateur ;
+  taper filtre la liste et seul un fuseau de la liste est accepté.
 
 **Précision.** Le tiroir mesure 384 à 416 px ; la
 carte se recadre quand il s'ouvre ou se replie. Un bouton sous les

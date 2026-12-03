@@ -15,6 +15,7 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/engine"
 	"github.com/fogfactory/crown-and-borough/internal/engine/mapgen"
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/rhythm"
 	"github.com/fogfactory/crown-and-borough/internal/turn"
 )
 
@@ -167,6 +168,10 @@ type CreateRequest struct {
 	// names the players replace themselves, and the game waits for every slot
 	// to be taken before orders are accepted.
 	Incognito bool `json:"incognito,omitempty"`
+	// Rhythm is the optional pace of the game: nil means the game has no
+	// deadline. Whatever the rhythm, a turn resolves once every house sealed
+	// and the host can force the resolution at any time.
+	Rhythm *rhythm.Rhythm `json:"rhythm,omitempty"`
 }
 
 // OrdersStatus is where a house stands for the current turn: nothing recorded
@@ -237,6 +242,14 @@ type GameSnapshot struct {
 	CreatedBy    string                   `json:"createdBy,omitempty"`
 	SpectatorUID string                   `json:"spectatorUid,omitempty"`
 	Incognito    bool                     `json:"incognito,omitempty"`
+	// Rhythm is the pace the creator chose, nil without one.
+	Rhythm *rhythm.Rhythm `json:"rhythm,omitempty"`
+	// TurnDeadline is when the current turn is resolved automatically (UTC);
+	// nil without a rhythm, while the lobby is open and once the game is over.
+	TurnDeadline *time.Time `json:"turnDeadline,omitempty"`
+	// StartedAt is when the lobby closed (the creation for a hotseat game):
+	// the anchor of the daily slots of the rhythm.
+	StartedAt time.Time `json:"-"`
 	// Lobby is the caller's own part of a game whose lobby is still open; nil
 	// once the game has started.
 	Lobby *LobbyView `json:"-"`
@@ -257,8 +270,11 @@ type SubmitResult struct {
 	Remaining []models.PlayerID `json:"remaining"`
 	Resolved  bool              `json:"resolved"`
 	Forced    bool              `json:"forced,omitempty"`
-	Report    *ReportRecord     `json:"report,omitempty"`
-	Snapshot  GameSnapshot      `json:"snapshot"`
+	// Auto is true when the turn was resolved by the deadline, not by a
+	// player or the host.
+	Auto     bool          `json:"auto,omitempty"`
+	Report   *ReportRecord `json:"report,omitempty"`
+	Snapshot GameSnapshot  `json:"snapshot"`
 }
 
 type JoinResult struct {
@@ -288,6 +304,8 @@ type JoinPreview struct {
 	Seated    int
 	Incognito bool
 	Started   bool
+	// Rhythm is the pace the creator chose, nil without one.
+	Rhythm *rhythm.Rhythm
 	// Member is true when the caller already holds a slot.
 	Member bool
 	// SeedCandidates is empty once the game started or when the creator
@@ -515,6 +533,20 @@ type RevisionedGameStore interface {
 	ResolveAt(context.Context, Actor, GameID, Revision) (SubmitResult, error)
 }
 
+// DueResolver is the optional extension of a store that resolves the turns
+// whose deadline has passed, with no actor: the automatic resolution of a game
+// with a rhythm. The API discovers it with a type assertion.
+type DueResolver interface {
+	// ResolveDue resolves, through the path of the host's resolution (the
+	// drafts are sealed first, houses with nothing play empty), every started
+	// game whose turn deadline is at or before now. It is idempotent and safe
+	// to call from several instances at once: a game another caller resolved
+	// meanwhile is skipped silently. The results are the turns it resolved
+	// (Resolved and Auto set); a failure on one game does not stop the others
+	// and is returned joined.
+	ResolveDue(ctx context.Context, now time.Time) ([]SubmitResult, error)
+}
+
 var (
 	ErrUnknownGame          = errors.New("store: unknown game")
 	ErrNotMember            = errors.New("store: actor is not a member of this game")
@@ -540,6 +572,8 @@ var (
 	ErrInvalidCandidate     = errors.New("store: unknown seed candidate")
 	ErrNameLocked           = errors.New("store: house name is locked once orders were submitted")
 	ErrHouseNameTaken       = errors.New("store: house name is already taken in this game")
+	ErrInvalidRhythm        = rhythm.ErrInvalid
+	ErrResolutionEngaged    = errors.New("store: the turn deadline has passed, the automatic resolution is engaged")
 )
 
 func normalizeYearCount(value int) (int, error) {

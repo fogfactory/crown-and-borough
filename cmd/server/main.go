@@ -9,6 +9,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	// The IANA zone database travels with the binary: a rhythm names its time
+	// zone, and the runtime image may carry none.
+	_ "time/tzdata"
 
 	"github.com/fogfactory/crown-and-borough/internal/api"
 	"github.com/fogfactory/crown-and-borough/internal/auth"
@@ -99,6 +102,11 @@ func main() {
 		options.Actor = api.FirebaseActorResolver(verifier)
 		options.Readiness = append(options.Readiness, verifier.Ready)
 	}
+	// The turns whose deadline passed are resolved while the process lives; the
+	// requests cover an instance that was scaled down in between.
+	sweepContext, stopSweeping := context.WithCancel(context.Background())
+	defer stopSweeping()
+	options.SweepContext = sweepContext
 	server := newApplicationServer(options)
 
 	port := os.Getenv("PORT")
@@ -286,6 +294,9 @@ type serverOptions struct {
 	// BugWebhookSecret signs the GitHub webhook that deletes the report of a
 	// closed bug issue; empty leaves POST /api/github/webhook off.
 	BugWebhookSecret string
+	// SweepContext, when set, starts the resolution of the due turns (once,
+	// then on a ticker) until it is cancelled; the tests leave it nil.
+	SweepContext context.Context
 }
 
 func newApplicationServer(options serverOptions) *http.ServeMux {
@@ -359,6 +370,9 @@ func newApplicationServer(options serverOptions) *http.ServeMux {
 		Notifier:         notifier,
 		Discord:          discord,
 	})
+	if options.SweepContext != nil {
+		go games.RunSweeper(options.SweepContext)
+	}
 	// The hotseat client does not declare a build: only the hosted server checks it.
 	var gamesRoute http.Handler = games
 	if !options.Development {

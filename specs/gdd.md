@@ -49,11 +49,56 @@ ordres) :
 - Transitions : En attente → Esquissé (enregistrer l'esquisse) ; En attente ou
   Esquissé → Scellé (sceller, avec validation, y compris par-dessus des ordres
   déjà scellés) ; Scellé → Esquissé (rompre le sceau : mêmes ordres, plus lus
-  par la résolution tant qu'ils ne sont pas rescellés), jusqu'à la résolution.
+  par la résolution tant qu'ils ne sont pas rescellés), jusqu'à la résolution
+  du tour ou, dans une partie qui a un rythme, jusqu'à son échéance.
 - Les esquisses sont écartées à la fin du tour.
-- Quand l'hôte résout le tour, l'esquisse de chaque maison qui n'a pas scellé
-  est scellée à sa place, avec validation ; une esquisse invalide est écartée
-  et la maison joue sans ordres. Une maison En attente joue sans ordres.
+- Le scellement automatique d'une maison Esquissé ne retient que les lignes
+  valides de son esquisse : une chaîne invalide est écartée tout entière, une
+  ligne invalide de la feuille d'hiver ou de la feuille `special` est écartée
+  seule. Une maison dont l'esquisse n'a plus aucune ligne valide, et une maison
+  En attente, jouent sans ordres.
+- Un tour se résout de lui-même dès que toutes les maisons attendues ont
+  scellé, avec ou sans rythme. L'hôte peut aussi forcer la résolution à tout
+  moment, quel que soit le rythme (c'est le recours quand une partie est
+  bloquée), et le tour se résout de force à l'échéance quand la partie a un
+  rythme (voir « Rythme de la partie ») ; dans ces deux cas l'esquisse de
+  chaque maison qui n'a pas scellé est scellée à sa place, puis le tour est
+  résolu.
+
+### Rythme de la partie
+
+À la création, le créateur peut donner un rythme à la partie ; sans rythme, la
+partie n'a aucune échéance. Un rythme fixe l'**échéance** de chaque tour,
+visible de tous les joueurs et observateurs avec le temps restant : l'atteindre
+force la résolution du tour, par le même chemin que la résolution forcée de
+l'hôte. Avec ou sans rythme, le tour se résout dès que toutes les maisons
+attendues ont scellé, et l'hôte peut forcer la résolution à tout moment. Deux
+modes :
+
+| Mode | Réglage | Échéance du tour |
+|---|---|---|
+| Quotidien | une heure du jour (`HH:MM`), un intervalle de 1 à 7 jours, le fuseau horaire du créateur | la prochaine occurrence de cette heure, les occurrences tombant le jour civil du début de la partie puis tous les N jours |
+| Glissant | une durée maximale de 1 à 720 heures (30 jours) | le début du tour plus cette durée |
+
+- Le premier tour commence à la fermeture du salon d'attente, quand la partie
+  démarre ; un salon n'a pas d'échéance.
+- En mode quotidien, quand le tour précédent a été résolu avant son échéance
+  (toutes les maisons ont scellé, ou l'hôte a résolu), et pour le premier tour,
+  la prochaine occurrence est sautée : l'échéance est la suivante, pour ne pas
+  presser les joueurs. Un tour résolu à son échéance ne saute rien. Le mode
+  glissant ne saute rien.
+- À l'échéance, l'esquisse de chaque maison Esquissé est scellée
+  automatiquement (lignes valides seulement), les maisons En attente jouent sans
+  ordres, puis le tour est résolu et le suivant reçoit son échéance.
+- Si toutes les maisons attendues scellent avant l'échéance, le tour est résolu
+  aussitôt ; l'hôte peut aussi le résoudre avant l'échéance.
+- Dès l'échéance passée, la résolution automatique est engagée : plus aucun
+  ordre ne peut être enregistré, scellé ni repris (rompre le sceau compris), et
+  le serveur refuse ces demandes. Tant que le tour n'est pas résolu, les
+  joueurs voient « résolution automatique engagée ».
+- La résolution à l'échéance est faite par le serveur, sans client ouvert, et
+  ne se produit qu'une fois par tour.
+- Une partie terminée n'a plus d'échéance.
 
 ### Tours d'action
 
