@@ -105,7 +105,7 @@ for you: you only write the order lines, one per line, in the form
   season: with `ROS A BOI` then `BOI A ATL`, it reaches BOI this season and
   ATL the next. The chain stays attached to the army until it ends.
 - **single or loop.** A plain line breaks the chain if it fails. A line in
-  parentheses, `(…)`, is retried every season until it succeeds.
+  parentheses, `(…)`, stays on its order until it is done, then the chain moves on to the next line. A failing order is retried; a pillage repeats while the territory still carries an infrastructure that can be pillaged.
 - **A new chain replaces the old one.** If two of your nobles target the
   same army in the same season, neither chain is received.
 - **Without a chain, the army has "No Orders".** It stays put and defends
@@ -133,7 +133,7 @@ for you: you only write the order lines, one per line, in the form
 | Maneuver | `XXX M DEST1 DEST2 …` | Splits the army among destinations without fighting (see below). |
 | Hold (deprecated, see `M`) | `H XXX` | Stays put. Useful for waiting: `(H XXX)`. |
 | Join (deprecated, see `M`) | `XXX J YYY` | Peacefully joins `YYY`; last order of the chain. |
-| Pillage | `P XXX` | Degrades the territory's infrastructure and yields {{pillage_bonus}} R. |
+| Pillage | `P XXX` | Degrades the territory's infrastructure and yields {{pillage_bonus}} R. Looped, `(P XXX)` pillages every season while the territory still carries an infrastructure that can be pillaged, then the chain moves on to the next order. |
 | Dispersal (deprecated, see `M`) | `XXX D DEST1 DEST2 …` | Sends one troop to each destination, in order; repeat a destination to send several troops there. |
 | Transfer | `XXX T YYY N` | Sends `N` R through the supply network. |
 
@@ -849,7 +849,7 @@ card. Army orders are free.
 | `P XXX` | Pillage |
 | `XXX D DEST1 DEST2 …` | Dispersal (deprecated, see `M`); `*` or `*NNN` after a destination sends nobles there |
 | `XXX T YYY N` | Transfer of `N` R |
-| `( … )` | Loop line, retried until it succeeds |
+| `( … )` | Loop line: stays on its order until it is done |
 
 **Noble cards** (any season)
 

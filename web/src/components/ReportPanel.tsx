@@ -255,6 +255,7 @@ const REASON_KEYS: Record<string, MessageKey> = {
   pillaged_downgraded: 'reports.reason.pillaged_downgraded',
   pillaged_unfortified: 'reports.reason.pillaged_unfortified',
   pillaged_ruined: 'reports.reason.pillaged_ruined',
+  nothing_to_pillage: 'reports.reason.nothing_to_pillage',
   ruined_infrastructure: 'reports.reason.ruined_infrastructure',
   fief_capital_ruined: 'reports.reason.fief_capital_ruined',
   capital_castle_ruined: 'reports.reason.capital_castle_ruined',

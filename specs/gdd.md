@@ -792,7 +792,7 @@ Les ordres sont :
 | `M` | `XXX M DEST [DEST …]` | Manœuvre : répartit l'armée en groupes envoyés vers des destinations adjacentes ou vers `XXX` elle-même, sans combattre (voir ci-dessous). |
 | `H` | `H XXX` | **Déprécié, voir `M`.** Maintien sur `XXX`. |
 | `J` | `XXX J YYY` | **Déprécié, voir `M`.** Déplacement pacifique et jonction ; doit être le dernier ordre de la chaîne. Si une attaque alliée remporte le combat sur `YYY`, la jonction fusionne avec son vainqueur. |
-| `P` | `P XXX` | Pille l'infrastructure de la case occupée (la dégrade ou la détruit, voir section 7) et crédite le bonus de pillage à la source alliée la plus proche. |
+| `P` | `P XXX` | Pille l'infrastructure de la case occupée (la dégrade ou la détruit, voir section 7) et crédite le bonus de pillage à la source alliée la plus proche. En boucle, `(P XXX)` pille à chaque saison tant que la case porte une infrastructure pillable. |
 | `D` | `XXX D XXX YYY ...` | **Déprécié, voir `M`.** Dispersion pacifique : les destinations sont traitées dans leur ordre d'apparition, peuvent se répéter et reçoivent au plus une unité chacune ; les unités arrivées sur une même case sont empilées dans une seule armée, y compris lorsqu'elles viennent de plusieurs armées alliées. |
 | `T` | `XXX T YYY N` | Transfert d'action vers un château, un village ou une armée adverse via le réseau de ravitaillement. `N` est plafonné à `2^(taille - 1)`. |
 
@@ -887,9 +887,14 @@ autre armée y entre. Si aucun ordre ne suit, la chaîne est consommée. Un sout
 défensif coupé ou sans effet n'interrompt pas la boucle, et le mauvais temps ne
 le bloque pas.
 
-Une chaîne `single` se casse au premier échec. Une chaîne `loop` retente l'ordre
-jusqu'à sa réussite, sauf le soutien défensif, toujours réussi, dont la boucle
-dépend de la présence de l'armée soutenue (voir ci-dessus). Une chaîne prend
+Une chaîne `single` se casse au premier échec. Une chaîne `loop` reste sur
+son ordre tant qu'il n'est pas accompli, puis passe à l'ordre suivant. Chaque
+ordre a sa condition : un ordre qui échoue est retenté ; un soutien dépend de
+l'attaque soutenue ou de la présence de l'armée soutenue (voir ci-dessus) ; un
+transfert continue tant qu'il reste du stock à livrer ; un pillage continue
+tant que la case porte une infrastructure pillable et se termine sans erreur
+quand il n'y a plus rien à piller (ruine ou case sans infrastructure). Une
+chaîne prend
 aussi fin sur un ordre invalide à l'exécution (hors mauvais temps), la
 destruction de l'armée qui porte la chaîne, son remplacement par une nouvelle
 chaîne ou son abandon lors d'une fusion de chaînes. Un maintien en boucle met

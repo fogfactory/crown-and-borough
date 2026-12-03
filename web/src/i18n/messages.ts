@@ -1235,6 +1235,7 @@ const englishMessages = {
   'reports.reason.pillaged_downgraded': 'Infrastructure pillaged: one level lost',
   'reports.reason.pillaged_unfortified': 'Village pillaged: its wall is destroyed',
   'reports.reason.pillaged_ruined': 'Infrastructure pillaged: it falls into ruin',
+  'reports.reason.nothing_to_pillage': 'Nothing left to pillage: the loop ends.',
   'reports.reason.ruined_infrastructure': 'This ruin can no longer be pillaged.',
   'reports.reason.fief_capital_ruined': "The fief capital's castle is in ruins.",
   'reports.reason.capital_castle_ruined': 'A castle in ruins cannot be the capital.',
@@ -3190,6 +3191,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.pillaged_downgraded': 'Infrastructure pillée : un niveau perdu',
   'reports.reason.pillaged_unfortified': 'Village pillé : sa muraille est détruite',
   'reports.reason.pillaged_ruined': 'Infrastructure pillée : elle tombe en ruine',
+  'reports.reason.nothing_to_pillage': 'Plus rien à piller : la boucle se termine.',
   'reports.reason.ruined_infrastructure': 'Cette ruine ne peut plus être pillée.',
   'reports.reason.fief_capital_ruined': 'Le château de la capitale du fief est en ruine.',
   'reports.reason.capital_castle_ruined':
