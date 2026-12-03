@@ -538,7 +538,7 @@ captivité d'un noble y est écrite en texte, avec ses titres.
 
 - Les silhouettes game-icons.net (`web/src/components/MapMarkers.tsx`)
   sont remplies de la teinture du joueur qui contrôle la case, ou de
-  `paper-50` si la case est neutre ; cerne `ink-900`, halo `paper-map`.
+  `paper-50` si la case est neutre ; cerne `ink-900`, sans halo.
 - La couronne de la capitale est en `brass-700` ; le niveau reste un chiffre
   en haut à droite, en Alegreya 700. Il est omis au niveau 1
   pour un moulin ; un village l'affiche dès le niveau 1. Un village en ruine
@@ -569,14 +569,14 @@ du bâtiment, et la légende rappelle que R désigne les ressources ; aucun
   repose pas sur l'opacité seule. L'attaque a le
   trait le plus épais ; les soutiens, plus fins, se distinguent par leur forme
   et non par la seule couleur :
-  - **Soutien défensif : palissade.** Sur chaque frontière franchissable de la
-    case soutenue, une rangée de pieux (base à l'intérieur, pointe vers la
-    frontière) à la teinture du soutien, cernée d'`ink-900`. Sur chaque frontière, un
-    écu « +N » (N : force du soutien, taille de l'armée, +1 si un noble la
-    commande) à la teinture du soutien, un écu par soutien. Un trait fin relie
-    l'armée soutenante à la frontière qu'elle partage avec la case. Plusieurs
-    soutiens sur la même case se partagent la rangée côte à côte, les teintes
-    alternant, chacun avec son écu sur chaque frontière.
+  - **Soutien défensif : écu sur la frontière.** Un fin trait à la teinture
+    du soutien, cerné d'`ink-900`, relie l'armée soutenante à la frontière
+    qu'elle partage avec la case soutenue et se termine, à l'intérieur de la
+    case soutenue, par un petit écu « +N » (N : force du soutien, taille de
+    l'armée, +1 si un noble libre du joueur se tient avec elle) à la teinture
+    du soutien. Un écu par soutien. À côté du fanion de l'armée soutenue, à
+    sa droite, un petit écu blanc liseré de la teinture de son propriétaire
+    porte « +X », la somme des soutiens reçus (`SupportTotalsLayer`).
   - **Soutien offensif : affluent.** Un fin trait qui part du pied du
     drapeau de l'armée soutenante, franchit la frontière commune avec le
     territoire attaqué et finit exactement sur la pointe de la flèche
@@ -584,7 +584,7 @@ du bâtiment, et la légende rappelle que R désigne les ressources ; aucun
     la distance entre la frontière et le centre) ; une petite pointe cernée
     d'`ink-900` le termine. Le trait reste dans ces deux territoires, quitte à
     plus se couder. Une seule pastille ronde « +N » (N : force du soutien,
-    taille de l'armée, +1 si un noble la commande) se tient au franchissement
+    taille de l'armée, +1 si un noble libre du joueur se tient avec elle) se tient au franchissement
     de la frontière.
   - Un soutien en brouillon prend la même transparence et les mêmes tirets que
     les autres brouillons.

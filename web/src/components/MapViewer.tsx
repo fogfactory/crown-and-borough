@@ -21,7 +21,11 @@ import {
   CardIconLayer,
   ImpassableBorderChain,
 } from '@/components/MapIconLayers'
-import { IntentionsOverlay } from '@/components/MapIntentionsOverlay'
+import {
+  IntentionsOverlay,
+  SupportTotalsLayer,
+  type ArmyPack,
+} from '@/components/MapIntentionsOverlay'
 import { anchorIntentions } from '@/lib/intent-overlay'
 import {
   RegionBadges,
@@ -299,10 +303,12 @@ export function MapViewer({
     [map.territories, particularIds, showOrdinaryNames],
   )
 
-  // Intentions leave the foot of the flag of the army's pack.
-  const anchoredIntentions = useMemo(() => {
-    if (!showIntentions || intentions.length === 0) return intentions
-    const anchors = new Map<string, [number, number]>()
+  // Where each army's pack stands: intentions leave the foot of its flag and
+  // the supports it receives are summed beside it.
+  const hasIntentions = showIntentions && intentions.length > 0
+  const armyPacks = useMemo(() => {
+    const packs = new Map<string, ArmyPack>()
+    if (!hasIntentions) return packs
     const territoriesById = new Map(
       map.territories.map((territory) => [territory.id, territory]),
     )
@@ -320,21 +326,31 @@ export function MapViewer({
         territory.id,
         !showOrdinaryNames,
       )
-      anchors.set(territory.id, [
-        x + footX * annotationScale,
-        feet + footY * annotationScale,
-      ])
+      packs.set(territory.id, {
+        foot: [x + footX * annotationScale, feet + footY * annotationScale],
+        owner: territoryState.army.owner,
+      })
     }
-    return anchorIntentions(map, intentions, anchors)
+    return packs
   }, [
     annotationScale,
-    intentions,
+    hasIntentions,
     labelLayouts,
     map,
-    showIntentions,
     showOrdinaryNames,
     state.territories,
   ])
+
+  const anchoredIntentions = useMemo(() => {
+    if (!showIntentions || intentions.length === 0) return intentions
+    const anchors = new Map(
+      Array.from(
+        armyPacks,
+        ([id, pack]) => [id, pack.foot] as [string, [number, number]],
+      ),
+    )
+    return anchorIntentions(map, intentions, anchors)
+  }, [armyPacks, intentions, map, showIntentions])
 
   const colorsByPlayer = new Map(state.players.map((player) => [player.id, player.color]))
   const owners = Array.from(
@@ -729,6 +745,14 @@ export function MapViewer({
               fiefs={state.fiefs ?? []}
               labelLayouts={labelLayouts}
             />
+            {showIntentions && (
+              <SupportTotalsLayer
+                intentions={anchoredIntentions}
+                armyPacks={armyPacks}
+                playerColors={playerColors}
+                annotationScale={annotationScale}
+              />
+            )}
             <LiveLayer
               territories={map.territories}
               state={state}
