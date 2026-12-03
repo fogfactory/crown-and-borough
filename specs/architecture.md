@@ -662,6 +662,13 @@ global lorsqu'une autre partie est déjà active.
 | `GET` | `/api/games/{id}/reports/{index}` | Renvoie un rapport filtré pour le joueur connecté, ou complet pour l'hôte observateur. |
 | `GET` | `/api/rules?lang=fr` | Renvoie les règles publiques en Markdown. |
 
+L'hôte observateur peut appeler les routes de jeu au nom d'une maison avec les
+en-têtes `X-View-As: <maison>` et `X-View-As-Mode: read|write` (lecture par
+défaut) : `withActor` substitue l'acteur de la maison, les écritures exigent
+`write`, et les routes de salon, d'invitation, de résolution et de webhook
+restent refusées (`403 view_as_unavailable`). Voir « Vue observateur par
+maison » dans [`online.md`](online.md).
+
 ### Salon d'attente, graine et noms (parties online)
 
 Une partie en membership strict (online) n'a ni état, ni carte, ni graine, ni

@@ -763,9 +763,11 @@ ordres. Il n'existe qu'en partie online : il est absent en hotseat.
   blason et sa couleur. Ton compte n'apparaît jamais.
 - **Qui lit quoi.** Tout le monde lit le salon public. Une conversation privée
   n'est lue que par ses deux maisons. L'**hôte qui ne joue aucune maison**,
-  l'observateur, lit le salon et toutes les conversations privées, sans y
-  écrire : si tu joues dans une partie, sache que ce que tu écris en privé
-  peut être lu par cet hôte. Un hôte qui joue une maison lit comme les autres.
+  l'observateur, lit le salon et toutes les conversations privées, et peut
+  voir la partie comme n'importe quelle maison, telle qu'elle la voit. Il peut
+  aussi décider d'agir au nom d'une maison : ses ordres et ses messages
+  apparaissent alors comme ceux de la maison. Si tu joues dans une partie, sache
+  que ce que tu écris en privé peut être lu par cet hôte. Un hôte qui joue une maison lit comme les autres.
 - **Historique et non-lus.** L'historique est conservé ; les 50 derniers
   messages s'affichent, et tu peux charger les plus anciens. Dans la liste des
   canaux, chaque canal qui contient des messages non lus porte une pastille

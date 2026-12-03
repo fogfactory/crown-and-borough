@@ -247,6 +247,32 @@ livraison, par partie, à côté de l'email ; il ne remplace aucun email.
   marqueur anti-spam.
 - **Démo.** `scripts/discord-demo.sh` (voir [`AGENTS.md`](../AGENTS.md)).
 
+## Vue observateur par maison
+
+L'hôte observateur (partie créée avec `spectate: true`) peut basculer sa vue
+sur une maison jouée par un membre, depuis la barre « Vue » de l'écran de
+partie :
+
+- **Lecture seule (défaut).** Il voit ce que voit la maison de la carte et de
+  ses ordres (état, rapports, ordres scellés, aperçus) ; le chat reste celui de
+  l'observateur, qui lit toutes les conversations ; rien ne peut être modifié et aucun
+  curseur de lecture du chat n'est avancé, pour ne pas effacer les non-lus du
+  joueur. La projection observateur du temps réel est ignorée dans cette vue :
+  la projection de la maison est relue par l'API à chaque révision.
+- **Écriture (usurpation).** Après confirmation, l'observateur agit en tant que
+  la maison : ordres et messages de chat sont enregistrés à son nom. Le retour
+  en lecture seule est immédiat. Chaque requête d'écriture est journalisée côté
+  serveur (compte observateur, maison, route).
+- **Contrat API.** En-têtes `X-View-As: <maison>` et `X-View-As-Mode: read|write`
+  (lecture par défaut). `withActor` remplace l'acteur par celui de la maison si
+  et seulement si l'appelant est l'observateur de la partie (`403
+  view_as_forbidden` sinon) et que la maison est tenue par un membre (`409
+  view_as_unavailable`). Seules les routes de jeu sont accessibles (état,
+  carte, rapports, messages, ordres, aperçus) ; le salon d'attente, l'invitation,
+  la résolution et le webhook Discord renvoient `403 view_as_unavailable`. Les
+  écritures (`orders`, `messages`, `messages/read`, `messages/acknowledge`)
+  exigent le mode `write` (`403 view_as_read_only`).
+
 ## Chat
 
 Le chat interne (salon public et conversations privées entre deux maisons) est
@@ -279,8 +305,9 @@ Règles de fonctionnement, détaillées dans [`chat.md`](chat.md) :
   du compte.
 - **Cloisonnement.** Un joueur lit le salon public et ses propres
   conversations. Seul l'observateur, l'hôte d'une partie créée sans maison,
-  lit toutes les conversations, sans pouvoir écrire. Un hôte qui joue une
-  maison n'a aucun accès de plus que les autres joueurs.
+  lit toutes les conversations ; il n'écrit que s'il agit au nom d'une maison
+  (voir « Vue observateur par maison »). Un hôte qui joue une maison n'a aucun
+  accès de plus que les autres joueurs.
 - **Historique.** Conservé sans purge ; le client lit les 50 derniers messages
   de chaque canal et pagine vers le passé.
 - **Non-lus.** Comptés par canal à partir de `chat_reads/{uid}`, mis à jour

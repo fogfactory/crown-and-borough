@@ -157,7 +157,12 @@ func (h *GamesHandler) withActor(next gameResourceHandler) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		next(w, r, actor, store.GameID(r.PathValue("id")))
+		id := store.GameID(r.PathValue("id"))
+		actor, ok = h.viewAs(w, r, actor, id)
+		if !ok {
+			return
+		}
+		next(w, r, actor, id)
 	}
 }
 

@@ -750,9 +750,11 @@ It exists in online games only: it is absent in hotseat.
   crest and colour. Your account never appears.
 - **Who reads what.** Everyone reads the public room. A private conversation
   is read only by its two houses. The **host who plays no house**, the
-  observer, reads the room and every private conversation, without writing in
-  them: if you play in a game, know that what you write in private can be read
-  by that host. A host who plays a house reads like everyone else.
+  observer, reads the room and every private conversation, and can view the
+  game as any house, as that house sees it. The observer may also decide to act
+  in the name of a house: its orders and messages then appear as the house's own.
+  If you play in a game, know that what you write in private can be read by that
+  host. A host who plays a house reads like everyone else.
 - **History and unread.** History is kept; the latest 50 messages are shown,
   and you can load older ones. In the channel list, each channel with unread
   messages carries a badge in the colours of the house that wrote them, one

@@ -6,6 +6,7 @@ import {
   DiscordSettingsDialog,
   type DiscordSettingsProps,
 } from '@/components/DiscordSettings'
+import { ViewAsControls, type ViewAsControlsProps } from '@/components/ViewAsControls'
 import { GithubLink } from '@/components/GithubLink'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { VersionBadge } from '@/components/VersionBadge'
@@ -48,6 +49,8 @@ interface GameMenuProps {
   discord?: DiscordSettingsProps
   creation?: GameMenuCreation
   resolution?: GameMenuResolution
+  /** Observer host's view switch (online games). */
+  viewAs?: ViewAsControlsProps
   /** Show the language switcher (when the page header does not). */
   language?: boolean
   /** Bar items moved here when the bar is narrow (phones, tablets). */
@@ -69,6 +72,7 @@ export function GameMenu({
   discord,
   creation,
   resolution,
+  viewAs,
   language = false,
   compact,
 }: GameMenuProps) {
@@ -131,6 +135,7 @@ export function GameMenu({
             className="z-50 w-64 space-y-4 rounded-md border border-line bg-paper-50 p-4 shadow-panel"
           >
             {compact && !desktop && <section className="space-y-3">{compact}</section>}
+            {viewAs && <ViewAsControls {...viewAs} />}
             {resolution && (
               <section>
                 <Button
