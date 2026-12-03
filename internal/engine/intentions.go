@@ -233,9 +233,9 @@ func (ctx *resolutionContext) enumerateOrder(record *orderRecord, army models.Ar
 		// is known; a hold has nothing to enumerate.
 	case models.OrderTypePillage:
 		if infrastructure := ctx.infrastructureAt(army.TerritoryID); infrastructure == nil {
-			record.invalidate("no_infrastructure")
+			record.pillageNothing("no_infrastructure")
 		} else if !infrastructure.IsPillageable() {
-			record.invalidate("ruined_infrastructure")
+			record.pillageNothing("ruined_infrastructure")
 		}
 	case models.OrderTypeTransfer:
 		targetID := order.TargetIDs[0]
@@ -353,6 +353,22 @@ func containsNobleID(ids []models.NobleID, target models.NobleID) bool {
 func (record *orderRecord) fail(reason string) {
 	record.outcome = OutcomeFailure
 	record.reason = reason
+}
+
+// reasonNothingToPillage is the success reason of a looping pillage that found
+// nothing left to pillage; progressRecord advances the chain on it.
+const reasonNothingToPillage = "nothing_to_pillage"
+
+// pillageNothing handles a pillage with nothing left to pillage: a single
+// order is invalid, while a looping one has run its course and ends without
+// error so that the chain moves on.
+func (record *orderRecord) pillageNothing(reason string) {
+	if record.order.Liaison == models.LiaisonModeLoop {
+		record.outcome = OutcomeSuccess
+		record.reason = reasonNothingToPillage
+		return
+	}
+	record.invalidate(reason)
 }
 
 func (record *orderRecord) invalidate(reason string) {

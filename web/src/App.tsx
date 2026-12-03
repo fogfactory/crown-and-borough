@@ -564,7 +564,7 @@ function AppContent() {
     let nextReport: TurnReport | null = null
     if (latest) {
       const reportResponse = await fetch(
-        asPlayer(`${base}/reports/${latest.index}`, selectedPlayer),
+        asPlayer(`${base}/reports/${latest.index}`, selectedPlayer, language),
       )
       if (!reportResponse.ok) throw new Error(await responseError(reportResponse, t))
       nextReport = (await reportResponse.json()) as TurnReport

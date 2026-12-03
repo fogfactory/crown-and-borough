@@ -2357,14 +2357,21 @@ describe('ReportPanel event cards', () => {
     )
   })
 
-  it('shows the tithe on the mill and on the collector\'s balance', () => {
+  it("shows the tithe on the mill and on the collector's balance", () => {
     render(
       <LanguageProvider initialLanguage="en">
         <ReportPanel
           report={{
             ...report,
             mills: [
-              { territory: 'ROS', owner: 'P2', level: 3, destination: 'ROS', production: 0, tithed: 3 },
+              {
+                territory: 'ROS',
+                owner: 'P2',
+                level: 3,
+                destination: 'ROS',
+                production: 0,
+                tithed: 3,
+              },
             ],
             tithes: [{ region: 'ROS', owner: 'P1', capital: 'ROS', amount: 3 }],
             production: [],
@@ -2502,5 +2509,127 @@ describe('ReportPanel event cards', () => {
     expect(house).toHaveTextContent('Outside fiefs')
     expect(house).not.toHaveTextContent('+0 R')
     expect(house).toHaveTextContent('Balance+9 R')
+  })
+
+  it('lists the orders set aside by the forced resolution as an error', () => {
+    render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel
+          report={{
+            ...report,
+            discards: [
+              {
+                player: 'P1',
+                scope: 'line',
+                source: 'chain',
+                noble: 'JEA',
+                line: 2,
+                code: 'bad_order',
+                message: 'unknown order',
+              },
+              {
+                player: 'P1',
+                scope: 'draft',
+                code: 'no_valid_line',
+                message: 'none left',
+              },
+              {
+                player: 'P1',
+                scope: 'draft',
+                code: 'chains_in_winter',
+                message: 'no chains in winter',
+              },
+            ],
+          }}
+          map={map}
+          players={players}
+          viewerId="P1"
+        />
+      </LanguageProvider>,
+    )
+    const block = screen.getByRole('alert')
+    expect(within(block).getByText('Orders set aside')).toBeInTheDocument()
+    expect(
+      within(block).getByText(withText(/Chain of .*JEA.*, line 2.*unknown order/)),
+    ).toBeInTheDocument()
+    // The sentence says it all for a sketch with no valid line left.
+    expect(within(block).queryByText(withText(/none left/))).not.toBeInTheDocument()
+    expect(
+      within(block).getByText(
+        withText(/Your whole sketch was not read.*no chains in winter/),
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('names the house of each discard for the observer', () => {
+    render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel
+          report={{
+            ...report,
+            discards: [
+              {
+                player: 'P1',
+                scope: 'line',
+                source: 'chain',
+                noble: 'JEA',
+                line: 2,
+                code: 'bad_order',
+                message: 'unknown order',
+              },
+              {
+                player: 'P1',
+                scope: 'draft',
+                code: 'chains_in_winter',
+                message: 'no chains',
+              },
+            ],
+          }}
+          map={map}
+          players={players}
+        />
+      </LanguageProvider>,
+    )
+    const block = screen.getByRole('alert')
+    expect(block).not.toHaveTextContent('Your whole sketch')
+    expect(block).toHaveTextContent(/The whole sketch of .* was not read/)
+    expect(block).toHaveTextContent(/Chain of .*JEA.*, line 2.*unknown order/)
+    expect(block.querySelectorAll('li')[0]).toHaveTextContent(players[0].name ?? '')
+  })
+
+  it('lists the houses without orders, neutrally, and tells the viewer', () => {
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <ReportPanel
+          report={{ ...report, noOrders: ['P1'] }}
+          map={map}
+          players={players}
+          viewerId="P1"
+        />
+      </LanguageProvider>,
+    )
+    const notice = document.querySelector('[data-report-no-orders]') as HTMLElement
+    expect(notice).toHaveTextContent('Sans ordres ce tour')
+    expect(notice).toHaveTextContent("Tu n'as scellé aucun ordre ce tour.")
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows no notice when every house sealed orders', () => {
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <ReportPanel report={{ ...report, noOrders: [] }} map={map} players={players} />
+      </LanguageProvider>,
+    )
+    expect(document.querySelector('[data-report-no-orders]')).toBeNull()
+  })
+
+  it('shows no block without discards', () => {
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <ReportPanel report={{ ...report, discards: [] }} map={map} players={players} />
+      </LanguageProvider>,
+    )
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ordres écartés')).not.toBeInTheDocument()
   })
 })

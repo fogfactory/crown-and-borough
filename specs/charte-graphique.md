@@ -736,6 +736,23 @@ La carte occupe toute la largeur ; les panneaux passent dans un tiroir :
   serveur » dès que le serveur détient quelque chose. Quitter la page, ou suivre
   un lien vers une autre partie, avec des modifications non enregistrées
   demande confirmation.
+- **Échéance du tour :** dans une partie qui a un rythme, la barre du haut (sous
+  la barre, sur une ligne à part, au téléphone) écrit pour tous les joueurs et
+  observateurs « Prochaine échéance : » suivie de la date et de l'heure locales
+  absolues puis du temps restant (« encore 2 j 3 h », « encore 1 h 5 min », puis
+  « encore 4 min 10 s » dans la dernière heure ; le compte à rebours se
+  rafraîchit à la minute puis à la seconde, sans requête), avec une icône
+  d'horloge, en `ink-700`. Une fois l'échéance passée, la ligne devient
+  « Résolution automatique engagée » en `brass-700`, le pied du tiroir ajoute
+  « L'échéance est passée : les ordres ne peuvent plus changer, et le tour se
+  résout seul. » et les boutons « Enregistrer l'esquisse », « Sceller les
+  ordres » et « Rompre le sceau » sont inactifs. Sans rythme, rien n'est
+  affiché. Le rythme s'écrit en clair dans le salon, sur l'écran d'invitation
+  et dans le formulaire de création (aucune échéance, quotidienne à heure fixe
+  avec son fuseau horaire, ou durée maximale par tour en heures ou en jours). Le
+  fuseau horaire se choisit dans une liste déroulante à recherche (combobox ARIA,
+  fuseaux IANA, navigable au clavier) qui propose d'abord celui du navigateur ;
+  taper filtre la liste et seul un fuseau de la liste est accepté.
 
 **Précision.** Le tiroir mesure 384 à 416 px ; la
 carte se recadre quand il s'ouvre ou se replie. Un bouton sous les
@@ -1256,6 +1273,20 @@ tiges disent tout. Le graphe d'alliances est un encart replié par défaut.
 - **Rumeurs :** un encadré « On dit au marché… » en Alegreya italique, sur
   `paper-100` avec un filet `line` ; les cartes jouées et calamités à venir
   forment un encadré voisin, en texte droit.
+- **Ordres écartés :** quand la résolution forcée a écarté des lignes de
+  l'esquisse du joueur, un encadré d'erreur (`Alert` ton `error`,
+  `role="alert"`, vermillon) ouvre le rapport, avant toute catégorie : titre
+  « Ordres écartés », une phrase d'explication, puis une ligne par chaîne ou
+  ligne écartée (noble ou feuille, numéro de ligne, message du moteur) ou
+  « Ton esquisse entière n'a pas été lue ». Pour l'observateur (et en
+  hotseat), chaque entrée est préfixée de la pastille et du nom de la maison
+  (« L'esquisse entière de X n'a pas été lue » pour l'esquisse) et « Ton » n'est
+  jamais employé. Sans entrée, l'encadré est absent.
+- **Sans ordres :** sous l'encadré des ordres écartés, un bandeau neutre (bord
+  `ink`, fond `parchment`, pas de ton erreur) « Sans ordres ce tour : » suivi
+  des maisons (pastille et nom), puis « Aucun ordre de leur part n'a été lu. » ;
+  quand la maison du lecteur en fait partie, une ligne en gras « Tu n'as scellé
+  aucun ordre ce tour. » le précède. Sans maison concernée, le bandeau est absent.
 - `ReportPanel.tsx` affiche ces cartes.
 
 **Précision.** Le rapport se range en catégories : rumeurs et cartes,

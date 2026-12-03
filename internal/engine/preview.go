@@ -28,6 +28,10 @@ type OrdersPreview struct {
 	Chains []ChainPreview
 	// Winter holds one entry per non-empty winter line, in source order.
 	Winter []WinterLinePreview
+	// Special holds one entry per card order (R N, C N, D N) or malformed line
+	// of the special orders, in source order. The other special lines carry no
+	// simulated outcome.
+	Special []WinterLinePreview
 	// WinterCost is set during winter only.
 	WinterCost *WinterCostPreview
 }
@@ -70,7 +74,7 @@ type WinterCostPreview struct {
 
 // PreviewOrders dry-runs input, which must already belong to playerID.
 func PreviewOrders(game *models.GameState, balance assetgen.Balance, playerID models.PlayerID, input OrdersInput) (OrdersPreview, error) {
-	preview := OrdersPreview{Errors: []InputError{}, Warnings: []PreviewWarning{}, Chains: []ChainPreview{}, Winter: []WinterLinePreview{}}
+	preview := OrdersPreview{Errors: []InputError{}, Warnings: []PreviewWarning{}, Chains: []ChainPreview{}, Winter: []WinterLinePreview{}, Special: []WinterLinePreview{}}
 	if game == nil {
 		return preview, fmt.Errorf("engine: preview orders: nil game state")
 	}
@@ -113,9 +117,13 @@ func PreviewOrders(game *models.GameState, balance assetgen.Balance, playerID mo
 				Legs:   previewManeuverLegs(game, playerID, chain),
 			})
 		}
-		if len(input.Winter) == 0 {
-			return preview, nil
+		if err := previewSpecialCards(&preview, game, balance, playerID, input); err != nil {
+			return preview, err
 		}
+		preview.Warnings = append(preview.Warnings, rejectedWinterWarnings(playerID, preview.Special, InputSourceSpecial)...)
+		// The winter sheet exists in winter only: a line sent outside it was
+		// already rejected by the input validation.
+		return preview, nil
 	}
 
 	lines := make([]string, 0, len(input.Winter))
@@ -125,7 +133,7 @@ func PreviewOrders(game *models.GameState, balance assetgen.Balance, playerID mo
 	if err := previewWinter(&preview, game, balance, playerID, strings.Join(lines, "\n")); err != nil {
 		return preview, err
 	}
-	preview.Warnings = append(preview.Warnings, rejectedWinterWarnings(playerID, preview.Winter)...)
+	preview.Warnings = append(preview.Warnings, rejectedWinterWarnings(playerID, preview.Winter, InputSourceWinter)...)
 	return preview, nil
 }
 
@@ -136,6 +144,58 @@ func PreviewOrders(game *models.GameState, balance assetgen.Balance, playerID mo
 // is what the card gambles on (specs/ordres-speciaux.md § Justice).
 func hidesJusticeOutcome(play models.DeckOrder, event Event) bool {
 	return play.Kind == models.CardKindJustice && event.Reason == JusticeUnknownNobleReason
+}
+
+// previewSpecialCards simulates the noble-deck card orders (R N, C N, D N) of
+// the special orders, which resolve at the start of the turn, and lists them
+// with the malformed lines in preview.Special. It only runs outside winter,
+// where the winter sheet does not exist.
+func previewSpecialCards(preview *OrdersPreview, game *models.GameState, balance assetgen.Balance, playerID models.PlayerID, input OrdersInput) error {
+	texts := make([]string, 0, len(input.Special))
+	for _, submission := range input.Special {
+		if submission.Player == playerID {
+			texts = append(texts, submission.Text)
+		}
+	}
+	cardOrders := []models.WinterOrder{}
+	for _, line := range orders.ParseSpecialLines(strings.Join(texts, "\n"), game) {
+		entry := WinterLinePreview{Line: line.Line}
+		switch {
+		case line.Error != nil:
+			parseError := newInputError(playerID, "", line.Line, "parse_"+line.Error.Code, line.Error.MessageKey, line.Error.MessageArgs...)
+			parseError.Source = InputSourceSpecial
+			entry.ParseError = &parseError
+		case line.Card != nil:
+			order := *line.Card
+			order.ID = models.OrderID(fmt.Sprintf("S%d", line.Line))
+			cardOrders = append(cardOrders, order)
+			entry.Order = &order
+		default:
+			continue
+		}
+		preview.Special = append(preview.Special, entry)
+	}
+	if len(cardOrders) == 0 {
+		return nil
+	}
+	events, err := applyCharacterCardOrders(cloneGameState(game), balance, map[models.PlayerID][]models.WinterOrder{playerID: cardOrders})
+	if err != nil {
+		return fmt.Errorf("engine: preview card orders: %w", err)
+	}
+	outcomes := firstOutcomes(events)
+	for index := range preview.Special {
+		entry := &preview.Special[index]
+		if entry.Order == nil {
+			continue
+		}
+		entry.Applied = true
+		if event, ok := outcomes[entry.Order.ID]; ok {
+			entry.Applied = event.Type != EventTypeRejected
+			entry.Reason = event.Reason
+			entry.Territory = event.TerritoryID
+		}
+	}
+	return nil
 }
 
 func previewWinter(preview *OrdersPreview, game *models.GameState, balance assetgen.Balance, playerID models.PlayerID, text string) error {
@@ -173,40 +233,15 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 		return nil
 	}
 
-	var events []Event
-	if game.Season == models.SeasonWinter {
-		resolution, err := ResolveWinterWithDeckOrders(game, balance,
-			map[models.PlayerID][]models.WinterOrder{playerID: winterOrders},
-			map[models.PlayerID][]models.DeckOrder{playerID: deckOrders},
-		)
-		if err != nil {
-			return fmt.Errorf("engine: preview winter: %w", err)
-		}
-		events = resolution.Events
-	} else {
-		// Outside winter only the character-card orders apply; any other
-		// line was already reported by the input validation.
-		cardOrders := []models.WinterOrder{}
-		for _, order := range winterOrders {
-			if isCharacterCardOrder(order.Type) {
-				cardOrders = append(cardOrders, order)
-			}
-		}
-		var err error
-		events, err = applyCharacterCardOrders(cloneGameState(game), balance, map[models.PlayerID][]models.WinterOrder{playerID: cardOrders})
-		if err != nil {
-			return fmt.Errorf("engine: preview card orders: %w", err)
-		}
+	resolution, err := ResolveWinterWithDeckOrders(game, balance,
+		map[models.PlayerID][]models.WinterOrder{playerID: winterOrders},
+		map[models.PlayerID][]models.DeckOrder{playerID: deckOrders},
+	)
+	if err != nil {
+		return fmt.Errorf("engine: preview winter: %w", err)
 	}
-	outcomes := make(map[models.OrderID]Event)
-	for _, event := range events {
-		if event.OrderID == "" {
-			continue
-		}
-		if _, seen := outcomes[event.OrderID]; !seen {
-			outcomes[event.OrderID] = event
-		}
-	}
+	events := resolution.Events
+	outcomes := firstOutcomes(events)
 	for index := range preview.Winter {
 		entry := &preview.Winter[index]
 		if entry.Play != nil {
@@ -374,4 +409,15 @@ func previewManeuverLegs(game *models.GameState, playerID models.PlayerID, chain
 		return nil
 	}
 	return PlanChainManeuvers(game, *army, chain.Orders, 0)
+}
+
+// firstOutcomes indexes the first event of each order that has an ID.
+func firstOutcomes(events []Event) map[models.OrderID]Event {
+	outcomes := make(map[models.OrderID]Event)
+	for _, event := range events {
+		if _, seen := outcomes[event.OrderID]; event.OrderID != "" && !seen {
+			outcomes[event.OrderID] = event
+		}
+	}
+	return outcomes
 }

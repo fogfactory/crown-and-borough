@@ -161,7 +161,7 @@ Resolution first claims the current revision with an `operationId`,
 outside the transaction; the conditional commit then writes the next canonical
 state, bounded report history, all filtered projections, and removes the
 current submissions. A crashed claim can be reclaimed after its lease expires;
-this is not a player deadline.
+this is not a turn deadline.
 
 `FirestoreStore.Metrics()` exposes logical reads, writes, transactions, and
 projection writes for emulator and quota benchmarks. Firestore transaction

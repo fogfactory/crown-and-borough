@@ -138,6 +138,10 @@ describe('winter suggestions', () => {
     expect(winterCodes('C M ')).toEqual(['RVE', 'RLG'])
     expect(winterCodes('O N ')).toEqual(['ROB'])
     expect(winterCodes('D N ROB ')).toEqual(['BAS'])
+    // The special orders take the same card orders outside winter.
+    expect(specialCodes('R N ')).toEqual(['ALI'])
+    expect(specialCodes('R N ALI ')).toEqual(['RVE', 'RLG'])
+    expect(specialCodes('D N ROB ')).toEqual(['BAS'])
     expect(winterCodes('G RVE ')).toEqual(['REV'])
     expect(winterCodes('H N RAI ')).toEqual(['REV'])
   })

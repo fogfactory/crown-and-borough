@@ -163,3 +163,16 @@ func TestParseDraftedDeckOrdersKeepsValidLines(t *testing.T) {
 		t.Fatalf("parsed = %#v, want the two valid lines with distinct IDs", parsed)
 	}
 }
+
+func TestParseDraftedDeckOrdersIgnoresCardOrders(t *testing.T) {
+	state := models.NewGameState()
+	state.Territories = []models.Territory{{ID: "AAA", Name: "AAA"}, {ID: "BBB", Name: "BBB"}}
+	state.Regions = []models.Region{
+		{ID: "AAA", Seed: "AAA", Territories: []models.TerritoryID{"AAA"}},
+		{ID: "BBB", Seed: "BBB", Territories: []models.TerritoryID{"BBB"}},
+	}
+	parsed := parseDraftedDeckOrders("R N ELE AAA\nP RA AAA\nC N ONE TWO\nP BT BBB", state)
+	if len(parsed) != 2 || parsed[0].ID != "O1" || parsed[1].ID != "O2" {
+		t.Fatalf("parsed = %#v, want the two special cards of a text that also carries card orders", parsed)
+	}
+}

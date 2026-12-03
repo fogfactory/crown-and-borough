@@ -279,6 +279,10 @@ const play = (kind: CardKind) => `P ${shortCode(kind)}`
 
 /** Places of the special card orders after `P` and the card (specs/ordres-speciaux.md). */
 export const SPECIAL_SLOTS: Record<string, SlotKind[]> = {
+  // Noble-deck card orders, typed with the special orders outside winter.
+  'R N': WINTER_SLOTS['R N'],
+  'C N': WINTER_SLOTS['C N'],
+  'D N': WINTER_SLOTS['D N'],
   P: ['specialCard'],
   'D C': ['specialCard'],
   [play('fair_weather')]: ['region'],

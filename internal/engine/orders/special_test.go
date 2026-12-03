@@ -1,6 +1,7 @@
 package orders
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
@@ -179,5 +180,55 @@ func TestParsePapalTitheHasNoTarget(t *testing.T) {
 	}
 	if _, parseError := parseDeckOrderLine("P DI AAA", 1, nil); parseError == nil {
 		t.Fatal("an untargeted tithe cannot be read without a game state")
+	}
+}
+
+func TestParseSpecialOrdersRoutesCardOrdersAndDeckOrders(t *testing.T) {
+	game := orderTestState()
+	deck, cards, parseErrors := ParseSpecialOrders(`
+		d c bt
+		r n ele ros # recruit
+		c n jea ann
+		d n jea cld
+		d n jea cld ros
+	`, game)
+	if len(parseErrors) != 0 {
+		t.Fatalf("ParseSpecialOrders errors = %#v", parseErrors)
+	}
+	if len(deck) != 1 || deck[0].Type != models.DeckOrderTypeDiscard || deck[0].ID != "O1" {
+		t.Fatalf("deck = %#v, want the discard as O1", deck)
+	}
+	if len(cards) != 4 {
+		t.Fatalf("cards = %#v, want 4 orders", cards)
+	}
+	want := []models.WinterOrderType{models.WinterOrderTypeRecruitNoble, models.WinterOrderTypeClaim, models.WinterOrderTypeDignity, models.WinterOrderTypeDignity}
+	for index, card := range cards {
+		if card.Type != want[index] {
+			t.Errorf("cards[%d].Type = %q, want %q", index, card.Type, want[index])
+		}
+		if wantID := models.OrderID(fmt.Sprintf("O%d", index+2)); card.ID != wantID {
+			t.Errorf("cards[%d].ID = %q, want %q (one counter for the whole text)", index, card.ID, wantID)
+		}
+	}
+}
+
+func TestParseSpecialOrdersRejectsMalformedCardOrders(t *testing.T) {
+	game := orderTestState()
+	for _, line := range []string{"R N", "R N ELE", "R N ELE ZZZ", "R N ELE ROS BOI", "C N JEA", "C N JEA JEA", "C N JEA ZZZ", "D N JEA", "D N ZZZ CLD"} {
+		deck, cards, parseErrors := ParseSpecialOrders("D C BT\n"+line, game)
+		if len(parseErrors) != 1 || parseErrors[0].Line != 2 {
+			t.Errorf("ParseSpecialOrders(%q) errors = %#v, want one error on line 2", line, parseErrors)
+		}
+		if deck != nil || cards != nil {
+			t.Errorf("ParseSpecialOrders(%q) = %#v, %#v, want nothing on error", line, deck, cards)
+		}
+	}
+}
+
+func TestParseDeckOrdersLeavesCardOrdersOut(t *testing.T) {
+	game := orderTestState()
+	parsed, parseErrors := ParseDeckOrders("R N ELE ROS\nD C BT", game)
+	if len(parseErrors) != 0 || len(parsed) != 1 || parsed[0].Type != models.DeckOrderTypeDiscard {
+		t.Errorf("ParseDeckOrders = %#v, %#v, want the discard only", parsed, parseErrors)
 	}
 }

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ApiError, apiRequest } from '@/lib/api'
 import { apiErrorMessage } from '@/lib/api-error'
+import { formatRhythm } from '@/lib/rhythm'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { Translate } from '@/i18n/messages'
 import type { JoinPreview } from '@/types'
@@ -135,13 +136,20 @@ export function JoinPage() {
         {!error && !joining && preview && (
           <form className="space-y-6" onSubmit={submit}>
             <div>
-              <h2 className="font-display text-xl font-semibold text-ink-900">{preview.name}</h2>
+              <h2 className="font-display text-xl font-semibold text-ink-900">
+                {preview.name}
+              </h2>
               <p className="text-sm text-ink-500">
                 {t('online.waitingForPlayers', {
                   seated: preview.seated,
                   total: preview.players,
                 })}
               </p>
+              {preview.rhythm && (
+                <p data-rhythm className="mt-1 text-sm font-semibold text-ink-700">
+                  {t('rhythm.label', { rhythm: formatRhythm(preview.rhythm, t) })}
+                </p>
+              )}
               <p className="mt-1 text-xs text-ink-500">{t('join.prepare')}</p>
             </div>
             <div className="space-y-1.5">

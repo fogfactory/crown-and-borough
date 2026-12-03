@@ -8,26 +8,107 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
+// ParseDeckOrders parses the deck orders of a special orders text. The card
+// orders of the noble deck (R N, C N, D N) that share the text are left out of
+// the result; ParseSpecialOrders returns them. Any parsing error makes the
+// returned batch empty.
 func ParseDeckOrders(text string, game *models.GameState) ([]models.DeckOrder, []ParseError) {
-	parsed := []models.DeckOrder{}
+	deck, _, parseErrors := ParseSpecialOrders(text, game)
+	if len(parseErrors) != 0 {
+		return nil, parseErrors
+	}
+	return deck, nil
+}
+
+// ParseSpecialOrders parses a special orders text: the special-card orders
+// (deck) and the noble-deck card orders R N, C N and D N (cards), which are
+// typed in the same box. Source line numbers are preserved, order IDs come from
+// one counter across both kinds so an outcome keyed by OrderID never collides,
+// and any parsing error makes both returned batches empty.
+func ParseSpecialOrders(text string, game *models.GameState) ([]models.DeckOrder, []models.WinterOrder, []ParseError) {
+	deck := []models.DeckOrder{}
+	cards := []models.WinterOrder{}
 	parseErrors := []ParseError{}
+	for _, line := range ParseSpecialLines(text, game) {
+		id := models.OrderID(fmt.Sprintf("O%d", len(deck)+len(cards)+1))
+		switch {
+		case line.Error != nil:
+			parseErrors = append(parseErrors, *line.Error)
+		case line.Card != nil:
+			card := *line.Card
+			card.ID = id
+			cards = append(cards, card)
+		default:
+			order := *line.Deck
+			order.ID = id
+			deck = append(deck, order)
+		}
+	}
+	if len(parseErrors) != 0 {
+		return nil, nil, parseErrors
+	}
+	return deck, cards, nil
+}
+
+// SpecialLine is one non-empty line of a special orders text parsed on its
+// own: exactly one of Deck, Card or Error is set.
+type SpecialLine struct {
+	Line  int
+	Deck  *models.DeckOrder
+	Card  *models.WinterOrder
+	Error *ParseError
+}
+
+// ParseSpecialLines parses every line of a special orders text independently,
+// so a draft preview can report valid lines next to malformed ones. Order IDs
+// are left empty for the caller to assign.
+func ParseSpecialLines(text string, game *models.GameState) []SpecialLine {
+	lines := []SpecialLine{}
 	for lineNumber, sourceLine := range strings.Split(text, "\n") {
 		line := normalizeLine(sourceLine)
 		if line == "" {
 			continue
 		}
-		order, parseError := parseDeckOrderLine(line, lineNumber+1, game)
-		if parseError != nil {
-			parseErrors = append(parseErrors, *parseError)
-			continue
+		parsed := SpecialLine{Line: lineNumber + 1}
+		if card, parseError, isCard := parseSpecialCardLine(line, lineNumber+1, game); isCard {
+			if parseError != nil {
+				parsed.Error = parseError
+			} else {
+				parsed.Card = &card
+			}
+		} else if order, parseError := parseDeckOrderLine(line, lineNumber+1, game); parseError != nil {
+			parsed.Error = parseError
+		} else {
+			parsed.Deck = &order
 		}
-		order.ID = models.OrderID(fmt.Sprintf("O%d", len(parsed)+1))
-		parsed = append(parsed, order)
+		lines = append(lines, parsed)
 	}
-	if len(parseErrors) != 0 {
-		return nil, parseErrors
+	return lines
+}
+
+// parseSpecialCardLine parses a noble-deck card order (R N XXX YYY, C N HHH
+// CCC, D N XXX CCC [YYY]) found in a special orders text. isCard is false for
+// any other line, which belongs to the special-card parser.
+func parseSpecialCardLine(line string, lineNumber int, game *models.GameState) (order models.WinterOrder, parseError *ParseError, isCard bool) {
+	fields := strings.Fields(line)
+	if len(fields) < 2 || fields[1] != "N" {
+		return models.WinterOrder{}, nil, false
 	}
-	return parsed, nil
+	if fields[0] != "R" && fields[0] != "C" && fields[0] != "D" {
+		return models.WinterOrder{}, nil, false
+	}
+	// Indexing the game is deferred to card lines: the other special lines,
+	// parsed one by one by the drafts, never need it.
+	indexes := indexGame(game)
+	switch fields[0] {
+	case "R":
+		order, parseError = parseRecruitNobleLine(fields, lineNumber, indexes)
+	case "C":
+		order, parseError = parseClaimOrderLine(fields, lineNumber, indexes)
+	case "D":
+		order, parseError = parseDignityOrderLine(fields, lineNumber, indexes)
+	}
+	return order, parseError, true
 }
 
 func parseDeckOrderLine(line string, lineNumber int, game *models.GameState) (models.DeckOrder, *ParseError) {

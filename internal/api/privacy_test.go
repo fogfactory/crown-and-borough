@@ -10,6 +10,7 @@ import (
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/engine"
+	"github.com/fogfactory/crown-and-borough/internal/i18n"
 	"github.com/fogfactory/crown-and-borough/internal/models"
 	"github.com/fogfactory/crown-and-borough/internal/store"
 )
@@ -769,5 +770,78 @@ func TestEmitterHouseAlwaysKnowsItsChain(t *testing.T) {
 	}
 	if !viewerKnowsChain(state, owner, chain) {
 		t.Fatal("emitter house lost its chain after the noble died")
+	}
+}
+
+func TestProjectReportShowsDiscardsToTheirAuthorAndTheObserverOnly(t *testing.T) {
+	report := engine.TurnReport{Discards: []engine.OrderDiscard{
+		{Player: "P1", Scope: engine.DiscardScopeLine, Source: engine.InputSourceChain, Noble: "HUG", Line: 2, Code: "bad", Message: "bad line"},
+		{Player: "P2", Scope: engine.DiscardScopeDraft, Code: "no_valid_line", Message: "none"},
+	}}
+	if got := projectReport(report, "P1", nil).Discards; len(got) != 1 || got[0].Player != "P1" {
+		t.Fatalf("P1 discards = %#v, want its own", got)
+	}
+	if got := projectReport(report, models.SpectatorViewer, nil).Discards; len(got) != 2 {
+		t.Fatalf("observer discards = %#v, want both", got)
+	}
+	other := projectReport(report, "P3", nil)
+	if other.Discards == nil || len(other.Discards) != 0 {
+		t.Fatalf("P3 discards = %#v, want an empty list", other.Discards)
+	}
+	data, err := json.Marshal(other)
+	if err != nil || !strings.Contains(string(data), `"discards":[]`) {
+		t.Fatalf("json = %s, %v, want discards as an empty array", data, err)
+	}
+}
+
+func TestProjectReportDecodesAnOldReportWithoutDiscards(t *testing.T) {
+	var report engine.TurnReport
+	if err := json.Unmarshal([]byte(`{"header":{"year":1,"season":"spring","turn":1}}`), &report); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	view := projectReport(report, "P1", nil)
+	if view.Discards == nil || len(view.Discards) != 0 {
+		t.Fatalf("discards = %#v, want an empty list", view.Discards)
+	}
+}
+
+func TestProjectReportListsTheHousesWithoutOrdersToEveryViewer(t *testing.T) {
+	report := engine.TurnReport{NoOrders: []models.PlayerID{"P2"}}
+	for _, viewer := range []models.PlayerID{"P1", "P2", models.SpectatorViewer} {
+		if got := projectReport(report, viewer, nil).NoOrders; !reflect.DeepEqual(got, []models.PlayerID{"P2"}) {
+			t.Fatalf("%s noOrders = %#v, want [P2]", viewer, got)
+		}
+	}
+	var old engine.TurnReport
+	if err := json.Unmarshal([]byte(`{"header":{"year":1,"season":"spring","turn":1}}`), &old); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	data, err := json.Marshal(projectReport(old, "P1", nil))
+	if err != nil || !strings.Contains(string(data), `"noOrders":[]`) {
+		t.Fatalf("json = %s, %v, want noOrders as an empty array", data, err)
+	}
+}
+
+func TestLocalizeDiscardsFollowsTheRequestLanguage(t *testing.T) {
+	// localizeDiscards works in place, on the slice of a projection.
+	build := func() []engine.OrderDiscard {
+		return []engine.OrderDiscard{
+			{Player: "P1", Scope: engine.DiscardScopeLine, Code: "unknown_player", Message: "english", MessageKey: i18n.ErrorUnknownPlayer, MessageArgs: []any{"P9"}},
+			{Player: "P1", Scope: engine.DiscardScopeDraft, Code: "no_valid_line", Message: "no valid line remains in the sketch"},
+		}
+	}
+	french := localizeDiscards(build(), i18n.French)
+	if french[0].Message != `le joueur "P9" n'existe pas` {
+		t.Fatalf("French message = %q", french[0].Message)
+	}
+	if french[1].Message != "no valid line remains in the sketch" {
+		t.Fatalf("keyless message = %q, want the English one", french[1].Message)
+	}
+	if english := localizeDiscards(build(), i18n.English); english[0].Message != `player "P9" does not exist` {
+		t.Fatalf("English message = %q", english[0].Message)
+	}
+	// Whole numbers that went through JSON come back as float64.
+	if got := narrowArgs([]any{float64(3), 2.5, "x"}); !reflect.DeepEqual(got, []any{3, 2.5, "x"}) {
+		t.Fatalf("narrowArgs = %#v", got)
 	}
 }

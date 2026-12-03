@@ -28,6 +28,7 @@ type OrdersPreviewView struct {
 	Warnings   []engine.PreviewWarning `json:"warnings"`
 	Chains     []ChainPreviewView      `json:"chains"`
 	Winter     []WinterLinePreviewView `json:"winter"`
+	Special    []WinterLinePreviewView `json:"special"`
 	WinterCost *WinterCostPreviewView  `json:"winterCost,omitempty"`
 }
 
@@ -115,6 +116,7 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 		Warnings: make([]engine.PreviewWarning, len(preview.Warnings)),
 		Chains:   make([]ChainPreviewView, 0, len(preview.Chains)),
 		Winter:   make([]WinterLinePreviewView, 0, len(preview.Winter)),
+		Special:  make([]WinterLinePreviewView, 0, len(preview.Special)),
 	}
 	for index, inputError := range preview.Errors {
 		view.Errors[index] = localizedInputError(inputError, language)
@@ -132,6 +134,9 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 	}
 	for _, line := range preview.Winter {
 		view.Winter = append(view.Winter, winterLineView(line, language))
+	}
+	for _, line := range preview.Special {
+		view.Special = append(view.Special, winterLineView(line, language))
 	}
 	if preview.WinterCost != nil {
 		view.WinterCost = &WinterCostPreviewView{Spent: preview.WinterCost.Spent, Given: preview.WinterCost.Given, Available: preview.WinterCost.Available}
@@ -172,6 +177,31 @@ func winterLineView(line engine.WinterLinePreview, language i18n.Language) Winte
 		view.Reason = line.Reason
 	}
 	return view
+}
+
+// localizeDiscards renders the discard messages in language from their catalog
+// key, in place: the slice comes from a projection and is the caller's own.
+// Entries without a key keep their English message.
+func localizeDiscards(discards []engine.OrderDiscard, language i18n.Language) []engine.OrderDiscard {
+	for index := range discards {
+		if key := discards[index].MessageKey; key != "" {
+			discards[index].Message = i18n.Translate(language, i18n.Message{Key: key, Args: narrowArgs(discards[index].MessageArgs)})
+		}
+	}
+	return discards
+}
+
+// narrowArgs turns the whole numbers that went through a JSON round trip
+// (float64) back into ints, so that %d formats still render.
+func narrowArgs(args []any) []any {
+	narrowed := make([]any, len(args))
+	for index, arg := range args {
+		if number, ok := arg.(float64); ok && number == float64(int(number)) {
+			arg = int(number)
+		}
+		narrowed[index] = arg
+	}
+	return narrowed
 }
 
 func localizedInputError(inputError engine.InputError, language i18n.Language) engine.InputError {

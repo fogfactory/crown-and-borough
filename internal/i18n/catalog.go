@@ -180,7 +180,7 @@ var supportedTags = []language.Tag{language.English, language.French}
 
 func init() {
 	register(ErrorChainsInWinter, "chains cannot be submitted during winter", "les chaînes ne peuvent pas être soumises pendant l'hiver")
-	register(ErrorWinterOutOfSeason, "outside winter, only the card orders R N, C N and D N can be submitted", "hors de l'hiver, seuls les ordres de carte R N, C N et D N peuvent être soumis")
+	register(ErrorWinterOutOfSeason, "the winter sheet can only be submitted in winter; the card orders R N, C N and D N go with the special orders", "la feuille d'hiver ne se soumet qu'en hiver ; les ordres de carte R N, C N et D N se saisissent avec les ordres spéciaux")
 	register(ErrorUnknownPlayer, "player %q does not exist", "le joueur %q n'existe pas")
 	register(ErrorPlayerRequired, "one player's orders must be submitted at a time", "les ordres d'un seul joueur doivent être soumis à la fois")
 	register(ErrorForeignChain, "chain %d belongs to player %q", "la chaîne %d appartient au joueur %q")

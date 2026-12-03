@@ -456,3 +456,39 @@ describe('Firestore game subscriptions', () => {
     warn.mockRestore()
   })
 })
+
+describe('rhythm and deadline of a game', () => {
+  const rhythm = { mode: 'sliding', maxHours: 48 }
+
+  it('reads the deadline of a REST view (ISO string)', () => {
+    const summary = normalizeGameSummary(
+      { id: 'g', rhythm, turnDeadline: '2030-01-01T10:00:00Z' },
+      'g',
+    )
+    expect(summary.rhythm).toEqual(rhythm)
+    expect(summary.turnDeadline).toBe('2030-01-01T10:00:00Z')
+  })
+
+  it('reads the deadline of the Firestore document (timestamp)', () => {
+    const summary = normalizeGameSummary(
+      {
+        rhythm: {
+          mode: 'daily',
+          everyDays: 2,
+          timeOfDay: '18:00',
+          timezone: 'Europe/Paris',
+        },
+        deadlineAt: { toDate: () => new Date('2030-01-01T17:00:00Z') },
+      },
+      'g',
+    )
+    expect(summary.rhythm).toMatchObject({ mode: 'daily', everyDays: 2 })
+    expect(summary.turnDeadline).toBe('2030-01-01T17:00:00.000Z')
+  })
+
+  it('carries nothing without a rhythm', () => {
+    const summary = normalizeGameSummary({ id: 'g' }, 'g')
+    expect(summary).not.toHaveProperty('rhythm')
+    expect(summary).not.toHaveProperty('turnDeadline')
+  })
+})

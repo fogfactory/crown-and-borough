@@ -66,19 +66,11 @@ func (ctx *resolutionContext) progressRecord(record *orderRecord) (int, int, Pro
 			}
 			return ctx.advanceChain(record.chainID, before)
 		}
-		if record.outcome == OutcomeSuccess && record.order.Liaison == models.LiaisonModeLoop {
-			if state, exists := ctx.state.TerritoryStates[record.order.PositionID]; exists && state.Resources > 0 {
-				return before, before, ProgressionRetried
-			}
-		}
 	}
 
 	switch record.outcome {
 	case OutcomeSuccess:
-		if record.order.Liaison == models.LiaisonModeLoop && record.order.Type == models.OrderTypeHold {
-			return before, before, ProgressionRetried
-		}
-		if record.order.Liaison == models.LiaisonModeLoop && record.order.Type == models.OrderTypeSupport && ctx.freezeLoopSupport(record.armyID) {
+		if record.order.Liaison == models.LiaisonModeLoop && ctx.loopStaysOnOrder(record) {
 			return before, before, ProgressionRetried
 		}
 		return ctx.advanceChain(record.chainID, before)
@@ -314,4 +306,26 @@ func (ctx *resolutionContext) clearCapitalOnControlLoss(previousOwnerID models.P
 			player.CapitalCastleID = nil
 		}
 	}
+}
+
+// loopStaysOnOrder reports whether a loop whose order just succeeded stays on
+// it for the next season. Each order has its own condition for being done; a
+// loop moves on as soon as it holds no more.
+func (ctx *resolutionContext) loopStaysOnOrder(record *orderRecord) bool {
+	switch record.order.Type {
+	case models.OrderTypeHold:
+		return true
+	case models.OrderTypeSupport:
+		return ctx.freezeLoopSupport(record.armyID)
+	case models.OrderTypeTransfer:
+		// Stock is left at the source.
+		state, exists := ctx.state.TerritoryStates[record.order.PositionID]
+		return exists && state.Resources > 0
+	case models.OrderTypePillage:
+		// Something is left to pillage. The order's position is where the army
+		// stands: an order that does not match it is invalidated beforehand.
+		infrastructure := ctx.infrastructureAt(record.order.PositionID)
+		return infrastructure != nil && infrastructure.IsPillageable()
+	}
+	return false
 }
