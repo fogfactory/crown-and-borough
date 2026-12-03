@@ -3,6 +3,16 @@ import { recordApiCall } from '@/lib/bug-report'
 
 export interface TokenProvider {
   getIdToken: () => Promise<string | null>
+  /**
+   * Sent with every request, e.g. the observer's "view as a house" headers. A
+   * function is read at each request, so a changing value needs no new provider.
+   */
+  headers?: Record<string, string> | (() => Record<string, string>)
+}
+
+function providerHeaders(tokenProvider: TokenProvider): Record<string, string> {
+  const { headers } = tokenProvider
+  return (typeof headers === 'function' ? headers() : headers) ?? {}
 }
 
 export class ApiError extends Error {
@@ -54,6 +64,9 @@ export async function apiRequest<T>(
   }
 
   const headers = new Headers(init.headers)
+  for (const [name, value] of Object.entries(providerHeaders(tokenProvider))) {
+    headers.set(name, value)
+  }
   headers.set('Authorization', `Bearer ${token}`)
   // The server refuses (client_outdated) a page left open across a deploy.
   headers.set('X-Client-Version', deployedVersion())
@@ -89,7 +102,7 @@ export async function apiTextRequest(
   }
 
   const response = await recordedFetch(path, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { ...providerHeaders(tokenProvider), Authorization: `Bearer ${token}` },
   })
   const text = await response.text()
   if (!response.ok) {

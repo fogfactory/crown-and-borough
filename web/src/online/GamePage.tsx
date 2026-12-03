@@ -21,6 +21,8 @@ import { useMapLinkState } from '@/lib/use-map-link-state'
 import { useOrderPicker } from '@/lib/use-order-picker'
 import { MapLinksProvider } from '@/components/MapLinks'
 import { OrderFormProvider } from '@/components/OrderDialog'
+import { ObserverMark } from '@/components/ObserverMark'
+import { ViewAsBadge } from '@/components/ViewAsControls'
 import { SelectedTerritoryDetails } from '@/components/SelectedTerritoryDetails'
 import { TerritoryCartouche } from '@/components/TerritoryCartouche'
 import { GameLobby } from '@/components/GameLobby'
@@ -245,7 +247,7 @@ function Lobby({
 
 export function GamePage() {
   const { gameId } = useParams<{ gameId: string }>()
-  const { user, getIdToken, signOut } = useAuth()
+  const { user, getIdToken: authIdToken, signOut } = useAuth()
   const { language, t } = useLanguage()
   const navigate = useNavigate()
   const [summaryFromAPI, setSummaryFromAPI] = useState<GameSummary | null>(null)
@@ -307,7 +309,29 @@ export function GamePage() {
   const applyServerOrdersRef = useRef<(submission: MySubmissionResponse) => void>(
     () => undefined,
   )
-  const tokenProvider: TokenProvider = { getIdToken }
+  // The observer host can view the game as a house (read-only), or act as it.
+  const [viewAs, setViewAs] = useState<{ house: string; write: boolean } | null>(null)
+  const viewAsHouse = viewAs?.house ?? null
+  const viewAsWrite = viewAs?.write ?? false
+  // The mode is read at each request: toggling it does not reload the game.
+  const viewAsWriteRef = useRef(false)
+  useEffect(() => {
+    viewAsWriteRef.current = viewAsWrite
+  }, [viewAsWrite])
+  const tokenProvider = useMemo<TokenProvider>(
+    () => ({
+      getIdToken: authIdToken,
+      ...(viewAsHouse
+        ? {
+            headers: () => ({
+              'X-View-As': viewAsHouse,
+              'X-View-As-Mode': viewAsWriteRef.current ? 'write' : 'read',
+            }),
+          }
+        : {}),
+    }),
+    [authIdToken, viewAsHouse],
+  )
 
   const subscription = useGameSubscription(gameId, user?.uid, restView?.revision ?? 0)
 
@@ -327,7 +351,7 @@ export function GamePage() {
     setLoadError(null)
     // The detail comes first: a game that waits for its last player refuses
     // its map, state and submission, so they are only requested once it started.
-    void apiRequest<unknown>({ getIdToken }, `/api/games/${encodedID}`)
+    void apiRequest<unknown>(tokenProvider, `/api/games/${encodedID}`)
       .then(async (detail) => {
         if (controller.signal.aborted) return
         const summary = normalizeGameSummary(
@@ -341,15 +365,15 @@ export function GamePage() {
           return
         }
         const [mapData, stateResponse, mySubmission] = await Promise.all([
-          apiRequest<MapData>({ getIdToken }, `/api/games/${encodedID}/map`).catch(
+          apiRequest<MapData>(tokenProvider, `/api/games/${encodedID}/map`).catch(
             ignoreNotStarted,
           ),
           apiRequest<StateData & { revision: number }>(
-            { getIdToken },
+            tokenProvider,
             `/api/games/${encodedID}/state`,
           ).catch(ignoreNotStarted),
           apiRequest<MySubmissionResponse>(
-            { getIdToken },
+            tokenProvider,
             `/api/games/${encodedID}/my-submission`,
           ).catch(() => null),
         ])
@@ -379,7 +403,7 @@ export function GamePage() {
         setLoadError(errorText(loadFailure, t, t('error.serverUnavailable')))
       })
     return () => controller.abort()
-  }, [gameId, getIdToken, navigate, signOut, t, user, reloadKey])
+  }, [gameId, tokenProvider, navigate, signOut, t, user, reloadKey])
 
   useEffect(() => {
     const handleOnline = () => setOffline(false)
@@ -392,11 +416,25 @@ export function GamePage() {
     }
   }, [])
 
-  const summary = newerSummary(summaryFromAPI, subscription.summary)
+  // Whether the account is the observer host comes from the live game document,
+  // never from the REST detail, which is projected for the house viewed.
+  const observerHost =
+    subscription.summary?.spectator === true || summaryFromAPI?.spectator === true
+  const mergedSummary = newerSummary(summaryFromAPI, subscription.summary)
+  const summary =
+    viewAsHouse && mergedSummary
+      ? // The host controls (invitation, Discord, resolution) are not available
+        // as a house: the API refuses them while viewing as one.
+        { ...mergedSummary, canInvite: false, currentPlayer: viewAsHouse }
+      : mergedSummary
   const summaryRevision = summary?.revision
   const hasSummary = Boolean(summary)
+  // While viewing as a house, the live observer projection must never show:
+  // it holds what the house does not know. The house projection comes over REST.
   const view =
-    subscription.view && (!restView || subscription.view.revision >= restView.revision)
+    !viewAsHouse &&
+    subscription.view &&
+    (!restView || subscription.view.revision >= restView.revision)
       ? subscription.view
       : restView
   const state = view?.state ?? null
@@ -406,7 +444,36 @@ export function GamePage() {
       (summary.currentPlayer !== undefined && player.id === summary.currentPlayer),
   )
   const playerID = currentSlot?.id ?? null
-  const spectator = summary?.spectator === true
+  const spectator = observerHost && !viewAsHouse
+  const viewAsReadOnly = Boolean(viewAsHouse) && !viewAsWrite
+  // A started game has all its houses played by a member.
+  const viewAsHouses = (
+    mergedSummary?.started === false ? [] : (mergedSummary?.players ?? [])
+  ).map((player) => ({ id: player.id, name: player.name }))
+
+  // The live projection is not the house's: follow the game revision over REST.
+  const liveRevision = subscription.summary?.revision
+  useEffect(() => {
+    if (!gameId || !user || !viewAsHouse || liveRevision === undefined) return
+    let active = true
+    void apiRequest<StateData & { revision: number }>(
+      tokenProvider,
+      `/api/games/${encodeURIComponent(gameId)}/state`,
+    )
+      .then((response) => {
+        const next = normalizeStateData(response)
+        if (!active || !next) return
+        setRestView((current) =>
+          current && current.revision >= response.revision
+            ? current
+            : createView(gameId, user.uid, next, response.revision),
+        )
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [gameId, liveRevision, tokenProvider, user, viewAsHouse])
   const waitingForMap = Boolean(
     summary && summary.started !== undefined && !map && !loadError,
   )
@@ -417,7 +484,7 @@ export function GamePage() {
     if (!gameId || !user || !waitingForMap) return
     let active = true
     const timer = window.setInterval(() => {
-      void apiRequest<unknown>({ getIdToken }, `/api/games/${encodeURIComponent(gameId)}`)
+      void apiRequest<unknown>(tokenProvider, `/api/games/${encodeURIComponent(gameId)}`)
         .then((detail) => {
           if (!active) return
           const next = normalizeGameSummary(
@@ -434,7 +501,7 @@ export function GamePage() {
       active = false
       window.clearInterval(timer)
     }
-  }, [gameId, getIdToken, user, waitingForMap])
+  }, [gameId, tokenProvider, user, waitingForMap])
   const stateTurn = state?.turn
   const stateSeason = state?.season
 
@@ -454,7 +521,7 @@ export function GamePage() {
     let active = true
     const encodedID = encodeURIComponent(gameId)
     void apiRequest<SubmittedOrdersResponse>(
-      { getIdToken },
+      tokenProvider,
       `/api/games/${encodedID}/submitted-orders`,
     )
       .then((response) => {
@@ -474,7 +541,7 @@ export function GamePage() {
     }
   }, [
     gameId,
-    getIdToken,
+    tokenProvider,
     navigate,
     signOut,
     spectator,
@@ -492,7 +559,7 @@ export function GamePage() {
     const requestedRevision = summaryRevision
     let active = true
     void apiRequest<MySubmissionResponse>(
-      { getIdToken },
+      tokenProvider,
       `/api/games/${encodeURIComponent(gameId)}/my-submission`,
     )
       .then((fresh) => {
@@ -509,7 +576,7 @@ export function GamePage() {
     return () => {
       active = false
     }
-  }, [gameId, getIdToken, reloadSubmission, summaryRevision])
+  }, [gameId, tokenProvider, reloadSubmission, summaryRevision])
 
   // The server version of the player's orders for this turn: empty while pending.
   const serverOrders = useMemo(
@@ -659,8 +726,8 @@ export function GamePage() {
 
   const supplyFetcher = useCallback(
     <T,>(path: string, signal: AbortSignal) =>
-      apiRequest<T>({ getIdToken }, path, { signal }),
-    [getIdToken],
+      apiRequest<T>(tokenProvider, path, { signal }),
+    [tokenProvider],
   )
 
   const ordersBody = useMemo(
@@ -674,18 +741,18 @@ export function GamePage() {
     if (!gameId || !playerID) return null
     const path = `/api/games/${encodeURIComponent(gameId)}/orders/preview?lang=${language}`
     return (body, signal) =>
-      apiRequest<OrdersPreview>({ getIdToken }, path, {
+      apiRequest<OrdersPreview>(tokenProvider, path, {
         method: 'POST',
         body: JSON.stringify(body),
         signal,
       })
-  }, [gameId, getIdToken, language, playerID])
+  }, [gameId, tokenProvider, language, playerID])
   const { preview, body: previewedBody } = useOrdersPreview(ordersBody, previewRequest)
   const simulationRequest = useMemo<VictorySimulationRequest | null>(() => {
     if (!gameId || !playerID) return null
     const path = `/api/games/${encodeURIComponent(gameId)}/victory/simulate`
     return (actions, signal) =>
-      apiRequest<VictorySimulation>({ getIdToken }, path, {
+      apiRequest<VictorySimulation>(tokenProvider, path, {
         method: 'POST',
         body: JSON.stringify({ actions }),
         signal,
@@ -694,7 +761,7 @@ export function GamePage() {
           ? new SimulationRejectedError(error.message)
           : error
       })
-  }, [gameId, getIdToken, playerID])
+  }, [gameId, tokenProvider, playerID])
   const draftOrders = useMemo(() => draftOrdersByNoble(preview?.chains), [preview])
 
   const {
@@ -747,7 +814,7 @@ export function GamePage() {
     let active = true
     setReportLoading(true)
     void apiRequest<ReportSummary[]>(
-      { getIdToken },
+      tokenProvider,
       `/api/games/${encodeURIComponent(gameId)}/reports`,
     )
       .then(async (summaries) => {
@@ -759,7 +826,7 @@ export function GamePage() {
           return
         }
         const latestReport = await apiRequest<TurnReport>(
-          { getIdToken },
+          tokenProvider,
           `/api/games/${encodeURIComponent(gameId)}/reports/${latest.index}`,
         )
         if (active) setReport(latestReport)
@@ -779,7 +846,7 @@ export function GamePage() {
     return () => {
       active = false
     }
-  }, [gameId, getIdToken, hasSummary, navigate, signOut, summaryRevision, t, user])
+  }, [gameId, tokenProvider, hasSummary, navigate, signOut, summaryRevision, t, user])
 
   const loadReport = async (index: number) => {
     if (!gameId) return
@@ -787,7 +854,7 @@ export function GamePage() {
     setReportError(null)
     try {
       const nextReport = await apiRequest<TurnReport>(
-        { getIdToken },
+        tokenProvider,
         `/api/games/${encodeURIComponent(gameId)}/reports/${index}`,
       )
       setReport(nextReport)
@@ -879,7 +946,7 @@ export function GamePage() {
       let response: OrdersResponse
       if (force) {
         response = await apiRequest<OrdersResponse>(
-          { getIdToken },
+          tokenProvider,
           `/api/games/${encodeURIComponent(gameId)}/resolve`,
           { method: 'POST' },
         )
@@ -894,7 +961,7 @@ export function GamePage() {
               })
         const status = mode === 'seal' ? 'submitted' : 'draft'
         response = await apiRequest<OrdersResponse>(
-          { getIdToken },
+          tokenProvider,
           `/api/games/${encodeURIComponent(gameId)}/orders?lang=${language}`,
           {
             method: 'POST',
@@ -934,7 +1001,7 @@ export function GamePage() {
     setInviting(true)
     try {
       const nextInvitation = await apiRequest<Invitation>(
-        { getIdToken },
+        tokenProvider,
         `/api/games/${encodeURIComponent(gameId)}/invite`,
       )
       setInvitation(nextInvitation)
@@ -953,7 +1020,7 @@ export function GamePage() {
   const renameHouse = async (name: string) => {
     if (!gameId) return
     const detail = await apiRequest<Record<string, unknown>>(
-      { getIdToken },
+      tokenProvider,
       `/api/games/${encodeURIComponent(gameId)}/house-name`,
       { method: 'POST', body: JSON.stringify({ name }) },
     )
@@ -969,7 +1036,7 @@ export function GamePage() {
   const voteForSeed = async (ranking: number[]) => {
     if (!gameId || !user) return
     const detail = await apiRequest<Record<string, unknown>>(
-      { getIdToken },
+      tokenProvider,
       `/api/games/${encodeURIComponent(gameId)}/seed-vote`,
       { method: 'PUT', body: JSON.stringify({ ranking }) },
     )
@@ -980,7 +1047,7 @@ export function GamePage() {
   const confirmLobby = async () => {
     if (!gameId || !user) return
     const detail = await apiRequest<Record<string, unknown>>(
-      { getIdToken },
+      tokenProvider,
       `/api/games/${encodeURIComponent(gameId)}/confirm`,
       { method: 'POST' },
     )
@@ -1074,7 +1141,7 @@ export function GamePage() {
           <IconArrowLeft aria-hidden="true" className="size-4" /> {t('online.backHome')}
         </Link>
         <h1 className="font-display text-2xl font-semibold text-ink-900">
-          {summary.name}
+          {summary.name} {observerHost && <ObserverMark />}
         </h1>
         <Alert tone="info" size="banner">
           <p className="font-semibold">
@@ -1174,8 +1241,9 @@ export function GamePage() {
           {desktop && <span>{t('online.backHome')}</span>}
         </Link>
         {desktop && (
-          <h1 className="min-w-0 truncate font-display text-2xl font-semibold text-ink-900">
-            {summary.name}
+          <h1 className="flex min-w-0 items-center gap-2 font-display text-2xl font-semibold text-ink-900">
+            <span className="truncate">{summary.name}</span>
+            {observerHost && <ObserverMark />}
           </h1>
         )}
         <p
@@ -1284,10 +1352,34 @@ export function GamePage() {
               {t('online.finished')}
             </span>
           )}
+          {viewAsHouse && (
+            <ViewAsBadge
+              houseName={
+                viewAsHouses.find((house) => house.id === viewAsHouse)?.name ??
+                viewAsHouse
+              }
+              write={viewAsWrite}
+            />
+          )}
           {!desktop && <BugReportButton />}
-          {(!desktop || (summary.status !== 'finished' && summary.canInvite)) && (
+          {(!desktop ||
+            observerHost ||
+            (summary.status !== 'finished' && summary.canInvite)) && (
             <GameMenu
               language={!desktop}
+              viewAs={
+                observerHost && viewAsHouses.length > 0
+                  ? {
+                      houses: viewAsHouses,
+                      house: viewAsHouse,
+                      write: viewAsWrite,
+                      onHouseChange: (house) =>
+                        setViewAs(house ? { house, write: false } : null),
+                      onWriteChange: (write) =>
+                        setViewAs((current) => current && { ...current, write }),
+                    }
+                  : undefined
+              }
               discord={
                 summary.status !== 'finished' && summary.canInvite && gameId
                   ? {
@@ -1334,12 +1426,6 @@ export function GamePage() {
             </Alert>
           )}
         {actionError && <Alert role="alert">{actionError}</Alert>}
-        {spectator && (
-          <Alert tone="info" size="banner">
-            <p className="font-semibold">{t('online.spectatorBanner')}</p>
-            <p className="mt-1">{t('online.spectatorDescription')}</p>
-          </Alert>
-        )}
         {summary.winner && (
           <Alert tone="info" size="banner" className="text-center font-semibold">
             {t('online.victory')}: {ownerName(summary.winner, state, summary.players)}
@@ -1413,7 +1499,7 @@ export function GamePage() {
                 ) : null
               }
               footer={
-                playerID ? (
+                playerID && !viewAsReadOnly ? (
                   <SealOrders
                     state={state}
                     player={playerID}
@@ -1435,6 +1521,7 @@ export function GamePage() {
                     {currentSlot &&
                       !currentSlot.nameLocked &&
                       !spectator &&
+                      !viewAsHouse &&
                       summary.status !== 'finished' && (
                         <HouseNameForm
                           key={currentSlot.name}
@@ -1448,26 +1535,28 @@ export function GamePage() {
                       specialDraft={specialDraft}
                     />
                     {playerID ? (
-                      <OrdersPanel
-                        regions={map?.regions}
-                        mapTerritories={map?.territories}
-                        state={state}
-                        player={playerID}
-                        chainDrafts={chainDrafts}
-                        winterDraft={winterDraft}
-                        specialDraft={specialDraft}
-                        preview={preview}
-                        ordersBody={ordersBody}
-                        previewedBody={previewedBody}
-                        draftDiffers={draftDiffers}
-                        onChainChange={(noble, text) =>
-                          setChainDrafts((current) => ({ ...current, [noble]: text }))
-                        }
-                        onWinterChange={setWinterDraft}
-                        onSpecialChange={setSpecialDraft}
-                        onOpenRules={openRules}
-                        onRestoreFromServer={restoreFromServer}
-                      />
+                      <div inert={viewAsReadOnly}>
+                        <OrdersPanel
+                          regions={map?.regions}
+                          mapTerritories={map?.territories}
+                          state={state}
+                          player={playerID}
+                          chainDrafts={chainDrafts}
+                          winterDraft={winterDraft}
+                          specialDraft={specialDraft}
+                          preview={preview}
+                          ordersBody={ordersBody}
+                          previewedBody={previewedBody}
+                          draftDiffers={draftDiffers}
+                          onChainChange={(noble, text) =>
+                            setChainDrafts((current) => ({ ...current, [noble]: text }))
+                          }
+                          onWinterChange={setWinterDraft}
+                          onSpecialChange={setSpecialDraft}
+                          onOpenRules={openRules}
+                          onRestoreFromServer={restoreFromServer}
+                        />
+                      </div>
                     ) : spectator ? (
                       <Alert tone="info">{t('online.spectatorReadOnly')}</Alert>
                     ) : (
@@ -1502,8 +1591,9 @@ export function GamePage() {
                       tokenProvider={tokenProvider}
                       state={state}
                       map={map}
-                      house={playerID}
-                      observer={summary.spectator === true}
+                      observer={observerHost}
+                      house={observerHost ? null : playerID}
+                      actAs={observerHost && viewAsWrite ? playerID : null}
                       visible={activePanel === 'chat'}
                       onUnreadChange={setChatUnread}
                       onUnansweredChange={setChatUnanswered}
