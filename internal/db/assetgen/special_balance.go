@@ -2,6 +2,7 @@ package assetgen
 
 import (
 	"fmt"
+	"math"
 	"sort"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
@@ -35,30 +36,25 @@ func (raw rawBalance) specialOrders(path string) (SpecialOrdersBalance, error) {
 	if err != nil {
 		return SpecialOrdersBalance{}, err
 	}
-	bonusBase, err := requiredNonNegativeInt(path, "special_orders.bonus_cards_base", raw.SpecialOrders.BonusCardsBase)
+	perSlot := raw.SpecialOrders.CalamityCardsPerSlot
+	if perSlot == nil {
+		return SpecialOrdersBalance{}, missingBalanceValue(path, "special_orders.calamity_cards_per_slot")
+	}
+	if *perSlot <= 0 {
+		return SpecialOrdersBalance{}, fmt.Errorf("assetgen: %s: special_orders.calamity_cards_per_slot must be > 0", path)
+	}
+	oddsPercent, err := requiredPositiveInt(path, "special_orders.calamity_odds_percent", raw.SpecialOrders.CalamityOddsPercent)
 	if err != nil {
 		return SpecialOrdersBalance{}, err
 	}
-	bonusPerPlayer, err := requiredNonNegativeInt(path, "special_orders.bonus_cards_per_player", raw.SpecialOrders.BonusCardsPerPlayer)
+	if oddsPercent >= 100 {
+		return SpecialOrdersBalance{}, fmt.Errorf("assetgen: %s: special_orders.calamity_odds_percent must be < 100", path)
+	}
+	reserve, err := requiredNonNegativeInt(path, "special_orders.bonus_cards_reserve", raw.SpecialOrders.BonusCardsReserve)
 	if err != nil {
 		return SpecialOrdersBalance{}, err
 	}
-	if bonusBase+bonusPerPlayer == 0 {
-		return SpecialOrdersBalance{}, fmt.Errorf("assetgen: %s: special_orders.bonus_cards_base and bonus_cards_per_player must not both be zero", path)
-	}
-	calamityBase, err := requiredNonNegativeInt(path, "special_orders.calamity_cards_base", raw.SpecialOrders.CalamityCardsBase)
-	if err != nil {
-		return SpecialOrdersBalance{}, err
-	}
-	calamityPerPlayer, err := requiredNonNegativeInt(path, "special_orders.calamity_cards_per_player", raw.SpecialOrders.CalamityCardsPerPlayer)
-	if err != nil {
-		return SpecialOrdersBalance{}, err
-	}
-	slotPlayersPerExtra, err := requiredPositiveInt(path, "special_orders.calamity_slot_players_per_extra", raw.SpecialOrders.CalamitySlotPlayersPerExtra)
-	if err != nil {
-		return SpecialOrdersBalance{}, err
-	}
-	slots, err := specialSeasonValues(path, raw.SpecialOrders.CalamitySlots, "special_orders.calamity_slots")
+	slotRegionRatio, err := requiredPositiveInt(path, "special_orders.calamity_slot_region_ratio", raw.SpecialOrders.CalamitySlotRegionRatio)
 	if err != nil {
 		return SpecialOrdersBalance{}, err
 	}
@@ -93,26 +89,56 @@ func (raw rawBalance) specialOrders(path string) (SpecialOrdersBalance, error) {
 	if revoltMin > revoltMax {
 		return SpecialOrdersBalance{}, fmt.Errorf("assetgen: %s: revolt army minimum exceeds maximum", path)
 	}
-	return SpecialOrdersBalance{
+	config := SpecialOrdersBalance{
 		HandLimit: handLimit, DrawOrdersLimit: drawLimit,
-		BonusCardsBase: bonusBase, BonusCardsPerPlayer: bonusPerPlayer,
-		CalamityCardsBase: calamityBase, CalamityCardsPerPlayer: calamityPerPlayer,
-		CalamitySlots: slots, CalamitySlotPlayersPerExtra: slotPlayersPerExtra,
-		CalamityWeights: calamityWeights, BonusWeights: bonusWeights,
+		CalamityCardsPerSlot: *perSlot, CalamityOddsPercent: oddsPercent, BonusCardsReserve: reserve,
+		CalamitySlotRegionRatio: slotRegionRatio,
+		CalamityWeights:         calamityWeights, BonusWeights: bonusWeights,
 		Effects: SpecialOrderEffects{PlagueArmyDivisor: plagueDivisor, PlagueNobleMortalityPercentage: mortality, RevoltArmyMinSize: revoltMin, RevoltArmyMaxSize: revoltMax},
-	}, nil
+	}
+	for players := models.MinimumGamePlayers; players <= models.MaximumGamePlayers; players++ {
+		if _, ok := config.bonusCardsFor(players); !ok {
+			return SpecialOrdersBalance{}, fmt.Errorf("assetgen: %s: no bonus card count gives %d%% odds of meeting a calamity and %d spare bonus cards with %d players and a hand of %d", path, oddsPercent, reserve, players, handLimit)
+		}
+	}
+	return config, nil
 }
 
 // BonusCardCount is the number of bonus (event) cards of the special deck of a
-// game with the given number of players.
+// game with the given number of players: the largest count such that, when
+// every hand is full of bonus cards, a player who draws 2 cards meets at least
+// one calamity CalamityOddsPercent % of the time. It is 0 when no count fits
+// (the loader rejects such a balance).
 func (s SpecialOrdersBalance) BonusCardCount(players int) int {
-	return s.BonusCardsBase + s.BonusCardsPerPlayer*players
+	count, _ := s.bonusCardsFor(players)
+	return count
+}
+
+func (s SpecialOrdersBalance) bonusCardsFor(players int) (int, bool) {
+	if s.CalamityOddsPercent <= 0 || s.CalamityOddsPercent >= 100 {
+		// Without usable odds every count fits and the search would not end.
+		return 0, false
+	}
+	calamities := s.CalamityCardCount(players)
+	held := s.HandLimit * players
+	best, found := 0, false
+	// Bonus cards left in the pile once every hand is full: no calamity in two
+	// draws has the odds pile*(pile-1) / (total*(total-1)), which must stay at
+	// or under (100-odds)/100. The pile holds at least BonusCardsReserve cards.
+	for pile := s.BonusCardsReserve; ; pile++ {
+		total := pile + calamities
+		if pile*(pile-1)*100 > (100-s.CalamityOddsPercent)*total*(total-1) {
+			return best, found
+		}
+		best, found = held+pile, true
+	}
 }
 
 // CalamityCardCount is the number of calamity cards of the special deck of a
-// game with the given number of players.
+// game with the given number of players: CalamityCardsPerSlot per calamity
+// slot of a season, rounded to the nearest.
 func (s SpecialOrdersBalance) CalamityCardCount(players int) int {
-	return s.CalamityCardsBase + s.CalamityCardsPerPlayer*players
+	return int(math.Round(s.CalamityCardsPerSlot * float64(s.CalamitySlotsFor(players))))
 }
 
 // DeckSize is the size of the special deck of a game with the given number of
@@ -121,37 +147,16 @@ func (s SpecialOrdersBalance) DeckSize(players int) int {
 	return s.BonusCardCount(players) + s.CalamityCardCount(players)
 }
 
-// CalamitySlotsFor is the number of calamities that can be scheduled in the
-// given season of a year in a game with the given number of players.
-func (s SpecialOrdersBalance) CalamitySlotsFor(season models.Season, players int) int {
-	slots := s.CalamitySlots[season]
-	if s.CalamitySlotPlayersPerExtra > 0 {
-		slots += players / s.CalamitySlotPlayersPerExtra
+// CalamitySlotsFor is the number of calamities that can be scheduled in each
+// season of a year in a game with the given number of players: the map has
+// players + 1 regions, and at most one region out of CalamitySlotRegionRatio,
+// rounded up, is struck in a season.
+func (s SpecialOrdersBalance) CalamitySlotsFor(players int) int {
+	if s.CalamitySlotRegionRatio <= 0 {
+		return 0
 	}
-	return slots
-}
-
-func specialSeasonValues(path string, values map[string]*int, name string) (map[models.Season]int, error) {
-	if values == nil {
-		return nil, missingBalanceValue(path, name)
-	}
-	result := make(map[models.Season]int, 3)
-	for _, season := range []models.Season{models.SeasonSpring, models.SeasonSummer, models.SeasonAutumn} {
-		value, exists := values[string(season)]
-		if !exists || value == nil {
-			return nil, missingBalanceValue(path, name+"."+string(season))
-		}
-		if *value < 0 {
-			return nil, fmt.Errorf("assetgen: %s: value %q must be >= 0", path, name+"."+string(season))
-		}
-		result[season] = *value
-	}
-	for season := range values {
-		if season != string(models.SeasonSpring) && season != string(models.SeasonSummer) && season != string(models.SeasonAutumn) {
-			return nil, fmt.Errorf("assetgen: %s: invalid season %q in %s", path, season, name)
-		}
-	}
-	return result, nil
+	regions := players + 1
+	return (regions + s.CalamitySlotRegionRatio - 1) / s.CalamitySlotRegionRatio
 }
 
 func specialWeights(path string, values map[string]*int, name string, kinds []models.CardKind) (map[models.CardKind]int, error) {

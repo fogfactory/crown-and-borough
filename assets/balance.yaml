@@ -152,22 +152,21 @@ starting_resources: 6
 seed_candidates: 3
 
 special_orders:
-  hand_limit: 6
+  hand_limit: 3
   draw_orders_limit: 2
-  # The deck grows with the table: base + per_player x players, for the bonus
-  # (event) cards and for the calamities. With 4 bonus cards in every hand, a
-  # draw of 2 cards must meet at least one calamity once in two.
-  bonus_cards_base: 6
-  bonus_cards_per_player: 6
-  calamity_cards_base: 2
-  calamity_cards_per_player: 1
-  # Calamities scheduled per season and per year: calamity_slots, plus one per
-  # full calamity_slot_players_per_extra players.
-  calamity_slots:
-    spring: 1
-    summer: 1
-    autumn: 1
-  calamity_slot_players_per_extra: 4
+  # The deck sizes are computed from these values and from hand_limit
+  # (specs/ordres-speciaux.md). Calamities: calamity_cards_per_slot per calamity slot of a
+  # season. Bonus cards: the largest count such that, when every hand is full of
+  # bonus cards, a player who draws 2 cards meets at least one calamity
+  # calamity_odds_percent % of the time, with at least bonus_cards_reserve bonus
+  # cards left to draw.
+  calamity_cards_per_slot: 9
+  calamity_odds_percent: 75
+  bonus_cards_reserve: 6
+  # Calamities scheduled per season and per year: the map has players + 1
+  # regions and one calamity may strike at most one region out of
+  # calamity_slot_region_ratio, rounded up.
+  calamity_slot_region_ratio: 2
   calamity_weights:
     plague: 1
     bad_weather: 6

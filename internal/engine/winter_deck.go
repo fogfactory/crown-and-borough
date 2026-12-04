@@ -237,11 +237,11 @@ func (ctx *resolutionContext) programCalamity(cardID models.SpecialCardID, kind 
 	augury := ctx.state.Auguries[year]
 	if augury.Year == 0 {
 		augury.Year = year
-		players := len(ctx.state.Players)
+		slots := ctx.balance.SpecialOrders.CalamitySlotsFor(len(ctx.state.Players))
 		augury.Capacities = map[models.Season]int{
-			models.SeasonSpring: ctx.balance.SpecialOrders.CalamitySlotsFor(models.SeasonSpring, players),
-			models.SeasonSummer: ctx.balance.SpecialOrders.CalamitySlotsFor(models.SeasonSummer, players),
-			models.SeasonAutumn: ctx.balance.SpecialOrders.CalamitySlotsFor(models.SeasonAutumn, players),
+			models.SeasonSpring: slots,
+			models.SeasonSummer: slots,
+			models.SeasonAutumn: slots,
 		}
 		augury.Calamities = []models.Calamity{}
 	}

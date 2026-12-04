@@ -124,11 +124,7 @@ func renderRules(document []byte, balance Balance) ([]byte, error) {
 		"starting_troops":                             stringValue(balance.StartingTroops),
 		"starting_outposts":                           stringValue(balance.StartingOutposts),
 		"starting_resources":                          stringValue(balance.StartingResources),
-		"special_orders.bonus_cards_base":             stringValue(balance.SpecialOrders.BonusCardsBase),
-		"special_orders.bonus_cards_per_player":       stringValue(balance.SpecialOrders.BonusCardsPerPlayer),
-		"special_orders.calamity_cards_base":          stringValue(balance.SpecialOrders.CalamityCardsBase),
-		"special_orders.calamity_cards_per_player":    stringValue(balance.SpecialOrders.CalamityCardsPerPlayer),
-		"special_orders.slot_players_per_extra":       stringValue(balance.SpecialOrders.CalamitySlotPlayersPerExtra),
+		"special_orders.slot_region_ratio":            stringValue(balance.SpecialOrders.CalamitySlotRegionRatio),
 		"special_orders.deck_rows":                    specialDeckRows(balance.SpecialOrders),
 		"special_orders.hand_limit":                   stringValue(balance.SpecialOrders.HandLimit),
 		"special_orders.draw_orders_limit":            stringValue(balance.SpecialOrders.DrawOrdersLimit),
@@ -168,21 +164,9 @@ func specialDeckRows(config SpecialOrdersBalance) string {
 	for players := ruleDeckMinPlayers; players <= ruleDeckMaxPlayers; players++ {
 		rows = append(rows, fmt.Sprintf("| %d | %d | %d | %d | %s |", players,
 			config.BonusCardCount(players), config.CalamityCardCount(players), config.DeckSize(players),
-			calamitySlotsCell(config, players)))
+			stringValue(config.CalamitySlotsFor(players))))
 	}
 	return strings.Join(rows, "\n")
-}
-
-// calamitySlotsCell renders the calamity slots per season: one number when the
-// three seasons agree, otherwise spring / summer / autumn.
-func calamitySlotsCell(config SpecialOrdersBalance, players int) string {
-	spring := config.CalamitySlotsFor(models.SeasonSpring, players)
-	summer := config.CalamitySlotsFor(models.SeasonSummer, players)
-	autumn := config.CalamitySlotsFor(models.SeasonAutumn, players)
-	if spring == summer && summer == autumn {
-		return stringValue(spring)
-	}
-	return fmt.Sprintf("%d / %d / %d", spring, summer, autumn)
 }
 
 func stringValue(value int) string {

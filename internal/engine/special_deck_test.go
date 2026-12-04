@@ -11,10 +11,8 @@ import (
 func specialDeckTestBalance() assetgen.Balance {
 	balance := testBalance()
 	balance.SpecialOrders = assetgen.SpecialOrdersBalance{
-		BonusCardsBase:         6,
-		BonusCardsPerPlayer:    6,
-		CalamityCardsBase:      2,
-		CalamityCardsPerPlayer: 1,
+		HandLimit:            3,
+		CalamityCardsPerSlot: 4.5, CalamityOddsPercent: 62, BonusCardsReserve: 6, CalamitySlotRegionRatio: 2,
 		CalamityWeights: map[models.CardKind]int{
 			models.CardKindPlague:     1,
 			models.CardKindBadWeather: 6,
@@ -49,13 +47,13 @@ func TestBuildSpecialDeckIsDeterministicAndWeighted(t *testing.T) {
 	for _, card := range first.Cards {
 		counts[card.Kind]++
 	}
-	// 2 + 1 x 2 calamities, weighted 1/6/6 with at least one plague; 6 + 6 x 2
-	// bonus cards, weighted 3/3/1.
-	if counts[models.CardKindPlague] != 1 || counts[models.CardKindBadWeather] != 1 || counts[models.CardKindFamine] != 2 {
-		t.Fatalf("calamity counts = %#v, want 4 calamities: 1 plague, 1 bad weather, 2 famine", counts)
+	// 9 calamities, weighted 1/6/6 with at least one plague; 20 bonus cards,
+	// weighted 3/3/1.
+	if counts[models.CardKindPlague] != 1 || counts[models.CardKindBadWeather] != 4 || counts[models.CardKindFamine] != 4 {
+		t.Fatalf("calamity counts = %#v, want 9 calamities: 1 plague, 4 bad weather, 4 famine", counts)
 	}
-	if counts[models.CardKindFairWeather] != 8 || counts[models.CardKindAbundantHarvest] != 8 || counts[models.CardKindRevolt] != 2 {
-		t.Fatalf("bonus counts = %#v, want fair 8, harvest 8, revolt 2", counts)
+	if counts[models.CardKindFairWeather] != 9 || counts[models.CardKindAbundantHarvest] != 8 || counts[models.CardKindRevolt] != 3 {
+		t.Fatalf("bonus counts = %#v, want fair 9, harvest 8, revolt 3", counts)
 	}
 	for index, card := range first.Cards {
 		wantID := models.SpecialCardID("C" + formatCardNumber(index+1))
@@ -165,8 +163,9 @@ func TestBuildSpecialDeckGrowsWithPlayers(t *testing.T) {
 				bonus++
 			}
 		}
-		if bonus != 6+6*players || calamities != 2+players {
-			t.Errorf("%d players: %d bonus and %d calamities, want %d and %d", players, bonus, calamities, 6+6*players, 2+players)
+		wantBonus, wantCalamities := balance.SpecialOrders.BonusCardCount(players), balance.SpecialOrders.CalamityCardCount(players)
+		if bonus != wantBonus || calamities != wantCalamities {
+			t.Errorf("%d players: %d bonus and %d calamities, want %d and %d", players, bonus, calamities, wantBonus, wantCalamities)
 		}
 		if len(deck.DrawPile) != len(deck.Cards) {
 			t.Errorf("%d players: draw pile = %d cards, want %d", players, len(deck.DrawPile), len(deck.Cards))

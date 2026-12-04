@@ -1055,19 +1055,22 @@ P BRI
 BRI D BRI ATL NOR
 ```
 
-Les ordres d'hiver v1 comprennent `A N`, `T N` (piocher une carte du deck de nobles), `R N CCC XXX` (jouer la carte de noble `CCC` de la main pour recruter sur `XXX`), `C N HHH CCC` (consomme une carte de prétention `CLM` ; prétention de l'héritier `HHH` sur `CCC`, type `claim`, événement `claim`, état `claims`, tour de pose `placedTurn` des nobles), `D N NNN CCC` (jouer la carte de dignité `CCC` sur le noble `NNN`), `D C CCC` (défausser la carte de noble ou de dignité `CCC` de la main de nobles, type `discard_noble_card`, événement public `noble_discard` sans nom de carte ; le code à trois lettres le distingue de `D C KIND`), `R T`, `C M`, `C C`, `C D`, `E C`,
+Les ordres d'hiver v1 comprennent `A N`, `R N CCC XXX` (jouer la carte de noble `CCC` de la main pour recruter sur `XXX`), `C N HHH CCC` (consomme une carte de prétention `CLM` ; prétention de l'héritier `HHH` sur `CCC`, type `claim`, événement `claim`, état `claims`, tour de pose `placedTurn` des nobles), `D N NNN CCC` (jouer la carte de dignité `CCC` sur le noble `NNN`), `D S NNN CAL`, `D E NNN CAL` et `D A NNN CAL` (rituels de la Sorcière, de l'Enchanteresse et de l'Astrologue, validés à la soumission : `ritual_duplicate_noble`), `R T`, `C M`, `C C`, `C D`, `E C`,
 `O N`, `P N`, `H N`, `G XXX YYY N`, `T F NNN XXX YYY ZZZ …` (constituer un
 fief) et `T A NNN XXX` (attribuer un fief vacant), `M N XXX YYY` (marier deux nobles de
-deux joueurs, ordre symétrique), les ordres religieux de [religieux.md](religieux.md) (`K E NNN BBB` / `K P NNN` candidature, `V E NNN BBB` / `V P NNN` vote, `X E NNN` excommunication, `X L NNN` levée, `J HHH NNN` procès à deux cardinaux, `Q HHH NNN` enquête ; le premier ordre valide d'un joueur est retenu par élection), avec `D C KIND` pour les
-défausses de cartes bonus.
-Une soumission `special` séparée contient les ordres jouables du deck : `P KIND TER`
-au printemps, en été et en automne. En hiver, la main est reconstituée
-automatiquement après les ordres d'hiver et les défausses : elle pioche
-`special_orders.draw_orders_limit` cartes au plus, moins une si le joueur a
-pioché une carte de noble (`T N`) cet hiver, sans dépasser les places libres de
-la main partagée (`hand_limit` moins les cartes d'ordres spéciaux, de noble et
-de dignité détenues) ; il n'existe pas d'ordre de pioche spécial. `T N` est
-rejeté (`hand_limit_reached`) quand la main partagée est pleine. Aucun de ces ordres n'exige de noble et ils ne sont jamais intégrés à la
+deux joueurs, ordre symétrique), les ordres religieux de [religieux.md](religieux.md) (`K E NNN BBB` / `K P NNN` candidature, `V E NNN BBB` / `V P NNN` vote, `X E NNN` excommunication, `X L NNN` levée, `J HHH NNN` procès à deux cardinaux, `Q HHH NNN` enquête ; le premier ordre valide d'un joueur est retenu par élection).
+Une soumission `special` séparée contient les ordres jouables du deck, `P KIND TER`,
+ainsi que les défausses (`D C KIND` pour une carte bonus, `D C CCC` pour une carte
+de noble ou de dignité, type `discard_noble_card`, événement public
+`noble_discard` sans nom de carte) et la pioche de nobles `T N`, aux tours
+de printemps, d'été et d'automne. La pioche d'événements est automatique : après
+les défausses et les cartes jouées, chaque joueur pioche
+`special_orders.draw_orders_limit` cartes au plus, moins une s'il a pioché une
+carte de noble (`T N`) ce tour, sans dépasser les places libres de la main
+partagée (`hand_limit` moins les cartes d'ordres spéciaux, de noble et de dignité
+détenues) ; il n'existe pas d'ordre de pioche d'événements. `T N` est rejeté
+(`hand_limit_reached`) quand la main partagée est pleine. Il n'y a aucun tirage
+en hiver. Aucun de ces ordres n'exige de noble et ils ne sont jamais intégrés à la
 grammaire des chaînes de nobles. Les infrastructures absentes du modèle v1 ne
 possèdent ni symbole de parser ni coût dans `balance.yaml`.
 

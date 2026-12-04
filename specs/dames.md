@@ -129,6 +129,7 @@ pas de sonder les dignités cachées des autres joueurs.
 | Espionne | cachée | Libre | non |
 | Empoisonneuse | cachée | Libre | non |
 | Sorcière | cachée | Libre | **oui, d'office** |
+| Enchanteresse | cachée | Libre | **oui, d'office** |
 
 #### D'Arc
 
@@ -176,10 +177,12 @@ minimum de 0. Aucun ordre réservé. Archétype de la « sorcière » du jeu.
 
 #### Astrologue
 
-Passif : à l'hiver, son joueur voit les **3 prochaines calamités** (toutes celles de l'année
-suivante, à trois calamités par an au maximum). L'information est
-privée à son joueur. Plusieurs astrologues dans une partie ne s'influencent
-pas. Si elle est prisonnière ou morte, la vision cesse ; si elle est
+Passif : à l'hiver, son joueur voit **4 calamités** (leur kind) : 3 parmi celles
+mises de côté pour l'année suivante, tirées par la graine de partie, et 1 parmi
+les prochaines de la pioche (la pioche complète si moins de 3 sont mises de
+côté). Son rituel `D A NNN CAL` raye une de ces calamités ([Rituels et
+calamités](#rituels-et-calamités)). L'information est privée à son joueur.
+Plusieurs astrologues dans une partie ne s'influencent pas. Si elle est prisonnière ou morte, la vision cesse ; si elle est
 otage, le joueur qui la détient en profite aussi (voir la Châtelaine).
 
 #### Chevalier d'Éon [cachée]
@@ -235,28 +238,57 @@ excommuniée ; la règle générale du procès s'applique à elle.
 #### Sorcière [cachée]
 
 Sa magie est dangereuse : elle ne protège pas de la peste. Elle se pratique
-par un **rituel** d'hiver, un seul par hiver, que son propriétaire commande
-tant qu'elle n'est pas au donjon :
-
-- `S R NNN CAL` : la Sorcière `NNN` **appelle une calamité** (`PE` peste, `MT`
-  mauvais temps, `FA` famine). Si une calamité de ce type est tirée pour
-  l'année suivante, elle frappe la **région où se trouve la Sorcière** ; sinon
-  le rituel échoue. La saison reste tirée au hasard ;
-- `S R NNN N` : la Sorcière `NNN` **fixe la saison** de l'année suivante
-  (`1` printemps, `2` été, `3` automne). La première calamité tirée cet hiver
-  prend cette saison et frappe la **région où se trouve la Sorcière**. Le type
-  de la calamité reste celui du tirage. Si la saison n'est pas libre, le
-  rituel échoue.
-
-Les deux effets s'excluent : un rituel appelle une calamité ou fixe une
-saison, jamais les deux. L'ordre est privé ; l'issue (réussite ou échec) n'est
-rapportée qu'à son propriétaire. Une calamité déviée est annoncée aux autres
-joueurs avec une formulation légèrement inhabituelle (« de curieux
-présages »), sans autre précision. Le rituel est résolu à la fin de l'hiver,
-lors du tirage des calamités de l'année suivante ; il ne dévie jamais une
-calamité déjà programmée ([hiver.md](hiver.md#ordre-de-résolution)).
+par un **rituel** d'hiver, `D S NNN CAL`, un seul par hiver, que son
+propriétaire commande même quand elle est au donjon : si une calamité de kind
+`CAL` (`PE` peste, `MT` mauvais temps, `FA` famine) est parmi celles mises de
+côté pour l'année suivante, elle frappera la **région où se trouve la
+Sorcière** au moment du rituel ; sinon le rituel échoue. La saison est tirée
+ensuite, au hasard, parmi les places libres. La Sorcière pourra quitter la
+région après le rituel. Si plusieurs calamités du kind sont mises de côté, la
+première par ordre de mise de côté est détournée ; si la région de la Sorcière
+subit déjà une calamité de ce kind (fixée par une autre Sorcière), le rituel
+réussit sans rien changer et sans événement. L'ordre est privé ; l'issue
+n'est rapportée qu'à son propriétaire. Une calamité détournée est annoncée aux
+autres joueurs avec une formulation légèrement inhabituelle (« de curieux
+présages »), sans autre précision.
 
 Révélée, elle est **excommuniée d'office**.
+
+#### Enchanteresse [cachée]
+
+L'inverse de la Sorcière. Son rituel d'hiver `D E NNN CAL` fait que, si une
+calamité de kind `CAL` est mise de côté pour l'année suivante, elle **ne
+frappera pas** la région où se trouve l'Enchanteresse au moment du rituel (sa
+région est tirée au hasard parmi les autres) ; sinon le rituel échoue. Elle se
+pose comme toute dignité cachée, sur une noble du joueur, et peut être au
+donjon. Révélée, elle est **excommuniée d'office**. Elle a le même nombre de
+cartes que la Sorcière dans le deck de nobles.
+
+#### Rituels et calamités
+
+Les ordres de dignité ont la famille `D`, suivie de la lettre de la dignité,
+de la noble `NNN` qui la porte et de la calamité visée `CAL` (`PE`, `MT`, `FA`) :
+
+| Ordre | Dignité de `NNN` | Effet |
+|---|---|---|
+| `D S NNN CAL` | Sorcière | fixe la première calamité mise de côté de kind `CAL` sur sa région |
+| `D E NNN CAL` | Enchanteresse | écarte la première calamité mise de côté de kind `CAL` de sa région |
+| `D A NNN CAL` | Astrologue | raye la première des 4 calamités visibles de l'Astrologue de kind `CAL` (celles mises de côté d'abord) ; une calamité mise de côté rayée est remplacée par la prochaine calamité de la pioche (les cartes bonus sont sautées), qui compte comme mise de côté ; une calamité de la pioche rayée est défaussée |
+
+Un rituel par noble et par hiver : une feuille d'hiver qui contient deux
+rituels sur la même noble (par exemple une Astrologue qui est aussi Sorcière)
+est **rejetée entièrement à la validation**, à la soumission
+(`ritual_duplicate_noble`), et l'interface affiche l'erreur. Le noble appartient
+au joueur qui soumet l'ordre. L'Astrologue prisonnière ou morte perd sa vision.
+
+Résolution d'hiver : Astrologue, puis Enchanteresse, puis Sorcière, puis tirage
+des saisons et des régions des calamités restantes
+([ordres-speciaux.md](ordres-speciaux.md#calamités)). En cas de conflit (même
+région, même kind), la **Sorcière l'emporte** : son rituel réussit, celui de
+l'Enchanteresse échoue ; la Sorcière apprend que « des forces bénéfiques sont à
+l'œuvre », l'Enchanteresse que « des forces maléfiques sont à l'œuvre ». La
+calamité de remplacement de l'Astrologue peut être visée par l'Enchanteresse et
+la Sorcière.
 
 ### Statut d'implémentation (#259)
 
@@ -266,7 +298,7 @@ Abandonnés (voir les notes « Abandonné » ci-dessus) : l'ordre d'hiver de la
 Châtelaine et l'ordre « Infiltrer » de l'Espionne — seuls leurs passifs
 respectifs sont livrés. Le démasquage par enquête (`Q HHH NNN`, voir
 [religieux.md § Enquête](religieux.md#enquête)) est livré pour toutes les
-dignités cachées, avec l'excommunication d'office de l'Éon et de la Sorcière. La voix d'élection et le calme des
+dignités cachées, avec l'excommunication d'office de l'Éon, de la Sorcière et de l'Enchanteresse. La voix d'élection et le calme des
 révoltes de l'Abbesse sont livrés.
 
 Précisions retenues :
@@ -277,10 +309,8 @@ Précisions retenues :
   provenance ; prisonnière = au `dungeon`. Une dame otage conserve ses bonus
   et son geôlier en profite aussi ; les dames cachées Correspondante et
   Espionne n'agissent que lorsqu'elles sont otages ;
-- l'Astrologue voit les **3 prochaines cartes calamité de la pioche** des
-  ordres spéciaux, en hiver, à son seul joueur, et en raye une seule avec
-  `V C NNN I`, une fois par hiver ; les cartes rayées vont à la défausse
-  et les calamités suivantes les remplacent ;
+- l'Astrologue voit 4 calamités en hiver, à son seul joueur, et en raye une
+  seule avec `D A NNN CAL`, une fois par hiver ([Rituels et calamités](#rituels-et-calamités)) ;
 - l'Éon remplace la dame par un noble homme, au prénom et au code de la carte
   de noble mise de côté dans la réserve du deck de nobles
   ([succession.md](succession.md#deck-de-nobles)) ; sans carte en réserve, ils
@@ -378,5 +408,5 @@ Ces dignités dépendent de pouvoirs à spécifier dans
 - **Dissolution de mariage** : le pape peut dissoudre un mariage à la demande
   d'un des époux, sans retirer les Claims éventuels.
 - **Enquête** (`Q HHH NNN`, coût proportionnel au titre de la cible, voir religieux.md § Enquête) : ordre de cardinal ou de pape, qui cible un noble ou une dame
-  et révèle une dignité cachée (Éon, Correspondante, Espionne, Empoisonneuse, Sorcière).
+  et révèle une dignité cachée (Éon, Correspondante, Espionne, Empoisonneuse, Sorcière, Enchanteresse).
 - **Calme des révoltes** : pouvoir d'évêque, partagé avec l'Abbesse.

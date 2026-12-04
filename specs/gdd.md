@@ -138,12 +138,11 @@ L'hiver est une trêve de gestion : aucune chaîne d'action, aucun mouvement,
 aucun combat et aucun ravitaillement ne sont résolus. Le joueur soumet une
 liste d'investissements directs, traités dans l'ordre saisi :
 
-- `T N` — piocher une carte dans le deck de nobles (une fois par hiver) ; les ordres qui jouent une carte du deck de nobles (`R N`, `C N`, `D N`) se soumettent aussi pendant les saisons d'action, dans le champ `special` (la feuille d'hiver, champ `winter`, n'existe qu'en hiver) ;
+- les cartes du deck de nobles se piochent (`T N`) et se défaussent (`D C CCC`) pendant les saisons d'action, dans le champ `special` ; les ordres qui les jouent (`R N`, `C N`, `D N`) se soumettent en toute saison. La feuille d'hiver, champ `winter`, n'existe qu'en hiver ;
 - `R N CCC XXX` — jouer la carte de noble `CCC` de la main pour recruter ce noble sur `XXX` ;
 - `C N HHH CCC` — consomme une carte de prétention : l'héritier `HHH` (noble du joueur posé pendant un mariage de `CCC`) réclame les titres de fief du noble `CCC` d'un autre joueur ([succession.md](succession.md#prétentions-claims)) ;
-- `D N NNN CCC` — jouer la carte de dignité `CCC` (`BAS` : bâtard ; `ARC`, `CTL`, `ABB`, `HRB`, `AST`, `EON`, `COR`, `ESP`, `EMP`, `SOR` : dignités des dames ; `D N NNN ABB TER` pour l'Abbesse, voir `specs/dames.md`) de la main sur le noble `NNN` ;
-- `S R NNN CAL` / `S R NNN N` — rituel de la Sorcière `NNN` : appeler la calamité `CAL` (`PE`, `MT`, `FA`) ou fixer la saison `N` (`1` à `3`) d'une calamité de l'année suivante, sur la région de la Sorcière ([dames.md](dames.md#sorcière-cachée)) ;
-- `D C CCC` — défausser sans la jouer la carte `CCC` (trigramme de noble ou code de dignité) de la main de nobles, gratuit et sans limite par hiver ;
+- `D N NNN CCC` — jouer la carte de dignité `CCC` (`BAS` : bâtard ; `ARC`, `CTL`, `ABB`, `HRB`, `AST`, `EON`, `COR`, `ESP`, `EMP`, `SOR`, `ENC` : dignités des dames ; `D N NNN ABB TER` pour l'Abbesse, voir `specs/dames.md`) de la main sur le noble `NNN` ;
+- `D S NNN CAL` / `D E NNN CAL` / `D A NNN CAL` — rituels de la Sorcière, de l'Enchanteresse et de l'Astrologue `NNN` : fixer sur la région de la Sorcière, écarter de la région de l'Enchanteresse, ou rayer une calamité de kind `CAL` (`PE`, `MT`, `FA`) mise de côté pour l'année suivante ([dames.md](dames.md#rituels-et-calamités)) ;
 - `A N XXX` — annoblir gratuitement une armée sur `XXX` lorsque le joueur n'a plus aucun noble ;
 - `R T XXX` — recruter une troupe sur `XXX` ;
 - `C M XXX` — construire ou améliorer un moulin sur `XXX` ;
@@ -185,7 +184,7 @@ liste d'investissements directs, traités dans l'ordre saisi :
   le même hiver (voir [succession.md](succession.md#conclusion-dun-mariage)).
 
 `XXX` est le trigramme du territoire ciblé, sauf pour `O N`, `P N` et
-`M N`, qui ciblent des nobles. La feuille d'hiver peut aussi contenir `D C KIND` pour
+`M N`, qui ciblent des nobles. Le champ `special` des saisons d'action contient aussi `D C KIND` pour
 défausser une carte bonus (voir « Cartes bonus et calamités » ci-dessous).
 
 Les investissements territoriaux exigent le contrôle du territoire ciblé et
@@ -198,7 +197,7 @@ Les nobles se recrutent depuis un deck de nobles partagé par tous les
 joueurs et généré de façon déterministe à partir de la seed de partie : des
 cartes de noble (nom, trigramme et sexe, à parts égales entre hommes et
 femmes) et des cartes de dignité (le bâtard et, en plus de la taille de base, une carte par dignité des dames). `T N` ajoute la carte du dessus
-à la main du joueur, une fois par joueur et par hiver (`noble_draw_already_used`
+à la main du joueur, une fois par joueur et par tour d'action (`noble_draw_already_used`
 au-delà ; `hand_limit_reached` quand la main partagée — ordres spéciaux, cartes
 de noble et de dignité — atteint `special_orders.hand_limit` ; `noble_deck_empty` quand la pioche et la défausse sont vides ; une
 pioche vide est reconstituée en mélangeant la défausse). `D C CCC` défausse une carte
@@ -410,42 +409,31 @@ est dans [politique.md](politique.md).
 
 ### Cartes bonus et calamités
 
-Chaque joueur détient une main de cartes bonus. Pendant l'hiver, la feuille
-d'hiver peut contenir `D C KIND` pour défausser une carte, sans noble requis ;
-la main est ensuite reconstituée automatiquement, après les ordres d'hiver et
-les défausses. La limite de main (`special_orders.hand_limit`) est partagée
-avec les cartes du deck de nobles (nobles et dignités), et un joueur pioche au
-plus `special_orders.draw_orders_limit` cartes par hiver tous decks confondus,
-dont au plus une du deck de nobles : le remplissage n'excède ni ce plafond,
-diminué de la pioche de noble éventuelle, ni les places libres de la main
-partagée. Il n'existe pas d'ordre de
-pioche (`T C`). Les cartes jouables passent par une soumission `special`
-distincte des chaînes : `P KIND TER` est autorisé au printemps, en été et en
-automne.
+Chaque joueur détient une main de cartes. À chaque tour d'action, les défausses
+(`D C KIND` pour une carte bonus) et les cartes jouées sont appliquées avant le
+tirage ; le joueur pioche ensuite au plus `special_orders.draw_orders_limit`
+cartes, tous decks confondus, dont au plus une du deck de nobles, sans dépasser
+les places libres de la main partagée (`special_orders.hand_limit` = 3, cartes
+de noble et de dignité comprises). Il n'y a aucun tirage en hiver et il
+n'existe pas d'ordre de pioche d'événements (`T C`). Les cartes jouables passent
+par une soumission `special` distincte des chaînes : `P KIND TER` est autorisé au
+printemps, en été et en automne.
 
-La limite de main, le remplissage automatique, la taille et la composition du
-deck, ainsi que les capacités des slots de calamité, sont chargées depuis
-`assets/balance.yaml`. La génération initiale du deck est déterministe à partir
-de la seed de partie.
+La limite de main, la taille et la composition du deck, ainsi que les places de
+calamité, sont chargées depuis `assets/balance.yaml`. La génération initiale du
+deck est déterministe à partir de la seed de partie.
 
-Le deck grandit avec le nombre de joueurs `N` : `bonus_cards_base +
-bonus_cards_per_player × N` cartes bonus (6 + 6 N) et `calamity_cards_base +
-calamity_cards_per_player × N` calamités (2 + N), soit 22 cartes à 2 joueurs et
-64 à 8 ; chaque famille est répartie selon `bonus_weights` et
-`calamity_weights`, chaque kind de poids positif figurant au moins une fois (la
-peste existe même à 2 joueurs ; le kind le plus fourni cède la carte). Le
-calibrage tient deux invariants : avec 4 cartes bonus en main chez chaque
-joueur, un joueur qui pioche 2 cartes rencontre au moins une
-calamité une fois sur deux ; et il reste au moins 6 cartes bonus à piocher même
-quand toutes les mains sont pleines (`hand_limit` cartes chacune). Les places
-de calamité par saison valent `calamity_slots` plus une par tranche de
-`calamity_slot_players_per_extra` joueurs (4) : une par saison à 2–3 joueurs,
-deux à 4–7, trois à 8. La vue d'état expose `specialDeckSize`, le nombre de
-cartes (bonus et calamités) qui restent dans la pioche, affiché dans le
-compteur de main du panneau d'ordres avec celui du deck de nobles. Chaque calamité tirée est programmée sur une saison de
-l'année suivante tirée au hasard parmi celles dont les slots ne sont pas
-pleins. Au printemps, l'augure révèle le kind, la saison et la
-région de toutes les calamités de l'année ; les augures futures restent cachées.
+Les calamités sont mélangées aux cartes bonus. Une calamité rencontrée pendant
+une pioche est mise de côté pour l'année suivante ; à l'hiver, après les
+rituels des dignités, sa saison puis sa région sont tirées au hasard. La carte
+compte `N + 1` régions et une saison frappe au plus une région sur
+`calamity_slot_region_ratio` (2), arrondi au supérieur. Les tailles du deck
+(18 calamités et 24 cartes bonus à 2 joueurs, 45 et 69 à 8, 63 et 99 à 12),
+leur calibrage, les rumeurs d'augure et la publication des calamités de chaque
+saison sont détaillés dans [`ordres-speciaux.md`](ordres-speciaux.md#calamités).
+La vue d'état expose `specialDeckSize`, le nombre de cartes (bonus et
+calamités) qui restent dans la pioche, affiché dans le compteur de main du
+panneau d'ordres avec celui du deck de nobles.
 
 Les calamités et les cartes bonus sont appliquées avant la résolution
 simultanée des ordres d'armée :

@@ -103,7 +103,8 @@ dans le contenu du deck montré aux joueurs, comme toute autre carte. Le
 de sa noble : la carte passe de la réserve aux cartes jouées sur cette noble, et
 sa remplaçante, à la mort de la noble, retourne dans la réserve.
 
-La **pioche** (`T N`) et la **défausse** (`D C CCC`) sont des ordres d'hiver. Les
+La **pioche** (`T N`) et la **défausse** (`D C CCC`) sont des ordres des
+saisons d'action, dans le champ `special` ; il n'y a aucun tirage en hiver. Les
 ordres qui **jouent** une carte (`R N`, `C N`, `D N`) se soumettent à
 n'importe quelle saison, d'action ou d'hiver : ils s'appliquent au début de la
 résolution, avant les ordres d'armée, et un noble recruté ne participe au tour
@@ -112,14 +113,14 @@ entrée d'ordre distincte :
 
 - **pioche** (`T N`, un ordre gratuit) : ajoute la carte du dessus du deck à
   la main de cartes de noble du joueur, au plus une fois par joueur et par
-  tour d'hiver (`noble_draw_already_used` au-delà). La limite de main est
+  tour d'action (`noble_draw_already_used` au-delà). La limite de main est
   partagée avec la main d'ordres spéciaux : la main de cartes de noble
   (nobles et dignités) et la main d'ordres spéciaux ne peuvent ensemble
   dépasser `special_orders.hand_limit` cartes, sinon l'ordre est rejeté
   (`hand_limit_reached`). Un joueur pioche au plus `special_orders.draw_orders_limit`
-  cartes par hiver, tous decks confondus, dont au plus une dans le deck de
+  cartes par tour d'action, tous decks confondus, dont au plus une dans le deck de
   personnages (nobles et dignités) : une pioche de noble réduit d'une carte
-  le remplissage automatique de la main d'ordres spéciaux. Quand la pioche est vide,
+  le tirage d'une carte d'événement du même tour. Quand la pioche est vide,
   la défausse est mélangée pour la reconstituer ; si la pioche et la défausse
   sont toutes deux vides, l'ordre est rejeté (`noble_deck_empty`) ;
 - **jeu d'une carte de noble** (`R N CCC XXX`, gratuit, sans coût en R) : joue
@@ -128,18 +129,18 @@ entrée d'ordre distincte :
   de contrôle, d'armée présente et de plafond ;
 - **jeu d'une carte de dignité** (`D N XXX CCC`, gratuit) : joue la carte de
   dignité `CCC` de la main (son code, `BAS` pour le bâtard) sur le noble
-  `XXX`, qu'il appartienne au joueur ou à un adversaire — **toute dignité se
-  joue sur n'importe quel noble, secrètes comprises** ; ce n'est pas une
-  propriété qui varierait d'une dignité à l'autre. Deux cartes de même
-  dignité sont interchangeables ;
+  `XXX` : une dignité publique se joue sur n'importe quel noble, y compris d'un
+  adversaire, une dignité cachée seulement sur un noble du joueur
+  (`dignity_hidden_own_only`, pour qu'un ordre ne sonde pas les dignités cachées
+  d'autrui). Deux cartes de même dignité sont interchangeables ;
 - **défausse d'une carte de la main** (`D C CCC`, gratuit, sans limite par
-  hiver) : retire de la main la carte `CCC` (trigramme d'un noble ou code d'une
+  tour) : retire de la main la carte `CCC` (trigramme d'un noble ou code d'une
   dignité) sans la jouer ; elle va à la défausse du deck de nobles telle
-  quelle et y reste jusqu'au mélange de la défausse. La place libérée peut
-  servir à un `T N` plus loin dans la même feuille. Une carte absente de la
-  main est rejetée (`card_not_in_hand`). Le rapport public ne nomme pas la
-  carte défaussée. `D C` suivi d'un code à deux lettres reste la défausse
-  d'une carte d'ordre spécial.
+  quelle et y reste jusqu'au mélange de la défausse. La place libérée sert au
+  tirage du même tour. Une carte absente de la main est rejetée
+  (`card_not_in_hand`). Le rapport public ne nomme pas la carte défaussée.
+  `D C` suivi d'un code à deux lettres reste la défausse d'une carte d'ordre
+  spécial.
 
 Cette limite, combinée au plafond de nobles, fait du recrutement une
 ressource rare plutôt qu'une action économique libre.

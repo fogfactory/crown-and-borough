@@ -628,10 +628,7 @@ field, without a noble. They resolve before army orders. In winter, your hand
 refills by itself, up to {{special_orders.draw_orders_limit}} cards per
 winter across all decks.
 
-The deck grows with the table: it holds
-{{special_orders.bonus_cards_base}} + {{special_orders.bonus_cards_per_player}} × players
-bonus cards and {{special_orders.calamity_cards_base}} +
-{{special_orders.calamity_cards_per_player}} × players calamities.
+The deck grows with the table: its sizes are given below.
 
 | Players | Bonus cards | Calamities | Deck | Calamities per season (max) |
 |---|---|---|---|---|
@@ -639,8 +636,9 @@ bonus cards and {{special_orders.calamity_cards_base}} +
 
 Bonus cards held in hand are out of the draw pile: the deck is sized so that
 bonus cards always remain to draw. The number of calamities that can be
-scheduled per season rises by one every
-{{special_orders.slot_players_per_extra}} players. Every type of card appears at
+scheduled per season is at most one region out of
+{{special_orders.slot_region_ratio}}, the map having one more region than
+players (rounded up). Every type of card appears at
 least once in the deck, even at a small table.
 
 <a id="rules-calamities"></a>
