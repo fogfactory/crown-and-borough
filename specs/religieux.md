@@ -132,16 +132,29 @@ propre plafond :
   de `assets/balance.yaml`) : ce nombre est le plafond de cette voie, il n'y a
   pas d'autre limite que celle des cartes disponibles ;
 - un **achat direct en hiver**, contre R, ciblant également un évêque du
-  joueur qui paie (`N C NNN`). Le coût est `religion.cardinal_cost` dans
-  `assets/balance.yaml` (8 R), prélevé sur les réserves de paiement du joueur
-  depuis sa capitale. Les cardinaux achetés en jeu sont plafonnés à
-  `1 + ⌊N / 6⌋` (1 en dessous de 6 joueurs, 2 en dessous de 12, etc. ;
-  `religion.cardinal_purchase_base` et
-  `religion.cardinal_purchase_players_per_extra`) ; l'ordre qui dépasserait ce
-  plafond est rejeté sans prélèvement. Les achats déjà acceptés dans l'hiver
-  comptent dans le plafond.
+  joueur qui paie (`N C NNN [R]`). C'est une **enchère** : le prix minimum est
+  `religion.cardinal_cost` dans `assets/balance.yaml` (8 R) ; `R` est la mise,
+  qui vaut le prix minimum quand elle est omise et ne peut pas lui être
+  inférieure (sinon l'ordre est rejeté, `bid_below_price`). Les cardinaux
+  achetés en jeu sont plafonnés à `1 + ⌊N / 6⌋` (1 en dessous de 6 joueurs,
+  2 en dessous de 12, etc. ; `religion.cardinal_purchase_base` et
+  `religion.cardinal_purchase_players_per_extra`) ; un ordre est rejeté sans
+  prélèvement quand le plafond est déjà atteint par des cardinaux en jeu.
+  Un joueur ne peut déposer qu'**une mise par hiver** : les suivantes sont
+  rejetées (`cardinal_bid_limit`). Les mises de l'hiver sont départagées après les dons `G` et avant tous les
+  autres ordres de gestion : une mise que le joueur ne peut pas payer est rejetée
+  (`insufficient_resources`) ; les plus hautes mises prennent les places
+  restantes sous le plafond et leur auteur paie sa propre mise, prélevée sur
+  ses réserves de paiement depuis sa capitale. Si plusieurs mises égales
+  se disputent la dernière place, toutes échouent sans prélèvement
+  (`cardinal_bid_tied`) et les places non attribuées restent vacantes ; les
+  mises plus basses échouent aussi (`cardinal_outbid`). Seules les mises
+  gagnantes sont prélevées : les R d'une mise perdante, rejetée ou à égalité
+  restent disponibles pour les autres ordres du joueur, qui eux passent après
+  les mises gagnantes. Sans concurrence
+  (assez de places pour toutes les mises), chacune réussit.
 
-Dans les deux cas l'ordre se résout parmi les ordres de gestion. La **carte**,
+Dans les deux cas l'ordre est déposé parmi les ordres de gestion. La **carte**,
 comme toute carte de dignité, se joue à tout moment : le noble est cardinal
 aussitôt, ses voix comptent dans les élections du même hiver et il compte dans
 la majorité absolue du conclave. L'**achat** n'est conféré qu'à l'investiture :

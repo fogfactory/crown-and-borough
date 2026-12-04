@@ -178,6 +178,10 @@ const REASON_KEYS: Record<string, MessageKey> = {
   noble_not_astrologer: 'reports.reason.noble_not_astrologer',
   already_cardinal: 'reports.reason.already_cardinal',
   cardinal_cap_reached: 'reports.reason.cardinal_cap_reached',
+  bid_below_price: 'reports.reason.bid_below_price',
+  cardinal_bid_tied: 'reports.reason.cardinal_bid_tied',
+  cardinal_outbid: 'reports.reason.cardinal_outbid',
+  cardinal_bid_limit: 'reports.reason.cardinal_bid_limit',
   not_cardinal: 'reports.reason.not_cardinal',
   inquiry_limit: 'reports.reason.inquiry_limit',
   trial_limit: 'reports.reason.trial_limit',
@@ -528,6 +532,13 @@ function formatReportOrderLabel(
   })
 }
 
+// The server may send a type this client does not know (a newer server, or a
+// type the front forgot): it is shown as an error so that players report it.
+// The callers pass a `never` so that their switches stay exhaustive at compile time.
+function unknownEventLabel(type: string, t: Translate): string {
+  return t('reports.unknownEventType', { type })
+}
+
 function winterOrderLabel(order: WinterOrder, map: MapData | null, t: Translate): string {
   const territory = territoryCode(map, order.territory, t)
   switch (order.type) {
@@ -539,6 +550,8 @@ function winterOrderLabel(order: WinterOrder, map: MapData | null, t: Translate)
       return `D C ${order.cardCode ?? '—'}`
     case 'dissolve_marriage':
       return `X D ${order.nobleCode ?? '—'}`
+    case 'buy_cardinal':
+      return `N C ${order.nobleCode ?? '—'}${order.amount ? ` ${order.amount}` : ''}`
     case 'inquiry':
       return `Q ${order.nobleCode ?? '—'} ${order.targetCode ?? '—'}`
     case 'trial':
@@ -593,6 +606,10 @@ function winterOrderLabel(order: WinterOrder, map: MapData | null, t: Translate)
       return `W G ${order.nobleCode ?? '—'} ${territory} ${order.targetCode ?? '—'}`
     case 'marriage':
       return `M N ${order.nobleCode ?? '—'} ${order.spouseCode ?? '—'}`
+    default: {
+      const unhandled: never = order.type
+      return unknownEventLabel(unhandled, t)
+    }
   }
 }
 
@@ -672,8 +689,10 @@ function investmentLabel(
       return `D N ${investment.nobleCode ?? '—'} ${DIGNITY_CARD_CODES[investment.dignity ?? 'bastard']}`
     case 'prosperity_founded':
       return `${WINTER_INFRA_SYMBOLS.village} ${territoryCode(map, investment.target, t)} ← ${territoryCode(map, investment.source, t)}`
-    default:
-      return t('reports.winterOrder')
+    default: {
+      const unhandled: never = investment.kind
+      return unknownEventLabel(unhandled, t)
+    }
   }
 }
 

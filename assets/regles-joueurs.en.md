@@ -593,9 +593,12 @@ of its villages and castles** is held by a player.
 ### Cardinals and the pope
 
 A **cardinal** is a promoted bishop, in one of two ways: through the `CAR`
-card (`D N NNN CAR`), effective at once, or through the purchase
-`N C NNN` for {{religion.cardinal_cost}} R, effective at the end of winter.
-The number of cardinals is capped according to the number of players.
+card (`D N NNN CAR`), effective at once, or through the bid `N C NNN [R]`,
+effective at the end of winter. The minimum price is {{religion.cardinal_cost}} R,
+and you may bid more (`N C NNN 12`), once per winter. The number of cardinals is capped according
+to the number of players: the highest bids take the free places and each winner
+pays its own bid. If equal bids contest the last place, they all fail, nothing
+is paid, and the place stays vacant.
 
 As soon as 2 cardinals are in play and the papal throne is empty, a
 **conclave** opens. Candidates are bishops or cardinals (`K P NNN`). Only
@@ -936,7 +939,7 @@ card. Army orders are free.
 | `K R NNN` · `V R NNN` | Candidacy and vote for the throne | vacant throne | 0 |
 | `K E NNN BBB` · `V E NNN BBB` | Candidacy and vote for a bishopric | vacant bishopric | 0 |
 | `K P NNN` · `V P NNN` | Candidacy and vote in the conclave | at least 2 cardinals | 0 |
-| `N C NNN` | Promote your bishop to cardinal | — | {{religion.cardinal_cost}} |
+| `N C NNN [R]` | Bid to promote your bishop to cardinal | bid `R` (optional) | {{religion.cardinal_cost}} min. |
 | `X E NNN` · `X L NNN` | Excommunicate · lift the excommunication | pope | 0 |
 | `X D NNN` | Dissolve a marriage | pope and a spouse's request | 0 |
 | `Q HHH NNN` | Inquiry | cardinal or pope, one per winter | 1 to 5 |

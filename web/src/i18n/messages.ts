@@ -541,6 +541,7 @@ const englishMessages = {
   'orders.hint.fiefTooSmall':
     'Pick at least 2 more territories next to the capital (3 in all).',
   'orders.hint.cost': 'Cost: {cost} R',
+  'orders.hint.minBid': 'Minimum bid: {cost} R',
   'orders.appease': 'Appease a revolt',
   'orders.appeaseHelp':
     'Remove a rebel army: with a free rite that may kill the cleric, or by paying, which is safe.',
@@ -555,7 +556,9 @@ const englishMessages = {
   'orders.calamityVetoHelp':
     'Remove one of the next 3 calamities from the draw pile: it goes to the discard and the following one replaces it. Once per winter.',
   'orders.liftExcommunication': 'Lift an excommunication (X L)',
-  'orders.buyCardinal': 'Buy a cardinal (N C)',
+  'orders.buyCardinal': 'Bid for a cardinal (N C)',
+  'orders.buyCardinalHelp': 'Minimum bid: {cost} R. You may bid more: the highest bid wins the place and pays its own bid. A tie on the last place makes every tied bid fail, at no cost.',
+  'orders.field.bid': 'Bid (R, optional)',
   'orders.calamityVeto': 'Strike a calamity off (V C)',
   'orders.foundFief': 'Found a fief (T F)',
   'orders.foundFiefHelp':
@@ -1084,7 +1087,7 @@ const englishMessages = {
   'reports.famineWarning':
     'short on rations — it defends at reduced strength and cannot attack or support; act before next turn or it will pillage its own position or lose every troop it cannot feed',
   'reports.famineDestroyed': ' · disbanded: no ration reached it',
-  'reports.winterOrder': 'Winter order',
+  'reports.unknownEventType': 'Unknown event type: {type}. Please report this bug.',
   'reports.level': 'Level {level}',
   'reports.noble': 'Noble {noble}',
   'reports.orderReason': '{reason}',
@@ -1162,6 +1165,10 @@ const englishMessages = {
   'reports.reason.already_cardinal':
     'The noble is already a cardinal or being promoted this winter.',
   'reports.reason.cardinal_cap_reached': 'The maximum number of cardinals is reached.',
+  'reports.reason.bid_below_price': 'The bid is below the price of the cardinalate.',
+  'reports.reason.cardinal_bid_tied': 'Tied bids for the last place: nobody wins it and nothing is paid.',
+  'reports.reason.cardinal_outbid': 'Outbid: no place left for this cardinal bid.',
+  'reports.reason.cardinal_bid_limit': 'Only one cardinal bid per winter.',
   'reports.reason.candidate_not_eligible':
     'This noble cannot run: only free, non-excommunicated men are eligible (unmarried for a bishopric or the conclave; non-bastard and holding a fief for the throne).',
   'reports.reason.candidacy_already_filed':
@@ -2537,6 +2544,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.hint.fiefTooSmall':
     'Choisissez au moins 2 territoires de plus, reliés à la capitale (3 au total).',
   'orders.hint.cost': 'Coût : {cost} R',
+  'orders.hint.minBid': 'Mise minimale : {cost} R',
   'orders.appease': 'Apaiser une révolte',
   'orders.appeaseHelp':
     "Retire une armée rebelle : par un rite gratuit qui peut tuer l'ecclésiastique, ou en payant, sans risque.",
@@ -2551,7 +2559,9 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.calamityVetoHelp':
     'Retire une des 3 prochaines calamités de la pioche : elle va à la défausse et la suivante la remplace. Une fois par hiver.',
   'orders.liftExcommunication': 'Lever une excommunication (X L)',
-  'orders.buyCardinal': 'Acheter un cardinal (N C)',
+  'orders.buyCardinal': 'Miser pour un cardinal (N C)',
+  'orders.buyCardinalHelp': 'Mise minimale : {cost} R. Tu peux miser plus : la mise la plus haute emporte la place et paie sa propre mise. Une égalité sur la dernière place fait échouer toutes les mises à égalité, sans frais.',
+  'orders.field.bid': 'Mise (R, facultative)',
   'orders.calamityVeto': 'Rayer une calamité (V C)',
   'orders.foundFief': 'Fonder un fief (T F)',
   'orders.foundFiefHelp':
@@ -3085,7 +3095,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.famineWarning':
     'manque de vivres — elle se défend à force réduite et ne peut ni attaquer ni soutenir ; agis avant le tour suivant ou elle pillera sa case ou perdra toutes les troupes qu’elle ne peut nourrir',
   'reports.famineDestroyed': ' · dissoute : aucune ration ne l’atteint',
-  'reports.winterOrder': "Ordre d'hiver",
+  'reports.unknownEventType': 'Événement de type inconnu : {type}. Merci de signaler ce bug.',
   'reports.level': 'Niveau {level}',
   'reports.noble': 'Noble {noble}',
   'reports.orderReason': '{reason}',
@@ -3171,6 +3181,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     "Seul le propriétaire d'une astrologue libre peut rayer une calamité.",
   'reports.reason.already_cardinal': 'Le noble est déjà cardinal ou promu cet hiver.',
   'reports.reason.cardinal_cap_reached': 'Le nombre maximal de cardinaux est atteint.',
+  'reports.reason.bid_below_price': 'La mise est inférieure au prix du cardinalat.',
+  'reports.reason.cardinal_bid_tied': 'Mises à égalité pour la dernière place : personne ne l\'obtient et rien n\'est payé.',
+  'reports.reason.cardinal_outbid': 'Surenchéri : plus de place pour cette mise de cardinal.',
+  'reports.reason.cardinal_bid_limit': 'Une seule mise de cardinal par hiver.',
   'reports.reason.candidate_not_eligible':
     'Ce noble ne peut pas se présenter : seuls les hommes libres et non excommuniés sont éligibles (célibataires pour un évêché ou le conclave ; non bâtards et titulaires d’un fief pour le trône).',
   'reports.reason.candidacy_already_filed':

@@ -704,21 +704,30 @@ func parseElectionOrderLine(fields []string, lineNumber int, indexes gameIndexes
 	return order, nil
 }
 
-// parseBuyCardinalLine handles N C NNN: NNN is one of the player's bishops,
-// promoted to cardinal at the investiture. Ownership, the title, the cap and
-// the cost are engine rejects.
+// parseBuyCardinalLine handles N C NNN [R]: NNN is one of the player's
+// bishops, promoted to cardinal at the investiture if the bid R wins; R
+// defaults to the price. Ownership, the title, the cap and the price are
+// engine rejects.
 func parseBuyCardinalLine(fields []string, lineNumber int, indexes gameIndexes) (models.WinterOrder, *ParseError) {
 	if fields[1] != "C" {
 		return models.WinterOrder{}, unknownWinterSubtype(lineNumber, fields[0], fields[1])
 	}
-	if len(fields) != 3 {
+	if len(fields) != 3 && len(fields) != 4 {
 		error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterBuyCardinalShape)
 		return models.WinterOrder{}, &error
 	}
 	if parseError := winterNobleCode(fields[2], lineNumber, indexes); parseError != nil {
 		return models.WinterOrder{}, parseError
 	}
-	return models.WinterOrder{Type: models.WinterOrderTypeBuyCardinal, NobleCode: models.NobleCode(fields[2])}, nil
+	order := models.WinterOrder{Type: models.WinterOrderTypeBuyCardinal, NobleCode: models.NobleCode(fields[2])}
+	if len(fields) == 4 {
+		amount, amountError := parsePositiveAmount(fields[3], lineNumber, i18n.WinterBuyCardinalBid)
+		if amountError != nil {
+			return models.WinterOrder{}, amountError
+		}
+		order.Amount = amount
+	}
+	return order, nil
 }
 
 // parseInquiryLine handles Q HHH NNN: HHH is the investigating cardinal or

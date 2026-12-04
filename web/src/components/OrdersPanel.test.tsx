@@ -1080,7 +1080,7 @@ describe('OrdersPanel title and card order dialogs', () => {
     renderWinter({ pope: 'LEO', winterAids: aids })
     expect(screen.queryByRole('button', { name: /Excommunicate/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Lift an excommunication/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Buy a cardinal/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Bid for a cardinal/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Found a fief/ })).toBeNull()
   })
 
@@ -1089,10 +1089,21 @@ describe('OrdersPanel title and card order dialogs', () => {
       bishoprics: [{ region: 'R1', name: 'Ros', territories: ['AAA'], bishop: 'POP' }],
       winterAids: { ...aids, buyableCardinals: ['POP'] },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Buy a cardinal' }))
-    expect(screen.getByText('Cost: 8 R')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Bid for a cardinal/ }))
+    expect(screen.getByText(/Minimum bid: 8 R/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Add the order' }))
     expect(onWinterChange).toHaveBeenCalledWith('N C POP # buy cardinal Sieur Pie\n')
+  })
+
+  it('lets a bishop bid more than the price for a cardinal', () => {
+    const onWinterChange = renderWinter({
+      bishoprics: [{ region: 'R1', name: 'Ros', territories: ['AAA'], bishop: 'POP' }],
+      winterAids: { ...aids, buyableCardinals: ['POP'] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Bid for a cardinal/ }))
+    fireEvent.change(screen.getByLabelText('Bid (R, optional)'), { target: { value: '12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add the order' }))
+    expect(onWinterChange).toHaveBeenCalledWith('N C POP 12 # buy cardinal Sieur Pie\n')
   })
 
   it('lets a cardinal investigate a noble and prices it', () => {
@@ -1208,7 +1219,7 @@ describe('OrdersPanel title and card order dialogs', () => {
       winterAids: { ...aids, buyableCardinals: ['POP'] },
       // the sheet below already carries the order
     }, vi.fn(), 'winter', 'N C POP # buy cardinal Sieur Pie\n')
-    expect(screen.queryByRole('button', { name: /Buy a cardinal/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Bid for a cardinal/ })).toBeNull()
   })
 
   it('plays a special card on a region and discards it in winter', () => {

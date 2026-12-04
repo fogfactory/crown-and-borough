@@ -606,9 +606,13 @@ villages et châteaux** est tenu par un joueur.
 ### Cardinaux et pape
 
 Un **cardinal** est un évêque promu, de deux façons : par la carte `CAR`
-(`D N NNN CAR`), effective aussitôt, ou par l'achat `N C NNN` pour
-{{religion.cardinal_cost}} R, effectif à la fin de l'hiver. Le nombre de
-cardinaux est plafonné selon le nombre de joueurs.
+(`D N NNN CAR`), effective aussitôt, ou par l'enchère `N C NNN [R]`, effective
+à la fin de l'hiver. Le prix minimum est de {{religion.cardinal_cost}} R, et tu
+peux miser plus (`N C NNN 12`), une seule fois par hiver. Le nombre de cardinaux est plafonné selon le
+nombre de joueurs : les mises les plus hautes obtiennent les places libres et
+chaque gagnant paie sa propre mise. Si des mises égales se disputent la
+dernière place, elles échouent toutes, sans rien payer, et la place reste
+vacante.
 
 Dès que 2 cardinaux sont en jeu et que le trône pontifical est vide, un
 **conclave** s'ouvre. Les candidats sont des évêques ou des cardinaux
@@ -959,7 +963,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 | `K R NNN` · `V R NNN` | Candidature et vote pour le trône | trône vacant | 0 |
 | `K E NNN BBB` · `V E NNN BBB` | Candidature et vote à un évêché | évêché vacant | 0 |
 | `K P NNN` · `V P NNN` | Candidature et vote au conclave | 2 cardinaux au moins | 0 |
-| `N C NNN` | Promouvoir ton évêque cardinal | — | {{religion.cardinal_cost}} |
+| `N C NNN [R]` | Miser pour promouvoir ton évêque cardinal | mise `R` (facultative) | {{religion.cardinal_cost}} min. |
 | `X E NNN` · `X L NNN` | Excommunier · lever l'excommunication | pape | 0 |
 | `X D NNN` | Dissoudre un mariage | pape et demande d'un époux | 0 |
 | `Q HHH NNN` | Enquête | cardinal ou pape, une par hiver | 1 à 5 |

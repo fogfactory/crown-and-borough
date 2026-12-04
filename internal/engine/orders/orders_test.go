@@ -886,7 +886,11 @@ func TestParseBuyCardinalWinterOrder(t *testing.T) {
 	if !reflect.DeepEqual(orders, want) {
 		t.Fatalf("orders = %#v, want %#v", orders, want)
 	}
-	for _, text := range []string{"N C", "N C JEA CAL", "N X JEA", "N C ZZZ", "N C J1A"} {
+	orders, parseErrors = ParseWinterOrders("N C JEA 12", game)
+	if len(parseErrors) != 0 || len(orders) != 1 || orders[0].Amount != 12 {
+		t.Fatalf("bid: orders = %#v, errors = %#v", orders, parseErrors)
+	}
+	for _, text := range []string{"N C", "N C JEA CAL", "N C JEA 0", "N C JEA 8 9", "N X JEA", "N C ZZZ", "N C J1A"} {
 		if _, parseErrors := ParseWinterOrders(text, game); len(parseErrors) == 0 {
 			t.Errorf("ParseWinterOrders(%q) accepted a malformed cardinal purchase", text)
 		}
