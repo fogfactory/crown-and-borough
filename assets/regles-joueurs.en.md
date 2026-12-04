@@ -407,7 +407,9 @@ cards (a first name, a sex) and dignity cards.
   can give orders from the next season on. He arrives with the army: if that
   army is ordered to move (a maneuver included) the same season, the noble
   follows it, according to his noble markers if he has any, otherwise to the
-  last territory of the maneuver.
+  last territory of the maneuver. With `R N CCC XXX EON` you play the
+  Chevalier d'Éon card at the same time: `CCC` must be a lady, who appears
+  under a male identity (see "Dignities").
 - **Cap**: you own at most {{noble_limit}} living nobles. Each bastard raises
   this cap by 1, up to {{noble_limit_max}}.
 - **Hand**: {{special_orders.hand_limit}} cards at most, all decks combined.
@@ -516,7 +518,8 @@ heir, from the oldest Claim to the most recent. A Claim is public.
 ### Dignities
 
 A dignity card is played with `D N NNN CCC` on any noble, yours or someone
-else's. A dignity is worth no influence point: its value lies in its effects.
+else's; the Chevalier d'Éon card is the exception: it is played with the
+lady's noble card, at recruitment. A dignity is worth no influence point: its value lies in its effects.
 
 - **The bastard** (`BAS`) is played on any noble. It raises your noble cap,
   closes the line of succession, cannot be king, and its marriage is not an
@@ -528,12 +531,12 @@ else's. A dignity is worth no influence point: its value lies in its effects.
 | Dignity | Code | Marriage | Effect |
 |---|---|---|---|
 | D'Arc | `ARC` | Blocked | +1 strength to the army she commands. |
-| Castellan | `CTL` | Free | In a castle, reveals the orders issued on her fief. |
+| Castellan | `CTL` | Free | In a castle, after each resolution, reveals the current chain of every army on the fiefs of the castle's owner; the chain stays known and is refreshed each turn until it is obsolete; a chain that ends during the resolution is known for that turn. |
 | Abbess | `ABB` | Blocked | Tied to a region: reveals the chains issued there. |
 | Herbalist | `HRB` | Blocked | Shields her territory and its neighbors from plague; her army eats 2 rations less. |
 | Astrologer | `AST` | Free | Shows the next 3 calamities; `V C NNN I` strikes one off per winter. |
-| Chevalier d'Éon | `EON` | Free (unmarried) | Hidden: the lady presents as a man. |
-| Correspondent | `COR` | Free | Hidden: as a player's hostage, reveals all their orders. |
+| Chevalier d'Éon | `EON` | Free (with a woman) | Hidden: played with the lady's card (`R N CCC XXX EON`), she appears as a man; only you know her identity. In a castle or a village, after each resolution she reveals the current chain of every army in her region (same mechanism as the Castellan). |
+| Correspondent | `COR` | Free | Hidden: as a player's hostage, reveals the orders they give this turn. |
 | Spy | `ESP` | Free | Hidden: as a player's hostage, reveals their whole hand. |
 | Poisoner | `EMP` | Free | Hidden: enemy armies in her region eat 1 ration more. |
 | Witch | `SOR` | Free | Hidden: `S R` steers a calamity toward her region. |
@@ -889,7 +892,7 @@ card. Army orders are free.
 
 | Syntax | Order |
 |---|---|
-| `R N CCC XXX` | Recruit the noble of card `CCC` on `XXX` |
+| `R N CCC XXX [EON]` | Recruit the noble of card `CCC` on `XXX` (with `EON`: the lady `CCC` appears under a male identity) |
 | `C N HHH CCC` | `HHH` claims `CCC`'s titles (`CLM` card) |
 | `D N NNN CCC` | Grant dignity `CCC` to `NNN` (`ABB` also takes a region) |
 
@@ -917,7 +920,7 @@ card. Army orders are free.
 |---|---|---|---|
 | `T N` | Draw a noble card | once per winter, hand not full | 0 |
 | `D C CCC` | Discard a card from your hand | — | 0 |
-| `R N CCC XXX` | Recruit a noble | castle or village of yours, with one of your armies | 0 |
+| `R N CCC XXX [EON]` | Recruit a noble | castle or village of yours, with one of your armies; `EON`: a lady and the `EON` card in hand | 0 |
 | `C N HHH CCC` | Claim | `CLM` card; `HHH` recruited during a marriage with `CCC` | 0 |
 | `D N NNN CCC` | Grant a dignity | card in hand | 0 |
 | `R T XXX` | Recruit a troop | one of your free nobles on `XXX` or next to it | {{costs.troop}} |
@@ -1112,7 +1115,8 @@ the order of your sheet.
   line. A bastard card played on an heir cancels their Claim.
 - **Dignities**: their bonuses are suspended in the dungeon. A hostage lady
   keeps them, and her captor also benefits from the passive bonuses.
-- **Chevalier d'Éon**: once unmasked (by capture, inquiry, or a Claim
+- **Chevalier d'Éon**: recruited with the lady's card, she appears as a man.
+  Once unmasked (by capture, inquiry, or a Claim
   targeting her marriage), she is excommunicated ex officio.
 - **Witch**: `S R NNN CAL` calls a calamity (`PE`, `MT` or `FA`) onto her
   region if it is drawn; `S R NNN N` sets the season of the first calamity

@@ -139,9 +139,9 @@ aucun combat et aucun ravitaillement ne sont résolus. Le joueur soumet une
 liste d'investissements directs, traités dans l'ordre saisi :
 
 - les cartes du deck de nobles se piochent (`T N`) et se défaussent (`D C CCC`) pendant les saisons d'action, dans le champ `special` ; les ordres qui les jouent (`R N`, `C N`, `D N`) se soumettent en toute saison. La feuille d'hiver, champ `winter`, n'existe qu'en hiver ;
-- `R N CCC XXX` — jouer la carte de noble `CCC` de la main pour recruter ce noble sur `XXX` ;
+- `R N CCC XXX [EON]` — jouer la carte de noble `CCC` de la main pour recruter ce noble sur `XXX` ; avec `EON`, `CCC` est une dame et la carte du Chevalier d'Éon est jouée avec elle : le noble apparaît sous une identité masculine (voir `specs/dames.md`) ;
 - `C N HHH CCC` — consomme une carte de prétention : l'héritier `HHH` (noble du joueur posé pendant un mariage de `CCC`) réclame les titres de fief du noble `CCC` d'un autre joueur ([succession.md](succession.md#prétentions-claims)) ;
-- `D N NNN CCC` — jouer la carte de dignité `CCC` (`BAS` : bâtard ; `ARC`, `CTL`, `ABB`, `HRB`, `AST`, `EON`, `COR`, `ESP`, `EMP`, `SOR`, `ENC` : dignités des dames ; `D N NNN ABB TER` pour l'Abbesse, voir `specs/dames.md`) de la main sur le noble `NNN` ;
+- `D N NNN CCC` — jouer la carte de dignité `CCC` (`BAS` : bâtard ; `ARC`, `CTL`, `ABB`, `HRB`, `AST`, `COR`, `ESP`, `EMP`, `SOR`, `ENC` : dignités des dames ; `D N NNN ABB TER` pour l'Abbesse, voir `specs/dames.md`) de la main sur le noble `NNN` ;
 - `D S NNN CAL` / `D E NNN CAL` / `D A NNN CAL` — rituels de la Sorcière, de l'Enchanteresse et de l'Astrologue `NNN` : fixer sur la région de la Sorcière, écarter de la région de l'Enchanteresse, ou rayer une calamité de kind `CAL` (`PE`, `MT`, `FA`) mise de côté pour l'année suivante ([dames.md](dames.md#rituels-et-calamités)) ;
 - `A N XXX` — annoblir gratuitement une armée sur `XXX` lorsque le joueur n'a plus aucun noble ;
 - `R T XXX` — recruter une troupe sur `XXX` ;
@@ -203,7 +203,7 @@ de noble et de dignité — atteint `special_orders.hand_limit` ; `noble_deck_em
 pioche vide est reconstituée en mélangeant la défausse). `D C CCC` défausse une carte
 de la main de nobles sans la jouer : elle rejoint la défausse du deck telle quelle,
 libère une place de main et n'est pas nommée dans le rapport public
-(`card_not_in_hand` si elle n'est pas en main). `R N CCC XXX` joue une
+(`card_not_in_hand` si elle n'est pas en main). `R N CCC XXX [EON]` joue une
 carte de noble de la main : le noble apparaît sur `XXX`, qui exige une
 infrastructure de peuplement (château ou village) et une armée du joueur, et
 le joueur ne doit pas déjà posséder 4 nobles vivants (libres, otages ou au
@@ -212,7 +212,7 @@ main est rejetée (`card_not_in_hand`). Le noble recruté suit l'armée sur laqu
 même saison (manœuvre comprise), il l'accompagne selon ses marqueurs de noble,
 sinon jusqu'au dernier territoire de la feuille d'ordres. Il ne peut donner
 ses propres ordres qu'à partir de la saison suivante. Les ordres suivants de la même feuille
-(`D N`, `C N`, `M N`) peuvent viser le noble que `R N` vient de recruter. Chaque noble porteur de la dignité de
+(`D N`, `C N`, `M N`) peuvent viser le noble que `R N` vient de recruter, sauf un Chevalier d'Éon, dont le code masculin n'est connu qu'à la résolution. Chaque noble porteur de la dignité de
 **bâtard** relève ce plafond de 1 (6 au plus), quel que soit son statut ;
 ce noble est toujours le dernier de la ligne de succession, ne reçoit un
 nouveau titre que s'il est le dernier de sa lignée, garde celui qu'il détient, ne peut pas être roi, est placé

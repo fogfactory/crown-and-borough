@@ -1055,7 +1055,7 @@ P BRI
 BRI D BRI ATL NOR
 ```
 
-Les ordres d'hiver v1 comprennent `A N`, `R N CCC XXX` (jouer la carte de noble `CCC` de la main pour recruter sur `XXX`), `C N HHH CCC` (consomme une carte de prétention `CLM` ; prétention de l'héritier `HHH` sur `CCC`, type `claim`, événement `claim`, état `claims`, tour de pose `placedTurn` des nobles), `D N NNN CCC` (jouer la carte de dignité `CCC` sur le noble `NNN`), `D S NNN CAL`, `D E NNN CAL` et `D A NNN CAL` (rituels de la Sorcière, de l'Enchanteresse et de l'Astrologue, validés à la soumission : `ritual_duplicate_noble`), `R T`, `C M`, `C C`, `C D`, `E C`,
+Les ordres d'hiver v1 comprennent `A N`, `R N CCC XXX [EON]` (jouer la carte de noble `CCC` de la main pour recruter sur `XXX` ; `EON` joue aussi la carte du Chevalier d'Éon, champ `eon` de l'ordre, et émet un événement privé `eon_identity` révélant la dame à son propriétaire, `secretCode`/`secretName`), `C N HHH CCC` (consomme une carte de prétention `CLM` ; prétention de l'héritier `HHH` sur `CCC`, type `claim`, événement `claim`, état `claims`, tour de pose `placedTurn` des nobles), `D N NNN CCC` (jouer la carte de dignité `CCC` sur le noble `NNN`), `D S NNN CAL`, `D E NNN CAL` et `D A NNN CAL` (rituels de la Sorcière, de l'Enchanteresse et de l'Astrologue, validés à la soumission : `ritual_duplicate_noble`), `R T`, `C M`, `C C`, `C D`, `E C`,
 `O N`, `P N`, `H N`, `G XXX YYY N`, `T F NNN XXX YYY ZZZ …` (constituer un
 fief) et `T A NNN XXX` (attribuer un fief vacant), `M N XXX YYY` (marier deux nobles de
 deux joueurs, ordre symétrique), les ordres religieux de [religieux.md](religieux.md) (`K E NNN BBB` / `K P NNN` candidature, `V E NNN BBB` / `V P NNN` vote, `X E NNN` excommunication, `X L NNN` levée, `J HHH NNN` procès à deux cardinaux, `Q HHH NNN` enquête ; le premier ordre valide d'un joueur est retenu par élection).
@@ -1083,7 +1083,7 @@ tirés : `joueurs × (noble_limit_max + 1)` cartes de noble, réduit pour que ch
 reçoive un nom libre de `prenoms.csv`, réparties à parts égales entre les
 sexes, plus `2 × joueurs` cartes de bâtard (code `BAS`), et une carte de noble
 homme de plus mise de côté dans `reserve`, jamais distribuée : le Chevalier
-d'Éon y prend l'identité masculine de sa noble. Une carte jouée passe dans `played`, liée au noble sur lequel elle
+d'Éon y prend l'identité masculine de la dame recrutée avec lui. Une carte jouée passe dans `played`, liée au noble sur lequel elle
 agit (`{card, noble}`), tant que celui-ci vit. À la mort du noble, sa carte de
 noble sort de `cards` et une nouvelle carte de noble du même sexe, prise dans
 `namePool` (les prénoms que ni une carte, ni un noble, ni un noble mort

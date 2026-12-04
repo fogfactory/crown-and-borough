@@ -417,7 +417,10 @@ des cartes de noble (un prénom, un sexe) et des cartes de dignité.
   Le noble peut donner des ordres à partir de la saison suivante. Il arrive
   avec l'armée : si cette armée reçoit un ordre de déplacement (manœuvre
   comprise) la même saison, le noble la suit, selon ses marqueurs de noble
-  s'il en a, sinon jusqu'au dernier territoire de la manœuvre.
+  s'il en a, sinon jusqu'au dernier territoire de la manœuvre. Avec
+  `R N CCC XXX EON`, tu joues en même temps la carte du Chevalier d'Éon :
+  `CCC` doit être une dame, qui apparaît sous une identité masculine (voir
+  « Les dignités »).
 - **Plafond** : tu possèdes au plus {{noble_limit}} nobles vivants. Chaque
   bâtard relève ce plafond de 1, jusqu'à {{noble_limit_max}}.
 - **Main** : {{special_orders.hand_limit}} cartes au plus, tous decks
@@ -526,7 +529,8 @@ héritier vivant, du Claim le plus ancien au plus récent. Un Claim est public.
 ### Les dignités
 
 Une carte de dignité se joue avec `D N NNN CCC` sur n'importe quel noble, le
-tien ou un autre. Une dignité ne rapporte aucun point d'influence : elle vaut
+tien ou un autre ; la carte du Chevalier d'Éon fait exception : elle se joue
+avec la carte de noble de la dame, au recrutement. Une dignité ne rapporte aucun point d'influence : elle vaut
 par ses effets.
 
 - **Le bâtard** (`BAS`) se joue sur tout noble. Il relève ton plafond de
@@ -539,12 +543,12 @@ par ses effets.
 | Dignité | Code | Mariage | Effet |
 |---|---|---|---|
 | D'Arc | `ARC` | Bloquée | +1 de force à l'armée qu'elle commande. |
-| Châtelaine | `CTL` | Libre | Dans un château, révèle les ordres émis sur son fief. |
+| Châtelaine | `CTL` | Libre | Dans un château, après chaque résolution, révèle la chaîne en cours de chaque armée sur les fiefs du propriétaire du château ; la chaîne reste connue et est rafraîchie chaque tour jusqu'à ce qu'elle soit obsolète ; une chaîne qui se termine pendant la résolution est connue pour ce tour. |
 | Abbesse | `ABB` | Bloquée | Liée à une région : révèle les chaînes émises dans cette région. |
 | Herboriste | `HRB` | Bloquée | Protège de la peste sa case et ses voisines ; son armée mange 2 rations de moins. |
 | Astrologue | `AST` | Libre | Montre les 3 prochaines calamités ; `V C NNN I` en raye une par hiver. |
-| Chevalier d'Éon | `EON` | Libre (célibataire) | Cachée : la dame se présente comme un homme. |
-| Correspondante | `COR` | Libre | Cachée : otage d'un joueur, révèle tous ses ordres. |
+| Chevalier d'Éon | `EON` | Libre (avec une femme) | Cachée : jouée avec la carte de la dame (`R N CCC XXX EON`), elle apparaît comme un homme ; toi seul connais son identité. Dans un château ou un village, révèle après chaque résolution la chaîne en cours de chaque armée de sa région (même mécanisme que la Châtelaine). |
+| Correspondante | `COR` | Libre | Cachée : otage d'un joueur, révèle les ordres qu'il donne ce tour. |
 | Espionne | `ESP` | Libre | Cachée : otage d'un joueur, révèle toute sa main. |
 | Empoisonneuse | `EMP` | Libre | Cachée : les armées adverses de sa région mangent 1 ration de plus. |
 | Sorcière | `SOR` | Libre | Cachée : `S R` oriente une calamité vers sa région. |
@@ -913,7 +917,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 
 | Syntaxe | Ordre |
 |---|---|
-| `R N CCC XXX` | Recruter le noble de la carte `CCC` sur `XXX` |
+| `R N CCC XXX [EON]` | Recruter le noble de la carte `CCC` sur `XXX` (avec `EON` : la dame `CCC` apparaît sous une identité masculine) |
 | `C N HHH CCC` | Prétention de `HHH` sur les titres de `CCC` (carte `CLM`) |
 | `D N NNN CCC` | Conférer à `NNN` la dignité `CCC` (`ABB` prend en plus une région) |
 
@@ -941,7 +945,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 |---|---|---|---|
 | `T N` | Piocher une carte de noble | une fois par hiver, main non pleine | 0 |
 | `D C CCC` | Défausser une carte de ta main | — | 0 |
-| `R N CCC XXX` | Recruter un noble | château ou village à toi, avec une de tes armées | 0 |
+| `R N CCC XXX [EON]` | Recruter un noble | château ou village à toi, avec une de tes armées ; `EON` : une dame et la carte `EON` en main | 0 |
 | `C N HHH CCC` | Prétention | carte `CLM` ; `HHH` né d'un mariage avec `CCC` | 0 |
 | `D N NNN CCC` | Conférer une dignité | carte en main | 0 |
 | `R T XXX` | Recruter une troupe | un de tes nobles libres sur `XXX` ou à côté | {{costs.troop}} |
@@ -1136,7 +1140,8 @@ ordres dans l'ordre de ta feuille.
   lignée. Une carte de bâtard jouée sur un héritier annule son Claim.
 - **Dignités** : leurs bonus sont suspendus au donjon. Une dame otage les
   garde, et son geôlier profite aussi des bonus passifs.
-- **Chevalier d'Éon** : démasquée (par capture, enquête, ou Claim visant son
+- **Chevalier d'Éon** : recrutée avec la carte de la dame, elle apparaît comme
+  un homme. Démasquée (par capture, enquête, ou Claim visant son
   mariage), elle est excommuniée d'office.
 - **Sorcière** : `S R NNN CAL` appelle une calamité (`PE`, `MT` ou `FA`) sur
   sa région si elle est tirée ; `S R NNN N` fixe la saison de la première
