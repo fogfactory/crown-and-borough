@@ -54,6 +54,10 @@ rhythm (one hour per turn), saves a sketch for one house and seals the orders of
 the other, and prints a sign-in link; `--soon` moves the deadline a couple of
 minutes ahead to watch the countdown, the automatic resolution and the new turn.
 
+The lobby (seed candidates, map format) is demonstrated by
+`scripts/lobby-demo.sh`: it starts the same stack, creates a four-house game
+where two houses have arrived and prints a sign-in link for the host.
+
 The admin repair interface (`/admin`) is demonstrated by
 `scripts/admin-demo.sh`: it starts the same stack, creates a started two-house
 game, gives the `admin` claim to admin@mail.com and prints a sign-in link that

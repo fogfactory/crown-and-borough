@@ -387,11 +387,11 @@ func TestCreateGameCountsCastlesVillagesAndStartingTerritories(t *testing.T) {
 	}
 }
 
-func TestGameMapConfigScalesViewportWithPlayers(t *testing.T) {
+func TestGameMapConfigIsSquareAndScalesWithPlayers(t *testing.T) {
 	for _, playerCount := range []int{2, 4, models.MaximumGamePlayers} {
 		config := GameMapConfig(playerCount)
-		wantWidth := 1000 * playerCount / 4
-		wantHeight := 700 * playerCount / 4
+		wantWidth := mapgen.ReferenceMapSide * playerCount / 4
+		wantHeight := wantWidth
 		if config.Width != wantWidth || config.Height != wantHeight {
 			t.Errorf("players=%d: viewport = %dx%d, want %dx%d", playerCount, config.Width, config.Height, wantWidth, wantHeight)
 		}
@@ -713,4 +713,18 @@ func loadGameTestAssets(t *testing.T) assetgen.Assets {
 		t.Fatalf("load assets: %v", err)
 	}
 	return assets
+}
+
+// TestGenerateMapPublishesReferenceMeanTerritoryArea pins the density the
+// front scales its annotations from: the reference map's mean territory area.
+func TestGenerateMapPublishesReferenceMeanTerritoryArea(t *testing.T) {
+	assets := loadGameTestAssets(t)
+	mapData, err := GenerateMap("reference-area", 4, assets)
+	if err != nil {
+		t.Fatalf("GenerateMap: %v", err)
+	}
+	want := float64(mapgen.ReferenceMapSide*mapgen.ReferenceMapSide) / 52
+	if mapData.ReferenceMeanTerritoryArea != want {
+		t.Errorf("ReferenceMeanTerritoryArea = %v, want %v", mapData.ReferenceMeanTerritoryArea, want)
+	}
 }

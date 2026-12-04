@@ -8,13 +8,8 @@ import {
 import { polygonContains } from '@/lib/region-geometry'
 import type { CornerContact, MapData, Point, Terrain, Territory } from '@/types'
 
-const REFERENCE_MAP_PLAYERS = 4
-const REFERENCE_MAP_WIDTH = 1000
-const REFERENCE_MAP_HEIGHT = 700
-const REFERENCE_MAP_TERRITORIES =
-  8 * REFERENCE_MAP_PLAYERS + 4 * (REFERENCE_MAP_PLAYERS + 1)
-const REFERENCE_MEAN_TERRITORY_AREA =
-  (REFERENCE_MAP_WIDTH * REFERENCE_MAP_HEIGHT) / REFERENCE_MAP_TERRITORIES
+/** Reference of the maps stored before the server published it: 1000x700, 52 territories. */
+const LEGACY_REFERENCE_MEAN_TERRITORY_AREA = (1000 * 700) / 52
 
 export interface OuterBorder {
   key: string
@@ -87,9 +82,12 @@ export function lowerTerritory(first: Territory, second: Territory): Territory {
  * Scale annotations from the actual territory footprint, not the player
  * count, so markers keep a constant size relative to their territory.
  */
-export function mapAnnotationScale(territories: Territory[]): number {
+export function mapAnnotationScale(
+  territories: Territory[],
+  referenceMeanArea: number = LEGACY_REFERENCE_MEAN_TERRITORY_AREA,
+): number {
   const meanArea = meanTerritoryArea(territories)
-  return meanArea > 0 ? Math.sqrt(meanArea / REFERENCE_MEAN_TERRITORY_AREA) : 1
+  return meanArea > 0 ? Math.sqrt(meanArea / referenceMeanArea) : 1
 }
 
 /** Map extent and the outer/shared border segments derived from the polygons. */
