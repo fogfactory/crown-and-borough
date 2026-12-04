@@ -34,9 +34,7 @@ doit être reportée dans les specs correspondantes.
   que les parties existantes ne peuvent pas absorber ; jamais déployée
   directement. Le label de l'issue GitHub (`main` ou `develop`) indique la
   cible ; sans label, viser `main`.
-- Les noms de branche sont libres. Ne jamais renommer une branche ni modifier
-  un titre pour contourner la policy de PR : elle vérifie seulement que le
-  titre est un Conventional Commit et qu'un changement cassant (`!` ou footer
+- Les noms de branche sont libres. Un changement cassant (`!` ou footer
   `BREAKING CHANGE:`) ne vise pas `main`.
 - Ne jamais pousser directement sur `main` ou `develop`. Toujours passer par
   une PR avec revue et CI verte.
