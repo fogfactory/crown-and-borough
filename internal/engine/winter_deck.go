@@ -261,24 +261,16 @@ func (ctx *resolutionContext) programCalamity(cardID models.SpecialCardID, kind 
 		return false
 	}
 	season := free[newCalamitySeasonRNG(ctx.state.Seed, ctx.state.Turn, cardID).IntN(len(free))]
-	ritual := ctx.ritualFor(kind, len(augury.Calamities) == 0, free)
-	if ritual != nil && ritual.order.Season != "" {
-		season = ritual.order.Season
-	}
 	seeds := make([]models.TerritoryID, len(ctx.state.Regions))
 	for index, region := range ctx.state.Regions {
 		seeds[index] = region.Seed
 	}
 	sort.Slice(seeds, func(i, j int) bool { return seeds[i] < seeds[j] })
 	regionRNG := newCalamityRegionRNG(ctx.state.Seed, ctx.state.Turn, cardID)
-	regionSeed := seeds[regionRNG.IntN(len(seeds))]
-	if ritual != nil {
-		regionSeed = ritual.region
-		ctx.completeRitual(ritual, kind, season)
-	}
-	augury.Calamities = append(augury.Calamities, models.Calamity{CardID: cardID, Kind: kind, Year: year, Season: season, RegionSeed: regionSeed, Ritual: ritual != nil})
+	regionSeed, bent := ctx.ritualRegion(kind, season, augury.Calamities, seeds, regionRNG, seeds[regionRNG.IntN(len(seeds))])
+	augury.Calamities = append(augury.Calamities, models.Calamity{CardID: cardID, Kind: kind, Year: year, Season: season, RegionSeed: regionSeed, Ritual: bent})
 	ctx.state.Auguries[year] = augury
-	ctx.events = append(ctx.events, Event{Type: EventTypeCalamityScheduled, Phase: winterPhase, CardID: cardID, CardKind: kind, RegionSeed: regionSeed, Season: season, Year: year, Ritual: ritual != nil})
+	ctx.events = append(ctx.events, Event{Type: EventTypeCalamityScheduled, Phase: winterPhase, CardID: cardID, CardKind: kind, RegionSeed: regionSeed, Season: season, Year: year, Ritual: bent})
 	return true
 }
 

@@ -106,11 +106,13 @@ const (
 	// inquiry taught them who commissioned an assassination (NobleCode: the
 	// victim, CommissionerCode: the commissioner).
 	EventTypeAssassinationRevealed EventType = "assassination_revealed"
-	// EventTypeCalamityVeto is private: no report section lists it.
-	EventTypeCalamityVeto EventType = "calamity_veto"
-	EventTypeNobleDiscard EventType = "noble_discard"
-	EventTypeClaim        EventType = "claim"
-	EventTypeEonUnmasked  EventType = "eon_unmasked"
+	EventTypeNobleDiscard          EventType = "noble_discard"
+	EventTypeClaim                 EventType = "claim"
+	EventTypeEonUnmasked           EventType = "eon_unmasked"
+	// EventTypeEonIdentity is private to the owner of a chevalier d'Éon, at
+	// the recruitment: NobleCode and NobleName are the public male noble,
+	// SecretCode and SecretName the lady behind it.
+	EventTypeEonIdentity EventType = "eon_identity"
 	// EventTypeInquiry is the paid Q order (ResourceSpent), emitted whether or
 	// not the target hid a dignity.
 	EventTypeInquiry EventType = "inquiry"
@@ -126,8 +128,11 @@ const (
 	EventTypeElectionOpened EventType = "election_opened"
 	EventTypeElectionResult EventType = "election_result"
 	EventTypeInvestiture    EventType = "investiture"
-	// EventTypeRitual is private to the Witch's owner: the declaration of a
-	// ritual, then its outcome (Reason "succeeded" or "failed").
+	// EventTypeRitual is private to the owner of the Witch, Enchantress or
+	// Astrologue: the declaration of a ritual, then its outcome (Reason
+	// "succeeded" or "failed"); a conflict between a Witch and an Enchantress
+	// adds Reason "benevolent_forces" (to the Witch) and "malevolent_forces"
+	// (to the Enchantress).
 	EventTypeRitual EventType = "ritual"
 	// EventTypeExcommunication and EventTypeExcommunicationLifted are public
 	// papal sanctions (winter stage 1).
@@ -297,6 +302,11 @@ type Event struct {
 	// an assassination (PreviousOwnerID is then the victim's owner).
 	CommissionerCode models.NobleCode `json:"commissionerCode,omitempty"`
 	CommissionerName string           `json:"commissionerName,omitempty"`
+
+	// SecretCode and SecretName are the lady an EventTypeEonIdentity event
+	// reveals behind the male noble.
+	SecretCode models.NobleCode `json:"secretCode,omitempty"`
+	SecretName string           `json:"secretName,omitempty"`
 
 	// Dignity is the dignity a EventTypeDignity event confers.
 	Dignity models.Dignity `json:"dignity,omitempty"`

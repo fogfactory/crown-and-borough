@@ -49,7 +49,8 @@ func (order drawNobleOrder) Apply(ctx *ExecutionContext) {
 // dignityOrder is D N XXX CCC: it plays the dignity card CCC from the
 // player's hand on the noble XXX, whoever owns it: any dignity can be played
 // on any noble, secret ones included. Only the card must come from the
-// player's own hand. It is free.
+// player's own hand. It is free. The chevalier d'Éon is the exception: its
+// card is only played with the noble it hides behind (R N CCC XXX EON).
 type dignityOrder struct{ order models.WinterOrder }
 
 func (order dignityOrder) Apply(ctx *ExecutionContext) {
@@ -69,6 +70,10 @@ func (order dignityOrder) Apply(ctx *ExecutionContext) {
 	card, handIndex, inHand := resolution.state.NobleDeck.HandCard(playerID, models.NobleCardKindDignity, winterOrder.CardCode)
 	if !inHand {
 		resolution.rejectWinterOrder(playerID, winterOrder, "card_not_in_hand")
+		return
+	}
+	if card.Dignity.Effect().RecruitOnly {
+		resolution.rejectWinterOrder(playerID, winterOrder, "eon_only_at_recruitment")
 		return
 	}
 	if card.Dignity == models.DignityCardinal {
@@ -95,29 +100,10 @@ func (order dignityOrder) Apply(ctx *ExecutionContext) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "dignity_region_unknown")
 		return
 	}
-	poolIndex := -1
-	fromReserve := resolution.hasReservedMaleCard()
-	if effect.ChangesSexToMale {
-		if !fromReserve {
-			if poolIndex = resolution.firstFreeMaleName(); poolIndex < 0 {
-				resolution.rejectWinterOrder(playerID, winterOrder, "no_free_name")
-				return
-			}
-		}
-	}
 	resolution.consumeNobleCard(playerID, handIndex, noble.ID)
 	noble.Dignities = append(noble.Dignities, card.Dignity)
 	if effect.NeedsRegion {
 		noble.AbbeyRegion = winterOrder.TerritoryID
-	}
-	if effect.ChangesSexToMale {
-		// Silent: a new male noble replaces the lady in public; her identity
-		// stays known to her owner only.
-		identity := resolution.takeMaleIdentity(fromReserve, poolIndex, noble.ID)
-		noble.SecretCode, noble.SecretName, noble.SecretSex = noble.Code, noble.Name, noble.Sex
-		delete(resolution.noblesByCode, winterOrder.NobleCode)
-		noble.Code, noble.Name, noble.Sex = identity.Code, identity.Name, models.SexMale
-		resolution.noblesByCode[models.NobleCode(noble.Code)] = noble.ID
 	}
 	if card.Dignity.Effect().VoidsClaims {
 		resolution.voidClaimOf(noble.ID)
@@ -215,8 +201,8 @@ func (ctx *resolutionContext) hasReservedMaleCard() bool {
 	return ctx.state.NobleDeck != nil && len(ctx.state.NobleDeck.Reserve) > 0
 }
 
-// takeMaleIdentity returns the identity of the male noble that replaces a lady
-// who receives the Chevalier d'Éon: the first card of the reserve, which then
+// takeMaleIdentity returns the identity of the male noble under which a lady
+// recruited with the Chevalier d'Éon appears: the first card of the reserve, which then
 // lies on the noble like any card played on it, or else, without one, the name
 // at poolIndex of the name pool.
 func (ctx *resolutionContext) takeMaleIdentity(fromReserve bool, poolIndex int, nobleID models.NobleID) models.NobleName {

@@ -64,7 +64,6 @@ const (
 	WinterOrderTypeDignity             WinterOrderType = "play_dignity"
 	WinterOrderTypeDiscardNoble        WinterOrderType = "discard_noble_card"
 	WinterOrderTypeClaim               WinterOrderType = "claim"
-	WinterOrderTypeCalamityVeto        WinterOrderType = "calamity_veto"
 	WinterOrderTypeCandidacy           WinterOrderType = "candidacy"
 	WinterOrderTypeVote                WinterOrderType = "vote"
 	WinterOrderTypeRitual              WinterOrderType = "ritual"
@@ -102,7 +101,7 @@ func (t WinterOrderType) IsValid() bool {
 		WinterOrderTypeHostage, WinterOrderTypeDungeon, WinterOrderTypeTransfer,
 		WinterOrderTypeFoundFief, WinterOrderTypeAssignFief, WinterOrderTypeAnnexTerritory, WinterOrderTypeChangeRank, WinterOrderTypeMarriage,
 		WinterOrderTypeDrawNoble, WinterOrderTypeDignity, WinterOrderTypeDiscardNoble,
-		WinterOrderTypeClaim, WinterOrderTypeCalamityVeto,
+		WinterOrderTypeClaim,
 		WinterOrderTypeCandidacy, WinterOrderTypeVote, WinterOrderTypeBuyCardinal,
 		WinterOrderTypeExcommunicate, WinterOrderTypeLiftExcommunication, WinterOrderTypeRitual, WinterOrderTypeInquiry, WinterOrderTypeTrial,
 		WinterOrderTypeRenounceClaim, WinterOrderTypeRenounceTitle,
@@ -205,6 +204,9 @@ type WinterOrder struct {
 	NobleCode    NobleCode       `json:"nobleCode,omitempty"`
 	SpouseCode   NobleCode       `json:"spouseCode,omitempty"`
 	CardCode     string          `json:"cardCode,omitempty"`
+	// Eon marks an R N order that plays the chevalier d'Éon card together
+	// with the noble card CardCode: the lady appears under a male identity.
+	Eon bool `json:"eon,omitempty"`
 	// TargetCode is the noble an inquiry investigates or a trial judges
 	// (NobleCode is then the investigating or backing cardinal or pope).
 	TargetCode NobleCode `json:"targetCode,omitempty"`
@@ -213,14 +215,12 @@ type WinterOrder struct {
 	// Status is the optional status a noble transfer gives a noble handed to
 	// another owner's army (hostage or dungeon); empty keeps its status.
 	Status NobleStatus `json:"status,omitempty"`
-	// Indices are the 1-based positions in the astrologer forecast a
-	// calamity veto removes.
-	Indices []int `json:"indices,omitempty"`
-	// Calamity and Season are the two exclusive choices of a ritual: the kind
-	// of calamity the Witch calls, or the season of the next year she fixes
-	// (specs/dames.md § Sorcière).
+	// Dignity and Calamity are the two fields of a ritual (D S, D E, D A):
+	// the dignity of the noble that performs it (Witch, Enchantress or
+	// Astrologue) and the kind of calamity it targets (specs/dames.md §
+	// Rituels et calamités).
+	Dignity  Dignity  `json:"dignity,omitempty"`
 	Calamity CardKind `json:"calamity,omitempty"`
-	Season   Season   `json:"season,omitempty"`
 }
 
 type DeckOrderType string

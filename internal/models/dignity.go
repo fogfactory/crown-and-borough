@@ -20,6 +20,7 @@ const (
 	DignitySpy           Dignity = "spy"
 	DignityPoisoner      Dignity = "poisoner"
 	DignityWitch         Dignity = "witch"
+	DignityEnchantress   Dignity = "enchantress"
 )
 
 // DignityCardinal is carried by a cardinal that obtained the title with a
@@ -31,18 +32,19 @@ const DignityCardinal Dignity = "cardinal"
 
 // Codes of the dignity cards in D N XXX CCC.
 const (
-	DignityBastardCardCode    = "BAS"
-	DignityDArcCardCode       = "ARC"
-	DignityCastellanCardCode  = "CTL"
-	DignityAbbessCardCode     = "ABB"
-	DignityHerbalistCardCode  = "HRB"
-	DignityAstrologerCardCode = "AST"
-	DignityEonCardCode        = "EON"
-	DignityCorrespondentCode  = "COR"
-	DignitySpyCardCode        = "ESP"
-	DignityPoisonerCardCode   = "EMP"
-	DignityWitchCardCode      = "SOR"
-	DignityCardinalCardCode   = "CAR"
+	DignityBastardCardCode     = "BAS"
+	DignityDArcCardCode        = "ARC"
+	DignityCastellanCardCode   = "CTL"
+	DignityAbbessCardCode      = "ABB"
+	DignityHerbalistCardCode   = "HRB"
+	DignityAstrologerCardCode  = "AST"
+	DignityEonCardCode         = "EON"
+	DignityCorrespondentCode   = "COR"
+	DignitySpyCardCode         = "ESP"
+	DignityPoisonerCardCode    = "EMP"
+	DignityWitchCardCode       = "SOR"
+	DignityEnchantressCardCode = "ENC"
+	DignityCardinalCardCode    = "CAR"
 )
 
 // DignityEffect declares everything a dignity changes in the rules. Every
@@ -94,8 +96,12 @@ type DignityEffect struct {
 	// free carrier sees in winter.
 	CalamityForecast int
 	// SeesFiefOrders lets the owner of the carrier, standing in a castle, and
-	// whoever holds her hostage there, know the orders given on its fief.
+	// whoever holds her hostage there, know the chains of every army standing
+	// on the fiefs of the player who owns that castle.
 	SeesFiefOrders bool
+	// SeesRegionOrders lets the owner of the carrier, standing in a castle or a
+	// village, know the chains of every army standing in her region.
+	SeesRegionOrders bool
 	// NeedsRegion makes the card name the region (bishopric) the carrier is
 	// attached to, for good.
 	NeedsRegion bool
@@ -115,12 +121,14 @@ type DignityEffect struct {
 	// she can only be tried once excommunicated (specs/dames.md § Carte de
 	// procès).
 	ExemptFromDirectTrial bool
-	// Ritual lets the free carrier's owner order a winter ritual that bends
-	// the calamities of the next year (specs/dames.md § Sorcière).
+	// Ritual lets the carrier's owner order a winter ritual that bends the
+	// calamities of the next year, even from a dungeon (specs/dames.md §
+	// Sorcière, Enchanteresse).
 	Ritual bool
-	// ChangesSexToMale turns the carrier into a male noble when it is played
-	// (the chevalier d'Éon).
-	ChangesSexToMale bool
+	// RecruitOnly makes the card playable only together with the noble card
+	// it recruits (R N CCC XXX EON), never on a noble already in play: the
+	// lady then appears under a male identity (the chevalier d'Éon).
+	RecruitOnly bool
 }
 
 // dignityEffects is the single dignity registry.
@@ -149,21 +157,23 @@ var dignityEffects = map[Dignity]DignityEffect{
 		CardCode: DignityHerbalistCardCode, FemaleOnly: true, RequiresUnmarried: true,
 		MarriageBlocked: true, PlagueImmune: true, RationDiscount: 2,
 	},
-	DignityAstrologer: {CardCode: DignityAstrologerCardCode, FemaleOnly: true, CalamityForecast: 3},
+	DignityAstrologer: {CardCode: DignityAstrologerCardCode, FemaleOnly: true, CalamityForecast: 4},
 	DignityChevalierDEon: {
 		CardCode: DignityEonCardCode, FemaleOnly: true, RequiresUnmarried: true,
-		Hidden: true, ChangesSexToMale: true,
+		Hidden: true, RecruitOnly: true, SeesRegionOrders: true,
 	},
 	DignityCorrespondent: {CardCode: DignityCorrespondentCode, FemaleOnly: true, Hidden: true, SeesHostOrders: true},
 	DignitySpy:           {CardCode: DignitySpyCardCode, FemaleOnly: true, Hidden: true, SeesHostHand: true},
 	DignityPoisoner:      {CardCode: DignityPoisonerCardCode, FemaleOnly: true, Hidden: true, RivalConsumption: 1},
 	DignityWitch:         {CardCode: DignityWitchCardCode, FemaleOnly: true, Hidden: true, Ritual: true},
+	DignityEnchantress:   {CardCode: DignityEnchantressCardCode, FemaleOnly: true, Hidden: true, Ritual: true},
 }
 
 // LadyDignities lists the dignities of the ladies, in deck order.
 var LadyDignities = []Dignity{
 	DignityDArc, DignityCastellan, DignityAbbess, DignityHerbalist, DignityAstrologer,
 	DignityChevalierDEon, DignityCorrespondent, DignitySpy, DignityPoisoner, DignityWitch,
+	DignityEnchantress,
 }
 
 // IsValid reports whether the dignity is a known value.
@@ -271,10 +281,18 @@ func (n Noble) activeDignity(test func(DignityEffect) bool) bool {
 	return n.DignityActive() && n.anyDignity(test)
 }
 
-// CanPerformRitual reports whether the noble can order a ritual: she carries
-// a ritual dignity and is not in a dungeon.
-func (n Noble) CanPerformRitual() bool {
-	return n.activeDignity(func(e DignityEffect) bool { return e.Ritual })
+// RitualDignities lists the dignities the noble can order a winter ritual
+// with: the Witch and the Enchantress whatever her status, the Astrologue
+// only while she is not in a dungeon (specs/dames.md § Rituels et calamités).
+func (n Noble) RitualDignities() []Dignity {
+	var dignities []Dignity
+	for _, dignity := range n.Dignities {
+		effect := dignityEffects[dignity]
+		if effect.Ritual || (effect.CalamityForecast > 0 && n.DignityActive()) {
+			dignities = append(dignities, dignity)
+		}
+	}
+	return dignities
 }
 
 // ProtectsFromPlague reports whether the noble shields its surroundings from
@@ -322,10 +340,13 @@ func (n Noble) CalamityForecast() int {
 	return forecast
 }
 
-// SeesFiefOrders, SeesAbbeyOrders, SeesHostOrders and SeesHostHand report the
-// information powers of the noble's active dignities.
+// SeesFiefOrders, SeesRegionOrders, SeesAbbeyOrders, SeesHostOrders and
+// SeesHostHand report the information powers of the noble's active dignities.
 func (n Noble) SeesFiefOrders() bool {
 	return n.activeDignity(func(e DignityEffect) bool { return e.SeesFiefOrders })
+}
+func (n Noble) SeesRegionOrders() bool {
+	return n.activeDignity(func(e DignityEffect) bool { return e.SeesRegionOrders })
 }
 func (n Noble) SeesAbbeyOrders() bool {
 	return n.activeDignity(func(e DignityEffect) bool { return e.SeesAbbeyOrders })

@@ -92,7 +92,7 @@ func TestBuildNobleDeckSizesParityAndBastards(t *testing.T) {
 			if want := max(1, nobles/(2*max(players-1, 4))); claims != want {
 				t.Errorf("claim cards = %d, want %d on top of the deck", claims, want)
 			}
-			if nobles > players*7 || (players <= 9 && nobles != players*7) {
+			if nobles != players*7 {
 				t.Errorf("noble cards = %d, want %d (7 per player)", nobles, players*7)
 			}
 			if want := 2 * players; dignities != want {
@@ -129,8 +129,8 @@ func TestBuildNobleDeckFourPlayers(t *testing.T) {
 	deck := buildNobleDeck("deck-four", deckTestPlayers(4), 6, prenoms, startingCodes(prenoms, 8), 0)
 	males, females, dignities := countKinds(deck)
 	claims := claimsOf(deck)
-	if len(deck.Cards) != 50 || dignities != 8 || claims != 3 || males+females != 28 {
-		t.Errorf("deck = %d cards (%d bastards, %d claims, %d nobles), want 50 (8 bastards, 10 lady dignities, 3 claims, 28 nobles, 1 reserved)", len(deck.Cards), dignities, claims, males+females)
+	if len(deck.Cards) != 51 || dignities != 8 || claims != 3 || males+females != 28 {
+		t.Errorf("deck = %d cards (%d bastards, %d claims, %d nobles), want 51 (8 bastards, 11 lady dignities, 3 claims, 28 nobles, 1 reserved)", len(deck.Cards), dignities, claims, males+females)
 	}
 	for _, player := range deckTestPlayers(4) {
 		if hand, exists := deck.Hands[player.ID]; !exists || len(hand) != 0 {
@@ -236,8 +236,8 @@ func TestCreateGameBuildsNobleDeckWithoutStartingNames(t *testing.T) {
 		t.Error("the same seed created two different noble decks")
 	}
 	deck := first.NobleDeck
-	if deck == nil || len(deck.Cards) != 52 {
-		t.Fatalf("deck = %+v, want 52 cards", deck)
+	if deck == nil || len(deck.Cards) != 53 {
+		t.Fatalf("deck = %+v, want 53 cards", deck)
 	}
 	starting := map[string]bool{}
 	for _, noble := range first.Nobles {
@@ -247,5 +247,36 @@ func TestCreateGameBuildsNobleDeckWithoutStartingNames(t *testing.T) {
 		if card.Kind == models.NobleCardKindNoble && starting[card.Code] {
 			t.Errorf("noble card %+v collides with a starting noble", card)
 		}
+	}
+}
+
+// A player with a free place in the hand must always find a noble card to
+// draw, however the other players hoard them: noble cards are either in the
+// deck, in a hand (at most hand_limit per player) or on a noble in play, and
+// a player holds at most noble_limit_max nobles, of which starting_nobles
+// came from no card, and the bastard cards that raise the cap up to
+// noble_limit_max stay on their nobles. With a hand of 3 the 9 cards per player
+// the deck holds (7 noble cards, 2 bastard cards) always exceed that bound by
+// 3; a hand of 4 or more breaks it from 4 players.
+func TestNobleDeckCannotBeStarvedByHoarding(t *testing.T) {
+	balance, err := assetgen.LoadBalance("../../assets")
+	if err != nil {
+		t.Fatalf("LoadBalance = %v", err)
+	}
+	prenoms := realPrenoms(t)
+	for players := models.MinimumGamePlayers; players <= models.MaximumGamePlayers; players++ {
+		t.Run(fmt.Sprintf("%d players", players), func(t *testing.T) {
+			used := startingCodes(prenoms, balance.StartingNobles*players)
+			deck := buildNobleDeck("deck-hoard", deckTestPlayers(players), balance.NobleLimitMax, prenoms, used, 0)
+			if deck == nil {
+				t.Fatal("deck = nil, want a deck")
+			}
+			males, females, bastards := countKinds(deck)
+			cards := males + females + bastards
+			held := (players-1)*balance.SpecialOrders.HandLimit + players*(balance.NobleLimitMax-balance.StartingNobles) + players*(balance.NobleLimitMax-balance.NobleLimit)
+			if cards <= held {
+				t.Errorf("deck holds %d dealt cards, the other players can hold %d: it could run dry", cards, held)
+			}
+		})
 	}
 }
