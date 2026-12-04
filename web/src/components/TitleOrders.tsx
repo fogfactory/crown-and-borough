@@ -22,6 +22,17 @@ import { SectionHeading } from '@/components/SectionHeading'
 import { NEUTRAL_PLAYER_ID, type CardKind, type Dignity, type FiefEdge, type FiefTitle, type Noble, type PlayerId, type Region, type RitualDignity, type StateData, type Territory } from '@/types'
 import { playerArms } from '@/lib/heraldry'
 
+/** Texts of the ritual launcher of each dignity; the Astrologue strikes a forecast calamity and has no region hint. */
+const RITUAL_TEXT_KEYS: Record<RitualDignity, { help: MessageKey; hint?: MessageKey; comment: MessageKey }> = {
+  witch: { help: 'orders.ritualHelp', hint: 'orders.hint.ritualRegion', comment: 'orders.comment.ritualCalamity' },
+  enchantress: {
+    help: 'orders.ritualEnchantressHelp',
+    hint: 'orders.hint.ritualEnchantressRegion',
+    comment: 'orders.comment.ritualEnchantress',
+  },
+  astrologer: { help: 'orders.ritualAstrologerHelp', comment: 'orders.comment.ritualCalamity' },
+}
+
 const PLAYABLE_KINDS: CardKind[] = [
   'fair_weather',
   'abundant_harvest',
@@ -858,14 +869,15 @@ export function TitleOrdersSection({
         ? CALAMITY_KINDS.filter((kind) => (state.calamityForecast ?? []).includes(kind))
         : CALAMITY_KINDS
     if (kinds.length === 0) continue
+    const texts = RITUAL_TEXT_KEYS[ritual.dignity]
     const label = t('orders.ritual', { code: `D ${letter}` })
     pushFor(ritual.noble, 
       <OrderLauncher
         key={`d-${letter}-${ritual.noble}`}
         label={`${dignityHolder(ritual.noble, ritual.dignity)} · ${label}`}
         title={label}
-        description={t(ritual.dignity === 'astrologer' ? 'orders.ritualAstrologerHelp' : 'orders.ritualHelp')}
-        hint={ritual.dignity === 'astrologer' ? undefined : () => t('orders.hint.ritualRegion', { region: ritual.region })}
+        description={t(texts.help)}
+        hint={texts.hint ? () => t(texts.hint!, { region: ritual.region }) : undefined}
         fields={[
           {
             key: 'choice',
@@ -878,7 +890,7 @@ export function TitleOrdersSection({
           return kind
             ? {
                 line: `D ${letter} ${ritual.noble} ${values.choice}`,
-                comment: t('orders.comment.ritualCalamity', { card: t(`card.${kind}` as MessageKey) }),
+                comment: t(texts.comment, { card: t(`card.${kind}` as MessageKey) }),
               }
             : null
         }}

@@ -26,10 +26,11 @@ func TrackTurnPrivacy(before, after *models.GameState, input engine.OrdersInput,
 // cloned result returned by the engine. The engine remains unaware of viewers.
 func trackTurnPrivacy(before, after *models.GameState, input engine.OrdersInput, report engine.TurnReport) {
 	privacy := ensurePrivacy(after)
-	for _, received := range receivedChains(before, input, report.Receptions) {
-		recordChainKnowledge(before, after, received.chain, received.previousChainID)
+	received := receivedChains(before, input, report.Receptions)
+	for _, chain := range received {
+		recordChainKnowledge(before, after, chain.chain, chain.previousChainID)
 	}
-	refreshDignityKnowledge(before, after, receivedChains(before, input, report.Receptions))
+	refreshDignityKnowledge(before, after, received)
 	trackCombatParticipation(before, after, report.Combats, privacy)
 	reconcileChainKnowledge(after)
 }

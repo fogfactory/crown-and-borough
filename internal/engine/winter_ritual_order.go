@@ -76,6 +76,7 @@ func (order ritualOrder) Apply(ctx *ExecutionContext) {
 		NobleCode: models.NobleCode(noble.Code),
 		NobleName: resolution.state.NobleDisplayName(*noble),
 		Reason:    "declared",
+		Dignity:   dignity,
 	})
 }
 
@@ -94,7 +95,6 @@ func (ctx *resolutionContext) strikeForecastCalamity(ritual *pendingRitual, fore
 	deck.DrawPile = slices.DeleteFunc(deck.DrawPile, func(id models.SpecialCardID) bool { return id == struck })
 	deck.Discard = append(deck.Discard, struck)
 	ritual.used = true
-	ctx.emitRitualOutcome(ritual, "declared", "", "")
 	ctx.emitRitualOutcome(ritual, "succeeded", ritual.order.Calamity, "")
 }
 
@@ -179,6 +179,7 @@ func (ctx *resolutionContext) emitRitualOutcome(ritual *pendingRitual, reason st
 		OwnerID:    ritual.playerID,
 		NobleID:    ritual.noble,
 		Reason:     reason,
+		Dignity:    ritual.order.Dignity,
 		CardKind:   kind,
 		Season:     season,
 		RegionSeed: ritual.region,

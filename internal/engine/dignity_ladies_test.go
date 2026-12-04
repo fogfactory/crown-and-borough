@@ -348,8 +348,8 @@ func TestAstrologerStrikesTheFirstForecastCalamityOfAKind(t *testing.T) {
 	if len(deck.Discard) == 0 || deck.Discard[0] != "c" {
 		t.Errorf("discard = %v, want the first forecast famine (c) struck", deck.Discard)
 	}
-	if outcome := eventsOfType(resolution.Events, EventTypeRitual); len(outcome) != 2 || outcome[1].Reason != "succeeded" || outcome[1].CardKind != models.CardKindFamine {
-		t.Errorf("ritual events = %+v, want a declaration then a success on the famine", outcome)
+	if outcome := eventsOfType(resolution.Events, EventTypeRitual); len(outcome) != 1 || outcome[0].Reason != "succeeded" || outcome[0].CardKind != models.CardKindFamine {
+		t.Errorf("ritual events = %+v, want one success on the famine", outcome)
 	}
 	// A captor profits from the forecast but cannot strike calamities.
 	state.Nobles[0].Status = models.NobleStatusHostage

@@ -735,6 +735,16 @@ function reportReason(
   return undefined
 }
 
+/** Text of a ritual entry: the Enchantress and the Astrologue word their outcome differently from the Witch. */
+function ritualReportKey(investment: WinterInvestmentReport): MessageKey {
+  const reason = investment.reason ?? 'declared'
+  if (investment.dignity === 'enchantress' && (reason === 'succeeded' || reason === 'failed')) {
+    return `reports.ritual.${reason}_enchantress`
+  }
+  if (investment.dignity === 'astrologer' && reason === 'succeeded') return 'reports.ritual.succeeded_astrologer'
+  return `reports.ritual.${reason}` as MessageKey
+}
+
 function winterDetails(
   investment: WinterInvestmentReport,
   map: MapData | null,
@@ -743,7 +753,7 @@ function winterDetails(
   if (investment.kind === 'ritual') {
     return richTranslate(
       t,
-      `reports.ritual.${investment.reason ?? 'declared'}` as MessageKey,
+      ritualReportKey(investment),
       {
         region: territoryLabel(map, investment.territory, t),
       },

@@ -1642,18 +1642,18 @@ describe('OrdersPanel title and card order dialogs', () => {
   })
 
   it.each([
-    ['witch', 'D S'],
-    ['enchantress', 'D E'],
-  ] as const)('calls a calamity with the %s ritual', (dignity, code) => {
+    ['witch', 'D S', 'It would strike the region of AAA.', 'ritual: call Bad weather'],
+    ['enchantress', 'D E', 'It would spare the region of AAA.', 'ritual: spare my region of Bad weather'],
+  ] as const)('targets a calamity with the %s ritual', (dignity, code, hint, comment) => {
     const onWinterChange = renderWinter({
       winterAids: { ...aids, rituals: [{ noble: 'POP', dignity, region: 'AAA' }] },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Ritual' }))
     const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByText('It would strike the region of AAA.')).toBeTruthy()
+    expect(within(dialog).getByText(hint)).toBeTruthy()
     fireEvent.change(within(dialog).getByLabelText('Calamity'), { target: { value: 'MT' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add the order' }))
-    expect(onWinterChange).toHaveBeenCalledWith(`${code} POP MT # ritual: call Bad weather\n`)
+    expect(onWinterChange).toHaveBeenCalledWith(`${code} POP MT # ${comment}\n`)
   })
 
   it('offers a ritual launcher per ritual dignity of a noble', () => {

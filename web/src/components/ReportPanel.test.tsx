@@ -549,6 +549,34 @@ describe('ReportPanel', () => {
     expect(text).toContain('only played with a lady card')
   })
 
+  it('words the ritual outcomes after the dignity that performed them', () => {
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel
+          report={{
+            ...report,
+            winter: {
+              ...(report.winter ?? { stocks: [], cards: [], rumors: [] }),
+              investments: [
+                { kind: 'ritual', player: 'P1', outcome: 'success', cost: 0, reason: 'succeeded', dignity: 'enchantress', territory: 'ROS' },
+                { kind: 'ritual', player: 'P1', outcome: 'failure', cost: 0, reason: 'failed', dignity: 'enchantress' },
+                { kind: 'ritual', player: 'P1', outcome: 'success', cost: 0, reason: 'succeeded', dignity: 'astrologer' },
+                { kind: 'ritual', player: 'P1', outcome: 'success', cost: 0, reason: 'succeeded', dignity: 'witch', territory: 'ROS' },
+              ],
+            },
+          }}
+          map={map}
+          players={players}
+        />
+      </LanguageProvider>,
+    )
+    const text = container.textContent ?? ''
+    expect(text).toContain('kept a calamity away from the region of')
+    expect(text).toContain('met no calamity to keep away')
+    expect(text).toContain('struck a calamity from the draw pile')
+    expect(text).toContain('bent a calamity onto the region of')
+  })
+
   it('reports a revolt that turns a starving army neutral and one it holds against', () => {
     const { container } = render(
       <LanguageProvider initialLanguage="en">
