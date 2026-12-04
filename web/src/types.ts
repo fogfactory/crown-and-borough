@@ -566,6 +566,11 @@ export interface MapData {
   regions?: Region[]
   /** Absent or null on maps stored before the field existed. */
   cornerContacts?: CornerContact[] | null
+  /**
+   * Mean territory area, in map pixels, the annotations are designed for.
+   * Absent on maps stored before the field existed (1000x700, 52 territories).
+   */
+  referenceMeanTerritoryArea?: number
 }
 
 /** A candidate map of the lobby: the territories holding the start castles, as a set. */

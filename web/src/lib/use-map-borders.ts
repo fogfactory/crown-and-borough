@@ -22,7 +22,10 @@ export interface MapBordersLayout extends MapBorders {
  */
 export function useMapBorders(map: MapData): MapBordersLayout {
   const borders = useMemo(() => computeMapBorders(map), [map])
-  const annotationScale = mapAnnotationScale(map.territories)
+  const annotationScale = mapAnnotationScale(
+    map.territories,
+    map.referenceMeanTerritoryArea,
+  )
   const { sharedBorders } = borders
   const impassableBorderIcons = useMemo(
     () =>

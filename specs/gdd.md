@@ -525,8 +525,8 @@ qualifiée :
 - une frontière infranchissable reste visible mais ne permet pas le passage ;
 - il n'existe pas de liaison artificielle sans frontière commune ;
 - une frontière visible mesure au moins 24 px sur la carte de référence
-  (quatre joueurs, 1000 x 700 px), seuil proportionnel à la taille moyenne des
-  territoires sur les autres cartes : deux territoires qui ne se touchent que
+  (quatre joueurs, carte carrée de 837 x 837 px), seuil proportionnel à la
+  taille moyenne des territoires sur les autres cartes : deux territoires qui ne se touchent que
   par un point ou par un contact plus court n'ont aucune frontière commune ;
   la carte marque ce point de contact d'une icône de non-adjacence ;
 - le graphe franchissable est connexe ;

@@ -171,6 +171,7 @@ La carte est statique pour une partie et commune à tous les clients :
       "territories": ["ROS", "BOI"]
     }
   ],
+  "referenceMeanTerritoryArea": 13472.5,
   "cornerContacts": [
     { "point": [100, 80], "between": ["BOI", "FOU"] }
   ]
@@ -181,6 +182,11 @@ La carte est statique pour une partie et commune à tous les clients :
 - `cornerContacts` liste les sommets où deux territoires se touchent sans
   frontière commune (aucune arête partagée, ni adjacence ni frontière
   infranchissable) : la carte y pose une icône de non-adjacence ;
+- `referenceMeanTerritoryArea` est la surface moyenne d'un territoire (en px²
+  de carte) pour laquelle sont dessinés les marqueurs, étiquettes et icônes :
+  le front en déduit leur échelle sur une carte plus ou moins dense. Absent
+  des cartes antérieures au champ (le front suppose alors 1000 x 700 px,
+  52 territoires) ;
 - `points` décrit le polygone SVG ;
 - `adjacencies` contient les frontières géométriques franchissables ;
 - `impassable` contient les frontières géométriques infranchissables ;

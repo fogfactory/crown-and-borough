@@ -62,7 +62,11 @@ type MapData struct {
 	// CornerContacts lists the points where territories touch without sharing
 	// a frontier, so the map can mark them as non-adjacent.
 	CornerContacts []CornerContact `json:"cornerContacts"`
-	Starts         []string        `json:"-"`
+	// ReferenceMeanTerritoryArea is the mean territory footprint, in square
+	// map pixels, that the front's annotations (markers, labels, border
+	// icons) are designed for; it scales them on maps of another density.
+	ReferenceMeanTerritoryArea float64  `json:"referenceMeanTerritoryArea"`
+	Starts                     []string `json:"-"`
 }
 
 // maxGenerateAttempts bounds the derived sub-seeds tried when a random draw
@@ -207,10 +211,11 @@ func generateAttempt(seed string, assets assetgen.Assets, cfg Config) (MapData, 
 	sort.Strings(startIDs)
 
 	return MapData{
-		Territories:    territories,
-		Regions:        regions,
-		CornerContacts: cornerContacts(territories),
-		Starts:         startIDs,
+		Territories:                territories,
+		Regions:                    regions,
+		CornerContacts:             cornerContacts(territories),
+		ReferenceMeanTerritoryArea: referenceMapArea / referenceMapSites,
+		Starts:                     startIDs,
 	}, nil
 }
 

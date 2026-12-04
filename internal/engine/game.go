@@ -15,8 +15,6 @@ import (
 
 const (
 	mapReferencePlayers = 4
-	mapReferenceWidth   = 1000
-	mapReferenceHeight  = 700
 )
 
 // PlayerInit describes one player at game creation. IDs are optional; when an
@@ -113,12 +111,14 @@ func (e *InputErrors) Error() string {
 // GameMapConfig returns the deterministic map-generation settings used by a
 // game with playerCount players. Keeping this in the engine prevents the API
 // from having a second, subtly different map configuration. The viewport is
-// 1000x700 at four players and scales linearly with the player count.
+// a square, 837x837 at four players, and scales linearly with the player
+// count. A square leaves no dominant axis, hence more contact between houses
+// than a landscape format.
 func GameMapConfig(playerCount int) mapgen.Config {
 	baseTerritories := mapgen.TerritoriesPerPlayer * playerCount
 	return mapgen.Config{
-		Width:      mapReferenceWidth * playerCount / mapReferencePlayers,
-		Height:     mapReferenceHeight * playerCount / mapReferencePlayers,
+		Width:      mapgen.ReferenceMapSide * playerCount / mapReferencePlayers,
+		Height:     mapgen.ReferenceMapSide * playerCount / mapReferencePlayers,
 		SiteCount:  baseTerritories + mapgen.TerritoriesPerSeat*(playerCount+1),
 		StartCount: playerCount,
 		SeatCount:  playerCount + 1,
