@@ -1,6 +1,6 @@
 import type { Translate, MessageKey } from '@/i18n/messages'
 import type { RulesSection } from '@/components/RulesPanel'
-import type { CardKind, NobleCard } from '@/types'
+import type { CardKind, NobleCard, RitualDignity } from '@/types'
 
 const CARD_KIND_ORDER: CardKind[] = [
   'fair_weather',
@@ -16,8 +16,11 @@ const CARD_KIND_ORDER: CardKind[] = [
   'famine',
 ]
 
-/** Calamities: the cards a Witch's ritual can call (`S R NNN CAL`). */
+/** Calamities: the kinds a ritual targets (`D S|E|A NNN CAL`). */
 export const CALAMITY_KINDS: CardKind[] = ['plague', 'bad_weather', 'famine']
+
+/** Letter of each ritual dignity in the order sheets (`D S`, `D E`, `D A`). */
+export const RITUAL_LETTERS: Record<RitualDignity, string> = { witch: 'S', enchantress: 'E', astrologer: 'A' }
 
 /** Name of a card of the noble deck: the noble, the dignity, or a claim. */
 export function nobleCardName(card: NobleCard, t: Translate): string {

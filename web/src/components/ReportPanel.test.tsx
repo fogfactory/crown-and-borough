@@ -510,6 +510,45 @@ describe('ReportPanel', () => {
     )
   })
 
+  it('tells the owner of an Éon who hides behind the male noble', () => {
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel
+          report={{
+            ...report,
+            winter: {
+              ...(report.winter ?? { stocks: [], cards: [], rumors: [] }),
+              investments: [
+                {
+                  kind: 'eon_identity',
+                  player: 'P1',
+                  outcome: 'success',
+                  cost: 0,
+                  nobleCode: 'ARM',
+                  nobleName: 'Armand',
+                  secretCode: 'ELE',
+                  secretName: 'Éléonore',
+                },
+                {
+                  kind: 'rejected',
+                  player: 'P1',
+                  outcome: 'failure',
+                  cost: 0,
+                  reason: 'eon_only_at_recruitment',
+                },
+              ],
+            },
+          }}
+          map={map}
+          players={players}
+        />
+      </LanguageProvider>,
+    )
+    const text = container.textContent ?? ''
+    expect(text).toContain('Your noble Armand (ARM) is in truth the lady Éléonore (ELE).')
+    expect(text).toContain('only played with a lady card')
+  })
+
   it('reports a revolt that turns a starving army neutral and one it holds against', () => {
     const { container } = render(
       <LanguageProvider initialLanguage="en">

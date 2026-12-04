@@ -711,6 +711,36 @@ describe('OrdersPanel noble deck (winter)', () => {
     expect(onWinterChange).toHaveBeenCalledWith('R N ALB ROS # recruter Albert sur ROS\n')
   })
 
+  it('plays the Éon card with a lady card, never on its own', () => {
+    const onWinterChange = renderDeck('', vi.fn(), {
+      ...deckState,
+      nobleHand: [
+        { id: 'c1', kind: 'noble', code: 'ELE', name: 'Éléonore', sex: 'female' },
+        { id: 'c2', kind: 'dignity', code: 'EON', dignity: 'chevalier_d_eon' },
+      ],
+    })
+    pickHandCard('EON')
+    expect(screen.queryByRole('button', { name: 'Jouer' })).toBeNull()
+    pickHandCard('ELE')
+    fireEvent.click(screen.getByRole('button', { name: 'Jouer en chevalier d’Éon' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: "Ajouter l'ordre" }))
+    expect(onWinterChange).toHaveBeenCalledWith(
+      'R N ELE ROS EON # recruter Éléonore sur ROS, déguisée en chevalier d’Éon\n',
+    )
+  })
+
+  it('offers no Éon play with a male card', () => {
+    renderDeck('', vi.fn(), {
+      ...deckState,
+      nobleHand: [
+        { id: 'c1', kind: 'noble', code: 'ALB', name: 'Albert', sex: 'male' },
+        { id: 'c2', kind: 'dignity', code: 'EON', dignity: 'chevalier_d_eon' },
+      ],
+    })
+    pickHandCard('ALB')
+    expect(screen.queryByRole('button', { name: 'Jouer en chevalier d’Éon' })).toBeNull()
+  })
+
   it('plays a dignity card on an own noble', () => {
     const onWinterChange = renderDeck('# note')
     pickHandCard('BAS')
@@ -1587,44 +1617,71 @@ describe('OrdersPanel title and card order dialogs', () => {
     expect(screen.queryByRole('button', { name: /^Play Revolt/ })).toBeNull()
   })
 
-  it('strikes a single forecast calamity with the astrologer', () => {
+  it('strikes the first forecast calamity of a kind with the astrologer', () => {
     const onWinterChange = renderWinter({
       nobles: [{ ...nobles[0], dignities: ['astrologer'] }, ...nobles.slice(1)],
-      calamityForecast: ['plague', 'famine', 'bad_weather'],
-      winterAids: aids,
+      calamityForecast: ['plague', 'famine', 'bad_weather', 'famine'],
+      winterAids: { ...aids, rituals: [{ noble: 'POP', dignity: 'astrologer', region: 'AAA' }] },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Strike a calamity off' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ritual' }))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getAllByRole('option')).toHaveLength(3)
-    fireEvent.change(within(dialog).getByLabelText('Calamity to strike'), { target: { value: '2' } })
+    fireEvent.change(within(dialog).getByLabelText('Calamity'), { target: { value: 'FA' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add the order' }))
-    expect(onWinterChange).toHaveBeenCalledWith('V C POP 2 # strike calamity 2\n')
+    expect(onWinterChange).toHaveBeenCalledWith('D A POP FA # ritual: call Bad harvest\n')
   })
 
-  it('configures a ritual: call a calamity, or fix a season, never both', () => {
+  it('offers only the forecast kinds to the astrologer', () => {
+    renderWinter({
+      nobles: [{ ...nobles[0], dignities: ['astrologer'] }, ...nobles.slice(1)],
+      calamityForecast: ['plague', 'plague'],
+      winterAids: { ...aids, rituals: [{ noble: 'POP', dignity: 'astrologer', region: 'AAA' }] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Ritual' }))
+    expect(within(screen.getByRole('dialog')).getAllByRole('option')).toHaveLength(1)
+  })
+
+  it.each([
+    ['witch', 'D S'],
+    ['enchantress', 'D E'],
+  ] as const)('calls a calamity with the %s ritual', (dignity, code) => {
     const onWinterChange = renderWinter({
-      winterAids: { ...aids, rituals: [{ noble: 'POP', region: 'AAA' }] },
+      winterAids: { ...aids, rituals: [{ noble: 'POP', dignity, region: 'AAA' }] },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Ritual' }))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText('It would strike the region of AAA.')).toBeTruthy()
-    fireEvent.change(within(dialog).getByLabelText('Calamity or season'), { target: { value: 'MT' } })
+    fireEvent.change(within(dialog).getByLabelText('Calamity'), { target: { value: 'MT' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add the order' }))
-    expect(onWinterChange).toHaveBeenCalledWith('S R POP MT # ritual: call Bad weather\n')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Ritual' }))
-    const second = screen.getByRole('dialog')
-    fireEvent.change(within(second).getByLabelText('Effect'), { target: { value: 'season' } })
-    expect(
-      within(within(second).getByLabelText('Calamity or season')).getAllByRole('option'),
-    ).toHaveLength(3)
-    fireEvent.click(within(second).getByRole('button', { name: 'Add the order' }))
-    expect(onWinterChange).toHaveBeenLastCalledWith(expect.stringMatching(/^S R POP 1 # ritual: fix /))
+    expect(onWinterChange).toHaveBeenCalledWith(`${code} POP MT # ritual: call Bad weather\n`)
   })
 
-  it('offers no ritual without a Witch, or once one is on the sheet', () => {
+  it('offers a ritual launcher per ritual dignity of a noble', () => {
+    renderWinter({
+      winterAids: {
+        ...aids,
+        rituals: [
+          { noble: 'POP', dignity: 'witch', region: 'AAA' },
+          { noble: 'POP', dignity: 'enchantress', region: 'AAA' },
+        ],
+      },
+    })
+    expect(screen.getAllByRole('button', { name: 'Ritual' })).toHaveLength(2)
+  })
+
+  it('hides the rituals of a noble already carrying one on the sheet', () => {
+    renderWinter(
+      { winterAids: { ...aids, rituals: [{ noble: 'POP', dignity: 'witch', region: 'AAA' }] } },
+      vi.fn(),
+      'winter',
+      'D S POP PE\n',
+    )
+    expect(screen.queryByRole('button', { name: /^Ritual/ })).toBeNull()
+  })
+
+  it('offers no ritual without a ritual dignity', () => {
     renderWinter({ winterAids: aids })
-    expect(screen.queryByRole('button', { name: /Ritual \(S R\)/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Ritual/ })).toBeNull()
   })
 
   it('words the announcement of a ritual calamity differently', () => {
@@ -1648,13 +1705,13 @@ describe('OrdersPanel title and card order dialogs', () => {
           ...aids,
           excommunicable: [{ code: 'LEO' }],
           buyableCardinals: ['POP'],
-          rituals: [{ noble: 'POP', region: 'AAA' }],
+          rituals: [{ noble: 'POP', dignity: 'witch', region: 'AAA' }],
         },
       },
       vi.fn(),
       'spring',
     )
-    for (const name of [/Excommunicate/, /Buy a cardinal/, /Strike a calamity/, /Ritual \(S R\)/]) {
+    for (const name of [/Excommunicate/, /Buy a cardinal/, /^Ritual/]) {
       expect(screen.queryByRole('button', { name })).toBeNull()
     }
   })
@@ -1785,5 +1842,45 @@ describe('SealOrders after the turn deadline', () => {
     expect(screen.getByRole('button', { name: 'Break the seal' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Reseal orders' })).toBeDisabled()
     expect(screen.getByText(/orders can no longer change/)).toBeInTheDocument()
+  })
+})
+
+describe('spy hand', () => {
+  it('draws the opponent hand as cards, grouping copies', () => {
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <OrdersPanel
+          state={{
+            ...state,
+            season: 'spring',
+            players: [
+              { id: 'P1', name: 'One', color: '#a84632' },
+              { id: 'P2', name: 'Two', color: '#2f6f8f' },
+            ],
+            spiedHands: [
+              {
+                player: 'P2',
+                specialHand: ['fair_weather', 'fair_weather', 'famine'],
+                nobleHand: [{ id: 'n1', kind: 'noble', code: 'ELE', name: 'Éléonore', sex: 'female' }],
+              },
+            ],
+          }}
+          player="P1"
+          chainDrafts={{}}
+          winterDraft=""
+          specialDraft=""
+          onChainChange={vi.fn()}
+          onWinterChange={vi.fn()}
+          onSpecialChange={vi.fn()}
+          onOpenRules={vi.fn()}
+        />
+      </LanguageProvider>,
+    )
+    const spied = document.querySelector<HTMLElement>('[data-spied-hand="P2"]')
+    if (!spied) throw new Error('no spied hand')
+    expect(spied.textContent).toContain('4 cartes')
+    expect(spied.querySelectorAll('[data-deck-card]')).toHaveLength(3)
+    expect(within(spied).getByRole('img', { name: /ELE/ })).toBeTruthy()
+    expect(within(spied).getByRole('img', { name: /×2/ })).toBeTruthy()
   })
 })

@@ -150,7 +150,7 @@ describe('OrderEditor', () => {
   it('leaves Enter and Tab to the textarea while the list only opened by itself', () => {
     const suggest = () => [{ code: 'PEL', name: 'Pellerin', kind: 'territory' as const }]
     const onChange = vi.fn()
-    render(<OrderEditor value="S R ABC PE" onChange={onChange} suggest={suggest} aria-label="orders" />)
+    render(<OrderEditor value="D S ABC PE" onChange={onChange} suggest={suggest} aria-label="orders" />)
     const textarea = screen.getByLabelText('orders') as HTMLTextAreaElement
     textarea.focus()
     textarea.setSelectionRange(10, 10)

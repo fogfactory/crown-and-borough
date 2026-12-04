@@ -47,7 +47,7 @@ import {
 import type { EventMarks } from '@/lib/map-frame'
 import { formatOrderLabel, orderTargets } from '@/lib/order-label'
 import { joinNodes, richTranslate } from '@/lib/rich-text'
-import { formatCardLabel } from '@/lib/card-hand'
+import { formatCardLabel, RITUAL_LETTERS, shortCode } from '@/lib/card-hand'
 import { SEASON_LABEL_KEYS } from '@/lib/season'
 import { useLanguage } from '@/i18n/LanguageContext'
 import { useMediaQuery } from '@/lib/use-media-query'
@@ -135,6 +135,8 @@ const REASON_KEYS: Record<string, MessageKey> = {
   noble_deck_empty: 'reports.reason.noble_deck_empty',
   hand_limit_reached: 'reports.reason.hand_limit_reached',
   card_not_in_hand: 'reports.reason.card_not_in_hand',
+  eon_only_at_recruitment: 'reports.reason.eon_only_at_recruitment',
+  no_free_name: 'reports.reason.no_free_name',
   justice_king: 'reports.reason.justice_king',
   justice_unknown_noble: 'reports.reason.justice_unknown_noble',
   noble_already_bastard: 'reports.reason.noble_already_bastard',
@@ -167,14 +169,13 @@ const REASON_KEYS: Record<string, MessageKey> = {
   not_excommunicated: 'reports.reason.not_excommunicated',
   excommunication_not_liftable: 'reports.reason.excommunication_not_liftable',
   noble_not_witch: 'reports.reason.noble_not_witch',
-  ritual_already_used: 'reports.reason.ritual_already_used',
+  noble_not_enchantress: 'reports.reason.noble_not_enchantress',
   ritual_invalid_target: 'reports.reason.ritual_invalid_target',
   ritual_no_region: 'reports.reason.ritual_no_region',
   dignity_exclusive: 'reports.reason.dignity_exclusive',
   dignity_hidden_own_only: 'reports.reason.dignity_hidden_own_only',
   dignity_female_only: 'reports.reason.dignity_female_only',
   calamity_not_forecast: 'reports.reason.calamity_not_forecast',
-  calamity_veto_already_used: 'reports.reason.calamity_veto_already_used',
   noble_not_astrologer: 'reports.reason.noble_not_astrologer',
   already_cardinal: 'reports.reason.already_cardinal',
   cardinal_cap_reached: 'reports.reason.cardinal_cap_reached',
@@ -543,7 +544,9 @@ function winterOrderLabel(order: WinterOrder, map: MapData | null, t: Translate)
   const territory = territoryCode(map, order.territory, t)
   switch (order.type) {
     case 'recruit_noble':
-      return order.cardCode ? `R N ${order.cardCode} ${territory}` : `R N ${territory}`
+      return order.cardCode
+        ? `R N ${order.cardCode} ${territory}${order.eon ? ` ${DIGNITY_CARD_CODES.chevalier_d_eon}` : ''}`
+        : `R N ${territory}`
     case 'draw_noble':
       return 'T N'
     case 'discard_noble_card':
@@ -560,10 +563,8 @@ function winterOrderLabel(order: WinterOrder, map: MapData | null, t: Translate)
       return `C N ${order.nobleCode ?? '—'} ${order.spouseCode ?? '—'}`
     case 'play_dignity':
       return `D N ${order.nobleCode ?? '—'} ${order.cardCode ?? '—'}${order.territory ? ` ${order.territory}` : ''}`
-    case 'calamity_veto':
-      return `V C ${order.nobleCode ?? '—'} ${(order.indices ?? []).join(' ')}`.trim()
     case 'ritual':
-      return `S R ${order.nobleCode ?? '—'}`
+      return `D ${RITUAL_LETTERS[order.dignity ?? 'witch']} ${order.nobleCode ?? '—'} ${order.calamity ? shortCode(order.calamity) : '—'}`
     case 'recruit_troop':
       return `R T ${territory}`
     case 'build':
@@ -626,6 +627,7 @@ const DIGNITY_CARD_CODES: Record<Dignity, string> = {
   spy: 'ESP',
   poisoner: 'EMP',
   witch: 'SOR',
+  enchantress: 'ENC',
   cardinal: 'CAR',
 }
 
@@ -684,7 +686,9 @@ function investmentLabel(
     case 'claim':
       return `C N ${investment.nobleCode ?? '—'} ${investment.claimTarget ?? '—'}`
     case 'ritual':
-      return `S R ${investment.nobleCode ?? '—'}`
+      return `D ${investment.nobleCode ?? '—'}`
+    case 'eon_identity':
+      return `R N ${investment.secretCode ?? '—'} ${DIGNITY_CARD_CODES.chevalier_d_eon}`
     case 'dignity':
       return `D N ${investment.nobleCode ?? '—'} ${DIGNITY_CARD_CODES[investment.dignity ?? 'bastard']}`
     case 'prosperity_founded':
@@ -2969,6 +2973,11 @@ function winterDescription(
         amount: investment.amount ?? '—',
         source: territoryLabel(map, investment.source, t),
         target: territoryLabel(map, investment.target, t),
+      })
+    case 'eon_identity':
+      return sentence('eon_identity', {
+        noble,
+        lady: nobleLabel(investment.secretCode, investment.secretName),
       })
     case 'marriage_refused':
     case 'inquiry':

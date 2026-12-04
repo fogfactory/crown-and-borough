@@ -9,7 +9,7 @@ import { NoblePawnIcon } from '@/components/NobleHolder'
 import { religiousTitlesByHolder } from '@/lib/lineage'
 import { nobleAttributesByCode } from '@/lib/noble-attributes'
 import { NEUTRAL_ARMY_COLOR } from '@/lib/map-palette'
-import { CALAMITY_KINDS, formatCardLabel, shortCode } from '@/lib/card-hand'
+import { CALAMITY_KINDS, formatCardLabel, RITUAL_LETTERS, shortCode } from '@/lib/card-hand'
 import { parseDraftTaxLine } from '@/lib/projected-tax'
 import { royalIssuerOf } from '@/lib/royal'
 import { SEASON_LABEL_KEYS } from '@/lib/season'
@@ -19,7 +19,7 @@ import type { MessageKey, Translate } from '@/i18n/messages'
 import { NobleRef, useMapLinks } from '@/components/MapLinks'
 import type { RulesSection } from '@/components/RulesPanel'
 import { SectionHeading } from '@/components/SectionHeading'
-import { NEUTRAL_PLAYER_ID, type CardKind, type Dignity, type FiefEdge, type FiefTitle, type Noble, type PlayerId, type Region, type Season, type StateData, type Territory } from '@/types'
+import { NEUTRAL_PLAYER_ID, type CardKind, type Dignity, type FiefEdge, type FiefTitle, type Noble, type PlayerId, type Region, type RitualDignity, type StateData, type Territory } from '@/types'
 import { playerArms } from '@/lib/heraldry'
 
 const PLAYABLE_KINDS: CardKind[] = [
@@ -147,7 +147,7 @@ export function TitleOrdersSection({
   const firstNameOf = (code: string) => byCode.get(code)?.firstName ?? nobleName(state, code)
   const titleHolder = (code: string, title: 'pope' | 'bishop' | 'cardinal') =>
     t(`orders.holder.${title}`, { name: firstNameOf(code) })
-  const dignityHolder = (code: string, dignity: 'astrologer' | 'witch') => {
+  const dignityHolder = (code: string, dignity: RitualDignity) => {
     const honorific = byCode.get(code)?.name.split(' ')[0] ?? ''
     return `${t(`dignity.${dignity}`)} (${[honorific, firstNameOf(code)].filter(Boolean).join(' ')})`
   }
@@ -160,15 +160,6 @@ export function TitleOrdersSection({
   )
   const canExcommunicate = excommunicable.length > 0 && !lines.some((line) => line.startsWith('X E '))
   const liftable = aids.liftable.filter((code) => !liftedInDraft.has(code))
-
-  const forecast = state.calamityForecast ?? []
-  const astrologers = own.filter(
-    (noble) =>
-      (noble.dignities ?? []).includes('astrologer') &&
-      noble.status !== 'dungeon' &&
-      !lines.some((line) => line.startsWith(`V C ${noble.code} `)),
-  )
-  const canVeto = astrologers.length > 0 && forecast.length > 0
 
   const vacantFiefs = (state.fiefs ?? []).filter((fief) => fief.owner === player && !fief.holder)
   // One cardinal bid per winter: the launcher disappears once a draft line has it.
@@ -431,33 +422,6 @@ export function TitleOrdersSection({
         onConfirm={add}
       />,
     )
-  }
-
-  if (canVeto) {
-    const positions: OrderFieldOption[] = forecast.map((kind, index) => ({
-      value: String(index + 1),
-      label: `${index + 1} · ${t(`card.${kind}` as MessageKey)}`,
-    }))
-    for (const astrologer of astrologers) {
-      pushFor(astrologer.code, 
-        <OrderLauncher
-          key={`v-c-${astrologer.code}`}
-          label={`${dignityHolder(astrologer.code, 'astrologer')} · ${t('orders.calamityVeto')}`}
-          title={t('orders.calamityVeto')}
-          description={t('orders.calamityVetoHelp')}
-          fields={[{ key: 'first', label: t('orders.field.firstCalamity'), options: positions }]}
-          buildOrder={(values) =>
-            values.first
-              ? {
-                  line: `V C ${astrologer.code} ${values.first}`,
-                  comment: t('orders.comment.calamityVeto', { positions: values.first }),
-                }
-              : null
-          }
-          onConfirm={add}
-        />,
-      )
-    }
   }
 
   // T F: found a new fief on free territories, or, with an existing fief as
@@ -881,49 +845,42 @@ export function TitleOrdersSection({
     )
   }
 
-  const ritual = aids.rituals.find((option) => !lines.some((line) => line.startsWith(`S R ${option.noble} `)))
-  if (ritual && !lines.some((line) => line.startsWith('S R '))) {
-    const seasons: Array<[string, Season]> = [
-      ['1', 'spring'],
-      ['2', 'summer'],
-      ['3', 'autumn'],
-    ]
+  // A noble performs one ritual per winter, whatever her dignities: the
+  // launchers of a noble disappear once the sheet has one for her.
+  const rituals = aids.rituals.filter(
+    (option) => !lines.some((line) => /^D [SEA] /.test(line) && line.split(/\s+/)[2] === option.noble),
+  )
+  for (const ritual of rituals) {
+    const letter = RITUAL_LETTERS[ritual.dignity]
+    // The Astrologue strikes a calamity of the forecast, the others call one.
+    const kinds =
+      ritual.dignity === 'astrologer'
+        ? CALAMITY_KINDS.filter((kind) => (state.calamityForecast ?? []).includes(kind))
+        : CALAMITY_KINDS
+    if (kinds.length === 0) continue
+    const label = t('orders.ritual', { code: `D ${letter}` })
     pushFor(ritual.noble, 
       <OrderLauncher
-        key="s-r"
-        label={`${dignityHolder(ritual.noble, 'witch')} · ${t('orders.ritual')}`}
-        title={t('orders.ritual')}
-        description={t('orders.ritualHelp')}
-        hint={() => t('orders.hint.ritualRegion', { region: ritual.region })}
+        key={`d-${letter}-${ritual.noble}`}
+        label={`${dignityHolder(ritual.noble, ritual.dignity)} · ${label}`}
+        title={label}
+        description={t(ritual.dignity === 'astrologer' ? 'orders.ritualAstrologerHelp' : 'orders.ritualHelp')}
+        hint={ritual.dignity === 'astrologer' ? undefined : () => t('orders.hint.ritualRegion', { region: ritual.region })}
         fields={[
-          {
-            key: 'mode',
-            label: t('orders.field.ritualMode'),
-            options: [
-              { value: 'calamity', label: t('orders.ritual.modeCalamity') },
-              { value: 'season', label: t('orders.ritual.modeSeason') },
-            ],
-          },
           {
             key: 'choice',
             label: t('orders.field.ritualChoice'),
-            options: (values) =>
-              values.mode === 'season'
-                ? seasons.map(([value, season]) => ({ value, label: t(SEASON_LABEL_KEYS[season]) }))
-                : CALAMITY_KINDS.map((kind) => ({ value: shortCode(kind), label: t(`card.${kind}` as MessageKey) })),
+            options: kinds.map((kind) => ({ value: shortCode(kind), label: t(`card.${kind}` as MessageKey) })),
           },
         ]}
         buildOrder={(values) => {
-          if (!values.choice) return null
-          const season = seasons.find(([value]) => value === values.choice)
-          return {
-            line: `S R ${ritual.noble} ${values.choice}`,
-            comment: season
-              ? t('orders.comment.ritualSeason', { season: t(SEASON_LABEL_KEYS[season[1]]) })
-              : t('orders.comment.ritualCalamity', {
-                  card: t(`card.${CALAMITY_KINDS.find((kind) => shortCode(kind) === values.choice) ?? 'plague'}` as MessageKey),
-                }),
-          }
+          const kind = kinds.find((candidate) => shortCode(candidate) === values.choice)
+          return kind
+            ? {
+                line: `D ${letter} ${ritual.noble} ${values.choice}`,
+                comment: t('orders.comment.ritualCalamity', { card: t(`card.${kind}` as MessageKey) }),
+              }
+            : null
         }}
         onConfirm={add}
       />,

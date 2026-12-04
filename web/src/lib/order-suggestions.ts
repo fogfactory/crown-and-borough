@@ -1,7 +1,7 @@
 import { shortCode } from '@/lib/card-hand'
 import { isSettlement } from '@/lib/supply'
 import { cleanOrderLine } from '@/lib/winter-draft'
-import type { CardKind, NobleCardKind, PlayerId, Region, StateData, Territory, WinterAids } from '@/types'
+import type { CardKind, Dignity, NobleCardKind, PlayerId, Region, RitualDignity, StateData, Territory, WinterAids } from '@/types'
 
 /** A code the order editor can offer, with the name that explains it. */
 export interface CodeSuggestion {
@@ -60,6 +60,7 @@ export type SlotKind =
   | 'otherNoble'
   | 'nobleCard'
   | 'dignityCard'
+  | 'eonCard'
   | 'handCard'
   | 'specialCard'
   | 'calamity'
@@ -70,12 +71,18 @@ export type SlotKind =
   | 'inquirer'
   | 'trialJudge'
   | 'witch'
+  | 'enchantress'
+  | 'astrologer'
   | 'royalIssuer'
 
 /** A card of the hand, with its code and its name in the player's language. */
 interface HandCard {
   code: string
   name: string
+  /** Sex of a noble card. */
+  sex?: 'male' | 'female'
+  /** Dignity of a dignity card. */
+  dignity?: Dignity
 }
 
 /** What the suggestions are drawn from. */
@@ -86,7 +93,7 @@ interface SuggestionSources {
   regions?: readonly Region[]
   nobleCards?: ReadonlyArray<HandCard & { kind: NobleCardKind }>
   specialCards?: readonly HandCard[]
-  /** Calamities a Witch can call (`S R NNN CAL`). */
+  /** Calamity kinds a ritual can target (`D S|E|A NNN CAL`). */
   calamities?: readonly HandCard[]
   aids?: WinterAids
 }
@@ -105,6 +112,9 @@ interface CodeIndex {
   /** `army`: every territory holding an army, the player's first. */
   slots: Record<Exclude<SlotKind, 'territory' | 'adjacent'> | 'army', readonly string[]>
 }
+
+/** Dignity of the card played together with a lady card at recruitment. */
+const EON_DIGNITY: Dignity = 'chevalier_d_eon'
 
 export function buildCodeIndex({
   territories,
@@ -168,7 +178,13 @@ export function buildCodeIndex({
       ownNoble: codesOf(ownNobles),
       otherNoble: codesOf(otherNobles),
       nobleCard: codesOf(nobleCards.filter((card) => card.kind === 'noble')),
-      dignityCard: codesOf(nobleCards.filter((card) => card.kind === 'dignity')),
+      // The Éon card is only played with a lady card (`R N CCC XXX EON`).
+      dignityCard: codesOf(
+        nobleCards.filter((card) => card.kind === 'dignity' && card.dignity !== EON_DIGNITY),
+      ),
+      eonCard: nobleCards.some((card) => card.kind === 'noble' && card.sex === 'female')
+        ? codesOf(nobleCards.filter((card) => card.dignity === EON_DIGNITY))
+        : [],
       handCard: codesOf([...nobleCards, ...specialCards]),
       specialCard: codesOf(specialCards),
       calamity: codesOf(calamities),
@@ -178,10 +194,17 @@ export function buildCodeIndex({
       buyableCardinal: aids?.buyableCardinals ?? [],
       inquirer: aids?.inquirers ?? [],
       trialJudge: aids?.trialJudges ?? [],
-      witch: (aids?.rituals ?? []).map((ritual) => ritual.noble),
+      witch: ritualNobles(aids, 'witch'),
+      enchantress: ritualNobles(aids, 'enchantress'),
+      astrologer: ritualNobles(aids, 'astrologer'),
       royalIssuer: aids?.royal ? [aids.royal.issuer] : [],
     },
   }
+}
+
+/** Nobles of the viewer that can order a ritual with the dignity. */
+function ritualNobles(aids: WinterAids | undefined, dignity: RitualDignity): string[] {
+  return (aids?.rituals ?? []).filter((ritual) => ritual.dignity === dignity).map((ritual) => ritual.noble)
 }
 
 /** Words of an order line, without its comment, brackets and hyphens. */
@@ -237,10 +260,12 @@ function chainSlotCodes(index: CodeIndex, textBefore: string): readonly string[]
  * steer the suggestions.
  */
 export const WINTER_SLOTS: Record<string, SlotKind[]> = {
-  'R N': ['nobleCard', 'ownSettlement'],
+  'R N': ['nobleCard', 'ownSettlement', 'eonCard'],
   'C N': ['ownNoble', 'otherNoble'],
   'D N': ['noble', 'dignityCard', 'region'],
-  'S R': ['witch', 'calamity'],
+  'D S': ['witch', 'calamity'],
+  'D E': ['enchantress', 'calamity'],
+  'D A': ['astrologer', 'calamity'],
   'D C': ['handCard'],
   'A N': ['ownArmy'],
   'R T': ['own'],

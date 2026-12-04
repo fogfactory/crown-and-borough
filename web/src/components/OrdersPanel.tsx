@@ -43,7 +43,7 @@ import {
 import { isSettlement } from '@/lib/supply'
 import { CardPictogram } from '@/components/CardPictogram'
 import { DeckContents, type DeckCard } from '@/components/DeckContents'
-import { HandFan, type FanCard } from '@/components/HandFan'
+import { HandFan, StaticCard, type FanCard } from '@/components/HandFan'
 import { SEASON_LABEL_KEYS } from '@/lib/season'
 import {
   mapPreviewErrors,
@@ -114,6 +114,7 @@ const HIDDEN_DIGNITIES: Dignity[] = [
   'spy',
   'poisoner',
   'witch',
+  'enchantress',
 ]
 
 function isHiddenDignity(dignity: Dignity): boolean {
@@ -496,7 +497,7 @@ function draftMentionsCard(draft: string, code: string): boolean {
   return draftLines(draft).some((line) => {
     const fields = line.split(/\s+/)
     return (
-      (fields[0] === 'R' && fields[1] === 'N' && fields[2] === upper) ||
+      (fields[0] === 'R' && fields[1] === 'N' && (fields[2] === upper || fields[4] === upper)) ||
       (fields[0] === 'D' && fields[1] === 'N' && fields[3] === upper) ||
       (fields[0] === 'D' && fields[1] === 'C' && fields[2] === upper)
     )
@@ -529,6 +530,13 @@ function NobleCardActions({
     ? draftClaimCount(winterDraft) >= claimCardCount
     : draftMentionsCard(winterDraft, card.code)
   const isDignity = card.kind === 'dignity'
+  // The Éon card is played with the lady card it hides (`R N CCC XXX EON`),
+  // never on its own.
+  const isEon = card.dignity === 'chevalier_d_eon'
+  const eonCard =
+    card.kind === 'noble' && card.sex === 'female'
+      ? (state.nobleHand ?? []).find((other) => other.dignity === 'chevalier_d_eon')
+      : undefined
   const needsRegion = card.dignity === 'abbess'
   // A visible dignity can be played on any eligible noble, an opponent's
   // included (own nobles first); a claim needs one of the player's own nobles as heir.
@@ -618,7 +626,7 @@ function NobleCardActions({
           },
         ]
   const missingOptions = fields.some((field) => field.options?.length === 0)
-  const buildOrder = (values: Record<string, string>) => {
+  const buildOrder = (values: Record<string, string>, withEon = false) => {
     if (isClaim) {
       if (!values.heir || !values.target) return null
       return {
@@ -642,8 +650,8 @@ function NobleCardActions({
     }
     if (!values.territory) return null
     return {
-      line: `R N ${card.code} ${values.territory}`,
-      comment: t('orders.comment.recruit', {
+      line: `R N ${card.code} ${values.territory}${withEon ? ` ${eonCard?.code}` : ''}`,
+      comment: t(withEon ? 'orders.comment.recruitEon' : 'orders.comment.recruit', {
         name: card.name ?? card.code,
         territory: values.territory,
       }),
@@ -651,7 +659,7 @@ function NobleCardActions({
   }
   return (
     <>
-      {missingOptions ? (
+      {isEon ? null : missingOptions ? (
         <span className="text-xs italic text-ink-500">{t('hand.noTarget')}</span>
       ) : (
         <OrderLauncher
@@ -660,6 +668,16 @@ function NobleCardActions({
           disabled={used}
           fields={fields}
           buildOrder={buildOrder}
+          onConfirm={(line) => onWinterChange(appendDraftLine(winterDraft, line))}
+        />
+      )}
+      {eonCard && !missingOptions && (
+        <OrderLauncher
+          label={t('hand.playWithEon')}
+          title={t('hand.playWithEonTitle', { code: card.code })}
+          disabled={used || draftMentionsCard(winterDraft, eonCard.code)}
+          fields={fields}
+          buildOrder={(values) => buildOrder(values, true)}
           onConfirm={(line) => onWinterChange(appendDraftLine(winterDraft, line))}
         />
       )}
@@ -798,6 +816,49 @@ function nobleCardFace(card: NobleCard, t: Translate) {
 }
 
 /**
+ * The hand a spy of the player reveals: the cards of the opponent holding her
+ * hostage, drawn like the player's own cards but without any control. Special
+ * cards of one kind are grouped with their copies.
+ */
+function SpiedHand({
+  spied,
+  state,
+  onOpenRules,
+}: {
+  spied: NonNullable<StateData['spiedHands']>[number]
+  state: StateData
+  onOpenRules?: (section: RulesSection) => void
+}) {
+  const { t } = useLanguage()
+  const copies = new Map<CardKind, number>()
+  for (const kind of spied.specialHand) copies.set(kind, (copies.get(kind) ?? 0) + 1)
+  const total = spied.specialHand.length + spied.nobleHand.length
+  return (
+    <div className="space-y-1.5" data-spied-hand={spied.player}>
+      <p className="text-xs font-medium text-ink-700">
+        {t('orders.spiedHandTitle', { player: ownerName(spied.player, state) })}
+        {' · '}
+        {total === 0 ? t('orders.spiedHandEmpty') : t('orders.spiedHandCount', { count: total })}
+      </p>
+      {total > 0 && (
+        <ul className="flex flex-wrap gap-2.5">
+          {[...copies].map(([kind, count]) => (
+            <li key={kind}>
+              <StaticCard card={{ key: kind, copies: count, ...specialCardFace(kind, t) }} onOpenRules={onOpenRules} />
+            </li>
+          ))}
+          {spied.nobleHand.map((card) => (
+            <li key={card.id}>
+              <StaticCard card={{ key: card.id, ...nobleCardFace(card, t) }} onOpenRules={onOpenRules} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/**
  * The hand of cards (charte-graphique.md § Poste de commandement): special,
  * noble, claim and dignity cards as a fan; a picked card shows its play and
  * discard controls. Winter adds the noble draw; the deck and the hand limit
@@ -926,15 +987,7 @@ function HandSection({
       />
       <CalamityWarnings state={state} />
       {(state.spiedHands ?? []).map((spied) => (
-        <p key={spied.player} className="text-xs font-medium text-ink-700">
-          {t('orders.spiedHand', {
-            player: ownerName(spied.player, state),
-            cards: [
-              ...spied.specialHand.map((kind) => t(`card.${kind}` as MessageKey)),
-              ...spied.nobleHand.map((card) => card.name ?? card.code),
-            ].join(', '),
-          })}
-        </p>
+        <SpiedHand key={spied.player} spied={spied} state={state} onOpenRules={onOpenRules} />
       ))}
       {(state.calamityForecast ?? []).length > 0 && (
         <p className="text-xs font-medium text-warning-700">
@@ -1359,6 +1412,8 @@ function useCodeSuggesters(
       nobleCards: (state.nobleHand ?? []).map((card) => ({
         code: card.code,
         kind: card.kind,
+        sex: card.sex,
+        dignity: card.dignity,
         name: nobleCardName(card, t),
       })),
       specialCards: [...new Set(state.specialHand ?? [])].map((kind) => ({
