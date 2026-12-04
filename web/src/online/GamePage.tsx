@@ -39,6 +39,7 @@ import { Scoreboard } from '@/components/Scoreboard'
 import { SubmissionDots } from '@/components/SubmissionDots'
 import { Alert, alertToneClassName } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { TurnDeadline } from '@/components/TurnDeadline'
 import { HeaderPopover } from '@/components/ui/header-popover'
 import {
   Card,
@@ -49,6 +50,7 @@ import {
 } from '@/components/ui/card'
 import { ApiError, apiRequest, type TokenProvider } from '@/lib/api'
 import { errorText } from '@/lib/api-error'
+import { formatRhythm, parseDeadline, useDeadlinePassed } from '@/lib/rhythm'
 import { stripNobleHeader } from '@/lib/order-text'
 import { buildOrdersBody } from '@/lib/orders-body'
 import { compareOrders, normalizeOrders, submissionBody } from '@/lib/orders-sync'
@@ -100,6 +102,12 @@ interface Invitation {
  */
 // Cadence at which a game waiting for its last player checks whether it began.
 const WAITING_POLL_INTERVAL_MS = 5000
+// Once a turn deadline passed, the server resolves the turn by itself and the
+// live listener brings the result. These are the bounded, jittered nudges (one
+// plain read each, which also lets a scaled-down server resolve the turn) made
+// until it does; no polling beyond them.
+const DEADLINE_REFRESH_DELAYS_MS = [1500, 3000, 6000, 12_000, 24_000, 30_000, 30_000]
+const DEADLINE_REFRESH_JITTER_MS = 1000
 
 /**
  * An incognito game refuses its map and state until every player joined;
@@ -186,6 +194,11 @@ function Lobby({
             <CardDescription className="mt-1 text-ink-500">
               {summary.players.length} {t('app.players').toLowerCase()}
             </CardDescription>
+            {summary.rhythm && (
+              <p data-rhythm className="mt-1 text-sm font-semibold text-ink-700">
+                {t('rhythm.label', { rhythm: formatRhythm(summary.rhythm, t) })}
+              </p>
+            )}
           </div>
           {summary.canInvite && (
             <Button
@@ -477,6 +490,14 @@ export function GamePage() {
   const waitingForMap = Boolean(
     summary && summary.started !== undefined && !map && !loadError,
   )
+  // The turn whose orders the server refused as `resolution_engaged`: the
+  // deadline passed there even if this clock says otherwise.
+  const [engagedTurn, setEngagedTurn] = useState<number | null>(null)
+  const deadlineReached = useDeadlinePassed(summary?.turnDeadline)
+  const gameOver = summary?.status === 'finished' || state?.finished === true
+  const deadlinePassed =
+    !gameOver && (deadlineReached || (state !== null && engagedTurn === state.turn))
+  const stateTurnForDeadline = state?.turn
 
   // An incognito game that has not loaded its map is waiting for its last
   // player: poll until the game has started, then load it.
@@ -502,6 +523,45 @@ export function GamePage() {
       window.clearInterval(timer)
     }
   }, [gameId, tokenProvider, user, waitingForMap])
+  useEffect(() => {
+    if (!deadlinePassed || !gameId || !user || stateTurnForDeadline === undefined) return
+    let active = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let attempt = 0
+    const schedule = () => {
+      const delay = DEADLINE_REFRESH_DELAYS_MS[attempt]
+      if (delay === undefined) return
+      attempt += 1
+      timer = setTimeout(
+        () => void refresh(),
+        delay + Math.random() * DEADLINE_REFRESH_JITTER_MS,
+      )
+    }
+    const refresh = async () => {
+      try {
+        const detail = await apiRequest<Record<string, unknown>>(
+          tokenProvider,
+          `/api/games/${encodeURIComponent(gameId)}`,
+        )
+        if (!active) return
+        const next = normalizeGameSummary(detail, gameId, user.uid)
+        setSummaryFromAPI(next)
+        if (next.turn !== stateTurnForDeadline || next.status === 'finished') {
+          // The turn was resolved: load the new one whole.
+          setReloadKey((key) => key + 1)
+          return
+        }
+      } catch {
+        // Offline or failing: the next attempt tries again.
+      }
+      if (active) schedule()
+    }
+    schedule()
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [deadlinePassed, gameId, tokenProvider, stateTurnForDeadline, user])
   const stateTurn = state?.turn
   const stateSeason = state?.season
 
@@ -595,10 +655,11 @@ export function GamePage() {
 
   // Fills the editors with the server version: the saved sketch or the sealed orders.
   const applyServerOrders = useCallback((submission: MySubmissionResponse) => {
-    // Outside winter the winter sheet only carries the card orders
-    // (R N / C N / D N); restore it in every season.
-    setWinterDraft(submission.winter?.lines ?? '')
-    if (submission.season !== 'winter') {
+    // The winter sheet exists in winter only: outside it, the card orders of
+    // the noble deck (R N / C N / D N) travel with the special orders.
+    if (submission.season === 'winter') {
+      setWinterDraft(submission.winter?.lines ?? '')
+    } else {
       setSpecialDraft(serverSpecial(submission))
       const chains: Record<string, string> = {}
       for (const chain of submission.chains) {
@@ -614,10 +675,11 @@ export function GamePage() {
     hydratedTurnRef.current = state.turn
 
     if (serverSubmission.status !== 'pending') {
-      setWinterDraft((current) =>
-        current.trim() === '' ? (serverSubmission.winter?.lines ?? '') : current,
-      )
-      if (serverSubmission.season !== 'winter') {
+      if (serverSubmission.season === 'winter') {
+        setWinterDraft((current) =>
+          current.trim() === '' ? (serverSubmission.winter?.lines ?? '') : current,
+        )
+      } else {
         setSpecialDraft((current) =>
           current.trim() === '' ? serverSpecial(serverSubmission) : current,
         )
@@ -662,7 +724,7 @@ export function GamePage() {
         state.season !== 'winter' && Object.keys(ordersDifference.chains).length > 0
           ? ordersDifference.chains
           : undefined,
-      winter: ordersDifference.winter,
+      winter: state.season === 'winter' ? ordersDifference.winter : undefined,
       special: state.season !== 'winter' ? ordersDifference.special : undefined,
     }
   }, [ordersDifference, serverStatus, state])
@@ -827,7 +889,7 @@ export function GamePage() {
         }
         const latestReport = await apiRequest<TurnReport>(
           tokenProvider,
-          `/api/games/${encodeURIComponent(gameId)}/reports/${latest.index}`,
+          `/api/games/${encodeURIComponent(gameId)}/reports/${latest.index}?lang=${language}`,
         )
         if (active) setReport(latestReport)
       })
@@ -846,7 +908,17 @@ export function GamePage() {
     return () => {
       active = false
     }
-  }, [gameId, tokenProvider, hasSummary, navigate, signOut, summaryRevision, t, user])
+  }, [
+    gameId,
+    tokenProvider,
+    hasSummary,
+    language,
+    navigate,
+    signOut,
+    summaryRevision,
+    t,
+    user,
+  ])
 
   const loadReport = async (index: number) => {
     if (!gameId) return
@@ -855,7 +927,7 @@ export function GamePage() {
     try {
       const nextReport = await apiRequest<TurnReport>(
         tokenProvider,
-        `/api/games/${encodeURIComponent(gameId)}/reports/${index}`,
+        `/api/games/${encodeURIComponent(gameId)}/reports/${index}?lang=${language}`,
       )
       setReport(nextReport)
       setActivePanel('report')
@@ -890,6 +962,8 @@ export function GamePage() {
         status: nextState.finished ? 'finished' : current.status,
         winner: nextState.finished ? (nextState.winner ?? null) : current.winner,
         revision: response.revision ?? current.revision,
+        ...(response.rhythm ? { rhythm: response.rhythm } : {}),
+        turnDeadline: response.turnDeadline,
         scores: nextState.scores ?? current.scores,
         players: current.players.map((player) => ({
           ...player,
@@ -947,7 +1021,7 @@ export function GamePage() {
       if (force) {
         response = await apiRequest<OrdersResponse>(
           tokenProvider,
-          `/api/games/${encodeURIComponent(gameId)}/resolve`,
+          `/api/games/${encodeURIComponent(gameId)}/resolve?lang=${language}`,
           { method: 'POST' },
         )
       } else {
@@ -989,6 +1063,13 @@ export function GamePage() {
         navigate('/signin', { replace: true })
         return
       } else {
+        if (
+          submitFailure instanceof ApiError &&
+          submitFailure.code === 'resolution_engaged'
+        ) {
+          // The deadline passed: lock the orders and fetch the resolved turn.
+          setEngagedTurn(state.turn)
+        }
         setActionError(errorText(submitFailure, t, t('error.resolutionFailed')))
       }
     } finally {
@@ -1153,6 +1234,11 @@ export function GamePage() {
           <p className="mt-1 text-xs text-ink-500">
             {t('online.waitingForPlayersDescription')}
           </p>
+          {summary.rhythm && (
+            <p data-rhythm className="mt-2 text-sm font-semibold text-ink-700">
+              {t('rhythm.label', { rhythm: formatRhythm(summary.rhythm, t) })}
+            </p>
+          )}
         </Alert>
         {summary.canInvite && (
           <Button
@@ -1227,6 +1313,13 @@ export function GamePage() {
   const cartoucheDetails =
     desktop && selectedTerritory ? renderTerritoryDetails(false) : null
 
+  // Shown to every player and observer of a game with a rhythm, nothing else.
+  const turnDeadline = parseDeadline(summary.turnDeadline)
+  const deadlineBanner =
+    turnDeadline && !gameOver ? (
+      <TurnDeadline deadline={turnDeadline} passed={deadlinePassed} />
+    ) : null
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div
@@ -1257,6 +1350,7 @@ export function GamePage() {
             total: totalTurns(state, summary.yearCount),
           })}
         </p>
+        {desktop && deadlineBanner}
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <HeaderPopover
             label={t('app.scores')}
@@ -1405,6 +1499,9 @@ export function GamePage() {
           )}
         </div>
       </div>
+      {!desktop && deadlineBanner && (
+        <div className="shrink-0 bg-paper-50 px-3 pb-1.5">{deadlineBanner}</div>
+      )}
       <div
         aria-hidden="true"
         data-season-rule={state.season}
@@ -1509,6 +1606,7 @@ export function GamePage() {
                     hasUnsavedChanges={hasUnsavedChanges}
                     submitting={submitting}
                     error={actionError}
+                    locked={deadlinePassed}
                     onSketch={() => void submitOrders('sketch')}
                     onSeal={() => void submitOrders('seal')}
                     onBreakSeal={() => void submitOrders('unseal')}

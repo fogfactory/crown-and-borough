@@ -38,11 +38,10 @@ Short-lived branches may have any name. The pull request target decides:
 | A breaking change that existing games cannot absorb | `develop` |
 
 The target is chosen when the issue is triaged (an issue label says `main` or
-`develop`). The pull request policy enforces two rules only: the title follows
-Conventional Commits, for example `fix(api): reject an expired invitation`, and
-a breaking change (`!` in the title or a `BREAKING CHANGE` footer) never
-targets `main`. There are no release labels: release-please derives the SemVer
-bump from the titles (`fix` patch, `feat` minor, `!` major).
+`develop`). Pull request titles follow Conventional Commits, for example
+`fix(api): reject an expired invitation`, and a breaking change (`!` in the
+title or a `BREAKING CHANGE` footer) never targets `main`. There are no
+release labels: release-please derives the SemVer bump from the titles (`fix` patch, `feat` minor, `!` major).
 
 The normal flows are:
 
@@ -63,8 +62,7 @@ history on `develop`; if GitHub reports a conflict, resolve that pull request
 manually. Do not create a second manual synchronization pull request.
 
 Protect both long-lived branches in GitHub. Require a pull request, at least
-one approval, the `CI` jobs and `Pull Request Policy` checks, and disable force
-pushes and branch deletion. Allow squash merges for normal work and allow
+one approval and the `CI` jobs, and disable force pushes and branch deletion. Allow squash merges for normal work and allow
 merge commits for promotions and the synchronization workflow. Configure the
 repository to allow squash and merge commits but not rebase merges; normal
 work is squash-merged, while `develop` to `main` promotions use a merge commit.
@@ -161,7 +159,7 @@ Resolution first claims the current revision with an `operationId`,
 outside the transaction; the conditional commit then writes the next canonical
 state, bounded report history, all filtered projections, and removes the
 current submissions. A crashed claim can be reclaimed after its lease expires;
-this is not a player deadline.
+this is not a turn deadline.
 
 `FirestoreStore.Metrics()` exposes logical reads, writes, transactions, and
 projection writes for emulator and quota benchmarks. Firestore transaction

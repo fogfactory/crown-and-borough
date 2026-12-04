@@ -832,6 +832,10 @@ function HandSection({
   const hand = state.nobleHand ?? []
   const deckSize = state.nobleDeckSize ?? 0
   const specialDeckSize = state.specialDeckSize ?? 0
+  // Outside winter the card orders of the noble deck are typed with the
+  // special orders; in winter they share the winter sheet.
+  const cardDraft = cardsOnly ? (specialDraft ?? '') : winterDraft
+  const onCardDraftChange = cardsOnly ? (onSpecialChange ?? onWinterChange) : onWinterChange
   const drawn = draftHasNobleDraw(winterDraft)
   const handLimit = state.handLimit ?? DEFAULT_HAND_LIMIT
   const specialHand = state.specialHand ?? []
@@ -899,8 +903,8 @@ function HandSection({
           player={player}
           state={state}
           regions={regions}
-          winterDraft={winterDraft}
-          onWinterChange={onWinterChange}
+          winterDraft={cardDraft}
+          onWinterChange={onCardDraftChange}
           cardsOnly={cardsOnly}
         />
       ),
@@ -1557,30 +1561,6 @@ export function OrdersPanel({
         differs={draftDiffers?.special}
         onRestore={onRestoreFromServer && (() => onRestoreFromServer('special'))}
       />
-      {(state.nobleHand ?? []).length > 0 && (
-        <>
-          {draftDiffers?.winter && (
-            <DraftDiffersNote
-              t={t}
-              onRestore={onRestoreFromServer && (() => onRestoreFromServer('winter'))}
-            />
-          )}
-          <EditorZone
-            value={winterDraft}
-            onChange={onWinterChange}
-            errors={draftErrors.winter}
-            suggest={suggesters.winter}
-            errorsLabel={t('orders.winterErrorsAria')}
-            tone="winter"
-            placeholder={t('orders.nobleCardsPlaceholder')}
-            ariaLabel={t('orders.nobleCardsAria', { player: ownerName(player, state) })}
-          />
-          <PreviewWarnings
-            warnings={draftWarnings.winter}
-            label={t('orders.winterDiagnosticsAria')}
-          />
-        </>
-      )}
       {nobles.length === 0 ? (
         <p className="rounded-lg border border-dashed border-line bg-paper-100 p-3 text-sm italic text-ink-500">
           {t('orders.noNobleAvailable')}
@@ -1658,6 +1638,11 @@ interface SealOrdersProps {
   /** The action in progress, if any. */
   submitting: 'resolve' | 'seal' | 'sketch' | 'unseal' | null
   error: string | null
+  /**
+   * The turn deadline passed: the automatic resolution is engaged and no
+   * order can change, so saving, sealing and breaking the seal are disabled.
+   */
+  locked?: boolean
   /** Without it (hotseat keeps no sketch) the button is not offered. */
   onSketch?: () => void
   onSeal: () => void
@@ -1678,6 +1663,7 @@ export function SealOrders({
   hasUnsavedChanges: unsaved,
   submitting,
   error,
+  locked = false,
   onSketch,
   onSeal,
   onBreakSeal,
@@ -1687,7 +1673,7 @@ export function SealOrders({
   const sealed = status === 'submitted'
   const hasUnsavedChanges = unsaved === true
   const sealedAsShown = sealed && unsaved === false
-  const busy = submitting !== null
+  const busy = submitting !== null || locked
   const nothingToSeal =
     !winter &&
     !hasEmittingNobleOf(state, player) &&
@@ -1703,6 +1689,11 @@ export function SealOrders({
   return (
     <>
       <OrderError error={error} />
+      {locked && (
+        <p data-orders-locked className="text-xs font-semibold text-brass-700">
+          {t('rhythm.passedHint')}
+        </p>
+      )}
       <p
         role="status"
         data-orders-status={status}

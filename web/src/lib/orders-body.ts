@@ -14,8 +14,6 @@ export interface OrdersDrafts {
   specialDraft: string
 }
 
-const CARD_ORDER = /^\s*(R\s+N|C\s+N|D\s+N)\s/i
-
 /** Draft and 1-based line that a line of the winter sheet comes from. */
 export interface WinterLineOrigin {
   draft: 'winter' | 'special'
@@ -23,28 +21,24 @@ export interface WinterLineOrigin {
 }
 
 /**
- * The winter sheet sent for the drafts, one origin per line: in winter the
- * winter draft then the special one (card discards share the sheet), otherwise
- * only the lines that play a noble-deck card, the only winter-sheet orders
- * accepted outside winter.
+ * The winter sheet sent for the drafts, one origin per line: the winter draft
+ * then the special one (card discards share the sheet). There is no winter
+ * sheet outside winter: the card orders travel with the special orders.
  */
 export function winterSheet(
   state: StateData,
   { winterDraft, specialDraft }: Pick<OrdersDrafts, 'winterDraft' | 'specialDraft'>,
 ): { lines: string; origins: WinterLineOrigin[] } {
-  const parts: Array<[string, WinterLineOrigin['draft']]> =
-    state.season === 'winter'
-      ? [
-          [winterDraft, 'winter'],
-          [specialDraft, 'special'],
-        ]
-      : [[winterDraft, 'winter']]
+  if (state.season !== 'winter') return { lines: '', origins: [] }
+  const parts: Array<[string, WinterLineOrigin['draft']]> = [
+    [winterDraft, 'winter'],
+    [specialDraft, 'special'],
+  ]
   const kept = parts
     .filter(([text]) => text.trim() !== '')
     .flatMap(([text, draft]) =>
       text.split('\n').map((line, index) => ({ text: line, origin: { draft, line: index + 1 } })),
     )
-    .filter(({ text }) => state.season === 'winter' || CARD_ORDER.test(text))
   return {
     lines: kept.map(({ text }) => text).join('\n'),
     origins: kept.map(({ origin }) => origin),
@@ -54,7 +48,8 @@ export function winterSheet(
 /**
  * Builds the order submission of `player` from its drafts: one chain per
  * noble able to emit (with its header), the winter sheet in winter, where card
- * discards share the sheet, and the card orders otherwise.
+ * discards share the sheet, and the special orders (card orders of the noble
+ * deck included) otherwise.
  */
 export function buildOrdersBody(
   state: StateData,

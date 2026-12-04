@@ -1331,7 +1331,7 @@ func pillageReason(effect PillageEffect) string {
 func (ctx *resolutionContext) executePillage(record *orderRecord, army *models.Army) {
 	state := ctx.state.TerritoryStates[army.TerritoryID]
 	if state.Infrastructures == nil {
-		record.invalidate("no_infrastructure")
+		record.pillageNothing("no_infrastructure")
 		return
 	}
 	infrastructureID := *state.Infrastructures
@@ -1341,7 +1341,7 @@ func (ctx *resolutionContext) executePillage(record *orderRecord, army *models.A
 		return
 	}
 	if !infrastructure.IsPillageable() {
-		record.invalidate("ruined_infrastructure")
+		record.pillageNothing("ruined_infrastructure")
 		return
 	}
 	infrastructureType := infrastructure.Type

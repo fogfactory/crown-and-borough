@@ -504,17 +504,11 @@ func ResolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 		for _, parseError := range parseErrors {
 			inputErrors.Errors = append(inputErrors.Errors, newInputError(submission.Player, "", parseError.Line, "parse_"+parseError.Code, parseError.MessageKey, parseError.MessageArgs...))
 		}
-		if len(parseErrors) == 0 && game.Season != models.SeasonWinter {
-			// Outside winter, only the orders that play a character card of
-			// the noble deck are accepted.
-			misplaced := len(parsedDeck) != 0
-			for _, order := range parsed {
-				misplaced = misplaced || !isCharacterCardOrder(order.Type)
-			}
-			if misplaced {
-				inputErrors.Errors = append(inputErrors.Errors, newInputError(submission.Player, "", 0, "winter_out_of_season", i18n.ErrorWinterOutOfSeason))
-				continue
-			}
+		if len(parseErrors) == 0 && game.Season != models.SeasonWinter && (len(parsed) != 0 || len(parsedDeck) != 0) {
+			// The winter sheet exists in winter only: outside it, the card
+			// orders of the noble deck travel with the special orders.
+			inputErrors.Errors = append(inputErrors.Errors, newInputError(submission.Player, "", 0, "winter_out_of_season", i18n.ErrorWinterOutOfSeason))
+			continue
 		}
 		if len(parseErrors) == 0 {
 			winterOrders[submission.Player] = append(winterOrders[submission.Player], parsed...)
@@ -528,12 +522,15 @@ func ResolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 			inputErrors.Errors = append(inputErrors.Errors, newInputError(submission.Player, "", 0, "unknown_player", i18n.ErrorUnknownPlayer, submission.Player))
 			continue
 		}
-		parsed, parseErrors := orders.ParseDeckOrders(submission.Text, game)
+		parsed, parsedCards, parseErrors := orders.ParseSpecialOrders(submission.Text, game)
 		for _, parseError := range parseErrors {
 			inputErrors.Errors = append(inputErrors.Errors, newInputError(submission.Player, "", parseError.Line, "parse_"+parseError.Code, parseError.MessageKey, parseError.MessageArgs...))
 		}
 		if len(parseErrors) == 0 {
 			deckOrders[submission.Player] = append(deckOrders[submission.Player], parsed...)
+			// Card orders keep the timing of the noble deck: they resolve
+			// first, whatever the season (see ResolveWithOrders).
+			winterOrders[submission.Player] = append(winterOrders[submission.Player], parsedCards...)
 		}
 	}
 

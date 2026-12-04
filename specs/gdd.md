@@ -49,11 +49,62 @@ ordres) :
 - Transitions : En attente → Esquissé (enregistrer l'esquisse) ; En attente ou
   Esquissé → Scellé (sceller, avec validation, y compris par-dessus des ordres
   déjà scellés) ; Scellé → Esquissé (rompre le sceau : mêmes ordres, plus lus
-  par la résolution tant qu'ils ne sont pas rescellés), jusqu'à la résolution.
+  par la résolution tant qu'ils ne sont pas rescellés), jusqu'à la résolution
+  du tour ou, dans une partie qui a un rythme, jusqu'à son échéance.
 - Les esquisses sont écartées à la fin du tour.
-- Quand l'hôte résout le tour, l'esquisse de chaque maison qui n'a pas scellé
-  est scellée à sa place, avec validation ; une esquisse invalide est écartée
-  et la maison joue sans ordres. Une maison En attente joue sans ordres.
+- Le scellement automatique d'une maison Esquissé ne retient que les lignes
+  valides de son esquisse : une chaîne invalide est écartée tout entière, une
+  ligne invalide de la feuille d'hiver ou de la feuille `special` est écartée
+  seule. Une maison dont l'esquisse n'a plus aucune ligne valide, et une maison
+  En attente, jouent sans ordres. Tout ce que ce scellement écarte figure dans
+  le rapport de tour de la maison concernée, en erreur : une entrée par chaîne
+  ou ligne écartée (avec l'erreur du moteur), et une entrée pour l'esquisse
+  entière quand aucune ligne valide ne reste ou qu'une erreur ne se rattache à
+  aucune ligne. Seule la maison concernée (et l'observateur) lit ces entrées.
+  Le rapport de tour liste aussi, pour tous, les maisons qui n'avaient aucun
+  ordre scellé à la résolution (« Sans ordres ce tour »).
+- Un tour se résout de lui-même dès que toutes les maisons attendues ont
+  scellé, avec ou sans rythme. L'hôte peut aussi forcer la résolution à tout
+  moment, quel que soit le rythme (c'est le recours quand une partie est
+  bloquée), et le tour se résout de force à l'échéance quand la partie a un
+  rythme (voir « Rythme de la partie ») ; dans ces deux cas l'esquisse de
+  chaque maison qui n'a pas scellé est scellée à sa place, puis le tour est
+  résolu.
+
+### Rythme de la partie
+
+À la création, le créateur peut donner un rythme à la partie ; sans rythme, la
+partie n'a aucune échéance. Un rythme fixe l'**échéance** de chaque tour,
+visible de tous les joueurs et observateurs avec le temps restant : l'atteindre
+force la résolution du tour, par le même chemin que la résolution forcée de
+l'hôte. Avec ou sans rythme, le tour se résout dès que toutes les maisons
+attendues ont scellé, et l'hôte peut forcer la résolution à tout moment. Deux
+modes :
+
+| Mode | Réglage | Échéance du tour |
+|---|---|---|
+| Quotidien | une heure du jour (`HH:MM`), un intervalle de 1 à 7 jours, le fuseau horaire du créateur | la prochaine occurrence de cette heure, les occurrences tombant le jour civil du début de la partie puis tous les N jours |
+| Glissant | une durée maximale de 1 à 720 heures (30 jours) | le début du tour plus cette durée |
+
+- Le premier tour commence à la fermeture du salon d'attente, quand la partie
+  démarre ; un salon n'a pas d'échéance.
+- En mode quotidien, quand le tour précédent a été résolu avant son échéance
+  (toutes les maisons ont scellé, ou l'hôte a résolu), et pour le premier tour,
+  la prochaine occurrence est sautée : l'échéance est la suivante, pour ne pas
+  presser les joueurs. Un tour résolu à son échéance ne saute rien. Le mode
+  glissant ne saute rien.
+- À l'échéance, l'esquisse de chaque maison Esquissé est scellée
+  automatiquement (lignes valides seulement), les maisons En attente jouent sans
+  ordres, puis le tour est résolu et le suivant reçoit son échéance.
+- Si toutes les maisons attendues scellent avant l'échéance, le tour est résolu
+  aussitôt ; l'hôte peut aussi le résoudre avant l'échéance.
+- Dès l'échéance passée, la résolution automatique est engagée : plus aucun
+  ordre ne peut être enregistré, scellé ni repris (rompre le sceau compris), et
+  le serveur refuse ces demandes. Tant que le tour n'est pas résolu, les
+  joueurs voient « résolution automatique engagée ».
+- La résolution à l'échéance est faite par le serveur, sans client ouvert, et
+  ne se produit qu'une fois par tour.
+- Une partie terminée n'a plus d'échéance.
 
 ### Tours d'action
 
@@ -87,7 +138,7 @@ L'hiver est une trêve de gestion : aucune chaîne d'action, aucun mouvement,
 aucun combat et aucun ravitaillement ne sont résolus. Le joueur soumet une
 liste d'investissements directs, traités dans l'ordre saisi :
 
-- `T N` — piocher une carte dans le deck de nobles (une fois par hiver) ; les ordres qui jouent une carte du deck de nobles (`R N`, `C N`, `D N`) se soumettent aussi pendant les saisons d'action, dans le champ `winter` ;
+- `T N` — piocher une carte dans le deck de nobles (une fois par hiver) ; les ordres qui jouent une carte du deck de nobles (`R N`, `C N`, `D N`) se soumettent aussi pendant les saisons d'action, dans le champ `special` (la feuille d'hiver, champ `winter`, n'existe qu'en hiver) ;
 - `R N CCC XXX` — jouer la carte de noble `CCC` de la main pour recruter ce noble sur `XXX` ;
 - `C N HHH CCC` — consomme une carte de prétention : l'héritier `HHH` (noble du joueur posé pendant un mariage de `CCC`) réclame les titres de fief du noble `CCC` d'un autre joueur ([succession.md](succession.md#prétentions-claims)) ;
 - `D N NNN CCC` — jouer la carte de dignité `CCC` (`BAS` : bâtard ; `ARC`, `CTL`, `ABB`, `HRB`, `AST`, `EON`, `COR`, `ESP`, `EMP`, `SOR` : dignités des dames ; `D N NNN ABB TER` pour l'Abbesse, voir `specs/dames.md`) de la main sur le noble `NNN` ;
@@ -792,7 +843,7 @@ Les ordres sont :
 | `M` | `XXX M DEST [DEST …]` | Manœuvre : répartit l'armée en groupes envoyés vers des destinations adjacentes ou vers `XXX` elle-même, sans combattre (voir ci-dessous). |
 | `H` | `H XXX` | **Déprécié, voir `M`.** Maintien sur `XXX`. |
 | `J` | `XXX J YYY` | **Déprécié, voir `M`.** Déplacement pacifique et jonction ; doit être le dernier ordre de la chaîne. Si une attaque alliée remporte le combat sur `YYY`, la jonction fusionne avec son vainqueur. |
-| `P` | `P XXX` | Pille l'infrastructure de la case occupée (la dégrade ou la détruit, voir section 7) et crédite le bonus de pillage à la source alliée la plus proche. |
+| `P` | `P XXX` | Pille l'infrastructure de la case occupée (la dégrade ou la détruit, voir section 7) et crédite le bonus de pillage à la source alliée la plus proche. En boucle, `(P XXX)` pille à chaque saison tant que la case porte une infrastructure pillable. |
 | `D` | `XXX D XXX YYY ...` | **Déprécié, voir `M`.** Dispersion pacifique : les destinations sont traitées dans leur ordre d'apparition, peuvent se répéter et reçoivent au plus une unité chacune ; les unités arrivées sur une même case sont empilées dans une seule armée, y compris lorsqu'elles viennent de plusieurs armées alliées. |
 | `T` | `XXX T YYY N` | Transfert d'action vers un château, un village ou une armée adverse via le réseau de ravitaillement. `N` est plafonné à `2^(taille - 1)`. |
 
@@ -887,9 +938,14 @@ autre armée y entre. Si aucun ordre ne suit, la chaîne est consommée. Un sout
 défensif coupé ou sans effet n'interrompt pas la boucle, et le mauvais temps ne
 le bloque pas.
 
-Une chaîne `single` se casse au premier échec. Une chaîne `loop` retente l'ordre
-jusqu'à sa réussite, sauf le soutien défensif, toujours réussi, dont la boucle
-dépend de la présence de l'armée soutenue (voir ci-dessus). Une chaîne prend
+Une chaîne `single` se casse au premier échec. Une chaîne `loop` reste sur
+son ordre tant qu'il n'est pas accompli, puis passe à l'ordre suivant. Chaque
+ordre a sa condition : un ordre qui échoue est retenté ; un soutien dépend de
+l'attaque soutenue ou de la présence de l'armée soutenue (voir ci-dessus) ; un
+transfert continue tant qu'il reste du stock à livrer ; un pillage continue
+tant que la case porte une infrastructure pillable et se termine sans erreur
+quand il n'y a plus rien à piller (ruine ou case sans infrastructure). Une
+chaîne prend
 aussi fin sur un ordre invalide à l'exécution (hors mauvais temps), la
 destruction de l'armée qui porte la chaîne, son remplacement par une nouvelle
 chaîne ou son abandon lors d'une fusion de chaînes. Un maintien en boucle met

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import { ObserverMark } from '@/components/ObserverMark'
 import { PageHeader } from '@/components/PageHeader'
+import { RhythmFields } from '@/components/RhythmFields'
 import { Seal } from '@/components/Seal'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
@@ -18,6 +19,12 @@ import {
 import { ApiError, apiRequest } from '@/lib/api'
 import { errorText } from '@/lib/api-error'
 import { PLAYER_COUNT_OPTIONS } from '@/lib/game-limits'
+import {
+  defaultRhythmDraft,
+  rhythmPayload,
+  validateRhythmDraft,
+  type RhythmDraft,
+} from '@/lib/rhythm'
 import { normalizeGameSummary, useGameListSubscription } from '@/lib/subscription'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { GameSummary, Season } from '@/types'
@@ -163,11 +170,15 @@ function CreateGameForm({ onCreated }: { onCreated: (invitation: Invitation) => 
   const [spectate, setSpectate] = useState(false)
   const [incognito, setIncognito] = useState(false)
   const [years, setYears] = useState(10)
+  const [rhythm, setRhythm] = useState<RhythmDraft>(() => defaultRhythmDraft())
+  const rhythmError = validateRhythmDraft(rhythm)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (rhythmError) return
+    const rhythmBody = rhythmPayload(rhythm)
     setCreating(true)
     setError(null)
     try {
@@ -183,6 +194,7 @@ function CreateGameForm({ onCreated }: { onCreated: (invitation: Invitation) => 
             spectate,
             incognito,
             years,
+            ...(rhythmBody ? { rhythm: rhythmBody } : {}),
           }),
         },
       )
@@ -287,8 +299,13 @@ function CreateGameForm({ onCreated }: { onCreated: (invitation: Invitation) => 
           </span>
         </span>
       </label>
+      <RhythmFields value={rhythm} onChange={setRhythm} error={rhythmError} />
       {error && <Alert role="alert">{error}</Alert>}
-      <Button type="submit" className="w-full" disabled={creating}>
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={creating || rhythmError !== null}
+      >
         {creating ? t('app.creating') : t('home.createSubmit')}
       </Button>
     </form>

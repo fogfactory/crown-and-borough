@@ -122,8 +122,18 @@ func orderWarnings(ctx *resolutionContext, playerID models.PlayerID, army models
 		return inapplicableOrder(playerID, noble, line, isSubmitted, army, order, code, key, args...)
 	}
 
-	if record.outcome == OutcomeFailure || record.outcome == OutcomeInvalid {
-		switch record.reason {
+	reason := record.reason
+	if reason == reasonNothingToPillage {
+		// A looping pillage ends without error, but the player still wants to
+		// know that it will not pillage anything: report what it found.
+		reason = "ruined_infrastructure"
+		if ctx.infrastructureAt(army.TerritoryID) == nil {
+			reason = "no_infrastructure"
+		}
+	}
+
+	if record.outcome == OutcomeFailure || record.outcome == OutcomeInvalid || record.reason == reasonNothingToPillage {
+		switch reason {
 		case "position_mismatch":
 			return inapplicable("position", "")
 		case "famished_attacker":
@@ -303,7 +313,7 @@ func orderSymbol(orderType models.OrderType) string {
 // warnings. The code is the engine's rejection reason, which has no server-side
 // message: the client words it. A line the player cannot pay yet is a plain
 // warning, since the reserves can still change before the sheet resolves.
-func rejectedWinterWarnings(playerID models.PlayerID, lines []WinterLinePreview) []PreviewWarning {
+func rejectedWinterWarnings(playerID models.PlayerID, lines []WinterLinePreview, source string) []PreviewWarning {
 	warnings := []PreviewWarning{}
 	for _, line := range lines {
 		if line.Applied || line.ParseError != nil || line.Discard != nil || (line.Order == nil && line.Play == nil) {
@@ -320,7 +330,7 @@ func rejectedWinterWarnings(playerID models.PlayerID, lines []WinterLinePreview)
 			level = WarningLevelWarning
 		}
 		warning := PreviewWarning{
-			InputError: InputError{Player: playerID, Line: line.Line, Source: InputSourceWinter, Code: reason, Message: reason},
+			InputError: InputError{Player: playerID, Line: line.Line, Source: source, Code: reason, Message: reason},
 			Level:      level,
 		}
 		warnings = append(warnings, warning)

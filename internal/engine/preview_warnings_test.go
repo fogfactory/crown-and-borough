@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -95,6 +96,19 @@ func TestPreviewWarnsAChainUnderWayThatCannotRun(t *testing.T) {
 	if warnings := withoutDeprecation(previewWarningsFor(t, state, ChainSubmission{Player: "P1", Noble: "TWO", Text: "TWO\nH BBB"})); len(warnings) != 1 || warnings[0].Code != "chain_replaced" {
 		t.Errorf("warnings after a new order = %#v, want only the replacement notice", warnings)
 	}
+}
+
+func TestPreviewWarnsALoopedPillageWithNothingToPillage(t *testing.T) {
+	state := supportPlanState(t, "P1")
+	territoryState := state.TerritoryStates["BBB"]
+	territoryState.Infrastructures = nil
+	state.TerritoryStates["BBB"] = territoryState
+	state.Infrastructures = slices.DeleteFunc(state.Infrastructures, func(infrastructure models.Infrastructure) bool {
+		return infrastructure.TerritoryID == "BBB"
+	})
+
+	warnings := previewWarningsFor(t, state, ChainSubmission{Player: "P1", Noble: "TWO", Text: "TWO\n(P BBB)"})
+	requireWarning(t, warnings, "pillage_no_infrastructure", WarningLevelWarning)
 }
 
 func TestPreviewWarnsLoopedDispersionWithTooManyDestinations(t *testing.T) {

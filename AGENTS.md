@@ -8,10 +8,8 @@
 - `develop` is the protected integration branch for breaking changes that
   existing games cannot absorb; it is never deployed directly. The GitHub issue
   label (`main` or `develop`) tells which one to target; without it, use `main`.
-- Branch names are free. Never rename a branch or alter a title to satisfy the
-  pull request policy: it only checks that the title is a Conventional Commit
-  and that a breaking change (`!` or `BREAKING CHANGE:` footer) does not target
-  `main`.
+- Branch names are free. A breaking change (`!` or `BREAKING CHANGE:` footer)
+  must not target `main`.
 - Never push directly to `main` or `develop`. Use a pull request and preserve
   the repository's required review and CI checks.
 - Pull request titles must use `type(scope): description`. Use `fix` for
@@ -47,6 +45,12 @@ The observer's "view as a house" switch is demonstrated by
 `scripts/view-as-demo.sh`: it starts the same stack, creates a started two-house
 game hosted by an observer and prints a sign-in link for admin@mail.com, who
 picks a house in the "Vue" bar.
+
+The turn rhythm is demonstrated by `scripts/rhythm-demo.sh [--soon[=SECONDS]]`:
+it starts the same stack, creates a started two-house game with a sliding
+rhythm (one hour per turn), saves a sketch for one house and seals the orders of
+the other, and prints a sign-in link; `--soon` moves the deadline a couple of
+minutes ahead to watch the countdown, the automatic resolution and the new turn.
 
 The admin repair interface (`/admin`) is demonstrated by
 `scripts/admin-demo.sh`: it starts the same stack, creates a started two-house
