@@ -546,12 +546,13 @@ par ses effets.
 | Châtelaine | `CTL` | Libre | Dans un château, après chaque résolution, révèle la chaîne en cours de chaque armée sur les fiefs du propriétaire du château ; la chaîne reste connue et est rafraîchie chaque tour jusqu'à ce qu'elle soit obsolète ; une chaîne qui se termine pendant la résolution est connue pour ce tour. |
 | Abbesse | `ABB` | Bloquée | Liée à une région : révèle les chaînes émises dans cette région. |
 | Herboriste | `HRB` | Bloquée | Protège de la peste sa case et ses voisines ; son armée mange 2 rations de moins. |
-| Astrologue | `AST` | Libre | Montre les 3 prochaines calamités ; `V C NNN I` en raye une par hiver. |
+| Astrologue | `AST` | Libre | Montre 4 calamités à venir ; `D A NNN CAL` en raye une par hiver. |
 | Chevalier d'Éon | `EON` | Libre (avec une femme) | Cachée : jouée avec la carte de la dame (`R N CCC XXX EON`), elle apparaît comme un homme ; toi seul connais son identité. Dans un château ou un village, révèle après chaque résolution la chaîne en cours de chaque armée de sa région (même mécanisme que la Châtelaine). |
 | Correspondante | `COR` | Libre | Cachée : otage d'un joueur, révèle les ordres qu'il donne ce tour. |
-| Espionne | `ESP` | Libre | Cachée : otage d'un joueur, révèle toute sa main. |
+| Espionne | `ESP` | Libre | Cachée : otage d'un joueur, elle te révèle toute sa main dans le rapport de tour (section « Mains vues par votre espionne »). |
 | Empoisonneuse | `EMP` | Libre | Cachée : les armées adverses de sa région mangent 1 ration de plus. |
-| Sorcière | `SOR` | Libre | Cachée : `S R` oriente une calamité vers sa région. |
+| Sorcière | `SOR` | Libre | Cachée : `D S NNN CAL` oriente une calamité vers sa région. |
+| Enchanteresse | `ENC` | Libre | Cachée : `D E NNN CAL` écarte une calamité de sa région. |
 
 Les dignités cachées ne sont connues que de leur joueur, jusqu'à ce qu'une
 enquête, une capture ou un procès les révèle. Les règles fines de chaque
@@ -972,8 +973,9 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 | `X D NNN` | Dissoudre un mariage | pape et demande d'un époux | 0 |
 | `Q HHH NNN` | Enquête | cardinal ou pape, une par hiver | 1 à 5 |
 | `J HHH NNN` | Procès | deux cardinaux sur la même cible | 0 |
-| `V C NNN I` | Rayer une calamité annoncée | Astrologue | 0 |
-| `S R NNN CAL` · `S R NNN N` | Rituel de la Sorcière | un seul rituel par hiver, tous joueurs confondus | 0 |
+| `D A NNN CAL` | Rayer une calamité annoncée | Astrologue, un rituel par noble et par hiver | 0 |
+| `D S NNN CAL` | Rituel de la Sorcière | un rituel par noble et par hiver | 0 |
+| `D E NNN CAL` | Rituel de l'Enchanteresse | un rituel par noble et par hiver | 0 |
 
 **Ordre de résolution.** Chaque étape voit le résultat des précédentes :
 
@@ -1143,9 +1145,13 @@ ordres dans l'ordre de ta feuille.
 - **Chevalier d'Éon** : recrutée avec la carte de la dame, elle apparaît comme
   un homme. Démasquée (par capture, enquête, ou Claim visant son
   mariage), elle est excommuniée d'office.
-- **Sorcière** : `S R NNN CAL` appelle une calamité (`PE`, `MT` ou `FA`) sur
-  sa région si elle est tirée ; `S R NNN N` fixe la saison de la première
-  calamité tirée (1, 2 ou 3). Démasquée, elle est excommuniée.
+- **Sorcière** : `D S NNN CAL` fait frapper sa région par la première
+  calamité du type `CAL` (`PE`, `MT` ou `FA`) tirée cet hiver ; elle agit même
+  au donjon. Démasquée, elle est excommuniée.
+- **Enchanteresse** : `D E NNN CAL` écarte de sa région la première calamité du
+  type `CAL` tirée cet hiver ; elle agit même au donjon. Si la Sorcière
+  vise la même région et le même type, la Sorcière l'emporte. Démasquée, elle
+  est excommuniée.
 - **Reine et régente** : la reine est l'épouse du roi. Elle garde son titre
   veuve, et le perd si elle se remarie. Régente, elle exerce les ordres
   royaux et la taxe royale.

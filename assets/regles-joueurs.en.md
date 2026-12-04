@@ -534,12 +534,13 @@ lady's noble card, at recruitment. A dignity is worth no influence point: its va
 | Castellan | `CTL` | Free | In a castle, after each resolution, reveals the current chain of every army on the fiefs of the castle's owner; the chain stays known and is refreshed each turn until it is obsolete; a chain that ends during the resolution is known for that turn. |
 | Abbess | `ABB` | Blocked | Tied to a region: reveals the chains issued there. |
 | Herbalist | `HRB` | Blocked | Shields her territory and its neighbors from plague; her army eats 2 rations less. |
-| Astrologer | `AST` | Free | Shows the next 3 calamities; `V C NNN I` strikes one off per winter. |
+| Astrologer | `AST` | Free | Shows 4 upcoming calamities; `D A NNN CAL` strikes one off per winter. |
 | Chevalier d'Éon | `EON` | Free (with a woman) | Hidden: played with the lady's card (`R N CCC XXX EON`), she appears as a man; only you know her identity. In a castle or a village, after each resolution she reveals the current chain of every army in her region (same mechanism as the Castellan). |
 | Correspondent | `COR` | Free | Hidden: as a player's hostage, reveals the orders they give this turn. |
-| Spy | `ESP` | Free | Hidden: as a player's hostage, reveals their whole hand. |
+| Spy | `ESP` | Free | Hidden: as a player's hostage, she shows you their whole hand in the turn report ("Hands seen by your spy" section). |
 | Poisoner | `EMP` | Free | Hidden: enemy armies in her region eat 1 ration more. |
-| Witch | `SOR` | Free | Hidden: `S R` steers a calamity toward her region. |
+| Witch | `SOR` | Free | Hidden: `D S NNN CAL` steers a calamity toward her region. |
+| Enchantress | `ENC` | Free | Hidden: `D E NNN CAL` keeps a calamity away from her region. |
 
 Hidden dignities are known only to their player, until an inquiry, a capture
 or a trial reveals them. The finer rules of each dignity are in appendix C.
@@ -947,8 +948,9 @@ card. Army orders are free.
 | `X D NNN` | Dissolve a marriage | pope and a spouse's request | 0 |
 | `Q HHH NNN` | Inquiry | cardinal or pope, one per winter | 1 to 5 |
 | `J HHH NNN` | Trial | two cardinals on the same target | 0 |
-| `V C NNN I` | Strike off an announced calamity | Astrologer | 0 |
-| `S R NNN CAL` · `S R NNN N` | Witch's ritual | a single ritual per winter, all players combined | 0 |
+| `D A NNN CAL` | Strike off an announced calamity | Astrologer, one ritual per noble and per winter | 0 |
+| `D S NNN CAL` | Witch's ritual | one ritual per noble and per winter | 0 |
+| `D E NNN CAL` | Enchantress's ritual | one ritual per noble and per winter | 0 |
 
 **Resolution order.** Each step sees the outcome of the previous ones:
 
@@ -1118,9 +1120,13 @@ the order of your sheet.
 - **Chevalier d'Éon**: recruited with the lady's card, she appears as a man.
   Once unmasked (by capture, inquiry, or a Claim
   targeting her marriage), she is excommunicated ex officio.
-- **Witch**: `S R NNN CAL` calls a calamity (`PE`, `MT` or `FA`) onto her
-  region if it is drawn; `S R NNN N` sets the season of the first calamity
-  drawn (1, 2 or 3). Once unmasked, she is excommunicated.
+- **Witch**: `D S NNN CAL` makes the first calamity of kind `CAL` (`PE`,
+  `MT` or `FA`) drawn this winter strike her region; she acts even from a
+  dungeon. Once unmasked, she is excommunicated.
+- **Enchantress**: `D E NNN CAL` keeps the first calamity of kind `CAL` drawn
+  this winter away from her region; she acts even from a dungeon. If the Witch
+  targets the same region and kind, the Witch wins. Once unmasked, she is
+  excommunicated.
 - **Queen and regent**: the queen is the king's wife. She keeps her title as
   a widow, and loses it if she remarries. As regent, she issues the royal
   orders and the royal tax.
