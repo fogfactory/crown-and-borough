@@ -8,10 +8,8 @@
 - `develop` is the protected integration branch for breaking changes that
   existing games cannot absorb; it is never deployed directly. The GitHub issue
   label (`main` or `develop`) tells which one to target; without it, use `main`.
-- Branch names are free. Never rename a branch or alter a title to satisfy the
-  pull request policy: it only checks that the title is a Conventional Commit
-  and that a breaking change (`!` or `BREAKING CHANGE:` footer) does not target
-  `main`.
+- Branch names are free. A breaking change (`!` or `BREAKING CHANGE:` footer)
+  must not target `main`.
 - Never push directly to `main` or `develop`. Use a pull request and preserve
   the repository's required review and CI checks.
 - Pull request titles must use `type(scope): description`. Use `fix` for
