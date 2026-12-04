@@ -40,6 +40,10 @@ type resolutionContext struct {
 	// pendingCardinals holds the bishops promoted to cardinal this winter,
 	// by purchase or by card, titled at the investiture.
 	pendingCardinals []pendingCardinal
+	// cardinalBids holds the bids filed by N C orders; they are ranked right
+	// after the gifts, before the other management orders
+	// (resolveCardinalBids).
+	cardinalBids []cardinalBid
 	// winterTrials holds the two-cardinal trials filed at stage 3 and judged
 	// at the very end of the winter.
 	winterTrials []winterTrial

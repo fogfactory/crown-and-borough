@@ -171,9 +171,9 @@ export function TitleOrdersSection({
   const canVeto = astrologers.length > 0 && forecast.length > 0
 
   const vacantFiefs = (state.fiefs ?? []).filter((fief) => fief.owner === player && !fief.holder)
-  const buyable = aids.buyableCardinals.filter(
-    (code) => !lines.includes(`N C ${code}`),
-  )
+  // One cardinal bid per winter: the launcher disappears once a draft line has it.
+  const hasCardinalBid = lines.some((line) => line === 'N C' || line.startsWith('N C '))
+  const buyable = hasCardinalBid ? [] : aids.buyableCardinals
   const sites = aids.fiefSites
   const castles = [...new Set(sites.flatMap((site) => site.castles))].sort()
 
@@ -320,12 +320,24 @@ export function TitleOrdersSection({
         key={`n-c-${code}`}
         label={`${titleHolder(code, 'bishop')} · ${t('orders.buyCardinal')}`}
         title={t('orders.buyCardinal')}
-        hint={() => t('orders.hint.cost', { cost: aids.cardinalCost })}
-        fields={[]}
-        buildOrder={() => ({
-          line: `N C ${code}`,
-          comment: t('orders.comment.buyCardinal', { name: nobleName(state, code) }),
-        })}
+        description={t('orders.buyCardinalHelp', { cost: aids.cardinalCost })}
+        hint={() => t('orders.hint.minBid', { cost: aids.cardinalCost })}
+        fields={[
+          {
+            key: 'bid',
+            label: t('orders.field.bid'),
+            placeholder: String(aids.cardinalCost),
+            maxLength: 4,
+          },
+        ]}
+        buildOrder={(values) => {
+          const bid = (values.bid ?? '').trim()
+          if (bid !== '' && (!/^\d+$/.test(bid) || Number(bid) < aids.cardinalCost)) return null
+          return {
+            line: bid === '' ? `N C ${code}` : `N C ${code} ${Number(bid)}`,
+            comment: t('orders.comment.buyCardinal', { name: nobleName(state, code) }),
+          }
+        }}
         onConfirm={add}
       />,
     )

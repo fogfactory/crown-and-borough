@@ -115,6 +115,7 @@ const (
 	WinterExcommunicationShape   = "error.winter.excommunication_shape"
 	WinterRitualShape            = "error.winter.ritual_shape"
 	WinterBuyCardinalShape       = "error.winter.buy_cardinal_shape"
+	WinterBuyCardinalBid         = "error.winter.buy_cardinal_bid"
 	WinterInquiryShape           = "error.winter.inquiry_shape"
 	WinterTrialShape             = "error.winter.trial_shape"
 	WinterCalamityVetoShape      = "error.winter.calamity_veto_shape"
@@ -255,7 +256,8 @@ func init() {
 	register(WinterExcommunicationShape, "X E requires the noble to excommunicate; X L the noble to reinstate; X D a spouse of the marriage to dissolve: X E NNN, X L NNN, X D NNN", "X E exige le noble à excommunier ; X L le noble à réintégrer ; X D un époux du mariage à dissoudre : X E NNN, X L NNN, X D NNN")
 	register(WinterInquiryShape, "Q requires your cardinal or pope and the investigated noble: Q HHH NNN", "Q exige votre cardinal ou pape puis le noble enquêté : Q HHH NNN")
 	register(WinterTrialShape, "J requires your cardinal then the noble put on trial: J HHH NNN", "J exige votre cardinal puis le noble jugé : J HHH NNN")
-	register(WinterBuyCardinalShape, "N C requires one of your bishops", "N C exige un de vos évêques")
+	register(WinterBuyCardinalShape, "N C requires one of your bishops, optionally followed by a bid", "N C exige un de vos évêques, éventuellement suivi d'une mise")
+	register(WinterBuyCardinalBid, "bid %q must be a positive integer", "la mise %q doit être un entier positif")
 	register(WinterCandidacyShape, "K E requires your noble then the seed village of the bishopric; K P and K R require your noble", "K E exige votre noble puis le village seed de l'évêché ; K P et K R exigent votre noble")
 	register(WinterVoteShape, "V E requires the candidate then the seed village of the bishopric; V P and V R require the candidate", "V E exige le candidat puis le village seed de l'évêché ; V P et V R exigent le candidat")
 	register(WinterNobleDrawShape, "T N takes no argument", "T N ne prend aucun argument")

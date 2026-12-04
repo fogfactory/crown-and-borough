@@ -70,9 +70,13 @@ func ResolveWinterWithDeckOrders(
 	// recipient's spending whatever the player identifiers are. Gifts are
 	// debited as they come but credited at the end of the pass: a donor cannot
 	// give what it receives, and the order of the G orders does not matter.
-	ctx.executeManagementOrders(orders, firstNameRNG, true)
+	ctx.executeManagementOrders(orders, firstNameRNG, transferPass)
 	ctx.creditPendingGifts()
-	ctx.executeManagementOrders(orders, firstNameRNG, false)
+	// The cardinal bids are filed and ranked before the other orders spend:
+	// only the winners are paid, so the R of a failed bid stay available.
+	ctx.executeManagementOrders(orders, firstNameRNG, cardinalBidPass)
+	ctx.resolveCardinalBids()
+	ctx.executeManagementOrders(orders, firstNameRNG, otherOrderPass)
 	// Stage 3: inquiries of cardinals and of the pope.
 	ctx.resolveInquiries(orders)
 	ctx.fileWinterTrials(orders)
@@ -560,15 +564,36 @@ func (ctx *resolutionContext) emitWinterStockEvents(stockBefore map[models.Terri
 }
 
 // executeManagementOrders runs the non-royal orders of the sheets, players by
-// identifier then sheet order: only the resource transfers (G) when
-// transfers is true, every other order otherwise.
-func (ctx *resolutionContext) executeManagementOrders(orders map[models.PlayerID][]models.WinterOrder, firstNameRNG *rand.Rand, transfers bool) {
+// identifier then sheet order, restricted to one pass: the resource transfers
+// (G), the cardinal bids (N C) or every other order.
+func (ctx *resolutionContext) executeManagementOrders(orders map[models.PlayerID][]models.WinterOrder, firstNameRNG *rand.Rand, pass managementPass) {
 	for _, playerID := range sortedPlayerIDs(ctx.state.Players) {
 		for _, order := range orders[playerID] {
-			if order.Type.IsRoyal() || (order.Type == models.WinterOrderTypeTransfer) != transfers {
+			if order.Type.IsRoyal() || passOf(order) != pass {
 				continue
 			}
 			executeWinterOrder(ctx, playerID, order, firstNameRNG)
 		}
 	}
+}
+
+// managementPass splits the management orders of stage 2: the gifts first, the
+// cardinal bids next (ranked before any other spending, so that a failed bid
+// leaves its R to the remaining orders), then every other order.
+type managementPass int
+
+const (
+	transferPass managementPass = iota
+	cardinalBidPass
+	otherOrderPass
+)
+
+func passOf(order models.WinterOrder) managementPass {
+	switch order.Type {
+	case models.WinterOrderTypeTransfer:
+		return transferPass
+	case models.WinterOrderTypeBuyCardinal:
+		return cardinalBidPass
+	}
+	return otherOrderPass
 }

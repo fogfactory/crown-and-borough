@@ -1304,6 +1304,7 @@ export type WinterOrderType =
   | 'renounce_claim'
   | 'renounce_title'
   | 'ritual'
+  | 'buy_cardinal'
   | 'inquiry'
   | 'trial'
   | 'dissolve_marriage'

@@ -6,13 +6,24 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
-// buyCardinalOrder is N C NNN: the player pays religion.cardinal_cost R to
-// promote its bishop NNN to cardinal (specs/religieux.md § Nomination et achat
-// d'un cardinal). It is a management order (stage 2): the payment is taken
-// here, the title is conferred at the investiture. The purchase cap counts the
-// purchased cardinals in play plus the purchases already pending; cardinals
-// obtained by card have their own cap, the number of cardinal cards.
+// buyCardinalOrder is N C NNN [R]: the player bids R to promote its bishop NNN
+// to cardinal (specs/religieux.md § Nomination et achat d'un cardinal). R is
+// at least religion.cardinal_cost and defaults to it. It is a management order
+// (stage 2) that only files a bid: the bids are ranked after the gifts and
+// before every other management order (resolveCardinalBids), the winners pay
+// their own bid and the title is conferred at the investiture. A failed bid
+// costs nothing, so its R remain available to the other orders. Cardinals
+// obtained by card have their own cap, the number of cardinal cards. A player
+// files at most one bid per winter (cardinal_bid_limit).
 type buyCardinalOrder struct{ order models.WinterOrder }
+
+// cardinalBid is a filed bid for the cardinal title of a bishop.
+type cardinalBid struct {
+	playerID models.PlayerID
+	noble    models.NobleID
+	amount   int
+	order    models.WinterOrder
+}
 
 func (order buyCardinalOrder) Apply(ctx *ExecutionContext) {
 	resolution := ctx.resolution
@@ -38,28 +49,101 @@ func (order buyCardinalOrder) Apply(ctx *ExecutionContext) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "already_cardinal")
 		return
 	}
-	if PurchasedCardinals(resolution.state)+resolution.pendingPurchases() >= CardinalPurchaseCap(resolution.state, resolution.balance) {
+	if slices.ContainsFunc(resolution.cardinalBids, func(bid cardinalBid) bool { return bid.playerID == playerID }) {
+		resolution.rejectWinterOrder(playerID, winterOrder, "cardinal_bid_limit")
+		return
+	}
+	if PurchasedCardinals(resolution.state) >= CardinalPurchaseCap(resolution.state, resolution.balance) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "cardinal_cap_reached")
 		return
 	}
-	payFrom := noble.LocationID
-	if capitalID, _, hasCapital := resolution.capitalTerritory(playerID); hasCapital {
-		payFrom = capitalID
+	price := resolution.balance.Religion.CardinalCost
+	amount := winterOrder.Amount
+	if amount == 0 {
+		amount = price
 	}
-	spent, paid := resolution.payWinterCost(playerID, payFrom, resolution.balance.Religion.CardinalCost)
-	if !paid {
-		resolution.rejectWinterOrder(playerID, winterOrder, "insufficient_resources")
+	if amount < price {
+		resolution.rejectWinterOrder(playerID, winterOrder, "bid_below_price")
 		return
 	}
-	resolution.pendingCardinals = append(resolution.pendingCardinals, pendingCardinal{noble: noble.ID})
-	resolution.events = append(resolution.events, Event{
+	resolution.cardinalBids = append(resolution.cardinalBids, cardinalBid{
+		playerID: playerID, noble: noble.ID, amount: amount, order: winterOrder,
+	})
+}
+
+// resolveCardinalBids ranks the bids filed at stage 2, before the other
+// management orders spend. A player files at most one bid per winter. A bid
+// the player cannot afford is rejected first. The highest bids win the free
+// places under the purchase cap and their holders pay their own bid; a tie
+// that straddles the last place makes every tied bid fail, without payment,
+// and leaves the remaining places vacant. Bids with no contention all succeed.
+func (ctx *resolutionContext) resolveCardinalBids() {
+	bids := ctx.cardinalBids
+	ctx.cardinalBids = nil
+	affordable := make([]cardinalBid, 0, len(bids))
+	for _, bid := range bids {
+		stock := 0
+		for _, sourceID := range ctx.winterPaymentSources(bid.playerID, ctx.cardinalPayFrom(bid.playerID, ctx.noblesByID[bid.noble])) {
+			stock += ctx.state.TerritoryStates[sourceID].Resources
+		}
+		if bid.amount > stock {
+			ctx.rejectWinterOrder(bid.playerID, bid.order, "insufficient_resources")
+			continue
+		}
+		affordable = append(affordable, bid)
+	}
+	slices.SortStableFunc(affordable, func(a, b cardinalBid) int { return b.amount - a.amount })
+	places := CardinalPurchaseCap(ctx.state, ctx.balance) - PurchasedCardinals(ctx.state)
+	for start := 0; start < len(affordable); {
+		end := start
+		for end < len(affordable) && affordable[end].amount == affordable[start].amount {
+			end++
+		}
+		group := affordable[start:end]
+		if len(group) <= places {
+			for _, bid := range group {
+				ctx.winCardinalBid(bid)
+			}
+			places -= len(group)
+			start = end
+			continue
+		}
+		// A tie over the last places, or no place left, stops the ranking:
+		// every remaining bid fails and the places left stay vacant.
+		for _, bid := range affordable[start:] {
+			reason := "cardinal_outbid"
+			if places > 0 && bid.amount == group[0].amount {
+				reason = "cardinal_bid_tied"
+			}
+			ctx.rejectWinterOrder(bid.playerID, bid.order, reason)
+		}
+		return
+	}
+}
+
+func (ctx *resolutionContext) cardinalPayFrom(playerID models.PlayerID, noble *models.Noble) models.TerritoryID {
+	if capitalID, _, hasCapital := ctx.capitalTerritory(playerID); hasCapital {
+		return capitalID
+	}
+	return noble.LocationID
+}
+
+// winCardinalBid takes the winning bid from the player's reserves and queues
+// the promotion for the investiture.
+func (ctx *resolutionContext) winCardinalBid(bid cardinalBid) {
+	noble := ctx.noblesByID[bid.noble]
+	// The bid was checked against the stock just before: nothing spends in
+	// between, so the payment cannot fall short.
+	spent, _ := ctx.payWinterCost(bid.playerID, ctx.cardinalPayFrom(bid.playerID, noble), bid.amount)
+	ctx.pendingCardinals = append(ctx.pendingCardinals, pendingCardinal{noble: noble.ID})
+	ctx.events = append(ctx.events, Event{
 		Type:          EventTypeCardinalPurchase,
 		Phase:         winterPhase,
-		OwnerID:       playerID,
-		OrderID:       winterOrder.ID,
+		OwnerID:       bid.playerID,
+		OrderID:       bid.order.ID,
 		NobleID:       noble.ID,
 		NobleCode:     models.NobleCode(noble.Code),
-		NobleName:     resolution.state.NobleDisplayName(*noble),
+		NobleName:     ctx.state.NobleDisplayName(*noble),
 		ResourceSpent: spent,
 	})
 }
@@ -71,10 +155,9 @@ type pendingCardinal struct {
 }
 
 func (ctx *resolutionContext) hasCardinalPending(id models.NobleID) bool {
-	return slices.ContainsFunc(ctx.pendingCardinals, func(pending pendingCardinal) bool { return pending.noble == id })
+	return slices.ContainsFunc(ctx.pendingCardinals, func(pending pendingCardinal) bool { return pending.noble == id }) ||
+		slices.ContainsFunc(ctx.cardinalBids, func(bid cardinalBid) bool { return bid.noble == id })
 }
-
-func (ctx *resolutionContext) pendingPurchases() int { return len(ctx.pendingCardinals) }
 
 // playCardinalCard is D N XXX CAR: it plays a cardinal card of the noble deck
 // on one of the player's own bishops (specs/religieux.md § Nomination et

@@ -641,6 +641,35 @@ describe('ReportPanel', () => {
     expect(container.textContent).toContain('Two')
   })
 
+  it('shows an order type the client does not know as an error to report', () => {
+    const unknownReport = {
+      ...report,
+      winter: {
+        investments: [
+          {
+            kind: 'rejected',
+            player: 'P1',
+            outcome: 'failure',
+            cost: 0,
+            reason: 'card_not_in_hand',
+            order: { type: 'brand_new_order' },
+          },
+        ],
+        stocks: [],
+      },
+    } as unknown as TurnReport
+
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <ReportPanel report={unknownReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    expect(
+      screen.getByText(/Événement de type inconnu : brand_new_order\. Merci de signaler ce bug\./),
+    ).toBeInTheDocument()
+  })
+
   it('localizes the mill maximum-level rejection reason', () => {
     const capReport: TurnReport = {
       ...report,
