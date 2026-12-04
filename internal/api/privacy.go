@@ -26,9 +26,11 @@ func TrackTurnPrivacy(before, after *models.GameState, input engine.OrdersInput,
 // cloned result returned by the engine. The engine remains unaware of viewers.
 func trackTurnPrivacy(before, after *models.GameState, input engine.OrdersInput, report engine.TurnReport) {
 	privacy := ensurePrivacy(after)
-	for _, received := range receivedChains(before, input, report.Receptions) {
-		recordChainKnowledge(before, after, received.chain, received.previousChainID)
+	received := receivedChains(before, input, report.Receptions)
+	for _, chain := range received {
+		recordChainKnowledge(before, after, chain.chain, chain.previousChainID)
 	}
+	refreshDignityKnowledge(before, after, received)
 	trackCombatParticipation(before, after, report.Combats, privacy)
 	reconcileChainKnowledge(after)
 }
@@ -291,6 +293,24 @@ func trackCombatParticipation(before, after *models.GameState, combats []engine.
 				}
 			}
 		}
+		// Knowing the chain of an army that fights, or supports a fight, shows
+		// the whole fight: contenders, supporters and outcome.
+		involved := make(map[models.ArmyID]bool)
+		for _, contender := range combat.Contenders {
+			if contender.ArmyID != "" {
+				involved[contender.ArmyID] = true
+			}
+		}
+		for _, armyID := range append(append([]models.ArmyID{}, combat.Supporters...), combat.CutSupporters...) {
+			involved[armyID] = true
+		}
+		for viewer, snapshots := range privacy.ChainKnowledge {
+			for _, snapshot := range snapshots {
+				if involved[snapshot.ArmyID] {
+					participants[viewer] = true
+				}
+			}
+		}
 		for playerID := range participants {
 			if playerID == models.NeutralPlayerID {
 				// Rebel armies fight without an audience: neutral ownership is
@@ -398,6 +418,16 @@ type TurnReportView struct {
 	// NoOrders lists the houses that sealed no orders when the turn resolved;
 	// it is public, like the sealing statuses.
 	NoOrders []models.PlayerID `json:"noOrders"`
+	// SpiedHands are the hands of the players holding a spy of the viewer
+	// hostage at the end of the turn; nobody else reads them.
+	SpiedHands []SpiedHandView `json:"spiedHands"`
+}
+
+// SpiedHandView is the hand of a player seen through a spy.
+type SpiedHandView struct {
+	Player      models.PlayerID   `json:"player"`
+	SpecialHand []models.CardKind `json:"specialHand"`
+	NobleHand   []NobleCardView   `json:"nobleHand"`
 }
 
 // OrderReportView keeps order outcomes useful to spectators without returning
@@ -622,6 +652,7 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 		Elections:     append([]engine.ElectionResult{}, report.Elections...),
 		Discards:      visibleDiscards(report.Discards, viewer),
 		NoOrders:      append([]models.PlayerID{}, report.NoOrders...),
+		SpiedHands:    spiedHandsFor(report.SpiedHands, viewer),
 	}
 	view.Winter = redactHiddenDignities(report.Winter, viewer)
 	for _, order := range report.Orders {
@@ -668,6 +699,22 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 // documents so historical listeners receive the same redaction as HTTP.
 func ProjectReport(report engine.TurnReport, viewer models.PlayerID, privacy *models.PrivacyMeta) TurnReportView {
 	return projectReport(report, viewer, privacy)
+}
+
+// spiedHandsFor keeps the hands revealed to the viewer by her spies.
+func spiedHandsFor(reports []engine.SpiedHandReport, viewer models.PlayerID) []SpiedHandView {
+	hands := []SpiedHandView{}
+	for _, report := range reports {
+		if report.Viewer != viewer {
+			continue
+		}
+		hand := SpiedHandView{Player: report.Player, SpecialHand: append([]models.CardKind{}, report.SpecialHand...), NobleHand: []NobleCardView{}}
+		for _, card := range report.NobleHand {
+			hand.NobleHand = append(hand.NobleHand, NobleCardView{ID: card.ID, Kind: card.Kind, Code: card.Code, Name: card.Name, Sex: card.Sex, Dignity: card.Dignity})
+		}
+		hands = append(hands, hand)
+	}
+	return hands
 }
 
 func viewerKnowsChainSnapshot(privacy *models.PrivacyMeta, viewer models.PlayerID, chainID models.ChainID) bool {
@@ -765,40 +812,116 @@ func stripRejectedOrder(investment engine.WinterInvestmentReport) engine.WinterI
 	return investment
 }
 
-// recordDignityKnowledge gives the owners of the information dignities the
-// chains they reveal (specs/dames.md § Dignités): the castellan knows the
-// orders given on her fief, the abbess those started in her region, the
-// correspondent those of the player holding her hostage. Only a chain emitted
-// this turn is seen: an army entering from outside without changing its chain
-// stays hidden from the castellan.
+// recordDignityKnowledge gives the owners of the emission-based information
+// dignities the chains emitted this turn (specs/dames.md § Dignités): the
+// abbess those started in her region, the correspondent those of the player
+// holding her hostage. The castellan and the chevalier d'Eon do not depend on
+// the emission: refreshDignityKnowledge reveals the current chains of their
+// zone at the end of each resolution.
 func recordDignityKnowledge(before *models.GameState, privacy *models.PrivacyMeta, chain models.Chain, emitter models.Noble, snapshot models.ChainSnapshot) {
 	for _, lady := range before.Nobles {
-		if len(lady.Dignities) == 0 {
-			continue
-		}
-		var viewers []models.PlayerID
-		holder := hostHolder(before, lady)
-		if lady.SeesFiefOrders() && inCastle(before, lady.LocationID) {
-			if fief := fiefOf(before, lady.LocationID); fief != nil && chainTouches(chain, fief.Territories) {
-				viewers = append(viewers, lady.OwnerID)
-				if holder != "" {
-					viewers = append(viewers, holder)
-				}
-			}
-		}
 		if lady.SeesAbbeyOrders() && lady.AbbeyRegion != "" {
 			territories := regionTerritories(before, lady.AbbeyRegion)
 			if slices.Contains(territories, lady.LocationID) && len(chain.Orders) > 0 && slices.Contains(territories, chain.Orders[0].PositionID) {
-				viewers = append(viewers, lady.OwnerID)
+				putChainSnapshot(privacy, lady.OwnerID, snapshot)
 			}
 		}
-		if lady.SeesHostOrders() && holder != "" && emitter.OwnerID == holder {
-			viewers = append(viewers, lady.OwnerID)
-		}
-		for _, viewer := range viewers {
-			putChainSnapshot(privacy, viewer, snapshot)
+		if holder := hostHolder(before, lady); lady.SeesHostOrders() && holder != "" && emitter.OwnerID == holder {
+			putChainSnapshot(privacy, lady.OwnerID, snapshot)
 		}
 	}
+}
+
+// refreshDignityKnowledge runs at the end of a resolution: the owner of the
+// castellan or of the chevalier d'Eon receives, or sees refreshed, the chain
+// of every army in the dignity's zone, whenever that chain was emitted. A chain
+// is seen when its army stands in the zone at the start of the resolution
+// or at its end, whether the chain dates from an earlier turn, was received
+// this turn or is still running, so a chain that ends during the resolution is known for that turn
+// and its report is detailed. The snapshot of another chain of an army of the
+// zone is dropped, which retires a finished chain at the next resolution; a
+// chain whose army leaves the zone off its plan is dropped by
+// reconcileChainKnowledge. A noble that no longer has the power keeps what it
+// learned, like any other known chain.
+func refreshDignityKnowledge(before, after *models.GameState, received []receivedChain) {
+	privacy := ensurePrivacy(after)
+	startChains := slices.Clone(before.Chains)
+	for _, chain := range received {
+		startChains = append(startChains, chain.chain)
+	}
+	for _, lady := range after.Nobles {
+		type sight struct {
+			seen    map[models.ChainID]models.Chain
+			touched map[models.ArmyID]bool
+		}
+		sights := map[models.PlayerID]*sight{}
+		scan := func(state *models.GameState, chains []models.Chain) {
+			viewers, zone := dignityZone(state, lady)
+			for _, viewer := range viewers {
+				if sights[viewer] == nil {
+					sights[viewer] = &sight{seen: map[models.ChainID]models.Chain{}, touched: map[models.ArmyID]bool{}}
+				}
+				for _, army := range state.Armies {
+					if !slices.Contains(zone, army.TerritoryID) {
+						continue
+					}
+					sights[viewer].touched[army.ID] = true
+					for _, chain := range chains {
+						if chain.ArmyID == army.ID {
+							sights[viewer].seen[chain.ID] = chain
+						}
+					}
+				}
+			}
+		}
+		scan(before, startChains)
+		scan(after, startChains)
+		scan(after, after.Chains)
+		for viewer, sight := range sights {
+			for knownID, known := range privacy.ChainKnowledge[viewer] {
+				if _, revealed := sight.seen[knownID]; !revealed && sight.touched[known.ArmyID] && !ownsArmy(after, viewer, known.ArmyID) {
+					delete(privacy.ChainKnowledge[viewer], knownID)
+				}
+			}
+			for _, chain := range sight.seen {
+				putChainSnapshot(privacy, viewer, makeChainSnapshot(chain, before.Turn))
+			}
+		}
+	}
+}
+
+func ownsArmy(state *models.GameState, player models.PlayerID, armyID models.ArmyID) bool {
+	army, exists := armyByID(state, armyID)
+	return exists && army.OwnerID == player
+}
+
+// dignityZone resolves what the castellan and the chevalier d'Eon of a noble
+// reveal: who learns it and the territories whose armies are seen. The
+// castellan sees the fiefs of the owner of her castle (her captor shares it),
+// the chevalier d'Eon her region from a castle or a village.
+func dignityZone(state *models.GameState, lady models.Noble) (viewers []models.PlayerID, zone []models.TerritoryID) {
+	if lady.SeesFiefOrders() && inCastle(state, lady.LocationID) {
+		if fief := fiefOf(state, lady.LocationID); fief != nil {
+			viewers = append(viewers, lady.OwnerID)
+			if holder := hostHolder(state, lady); holder != "" {
+				viewers = append(viewers, holder)
+			}
+			for _, owned := range state.Fiefs {
+				if owned.OwnerID == fief.OwnerID {
+					zone = append(zone, owned.Territories...)
+				}
+			}
+		}
+	}
+	if lady.SeesRegionOrders() && inSettlement(state, lady.LocationID) {
+		viewers = append(viewers, lady.OwnerID)
+		for _, region := range state.Regions {
+			if slices.Contains(region.Territories, lady.LocationID) {
+				zone = append(zone, region.Territories...)
+			}
+		}
+	}
+	return viewers, zone
 }
 
 // hostHolder is the owner of the army that holds the hostage noble, or "".
@@ -810,6 +933,17 @@ func hostHolder(state *models.GameState, noble models.Noble) models.PlayerID {
 		return army.OwnerID
 	}
 	return ""
+}
+
+// inSettlement reports whether a castle or a village that is not a ruin stands
+// on the territory.
+func inSettlement(state *models.GameState, territoryID models.TerritoryID) bool {
+	for _, infrastructure := range state.Infrastructures {
+		if infrastructure.TerritoryID == territoryID && infrastructure.IsSettlement() && !infrastructure.IsRuined() {
+			return true
+		}
+	}
+	return false
 }
 
 func inCastle(state *models.GameState, territoryID models.TerritoryID) bool {
@@ -839,22 +973,6 @@ func regionTerritories(state *models.GameState, seed models.TerritoryID) []model
 	return nil
 }
 
-// chainTouches reports whether an order of the chain stands on or targets one
-// of the territories.
-func chainTouches(chain models.Chain, territories []models.TerritoryID) bool {
-	for _, order := range chain.Orders {
-		if slices.Contains(territories, order.PositionID) {
-			return true
-		}
-		for _, target := range order.TargetIDs {
-			if slices.Contains(territories, target) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
 // revealsHiddenDignity tells the winter entries that would give away a hidden
 // dignity: its nomination, or the rejection of the order that played its card.
 // isPrivateBallot reports whether the investment is a rejected vote or an
@@ -862,7 +980,7 @@ func chainTouches(chain models.Chain, territories []models.TerritoryID) bool {
 // ballots stay private (specs/religieux.md § Votes); an inquiry names the
 // noble investigated, which only its author may know.
 func isPrivateBallot(investment engine.WinterInvestmentReport) bool {
-	if investment.Kind == engine.EventTypeRitual || investment.Kind == engine.EventTypeInquiry || investment.Kind == engine.EventTypeTrialFiled {
+	if investment.Kind == engine.EventTypeRitual || investment.Kind == engine.EventTypeEonIdentity || investment.Kind == engine.EventTypeInquiry || investment.Kind == engine.EventTypeTrialFiled {
 		return true
 	}
 	return investment.Order != nil && (investment.Order.Type == models.WinterOrderTypeVote || investment.Order.Type == models.WinterOrderTypeRitual || investment.Order.Type == models.WinterOrderTypeInquiry || investment.Order.Type == models.WinterOrderTypeTrial)
@@ -870,6 +988,10 @@ func isPrivateBallot(investment engine.WinterInvestmentReport) bool {
 
 func revealsHiddenDignity(investment engine.WinterInvestmentReport) bool {
 	if investment.Dignity != "" && investment.Dignity.Effect().Hidden {
+		return true
+	}
+	if investment.Order != nil && investment.Order.Type == models.WinterOrderTypeRecruitNoble && investment.Order.Eon {
+		// A rejected R N ... EON would tell that the player holds the card.
 		return true
 	}
 	if investment.Order == nil || investment.Order.Type != models.WinterOrderTypeDignity {

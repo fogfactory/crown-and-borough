@@ -54,12 +54,9 @@ type resolutionContext struct {
 	// nobleDraws holds the players who already drew a noble card this winter
 	// (one draw per player per winter, specs/succession.md § Deck de nobles).
 	nobleDraws map[models.PlayerID]bool
-	// calamityVetoes holds the astrologers that already struck calamities
-	// from the forecast this winter.
-	calamityVetoes map[models.NobleID]bool
-	// ritual is the ritual ordered this winter, applied while the calamities
-	// of next year are drawn.
-	ritual              *pendingRitual
+	// rituals holds the Witch and Enchantress rituals ordered this winter, in
+	// order, applied while the calamities of next year are drawn.
+	rituals             []*pendingRitual
 	infrastructuresByID map[models.InfraID]*models.Infrastructure
 
 	startArmiesByID      map[models.ArmyID]models.Army

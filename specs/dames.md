@@ -77,8 +77,7 @@ titre séculier, une dignité ne se rachète pas : elle se mérite en jeu.
 Chaque dignité précise si sa titulaire peut se marier **après** la
 nomination (**Libre**) ou non (**Bloqué**). Une dignité **Bloquée** ne peut
 pas être posée sur une dame mariée, comme un homme marié ne peut devenir
-évêque ; une dignité **Libre** peut l'être, à l'exception de l'Éon, qui exige
-une dame non mariée.
+évêque ; une dignité **Libre** peut l'être.
 
 Chaque dignité est **permanente** (pas de durée, pas de défausse) et confère
 un bonus fixe et/ou une action réservée. **Les bonus ne s'appliquent que
@@ -140,11 +139,16 @@ habituels (« Dame Mahaut d'Arc », « Baronne Mahaut d'Arc »).
 
 #### Châtelaine
 
-Passif : si elle est libre ou otage, et dans un château, elle connaît **tous
-les ordres donnés sur le fief** où elle se trouve, y compris ceux qui
-ciblent des armées adverses. Angle mort : une armée venue de l'extérieur du
-fief qui y entre **sans modifier sa chaîne d'ordres** ne lui est pas
-révélée.
+Passif : si elle est libre ou otage, et dans un château, son propriétaire
+connaît, **après chaque résolution**, la chaîne d'ordres en cours de **chaque
+armée située sur un fief du propriétaire du château** où elle se trouve (pas
+seulement le fief du château), y compris les armées adverses et quel que soit
+le tour où la chaîne a été émise. Rien n'est révélé avant la résolution ; les
+chaînes qui se terminent pendant la résolution sont connues pour ce tour (le
+compte rendu les détaille). Une
+chaîne connue le reste et est rafraîchie à chaque tour, jusqu'à ce qu'elle
+devienne obsolète : l'armée ne l'a pas suivie, l'a terminée ou a reçu une
+nouvelle chaîne.
 
 Otage : ses bonus vont à la fois à son propriétaire d'origine et au joueur
 qui la détient.
@@ -182,16 +186,39 @@ mises de côté pour l'année suivante, tirées par la graine de partie, et 1 pa
 les prochaines de la pioche (la pioche complète si moins de 3 sont mises de
 côté). Son rituel `D A NNN CAL` raye une de ces calamités ([Rituels et
 calamités](#rituels-et-calamités)). L'information est privée à son joueur.
-Plusieurs astrologues dans une partie ne s'influencent pas. Si elle est prisonnière ou morte, la vision cesse ; si elle est
+Si elle est prisonnière ou morte, la vision cesse ; si elle est
 otage, le joueur qui la détient en profite aussi (voir la Châtelaine).
 
 #### Chevalier d'Éon [cachée]
 
-Cette dignité ne peut pas être jouée sur une noble mariée. À la pose, le nom
-de la noble est **masculinisé silencieusement**, sans rumeur : le joueur
-dispose dès lors d'un noble homme avec toutes ses prérogatives — évêque,
-cardinal, pape, et même roi s'il est titré. Il se marie comme un homme,
-donc avec une femme.
+Passif : s'il est libre ou otage, et dans un château ou un village, son
+propriétaire connaît, après chaque résolution, la chaîne d'ordres en cours de
+**chaque armée présente dans les territoires de la région** où il se trouve,
+selon le même mécanisme que la Châtelaine (les chaînes qui se terminent
+pendant la résolution sont connues pour ce tour). Il ne voit rien depuis un cachot.
+
+Cette carte ne se joue **qu'avec la carte de noble de la dame qu'elle
+masque**, au recrutement : `R N CCC XXX EON`, où `CCC` est une carte de noble
+**femme** de la main et `EON` la carte de dignité, aussi en main. Les deux
+cartes quittent la main et le noble apparaît sur `XXX` directement sous une
+**identité masculine**, sans rumeur : les autres joueurs ne voient qu'un noble
+homme, jamais la dame ni la dignité. Son propriétaire dispose d'un noble
+homme avec toutes ses prérogatives — évêque, cardinal, pape, et même roi s'il
+est titré. Il se marie comme un homme, donc avec une femme.
+
+Le code et le prénom de l'homme sont ceux de la carte mise de côté dans la
+réserve du deck de nobles ([succession.md](succession.md#deck-de-nobles)) ;
+sans carte en réserve, ils sont tirés des prénoms d'hommes inutilisés ; sans
+prénom d'homme libre, l'ordre est rejeté (`no_free_name`). Le nom complet suit
+la règle de tout recrutement (« Prénom de Territoire »). Le joueur reçoit
+dans son rapport un message privé qui lui révèle la dame cachée derrière le
+noble ; le rapport public annonce seulement le recrutement de l'homme.
+
+Les autres conditions du recrutement s'appliquent (contrôle du territoire,
+peuplement, armée du joueur, plafond de nobles). Une carte de noble homme est
+rejetée (`dignity_female_only`), de même qu'une carte `EON` absente de la main
+(`card_not_in_hand`). La carte ne peut pas être jouée sur un noble déjà en jeu :
+`D N NNN EON` est rejeté (`eon_only_at_recruitment`).
 
 Il est **démasqué** si :
 
@@ -208,14 +235,17 @@ procès (voir [Procès](#procès)).
 
 #### Correspondante [cachée]
 
-Passif : elle voit tous les ordres donnés par le joueur chez qui elle est
+Passif : elle voit les ordres donnés ce tour par le joueur chez qui elle est
 hébergée en otage, sauf si elle est prisonnière. Une enquête peut la cibler.
 Révélée, elle conserve ses bonus et n'est pas excommuniée.
 
 #### Espionne [cachée]
 
-Passif : si elle est hébergée en otage chez un joueur, son propriétaire voit
-la **main complète** de ce joueur (cartes d'événements et de personnages).
+Passif : si elle est hébergée en otage chez un joueur, son propriétaire lit
+la **main complète** de ce joueur (cartes d'événements et de personnages) dans
+le **rapport de tour**, section « Mains vues par votre espionne » : la main
+telle qu'elle est à la fin du tour résolu, dessinée avec ses cartes. Aucun
+autre joueur ne la lit, et la feuille d'ordres ne la montre pas.
 
 Révélée par une enquête ou une capture, elle conserve ses bonus et n'est pas
 excommuniée ; la règle générale du procès s'applique à elle.
@@ -245,9 +275,7 @@ côté pour l'année suivante, elle frappera la **région où se trouve la
 Sorcière** au moment du rituel ; sinon le rituel échoue. La saison est tirée
 ensuite, au hasard, parmi les places libres. La Sorcière pourra quitter la
 région après le rituel. Si plusieurs calamités du kind sont mises de côté, la
-première par ordre de mise de côté est détournée ; si la région de la Sorcière
-subit déjà une calamité de ce kind (fixée par une autre Sorcière), le rituel
-réussit sans rien changer et sans événement. L'ordre est privé ; l'issue
+première par ordre de mise de côté est détournée. L'ordre est privé ; l'issue
 n'est rapportée qu'à son propriétaire. Une calamité détournée est annoncée aux
 autres joueurs avec une formulation légèrement inhabituelle (« de curieux
 présages »), sans autre précision.
@@ -265,6 +293,9 @@ donjon. Révélée, elle est **excommuniée d'office**. Elle a le même nombre d
 cartes que la Sorcière dans le deck de nobles.
 
 #### Rituels et calamités
+
+Chaque dignité des dames n'existe qu'en un exemplaire dans le deck de nobles :
+une partie compte au plus une Sorcière, une Enchanteresse et une Astrologue.
 
 Les ordres de dignité ont la famille `D`, suivie de la lettre de la dignité,
 de la noble `NNN` qui la porte et de la calamité visée `CAL` (`PE`, `MT`, `FA`) :
@@ -311,15 +342,17 @@ Précisions retenues :
   Espionne n'agissent que lorsqu'elles sont otages ;
 - l'Astrologue voit 4 calamités en hiver, à son seul joueur, et en raye une
   seule avec `D A NNN CAL`, une fois par hiver ([Rituels et calamités](#rituels-et-calamités)) ;
-- l'Éon remplace la dame par un noble homme, au prénom et au code de la carte
-  de noble mise de côté dans la réserve du deck de nobles
-  ([succession.md](succession.md#deck-de-nobles)) ; sans carte en réserve, ils
-  sont tirés des prénoms inutilisés ; l'identité de la dame (code, prénom, sexe) n'est connue
-  que de son propriétaire ;
+- l'Éon se recrute avec la carte de la dame (`R N CCC XXX EON`) : le noble
+  apparaît sous le prénom et le code de la carte de noble mise de côté dans la
+  réserve du deck de nobles ([succession.md](succession.md#deck-de-nobles)) ;
+  sans carte en réserve, ils sont tirés des prénoms d'hommes inutilisés ;
+  l'identité de la dame (code, prénom, sexe) n'est connue que de son
+  propriétaire ;
 - le geôlier d'une otage profite des bonus passifs, jamais des ordres : seul
   le propriétaire de l'Astrologue peut rayer des calamités ;
-- la Châtelaine ne voit que les chaînes émises ce tour : une armée qui entre
-  dans le fief sans modifier sa chaîne reste cachée ;
+- la Châtelaine et l'Éon reçoivent l'information après la résolution ; les
+  chaînes qu'elles révèlent restent connues et sont rafraîchies chaque tour
+  jusqu'à devenir obsolètes ;
 - l'Herboriste réduit la demande de ravitaillement de l'armée de son
   bénéficiaire sur sa case ; l'Empoisonneuse augmente de 1 celle des armées d'un
   autre propriétaire dans sa région (les alliances n'existent pas encore).

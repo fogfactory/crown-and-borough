@@ -150,7 +150,7 @@ func titleInquiryCost(state *models.GameState, costs assetgen.InquiryCost, id mo
 }
 
 // revealHiddenDignity reveals the hidden dignity of an investigated noble to
-// every player. A chevalier d'Éon or a Sorcière is excommunicated ex officio;
+// every player. A chevalier d'Éon, a Sorcière or an Enchanteresse is excommunicated ex officio;
 // the other hidden dignities keep their bonuses. A noble hiding nothing, or
 // already revealed, leaves the cost spent without any effect or information.
 func (ctx *resolutionContext) revealHiddenDignity(noble *models.Noble, spent int) {
@@ -165,7 +165,7 @@ func (ctx *resolutionContext) revealHiddenDignity(noble *models.Noble, spent int
 		switch dignity {
 		case models.DignityChevalierDEon:
 			ctx.unmaskEon(noble, winterPhase)
-		case models.DignityWitch:
+		case models.DignityWitch, models.DignityEnchantress:
 			ctx.excommunicateExOfficio(noble.ID)
 		}
 		if dignity == models.DignityChevalierDEon {

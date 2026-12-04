@@ -212,9 +212,16 @@ func TestParseSpecialOrdersRoutesCardOrdersAndDeckOrders(t *testing.T) {
 	}
 }
 
+func TestParseSpecialOrdersRecruitWithEonCard(t *testing.T) {
+	_, cards, parseErrors := ParseSpecialOrders("r n ele ros eon", orderTestState())
+	if len(parseErrors) != 0 || len(cards) != 1 || cards[0].Type != models.WinterOrderTypeRecruitNoble || !cards[0].Eon || cards[0].CardCode != "ELE" {
+		t.Errorf("ParseSpecialOrders = %#v, %#v, want one recruit with the Éon card", cards, parseErrors)
+	}
+}
+
 func TestParseSpecialOrdersRejectsMalformedCardOrders(t *testing.T) {
 	game := orderTestState()
-	for _, line := range []string{"R N", "R N ELE", "R N ELE ZZZ", "R N ELE ROS BOI", "C N JEA", "C N JEA JEA", "C N JEA ZZZ", "D N JEA", "D N ZZZ CLD"} {
+	for _, line := range []string{"R N", "R N ELE", "R N ELE ZZZ", "R N ELE ROS BOI", "R N ELE ROS EON BOI", "C N JEA", "C N JEA JEA", "C N JEA ZZZ", "D N JEA", "D N ZZZ CLD"} {
 		deck, cards, parseErrors := ParseSpecialOrders("D C BT\n"+line, game)
 		if len(parseErrors) != 1 || parseErrors[0].Line != 2 {
 			t.Errorf("ParseSpecialOrders(%q) errors = %#v, want one error on line 2", line, parseErrors)

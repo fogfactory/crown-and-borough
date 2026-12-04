@@ -248,3 +248,30 @@ func TestPreviewOrdersWinterCostSubtractsGivenResources(t *testing.T) {
 		t.Errorf("winter cost = %#v (lines %#v, warnings %#v), want %#v", preview.WinterCost, preview.Winter, preview.Warnings, want)
 	}
 }
+
+// An Astrologue ritual strikes a forecast calamity at once and emits no
+// payment: the preview must read its line as applied, not as a payment that
+// fell short.
+func TestPreviewOrdersAppliesAnAstrologerRitualLine(t *testing.T) {
+	game := previewTestGame(t, "preview-astrologer")
+	game.Turn = 4
+	game.Season = models.SeasonForTurn(game.Turn)
+	lady := &game.Nobles[0]
+	lady.Dignities = []models.Dignity{models.DignityAstrologer}
+	game.SpecialDeck = &models.SpecialDeck{
+		Cards:    []models.SpecialCard{{ID: "C1", Kind: models.CardKindFamine}},
+		DrawPile: []models.SpecialCardID{"C1"},
+		Discard:  []models.SpecialCardID{},
+		Hands:    map[models.PlayerID][]models.SpecialCardID{},
+	}
+	owner := lady.OwnerID
+	preview, err := PreviewOrders(game, testBalance(), owner, OrdersInput{
+		Winter: []WinterSubmission{{Player: owner, Lines: "D A " + lady.Code + " FA"}},
+	})
+	if err != nil {
+		t.Fatalf("PreviewOrders: %v", err)
+	}
+	if len(preview.Winter) != 1 || !preview.Winter[0].Applied || len(preview.Warnings) != 0 {
+		t.Errorf("astrologer line = %#v (warnings %#v), want an applied line", preview.Winter, preview.Warnings)
+	}
+}

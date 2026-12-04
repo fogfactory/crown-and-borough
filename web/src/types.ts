@@ -90,6 +90,7 @@ export type EventType =
   | 'dignity'
   | 'claim'
   | 'eon_unmasked'
+  | 'eon_identity'
   | 'dignity_revealed'
   | 'inquiry'
   | 'trial_filed'
@@ -437,8 +438,8 @@ export interface WinterAids {
   splitSites?: SplitSite[]
   splitCostPerTerritory?: number
   rankCostPerTerritory?: number
-  /** The viewer's Witches able to perform a ritual, with the region it would hit. */
-  rituals: Array<{ noble: string; region: string }>
+  /** The viewer's ladies able to perform a ritual (one entry per ritual dignity), with the region it would hit. */
+  rituals: Array<{ noble: string; dignity: RitualDignity; region: string }>
   /** Present when the viewer holds the royal powers (king's player, or regent's). */
   royal?: { issuer: string; ordersPerWinter: number }
 }
@@ -491,7 +492,11 @@ export type Dignity =
   | 'spy'
   | 'poisoner'
   | 'witch'
+  | 'enchantress'
   | 'cardinal'
+
+/** The dignities that order a winter ritual (`D S`, `D E`, `D A`). */
+export type RitualDignity = 'witch' | 'enchantress' | 'astrologer'
 
 export type NobleCardKind = 'noble' | 'dignity' | 'claim'
 
@@ -776,7 +781,7 @@ export interface StateData {
   queenDowager?: boolean
   excommunicated?: Excommunication[]
   specialHand?: CardKind[]
-  /** Winter only: next calamities of the draw pile, revealed by a free astrologue. */
+  /** Winter only: next calamities of the draw pile, revealed by a free astrologue (up to 4). */
   calamityForecast?: CardKind[]
   /** Winter only: elections open since the start of the winter. */
   openElections?: OpenElection[]
@@ -786,8 +791,6 @@ export interface StateData {
   appeasementCostBase?: number
   /** Winter only: the possible winter orders of the viewer. */
   winterAids?: WinterAids
-  /** Hands revealed by a spy held hostage by their owner. */
-  spiedHands?: Array<{ player: PlayerId; specialHand: CardKind[]; nobleHand: NobleCard[] }>
   nobleHand?: NobleCard[]
   /** Cards left in the shared noble draw pile. */
   nobleDeckSize?: number
@@ -1281,6 +1284,9 @@ export interface WinterInvestmentReport {
   /** Present only for `claim`: the noble whose titles the heir claims. */
   claimTarget?: string
   claimTargetName?: string
+  /** Present only for `eon_identity` (private to its owner): the lady behind the male noble `nobleCode`. */
+  secretCode?: string
+  secretName?: string
 }
 
 export type WinterOrderType =
@@ -1303,7 +1309,6 @@ export type WinterOrderType =
   | 'marriage'
   | 'draw_noble'
   | 'play_dignity'
-  | 'calamity_veto'
   | 'discard_noble_card'
   | 'claim'
   | 'renounce_claim'
@@ -1319,6 +1324,8 @@ export interface WinterOrder {
   type: WinterOrderType
   /** Noble or dignity card code for `recruit_noble` / `play_dignity` / `discard_noble_card`. */
   cardCode?: string
+  /** Present only for `recruit_noble`: the chevalier d'Éon card is played with the noble card (`R N CCC XXX EON`). */
+  eon?: boolean
   territory?: string
   infrastructureType?: InfraType
   nobleCode?: string
@@ -1332,11 +1339,9 @@ export interface WinterOrder {
   amount?: number
   /** Present only for `found_fief`: the whole group, capital first. */
   territories?: string[]
-  /** Present only for `calamity_veto`: the struck forecast positions. */
-  indices?: number[]
-  /** Present only for `ritual`: the called calamity, or the fixed season (exclusive). */
+  /** Present only for `ritual`: the dignity that performs it and the calamity kind it targets. */
+  dignity?: RitualDignity
   calamity?: CardKind
-  season?: Season
 }
 
 export interface WinterStockReport {
@@ -1482,6 +1487,15 @@ export interface TurnReport {
   discards?: OrderDiscard[]
   /** Houses that had no sealed orders when the turn resolved; public. */
   noOrders?: PlayerId[]
+  /** Hands of the houses holding a spy of the viewer hostage, at the end of the turn; private. */
+  spiedHands?: SpiedHand[]
+}
+
+/** The hand of a house seen through a spy. */
+export interface SpiedHand {
+  player: PlayerId
+  specialHand: CardKind[]
+  nobleHand: NobleCard[]
 }
 
 /** An order of a sketch the forced resolution did not read. */

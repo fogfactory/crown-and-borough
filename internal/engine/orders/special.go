@@ -86,7 +86,7 @@ func ParseSpecialLines(text string, game *models.GameState) []SpecialLine {
 	return lines
 }
 
-// parseSpecialCardLine parses a noble-deck card order (R N XXX YYY, C N HHH
+// parseSpecialCardLine parses a noble-deck card order (R N XXX YYY [EON], C N HHH
 // CCC, D N XXX CCC [YYY]) found in a special orders text. isCard is false for
 // any other line, which belongs to the special-card parser.
 func parseSpecialCardLine(line string, lineNumber int, game *models.GameState) (order models.WinterOrder, parseError *ParseError, isCard bool) {

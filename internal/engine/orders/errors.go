@@ -31,6 +31,9 @@ const (
 	ParseCodeSpecialKind = "special_kind"
 	// ParseCodeSpecialRegion identifies an unknown region seed.
 	ParseCodeSpecialRegion = "special_region"
+	// ParseCodeRitualDuplicateNoble identifies a second ritual on the same noble
+	// in one winter sheet.
+	ParseCodeRitualDuplicateNoble = "ritual_duplicate_noble"
 )
 
 var (

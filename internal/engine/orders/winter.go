@@ -2,7 +2,6 @@ package orders
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/fogfactory/crown-and-borough/internal/i18n"
@@ -16,12 +15,16 @@ func ParseWinterOrders(text string, game *models.GameState) ([]models.WinterOrde
 	indexes := indexGame(game)
 	orders := []models.WinterOrder{}
 	parseErrors := []ParseError{}
+	rituals := ritualSheet{}
 	for lineNumber, sourceLine := range strings.Split(text, "\n") {
 		line := normalizeLine(sourceLine)
 		if line == "" {
 			continue
 		}
 		order, parseError := parseWinterOrderLine(line, lineNumber+1, indexes)
+		if parseError == nil {
+			parseError = rituals.check(order, lineNumber+1)
+		}
 		if parseError != nil {
 			parseErrors = append(parseErrors, *parseError)
 			continue
@@ -42,6 +45,7 @@ func ParseWinterOrdersWithDeckOrders(text string, game *models.GameState) ([]mod
 	winterOrders := []models.WinterOrder{}
 	deckOrders := []models.DeckOrder{}
 	parseErrors := []ParseError{}
+	rituals := ritualSheet{}
 	for lineNumber, sourceLine := range strings.Split(text, "\n") {
 		line := normalizeLine(sourceLine)
 		if line == "" {
@@ -59,6 +63,9 @@ func ParseWinterOrdersWithDeckOrders(text string, game *models.GameState) ([]mod
 			continue
 		}
 		order, parseError := parseWinterOrderLine(line, lineNumber+1, indexes)
+		if parseError == nil {
+			parseError = rituals.check(order, lineNumber+1)
+		}
 		if parseError != nil {
 			parseErrors = append(parseErrors, *parseError)
 			continue
@@ -87,6 +94,7 @@ type WinterSheetLine struct {
 func ParseWinterSheetLines(text string, game *models.GameState) []WinterSheetLine {
 	indexes := indexGame(game)
 	lines := []WinterSheetLine{}
+	rituals := ritualSheet{}
 	for lineNumber, sourceLine := range strings.Split(text, "\n") {
 		line := normalizeLine(sourceLine)
 		if line == "" {
@@ -103,6 +111,9 @@ func ParseWinterSheetLines(text string, game *models.GameState) []WinterSheetLin
 			}
 		} else {
 			order, parseError := parseWinterOrderLine(line, lineNumber+1, indexes)
+			if parseError == nil {
+				parseError = rituals.check(order, lineNumber+1)
+			}
 			if parseError != nil {
 				parsed.Error = parseError
 			} else {
@@ -205,7 +216,8 @@ func parseWinterOrderLine(line string, lineNumber int, indexes gameIndexes) (mod
 		if parseError == nil {
 			// The recruited noble can be targeted by the later orders of the
 			// same sheet (a dignity, a claim): its code is its card code.
-			if _, exists := indexes.noblesByCode[fields[2]]; !exists {
+			// An Éon recruit appears under a male identity unknown here.
+			if _, exists := indexes.noblesByCode[fields[2]]; !order.Eon && !exists {
 				indexes.noblesByCode[fields[2]] = ""
 			}
 		}
@@ -221,14 +233,11 @@ func parseWinterOrderLine(line string, lineNumber int, indexes gameIndexes) (mod
 	if fields[0] == "D" && fields[1] == "N" {
 		return parseDignityOrderLine(fields, lineNumber, indexes)
 	}
+	if _, ritual := ritualDignities[fields[1]]; fields[0] == "D" && ritual {
+		return parseRitualLine(fields, lineNumber, indexes)
+	}
 	if fields[0] == "C" && fields[1] == "N" {
 		return parseClaimOrderLine(fields, lineNumber, indexes)
-	}
-	if fields[0] == "V" && fields[1] == "C" {
-		return parseCalamityVetoLine(fields, lineNumber, indexes)
-	}
-	if fields[0] == "S" {
-		return parseRitualLine(fields, lineNumber, indexes)
 	}
 	if fields[0] == "X" {
 		return parseExcommunicationLine(fields, lineNumber, indexes)
@@ -568,12 +577,13 @@ func parseMarriageOrderLine(fields []string, lineNumber int, indexes gameIndexes
 	}, nil
 }
 
-// parseRecruitNobleLine handles R N XXX YYY: XXX is the code of a noble card
-// played from the player's hand, YYY the castle or village where the noble
-// appears. Whether the card is in hand is an engine reject (the card codes of
-// the deck are not part of the public state).
+// parseRecruitNobleLine handles R N XXX YYY [EON]: XXX is the code of a noble
+// card played from the player's hand, YYY the castle or village where the
+// noble appears. The optional EON plays the chevalier d'Éon card together
+// with the noble card. Whether the cards are in hand is an engine reject (the
+// card codes of the deck are not part of the public state).
 func parseRecruitNobleLine(fields []string, lineNumber int, indexes gameIndexes) (models.WinterOrder, *ParseError) {
-	if len(fields) != 4 {
+	if len(fields) != 4 && len(fields) != 5 {
 		error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterRecruitNobleShape)
 		return models.WinterOrder{}, &error
 	}
@@ -585,10 +595,15 @@ func parseRecruitNobleLine(fields []string, lineNumber int, indexes gameIndexes)
 	if parseError != nil {
 		return models.WinterOrder{}, parseError
 	}
+	if len(fields) == 5 && fields[4] != models.DignityEonCardCode {
+		error := parseMessage(lineNumber, ParseCodeInvalidCode, i18n.WinterRecruitNobleShape)
+		return models.WinterOrder{}, &error
+	}
 	return models.WinterOrder{
 		Type:        models.WinterOrderTypeRecruitNoble,
 		CardCode:    fields[2],
 		TerritoryID: territoryID,
+		Eon:         len(fields) == 5,
 	}, nil
 }
 
@@ -620,29 +635,6 @@ func parseDignityOrderLine(fields []string, lineNumber int, indexes gameIndexes)
 		order.TerritoryID = territoryID
 	}
 	return order, nil
-}
-
-// parseCalamityVetoLine handles V C XXX I: XXX is the astrologer noble, I the
-// position (1 to 3) of the forecast calamity to strike. Ownership and the
-// dignity are engine rejects.
-func parseCalamityVetoLine(fields []string, lineNumber int, indexes gameIndexes) (models.WinterOrder, *ParseError) {
-	if len(fields) != 4 {
-		error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterCalamityVetoShape)
-		return models.WinterOrder{}, &error
-	}
-	if parseError := winterNobleCode(fields[2], lineNumber, indexes); parseError != nil {
-		return models.WinterOrder{}, parseError
-	}
-	index, err := strconv.Atoi(fields[3])
-	if err != nil || index < 1 || index > 3 {
-		error := parseMessage(lineNumber, ParseCodeInvalidCode, i18n.WinterCalamityVetoShape)
-		return models.WinterOrder{}, &error
-	}
-	return models.WinterOrder{
-		Type:      models.WinterOrderTypeCalamityVeto,
-		NobleCode: models.NobleCode(fields[2]),
-		Indices:   []int{index},
-	}, nil
 }
 
 // parseClaimOrderLine handles C N HHH CCC: HHH is one of the player's nobles,
@@ -791,13 +783,18 @@ func parseExcommunicationLine(fields []string, lineNumber int, indexes gameIndex
 	return models.WinterOrder{Type: orderType, NobleCode: models.NobleCode(fields[2])}, nil
 }
 
-// parseRitualLine handles S R NNN CAL (call the calamity CAL: PE, MT or FA)
-// and S R NNN N (fix the season N of next year: 1 spring, 2 summer, 3
-// autumn). NNN is the Witch; ownership and the dignity are engine rejects.
+// ritualDignities maps the letter of a ritual order (D S, D E, D A) to the
+// dignity the noble must carry.
+var ritualDignities = map[string]models.Dignity{
+	"S": models.DignityWitch,
+	"E": models.DignityEnchantress,
+	"A": models.DignityAstrologer,
+}
+
+// parseRitualLine handles D S NNN CAL (Witch), D E NNN CAL (Enchantress) and
+// D A NNN CAL (Astrologue): NNN is the noble and CAL the calamity kind (PE, MT
+// or FA). Ownership and the dignity are engine rejects.
 func parseRitualLine(fields []string, lineNumber int, indexes gameIndexes) (models.WinterOrder, *ParseError) {
-	if fields[1] != "R" {
-		return models.WinterOrder{}, unknownWinterSubtype(lineNumber, fields[0], fields[1])
-	}
 	if len(fields) != 4 {
 		error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterRitualShape)
 		return models.WinterOrder{}, &error
@@ -805,21 +802,32 @@ func parseRitualLine(fields []string, lineNumber int, indexes gameIndexes) (mode
 	if parseError := winterNobleCode(fields[2], lineNumber, indexes); parseError != nil {
 		return models.WinterOrder{}, parseError
 	}
-	order := models.WinterOrder{Type: models.WinterOrderTypeRitual, NobleCode: models.NobleCode(fields[2])}
-	switch fields[3] {
-	case "1":
-		order.Season = models.SeasonSpring
-	case "2":
-		order.Season = models.SeasonSummer
-	case "3":
-		order.Season = models.SeasonAutumn
-	default:
-		kind, parseError := parseSpecialKind(fields[3], lineNumber)
-		if parseError != nil || !kind.IsCalamity() {
-			error := parseMessage(lineNumber, ParseCodeInvalidCode, i18n.WinterRitualShape)
-			return models.WinterOrder{}, &error
-		}
-		order.Calamity = kind
+	kind, parseError := parseSpecialKind(fields[3], lineNumber)
+	if parseError != nil || !kind.IsCalamity() {
+		error := parseMessage(lineNumber, ParseCodeInvalidCode, i18n.WinterRitualShape)
+		return models.WinterOrder{}, &error
 	}
-	return order, nil
+	return models.WinterOrder{
+		Type:      models.WinterOrderTypeRitual,
+		Dignity:   ritualDignities[fields[1]],
+		NobleCode: models.NobleCode(fields[2]),
+		Calamity:  kind,
+	}, nil
+}
+
+// ritualSheet tracks the nobles that already carry a ritual on a winter
+// sheet: a noble performs one ritual per winter.
+type ritualSheet map[models.NobleCode]bool
+
+// check rejects a ritual whose noble already has one on the sheet.
+func (sheet ritualSheet) check(order models.WinterOrder, lineNumber int) *ParseError {
+	if order.Type != models.WinterOrderTypeRitual {
+		return nil
+	}
+	if sheet[order.NobleCode] {
+		error := parseMessage(lineNumber, ParseCodeRitualDuplicateNoble, i18n.WinterRitualDuplicateNoble, string(order.NobleCode))
+		return &error
+	}
+	sheet[order.NobleCode] = true
+	return nil
 }

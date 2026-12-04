@@ -43,7 +43,7 @@ type WinterAids struct {
 	// the cost per detached territory.
 	SplitSites            []SplitSite `json:"splitSites"`
 	SplitCostPerTerritory int         `json:"splitCostPerTerritory"`
-	// Rituals are the Witches of the viewer that can order a ritual, with the
+	// Rituals are the ladies of the viewer that can order a ritual, with the
 	// region (seed village) the calamity would fall on.
 	Rituals []RitualOption `json:"rituals"`
 	// Royal is set when the viewer holds the royal powers this winter, as the
@@ -66,10 +66,12 @@ type DissolvableMarriage struct {
 	Spouse models.NobleCode `json:"spouse"`
 }
 
-// RitualOption is a Witch able to perform a ritual.
+// RitualOption is a Witch, an Enchantress or an Astrologue able to perform a
+// ritual (D S, D E or D A).
 type RitualOption struct {
-	Noble  models.NobleCode   `json:"noble"`
-	Region models.TerritoryID `json:"region"`
+	Noble   models.NobleCode   `json:"noble"`
+	Dignity models.Dignity     `json:"dignity"`
+	Region  models.TerritoryID `json:"region"`
 }
 
 // ExcommunicationTarget is a noble the pope can excommunicate. Blocker is the
@@ -326,11 +328,13 @@ func (ctx *resolutionContext) royalAids(viewer models.PlayerID, aids *WinterAids
 func (ctx *resolutionContext) ritualAids(viewer models.PlayerID, aids *WinterAids) {
 	for i := range ctx.state.Nobles {
 		noble := &ctx.state.Nobles[i]
-		if noble.OwnerID != viewer || !noble.CanPerformRitual() {
+		if noble.OwnerID != viewer {
 			continue
 		}
 		if region := regionForTerritory(ctx, noble.LocationID); region != "" {
-			aids.Rituals = append(aids.Rituals, RitualOption{Noble: models.NobleCode(noble.Code), Region: region})
+			for _, dignity := range noble.RitualDignities() {
+				aids.Rituals = append(aids.Rituals, RitualOption{Noble: models.NobleCode(noble.Code), Dignity: dignity, Region: region})
+			}
 		}
 	}
 }

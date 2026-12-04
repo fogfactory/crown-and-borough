@@ -118,7 +118,7 @@ const (
 	WinterBuyCardinalBid         = "error.winter.buy_cardinal_bid"
 	WinterInquiryShape           = "error.winter.inquiry_shape"
 	WinterTrialShape             = "error.winter.trial_shape"
-	WinterCalamityVetoShape      = "error.winter.calamity_veto_shape"
+	WinterRitualDuplicateNoble   = "error.winter.ritual_duplicate_noble"
 	WinterClaimShape             = "error.winter.claim_shape"
 	WinterDiscardNobleShape      = "error.winter.discard_noble_shape"
 	WinterMillMaxLevelReached    = "mill_max_level_reached"
@@ -252,7 +252,8 @@ func init() {
 	register(WinterFiefFoundShape, "T F requires a noble and at least 3 territory codes, the first being the capital", "T F exige un noble et au moins 3 codes de territoire, le premier étant la capitale")
 	register(WinterTransferNobleShape, "H N requires a noble code then a territory, and optionally O or P: H N NNN XXX [O|P]", "H N exige un code de noble puis un territoire, et en option O ou P : H N NNN XXX [O|P]")
 	register(WinterMarriageShape, "M N requires two distinct noble codes: your noble, then the one it marries", "M N exige deux codes de noble distincts : votre noble, puis celui qu'il épouse")
-	register(WinterRitualShape, "S R requires your Witch and either a calamity (PE, MT, FA) or a season (1 spring, 2 summer, 3 autumn): S R NNN MT, S R NNN 2", "S R exige votre Sorcière et soit une calamité (PE, MT, FA), soit une saison (1 printemps, 2 été, 3 automne) : S R NNN MT, S R NNN 2")
+	register(WinterRitualShape, "D S, D E and D A require your Witch, Enchantress or Astrologue and a calamity (PE, MT, FA): D S NNN MT", "D S, D E et D A exigent votre Sorcière, Enchanteresse ou Astrologue et une calamité (PE, MT, FA) : D S NNN MT")
+	register(WinterRitualDuplicateNoble, "Noble %s already performs a ritual on this sheet: one ritual per noble and per winter", "La noble %s accomplit déjà un rituel sur cette feuille : un rituel par noble et par hiver")
 	register(WinterExcommunicationShape, "X E requires the noble to excommunicate; X L the noble to reinstate; X D a spouse of the marriage to dissolve: X E NNN, X L NNN, X D NNN", "X E exige le noble à excommunier ; X L le noble à réintégrer ; X D un époux du mariage à dissoudre : X E NNN, X L NNN, X D NNN")
 	register(WinterInquiryShape, "Q requires your cardinal or pope and the investigated noble: Q HHH NNN", "Q exige votre cardinal ou pape puis le noble enquêté : Q HHH NNN")
 	register(WinterTrialShape, "J requires your cardinal then the noble put on trial: J HHH NNN", "J exige votre cardinal puis le noble jugé : J HHH NNN")
@@ -261,11 +262,10 @@ func init() {
 	register(WinterCandidacyShape, "K E requires your noble then the seed village of the bishopric; K P and K R require your noble", "K E exige votre noble puis le village seed de l'évêché ; K P et K R exigent votre noble")
 	register(WinterVoteShape, "V E requires the candidate then the seed village of the bishopric; V P and V R require the candidate", "V E exige le candidat puis le village seed de l'évêché ; V P et V R exigent le candidat")
 	register(WinterNobleDrawShape, "T N takes no argument", "T N ne prend aucun argument")
-	register(WinterRecruitNobleShape, "R N requires a noble card code and a castle or village code", "R N exige un code de carte de noble et un code de château ou village")
+	register(WinterRecruitNobleShape, "R N requires a noble card code and a castle or village code, optionally followed by EON", "R N exige un code de carte de noble et un code de château ou village, éventuellement suivi de EON")
 	register(WinterDiscardNobleShape, "D C takes one card code from your noble hand (noble trigram or dignity code)", "D C prend un code de carte de votre main de nobles (trigramme de noble ou code de dignité)")
 	register(WinterClaimShape, "C N requires the code of one of your nobles (the heir) and the code of the noble whose titles it claims", "C N exige le code de l'un de vos nobles (l'héritier) et le code du noble dont il revendique les titres")
 	register(WinterDignityShape, "D N requires one of your noble codes and a dignity card code, then a region seed for an abbess", "D N exige un code de l'un de vos nobles et un code de carte de dignité, puis le village seed d'une région pour une abbesse")
-	register(WinterCalamityVetoShape, "V C requires one of your noble codes and one forecast position (1 to 3)", "V C exige un code de l'un de vos nobles et une position de la prévision (1 à 3)")
 	register(WinterFiefAnnexShape, "T X requires a noble, the fief capital code and the annexed territory code", "T X exige un noble, le code de la capitale du fief et le code du territoire annexé")
 	register(WinterFiefRankShape, "T R requires a noble and the fief capital code", "T R exige un noble et le code de la capitale du fief")
 	register(WinterFiefRenounceClaimShape, "T C requires the code of one of your nobles, the heir whose claim you give up", "T C exige le code de l'un de vos nobles, l'héritier dont vous abandonnez la prétention")

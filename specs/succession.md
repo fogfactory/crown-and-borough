@@ -94,14 +94,23 @@ carte sur `2 × max(joueurs − 1, 4)` cartes de noble, au moins une (3 à
 4 joueurs). Les cartes de cardinal, au nombre de `1 + ⌊joueurs / 3⌋`, s'y
 ajoutent de la même manière.
 
+**Pas de pénurie.** Quel que soit le nombre de cartes que les autres joueurs
+gardent en main (`special_orders.hand_limit` chacun) ou posées sur leurs nobles
+(au plus `noble_limit_max − starting_nobles` nobles issus de cartes, plus les
+cartes de bâtard qui relèvent le plafond), le deck garde au moins une carte à
+piocher pour un joueur qui a une place libre : il compte 9 cartes de noble et de
+bâtard par joueur, contre `(joueurs − 1) × hand_limit + 6 × joueurs` au pire. Cela
+tient avec une main de 3 ; une main de 4 cartes ou plus le romprait dès 4
+joueurs.
+
 **Carte de réserve.** Une carte de noble homme de plus, tirée au sort parmi les
 cartes d'hommes, est **mise de côté** dans la réserve du deck : elle n'est
 jamais distribuée, pas même quand la défausse est remélangée dans la pioche
 (elle manque seulement quand aucun prénom d'homme n'est libre). Elle compte
 dans le contenu du deck montré aux joueurs, comme toute autre carte. Le
 [Chevalier d'Éon](dames.md#chevalier-déon-cachée) y prend l'identité masculine
-de sa noble : la carte passe de la réserve aux cartes jouées sur cette noble, et
-sa remplaçante, à la mort de la noble, retourne dans la réserve.
+de la dame recrutée avec lui : la carte passe de la réserve aux cartes jouées
+sur ce noble, et sa remplaçante, à la mort du noble, retourne dans la réserve.
 
 La **pioche** (`T N`) et la **défausse** (`D C CCC`) sont des ordres des
 saisons d'action, dans le champ `special` ; il n'y a aucun tirage en hiver. Les
@@ -123,16 +132,22 @@ entrée d'ordre distincte :
   le tirage d'une carte d'événement du même tour. Quand la pioche est vide,
   la défausse est mélangée pour la reconstituer ; si la pioche et la défausse
   sont toutes deux vides, l'ordre est rejeté (`noble_deck_empty`) ;
-- **jeu d'une carte de noble** (`R N CCC XXX`, gratuit, sans coût en R) : joue
-  la carte `CCC` de la main — son trigramme — pour faire apparaître le noble
+- **jeu d'une carte de noble** (`R N CCC XXX [EON]`, gratuit, sans coût en R) :
+  joue la carte `CCC` de la main — son trigramme — pour faire apparaître le noble
   correspondant sur le château ou village `XXX`, sous réserve des conditions
-  de contrôle, d'armée présente et de plafond ;
+  de contrôle, d'armée présente et de plafond. Avec `EON`, `CCC` est une carte
+  de dame et la carte de dignité Chevalier d'Éon, aussi en main, est jouée en
+  même temps : le noble apparaît directement sous une identité masculine
+  prise dans la réserve du deck (ou, à défaut, dans les prénoms d'hommes
+  libres), et seul son propriétaire connaît la dame cachée
+  ([dames.md](dames.md#chevalier-déon-cachée)) ;
 - **jeu d'une carte de dignité** (`D N XXX CCC`, gratuit) : joue la carte de
   dignité `CCC` de la main (son code, `BAS` pour le bâtard) sur le noble
   `XXX` : une dignité publique se joue sur n'importe quel noble, y compris d'un
   adversaire, une dignité cachée seulement sur un noble du joueur
   (`dignity_hidden_own_only`, pour qu'un ordre ne sonde pas les dignités cachées
-  d'autrui). Deux cartes de même dignité sont interchangeables ;
+  d'autrui). La carte du Chevalier d'Éon fait exception : elle ne se joue qu'avec
+  une carte de noble, au recrutement (`eon_only_at_recruitment`). Deux cartes de même dignité sont interchangeables ;
 - **défausse d'une carte de la main** (`D C CCC`, gratuit, sans limite par
   tour) : retire de la main la carte `CCC` (trigramme d'un noble ou code d'une
   dignité) sans la jouer ; elle va à la défausse du deck de nobles telle

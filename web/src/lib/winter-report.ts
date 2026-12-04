@@ -28,6 +28,7 @@ export function winterGroupOf(kind: string): WinterGroup {
     case 'claim':
     case 'dignity':
     case 'ritual':
+    case 'eon_identity':
     case 'inquiry':
     case 'trial_filed':
     case 'noble_draw':

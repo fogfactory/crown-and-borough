@@ -53,7 +53,11 @@ const index = buildCodeIndex({
   calamities: [{ code: 'PE', name: 'Peste' }],
   aids: {
     excommunicable: [{ code: 'ROB' }],
-    rituals: [{ noble: 'RAI', region: 'R1' }],
+    rituals: [
+      { noble: 'RAI', dignity: 'witch', region: 'R1' },
+      { noble: 'ROB', dignity: 'enchantress', region: 'R1' },
+      { noble: 'ALI', dignity: 'astrologer', region: 'R1' },
+    ],
   } as unknown as WinterAids,
 })
 const codes = (word: string, slot?: string[]) =>
@@ -146,11 +150,28 @@ describe('winter suggestions', () => {
     expect(winterCodes('H N RAI ')).toEqual(['REV'])
   })
 
+  it('offers the Éon card after a recruit only when a lady card is in hand', () => {
+    const eonCard = { code: 'EON', name: "Chevalier d'Éon", kind: 'dignity' as const, dignity: 'chevalier_d_eon' as const }
+    const suggest = (nobleCards: Parameters<typeof buildCodeIndex>[0]['nobleCards']) =>
+      sheetSuggester(buildCodeIndex({ territories, state, player: 'P1', nobleCards }), WINTER_SLOTS)
+    const lady = { code: 'ALI', name: 'Aliénor', kind: 'noble' as const, sex: 'female' as const }
+    const knight = { code: 'ROL', name: 'Roland', kind: 'noble' as const, sex: 'male' as const }
+    const after = (nobleCards: Parameters<typeof buildCodeIndex>[0]['nobleCards'], text: string) =>
+      suggest(nobleCards)('', text).map((suggestion) => suggestion.code)
+    expect(after([lady, eonCard], 'R N ALI RVE ')).toEqual(['EON'])
+    expect(after([knight, eonCard], 'R N ROL RVE ')).toEqual([])
+    expect(after([lady], 'R N ALI RVE ')).toEqual([])
+    // The Éon card is no dignity card of a `D N` order.
+    expect(after([lady, eonCard], 'D N RAI ')).toEqual([])
+  })
+
   it('reads the title orders in the winter aids', () => {
     expect(winterCodes('X E ')).toEqual(['ROB'])
-    expect(winterCodes('S R ')).toEqual(['RAI'])
-    expect(winterCodes('S R RAI ')).toEqual(['PE'])
-    expect(winterCodes('S R RAI ', 'PE')).toEqual([])
+    expect(winterCodes('D S ')).toEqual(['RAI'])
+    expect(winterCodes('D E ')).toEqual(['ROB'])
+    expect(winterCodes('D A ')).toEqual(['ALI'])
+    expect(winterCodes('D S RAI ')).toEqual(['PE'])
+    expect(winterCodes('D S RAI ', 'PE')).toEqual([])
   })
 
   it('repeats the territories of a new fief and offers neighbours to annex', () => {

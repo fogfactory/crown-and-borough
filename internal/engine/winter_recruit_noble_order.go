@@ -31,9 +31,12 @@ func (resolution *resolutionContext) nobleLimit(playerID models.PlayerID) int {
 	return min(limit, resolution.balance.NobleLimitMax)
 }
 
-// recruitNobleOrder is R N XXX YYY: it plays the noble card XXX from the
+// recruitNobleOrder is R N XXX YYY [EON]: it plays the noble card XXX from the
 // player's hand to make the noble appear on the castle or village YYY
-// (specs/succession.md § Deck de nobles). It costs no R.
+// (specs/succession.md § Deck de nobles). It costs no R. With EON the card
+// is a lady and the chevalier d'Éon card is played with her: the noble appears
+// under a male identity, and only her owner learns who hides behind it
+// (specs/dames.md § Chevalier d'Éon).
 type recruitNobleOrder struct{ order models.WinterOrder }
 
 func (order recruitNobleOrder) Apply(ctx *ExecutionContext) {
@@ -66,6 +69,25 @@ func (order recruitNobleOrder) Apply(ctx *ExecutionContext) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "card_not_in_hand")
 		return
 	}
+	eonIndex, poolIndex := -1, -1
+	fromReserve := false
+	if winterOrder.Eon {
+		if card.Sex != models.SexFemale {
+			resolution.rejectWinterOrder(playerID, winterOrder, "dignity_female_only")
+			return
+		}
+		if _, eonIndex, inHand = resolution.state.NobleDeck.HandCard(playerID, models.NobleCardKindDignity, models.DignityEonCardCode); !inHand {
+			resolution.rejectWinterOrder(playerID, winterOrder, "card_not_in_hand")
+			return
+		}
+		fromReserve = resolution.hasReservedMaleCard()
+		if !fromReserve {
+			if poolIndex = resolution.firstFreeMaleName(); poolIndex < 0 {
+				resolution.rejectWinterOrder(playerID, winterOrder, "no_free_name")
+				return
+			}
+		}
+	}
 	territory := resolution.territoriesByID[winterOrder.TerritoryID]
 	noble := models.Noble{
 		ID:               nextNobleID(resolution.state.Nobles, resolution.state.RemovedNobles),
@@ -79,8 +101,23 @@ func (order recruitNobleOrder) Apply(ctx *ExecutionContext) {
 		PlacedTurn:       resolution.state.Turn,
 	}
 	resolution.consumeNobleCard(playerID, handIndex, noble.ID)
+	if winterOrder.Eon {
+		// The lady's card left the hand first: the dignity card slid down.
+		if eonIndex > handIndex {
+			eonIndex--
+		}
+		resolution.consumeNobleCard(playerID, eonIndex, noble.ID)
+		identity := resolution.takeMaleIdentity(fromReserve, poolIndex, noble.ID)
+		noble.SecretCode, noble.SecretName, noble.SecretSex = noble.Code, noble.Name, noble.Sex
+		noble.Code = identity.Code
+		noble.Name = fmt.Sprintf("%s de %s", identity.Name, territory.Name)
+		noble.Sex = models.SexMale
+		noble.Dignities = []models.Dignity{models.DignityChevalierDEon}
+	}
 	resolution.state.Nobles = append(resolution.state.Nobles, noble)
 	resolution.rebuildIndexes()
+	// The public event only shows the noble as it appears: nothing tells that
+	// a dignity or a lady is involved.
 	resolution.events = append(resolution.events, Event{
 		Type:        EventTypeRecruit,
 		Phase:       winterPhase,
@@ -91,4 +128,21 @@ func (order recruitNobleOrder) Apply(ctx *ExecutionContext) {
 		NobleCode:   models.NobleCode(noble.Code),
 		NobleName:   resolution.state.NobleDisplayName(noble),
 	})
+	if winterOrder.Eon {
+		orderCopy := winterOrder
+		resolution.events = append(resolution.events, Event{
+			Type:        EventTypeEonIdentity,
+			Phase:       winterPhase,
+			OwnerID:     playerID,
+			OrderID:     winterOrder.ID,
+			TerritoryID: winterOrder.TerritoryID,
+			NobleID:     noble.ID,
+			NobleCode:   models.NobleCode(noble.Code),
+			NobleName:   resolution.state.NobleDisplayName(noble),
+			SecretCode:  models.NobleCode(noble.SecretCode),
+			SecretName:  noble.SecretName,
+			Dignity:     models.DignityChevalierDEon,
+			WinterOrder: &orderCopy,
+		})
+	}
 }

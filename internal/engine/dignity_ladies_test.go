@@ -65,18 +65,46 @@ func TestBlockedDignityForbidsMarriageButFreeOneDoesNot(t *testing.T) {
 	}
 }
 
-func TestEonReplacesTheLadyByAMaleNobleAndKeepsHerSecret(t *testing.T) {
-	state := ladyState(t, models.DignityChevalierDEon)
-	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {playDignity("EON")}})
+// eonRecruitState gives P1 the lady card ELE and the Éon card, with a castle
+// to recruit on and a pool holding one free male name.
+func eonRecruitState(t *testing.T) *models.GameState {
+	t.Helper()
+	state := deckOrdersState(t)
+	giveNobleCard(state, "P1", "ELE", "Eleonore", models.SexFemale)
+	giveCard(state, "P1", models.NobleCard{Kind: models.NobleCardKindDignity, Code: models.DignityEonCardCode, Dignity: models.DignityChevalierDEon})
+	state.NobleDeck.NamePool = []models.NobleName{
+		{Code: "MAH", Name: "Mahaut", Sex: models.SexFemale},
+		{Code: "GUI", Name: "Guillaume", Sex: models.SexMale},
+	}
+	return state
+}
+
+func recruitEon(cardCode string) models.WinterOrder {
+	return models.WinterOrder{ID: "O1", Type: models.WinterOrderTypeRecruitNoble, CardCode: cardCode, TerritoryID: "AAA", Eon: true}
+}
+
+func TestEonRecruitAppearsAsAMaleNobleAndKeepsTheLadySecret(t *testing.T) {
+	state := eonRecruitState(t)
+	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {recruitEon("ELE")}})
+	if reasons := rejectionReasons(resolution.Events); len(reasons) != 0 {
+		t.Fatalf("rejections = %v, want none", reasons)
+	}
+	if len(resolution.State.Nobles) != 1 {
+		t.Fatalf("nobles = %+v, want one recruit", resolution.State.Nobles)
+	}
 	noble := resolution.State.Nobles[0]
-	if noble.Sex != models.SexMale || noble.Code != "GUI" || noble.Name != "Guillaume" || !noble.Has(models.DignityChevalierDEon) {
+	if noble.Sex != models.SexMale || noble.Code != "GUI" || noble.Name != "Guillaume de Aaa" || !noble.Has(models.DignityChevalierDEon) {
 		t.Errorf("noble = %+v, want the male identity taken from the pool", noble)
 	}
-	if noble.SecretCode != "ELE" || noble.SecretName != "ELE" || noble.SecretSex != models.SexFemale {
+	if noble.SecretCode != "ELE" || noble.SecretName != "Eleonore de Aaa" || noble.SecretSex != models.SexFemale {
 		t.Errorf("noble = %+v, want the lady's identity kept as a secret", noble)
 	}
-	if pool := resolution.State.NobleDeck.NamePool; len(pool) != 1 || pool[0].Code != "MAH" {
-		t.Errorf("pool = %v, want the male name taken out", pool)
+	deck := resolution.State.NobleDeck
+	if len(deck.NamePool) != 1 || deck.NamePool[0].Code != "MAH" {
+		t.Errorf("pool = %v, want the male name taken out", deck.NamePool)
+	}
+	if len(deck.Hands["P1"]) != 0 || len(deck.Played) != 2 {
+		t.Errorf("hand = %v, played = %v, want both cards played on the noble", deck.Hands["P1"], deck.Played)
 	}
 	if !noble.Sex.CanHoldReligiousOrRoyalTitle() {
 		t.Error("the Éon should hold the prerogatives of a man")
@@ -87,40 +115,118 @@ func TestEonReplacesTheLadyByAMaleNobleAndKeepsHerSecret(t *testing.T) {
 // The male identity of an Éon is a card of the deck that was set aside: it
 // lies on the noble like any card played on it, and the name pool is left as it
 // was.
-func TestEonTakesHerMaleIdentityFromTheReserve(t *testing.T) {
-	state := ladyState(t, models.DignityChevalierDEon)
+func TestEonRecruitTakesHerMaleIdentityFromTheReserve(t *testing.T) {
+	state := eonRecruitState(t)
 	state.NobleDeck.Cards = append(state.NobleDeck.Cards, models.NobleCard{ID: "K90", Kind: models.NobleCardKindNoble, Code: "GUY", Name: "Guy", Sex: models.SexMale})
 	state.NobleDeck.Reserve = []models.NobleCardID{"K90"}
-	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {playDignity("EON")}})
+	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {recruitEon("ELE")}})
 	noble := resolution.State.Nobles[0]
-	if noble.Sex != models.SexMale || noble.Code != "GUY" || noble.Name != "Guy" || noble.SecretCode != "ELE" {
+	if noble.Sex != models.SexMale || noble.Code != "GUY" || noble.Name != "Guy de Aaa" || noble.SecretCode != "ELE" {
 		t.Errorf("noble = %+v, want the identity of the reserved card and the lady kept as a secret", noble)
 	}
 	deck := resolution.State.NobleDeck
 	if len(deck.Reserve) != 0 || len(deck.NamePool) != 2 {
 		t.Errorf("reserve = %v, pool = %v, want the card out of the reserve and the pool untouched", deck.Reserve, deck.NamePool)
 	}
-	if !slices.Contains(deck.Played, models.NobleCardPlay{Card: "K90", Noble: "N1"}) {
-		t.Errorf("played = %v, want the reserved card on the noble", deck.Played)
+	if !slices.Contains(deck.Played, models.NobleCardPlay{Card: "K90", Noble: "N1"}) || len(deck.Played) != 3 {
+		t.Errorf("played = %v, want the reserved card on the noble with the two played cards", deck.Played)
 	}
 	validateTestState(t, resolution.State)
+}
+
+// The public recruit event shows the male noble alone; the owner gets one
+// private event naming the lady, and no dignity event is emitted.
+func TestEonRecruitEventsRevealTheLadyToItsOwnerOnly(t *testing.T) {
+	state := eonRecruitState(t)
+	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {recruitEon("ELE")}})
+	recruits := eventsOfType(resolution.Events, EventTypeRecruit)
+	if len(recruits) != 1 || recruits[0].NobleCode != "GUI" || recruits[0].NobleName != "Sieur Guillaume de Aaa" || recruits[0].Dignity != "" {
+		t.Fatalf("recruit events = %+v, want the male noble only", recruits)
+	}
+	if dignities := eventsOfType(resolution.Events, EventTypeDignity); len(dignities) != 0 {
+		t.Errorf("dignity events = %+v, want none", dignities)
+	}
+	identities := eventsOfType(resolution.Events, EventTypeEonIdentity)
+	if len(identities) != 1 {
+		t.Fatalf("identity events = %+v, want one", identities)
+	}
+	identity := identities[0]
+	if identity.OwnerID != "P1" || identity.NobleCode != "GUI" || identity.NobleName != "Sieur Guillaume de Aaa" ||
+		identity.SecretCode != "ELE" || identity.SecretName != "Eleonore de Aaa" {
+		t.Errorf("identity event = %+v, want the lady revealed behind the male noble to P1", identity)
+	}
+	if identity.WinterOrder == nil || !identity.WinterOrder.Eon || identity.WinterOrder.CardCode != "ELE" {
+		t.Errorf("identity order = %+v, want the Éon recruitment order for the report subtitle", identity.WinterOrder)
+	}
+	for _, event := range resolution.Events {
+		if event.Type != EventTypeEonIdentity && (event.NobleName == "Eleonore de Aaa" || event.NobleCode == "ELE" || event.SecretName != "") {
+			t.Errorf("event %+v leaks the lady", event)
+		}
+	}
+}
+
+func TestEonRecruitRejections(t *testing.T) {
+	cases := map[string]struct {
+		prepare func(*models.GameState)
+		card    string
+		want    string
+	}{
+		"male card": {
+			prepare: func(state *models.GameState) { giveNobleCard(state, "P1", "GUY", "Guy", models.SexMale) },
+			card:    "GUY", want: "dignity_female_only",
+		},
+		"no Éon card": {
+			prepare: func(state *models.GameState) {
+				state.NobleDeck.Hands["P1"] = state.NobleDeck.Hands["P1"][:1]
+				state.NobleDeck.Cards = state.NobleDeck.Cards[:1]
+			},
+			card: "ELE", want: "card_not_in_hand",
+		},
+		"no free male name": {
+			prepare: func(state *models.GameState) { state.NobleDeck.NamePool = state.NobleDeck.NamePool[:1] },
+			card:    "ELE", want: "no_free_name",
+		},
+		"lady not in hand": {
+			prepare: func(*models.GameState) {},
+			card:    "XYZ", want: "card_not_in_hand",
+		},
+	}
+	for name, test := range cases {
+		state := eonRecruitState(t)
+		test.prepare(state)
+		resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {recruitEon(test.card)}})
+		if reasons := rejectionReasons(resolution.Events); len(reasons) != 1 || reasons[0] != test.want {
+			t.Errorf("%s: rejections = %v, want %s", name, reasons, test.want)
+		}
+		if len(resolution.State.Nobles) != 0 || len(resolution.State.NobleDeck.Played) != 0 {
+			t.Errorf("%s: a rejected recruit consumed cards or created a noble", name)
+		}
+	}
+}
+
+func TestEonCardCannotBePlayedOnAPlacedNoble(t *testing.T) {
+	state := ladyState(t, models.DignityChevalierDEon)
+	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {playDignity("EON")}})
+	if reasons := rejectionReasons(resolution.Events); len(reasons) != 1 || reasons[0] != "eon_only_at_recruitment" {
+		t.Errorf("rejections = %v, want eon_only_at_recruitment", reasons)
+	}
+	if noble := resolution.State.Nobles[0]; noble.Code != "ELE" || noble.Sex != models.SexFemale || len(noble.Dignities) != 0 {
+		t.Errorf("noble = %+v, want the lady untouched", noble)
+	}
 }
 
 // When the Éon dies, her two noble cards leave and the replacement of the
 // reserved one goes back to the reserve, never to the discard pile.
 func TestDeadEonLeavesANewCardInTheReserve(t *testing.T) {
-	state := ladyState(t, models.DignityChevalierDEon)
+	state := eonRecruitState(t)
 	state.NobleDeck.Cards = append(state.NobleDeck.Cards, models.NobleCard{ID: "K90", Kind: models.NobleCardKindNoble, Code: "GUY", Name: "Guy", Sex: models.SexMale})
 	state.NobleDeck.Reserve = []models.NobleCardID{"K90"}
-	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {playDignity("EON")}})
+	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {recruitEon("ELE")}})
 	ctx := newResolutionContext(resolution.State, testBalance())
 	ctx.releaseNobleCards(ctx.state.Nobles[0])
 	deck := ctx.state.NobleDeck
-	if len(deck.Reserve) != 1 || len(deck.Discard) != 1 {
-		t.Fatalf("reserve = %v, discard = %v, want one new card in the reserve and only the dignity card in the discard pile", deck.Reserve, deck.Discard)
-	}
-	if dignity, _ := deck.Card(deck.Discard[0]); dignity.Kind != models.NobleCardKindDignity {
-		t.Errorf("discarded card = %+v, want the dignity card", dignity)
+	if len(deck.Reserve) != 1 || len(deck.Discard) != 2 {
+		t.Fatalf("reserve = %v, discard = %v, want one new card in the reserve and the dignity card and the lady's replacement in the discard pile", deck.Reserve, deck.Discard)
 	}
 	card, _ := deck.Card(deck.Reserve[0])
 	if card.Sex != models.SexMale || card.Code != "GUI" {
@@ -212,14 +318,15 @@ func TestHerbalistSparesRationsAndPoisonerBurdensRivals(t *testing.T) {
 	}
 }
 
-func TestCalamityVetoStrikesForecastCalamitiesOnce(t *testing.T) {
+func TestAstrologerStrikesTheFirstForecastCalamityOfAKind(t *testing.T) {
 	state := deckOrdersState(t)
 	addNoble(state, "N1", "ELE", "P1", "AAA")
 	state.Nobles[0].Sex = models.SexFemale
 	state.Nobles[0].Dignities = []models.Dignity{models.DignityAstrologer}
 	var pile []models.SpecialCardID
 	var cards []models.SpecialCard
-	for index, kind := range []models.CardKind{models.CardKindPlague, models.CardKindFairWeather, models.CardKindFamine, models.CardKindBadWeather, models.CardKindPlague, models.CardKindFamine} {
+	// Forecast: a, c, d, e; the only bad weather (g) is beyond the four.
+	for index, kind := range []models.CardKind{models.CardKindPlague, models.CardKindFairWeather, models.CardKindFamine, models.CardKindFamine, models.CardKindPlague, models.CardKindFamine, models.CardKindBadWeather} {
 		id := models.SpecialCardID(string(rune('a' + index)))
 		cards = append(cards, models.SpecialCard{ID: id, Kind: kind})
 		pile = append(pile, id)
@@ -230,25 +337,28 @@ func TestCalamityVetoStrikesForecastCalamitiesOnce(t *testing.T) {
 		pile = append(pile, id)
 	}
 	state.SpecialDeck = &models.SpecialDeck{Cards: cards, DrawPile: pile, Discard: []models.SpecialCardID{}, Hands: map[models.PlayerID][]models.SpecialCardID{"P1": {}, "P2": {}}}
-	veto := func(id models.OrderID, indices ...int) models.WinterOrder {
-		return models.WinterOrder{ID: id, Type: models.WinterOrderTypeCalamityVeto, NobleCode: "ELE", Indices: indices}
+	strike := func(id models.OrderID, kind models.CardKind) models.WinterOrder {
+		return models.WinterOrder{ID: id, Type: models.WinterOrderTypeRitual, Dignity: models.DignityAstrologer, NobleCode: "ELE", Calamity: kind}
 	}
 	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{
-		"P1": {veto("O1", 4), veto("O2", 1, 3), veto("O3", 3), veto("O4", 1)},
+		"P1": {strike("O1", models.CardKindFamine), strike("O2", models.CardKindBadWeather)},
 	})
 	reasons := rejectionReasons(resolution.Events)
-	if len(reasons) != 3 || reasons[0] != "calamity_not_forecast" || reasons[1] != "calamity_not_forecast" || reasons[2] != "calamity_veto_already_used" {
-		t.Errorf("rejections = %v", reasons)
+	if len(reasons) != 1 || reasons[0] != "calamity_not_forecast" {
+		t.Errorf("rejections = %v, want the kind outside the forecast refused", reasons)
 	}
 	deck := resolution.State.SpecialDeck
-	if len(deck.Discard) == 0 || deck.Discard[0] != "d" {
-		t.Errorf("discard = %v, want the 3rd forecast calamity (d) struck first", deck.Discard)
+	if len(deck.Discard) == 0 || deck.Discard[0] != "c" {
+		t.Errorf("discard = %v, want the first forecast famine (c) struck", deck.Discard)
+	}
+	if outcome := eventsOfType(resolution.Events, EventTypeRitual); len(outcome) != 1 || outcome[0].Reason != "succeeded" || outcome[0].CardKind != models.CardKindFamine {
+		t.Errorf("ritual events = %+v, want one success on the famine", outcome)
 	}
 	// A captor profits from the forecast but cannot strike calamities.
 	state.Nobles[0].Status = models.NobleStatusHostage
-	other := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P2": {veto("O1", 1)}})
+	other := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P2": {strike("O1", models.CardKindFamine)}})
 	if reasons := rejectionReasons(other.Events); len(reasons) != 1 || reasons[0] != "noble_not_astrologer" {
-		t.Errorf("captor veto rejections = %v", reasons)
+		t.Errorf("captor strike rejections = %v", reasons)
 	}
 }
 

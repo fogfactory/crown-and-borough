@@ -44,7 +44,10 @@ type TurnReport struct {
 	// NoOrders lists the houses expected to submit that had no sealed orders
 	// when the turn resolved: they played empty. Always a JSON array.
 	NoOrders []models.PlayerID `json:"noOrders"`
-	State    *models.GameState `json:"-"`
+	// SpiedHands are the hands the Spies reveal at the end of the turn, each
+	// private to the owner of its Spy.
+	SpiedHands []SpiedHandReport `json:"spiedHands"`
+	State      *models.GameState `json:"-"`
 }
 
 // Scopes of an OrderDiscard.
@@ -433,9 +436,13 @@ type WinterInvestmentReport struct {
 	Dignity        models.Dignity       `json:"dignity,omitempty"`
 	// ClaimTarget and ClaimTargetName identify the noble an EventTypeClaim
 	// heir claims the titles of.
-	ClaimTarget     models.NobleCode    `json:"claimTarget,omitempty"`
-	ClaimTargetName string              `json:"claimTargetName,omitempty"`
-	Order           *models.WinterOrder `json:"order,omitempty"`
+	ClaimTarget     models.NobleCode `json:"claimTarget,omitempty"`
+	ClaimTargetName string           `json:"claimTargetName,omitempty"`
+	// SecretCode and SecretName are the lady an EventTypeEonIdentity entry
+	// reveals behind the male noble: private to the owner.
+	SecretCode models.NobleCode    `json:"secretCode,omitempty"`
+	SecretName string              `json:"secretName,omitempty"`
+	Order      *models.WinterOrder `json:"order,omitempty"`
 }
 
 // MarriageReport announces one marriage concluded this winter, or a failed
@@ -528,6 +535,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 		Elections:     []ElectionResult{},
 		Discards:      []OrderDiscard{},
 		NoOrders:      []models.PlayerID{},
+		SpiedHands:    buildSpiedHands(after),
 	}
 	report.Receptions = append(report.Receptions, receptions...)
 	if before != nil {
@@ -796,7 +804,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 				report.Rumors = append(report.Rumors, RumorReport{Kind: models.CardKindAssassination, Key: "rumor.assassination.killing"})
 			}
 		case EventTypeWinterStock, EventTypeRecruit, EventTypeBuild, EventTypeUpgrade, EventTypeFortify,
-			EventTypeRejected, EventTypeRitual, EventTypeCapitalElected, EventTypeNobleDraw, EventTypeNobleDiscard, EventTypeDignity, EventTypeClaim, EventTypeCardinalPurchase, EventTypeInquiry, EventTypeTrialFiled, EventTypeFiefFounded, EventTypeFiefAssigned, EventTypeFiefAnnexed, EventTypeFiefSplit, EventTypeFiefRankChanged, EventTypeFiefAutoAssigned, EventTypeRoyalAccord, EventTypeFiefGranted:
+			EventTypeRejected, EventTypeRitual, EventTypeEonIdentity, EventTypeCapitalElected, EventTypeNobleDraw, EventTypeNobleDiscard, EventTypeDignity, EventTypeClaim, EventTypeCardinalPurchase, EventTypeInquiry, EventTypeTrialFiled, EventTypeFiefFounded, EventTypeFiefAssigned, EventTypeFiefAnnexed, EventTypeFiefSplit, EventTypeFiefRankChanged, EventTypeFiefAutoAssigned, EventTypeRoyalAccord, EventTypeFiefGranted:
 			if report.Winter == nil {
 				report.Winter = &WinterReport{Investments: []WinterInvestmentReport{}, Stocks: []WinterStockReport{}, Cards: []CardReport{}, Rumors: []RumorReport{}}
 			}
@@ -821,6 +829,10 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 				Territories: append([]models.TerritoryID(nil), event.FiefTerritories...),
 				Reason:      event.Reason,
 				Dignity:     event.Dignity,
+			}
+			if event.Type == EventTypeEonIdentity {
+				investment.SecretCode = event.SecretCode
+				investment.SecretName = event.SecretName
 			}
 			if event.Type == EventTypeClaim {
 				investment.ClaimTarget = event.SpouseNobleCode
