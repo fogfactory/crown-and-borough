@@ -689,10 +689,8 @@ function investmentLabel(
       return `D N ${investment.nobleCode ?? '—'} ${DIGNITY_CARD_CODES[investment.dignity ?? 'bastard']}`
     case 'prosperity_founded':
       return `${WINTER_INFRA_SYMBOLS.village} ${territoryCode(map, investment.target, t)} ← ${territoryCode(map, investment.source, t)}`
-    default: {
-      const unhandled: never = investment.kind
-      return unknownEventLabel(unhandled, t)
-    }
+    default:
+      return t('reports.winterOrder')
   }
 }
 

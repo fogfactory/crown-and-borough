@@ -1087,6 +1087,7 @@ const englishMessages = {
   'reports.famineWarning':
     'short on rations — it defends at reduced strength and cannot attack or support; act before next turn or it will pillage its own position or lose every troop it cannot feed',
   'reports.famineDestroyed': ' · disbanded: no ration reached it',
+  'reports.winterOrder': 'Winter order',
   'reports.unknownEventType': 'Unknown event type: {type}. Please report this bug.',
   'reports.level': 'Level {level}',
   'reports.noble': 'Noble {noble}',
@@ -3095,6 +3096,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.famineWarning':
     'manque de vivres — elle se défend à force réduite et ne peut ni attaquer ni soutenir ; agis avant le tour suivant ou elle pillera sa case ou perdra toutes les troupes qu’elle ne peut nourrir',
   'reports.famineDestroyed': ' · dissoute : aucune ration ne l’atteint',
+  'reports.winterOrder': "Ordre d'hiver",
   'reports.unknownEventType': 'Événement de type inconnu : {type}. Merci de signaler ce bug.',
   'reports.level': 'Niveau {level}',
   'reports.noble': 'Noble {noble}',
