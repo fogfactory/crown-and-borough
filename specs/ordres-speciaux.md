@@ -24,26 +24,161 @@ son effet et les informations visibles par les autres joueurs.
 
 ## Calamités
 
-Un tirage peut déclencher une calamité. Le nombre maximal de calamités par année est
-de trois à 2 ou 3 joueurs, puis augmente avec la table (une place de plus par
-saison pour chaque tranche de `special_orders.calamity_slot_players_per_extra`
-joueurs), même si plusieurs cartes sont tirées. La règle devra définir la
-pioche, le renouvellement, les défausses et la résolution déterministe des
-calamités. Les calamités se résolvent au printemps, en été et en automne ;
-aucune calamité ne se résout en hiver. L’augure du printemps révèle pour chaque
-calamité son kind, sa saison et sa région ; les augures futures restent cachées.
-La saison d'une calamité est tirée au hasard parmi les saisons de l'année
-suivante qui ont encore un slot libre (un par saison) ; sa région est tirée au
-hasard, sauf pour une calamité déviée par le rituel de la Sorcière
-([dames.md](dames.md#sorcière-cachée)).
+### Pioche et mise de côté
+
+Les cartes se piochent à **chaque tour d'action** (printemps, été, automne),
+jamais en hiver. Les défausses (`D C`) et les cartes jouées du champ `special`
+sont appliquées **avant** le tirage. Chaque joueur pioche ensuite jusqu'à
+`special_orders.draw_orders_limit` (2) cartes, dans la limite des places libres
+de sa main (`special_orders.hand_limit` = 3, partagée avec le deck de nobles) :
+défausser 1 carte fait piocher 1 carte, en défausser 2 en fait piocher 2, en
+défausser 3 en fait encore piocher 2. Au plus une des cartes piochées vient du
+deck de nobles (ordre `T N`) ; les autres viennent de la pioche d'événements.
+
+Les calamités sont mélangées aux cartes bonus dans cette pioche. Un joueur
+qui pioche une carte bonus rencontre donc des calamités : chacune est **mise de
+côté** pour l'année suivante, sans saison ni région (seul son kind est connu),
+puis la pioche continue. Si les `3 s` places de l'année (voir ci-dessous) sont
+prises, la calamité est défaussée. Les calamités tirées pendant l'année `A`
+frappent l'année `A+1` ; la première année ne subit aucune calamité.
+
+À l'**hiver**, dans cet ordre : (1) les calamités qui ont frappé l'année écoulée
+vont à la défausse (elles ne reviennent dans la pioche qu'au remélange, quand la
+pioche est vide) ; (2) les rituels des dignités
+([dames.md](dames.md#rituels-et-calamités)) ; (3) la saison de chaque calamité
+mise de côté est tirée au hasard parmi les saisons de l'année suivante qui ont
+encore une place libre, puis sa région au hasard, sans qu'une région reçoive deux
+calamités de même kind la même saison (une calamité fixée par la Sorcière garde
+sa région). Graine : seed de partie, tour, carte. Les calamités se résolvent au
+printemps, en été et en automne ; aucune ne se résout en hiver.
+
+### Places de calamité
+
+La carte compte `R = N + 1` régions. Une saison frappe au plus une région sur
+`special_orders.calamity_slot_region_ratio` (2), arrondi au supérieur :
+`s = ⌈(N + 1) / 2⌉` places par saison, soit `3 s` calamités par an au plus.
+
+| `N` | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Régions `R` | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
+| Places par saison `s` | 2 | 2 | 3 | 3 | 4 | 4 | 5 | 5 | 6 | 6 | 7 |
+| Calamités max par an | 6 | 6 | 9 | 9 | 12 | 12 | 15 | 15 | 18 | 18 | 21 |
+
+Une région peut subir plusieurs calamités la même saison (la peste et la famine
+se cumulent), comme dans *Fief: France 1429*.
+
+### Taille de la pioche
+
+Les tailles sont calculées à partir de `assets/balance.yaml` :
+
+- calamités : `C = calamity_cards_per_slot × s` (9 × `s`), arrondi au plus
+  proche ;
+- cartes bonus : la plus grande taille `B` telle que, quand toutes les mains
+  sont pleines de cartes bonus (`hand_limit` cartes chacune), un joueur qui
+  pioche 2 cartes rencontre au moins une calamité `calamity_odds_percent` %
+  (75 %) du temps, et qu'il reste au moins `bonus_cards_reserve` (6) cartes
+  bonus à piocher.
+
+Changer la main ou le ratio recalcule donc la pioche, et le chargeur refuse un
+équilibrage où aucune taille ne convient. Chaque famille est répartie selon
+`calamity_weights` et `bonus_weights`, chaque kind de poids positif figurant au
+moins une fois (la peste existe même à 2 joueurs ; le kind le plus fourni cède
+la carte).
+
+| `N` | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|
+| **Calamités `C`** | 18 | 18 | 27 | 27 | 36 | 36 | 45 |
+| plague | 2 | 2 | 2 | 2 | 3 | 3 | 3 |
+| bad_weather | 8 | 8 | 13 | 13 | 17 | 17 | 21 |
+| famine | 8 | 8 | 12 | 12 | 16 | 16 | 21 |
+| **Cartes bonus `B`** | 24 | 27 | 39 | 42 | 54 | 57 | 69 |
+| fair_weather | 5 | 7 | 9 | 10 | 13 | 13 | 16 |
+| abundant_harvest | 5 | 6 | 9 | 10 | 13 | 13 | 16 |
+| revolt | 2 | 2 | 3 | 3 | 4 | 5 | 6 |
+| seigneurial_tax | 4 | 4 | 6 | 7 | 8 | 9 | 11 |
+| tunnel | 2 | 2 | 3 | 3 | 4 | 5 | 5 |
+| ambush | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
+| assassination | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
+| justice | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
+| **Total de la pioche** | 42 | 45 | 66 | 69 | 90 | 93 | 114 |
+| Part de calamités | 43 % | 40 % | 41 % | 39 % | 40 % | 39 % | 39 % |
+
+De 9 à 12 joueurs : 72, 84, 87 et 99 cartes bonus pour 45, 54, 54 et 63
+calamités.
+
+Les calamités tirées ne reviennent dans la pioche qu'au remélange de la
+défausse : quand toutes ont été tirées dans un cycle de pioche, les tirages
+suivants ne rencontrent que des cartes bonus jusqu'au remélange.
+
+#### Fréquence des calamités
+
+Estimation par simulation (1 000 parties par taille de table, 10 ans) : les
+joueurs piochent 1 carte bonus par tour au début (ans 1–2, mains vides au
+départ), 2 au milieu (ans 3–6), 1 ou moins en fin de partie (ans 7–10) ; une
+main contient au plus 3 cartes bonus ; un joueur joue ou défausse une carte avec
+une probabilité de 25 %, 60 % puis 40 % par tour, avant son tirage. Ces
+comportements sont des hypothèses, à confirmer en ligue de bots.
+
+| `N` | ≥ 1 calamité mise de côté par tour d'action (début / milieu / fin) | Calamités mises de côté par an (début / milieu / fin) | Capacité `3 s` | Remplissage des places (début / milieu / fin) |
+|---|---|---|---|---|
+| 2 | 50 / 45 / 33 % | 2,9 / 2,5 / 1,8 | 6 | 48 / 42 / 30 % |
+| 3 | 60 / 58 / 42 % | 3,6 / 3,4 / 2,4 | 6 | 60 / 56 / 40 % |
+| 4 | 70 / 68 / 52 % | 5,3 / 4,8 / 3,3 | 9 | 59 / 54 / 37 % |
+| 5 | 75 / 75 / 60 % | 5,9 / 5,6 / 4,1 | 9 | 65 / 62 / 45 % |
+| 6 | 80 / 82 / 66 % | 7,6 / 7,1 / 5,0 | 12 | 63 / 59 / 42 % |
+| 7 | 83 / 86 / 72 % | 8,2 / 7,8 / 5,8 | 12 | 68 / 65 / 48 % |
+| 8 | 87 / 89 / 77 % | 10,0 / 9,3 / 6,8 | 15 | 66 / 62 / 45 % |
+
+#### Comparaison avec Fief
+
+*Fief: France 1429* (édition 2015) a un deck de 35 cartes « fortune et
+désastre » (25 fortunes, 10 désastres : 4 mauvais temps, 4 famines, 2 pestes),
+5 évêchés, 2 cartes de fortune piochées par manche, une main de 3 cartes, la
+possibilité de défausser avant de piocher et au plus 3 désastres par manche.
+Fief fixe le nombre d'évêchés, ce jeu les fait suivre `N + 1` : la bonne mesure
+est la part des régions touchées par tour, de l'ordre de 25 à 30 % de 3 à 6
+joueurs, au niveau de Fief à 5 joueurs (1,6 désastre par manche pour 5
+évêchés, 32 %). `calamity_cards_per_slot` et `calamity_odds_percent` sont
+calibrés pour cette dureté.
+
+### Connaissance et rumeurs
+
+Il n'y a pas d'augure annuel. Au **début de chaque tour d'action**, les
+calamités qui frappent la saison (kind et région) sont **publiques**, pour que
+les joueurs puissent les annuler avec leurs cartes (Beau temps, Récolte
+abondante) pendant le tour. Les calamités mises de côté restent privées jusque-là
+(seule l'Astrologue en voit une partie).
+
+À la fin de chaque tour d'action, une phrase publique des rapports décrit le
+remplissage des places de l'année suivante (`mises de côté / 3 s`), sans kind,
+saison ni région. Six paliers :
+
+| Remplissage | Ton | Exemple (contenu de jeu) |
+|---|---|---|
+| 0 | calme | « Le ciel est clair, les paysans ne parlent que des foires. » |
+| ≤ 25 % | inquiétude légère | « On parle de corbeaux sur les clochers. » |
+| ≤ 50 % | présages | « Les vieilles disent que l'année qui vient sera dure. » |
+| ≤ 75 % | alarme | « Des prêcheurs annoncent des fléaux ; les granges se vident. » |
+| < 100 % | apocalypse proche | « Les cloches sonnent sans sonneur : on creuse déjà des fosses. » |
+| 100 % (places pleines) | apocalypse | « Les cavaliers sont en route : nulle terre ne sera épargnée. » |
+
+Les phrases vivent dans les assets de contenu (FR/EN). « De curieux présages »
+est réservé aux rituels des dignités.
+
+### Main partagée
+
+La limite de main est partagée avec les cartes de noble, de dignité, de
+prétention et de cardinal : un joueur qui garde ces cartes en main pioche moins
+d'événements, donc rencontre moins de calamités et de cartes bonus. C'est un
+arbitrage entre recruter ou titrer et se préparer aux calamités.
 
 ## Syntaxe des ordres
 
 Les ordres jouables du deck sont soumis dans un champ `special`, distinct des
-chaînes de nobles. Les défausses d'hiver font partie de la feuille `winter`.
+chaînes de nobles.
 Aucun noble n'est requis :
 
-- `D C BT` ou `D C RA` abandonne une carte bonus, en hiver uniquement ;
+- `D C BT` ou `D C RA` abandonne une carte bonus, à chaque tour d'action, avant le tirage ;
 - `P BT TER` joue Beau temps au printemps, en été ou en automne ;
 - `P RA TER` joue Récolte abondante au printemps, en été ou en automne ;
 - `P RE TER` joue Révolte sur le territoire pendant ces saisons, si une mauvaise récolte affecte la région du territoire, si un impôt (taxe ou dîme) a été joué sur la capitale du fief ou l'évêché auquel appartient le territoire la saison courante ou la saison précédente, ou si un procès a exécuté une dame dans la région du territoire à la saison d'action précédente ; chaque carte ajoute un jet borné à l'armée neutre commune du territoire ; si une armée tient le territoire, cette armée neutre l'attaque (attaque du territoire sur lui-même, sans soutien), résolue avec les autres attaques du tour (gdd.md section 6). Si une armée de joueur affamée occupe le territoire, la carte est jouable sans autre condition et vise cette armée : les jets des cartes jouées sur elle s'additionnent et, s'ils atteignent sa taille, elle devient `NEUTRAL` et ses nobles meurent (gdd.md section 5) ;
@@ -68,13 +203,13 @@ Aucun noble n'est requis :
   exception à la règle « `TER` est le village seed d'une région » : voir
   [Cartes d'événement](#cartes-dévénement).
 
-La main est reconstituée automatiquement en hiver, après les ordres d'hiver
-(dont `T N` et les cartes jouées, qui libèrent leur place) et après les
-défausses. Le joueur reçoit `draw_orders_limit` cartes, moins une s'il a pioché
-une carte de personnage cet hiver, et sans dépasser les places libres de la
-main partagée (`hand_limit` moins les cartes d'ordres spéciaux, de noble et de
-dignité détenues). Les joueurs sont traités par identifiant croissant. Aucun
-ordre de pioche n'est nécessaire.
+La main est reconstituée automatiquement à chaque tour d'action, après les
+défausses et les cartes jouées (qui libèrent leur place) et après `T N`.
+Le joueur reçoit `draw_orders_limit` cartes, moins une s'il a pioché une carte
+de personnage ce tour, et sans dépasser les places libres de la main partagée
+(`hand_limit` moins les cartes d'ordres spéciaux, de noble et de dignité
+détenues). Les joueurs sont traités par identifiant croissant. Aucun ordre de
+pioche d'événements n'est nécessaire.
 
 L'ordre des ordres d'hiver entre eux (excommunication, gestion, enquête, mariage,
 élection, procès) est fixé par [hiver.md](hiver.md).

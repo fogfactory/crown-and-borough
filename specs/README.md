@@ -25,7 +25,6 @@ réordonnancement.
 | Titres et victoire | [`titres.md`](titres.md) | [Titres & Victoire](https://github.com/fogfactory/crown-and-borough/milestone/2) ; fiefs et taxe dans [Économie & Fiefs](https://github.com/fogfactory/crown-and-borough/milestone/19) | Socle actuel |
 | Cartographie | [`cartographie.md`](cartographie.md) | [Cartographie](https://github.com/fogfactory/crown-and-borough/milestone/3) | Indépendant, mais utile au thème religieux |
 | Ordres spéciaux | [`ordres-speciaux.md`](ordres-speciaux.md) | [Ordres spéciaux & Calamités](https://github.com/fogfactory/crown-and-borough/milestone/4) | Socle actuel |
-| Tirage des calamités | [`calamites.md`](calamites.md) | [Issue #916](https://github.com/fogfactory/crown-and-borough/issues/916) | Ordres spéciaux, Dames |
 | Résolution de l'hiver | [`hiver.md`](hiver.md) | [Religieux](https://github.com/fogfactory/crown-and-borough/milestone/5) | Titres, Religieux, Succession, Dames |
 | Religieux | [`religieux.md`](religieux.md) | [Religieux](https://github.com/fogfactory/crown-and-borough/milestone/5) | Titres, Cartographie |
 | Royauté (politique royale) | [`politique.md`](politique.md) | [Royauté](https://github.com/fogfactory/crown-and-borough/milestone/25) (commandement noble : [Politique royale](https://github.com/fogfactory/crown-and-borough/milestone/6)) | Titres, Religieux, Succession |
