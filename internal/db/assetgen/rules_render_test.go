@@ -65,12 +65,12 @@ func TestLoadRulesRendersBalanceValuesInBothLanguages(t *testing.T) {
 			t.Fatalf("rules[%s] missing", language)
 		}
 		text := string(document)
-		for _, value := range []string{"{{special_orders.bonus_cards_base}}", "{{special_orders.deck_rows}}", "{{special_orders.hand_limit}}", "{{special_orders.slot_players_per_extra}}"} {
+		for _, value := range []string{"{{special_orders.deck_rows}}", "{{special_orders.hand_limit}}", "{{special_orders.slot_region_ratio}}"} {
 			if strings.Contains(text, value) {
 				t.Errorf("rules[%s] still contains placeholder %q", language, value)
 			}
 		}
-		if !strings.Contains(text, "| 8 | 54 | 10 | 64 | 3 |") || !strings.Contains(text, "| 2 | 18 | 4 | 22 | 1 |") {
+		if !strings.Contains(text, "| 8 | 69 | 45 | 114 | 5 |") || !strings.Contains(text, "| 2 | 24 | 18 | 42 | 2 |") {
 			t.Errorf("rules[%s] does not contain the rendered deck sizes by number of players", language)
 		}
 	}

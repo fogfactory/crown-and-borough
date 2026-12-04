@@ -642,10 +642,7 @@ Les cartes se jouent au printemps, en été ou en automne, dans le champ
 d'armée. En hiver, ta main se complète d'elle-même, jusqu'à
 {{special_orders.draw_orders_limit}} cartes par hiver tous decks confondus.
 
-Le deck grandit avec la table : il compte
-{{special_orders.bonus_cards_base}} + {{special_orders.bonus_cards_per_player}} × joueurs
-cartes bonus et {{special_orders.calamity_cards_base}} +
-{{special_orders.calamity_cards_per_player}} × joueurs calamités.
+Le deck grandit avec la table : ses effectifs sont donnés ci-dessous.
 
 | Joueurs | Cartes bonus | Calamités | Deck | Calamités max par saison |
 |---|---|---|---|---|
@@ -653,8 +650,9 @@ cartes bonus et {{special_orders.calamity_cards_base}} +
 
 Les cartes bonus que les joueurs gardent en main ne sont plus dans la pioche :
 le deck est calibré pour qu'il reste toujours des cartes bonus à piocher. Le
-nombre de calamités programmables par saison augmente d'un tous les
-{{special_orders.slot_players_per_extra}} joueurs. Chaque type de carte figure au
+nombre de calamités programmables par saison est d'au plus une région sur
+{{special_orders.slot_region_ratio}}, la carte comptant une région de plus que de
+joueurs (arrondi au supérieur). Chaque type de carte figure au
 moins une fois dans le deck, même à petite table.
 
 <a id="rules-calamities"></a>

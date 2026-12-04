@@ -13,7 +13,8 @@ func winterDeckBalance() assetgen.Balance {
 	balance := testBalance()
 	balance.SpecialOrders.HandLimit = 4
 	balance.SpecialOrders.DrawOrdersLimit = 2
-	balance.SpecialOrders.CalamitySlots = map[models.Season]int{models.SeasonSpring: 1, models.SeasonSummer: 1, models.SeasonAutumn: 1}
+	// 2 players, 3 regions: one slot per season.
+	balance.SpecialOrders.CalamitySlotRegionRatio = 3
 	return balance
 }
 
@@ -327,11 +328,11 @@ func TestResolveWinterDiscardsCalamityWhenSlotsAreFull(t *testing.T) {
 	}
 }
 
-// The calamity slots of a season grow with the number of players: one more
-// slot per season for every calamity_slot_players_per_extra players.
+// The calamity slots of a season follow the region count (players + 1): at
+// most one region out of calamity_slot_region_ratio, rounded up.
 func TestResolveWinterSchedulesCalamitiesInScaledSlots(t *testing.T) {
 	balance := winterDeckBalance()
-	balance.SpecialOrders.CalamitySlotPlayersPerExtra = 2
+	balance.SpecialOrders.CalamitySlotRegionRatio = 2
 	state := winterDeckState()
 	state.SpecialDeck.Cards = []models.SpecialCard{
 		{ID: "C1", Kind: models.CardKindPlague}, {ID: "C2", Kind: models.CardKindPlague},

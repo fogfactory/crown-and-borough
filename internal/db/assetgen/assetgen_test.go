@@ -101,15 +101,10 @@ starting_resources: 10
 special_orders:
   hand_limit: 4
   draw_orders_limit: 2
-  bonus_cards_base: 6
-  bonus_cards_per_player: 6
-  calamity_cards_base: 2
-  calamity_cards_per_player: 1
-  calamity_slots:
-    spring: 1
-    summer: 1
-    autumn: 1
-  calamity_slot_players_per_extra: 4
+  calamity_cards_per_slot: 4.5
+  calamity_odds_percent: 62
+  bonus_cards_reserve: 6
+  calamity_slot_region_ratio: 2
   calamity_weights:
     plague: 1
     bad_weather: 6
