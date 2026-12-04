@@ -5,7 +5,6 @@
 
 ### Features
 
-* **online:** let the observer host view the game as a house ([0e3391d](https://github.com/fogfactory/crown-and-borough/commit/0e3391d738820c6bcdd03d737483b800e55143d3))
 * **online:** let the observer host view the game as a house ([073a2bf](https://github.com/fogfactory/crown-and-borough/commit/073a2bf75691c818e0e598316850c294be9e7bce))
 * **orders:** add a turn rhythm with automatic sealing at the deadline ([6192e95](https://github.com/fogfactory/crown-and-borough/commit/6192e950defe6ff7b1a51c3e791e0512ad761be2))
 * **orders:** name the houses without orders and localize the reports ([08f95d1](https://github.com/fogfactory/crown-and-borough/commit/08f95d1b0fd9e545fca473e60b6f0a0250b3e0bc))
@@ -16,7 +15,6 @@
 
 ### Bug Fixes
 
-* **engine:** loop pillage repeats until nothing is left to pillage ([7fd61d1](https://github.com/fogfactory/crown-and-borough/commit/7fd61d146df4415867bd6e01b2f8173ed2f102a1))
 * **engine:** loop pillage repeats until nothing is left to pillage ([62ee9dc](https://github.com/fogfactory/crown-and-borough/commit/62ee9dc1a4d8dcecb53cfff43344c6cc34652299))
 * **web:** count the command bonus only when a free noble stands with the army ([62dc694](https://github.com/fogfactory/crown-and-borough/commit/62dc694082a6a6176637b14332fe0059086cbf08)), closes [#911](https://github.com/fogfactory/crown-and-borough/issues/911)
 * **web:** show the real strength of supports and redraw defensive supports ([df8ee98](https://github.com/fogfactory/crown-and-borough/commit/df8ee98254836c1b8218932a5a5371258e082465))
