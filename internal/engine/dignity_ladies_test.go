@@ -155,6 +155,9 @@ func TestEonRecruitEventsRevealTheLadyToItsOwnerOnly(t *testing.T) {
 		identity.SecretCode != "ELE" || identity.SecretName != "Eleonore de Aaa" {
 		t.Errorf("identity event = %+v, want the lady revealed behind the male noble to P1", identity)
 	}
+	if identity.WinterOrder == nil || !identity.WinterOrder.Eon || identity.WinterOrder.CardCode != "ELE" {
+		t.Errorf("identity order = %+v, want the Éon recruitment order for the report subtitle", identity.WinterOrder)
+	}
 	for _, event := range resolution.Events {
 		if event.Type != EventTypeEonIdentity && (event.NobleName == "Eleonore de Aaa" || event.NobleCode == "ELE" || event.SecretName != "") {
 			t.Errorf("event %+v leaks the lady", event)

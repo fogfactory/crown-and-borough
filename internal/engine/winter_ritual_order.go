@@ -57,6 +57,7 @@ func (order ritualOrder) Apply(ctx *ExecutionContext) {
 		return
 	}
 	region := regionForTerritory(resolution, noble.LocationID)
+	orderCopy := winterOrder
 	ritual := &pendingRitual{playerID: playerID, order: winterOrder, noble: noble.ID, region: region}
 	if dignity == models.DignityAstrologer {
 		resolution.strikeForecastCalamity(ritual, noble.CalamityForecast())
@@ -77,6 +78,8 @@ func (order ritualOrder) Apply(ctx *ExecutionContext) {
 		NobleName: resolution.state.NobleDisplayName(*noble),
 		Reason:    "declared",
 		Dignity:   dignity,
+		// The report shows the order as the subtitle of the entry.
+		WinterOrder: &orderCopy,
 	})
 }
 
@@ -173,16 +176,21 @@ func (ctx *resolutionContext) concludeRitual() {
 
 func (ctx *resolutionContext) emitRitualOutcome(ritual *pendingRitual, reason string, kind models.CardKind, season models.Season) {
 	noble := ctx.noblesByID[ritual.noble]
+	orderCopy := ritual.order
 	event := Event{
 		Type:       EventTypeRitual,
 		Phase:      winterPhase,
 		OwnerID:    ritual.playerID,
+		OrderID:    ritual.order.ID,
 		NobleID:    ritual.noble,
 		Reason:     reason,
 		Dignity:    ritual.order.Dignity,
 		CardKind:   kind,
 		Season:     season,
 		RegionSeed: ritual.region,
+		// The report words the outcome after the region the lady stands in.
+		TerritoryID: ritual.region,
+		WinterOrder: &orderCopy,
 	}
 	if noble != nil {
 		event.NobleCode = models.NobleCode(noble.Code)

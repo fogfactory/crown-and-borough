@@ -791,8 +791,6 @@ export interface StateData {
   appeasementCostBase?: number
   /** Winter only: the possible winter orders of the viewer. */
   winterAids?: WinterAids
-  /** Hands revealed by a spy held hostage by their owner. */
-  spiedHands?: Array<{ player: PlayerId; specialHand: CardKind[]; nobleHand: NobleCard[] }>
   nobleHand?: NobleCard[]
   /** Cards left in the shared noble draw pile. */
   nobleDeckSize?: number
@@ -1489,6 +1487,15 @@ export interface TurnReport {
   discards?: OrderDiscard[]
   /** Houses that had no sealed orders when the turn resolved; public. */
   noOrders?: PlayerId[]
+  /** Hands of the houses holding a spy of the viewer hostage, at the end of the turn; private. */
+  spiedHands?: SpiedHand[]
+}
+
+/** The hand of a house seen through a spy. */
+export interface SpiedHand {
+  player: PlayerId
+  specialHand: CardKind[]
+  nobleHand: NobleCard[]
 }
 
 /** An order of a sketch the forced resolution did not read. */

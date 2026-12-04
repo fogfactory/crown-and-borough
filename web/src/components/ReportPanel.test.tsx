@@ -528,6 +528,7 @@ describe('ReportPanel', () => {
                   nobleName: 'Armand',
                   secretCode: 'ELE',
                   secretName: 'Éléonore',
+                  order: { type: 'recruit_noble', cardCode: 'ELE', territory: 'ROS', eon: true },
                 },
                 {
                   kind: 'rejected',
@@ -545,7 +546,10 @@ describe('ReportPanel', () => {
       </LanguageProvider>,
     )
     const text = container.textContent ?? ''
-    expect(text).toContain('Your noble Armand (ARM) is in truth the lady Éléonore (ELE).')
+    expect(text).toContain('The lady Éléonore (ELE) hides behind Armand (ARM).')
+    // The order only comes as the small line under the title.
+    expect(text).toContain('R N ELE ROS EON')
+    expect(text).not.toContain('R N ELE EON')
     expect(text).toContain('only played with a lady card')
   })
 
@@ -558,10 +562,10 @@ describe('ReportPanel', () => {
             winter: {
               ...(report.winter ?? { stocks: [], cards: [], rumors: [] }),
               investments: [
-                { kind: 'ritual', player: 'P1', outcome: 'success', cost: 0, reason: 'succeeded', dignity: 'enchantress', territory: 'ROS' },
-                { kind: 'ritual', player: 'P1', outcome: 'failure', cost: 0, reason: 'failed', dignity: 'enchantress' },
-                { kind: 'ritual', player: 'P1', outcome: 'success', cost: 0, reason: 'succeeded', dignity: 'astrologer' },
-                { kind: 'ritual', player: 'P1', outcome: 'success', cost: 0, reason: 'succeeded', dignity: 'witch', territory: 'ROS' },
+                { kind: 'ritual', player: 'P1', outcome: 'success', cost: 0, reason: 'succeeded', dignity: 'enchantress', territory: 'ROS', nobleCode: 'ENC', nobleName: 'Dame Enid', order: { type: 'ritual', dignity: 'enchantress', nobleCode: 'ENC', calamity: 'plague' } },
+                { kind: 'ritual', player: 'P1', outcome: 'failure', cost: 0, reason: 'failed', dignity: 'enchantress', nobleCode: 'ENC', nobleName: 'Dame Enid', order: { type: 'ritual', dignity: 'enchantress', nobleCode: 'ENC', calamity: 'plague' } },
+                { kind: 'ritual', player: 'P1', outcome: 'success', cost: 0, reason: 'succeeded', dignity: 'astrologer', nobleCode: 'AST', nobleName: 'Dame Astrid', order: { type: 'ritual', dignity: 'astrologer', nobleCode: 'AST', calamity: 'famine' } },
+                { kind: 'ritual', player: 'P1', outcome: 'success', cost: 0, reason: 'succeeded', dignity: 'witch', territory: 'ROS', nobleCode: 'ZOE', nobleName: 'Dame Zoé', order: { type: 'ritual', dignity: 'witch', nobleCode: 'ZOE', calamity: 'bad_weather' } },
               ],
             },
           }}
@@ -575,6 +579,51 @@ describe('ReportPanel', () => {
     expect(text).toContain('met no calamity to keep away')
     expect(text).toContain('struck a calamity from the draw pile')
     expect(text).toContain('bent a calamity onto the region of')
+    // Each entry is titled after the dignity and the lady; the order is the subtitle.
+    expect(text).toContain('Ritual of the Enchantress Dame Enid')
+    expect(text).toContain('Ritual of the Astrologer Dame Astrid')
+    expect(text).toContain('Ritual of the Witch Dame Zoé')
+    expect(text).toContain('D S ZOE')
+  })
+
+  it('draws the hands seen by the spy as cards', () => {
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel
+          report={{
+            ...report,
+            spiedHands: [
+              {
+                player: 'P2',
+                specialHand: ['fair_weather', 'fair_weather', 'famine'],
+                nobleHand: [{ id: 'n1', kind: 'noble', code: 'ELE', name: 'Éléonore', sex: 'female' }],
+              },
+            ],
+          }}
+          map={map}
+          players={[
+            { id: 'P1', name: 'One', color: '#a84632' },
+            { id: 'P2', name: 'Two', color: '#2f6f8f' },
+          ]}
+        />
+      </LanguageProvider>,
+    )
+    expect(container.textContent).toContain('Hands seen by your spy')
+    const spied = container.querySelector<HTMLElement>('[data-spied-hand="P2"]')
+    if (!spied) throw new Error('no spied hand')
+    expect(spied.textContent).toContain('Hand of Two · 4 cards')
+    expect(spied.querySelectorAll('[data-deck-card]')).toHaveLength(3)
+    expect(within(spied).getByRole('img', { name: /ELE/ })).toBeTruthy()
+    expect(within(spied).getByRole('img', { name: /×2/ })).toBeTruthy()
+  })
+
+  it('shows no spied hands section without a spy', () => {
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={{ ...report, spiedHands: [] }} map={map} players={[]} />
+      </LanguageProvider>,
+    )
+    expect(container.querySelector('[data-report-spied-hands]')).toBeNull()
   })
 
   it('reports a revolt that turns a starving army neutral and one it holds against', () => {

@@ -62,9 +62,13 @@ func resolveRitualSheets(t *testing.T, state *models.GameState, sheets map[model
 }
 
 // ritualOutcomes lists the reasons of the outcome events of a player, in order.
-func ritualOutcomes(resolution Resolution, owner models.PlayerID) []string {
+func ritualOutcomes(t *testing.T, resolution Resolution, owner models.PlayerID) []string {
+	t.Helper()
 	var reasons []string
 	for _, event := range eventsOfType(resolution.Events, EventTypeRitual) {
+		if event.OwnerID == owner && (event.WinterOrder == nil || event.WinterOrder.Type != models.WinterOrderTypeRitual) {
+			t.Errorf("ritual event %+v carries no ritual order for the report subtitle", event)
+		}
 		if event.OwnerID == owner && event.Reason != "declared" {
 			reasons = append(reasons, event.Reason)
 		}
@@ -95,11 +99,15 @@ func TestRitualCallsACalamityOntoTheWitchRegion(t *testing.T) {
 	if len(bent) != 1 || bent[0].Kind != models.CardKindBadWeather || bent[0].RegionSeed != "BOI" {
 		t.Fatalf("bent calamities = %+v, want the bad weather on BOI", bent)
 	}
-	if outcomes := ritualOutcomes(resolution, "P1"); len(outcomes) != 1 || outcomes[0] != "succeeded" {
+	if outcomes := ritualOutcomes(t, resolution, "P1"); len(outcomes) != 1 || outcomes[0] != "succeeded" {
 		t.Errorf("outcomes = %v, want a success for P1", outcomes)
 	}
-	if declared := eventsOfType(resolution.Events, EventTypeRitual); len(declared) != 2 || declared[0].OrderID != "O1" {
-		t.Errorf("ritual events = %+v, want the declaration carrying its order id, then the outcome", declared)
+	declared := eventsOfType(resolution.Events, EventTypeRitual)
+	if len(declared) != 2 || declared[0].OrderID != "O1" || declared[1].OrderID != "O1" {
+		t.Errorf("ritual events = %+v, want the declaration and the outcome, both carrying their order id", declared)
+	}
+	if len(declared) == 2 && declared[1].TerritoryID != "BOI" {
+		t.Errorf("outcome territory = %q, want the Witch's region BOI for the report", declared[1].TerritoryID)
 	}
 }
 
@@ -112,7 +120,7 @@ func TestRitualFailsWhenTheCalledCalamityIsNotDrawn(t *testing.T) {
 			t.Errorf("calamity %+v bent although the called kind was not drawn", calamity)
 		}
 	}
-	if outcomes := ritualOutcomes(resolution, "P1"); len(outcomes) != 1 || outcomes[0] != "failed" {
+	if outcomes := ritualOutcomes(t, resolution, "P1"); len(outcomes) != 1 || outcomes[0] != "failed" {
 		t.Errorf("outcomes = %v, want a failure", outcomes)
 	}
 }
@@ -147,7 +155,7 @@ func TestEnchantressKeepsTheCalamityOutOfHerRegion(t *testing.T) {
 	if calamity.RegionSeed != other || calamity.Ritual {
 		t.Errorf("plague = %+v, want it redrawn onto %s without being announced as bent", calamity, other)
 	}
-	if outcomes := ritualOutcomes(resolution, "P1"); len(outcomes) != 1 || outcomes[0] != "succeeded" {
+	if outcomes := ritualOutcomes(t, resolution, "P1"); len(outcomes) != 1 || outcomes[0] != "succeeded" {
 		t.Errorf("outcomes = %v, want a success", outcomes)
 	}
 	// An Enchantress standing elsewhere changes nothing but still succeeds.
@@ -158,7 +166,7 @@ func TestEnchantressKeepsTheCalamityOutOfHerRegion(t *testing.T) {
 	if calamity := calamityOfKind(t, resolution, models.CardKindPlague); calamity.RegionSeed != drawn {
 		t.Errorf("plague region = %s, want the drawn %s", calamity.RegionSeed, drawn)
 	}
-	if outcomes := ritualOutcomes(resolution, "P1"); len(outcomes) != 1 || outcomes[0] != "succeeded" {
+	if outcomes := ritualOutcomes(t, resolution, "P1"); len(outcomes) != 1 || outcomes[0] != "succeeded" {
 		t.Errorf("outcomes = %v, want a success", outcomes)
 	}
 }
@@ -168,7 +176,7 @@ func TestEnchantressFailsWhenTheKindIsNotDrawn(t *testing.T) {
 	state.Nobles[0].Dignities = []models.Dignity{models.DignityEnchantress}
 	state.SpecialDeck.Cards[0].Kind = models.CardKindBadWeather // no plague left in the pile
 	resolution := resolveRitual(t, state, ritual("O1", models.DignityEnchantress, "SOR", models.CardKindPlague))
-	if outcomes := ritualOutcomes(resolution, "P1"); len(outcomes) != 1 || outcomes[0] != "failed" {
+	if outcomes := ritualOutcomes(t, resolution, "P1"); len(outcomes) != 1 || outcomes[0] != "failed" {
 		t.Errorf("outcomes = %v, want a failure", outcomes)
 	}
 }
@@ -183,10 +191,10 @@ func TestWitchWinsOverEnchantressInTheSameRegionAndKind(t *testing.T) {
 	if calamity := calamityOfKind(t, resolution, models.CardKindPlague); !calamity.Ritual || calamity.RegionSeed != "BOI" {
 		t.Errorf("plague = %+v, want the Witch to win onto BOI", calamity)
 	}
-	if outcomes := ritualOutcomes(resolution, "P1"); len(outcomes) != 2 || outcomes[0] != "succeeded" || outcomes[1] != "benevolent_forces" {
+	if outcomes := ritualOutcomes(t, resolution, "P1"); len(outcomes) != 2 || outcomes[0] != "succeeded" || outcomes[1] != "benevolent_forces" {
 		t.Errorf("Witch events = %v, want a success then benevolent_forces", outcomes)
 	}
-	if outcomes := ritualOutcomes(resolution, "P2"); len(outcomes) != 2 || outcomes[0] != "failed" || outcomes[1] != "malevolent_forces" {
+	if outcomes := ritualOutcomes(t, resolution, "P2"); len(outcomes) != 2 || outcomes[0] != "failed" || outcomes[1] != "malevolent_forces" {
 		t.Errorf("Enchantress events = %v, want a failure then malevolent_forces", outcomes)
 	}
 }
@@ -198,10 +206,10 @@ func TestEnchantressElsewhereDoesNotClashWithTheWitch(t *testing.T) {
 		"P1": {witchRitual("O1", models.CardKindPlague)},
 		"P2": {ritual("O1", models.DignityEnchantress, "ENC", models.CardKindPlague)},
 	})
-	if outcomes := ritualOutcomes(resolution, "P1"); len(outcomes) != 1 || outcomes[0] != "succeeded" {
+	if outcomes := ritualOutcomes(t, resolution, "P1"); len(outcomes) != 1 || outcomes[0] != "succeeded" {
 		t.Errorf("Witch events = %v", outcomes)
 	}
-	if outcomes := ritualOutcomes(resolution, "P2"); len(outcomes) != 1 || outcomes[0] != "succeeded" {
+	if outcomes := ritualOutcomes(t, resolution, "P2"); len(outcomes) != 1 || outcomes[0] != "succeeded" {
 		t.Errorf("Enchantress events = %v", outcomes)
 	}
 }
@@ -261,7 +269,7 @@ func TestAstrologerRitualStrikesTheKindAndTheNextCalamityTakesItsPlace(t *testin
 			t.Errorf("struck calamity %+v still scheduled", calamity)
 		}
 	}
-	if outcomes := ritualOutcomes(resolution, "P1"); len(outcomes) != 1 || outcomes[0] != "succeeded" {
+	if outcomes := ritualOutcomes(t, resolution, "P1"); len(outcomes) != 1 || outcomes[0] != "succeeded" {
 		t.Errorf("outcomes = %v, want a success", outcomes)
 	}
 }

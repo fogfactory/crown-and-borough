@@ -84,10 +84,7 @@ type StateView struct {
 	RevoltTargets []models.TerritoryID `json:"revoltTargets,omitempty"`
 	// AppeasementCostBase is the base of the paid revolt appeasement price:
 	// base^size R for a rebel army of that size.
-	AppeasementCostBase int `json:"appeasementCostBase,omitempty"`
-	// SpiedHands are the hands a spy of the viewer reveals: the whole hand of
-	// the player holding her hostage.
-	SpiedHands          []SpiedHandView             `json:"spiedHands,omitempty"`
+	AppeasementCostBase int                         `json:"appeasementCostBase,omitempty"`
 	ActiveRegionEffects []models.ActiveRegionEffect `json:"activeRegionEffects"`
 	// ForecastEffects explains the income, mill and ration projections: the
 	// weather effects they apply, with the viewer's drafted bonus cards in a
@@ -827,7 +824,6 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 		view.CalamityForecast = calamityForecastFor(state, *viewer)
 		view.OpenElections = engine.ForecastWinterElections(state, balance, *viewer)
 		view.WinterAids = engine.ForecastWinterAids(state, balance, *viewer)
-		view.SpiedHands = spiedHandsFor(state, *viewer)
 	}
 	view.RevoltTargets = engine.ForecastRevoltTargets(state, balance)
 	view.AppeasementCostBase = balance.Religion.AppeasementCostBase
@@ -909,13 +905,6 @@ func projectOrder(order models.Order, legs []engine.ManeuverLeg) OrderView {
 	return orderView
 }
 
-// SpiedHandView is the hand of a player seen through a spy.
-type SpiedHandView struct {
-	Player      models.PlayerID   `json:"player"`
-	SpecialHand []models.CardKind `json:"specialHand"`
-	NobleHand   []NobleCardView   `json:"nobleHand"`
-}
-
 // calamityForecastFor is the next calamities of the special deck draw pile
 // the astrologues serving the viewer reveal in winter: her own, or one she
 // holds hostage.
@@ -934,39 +923,6 @@ func calamityForecastFor(state *models.GameState, viewer models.PlayerID) []mode
 		kinds = append(kinds, calamity.Kind)
 	}
 	return kinds
-}
-
-// spiedHandsFor lists the hands of the players that hold a spy of the viewer
-// hostage.
-func spiedHandsFor(state *models.GameState, viewer models.PlayerID) []SpiedHandView {
-	var hands []SpiedHandView
-	seen := map[models.PlayerID]bool{}
-	for _, noble := range state.Nobles {
-		host := hostHolder(state, noble)
-		if noble.OwnerID != viewer || host == "" || seen[host] || !noble.SeesHostHand() {
-			continue
-		}
-		seen[host] = true
-		hand := SpiedHandView{Player: host, SpecialHand: []models.CardKind{}, NobleHand: []NobleCardView{}}
-		if state.SpecialDeck != nil {
-			kinds := make(map[models.SpecialCardID]models.CardKind, len(state.SpecialDeck.Cards))
-			for _, card := range state.SpecialDeck.Cards {
-				kinds[card.ID] = card.Kind
-			}
-			for _, cardID := range state.SpecialDeck.Hands[host] {
-				hand.SpecialHand = append(hand.SpecialHand, kinds[cardID])
-			}
-		}
-		if state.NobleDeck != nil {
-			for _, cardID := range state.NobleDeck.Hands[host] {
-				if card, exists := state.NobleDeck.Card(cardID); exists {
-					hand.NobleHand = append(hand.NobleHand, NobleCardView{ID: card.ID, Kind: card.Kind, Code: card.Code, Name: card.Name, Sex: card.Sex, Dignity: card.Dignity})
-				}
-			}
-		}
-		hands = append(hands, hand)
-	}
-	return hands
 }
 
 // SecretIdentityView is the private identity of a noble replaced by a

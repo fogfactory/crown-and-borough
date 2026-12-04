@@ -418,6 +418,16 @@ type TurnReportView struct {
 	// NoOrders lists the houses that sealed no orders when the turn resolved;
 	// it is public, like the sealing statuses.
 	NoOrders []models.PlayerID `json:"noOrders"`
+	// SpiedHands are the hands of the players holding a spy of the viewer
+	// hostage at the end of the turn; nobody else reads them.
+	SpiedHands []SpiedHandView `json:"spiedHands"`
+}
+
+// SpiedHandView is the hand of a player seen through a spy.
+type SpiedHandView struct {
+	Player      models.PlayerID   `json:"player"`
+	SpecialHand []models.CardKind `json:"specialHand"`
+	NobleHand   []NobleCardView   `json:"nobleHand"`
 }
 
 // OrderReportView keeps order outcomes useful to spectators without returning
@@ -642,6 +652,7 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 		Elections:     append([]engine.ElectionResult{}, report.Elections...),
 		Discards:      visibleDiscards(report.Discards, viewer),
 		NoOrders:      append([]models.PlayerID{}, report.NoOrders...),
+		SpiedHands:    spiedHandsFor(report.SpiedHands, viewer),
 	}
 	view.Winter = redactHiddenDignities(report.Winter, viewer)
 	for _, order := range report.Orders {
@@ -688,6 +699,22 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 // documents so historical listeners receive the same redaction as HTTP.
 func ProjectReport(report engine.TurnReport, viewer models.PlayerID, privacy *models.PrivacyMeta) TurnReportView {
 	return projectReport(report, viewer, privacy)
+}
+
+// spiedHandsFor keeps the hands revealed to the viewer by her spies.
+func spiedHandsFor(reports []engine.SpiedHandReport, viewer models.PlayerID) []SpiedHandView {
+	hands := []SpiedHandView{}
+	for _, report := range reports {
+		if report.Viewer != viewer {
+			continue
+		}
+		hand := SpiedHandView{Player: report.Player, SpecialHand: append([]models.CardKind{}, report.SpecialHand...), NobleHand: []NobleCardView{}}
+		for _, card := range report.NobleHand {
+			hand.NobleHand = append(hand.NobleHand, NobleCardView{ID: card.ID, Kind: card.Kind, Code: card.Code, Name: card.Name, Sex: card.Sex, Dignity: card.Dignity})
+		}
+		hands = append(hands, hand)
+	}
+	return hands
 }
 
 func viewerKnowsChainSnapshot(privacy *models.PrivacyMeta, viewer models.PlayerID, chainID models.ChainID) bool {

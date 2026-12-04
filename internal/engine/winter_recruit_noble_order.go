@@ -129,6 +129,7 @@ func (order recruitNobleOrder) Apply(ctx *ExecutionContext) {
 		NobleName:   resolution.state.NobleDisplayName(noble),
 	})
 	if winterOrder.Eon {
+		orderCopy := winterOrder
 		resolution.events = append(resolution.events, Event{
 			Type:        EventTypeEonIdentity,
 			Phase:       winterPhase,
@@ -141,6 +142,7 @@ func (order recruitNobleOrder) Apply(ctx *ExecutionContext) {
 			SecretCode:  models.NobleCode(noble.SecretCode),
 			SecretName:  noble.SecretName,
 			Dignity:     models.DignityChevalierDEon,
+			WinterOrder: &orderCopy,
 		})
 	}
 }

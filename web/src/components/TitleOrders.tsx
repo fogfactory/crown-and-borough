@@ -30,7 +30,7 @@ const RITUAL_TEXT_KEYS: Record<RitualDignity, { help: MessageKey; hint?: Message
     hint: 'orders.hint.ritualEnchantressRegion',
     comment: 'orders.comment.ritualEnchantress',
   },
-  astrologer: { help: 'orders.ritualAstrologerHelp', comment: 'orders.comment.ritualCalamity' },
+  astrologer: { help: 'orders.ritualAstrologerHelp', comment: 'orders.comment.ritualAstrologer' },
 }
 
 const PLAYABLE_KINDS: CardKind[] = [
@@ -870,12 +870,12 @@ export function TitleOrdersSection({
         : CALAMITY_KINDS
     if (kinds.length === 0) continue
     const texts = RITUAL_TEXT_KEYS[ritual.dignity]
-    const label = t('orders.ritual', { code: `D ${letter}` })
+    const holder = dignityHolder(ritual.noble, ritual.dignity)
     pushFor(ritual.noble, 
       <OrderLauncher
         key={`d-${letter}-${ritual.noble}`}
-        label={`${dignityHolder(ritual.noble, ritual.dignity)} · ${label}`}
-        title={label}
+        label={`${holder} · ${t('orders.ritual')}`}
+        title={t('orders.ritualTitle', { holder })}
         description={t(texts.help)}
         hint={texts.hint ? () => t(texts.hint!, { region: ritual.region }) : undefined}
         fields={[

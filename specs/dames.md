@@ -241,8 +241,11 @@ Révélée, elle conserve ses bonus et n'est pas excommuniée.
 
 #### Espionne [cachée]
 
-Passif : si elle est hébergée en otage chez un joueur, son propriétaire voit
-la **main complète** de ce joueur (cartes d'événements et de personnages).
+Passif : si elle est hébergée en otage chez un joueur, son propriétaire lit
+la **main complète** de ce joueur (cartes d'événements et de personnages) dans
+le **rapport de tour**, section « Mains vues par votre espionne » : la main
+telle qu'elle est à la fin du tour résolu, dessinée avec ses cartes. Aucun
+autre joueur ne la lit, et la feuille d'ordres ne la montre pas.
 
 Révélée par une enquête ou une capture, elle conserve ses bonus et n'est pas
 excommuniée ; la règle générale du procès s'applique à elle.

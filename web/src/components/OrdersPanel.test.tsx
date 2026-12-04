@@ -723,7 +723,10 @@ describe('OrdersPanel noble deck (winter)', () => {
     expect(screen.queryByRole('button', { name: 'Jouer' })).toBeNull()
     pickHandCard('ELE')
     fireEvent.click(screen.getByRole('button', { name: 'Jouer en chevalier d’Éon' }))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: "Ajouter l'ordre" }))
+    const dialog = screen.getByRole('dialog')
+    // The dialog names the lady, not the card codes.
+    expect(within(dialog).getByText('Recruter Éléonore en chevalier d’Éon')).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: "Ajouter l'ordre" }))
     expect(onWinterChange).toHaveBeenCalledWith(
       'R N ELE ROS EON # recruter Éléonore sur ROS, déguisée en chevalier d’Éon\n',
     )
@@ -1628,7 +1631,7 @@ describe('OrdersPanel title and card order dialogs', () => {
     expect(within(dialog).getAllByRole('option')).toHaveLength(3)
     fireEvent.change(within(dialog).getByLabelText('Calamity'), { target: { value: 'FA' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add the order' }))
-    expect(onWinterChange).toHaveBeenCalledWith('D A POP FA # ritual: call Bad harvest\n')
+    expect(onWinterChange).toHaveBeenCalledWith('D A POP FA # ritual: strike Bad harvest from the pile\n')
   })
 
   it('offers only the forecast kinds to the astrologer', () => {
@@ -1651,6 +1654,8 @@ describe('OrdersPanel title and card order dialogs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ritual' }))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText(hint)).toBeTruthy()
+    // The title names the dignity and the lady, never the order code.
+    expect(within(dialog).getByText(/^Ritual · /).textContent).not.toContain(code)
     fireEvent.change(within(dialog).getByLabelText('Calamity'), { target: { value: 'MT' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add the order' }))
     expect(onWinterChange).toHaveBeenCalledWith(`${code} POP MT # ${comment}\n`)
@@ -1846,25 +1851,11 @@ describe('SealOrders after the turn deadline', () => {
 })
 
 describe('spy hand', () => {
-  it('draws the opponent hand as cards, grouping copies', () => {
+  it('is no longer a panel of the orders sheet', () => {
     render(
       <LanguageProvider initialLanguage="fr">
         <OrdersPanel
-          state={{
-            ...state,
-            season: 'spring',
-            players: [
-              { id: 'P1', name: 'One', color: '#a84632' },
-              { id: 'P2', name: 'Two', color: '#2f6f8f' },
-            ],
-            spiedHands: [
-              {
-                player: 'P2',
-                specialHand: ['fair_weather', 'fair_weather', 'famine'],
-                nobleHand: [{ id: 'n1', kind: 'noble', code: 'ELE', name: 'Éléonore', sex: 'female' }],
-              },
-            ],
-          }}
+          state={{ ...state, season: 'spring' }}
           player="P1"
           chainDrafts={{}}
           winterDraft=""
@@ -1876,11 +1867,6 @@ describe('spy hand', () => {
         />
       </LanguageProvider>,
     )
-    const spied = document.querySelector<HTMLElement>('[data-spied-hand="P2"]')
-    if (!spied) throw new Error('no spied hand')
-    expect(spied.textContent).toContain('4 cartes')
-    expect(spied.querySelectorAll('[data-deck-card]')).toHaveLength(3)
-    expect(within(spied).getByRole('img', { name: /ELE/ })).toBeTruthy()
-    expect(within(spied).getByRole('img', { name: /×2/ })).toBeTruthy()
+    expect(document.querySelector('[data-spied-hand]')).toBeNull()
   })
 })

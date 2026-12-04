@@ -1,5 +1,6 @@
 import { ShieldIcon } from '@/components/ArmsIcons'
 import { Alert } from '@/components/ui/alert'
+import { CardsOfHand } from '@/components/CardFaces'
 import {
   BLOCK_FRAME,
   BLOCK_HEADER,
@@ -685,10 +686,6 @@ function investmentLabel(
       return `J ${investment.nobleCode ?? '—'}`
     case 'claim':
       return `C N ${investment.nobleCode ?? '—'} ${investment.claimTarget ?? '—'}`
-    case 'ritual':
-      return `D ${investment.nobleCode ?? '—'}`
-    case 'eon_identity':
-      return `R N ${investment.secretCode ?? '—'} ${DIGNITY_CARD_CODES.chevalier_d_eon}`
     case 'dignity':
       return `D N ${investment.nobleCode ?? '—'} ${DIGNITY_CARD_CODES[investment.dignity ?? 'bastard']}`
     case 'prosperity_founded':
@@ -1339,6 +1336,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
   const elections = report.elections ?? []
   const discards = report.discards ?? []
   const noOrders = report.noOrders ?? []
+  const spiedHands = report.spiedHands ?? []
 
   // Repetitive results fold into one summary card each; lines without
   // effect (nothing credited, a stock unchanged) are left out.
@@ -1376,7 +1374,8 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
     rumors.length === 0 &&
     cards.length === 0 &&
     discards.length === 0 &&
-    noOrders.length === 0
+    noOrders.length === 0 &&
+    spiedHands.length === 0
 
   return (
     <section className="min-w-0 space-y-4">
@@ -1421,6 +1420,29 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
             ))}
             . {t('reports.noOrders.effect')}
           </p>
+        </div>
+      )}
+
+      {spiedHands.length > 0 && (
+        <div data-report-spied-hands className="space-y-2">
+          <h4 className="font-display text-base font-semibold">{t('reports.spiedHands.title')}</h4>
+          {spiedHands.map((spied) => {
+            const total = spied.specialHand.length + spied.nobleHand.length
+            return (
+              <div key={spied.player} className="space-y-1.5" data-spied-hand={spied.player}>
+                <p className="text-xs font-medium text-ink-700">
+                  {t('reports.spiedHands.hand', { player: playerLabel(players, spied.player, t) })}
+                  {' · '}
+                  {total === 0
+                    ? t('reports.spiedHands.empty')
+                    : t('reports.spiedHands.count', { count: total })}
+                </p>
+                {total > 0 && (
+                  <CardsOfHand specialHand={spied.specialHand} nobleHand={spied.nobleHand} />
+                )}
+              </div>
+            )
+          })}
         </div>
       )}
 
@@ -2939,7 +2961,7 @@ function EconomyCard({
 /**
  * One sentence saying what a winter order did, in the viewer's language;
  * nothing for an order the report only knows as rejected or whose own detail
- * already says it (claim, ritual).
+ * already says it (claim).
  */
 function winterDescription(
   investment: WinterInvestmentReport,
@@ -2984,6 +3006,8 @@ function winterDescription(
         source: territoryLabel(map, investment.source, t),
         target: territoryLabel(map, investment.target, t),
       })
+    case 'ritual':
+      return sentence(`ritual_${investment.dignity ?? 'witch'}`, { noble })
     case 'eon_identity':
       return sentence('eon_identity', {
         noble,

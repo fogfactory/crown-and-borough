@@ -35,15 +35,13 @@ import {
   CALAMITY_KINDS,
   formatCardLabel,
   formatCardName,
-  nobleCardHelp,
   nobleCardName,
   shortCode,
-  specialCardHelp,
 } from '@/lib/card-hand'
 import { isSettlement } from '@/lib/supply'
-import { CardPictogram } from '@/components/CardPictogram'
 import { DeckContents, type DeckCard } from '@/components/DeckContents'
-import { HandFan, StaticCard, type FanCard } from '@/components/HandFan'
+import { HandFan, type FanCard } from '@/components/HandFan'
+import { nobleCardFace, specialCardFace } from '@/components/CardFaces'
 import { SEASON_LABEL_KEYS } from '@/lib/season'
 import {
   mapPreviewErrors,
@@ -674,7 +672,7 @@ function NobleCardActions({
       {eonCard && !missingOptions && (
         <OrderLauncher
           label={t('hand.playWithEon')}
-          title={t('hand.playWithEonTitle', { code: card.code })}
+          title={t('hand.playWithEonTitle', { name: card.name ?? card.code })}
           disabled={used || draftMentionsCard(winterDraft, eonCard.code)}
           fields={fields}
           buildOrder={(values) => buildOrder(values, true)}
@@ -790,71 +788,6 @@ function SpecialCardActions({
         {t('hand.discard')}
       </Button>
     </>
-  )
-}
-
-/** What a special card shows, in the hand and in the deck popover alike. */
-function specialCardFace(kind: CardKind, t: Translate) {
-  return {
-    family: 'special' as const,
-    name: formatCardName(kind, t),
-    code: shortCode(kind),
-    icon: <CardPictogram kind={kind} />,
-    help: specialCardHelp(kind, t),
-  }
-}
-
-/** What a card of the noble deck shows, in the hand and in the deck popover alike. */
-function nobleCardFace(card: NobleCard, t: Translate) {
-  return {
-    family: card.kind === 'dignity' ? ('dignity' as const) : ('noble' as const),
-    name: nobleCardName(card, t),
-    code: card.code,
-    icon: <CardPictogram kind={card.kind} />,
-    help: nobleCardHelp(card, t),
-  }
-}
-
-/**
- * The hand a spy of the player reveals: the cards of the opponent holding her
- * hostage, drawn like the player's own cards but without any control. Special
- * cards of one kind are grouped with their copies.
- */
-function SpiedHand({
-  spied,
-  state,
-  onOpenRules,
-}: {
-  spied: NonNullable<StateData['spiedHands']>[number]
-  state: StateData
-  onOpenRules?: (section: RulesSection) => void
-}) {
-  const { t } = useLanguage()
-  const copies = new Map<CardKind, number>()
-  for (const kind of spied.specialHand) copies.set(kind, (copies.get(kind) ?? 0) + 1)
-  const total = spied.specialHand.length + spied.nobleHand.length
-  return (
-    <div className="space-y-1.5" data-spied-hand={spied.player}>
-      <p className="text-xs font-medium text-ink-700">
-        {t('orders.spiedHandTitle', { player: ownerName(spied.player, state) })}
-        {' · '}
-        {total === 0 ? t('orders.spiedHandEmpty') : t('orders.spiedHandCount', { count: total })}
-      </p>
-      {total > 0 && (
-        <ul className="flex flex-wrap gap-2.5">
-          {[...copies].map(([kind, count]) => (
-            <li key={kind}>
-              <StaticCard card={{ key: kind, copies: count, ...specialCardFace(kind, t) }} onOpenRules={onOpenRules} />
-            </li>
-          ))}
-          {spied.nobleHand.map((card) => (
-            <li key={card.id}>
-              <StaticCard card={{ key: card.id, ...nobleCardFace(card, t) }} onOpenRules={onOpenRules} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   )
 }
 
@@ -986,9 +919,6 @@ function HandSection({
         titleClassName="font-display text-base font-semibold text-ink-700"
       />
       <CalamityWarnings state={state} />
-      {(state.spiedHands ?? []).map((spied) => (
-        <SpiedHand key={spied.player} spied={spied} state={state} onOpenRules={onOpenRules} />
-      ))}
       {(state.calamityForecast ?? []).length > 0 && (
         <p className="text-xs font-medium text-warning-700">
           {t('orders.calamityForecast', {

@@ -207,12 +207,18 @@ func TestCorrespondentSeesTheChainsEmittedThisTurnAndSpySeesHisHand(t *testing.T
 	recordDignityKnowledge(state, privacy, emitted, state.Nobles[0], makeChainSnapshot(emitted, 1))
 	wantKnown(t, privacy, "P1", "H1")
 
-	hands := ProjectStateForPlayer(state, "P1", assetgen.Balance{}).SpiedHands
+	report := engine.BuildTurnReport(state, state, nil, nil)
+	hands := ProjectReport(report, "P1", nil).SpiedHands
 	if len(hands) != 1 || hands[0].Player != "P2" || len(hands[0].SpecialHand) != 1 {
 		t.Errorf("spied hands = %+v, want the host's hand", hands)
 	}
+	for _, viewer := range []models.PlayerID{"P2", "P3", models.SpectatorViewer} {
+		if hands := ProjectReport(report, viewer, nil).SpiedHands; len(hands) != 0 {
+			t.Errorf("%s reads spied hands %+v, want none", viewer, hands)
+		}
+	}
 	state.Nobles[2].Status = models.NobleStatusDungeon
-	if hands := ProjectStateForPlayer(state, "P1", assetgen.Balance{}).SpiedHands; len(hands) != 0 {
+	if hands := ProjectReport(engine.BuildTurnReport(state, state, nil, nil), "P1", nil).SpiedHands; len(hands) != 0 {
 		t.Errorf("prisoner spy hands = %+v, want none", hands)
 	}
 }

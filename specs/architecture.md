@@ -489,6 +489,14 @@ ancien rapport sans le champ se relit `[]`) : les maisons attendues
 (`turn.Progress`) qui n'avaient aucun ordre scellé à la résolution, donc qui ont
 joué sans ordres. Liste publique, sans filtrage par la projection.
 
+Le rapport porte aussi `spiedHands` (toujours un tableau, vide à défaut ; un
+ancien rapport sans le champ se relit `[]`) : pour chaque joueur qui détient en
+otage une Espionne du lecteur, sa main à la fin du tour (`player`,
+`specialHand` : les genres de cartes spéciales, `nobleHand` : les cartes du
+deck de nobles, de même forme que `nobleHand` de l'état). Le moteur conserve
+les mains de toutes les Espionnes ; la projection ne garde que celles du
+lecteur, et l'observateur n'en reçoit aucune. La vue d'état ne les porte pas.
+
 La connaissance privée ne doit pas être déduite uniquement de l'état courant.
 Le serveur conserve des métadonnées par partie, joueur, chaîne et combat. Le
 schéma de persistance indicatif est :
