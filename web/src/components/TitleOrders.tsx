@@ -1099,8 +1099,7 @@ function cancelHint(kind: CardKind, state: StateData, t: Translate, seed: string
 }
 
 /**
- * The special cards of the hand: play one (`P KIND TER`) in the action
- * sheet, or discard it (`D C KIND`) in the winter one.
+ * The special cards of the hand: play one (`P KIND TER`) in the action sheet.
  */
 export function SpecialCardOrders({
   state,
@@ -1109,7 +1108,6 @@ export function SpecialCardOrders({
   regions,
   draft,
   onChange,
-  discard = false,
   only,
 }: {
   state: StateData
@@ -1120,8 +1118,6 @@ export function SpecialCardOrders({
   regions: Region[]
   draft: string
   onChange: (text: string) => void
-  /** Winter: the cards are discarded rather than played. */
-  discard?: boolean
   /** Offers this card only (the card picked in the hand fan). */
   only?: CardKind
 }) {
@@ -1141,22 +1137,6 @@ export function SpecialCardOrders({
 
   const launchers = [...new Set(hand)].map((kind) => {
         const card = formatCardLabel(kind, t)
-        if (discard) {
-          return (
-            <OrderLauncher
-              key={kind}
-              label={t('orders.discardSpecialCard', { card })}
-              title={t('orders.discardSpecialCard', { card })}
-              disabled={used(kind, 'D C') >= copies(kind)}
-              fields={[]}
-              buildOrder={() => ({
-                line: `D C ${shortCode(kind)}`,
-                comment: t('orders.comment.discardSpecial', { card }),
-              })}
-              onConfirm={(line) => onChange(appendDraftLine(draft, line))}
-            />
-          )
-        }
         if (kind === 'seigneurial_tax') {
           const launcher = taxLauncher({ state, player, mapTerritories, t, lines, add: (line) => onChange(appendDraftLine(draft, line)) })
           return launcher ? (

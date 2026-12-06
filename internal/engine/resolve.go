@@ -26,37 +26,41 @@ func ResolveWithOrders(game *models.GameState, balance assetgen.Balance, deckOrd
 	return resolveFromControl(game, balance, deckOrders, cardOrders, nil)
 }
 
-// isCharacterCardOrder tells the winter orders that play a card of the noble
-// deck: they are the only ones accepted outside winter.
+// isCharacterCardOrder tells the winter orders that play, draw or discard a card
+// of the noble deck: they are the only ones accepted outside winter.
 func isCharacterCardOrder(orderType models.WinterOrderType) bool {
 	switch orderType {
-	case models.WinterOrderTypeRecruitNoble, models.WinterOrderTypeClaim, models.WinterOrderTypeDignity:
+	case models.WinterOrderTypeRecruitNoble, models.WinterOrderTypeClaim, models.WinterOrderTypeDignity,
+		models.WinterOrderTypeDrawNoble, models.WinterOrderTypeDiscardNoble:
 		return true
 	}
 	return false
 }
 
 // applyCharacterCardOrders plays the card orders on state, in player order
-// then sheet order, and returns their events.
-func applyCharacterCardOrders(state *models.GameState, balance assetgen.Balance, cardOrders map[models.PlayerID][]models.WinterOrder) ([]Event, error) {
+// then sheet order, and returns their events and the players who drew a noble
+// card.
+func applyCharacterCardOrders(state *models.GameState, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder, cardOrders map[models.PlayerID][]models.WinterOrder) ([]Event, map[models.PlayerID]bool, error) {
 	if err := validateWinterPlayers(state, cardOrders); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for _, playerOrders := range cardOrders {
 		for _, order := range playerOrders {
 			if !isCharacterCardOrder(order.Type) {
-				return nil, fmt.Errorf("engine: resolve: order %q cannot be played outside winter", order.Type)
+				return nil, nil, fmt.Errorf("engine: resolve: order %q cannot be played outside winter", order.Type)
 			}
 		}
 	}
 	ctx := newResolutionContext(state, balance)
+	// The discards come first: they free the places a noble draw needs.
+	discardDeckCards(ctx, deckOrders)
 	firstNameRNG := newWinterRNG(state.Seed, state.Turn)
 	for _, playerID := range sortedPlayerIDs(state.Players) {
 		for _, order := range cardOrders[playerID] {
 			executeWinterOrder(ctx, playerID, order, firstNameRNG)
 		}
 	}
-	return ctx.events, nil
+	return ctx.events, ctx.nobleDraws, nil
 }
 
 // resolveFromControl is ResolveWithDeckOrders starting from an explicit
@@ -82,18 +86,19 @@ func resolveFromControl(game *models.GameState, balance assetgen.Balance, deckOr
 		return Resolution{}, err
 	}
 	state := cloneGameState(game)
-	cardEvents, err := applyCharacterCardOrders(state, balance, cardOrders)
+	cardEvents, nobleDraws, err := applyCharacterCardOrders(state, balance, deckOrders, cardOrders)
 	if err != nil {
 		return Resolution{}, err
 	}
 	ctx := newResolutionContext(state, balance)
 	ctx.events = append(ctx.events, cardEvents...)
+	ctx.nobleDraws = nobleDraws
 	if startControl != nil {
 		ctx.startControl = startControl
 	}
-	revealCurrentAugury(ctx)
 	markPendingTaxWindowFiefs(ctx, deckOrders)
 	resolveDeckOrders(ctx, deckOrders)
+	ctx.refillHands()
 	resolveSeasonEffects(ctx)
 
 	// Chains are attached before Resolve is called; this function only handles

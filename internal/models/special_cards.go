@@ -99,7 +99,6 @@ type ActiveRegionEffect struct {
 type YearAugury struct {
 	Year       int            `json:"year"`
 	Capacities map[Season]int `json:"capacities"`
-	Revealed   bool           `json:"revealed"`
 	Calamities []Calamity     `json:"calamities"`
 }
 
@@ -108,4 +107,8 @@ type SpecialDeck struct {
 	DrawPile []SpecialCardID              `json:"drawPile"`
 	Discard  []SpecialCardID              `json:"discard"`
 	Hands    map[PlayerID][]SpecialCardID `json:"hands"`
+	// SetAside holds the calamity cards met by the draws of the year, in draw
+	// order, until the winter gives each its season and its region. Their kind
+	// is the only thing known about them.
+	SetAside []SpecialCardID `json:"setAside,omitempty"`
 }

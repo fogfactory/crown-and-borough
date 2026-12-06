@@ -30,7 +30,6 @@ type TurnReport struct {
 	Rumors        []RumorReport        `json:"rumors"`
 	Cards         []CardReport         `json:"cards"`
 	Announcements []AnnouncementReport `json:"announcements"`
-	Augury        *AuguryReport        `json:"augury,omitempty"`
 	Winter        *WinterReport        `json:"winter,omitempty"`
 	Fiefs         []FiefReport         `json:"fiefs"`
 	Marriages     []MarriageReport     `json:"marriages"`
@@ -341,19 +340,6 @@ type WinterReport struct {
 	Rumors      []RumorReport            `json:"rumors"`
 }
 
-type AuguryReport struct {
-	Year       int                    `json:"year"`
-	Capacities map[models.Season]int  `json:"capacities"`
-	Calamities []AuguryCalamityReport `json:"calamities"`
-}
-
-type AuguryCalamityReport struct {
-	Kind   models.CardKind    `json:"kind"`
-	Season models.Season      `json:"season"`
-	Region models.TerritoryID `json:"region"`
-	Ritual bool               `json:"ritual,omitempty"`
-}
-
 type CardReport struct {
 	EventType EventType          `json:"eventType"`
 	Kind      models.CardKind    `json:"kind"`
@@ -546,17 +532,11 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 	}
 	report.Players = buildPlayerReports(before, after, balance)
 	if before != nil && after != nil {
-		report.Announcements = PendingAnnouncements(after, report.Header.Year, report.Header.Season, false)
+		report.Announcements = CurrentAnnouncements(after)
 	}
 	if after != nil {
 		for _, event := range currentHandRumorEvents(after, handLimit) {
 			report.Rumors = append(report.Rumors, RumorReport{Kind: event.CardKind, Key: event.RumorKey, Level: event.RumorLevel})
-		}
-		if augury, exists := after.Auguries[after.Year()]; exists && augury.Revealed {
-			report.Augury = &AuguryReport{Year: augury.Year, Capacities: copySeasonCapacities(augury.Capacities), Calamities: []AuguryCalamityReport{}}
-			for _, calamity := range augury.Calamities {
-				report.Augury.Calamities = append(report.Augury.Calamities, AuguryCalamityReport{Kind: calamity.Kind, Season: calamity.Season, Region: calamity.RegionSeed, Ritual: calamity.Ritual})
-			}
 		}
 	}
 

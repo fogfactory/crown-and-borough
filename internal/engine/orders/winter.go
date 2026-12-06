@@ -52,7 +52,7 @@ func ParseWinterOrdersWithDeckOrders(text string, game *models.GameState) ([]mod
 			continue
 		}
 		fields := strings.Fields(line)
-		if isSpecialDiscardLine(fields) || isWinterEventCardLine(fields) {
+		if isWinterEventCardLine(fields) {
 			order, parseError := parseDeckOrderLine(line, lineNumber+1, game)
 			if parseError != nil {
 				parseErrors = append(parseErrors, *parseError)
@@ -102,7 +102,7 @@ func ParseWinterSheetLines(text string, game *models.GameState) []WinterSheetLin
 		}
 		parsed := WinterSheetLine{Line: lineNumber + 1}
 		fields := strings.Fields(line)
-		if isSpecialDiscardLine(fields) || isWinterEventCardLine(fields) {
+		if isWinterEventCardLine(fields) {
 			order, parseError := parseDeckOrderLine(line, lineNumber+1, game)
 			if parseError != nil {
 				parsed.Error = parseError
@@ -140,6 +140,13 @@ func isWinterEventCardLine(fields []string) bool {
 	return false
 }
 
+// isHandOrderLine tells the orders that draw or discard cards (T N, D C ...):
+// they belong to the special sheet of the action seasons, never to the winter
+// sheet.
+func isHandOrderLine(fields []string) bool {
+	return len(fields) >= 2 && ((fields[0] == "T" && fields[1] == "N") || (fields[0] == "D" && fields[1] == "C"))
+}
+
 // isSpecialDiscardLine tells a special-card discard (D C KIND, a two-letter
 // kind such as BT or TX) from a noble-hand discard (D C CCC, a three-letter
 // noble trigram or dignity code): the code length decides, and no special
@@ -154,15 +161,8 @@ func isSpecialDiscardLine(fields []string) bool {
 
 func parseWinterOrderLine(line string, lineNumber int, indexes gameIndexes) (models.WinterOrder, *ParseError) {
 	fields := strings.Fields(line)
-	if len(fields) >= 2 && fields[0] == "T" && fields[1] == "N" {
-		if len(fields) != 2 {
-			error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterNobleDrawShape)
-			return models.WinterOrder{}, &error
-		}
-		return models.WinterOrder{Type: models.WinterOrderTypeDrawNoble}, nil
-	}
-	if len(fields) >= 2 && fields[0] == "D" && fields[1] == "C" && len(fields) != 3 {
-		error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterDiscardNobleShape)
+	if isHandOrderLine(fields) {
+		error := parseMessage(lineNumber, ParseCodeUnknownSymbol, i18n.WinterActionSeasonOnly)
 		return models.WinterOrder{}, &error
 	}
 	if fields[0] == "Q" {
@@ -222,13 +222,6 @@ func parseWinterOrderLine(line string, lineNumber int, indexes gameIndexes) (mod
 			}
 		}
 		return order, parseError
-	}
-	if fields[0] == "D" && fields[1] == "C" {
-		if !isCode(fields[2]) {
-			error := parseMessage(lineNumber, ParseCodeInvalidCode, "error.winter.noble_code_format", fields[2])
-			return models.WinterOrder{}, &error
-		}
-		return models.WinterOrder{Type: models.WinterOrderTypeDiscardNoble, CardCode: fields[2]}, nil
 	}
 	if fields[0] == "D" && fields[1] == "N" {
 		return parseDignityOrderLine(fields, lineNumber, indexes)
@@ -830,4 +823,27 @@ func (sheet ritualSheet) check(order models.WinterOrder, lineNumber int) *ParseE
 	}
 	sheet[order.NobleCode] = true
 	return nil
+}
+
+// parseDrawNobleLine parses T N, the draw of a noble card (special sheet).
+func parseDrawNobleLine(fields []string, lineNumber int) (models.WinterOrder, *ParseError) {
+	if len(fields) != 2 {
+		error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterNobleDrawShape)
+		return models.WinterOrder{}, &error
+	}
+	return models.WinterOrder{Type: models.WinterOrderTypeDrawNoble}, nil
+}
+
+// parseDiscardNobleLine parses D C CCC, the discard of a noble or dignity card
+// (special sheet).
+func parseDiscardNobleLine(fields []string, lineNumber int) (models.WinterOrder, *ParseError) {
+	if len(fields) != 3 {
+		error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterDiscardNobleShape)
+		return models.WinterOrder{}, &error
+	}
+	if !isCode(fields[2]) {
+		error := parseMessage(lineNumber, ParseCodeInvalidCode, "error.winter.noble_code_format", fields[2])
+		return models.WinterOrder{}, &error
+	}
+	return models.WinterOrder{Type: models.WinterOrderTypeDiscardNoble, CardCode: fields[2]}, nil
 }

@@ -330,7 +330,7 @@ ceux du début de l'hiver pendant toutes les étapes.
    même hiver).
 7. **Investiture** — les élus deviennent évêque, pape ou roi ; les achats de cardinal
    prennent effet.
-8. **Fin d'hiver** — défausses et remplissage des mains, fiefs vacants attribués
+8. **Fin d'hiver** — saisons et régions des calamités mises de côté, fiefs vacants attribués
    par défaut, conservation et rapatriement des stocks, prospérité, territoires
    sans ancre redevenus neutres, rapports (voir ci-dessous).
 9. **Jugement des procès** — les procès `J` déposés à l'étape 3 sont jugés dans

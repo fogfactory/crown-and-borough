@@ -51,7 +51,6 @@ const (
 	EventTypeDeckDiscard        EventType = "deck_discard"
 	EventTypeDeckRestore        EventType = "deck_restore"
 	EventTypeCalamityScheduled  EventType = "calamity_scheduled"
-	EventTypeAuguryRevealed     EventType = "augury_revealed"
 	EventTypeDeckOrderPlayed    EventType = "deck_order_played"
 	EventTypeCalamityApplied    EventType = "calamity_applied"
 	EventTypeCalamityCanceled   EventType = "calamity_canceled"

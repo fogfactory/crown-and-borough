@@ -7,56 +7,32 @@ import (
 	"math/rand/v2"
 	"sort"
 
-	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
-func validateDeckOrders(game *models.GameState, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder) error {
+// validateDeckOrders checks the special orders of a winter sheet: only the
+// event cards (Assassination, Justice) are played in winter, and an illegal
+// play is rejected alone when applied, never by failing the winter. Nothing is
+// discarded or drawn in winter.
+func validateDeckOrders(game *models.GameState, deckOrders map[models.PlayerID][]models.DeckOrder) error {
 	players := make(map[models.PlayerID]bool, len(game.Players))
 	for _, player := range game.Players {
 		players[player.ID] = true
 	}
-	hands := make(map[models.PlayerID][]models.SpecialCardID)
-	if game.SpecialDeck != nil {
-		for playerID, hand := range game.SpecialDeck.Hands {
-			hands[playerID] = append([]models.SpecialCardID(nil), hand...)
-		}
-	}
-	playerIDs := make([]models.PlayerID, 0, len(deckOrders))
-	for playerID := range deckOrders {
-		playerIDs = append(playerIDs, playerID)
-	}
-	sort.Slice(playerIDs, func(i, j int) bool { return playerIDs[i] < playerIDs[j] })
-	for _, playerID := range playerIDs {
+	for _, playerID := range sortedDeckPlayerIDs(deckOrders) {
 		if !players[playerID] {
 			return fmt.Errorf("engine: resolve winter: unknown player %q", playerID)
 		}
 		for _, order := range deckOrders[playerID] {
 			switch order.Type {
-			case models.DeckOrderTypeDiscard:
-				if !order.Kind.IsBonus() {
-					return fmt.Errorf("engine: resolve winter: invalid discard kind %q", order.Kind)
-				}
-				index := -1
-				for handIndex, cardID := range hands[playerID] {
-					if cardKind(game.SpecialDeck, cardID) == order.Kind {
-						index = handIndex
-						break
-					}
-				}
-				if index < 0 {
-					return fmt.Errorf("engine: resolve winter: player %q has no card of kind %q", playerID, order.Kind)
-				}
-				hands[playerID] = append(hands[playerID][:index], hands[playerID][index+1:]...)
 			case models.DeckOrderTypeAppeaseRite, models.DeckOrderTypeAppeasePaid:
 				// Rejected at submission; ignored here rather than failing the winter.
 			case models.DeckOrderTypePlay:
-				if isWinterEventCard(order.Kind) {
-					// Played in winter too; an illegal play is rejected alone
-					// when applied, never by failing the winter.
-					continue
+				if !isWinterEventCard(order.Kind) {
+					return fmt.Errorf("engine: resolve winter: deck order %q is not playable in winter", order.Kind)
 				}
-				return fmt.Errorf("engine: resolve winter: deck order %q is not playable in winter", order.Kind)
+			case models.DeckOrderTypeDiscard:
+				return fmt.Errorf("engine: resolve winter: cards are discarded in the action seasons")
 			default:
 				return fmt.Errorf("engine: resolve winter: invalid deck order %q", order.Type)
 			}
@@ -96,8 +72,7 @@ func retireCurrentAugury(ctx *resolutionContext) {
 }
 
 // winterEventCard is a card played on the winter sheet (Assassination,
-// Justice): its card is consumed at the start of stage 8, before the hands are
-// refilled, and its effect applies at stage 9, after the trial verdicts. The
+// Justice): its card is consumed at the start of stage 8, and its effect applies at stage 9, after the trial verdicts. The
 // effects of the cards played the same winter follow deckOrderRank.
 type winterEventCard interface {
 	CardDefinition
@@ -117,8 +92,8 @@ func isWinterEventCard(kind models.CardKind) bool {
 	return winterEventCards[kind] != nil
 }
 
-// reserveWinterEventCards takes, before the hands are refilled (start of
-// stage 8 of specs/hiver.md), the event cards of the winter sheets: players by
+// reserveWinterEventCards takes, at the start of stage 8 of
+// specs/hiver.md, the event cards of the winter sheets: players by
 // identifier, then sheet order. An order that is illegal now is rejected and
 // keeps its card; the others consume it and wait for stage 9. Every other card
 // kind is only played in an action season.
@@ -160,19 +135,21 @@ func (ctx *resolutionContext) resolveWinterEventCards() {
 	}
 }
 
-func resolveWinterDeckOrders(ctx *resolutionContext, deckOrders map[models.PlayerID][]models.DeckOrder) {
+// resolveWinterDeckOrders closes the calamity year at stage 8 of the winter: the
+// calamities that struck the year go to the discard pile, then the rituals
+// bend the draw and each calamity set aside during the year receives its
+// season and its region for the next one. Nothing is drawn in winter.
+func resolveWinterDeckOrders(ctx *resolutionContext) {
 	retireCurrentAugury(ctx)
 	defer ctx.concludeRitual()
-	for _, playerID := range sortedPlayerIDs(ctx.state.Players) {
-		for _, order := range deckOrders[playerID] {
-			if order.Type == models.DeckOrderTypeDiscard {
-				ctx.consumeDeckCard(playerID, order.Kind)
-			}
-		}
-	}
-	// The refill runs after the winter orders (so after any noble draw) and
-	// the discards. A player draws at most draw_orders_limit cards per winter
-	// across both decks: a noble draw ordered this winter uses one of them.
+	ctx.assignSetAsideCalamities()
+}
+
+// refillHands draws the event cards of an action season, after the discards
+// and the cards played (which free their places) and after the noble draws.
+// A player draws at most draw_orders_limit cards across both decks: a noble
+// draw of the turn uses one of them. Players come by increasing identifier.
+func (ctx *resolutionContext) refillHands() {
 	for _, playerID := range sortedPlayerIDs(ctx.state.Players) {
 		draws := ctx.balance.SpecialOrders.DrawOrdersLimit
 		if ctx.nobleDraws[playerID] {
@@ -186,6 +163,9 @@ func resolveWinterDeckOrders(ctx *resolutionContext, deckOrders map[models.Playe
 	}
 }
 
+// drawUsefulDeckCard gives the player the next bonus card of the draw pile. A
+// calamity met on the way is set aside for the winter, or discarded when the
+// year has no free place left for it, and the draw goes on.
 func (ctx *resolutionContext) drawUsefulDeckCard(playerID models.PlayerID) bool {
 	if ctx.state.SpecialDeck == nil || ctx.handSize(playerID) >= ctx.balance.SpecialOrders.HandLimit {
 		return false
@@ -199,16 +179,42 @@ func (ctx *resolutionContext) drawUsefulDeckCard(playerID models.PlayerID) bool 
 		kind := cardKind(ctx.state.SpecialDeck, cardID)
 		if kind.IsBonus() {
 			ctx.state.SpecialDeck.Hands[playerID] = append(ctx.state.SpecialDeck.Hands[playerID], cardID)
-			ctx.events = append(ctx.events, Event{Type: EventTypeDeckDraw, Phase: winterPhase, OwnerID: playerID, CardID: cardID, CardKind: kind, Season: ctx.state.Season, Year: ctx.state.Year()})
+			ctx.events = append(ctx.events, Event{Type: EventTypeDeckDraw, Phase: phaseForSeason(ctx.state.Season), OwnerID: playerID, CardID: cardID, CardKind: kind, Season: ctx.state.Season, Year: ctx.state.Year()})
 			return true
 		}
 		if kind.IsCalamity() {
-			if !ctx.programCalamity(cardID, kind) {
-				ctx.state.SpecialDeck.Discard = append(ctx.state.SpecialDeck.Discard, cardID)
-			}
+			ctx.setAsideCalamity(cardID)
 		}
 	}
 	return false
+}
+
+// setAsideCalamity keeps the calamity card for the winter assignment; the
+// year holds at most three calamities per slot, the others are discarded.
+func (ctx *resolutionContext) setAsideCalamity(cardID models.SpecialCardID) {
+	deck := ctx.state.SpecialDeck
+	if len(deck.SetAside) >= ctx.balance.SpecialOrders.CalamityCapacityFor(len(ctx.state.Players)) {
+		deck.Discard = append(deck.Discard, cardID)
+		return
+	}
+	deck.SetAside = append(deck.SetAside, cardID)
+}
+
+// assignSetAsideCalamities gives every calamity set aside during the year its
+// season and its region in the augury of the next year, in the order they were
+// met. A calamity that finds no place goes to the discard pile.
+func (ctx *resolutionContext) assignSetAsideCalamities() {
+	deck := ctx.state.SpecialDeck
+	if deck == nil {
+		return
+	}
+	setAside := deck.SetAside
+	deck.SetAside = nil
+	for _, cardID := range setAside {
+		if !ctx.programCalamity(cardID, cardKind(deck, cardID)) {
+			deck.Discard = append(deck.Discard, cardID)
+		}
+	}
 }
 
 func (ctx *resolutionContext) drawDeckCard() (models.SpecialCardID, bool) {

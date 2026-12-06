@@ -51,75 +51,6 @@ func winterDeckState() *models.GameState {
 	return state
 }
 
-func TestResolveWinterAutomaticallyRefillsThroughCalamity(t *testing.T) {
-	state := winterDeckState()
-	resolution, err := ResolveWinterWithDeckOrders(state, winterDeckBalance(), nil, nil)
-	if err != nil {
-		t.Fatalf("ResolveWinterWithDeckOrders = %v", err)
-	}
-	if got := resolution.State.SpecialDeck.Hands["P1"]; len(got) != 1 || got[0] != "C2" {
-		t.Fatalf("hand = %#v, want [C2]", got)
-	}
-	if len(resolution.State.SpecialDeck.Discard) != 0 {
-		t.Fatalf("discard = %#v, want empty programmed calamity", resolution.State.SpecialDeck.Discard)
-	}
-	augury := resolution.State.Auguries[2]
-	if len(augury.Calamities) != 1 || augury.Calamities[0].CardID != "C1" || augury.Calamities[0].RegionSeed != "ROS" {
-		t.Fatalf("augury = %#v, want programmed C1 at ROS", augury)
-	}
-}
-
-func TestResolveWinterAutomaticallyRefillsConfiguredCount(t *testing.T) {
-	state := winterDeckState()
-	state.Players = []models.Player{{ID: "P1", Name: "One"}}
-	state.Armies = state.Armies[:1]
-	state.TerritoryStates["BOI"] = models.TerritoryState{}
-	state.SpecialDeck.Cards = []models.SpecialCard{
-		{ID: "C1", Kind: models.CardKindFairWeather},
-		{ID: "C2", Kind: models.CardKindAbundantHarvest},
-		{ID: "C3", Kind: models.CardKindRevolt},
-	}
-	state.SpecialDeck.DrawPile = []models.SpecialCardID{"C1", "C2", "C3"}
-	state.SpecialDeck.Hands = map[models.PlayerID][]models.SpecialCardID{"P1": {}}
-	resolution, err := ResolveWinterWithDeckOrders(state, winterDeckBalance(), nil, nil)
-	if err != nil {
-		t.Fatalf("ResolveWinterWithDeckOrders = %v", err)
-	}
-	if got := resolution.State.SpecialDeck.Hands["P1"]; len(got) != 2 || got[0] != "C1" || got[1] != "C2" {
-		t.Fatalf("hand = %#v, want [C1 C2]", got)
-	}
-	if got := resolution.State.SpecialDeck.DrawPile; len(got) != 1 || got[0] != "C3" {
-		t.Fatalf("draw pile = %#v, want [C3]", got)
-	}
-}
-
-func TestResolveTurnValidationDoesNotApplyWinterDeckOrders(t *testing.T) {
-	state := winterDeckState()
-	before := cloneGameState(state)
-	report, err := ResolveTurn(state, winterDeckBalance(), OrdersInput{})
-	if err != nil {
-		t.Fatalf("ResolveTurn = %v", err)
-	}
-	if got := report.State.SpecialDeck.Hands["P1"]; len(got) != 1 || got[0] != "C2" {
-		t.Fatalf("resolved hand = %#v, want [C2]", got)
-	}
-	if !reflect.DeepEqual(state, before) {
-		t.Fatal("winter deck validation mutated the submitted game state")
-	}
-}
-
-func TestResolveTurnAcceptsWinterDeckDiscardsInWinterSheet(t *testing.T) {
-	state := winterDeckState()
-	state.SpecialDeck.Hands["P1"] = []models.SpecialCardID{"C2"}
-	state.SpecialDeck.DrawPile = []models.SpecialCardID{"C1"}
-	_, err := ResolveTurn(state, winterDeckBalance(), OrdersInput{
-		Winter: []WinterSubmission{{Player: "P1", Lines: "D C BT"}},
-	})
-	if err != nil {
-		t.Fatalf("ResolveTurn = %v, want winter discard to be accepted", err)
-	}
-}
-
 func TestCurrentHandRumorsRequireMultiplePlayersAndAggregateHands(t *testing.T) {
 	state := winterDeckState()
 	state.SpecialDeck.Cards = []models.SpecialCard{
@@ -213,30 +144,115 @@ func TestBuildTurnReportIncludesCurrentHandRumorsOnAnySeason(t *testing.T) {
 	}
 }
 
-func TestResolveWinterDiscardsCardInHandOrder(t *testing.T) {
+// actionDeckState is winterDeckState on a spring turn: the hands are refilled
+// in the action seasons.
+func actionDeckState() *models.GameState {
 	state := winterDeckState()
-	state.SpecialDeck.Cards = []models.SpecialCard{
-		{ID: "C1", Kind: models.CardKindFairWeather},
-		{ID: "C2", Kind: models.CardKindFairWeather},
-	}
-	state.SpecialDeck.DrawPile = []models.SpecialCardID{}
-	state.SpecialDeck.Hands["P1"] = []models.SpecialCardID{"C1", "C2"}
-	resolution, err := ResolveWinterWithDeckOrders(state, winterDeckBalance(), nil, map[models.PlayerID][]models.DeckOrder{
-		"P1": {{ID: "O1", Type: models.DeckOrderTypeDiscard, Kind: models.CardKindFairWeather}},
-	})
+	state.Turn = 1
+	state.Season = models.SeasonSpring
+	return state
+}
+
+func TestNoCardIsDrawnInWinter(t *testing.T) {
+	state := winterDeckState()
+	before := cloneGameState(state)
+	resolution, err := ResolveWinterWithDeckOrders(state, winterDeckBalance(), nil, nil)
 	if err != nil {
 		t.Fatalf("ResolveWinterWithDeckOrders = %v", err)
 	}
-	if got := resolution.State.SpecialDeck.Hands["P1"]; len(got) != 2 || got[0] != "C2" || got[1] != "C1" {
-		t.Fatalf("hand = %#v, want [C2 C1] after automatic refill", got)
+	if got := resolution.State.SpecialDeck.Hands["P1"]; len(got) != 0 {
+		t.Fatalf("hand = %#v, want nothing drawn in winter", got)
 	}
-	if got := resolution.State.SpecialDeck.Discard; len(got) != 0 {
-		t.Fatalf("discard = %#v, want empty after automatic refill", got)
+	if !reflect.DeepEqual(resolution.State.SpecialDeck.DrawPile, before.SpecialDeck.DrawPile) {
+		t.Fatalf("draw pile = %#v, want it untouched", resolution.State.SpecialDeck.DrawPile)
+	}
+	if !reflect.DeepEqual(state, before) {
+		t.Fatal("the winter mutated the submitted game state")
 	}
 }
 
-func TestResolveWinterFullHandMakesDrawNoOp(t *testing.T) {
-	state := winterDeckState()
+func TestActionTurnSetsAsideACalamityMetWhileDrawing(t *testing.T) {
+	state := actionDeckState()
+	resolution, err := ResolveWithDeckOrders(state, winterDeckBalance(), nil)
+	if err != nil {
+		t.Fatalf("ResolveWithDeckOrders = %v", err)
+	}
+	deck := resolution.State.SpecialDeck
+	if got := deck.Hands["P1"]; len(got) != 1 || got[0] != "C2" {
+		t.Fatalf("hand = %#v, want [C2]", got)
+	}
+	if len(deck.SetAside) != 1 || deck.SetAside[0] != "C1" || len(deck.Discard) != 0 {
+		t.Fatalf("set aside = %#v, discard = %#v, want the plague set aside", deck.SetAside, deck.Discard)
+	}
+	if len(resolution.State.Auguries) != 0 {
+		t.Fatalf("auguries = %#v, want no season or region before the winter", resolution.State.Auguries)
+	}
+}
+
+func TestActionTurnRefillsConfiguredCount(t *testing.T) {
+	state := actionDeckState()
+	state.Players = []models.Player{{ID: "P1", Name: "One"}}
+	state.Armies = state.Armies[:1]
+	state.TerritoryStates["BOI"] = models.TerritoryState{}
+	state.SpecialDeck.Cards = []models.SpecialCard{
+		{ID: "C1", Kind: models.CardKindFairWeather},
+		{ID: "C2", Kind: models.CardKindAbundantHarvest},
+		{ID: "C3", Kind: models.CardKindRevolt},
+	}
+	state.SpecialDeck.DrawPile = []models.SpecialCardID{"C1", "C2", "C3"}
+	state.SpecialDeck.Hands = map[models.PlayerID][]models.SpecialCardID{"P1": {}}
+	resolution, err := ResolveWithDeckOrders(state, winterDeckBalance(), nil)
+	if err != nil {
+		t.Fatalf("ResolveWithDeckOrders = %v", err)
+	}
+	if got := resolution.State.SpecialDeck.Hands["P1"]; len(got) != 2 || got[0] != "C1" || got[1] != "C2" {
+		t.Fatalf("hand = %#v, want [C1 C2]", got)
+	}
+	if got := resolution.State.SpecialDeck.DrawPile; len(got) != 1 || got[0] != "C3" {
+		t.Fatalf("draw pile = %#v, want [C3]", got)
+	}
+}
+
+// Discarding three cards of a full hand draws two cards, the draw limit.
+func TestActionTurnDiscardingThreeCardsDrawsTwo(t *testing.T) {
+	state := actionDeckState()
+	state.Players = []models.Player{{ID: "P1", Name: "One"}}
+	state.Armies = state.Armies[:1]
+	state.TerritoryStates["BOI"] = models.TerritoryState{}
+	state.SpecialDeck.Cards = []models.SpecialCard{
+		{ID: "C1", Kind: models.CardKindFairWeather}, {ID: "C2", Kind: models.CardKindFairWeather}, {ID: "C3", Kind: models.CardKindFairWeather},
+		{ID: "C4", Kind: models.CardKindRevolt}, {ID: "C5", Kind: models.CardKindRevolt}, {ID: "C6", Kind: models.CardKindRevolt},
+	}
+	state.SpecialDeck.DrawPile = []models.SpecialCardID{"C4", "C5", "C6"}
+	state.SpecialDeck.Hands = map[models.PlayerID][]models.SpecialCardID{"P1": {"C1", "C2", "C3"}}
+	balance := winterDeckBalance()
+	balance.SpecialOrders.HandLimit = 3
+	discard := models.DeckOrder{Type: models.DeckOrderTypeDiscard, Kind: models.CardKindFairWeather}
+	resolution, err := ResolveWithDeckOrders(state, balance, map[models.PlayerID][]models.DeckOrder{"P1": {discard, discard, discard}})
+	if err != nil {
+		t.Fatalf("ResolveWithDeckOrders = %v", err)
+	}
+	deck := resolution.State.SpecialDeck
+	if got := deck.Hands["P1"]; len(got) != 2 || got[0] != "C4" || got[1] != "C5" {
+		t.Fatalf("hand = %#v, want [C4 C5]", got)
+	}
+	if len(deck.Discard) != 3 || len(deck.DrawPile) != 1 {
+		t.Fatalf("discard = %#v, draw pile = %#v, want the 3 discards and one card left", deck.Discard, deck.DrawPile)
+	}
+}
+
+func TestActionTurnRejectsADiscardOfACardNotInHand(t *testing.T) {
+	state := actionDeckState()
+	_, err := ResolveWithDeckOrders(state, winterDeckBalance(), map[models.PlayerID][]models.DeckOrder{
+		"P1": {{Type: models.DeckOrderTypeDiscard, Kind: models.CardKindFairWeather}},
+	})
+	if err == nil {
+		t.Fatal("ResolveWithDeckOrders accepted the discard of a card the player does not hold")
+	}
+}
+
+func TestActionTurnFullHandMakesDrawNoOp(t *testing.T) {
+	state := actionDeckState()
 	state.SpecialDeck.Cards = []models.SpecialCard{
 		{ID: "C1", Kind: models.CardKindFairWeather},
 		{ID: "C2", Kind: models.CardKindFairWeather},
@@ -246,36 +262,94 @@ func TestResolveWinterFullHandMakesDrawNoOp(t *testing.T) {
 	state.SpecialDeck.Hands["P2"] = []models.SpecialCardID{"C2"}
 	balance := winterDeckBalance()
 	balance.SpecialOrders.HandLimit = 1
-	resolution, err := ResolveWinterWithDeckOrders(state, balance, nil, nil)
+	resolution, err := ResolveWithDeckOrders(state, balance, nil)
 	if err != nil {
-		t.Fatalf("ResolveWinterWithDeckOrders = %v", err)
+		t.Fatalf("ResolveWithDeckOrders = %v", err)
 	}
 	if got := resolution.State.SpecialDeck.DrawPile; len(got) != 0 {
 		t.Fatalf("draw pile = %#v, want empty", got)
 	}
 }
 
-func TestResolveWinterRemixesDiscardBeforeDrawing(t *testing.T) {
-	state := winterDeckState()
+func TestActionTurnRemixesDiscardBeforeDrawing(t *testing.T) {
+	state := actionDeckState()
 	state.SpecialDeck.DrawPile = []models.SpecialCardID{}
 	state.SpecialDeck.Discard = []models.SpecialCardID{"C1", "C2"}
-	resolution, err := ResolveWinterWithDeckOrders(state, winterDeckBalance(), nil, nil)
+	resolution, err := ResolveWithDeckOrders(state, winterDeckBalance(), nil)
 	if err != nil {
-		t.Fatalf("ResolveWinterWithDeckOrders = %v", err)
+		t.Fatalf("ResolveWithDeckOrders = %v", err)
 	}
-	if len(resolution.State.SpecialDeck.Discard) != 0 || len(resolution.State.SpecialDeck.Hands["P1"]) != 1 {
-		t.Fatalf("deck after remix = %#v, want one card in hand and empty discard", resolution.State.SpecialDeck)
+	deck := resolution.State.SpecialDeck
+	if len(deck.Discard) != 0 || len(deck.Hands["P1"]) != 1 || len(deck.SetAside) != 1 {
+		t.Fatalf("deck after remix = %#v, want one card in hand, the plague set aside and an empty discard", deck)
 	}
 }
 
-func TestResolveWinterSchedulesThreeCalamitiesInDistinctSeasons(t *testing.T) {
-	state := winterDeckState()
+// The year holds three calamities per slot (one slot per season here): the
+// next one met is discarded.
+func TestActionTurnDiscardsACalamityWhenTheYearIsFull(t *testing.T) {
+	state := actionDeckState()
 	state.SpecialDeck.Cards = []models.SpecialCard{
-		{ID: "C1", Kind: models.CardKindPlague},
-		{ID: "C2", Kind: models.CardKindBadWeather},
-		{ID: "C3", Kind: models.CardKindFamine},
+		{ID: "C1", Kind: models.CardKindPlague}, {ID: "C2", Kind: models.CardKindPlague},
+		{ID: "C3", Kind: models.CardKindPlague}, {ID: "C4", Kind: models.CardKindPlague},
 	}
-	state.SpecialDeck.DrawPile = []models.SpecialCardID{"C1", "C2", "C3"}
+	state.SpecialDeck.DrawPile = []models.SpecialCardID{"C4"}
+	state.SpecialDeck.SetAside = []models.SpecialCardID{"C1", "C2", "C3"}
+	state.SpecialDeck.Hands["P1"] = []models.SpecialCardID{}
+	resolution, err := ResolveWithDeckOrders(state, winterDeckBalance(), nil)
+	if err != nil {
+		t.Fatalf("ResolveWithDeckOrders = %v", err)
+	}
+	deck := resolution.State.SpecialDeck
+	if len(deck.SetAside) != 3 || len(deck.Discard) != 1 || deck.Discard[0] != "C4" {
+		t.Fatalf("set aside = %#v, discard = %#v, want C4 discarded", deck.SetAside, deck.Discard)
+	}
+}
+
+// A calamity drawn in spring is set aside, then gets its season and region in
+// the winter of the same year and strikes the next year.
+func TestCalamityDrawnInSpringStrikesTheNextYear(t *testing.T) {
+	state := actionDeckState()
+	state.SpecialDeck.Cards = []models.SpecialCard{
+		{ID: "C1", Kind: models.CardKindPlague}, {ID: "C2", Kind: models.CardKindFairWeather},
+	}
+	state.SpecialDeck.DrawPile = []models.SpecialCardID{"C1", "C2"}
+	spring, err := ResolveWithDeckOrders(state, winterDeckBalance(), nil)
+	if err != nil {
+		t.Fatalf("spring = %v", err)
+	}
+	winter := cloneGameState(spring.State)
+	winter.Turn = 4
+	winter.Season = models.SeasonWinter
+	resolution, err := ResolveWinterWithDeckOrders(winter, winterDeckBalance(), nil, nil)
+	if err != nil {
+		t.Fatalf("winter = %v", err)
+	}
+	if len(resolution.State.SpecialDeck.SetAside) != 0 {
+		t.Fatalf("set aside = %#v, want it emptied by the assignment", resolution.State.SpecialDeck.SetAside)
+	}
+	augury := resolution.State.Auguries[2]
+	if len(augury.Calamities) != 1 || augury.Calamities[0].CardID != "C1" || augury.Calamities[0].RegionSeed != "ROS" || augury.Calamities[0].Year != 2 {
+		t.Fatalf("augury = %#v, want the plague of C1 scheduled at ROS for year 2", augury)
+	}
+}
+
+func winterSetAsideState(cards ...models.SpecialCard) *models.GameState {
+	state := winterDeckState()
+	state.SpecialDeck.Cards = cards
+	state.SpecialDeck.DrawPile = []models.SpecialCardID{}
+	for _, card := range cards {
+		state.SpecialDeck.SetAside = append(state.SpecialDeck.SetAside, card.ID)
+	}
+	return state
+}
+
+func TestResolveWinterSchedulesThreeCalamitiesInDistinctSeasons(t *testing.T) {
+	state := winterSetAsideState(
+		models.SpecialCard{ID: "C1", Kind: models.CardKindPlague},
+		models.SpecialCard{ID: "C2", Kind: models.CardKindBadWeather},
+		models.SpecialCard{ID: "C3", Kind: models.CardKindFamine},
+	)
 	resolution, err := ResolveWinterWithDeckOrders(state, winterDeckBalance(), nil, nil)
 	if err != nil {
 		t.Fatalf("ResolveWinterWithDeckOrders = %v", err)
@@ -296,10 +370,8 @@ func TestResolveWinterSchedulesThreeCalamitiesInDistinctSeasons(t *testing.T) {
 func TestResolveWinterDrawsTheCalamitySeasonAtRandomAmongFreeSeasons(t *testing.T) {
 	seen := map[models.Season]bool{}
 	for seed := 0; seed < 40; seed++ {
-		state := winterDeckState()
+		state := winterSetAsideState(models.SpecialCard{ID: "C1", Kind: models.CardKindPlague})
 		state.Seed = fmt.Sprintf("season-%d", seed)
-		state.SpecialDeck.Cards = []models.SpecialCard{{ID: "C1", Kind: models.CardKindPlague}}
-		state.SpecialDeck.DrawPile = []models.SpecialCardID{"C1"}
 		resolution, err := ResolveWinterWithDeckOrders(state, winterDeckBalance(), nil, nil)
 		if err != nil {
 			t.Fatalf("ResolveWinterWithDeckOrders = %v", err)
@@ -314,10 +386,7 @@ func TestResolveWinterDrawsTheCalamitySeasonAtRandomAmongFreeSeasons(t *testing.
 }
 
 func TestResolveWinterDiscardsCalamityWhenSlotsAreFull(t *testing.T) {
-	state := winterDeckState()
-	state.SpecialDeck.Cards = []models.SpecialCard{{ID: "C1", Kind: models.CardKindPlague}}
-	state.SpecialDeck.DrawPile = []models.SpecialCardID{"C1"}
-	state.SpecialDeck.Hands["P1"] = []models.SpecialCardID{}
+	state := winterSetAsideState(models.SpecialCard{ID: "C1", Kind: models.CardKindPlague})
 	state.Auguries[2] = models.YearAugury{Year: 2, Capacities: map[models.Season]int{models.SeasonSpring: 0, models.SeasonSummer: 0, models.SeasonAutumn: 0}, Calamities: []models.Calamity{}}
 	resolution, err := ResolveWinterWithDeckOrders(state, winterDeckBalance(), nil, nil)
 	if err != nil {
@@ -333,13 +402,10 @@ func TestResolveWinterDiscardsCalamityWhenSlotsAreFull(t *testing.T) {
 func TestResolveWinterSchedulesCalamitiesInScaledSlots(t *testing.T) {
 	balance := winterDeckBalance()
 	balance.SpecialOrders.CalamitySlotRegionRatio = 2
-	state := winterDeckState()
-	state.SpecialDeck.Cards = []models.SpecialCard{
-		{ID: "C1", Kind: models.CardKindPlague}, {ID: "C2", Kind: models.CardKindPlague},
-		{ID: "C3", Kind: models.CardKindPlague}, {ID: "C4", Kind: models.CardKindPlague},
-		{ID: "C5", Kind: models.CardKindFairWeather}, {ID: "C6", Kind: models.CardKindFairWeather},
-	}
-	state.SpecialDeck.DrawPile = []models.SpecialCardID{"C1", "C2", "C3", "C4", "C5", "C6"}
+	state := winterSetAsideState(
+		models.SpecialCard{ID: "C1", Kind: models.CardKindPlague}, models.SpecialCard{ID: "C2", Kind: models.CardKindPlague},
+		models.SpecialCard{ID: "C3", Kind: models.CardKindPlague}, models.SpecialCard{ID: "C4", Kind: models.CardKindPlague},
+	)
 	state.SpecialDeck.Hands = map[models.PlayerID][]models.SpecialCardID{"P1": {}, "P2": {}}
 	resolution, err := ResolveWinterWithDeckOrders(state, balance, nil, nil)
 	if err != nil {
@@ -356,5 +422,28 @@ func TestResolveWinterSchedulesCalamitiesInScaledSlots(t *testing.T) {
 	}
 	if len(resolution.State.SpecialDeck.Discard) != 0 {
 		t.Fatalf("discard = %#v, want no calamity thrown away", resolution.State.SpecialDeck.Discard)
+	}
+}
+
+// The special sheet of an action season carries the discards and the draw of a
+// noble card; the winter sheet refuses them.
+func TestResolveTurnTakesDiscardsFromTheSpecialSheetOnly(t *testing.T) {
+	state := actionDeckState()
+	state.SpecialDeck.Cards = []models.SpecialCard{
+		{ID: "C1", Kind: models.CardKindFairWeather}, {ID: "C2", Kind: models.CardKindAbundantHarvest},
+	}
+	state.SpecialDeck.DrawPile = []models.SpecialCardID{"C2"}
+	state.SpecialDeck.Hands["P1"] = []models.SpecialCardID{"C1"}
+	balance := winterDeckBalance()
+	balance.SpecialOrders.DrawOrdersLimit = 1
+	report, err := ResolveTurn(state, balance, OrdersInput{Special: []DeckSubmission{{Player: "P1", Text: "D C BT"}}})
+	if err != nil {
+		t.Fatalf("ResolveTurn = %v", err)
+	}
+	if hand := report.State.SpecialDeck.Hands["P1"]; len(hand) != 1 || hand[0] != "C2" {
+		t.Errorf("hand = %v, want the discarded card replaced by C2", hand)
+	}
+	if _, err := ResolveTurn(state, winterDeckBalance(), OrdersInput{Winter: []WinterSubmission{{Player: "P1", Lines: "D C BT"}}}); err == nil {
+		t.Error("ResolveTurn accepted a discard on a winter sheet outside winter")
 	}
 }

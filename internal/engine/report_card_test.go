@@ -11,6 +11,8 @@ import (
 func TestBuildTurnReportProjectsCardAndSeasonEffects(t *testing.T) {
 	before := winterDeckState()
 	after := cloneGameState(before)
+	// The resolved state is the one of the coming turn, the spring of year 2.
+	after.Turn, after.Season = 5, models.SeasonSpring
 	after.Auguries[2] = models.YearAugury{Year: 2, Calamities: []models.Calamity{
 		{CardID: "C2", Kind: models.CardKindPlague, Year: 2, Season: models.SeasonSpring, RegionSeed: "ROS"},
 	}}

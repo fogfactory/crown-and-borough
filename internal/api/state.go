@@ -828,7 +828,7 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 	view.RevoltTargets = engine.ForecastRevoltTargets(state, balance)
 	view.AppeasementCostBase = balance.Religion.AppeasementCostBase
 	view.ActiveRegionEffects = append([]models.ActiveRegionEffect(nil), state.ActiveRegionEffects...)
-	view.Announcements = engine.PendingAnnouncements(state, state.Year(), state.Season, true)
+	view.Announcements = engine.CurrentAnnouncements(state)
 	return view
 }
 

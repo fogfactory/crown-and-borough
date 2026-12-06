@@ -1240,7 +1240,6 @@ func forgeHarvest(state *models.GameState) error {
 	state.Auguries[year] = models.YearAugury{
 		Year:       year,
 		Capacities: map[models.Season]int{models.SeasonSpring: 1, models.SeasonSummer: 1, models.SeasonAutumn: 1},
-		Revealed:   true,
 		Calamities: []models.Calamity{
 			{CardID: "ZF1", Kind: models.CardKindFamine, Year: year, Season: state.Season, RegionSeed: seed},
 		},
@@ -1262,7 +1261,6 @@ func forgeAction(state *models.GameState) error {
 	state.Auguries[year] = models.YearAugury{
 		Year:       year,
 		Capacities: map[models.Season]int{models.SeasonSpring: 1, models.SeasonSummer: 1, models.SeasonAutumn: 1},
-		Revealed:   true,
 		Calamities: []models.Calamity{
 			{CardID: "ZF1", Kind: models.CardKindFamine, Year: year, Season: models.SeasonSpring, RegionSeed: state.Regions[0].Seed},
 			{CardID: "ZB1", Kind: models.CardKindBadWeather, Year: year, Season: models.SeasonSummer, RegionSeed: state.Regions[1].Seed, Ritual: true},

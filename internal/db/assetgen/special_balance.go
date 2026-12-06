@@ -159,6 +159,13 @@ func (s SpecialOrdersBalance) CalamitySlotsFor(players int) int {
 	return (regions + s.CalamitySlotRegionRatio - 1) / s.CalamitySlotRegionRatio
 }
 
+// CalamityCapacityFor is the number of calamities a year can hold in a game
+// with the given number of players: CalamitySlotsFor in each of the three
+// action seasons.
+func (s SpecialOrdersBalance) CalamityCapacityFor(players int) int {
+	return 3 * s.CalamitySlotsFor(players)
+}
+
 func specialWeights(path string, values map[string]*int, name string, kinds []models.CardKind) (map[models.CardKind]int, error) {
 	if values == nil {
 		return nil, missingBalanceValue(path, name)

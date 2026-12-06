@@ -6,7 +6,7 @@
 
 ## Pioche et main
 
-- chaque hiver, un joueur pioche au plus `special_orders.draw_orders_limit`
+- à chaque tour d'action (jamais en hiver), un joueur pioche au plus `special_orders.draw_orders_limit`
   cartes (2), tous decks confondus : le remplissage automatique des ordres
   spéciaux et la pioche `T N` du deck de personnages (au plus une carte, voir
   `succession.md`) partagent ce plafond ;
@@ -14,7 +14,7 @@
 - le joueur peut abandonner des cartes existantes (`D C KIND` pour une carte
   d'ordre spécial ; `D C CCC` pour une carte de la main de nobles, voir
   `succession.md`) ;
-- la main est limitée à `special_orders.hand_limit` cartes (6), quel que soit
+- la main est limitée à `special_orders.hand_limit` cartes (3), quel que soit
   le deck d'origine : ordres spéciaux, cartes de noble et cartes de dignité
   comptent ensemble. `T N` est rejeté (`hand_limit_reached`) quand la main est
   pleine.

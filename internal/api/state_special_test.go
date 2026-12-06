@@ -65,7 +65,7 @@ func TestProjectStateForPlayerListsWholeDeckContents(t *testing.T) {
 	}
 }
 
-func TestProjectStateForPlayerProjectsPendingAnnouncements(t *testing.T) {
+func TestProjectStateForPlayerProjectsOnlyTheCurrentSeasonAnnouncements(t *testing.T) {
 	state := models.NewGameState()
 	state.Turn = 5
 	state.Season = models.SeasonSpring
@@ -78,14 +78,8 @@ func TestProjectStateForPlayerProjectsPendingAnnouncements(t *testing.T) {
 		{CardID: "C3", Kind: models.CardKindFamine, Year: 3, Season: models.SeasonAutumn, RegionSeed: "BOI"},
 	}}
 	view := ProjectStateForPlayer(state, "P1", assetgen.Balance{})
-	if len(view.Announcements) != 3 {
-		t.Fatalf("announcements = %#v, want three pending calamities", view.Announcements)
-	}
-	if view.Announcements[0].Kind != models.CardKindPlague || view.Announcements[0].Season != models.SeasonSpring {
-		t.Fatalf("first announcement = %#v, want spring plague of the current year", view.Announcements[0])
-	}
-	if view.Announcements[2].Kind != models.CardKindFamine || view.Announcements[2].Year != 3 {
-		t.Fatalf("last announcement = %#v, want next-year famine", view.Announcements[2])
+	if len(view.Announcements) != 1 || view.Announcements[0].Kind != models.CardKindPlague || view.Announcements[0].Season != models.SeasonSpring {
+		t.Fatalf("announcements = %#v, want only the spring plague of the current season", view.Announcements)
 	}
 }
 

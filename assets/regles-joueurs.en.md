@@ -401,7 +401,7 @@ assassinations. The details are in appendix B.
 Nobles are drawn from a **deck shared** by all players, which mixes noble
 cards (a first name, a sex) and dignity cards.
 
-- **Draw**: `T N`, once per winter.
+- **Draw**: `T N`, once per action season (in the special cards field).
 - **Recruit**: `R N CCC XXX` brings the noble of card `CCC` onto `XXX`, which
   must be a castle or village of yours, with one of your armies. The noble
   can give orders from the next season on. He arrives with the army: if that
@@ -628,9 +628,10 @@ is lost on death or through excommunication, never through capture.
 ## 8. Special cards and calamities
 
 Cards are played in spring, summer or autumn, in the **special cards**
-field, without a noble. They resolve before army orders. In winter, your hand
-refills by itself, up to {{special_orders.draw_orders_limit}} cards per
-winter across all decks.
+field, without a noble. They resolve before army orders. Then your hand refills
+by itself, up to {{special_orders.draw_orders_limit}} cards per action season
+across all decks, after your discards (`D C`) and the cards played. Nothing is
+drawn in winter.
 
 The deck grows with the table: its sizes are given below.
 
@@ -655,9 +656,12 @@ least once in the deck, even at a small table.
 | <img src="/icons/raining.svg" width="22" alt=""> | Bad weather | Blocks moves leaving or entering the region (except hold and defensive support); mills produce nothing. |
 | <img src="/icons/desert-skull.svg" width="22" alt=""> | Bad harvest | Removes terrain rations and territory income. |
 
-A drawn calamity is scheduled for the following year, within the slots of
-each season (see the table above). It is announced as soon as it is drawn, and the **spring omen**
-reveals the season and region of every calamity of the year.
+A calamity met while drawing is set aside for the following year, within the
+slots of the year (three times the slots of a season, see the table above);
+beyond that it is discarded. In winter each calamity set aside receives its
+season and its region, which you do not know in advance: at the start of each
+action season only the calamities striking that season are announced, so that
+you can cancel them with your cards.
 
 <a id="rules-bonus-cards"></a>
 
@@ -901,6 +905,8 @@ card. Army orders are free.
 
 | Syntax | Card |
 |---|---|
+| `T N` | Draw a noble card (once per turn, hand not full) |
+| `D C KIND` · `D C CCC` | Discard a special card · a noble or dignity card from your hand |
 | `P FW XXX` · `P AH XXX` | Fair weather · Abundant harvest, on a region's seed village |
 | `P RV TER` | Revolt |
 | `P TX XXX` · `P TX HHH XXX` · `P TX KKK XXX` | Seigneurial tax · by the holder · royal tax |
@@ -919,8 +925,6 @@ card. Army orders are free.
 
 | Syntax | Order | Main condition | Cost |
 |---|---|---|---|
-| `T N` | Draw a noble card | once per winter, hand not full | 0 |
-| `D C CCC` | Discard a card from your hand | — | 0 |
 | `R N CCC XXX [EON]` | Recruit a noble | castle or village of yours, with one of your armies; `EON`: a lady and the `EON` card in hand | 0 |
 | `C N HHH CCC` | Claim | `CLM` card; `HHH` recruited during a marriage with `CCC` | 0 |
 | `D N NNN CCC` | Grant a dignity | card in hand | 0 |

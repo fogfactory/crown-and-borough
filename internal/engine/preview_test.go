@@ -2,6 +2,7 @@ package engine
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"testing"
 
@@ -273,5 +274,34 @@ func TestPreviewOrdersAppliesAnAstrologerRitualLine(t *testing.T) {
 	}
 	if len(preview.Winter) != 1 || !preview.Winter[0].Applied || len(preview.Warnings) != 0 {
 		t.Errorf("astrologer line = %#v (warnings %#v), want an applied line", preview.Winter, preview.Warnings)
+	}
+}
+
+// A discard of the same special sheet frees the place a noble draw needs: the
+// preview must agree with the resolution.
+func TestPreviewSpecialCardsCountsTheDiscardsOfTheSheet(t *testing.T) {
+	state := outsideWinterTwoPlayerState(t)
+	pileNobleCard(state, "ELE", "Eleonore", models.SexFemale)
+	// The special hand fills the places the noble hand leaves free.
+	state.SpecialDeck = &models.SpecialDeck{DrawPile: []models.SpecialCardID{}, Discard: []models.SpecialCardID{}, Hands: map[models.PlayerID][]models.SpecialCardID{"P1": {}}}
+	for index := 0; index < testBalance().SpecialOrders.HandLimit-len(state.NobleDeck.Hands["P1"]); index++ {
+		id := models.SpecialCardID(fmt.Sprintf("C%d", index+1))
+		state.SpecialDeck.Cards = append(state.SpecialDeck.Cards, models.SpecialCard{ID: id, Kind: models.CardKindFairWeather})
+		state.SpecialDeck.Hands["P1"] = append(state.SpecialDeck.Hands["P1"], id)
+	}
+	validateTestState(t, state)
+	preview := func(text string) []WinterLinePreview {
+		t.Helper()
+		result, err := PreviewOrders(state, testBalance(), "P1", OrdersInput{Special: []DeckSubmission{{Player: "P1", Text: text}}})
+		if err != nil {
+			t.Fatalf("PreviewOrders = %v", err)
+		}
+		return result.Special
+	}
+	if entries := preview("T N"); len(entries) != 1 || entries[0].Applied {
+		t.Fatalf("T N with a full hand = %+v, want it rejected", entries)
+	}
+	if entries := preview("D C BT\nT N"); len(entries) != 1 || !entries[0].Applied {
+		t.Errorf("T N after a discard = %+v, want it applied", entries)
 	}
 }

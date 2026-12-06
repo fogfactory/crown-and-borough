@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
@@ -15,7 +16,7 @@ type demoScenario = struct {
 
 func init() {
 	demoScenarios["dignities-winter"] = demoScenario{
-		description: "winter (see the winter scenario): P1 has a Witch (ZOE) and an Astrologue (ZAS), P3 an Enchanteresse (ZEN) standing in the Witch's region (a conflict), the draw pile starts with calamities; P2 holds a lady card (ZEL) and the Éon card: `R N ZEL <village> EON` recruits her under a male identity",
+		description: "winter (see the winter scenario): P1 has a Witch (ZOE) and an Astrologue (ZAS), P3 an Enchanteresse (ZEN) standing in the Witch's region (a conflict), three calamities are set aside and the draw pile starts with calamities; P2 holds a lady card (ZEL) and the Éon card: `R N ZEL <village> EON` recruits her under a male identity",
 		apply:       forgeDignitiesWinter,
 	}
 	demoScenarios["dignities-action"] = demoScenario{
@@ -24,24 +25,28 @@ func init() {
 	}
 }
 
-// frontCalamities moves the first count calamity cards of the special draw
-// pile to its top, so that the Astrologue sees them.
-func frontCalamities(state *models.GameState, count int) {
+// stackCalamities sets aside the first aside calamity cards of the special draw
+// pile for the next year, as the draws of the year would have, and moves the
+// next ahead ones to the top of the pile, so that the Astrologue sees both.
+func stackCalamities(state *models.GameState, aside, ahead int) {
 	deck := state.SpecialDeck
 	if deck == nil {
 		return
 	}
 	var front []models.SpecialCardID
 	for _, card := range deck.Cards {
-		if !card.Kind.IsCalamity() || len(front) == count {
+		if !card.Kind.IsCalamity() || len(deck.SetAside)+len(front) == aside+ahead {
 			continue
 		}
-		for position, id := range deck.DrawPile {
-			if id == card.ID {
-				deck.DrawPile = append(deck.DrawPile[:position], deck.DrawPile[position+1:]...)
-				front = append(front, id)
-				break
-			}
+		position := slices.Index(deck.DrawPile, card.ID)
+		if position < 0 {
+			continue
+		}
+		deck.DrawPile = slices.Delete(deck.DrawPile, position, position+1)
+		if len(deck.SetAside) < aside {
+			deck.SetAside = append(deck.SetAside, card.ID)
+		} else {
+			front = append(front, card.ID)
 		}
 	}
 	deck.DrawPile = append(front, deck.DrawPile...)
@@ -80,7 +85,7 @@ func forgeDignitiesWinter(state *models.GameState) error {
 		LocationID: witchRegion, Status: models.NobleStatusFree,
 		Dignities: []models.Dignity{models.DignityEnchantress},
 	})
-	frontCalamities(state, 6)
+	stackCalamities(state, 3, 3)
 	handNobleCards(state, "P2",
 		models.NobleCard{ID: "KQ1", Kind: models.NobleCardKindNoble, Code: "ZEL", Name: "Éléonore", Sex: models.SexFemale},
 		models.NobleCard{ID: "KQ2", Kind: models.NobleCardKindDignity, Code: models.DignityEonCardCode, Dignity: models.DignityChevalierDEon},

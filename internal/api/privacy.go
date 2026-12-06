@@ -407,7 +407,6 @@ type TurnReportView struct {
 	Rumors        []engine.RumorReport        `json:"rumors"`
 	Cards         []engine.CardReport         `json:"cards"`
 	Announcements []engine.AnnouncementReport `json:"announcements"`
-	Augury        *engine.AuguryReport        `json:"augury,omitempty"`
 	Winter        *engine.WinterReport        `json:"winter,omitempty"`
 	Fiefs         []engine.FiefReport         `json:"fiefs"`
 	Marriages     []engine.MarriageReport     `json:"marriages"`
@@ -645,7 +644,6 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 		Rumors:        append([]engine.RumorReport{}, report.Rumors...),
 		Cards:         visibleCards(report.Cards, viewer),
 		Announcements: append([]engine.AnnouncementReport{}, report.Announcements...),
-		Augury:        report.Augury,
 		Winter:        report.Winter,
 		Fiefs:         append([]engine.FiefReport{}, report.Fiefs...),
 		Marriages:     append([]engine.MarriageReport{}, report.Marriages...),

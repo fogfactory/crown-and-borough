@@ -126,6 +126,7 @@ func cloneSpecialDeck(source *models.SpecialDeck) *models.SpecialDeck {
 		Cards:    cloneSlice(source.Cards),
 		DrawPile: cloneSlice(source.DrawPile),
 		Discard:  cloneSlice(source.Discard),
+		SetAside: cloneSlice(source.SetAside),
 	}
 	if source.Hands != nil {
 		clone.Hands = make(map[models.PlayerID][]models.SpecialCardID, len(source.Hands))
