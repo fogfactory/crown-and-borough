@@ -411,7 +411,8 @@ assassinats. Le détail est en annexe B.
 Les nobles se piochent dans un **deck commun** à tous les joueurs, qui mêle
 des cartes de noble (un prénom, un sexe) et des cartes de dignité.
 
-- **Piocher** : `T N`, une fois par hiver.
+- **Piocher** : `T N`, une fois par tour d'action (dans le champ des cartes
+  spéciales).
 - **Recruter** : `R N CCC XXX` fait apparaître le noble de la carte `CCC` sur
   `XXX`, qui doit être un château ou un village à toi, avec une de tes armées.
   Le noble peut donner des ordres à partir de la saison suivante. Il arrive
@@ -644,8 +645,9 @@ religieux se perd à la mort ou par excommunication, jamais par capture.
 
 Les cartes se jouent au printemps, en été ou en automne, dans le champ
 **cartes spéciales**, sans noble. Elles sont résolues avant les ordres
-d'armée. En hiver, ta main se complète d'elle-même, jusqu'à
-{{special_orders.draw_orders_limit}} cartes par hiver tous decks confondus.
+d'armée. Ensuite, ta main se complète d'elle-même, jusqu'à
+{{special_orders.draw_orders_limit}} cartes par tour d'action tous decks confondus, après
+tes défausses (`D C`) et les cartes jouées. Rien ne se pioche en hiver.
 
 Le deck grandit avec la table : ses effectifs sont donnés ci-dessous.
 
@@ -670,9 +672,12 @@ moins une fois dans le deck, même à petite table.
 | <img src="/icons/raining.svg" width="22" alt=""> | Mauvais temps | Bloque les mouvements qui partent de la région ou y entrent (sauf maintien et soutien défensif) ; les moulins ne produisent rien. |
 | <img src="/icons/desert-skull.svg" width="22" alt=""> | Mauvaise récolte | Supprime les rations de terrain et le revenu territorial. |
 
-Une calamité piochée est programmée pour l'année suivante, dans la limite des
-places de chaque saison (voir le tableau ci-dessus). Elle est annoncée dès son tirage, et le **présage du printemps**
-révèle la saison et la région de toutes les calamités de l'année.
+Une calamité rencontrée en piochant est mise de côté pour l'année suivante, dans la
+limite des places de l'année (trois fois les places d'une saison, voir le tableau
+ci-dessus) ; au-delà, elle est défaussée. À l'hiver, chaque calamité mise de
+côté reçoit sa saison et sa région, que tu ne connais pas à l'avance : au début
+de chaque tour d'action, seules les calamités qui frappent la saison sont
+annoncées, pour que tu puisses les annuler avec tes cartes.
 
 <a id="rules-bonus-cards"></a>
 
@@ -926,6 +931,8 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 
 | Syntaxe | Carte |
 |---|---|
+| `T N` | Piocher une carte de noble (une fois par tour, main non pleine) |
+| `D C KIND` · `D C CCC` | Défausser une carte spéciale · une carte de noble ou de dignité de ta main |
 | `P BT XXX` · `P RA XXX` | Beau temps · Bonne récolte, sur le chef-lieu d'une région |
 | `P RE TER` | Révolte |
 | `P TX XXX` · `P TX HHH XXX` · `P TX KKK XXX` | Taxe seigneuriale · par le titulaire · taxe royale |
@@ -944,8 +951,6 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 
 | Syntaxe | Ordre | Condition principale | Coût |
 |---|---|---|---|
-| `T N` | Piocher une carte de noble | une fois par hiver, main non pleine | 0 |
-| `D C CCC` | Défausser une carte de ta main | — | 0 |
 | `R N CCC XXX [EON]` | Recruter un noble | château ou village à toi, avec une de tes armées ; `EON` : une dame et la carte `EON` en main | 0 |
 | `C N HHH CCC` | Prétention | carte `CLM` ; `HHH` né d'un mariage avec `CCC` | 0 |
 | `D N NNN CCC` | Conférer une dignité | carte en main | 0 |

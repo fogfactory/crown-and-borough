@@ -384,7 +384,7 @@ func TestResolveTurnAcceptsCardOrdersOfTheSpecialBoxOutsideWinter(t *testing.T) 
 
 func TestResolveTurnRejectsTheWinterSheetOutsideWinter(t *testing.T) {
 	state := outsideWinterTwoPlayerState(t)
-	for _, line := range []string{"C N KID ANN", "C M AAA", "R T AAA", "T N", "D C CLM"} {
+	for _, line := range []string{"C N KID ANN", "C M AAA", "R T AAA"} {
 		_, err := ResolveTurn(state, testBalance(), OrdersInput{Winter: []WinterSubmission{{Player: "P1", Lines: line}}})
 		var inputErrors *InputErrors
 		if !errors.As(err, &inputErrors) {

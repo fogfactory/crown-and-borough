@@ -108,6 +108,7 @@ const (
 	WinterMarriageShape          = "error.winter.marriage_shape"
 	WinterTransferNobleShape     = "error.winter.transfer_noble_shape"
 	WinterNobleDrawShape         = "error.winter.noble_draw_shape"
+	WinterActionSeasonOnly       = "error.winter.action_season_only"
 	WinterRecruitNobleShape      = "error.winter.recruit_noble_shape"
 	WinterDignityShape           = "error.winter.dignity_shape"
 	WinterCandidacyShape         = "error.winter.candidacy_shape"
@@ -261,6 +262,7 @@ func init() {
 	register(WinterBuyCardinalBid, "bid %q must be a positive integer", "la mise %q doit être un entier positif")
 	register(WinterCandidacyShape, "K E requires your noble then the seed village of the bishopric; K P and K R require your noble", "K E exige votre noble puis le village seed de l'évêché ; K P et K R exigent votre noble")
 	register(WinterVoteShape, "V E requires the candidate then the seed village of the bishopric; V P and V R require the candidate", "V E exige le candidat puis le village seed de l'évêché ; V P et V R exigent le candidat")
+	register(WinterActionSeasonOnly, "cards are drawn and discarded (T N, D C) in the action seasons, with the special orders; nothing is drawn in winter", "les cartes se piochent et se défaussent (T N, D C) pendant les saisons d'action, avec les ordres spéciaux ; rien ne se pioche en hiver")
 	register(WinterNobleDrawShape, "T N takes no argument", "T N ne prend aucun argument")
 	register(WinterRecruitNobleShape, "R N requires a noble card code and a castle or village code, optionally followed by EON", "R N exige un code de carte de noble et un code de château ou village, éventuellement suivi de EON")
 	register(WinterDiscardNobleShape, "D C takes one card code from your noble hand (noble trigram or dignity code)", "D C prend un code de carte de votre main de nobles (trigramme de noble ou code de dignité)")

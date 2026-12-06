@@ -86,11 +86,19 @@ func ParseSpecialLines(text string, game *models.GameState) []SpecialLine {
 	return lines
 }
 
-// parseSpecialCardLine parses a noble-deck card order (R N XXX YYY [EON], C N HHH
-// CCC, D N XXX CCC [YYY]) found in a special orders text. isCard is false for
+// parseSpecialCardLine parses a noble-deck card order (T N, D C CCC, R N XXX YYY
+// [EON], C N HHH CCC, D N XXX CCC [YYY]) found in a special orders text. isCard is false for
 // any other line, which belongs to the special-card parser.
 func parseSpecialCardLine(line string, lineNumber int, game *models.GameState) (order models.WinterOrder, parseError *ParseError, isCard bool) {
 	fields := strings.Fields(line)
+	if len(fields) >= 2 && fields[0] == "T" && fields[1] == "N" {
+		order, parseError = parseDrawNobleLine(fields, lineNumber)
+		return order, parseError, true
+	}
+	if len(fields) >= 2 && fields[0] == "D" && fields[1] == "C" && !isSpecialDiscardLine(fields) {
+		order, parseError = parseDiscardNobleLine(fields, lineNumber)
+		return order, parseError, true
+	}
 	if len(fields) < 2 || fields[1] != "N" {
 		return models.WinterOrder{}, nil, false
 	}

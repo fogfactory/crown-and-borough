@@ -29,6 +29,23 @@ func resolveNobleDeckWinter(t *testing.T, state *models.GameState, winter map[mo
 	return resolution
 }
 
+// resolveNobleDeck resolves the card orders of the noble deck on a spring turn:
+// the draws and the discards of the noble hand are played there, never in
+// winter.
+func resolveNobleDeck(t *testing.T, state *models.GameState, cardOrders map[models.PlayerID][]models.WinterOrder) Resolution {
+	t.Helper()
+	state.Turn = 1
+	state.Season = models.SeasonSpring
+	validateTestState(t, state)
+	balance := testBalance()
+	balance.SpecialOrders.DrawOrdersLimit = 2
+	resolution, err := ResolveWithOrders(state, balance, nil, cardOrders)
+	if err != nil {
+		t.Fatalf("ResolveWithOrders: %v", err)
+	}
+	return resolution
+}
+
 func rejectionReasons(events []Event) []string {
 	reasons := []string{}
 	for _, event := range eventsOfType(events, EventTypeRejected) {
@@ -37,7 +54,7 @@ func rejectionReasons(events []Event) []string {
 	return reasons
 }
 
-func TestDrawNobleOrderDrawsTopCardOncePerPlayerAndWinter(t *testing.T) {
+func TestDrawNobleOrderDrawsTopCardOncePerPlayerAndTurn(t *testing.T) {
 	state := deckOrdersState(t)
 	first := pileNobleCard(state, "ELE", "Eleonore", models.SexFemale)
 	second := pileNobleCard(state, "GUI", "Guy", models.SexMale)
@@ -45,7 +62,7 @@ func TestDrawNobleOrderDrawsTopCardOncePerPlayerAndWinter(t *testing.T) {
 	draw := func(id models.OrderID) models.WinterOrder {
 		return models.WinterOrder{ID: id, Type: models.WinterOrderTypeDrawNoble}
 	}
-	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{
+	resolution := resolveNobleDeck(t, state, map[models.PlayerID][]models.WinterOrder{
 		"P1": {draw("O1"), draw("O2")},
 		"P2": {draw("O1")},
 	})
@@ -71,13 +88,10 @@ func TestDrawNobleOrderDrawsTopCardOncePerPlayerAndWinter(t *testing.T) {
 		t.Error("ResolveWinter mutated its input deck")
 	}
 
-	// A new winter allows a new draw.
+	// A new turn allows a new draw.
 	next := cloneGameState(resolution.State)
 	next.Turn += 4
-	again, err := ResolveWinter(next, testBalance(), map[models.PlayerID][]models.WinterOrder{"P1": {draw("O1")}})
-	if err != nil {
-		t.Fatalf("ResolveWinter: %v", err)
-	}
+	again := resolveNobleDeck(t, next, map[models.PlayerID][]models.WinterOrder{"P1": {draw("O1")}})
 	if hand := again.State.NobleDeck.Hands["P1"]; len(hand) != 2 {
 		t.Errorf("P1 hand = %v, want a second card the next winter", hand)
 	}
@@ -91,7 +105,7 @@ func TestDrawNobleOrderRejectsEmptyDeck(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			state := deckOrdersState(t)
 			prepare(state)
-			resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{
+			resolution := resolveNobleDeck(t, state, map[models.PlayerID][]models.WinterOrder{
 				"P1": {{ID: "O1", Type: models.WinterOrderTypeDrawNoble}},
 			})
 			if reasons := rejectionReasons(resolution.Events); len(reasons) != 1 || reasons[0] != "noble_deck_empty" {
@@ -104,11 +118,11 @@ func TestDrawNobleOrderRejectsEmptyDeck(t *testing.T) {
 func TestDrawThenPlayNextWinter(t *testing.T) {
 	state := deckOrdersState(t)
 	pileNobleCard(state, "ELE", "Eleonore", models.SexFemale)
-	drawn := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{
+	drawn := resolveNobleDeck(t, state, map[models.PlayerID][]models.WinterOrder{
 		"P1": {{ID: "O1", Type: models.WinterOrderTypeDrawNoble}},
 	}).State
 	drawn.Turn += 4
-	played := resolveNobleDeckWinter(t, drawn, map[models.PlayerID][]models.WinterOrder{
+	played := resolveNobleDeck(t, drawn, map[models.PlayerID][]models.WinterOrder{
 		"P1": {{ID: "O1", Type: models.WinterOrderTypeRecruitNoble, CardCode: "ELE", TerritoryID: "AAA"}},
 	})
 	if len(played.State.Nobles) != 1 || played.State.Nobles[0].Code != "ELE" {
@@ -296,21 +310,20 @@ func TestAssignFiefRejectsBastardWhileNonBastardLives(t *testing.T) {
 func TestParseNobleDeckOrders(t *testing.T) {
 	state := deckOrdersState(t)
 	addNoble(state, "N1", "ONE", "P1", "AAA")
-	parsed, parseErrors := orders.ParseWinterOrders("t n\nr n ele aaa\nd n one bas\nd n one abb aaa\nd a one pe", state)
+	parsed, parseErrors := orders.ParseWinterOrders("r n ele aaa\nd n one bas\nd n one abb aaa\nd a one pe", state)
 	if len(parseErrors) != 0 {
 		t.Fatalf("ParseWinterOrders errors = %#v", parseErrors)
 	}
 	want := []models.WinterOrder{
-		{ID: "O1", Type: models.WinterOrderTypeDrawNoble},
-		{ID: "O2", Type: models.WinterOrderTypeRecruitNoble, CardCode: "ELE", TerritoryID: "AAA"},
-		{ID: "O3", Type: models.WinterOrderTypeDignity, NobleCode: "ONE", CardCode: "BAS"},
-		{ID: "O4", Type: models.WinterOrderTypeDignity, NobleCode: "ONE", CardCode: "ABB", TerritoryID: "AAA"},
-		{ID: "O5", Type: models.WinterOrderTypeRitual, Dignity: models.DignityAstrologer, NobleCode: "ONE", Calamity: models.CardKindPlague},
+		{ID: "O1", Type: models.WinterOrderTypeRecruitNoble, CardCode: "ELE", TerritoryID: "AAA"},
+		{ID: "O2", Type: models.WinterOrderTypeDignity, NobleCode: "ONE", CardCode: "BAS"},
+		{ID: "O3", Type: models.WinterOrderTypeDignity, NobleCode: "ONE", CardCode: "ABB", TerritoryID: "AAA"},
+		{ID: "O4", Type: models.WinterOrderTypeRitual, Dignity: models.DignityAstrologer, NobleCode: "ONE", Calamity: models.CardKindPlague},
 	}
 	if !reflect.DeepEqual(parsed, want) {
 		t.Errorf("parsed = %#v, want %#v", parsed, want)
 	}
-	for _, line := range []string{"T N 3", "R N AAA", "R N ELE AAA ZZZ", "R N ELE ZZZ", "R N el AAA", "D N ONE", "D N XXX BAS", "D N ONE ba", "D N ONE BAS AAA ZZZ", "D N ONE BAS ZZZ", "D A ONE", "D A ONE BT", "D A ONE 2", "D A ONE PE MT", "D A ZZZ PE", "D X ONE PE", "V C ONE 1", "T X"} {
+	for _, line := range []string{"T N", "R N AAA", "R N ELE AAA ZZZ", "R N ELE ZZZ", "R N el AAA", "D N ONE", "D N XXX BAS", "D N ONE ba", "D N ONE BAS AAA ZZZ", "D N ONE BAS ZZZ", "D A ONE", "D A ONE BT", "D A ONE 2", "D A ONE PE MT", "D A ZZZ PE", "D X ONE PE", "V C ONE 1", "T X"} {
 		if _, parseErrors := orders.ParseWinterOrders(line, state); len(parseErrors) == 0 {
 			t.Errorf("ParseWinterOrders(%q) accepted a malformed order", line)
 		}
@@ -359,8 +372,8 @@ func TestDrawNobleReshufflesDiscardWhenPileIsEmpty(t *testing.T) {
 		return state
 	}
 	draw := map[models.PlayerID][]models.WinterOrder{"P1": {{ID: "O1", Type: models.WinterOrderTypeDrawNoble}}}
-	first := resolveNobleDeckWinter(t, build(), draw)
-	second := resolveNobleDeckWinter(t, build(), draw)
+	first := resolveNobleDeck(t, build(), draw)
+	second := resolveNobleDeck(t, build(), draw)
 	deck := first.State.NobleDeck
 	if len(deck.Hands["P1"]) != 1 || len(deck.DrawPile) != 4 || len(deck.Discard) != 0 || deck.Reshuffles != 1 {
 		t.Fatalf("deck = %+v, want one card drawn from the reshuffled discard", deck)
@@ -374,7 +387,7 @@ func TestDrawNobleReshufflesDiscardWhenPileIsEmpty(t *testing.T) {
 	// The counter changes the next shuffle.
 	other := build()
 	other.NobleDeck.Reshuffles = 7
-	third := resolveNobleDeckWinter(t, other, draw)
+	third := resolveNobleDeck(t, other, draw)
 	if third.State.NobleDeck.Reshuffles != 8 {
 		t.Errorf("reshuffles = %d, want the counter to advance to 8", third.State.NobleDeck.Reshuffles)
 	}
@@ -383,7 +396,7 @@ func TestDrawNobleReshufflesDiscardWhenPileIsEmpty(t *testing.T) {
 func TestDrawNobleRejectsWhenBothPilesAreEmpty(t *testing.T) {
 	state := deckOrdersState(t)
 	ensureNobleDeck(state)
-	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{
+	resolution := resolveNobleDeck(t, state, map[models.PlayerID][]models.WinterOrder{
 		"P1": {{ID: "O1", Type: models.WinterOrderTypeDrawNoble}},
 	})
 	if reasons := rejectionReasons(resolution.Events); len(reasons) != 1 || reasons[0] != "noble_deck_empty" {
@@ -515,7 +528,7 @@ func TestDrawNobleOrderRejectedWhenSharedHandIsFull(t *testing.T) {
 	held := []models.NobleCardID{pileNobleCard(state, "GUI", "Guy", models.SexMale), pileNobleCard(state, "MAH", "Mahaut", models.SexFemale)}
 	state.NobleDeck.DrawPile = slicesWithout(state.NobleDeck.DrawPile, held)
 	state.NobleDeck.Hands["P1"] = held
-	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{
+	resolution := resolveNobleDeck(t, state, map[models.PlayerID][]models.WinterOrder{
 		"P1": {{ID: "O1", Type: models.WinterOrderTypeDrawNoble}},
 	})
 	if reasons := rejectionReasons(resolution.Events); len(reasons) != 1 || reasons[0] != "hand_limit_reached" {
@@ -562,7 +575,7 @@ func refillState(t *testing.T, nobleHand int) *models.GameState {
 
 func TestSpecialRefillRespectsNobleHandCards(t *testing.T) {
 	state := refillState(t, 3)
-	resolution := resolveNobleDeckWinter(t, state, nil)
+	resolution := resolveNobleDeck(t, state, nil)
 	if got := len(resolution.State.SpecialDeck.Hands["P1"]); got != 1 {
 		t.Errorf("special hand = %d cards, want 1 free slot filled (3 noble cards held, limit 4)", got)
 	}
@@ -570,7 +583,7 @@ func TestSpecialRefillRespectsNobleHandCards(t *testing.T) {
 
 func TestSpecialRefillWithoutNobleDrawFillsTwo(t *testing.T) {
 	state := refillState(t, 0)
-	resolution := resolveNobleDeckWinter(t, state, nil)
+	resolution := resolveNobleDeck(t, state, nil)
 	if got := len(resolution.State.SpecialDeck.Hands["P1"]); got != 2 {
 		t.Errorf("special hand = %d cards, want 2", got)
 	}
@@ -578,7 +591,7 @@ func TestSpecialRefillWithoutNobleDrawFillsTwo(t *testing.T) {
 
 func TestNobleDrawAndSpecialRefillShareTwoDrawsPerWinter(t *testing.T) {
 	state := refillState(t, 0)
-	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{
+	resolution := resolveNobleDeck(t, state, map[models.PlayerID][]models.WinterOrder{
 		"P1": {{ID: "O1", Type: models.WinterOrderTypeDrawNoble}},
 	})
 	if got := len(resolution.State.NobleDeck.Hands["P1"]); got != 1 {
@@ -597,7 +610,7 @@ func TestDiscardNobleCardMovesNobleAndDignityCardsToDiscard(t *testing.T) {
 	state := deckOrdersState(t)
 	nobleCard := giveNobleCard(state, "P1", "ELE", "Eleonore", models.SexFemale)
 	dignityCard := giveDignityCard(state, "P1")
-	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{
+	resolution := resolveNobleDeck(t, state, map[models.PlayerID][]models.WinterOrder{
 		"P1": {discardOrder("O1", "ELE"), discardOrder("O2", "BAS")},
 	})
 	deck := resolution.State.NobleDeck
@@ -629,7 +642,7 @@ func TestDiscardNobleCardRejectsCardNotInHandAndSecondDiscard(t *testing.T) {
 	state := deckOrdersState(t)
 	giveNobleCard(state, "P1", "ELE", "Eleonore", models.SexFemale)
 	giveNobleCard(state, "P2", "GUI", "Guy", models.SexMale)
-	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{
+	resolution := resolveNobleDeck(t, state, map[models.PlayerID][]models.WinterOrder{
 		"P1": {discardOrder("O1", "GUI"), discardOrder("O2", "BAS"), discardOrder("O3", "ELE"), discardOrder("O4", "ELE")},
 	})
 	if reasons := rejectionReasons(resolution.Events); len(reasons) != 3 || slices.ContainsFunc(reasons, func(reason string) bool { return reason != "card_not_in_hand" }) {
@@ -644,7 +657,7 @@ func TestDiscardNobleCardRejectsCardNotInHandAndSecondDiscard(t *testing.T) {
 func TestDiscardedCardCannotBePlayedTheSameWinter(t *testing.T) {
 	state := deckOrdersState(t)
 	giveNobleCard(state, "P1", "ELE", "Eleonore", models.SexFemale)
-	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{
+	resolution := resolveNobleDeck(t, state, map[models.PlayerID][]models.WinterOrder{
 		"P1": {discardOrder("O1", "ELE"), {ID: "O2", Type: models.WinterOrderTypeRecruitNoble, CardCode: "ELE", TerritoryID: "AAA"}},
 	})
 	if reasons := rejectionReasons(resolution.Events); len(reasons) != 1 || reasons[0] != "card_not_in_hand" {
@@ -665,11 +678,11 @@ func TestDiscardFreesHandSlotForDrawInTheSameSheet(t *testing.T) {
 		return state
 	}
 	draw := models.WinterOrder{ID: "O2", Type: models.WinterOrderTypeDrawNoble}
-	full := resolveNobleDeckWinter(t, build(), map[models.PlayerID][]models.WinterOrder{"P1": {{ID: "O1", Type: models.WinterOrderTypeDrawNoble}}})
+	full := resolveNobleDeck(t, build(), map[models.PlayerID][]models.WinterOrder{"P1": {{ID: "O1", Type: models.WinterOrderTypeDrawNoble}}})
 	if reasons := rejectionReasons(full.Events); len(reasons) != 1 || reasons[0] != "hand_limit_reached" {
 		t.Fatalf("rejections = %v, want hand_limit_reached with a full hand", reasons)
 	}
-	freed := resolveNobleDeckWinter(t, build(), map[models.PlayerID][]models.WinterOrder{"P1": {discardOrder("O1", "AAB"), draw}})
+	freed := resolveNobleDeck(t, build(), map[models.PlayerID][]models.WinterOrder{"P1": {discardOrder("O1", "AAB"), draw}})
 	if reasons := rejectionReasons(freed.Events); len(reasons) != 0 {
 		t.Errorf("rejections = %v, want the draw to use the freed slot", reasons)
 	}
@@ -683,9 +696,9 @@ func TestDiscardedNobleCardsAreReshuffledIntoTheDrawPile(t *testing.T) {
 	state := deckOrdersState(t)
 	ensureNobleDeck(state)
 	cardID := giveNobleCard(state, "P1", "ELE", "Eleonore", models.SexFemale)
-	discarded := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {discardOrder("O1", "ELE")}}).State
+	discarded := resolveNobleDeck(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {discardOrder("O1", "ELE")}}).State
 	discarded.Turn += 4
-	resolution := resolveNobleDeckWinter(t, discarded, map[models.PlayerID][]models.WinterOrder{"P1": {{ID: "O1", Type: models.WinterOrderTypeDrawNoble}}})
+	resolution := resolveNobleDeck(t, discarded, map[models.PlayerID][]models.WinterOrder{"P1": {{ID: "O1", Type: models.WinterOrderTypeDrawNoble}}})
 	deck := resolution.State.NobleDeck
 	if deck.Reshuffles != 1 || !slices.Equal(deck.Hands["P1"], []models.NobleCardID{cardID}) || len(deck.Discard) != 0 {
 		t.Errorf("deck = %+v, want the discarded card reshuffled and drawn back", deck)
@@ -695,7 +708,7 @@ func TestDiscardedNobleCardsAreReshuffledIntoTheDrawPile(t *testing.T) {
 func TestDeckValidationKeepsEveryCardInOneLocationAfterDiscard(t *testing.T) {
 	state := deckOrdersState(t)
 	cardID := giveNobleCard(state, "P1", "ELE", "Eleonore", models.SexFemale)
-	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {discardOrder("O1", "ELE")}})
+	resolution := resolveNobleDeck(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {discardOrder("O1", "ELE")}})
 	validateTestState(t, resolution.State)
 	// A discarded noble card still reserves its code against a living noble.
 	broken := cloneGameState(resolution.State)

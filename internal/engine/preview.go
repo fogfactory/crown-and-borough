@@ -178,7 +178,7 @@ func previewSpecialCards(preview *OrdersPreview, game *models.GameState, balance
 	if len(cardOrders) == 0 {
 		return nil
 	}
-	events, err := applyCharacterCardOrders(cloneGameState(game), balance, map[models.PlayerID][]models.WinterOrder{playerID: cardOrders})
+	events, _, err := applyCharacterCardOrders(cloneGameState(game), balance, nil, map[models.PlayerID][]models.WinterOrder{playerID: cardOrders})
 	if err != nil {
 		return fmt.Errorf("engine: preview card orders: %w", err)
 	}

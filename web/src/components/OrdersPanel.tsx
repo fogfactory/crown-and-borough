@@ -518,7 +518,7 @@ function NobleCardActions({
   regions: Region[]
   winterDraft: string
   onWinterChange: (text: string) => void
-  /** Outside winter only cards can be played: no discard. */
+  /** Action seasons: the cards are played and discarded with the special orders. */
   cardsOnly?: boolean
 }) {
   const { t } = useLanguage()
@@ -679,7 +679,7 @@ function NobleCardActions({
           onConfirm={(line) => onWinterChange(appendDraftLine(winterDraft, line))}
         />
       )}
-      {!cardsOnly && (
+      {cardsOnly && (
         <Button
           type="button"
           variant="outline"
@@ -703,9 +703,9 @@ function NobleCardActions({
 }
 
 /**
- * Controls of a special card of the hand: in winter, play the cards played in
- * every season and discard (`D C KIND`); in an action season, the card's own
- * play orders.
+ * Controls of a special card of the hand: in an action season, the card's own
+ * play orders and its discard (`D C KIND`); in winter, only the cards played
+ * on the winter sheet.
  */
 function SpecialCardActions({
   state,
@@ -735,24 +735,44 @@ function SpecialCardActions({
   const { t } = useLanguage()
   if (cardsOnly) {
     if (specialDraft === undefined || !onSpecialChange) return null
+    const card = formatCardLabel(kind, t)
+    const code = shortCode(kind)
+    const discarded = draftDiscardCount(draftLines(specialDraft), code)
+    const cardLabel = copies > 1 ? `${card} ×${copies}` : card
     return (
-      <SpecialCardOrders
-        only={kind}
-        state={state}
-        player={player}
-        mapTerritories={mapTerritories}
-        regions={regions}
-        draft={specialDraft}
-        onChange={onSpecialChange}
-      />
+      <>
+        <SpecialCardOrders
+          only={kind}
+          state={state}
+          player={player}
+          mapTerritories={mapTerritories}
+          regions={regions}
+          draft={specialDraft}
+          onChange={onSpecialChange}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={discarded >= copies}
+          title={t('orders.discardSpecialCard', { card: cardLabel })}
+          onClick={() =>
+            onSpecialChange(
+              appendDraftLine(
+                specialDraft,
+                `D C ${code} # ${t('orders.comment.discardSpecial', { card })}`,
+              ),
+            )
+          }
+        >
+          {t('hand.discard')}
+        </Button>
+      </>
     )
   }
-  const card = formatCardLabel(kind, t)
-  const code = shortCode(kind)
-  const discarded = draftDiscardCount(draftLines(winterDraft), code)
-  const cardLabel = copies > 1 ? `${card} ×${copies}` : card
-  // The Assassination and Justice cards are played in every season, winter
-  // included: the label is the button that plays them.
+  // Only the Assassination and Justice cards are played in winter, from the
+  // winter sheet: the label is the button that plays them. Nothing is
+  // discarded or drawn in winter.
   const launcherProps = {
     state,
     t,
@@ -761,34 +781,9 @@ function SpecialCardActions({
     add: (line: string) => onWinterChange(appendDraftLine(winterDraft, line)),
     label: t('hand.play'),
   }
-  const playButton =
-    kind === 'assassination'
-      ? assassinationLauncher({ ...launcherProps, player })
-      : kind === 'justice'
-        ? justiceLauncher(launcherProps)
-        : null
-  return (
-    <>
-      {playButton}
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={discarded >= copies}
-        title={t('orders.discardSpecialCard', { card: cardLabel })}
-        onClick={() =>
-          onWinterChange(
-            appendDraftLine(
-              winterDraft,
-              `D C ${code} # ${t('orders.comment.discardSpecial', { card })}`,
-            ),
-          )
-        }
-      >
-        {t('hand.discard')}
-      </Button>
-    </>
-  )
+  if (kind === 'assassination') return assassinationLauncher({ ...launcherProps, player })
+  if (kind === 'justice') return justiceLauncher(launcherProps)
+  return null
 }
 
 /**
@@ -818,7 +813,7 @@ function HandSection({
   /** Action seasons: the special-card sheet, where special cards are played. */
   specialDraft?: string
   onSpecialChange?: (text: string) => void
-  /** Outside winter: play the cards of the hand, no draw nor discard. */
+  /** Action seasons: play, draw and discard with the special orders. */
   cardsOnly?: boolean
   onOpenRules?: (section: RulesSection) => void
 }) {
@@ -826,19 +821,20 @@ function HandSection({
   const hand = state.nobleHand ?? []
   const deckSize = state.nobleDeckSize ?? 0
   const specialDeckSize = state.specialDeckSize ?? 0
-  // Outside winter the card orders of the noble deck are typed with the
-  // special orders; in winter they share the winter sheet.
+  // Outside winter the card orders of the noble deck, the draw and the
+  // discards are typed with the special orders; in winter the card orders share
+  // the winter sheet and nothing is drawn nor discarded.
   const cardDraft = cardsOnly ? (specialDraft ?? '') : winterDraft
   const onCardDraftChange = cardsOnly ? (onSpecialChange ?? onWinterChange) : onWinterChange
-  const drawn = draftHasNobleDraw(winterDraft)
+  const drawn = draftHasNobleDraw(cardDraft)
   const handLimit = state.handLimit ?? DEFAULT_HAND_LIMIT
   const specialHand = state.specialHand ?? []
   const specialKinds = [...new Set(specialHand)]
   const specialCount = specialHand.length
   const handFull =
-    specialCount + hand.length - draftNobleDiscardCount(winterDraft) >= handLimit
+    specialCount + hand.length - draftNobleDiscardCount(cardDraft) >= handLimit
   const drawDisabled = drawn || deckSize === 0 || handFull
-  const lines = draftLines(winterDraft)
+  const lines = draftLines(cardDraft)
   // The deck contents never change with a draft keystroke: build them once per
   // state and language, not on every render.
   const specialDeckCards = useMemo<DeckCard[]>(
@@ -953,22 +949,22 @@ function HandSection({
                 {t('deck.hand', { count: specialCount + hand.length, limit: handLimit })}
               </span>
             </span>
-            {!cardsOnly && (
+            {cardsOnly && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 disabled={drawDisabled}
-                onClick={() => onWinterChange(appendDraftLine(winterDraft, 'T N'))}
+                onClick={() => onCardDraftChange(appendDraftLine(cardDraft, 'T N'))}
               >
                 {t('orders.nobleDraw')}
               </Button>
             )}
-            {!cardsOnly && drawn && <span>{t('orders.nobleDrawUsed')}</span>}
-            {!cardsOnly && !drawn && deckSize === 0 && (
+            {cardsOnly && drawn && <span>{t('orders.nobleDrawUsed')}</span>}
+            {cardsOnly && !drawn && deckSize === 0 && (
               <span className="text-warning-700">{t('orders.nobleDeckEmpty')}</span>
             )}
-            {!cardsOnly && !drawn && deckSize > 0 && handFull && (
+            {cardsOnly && !drawn && deckSize > 0 && handFull && (
               <span className="text-warning-700">{t('orders.nobleHandFull')}</span>
             )}
           </div>

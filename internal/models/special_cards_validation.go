@@ -41,6 +41,11 @@ func validateSpecialDeck(deck *SpecialDeck, auguries map[int]YearAugury, players
 			return err
 		}
 	}
+	for index, cardID := range deck.SetAside {
+		if err := checkCard(cardID, fmt.Sprintf("set-aside index %d", index), CardKind.IsCalamity); err != nil {
+			return err
+		}
+	}
 	for playerID, hand := range deck.Hands {
 		if !players[playerID] {
 			return fmt.Errorf("models: special deck: hand has unknown player %q", playerID)

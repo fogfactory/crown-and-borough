@@ -6,9 +6,10 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
-// AnnouncementReport describes a scheduled calamity the players can still
-// prepare for. Announcements are surfaced as a warning in the special-cards
-// panel from the moment a calamity is drawn until it applies or is countered.
+// AnnouncementReport describes a calamity that strikes the current season and
+// that the players can still counter. Announcements are surfaced as a warning
+// in the special-cards panel from the start of the turn until the calamity
+// applies or is countered.
 type AnnouncementReport struct {
 	Kind   models.CardKind    `json:"kind"`
 	Season models.Season      `json:"season"`
@@ -17,20 +18,6 @@ type AnnouncementReport struct {
 	// Ritual is set on a calamity bent by a ritual; the interface words its
 	// announcement a little differently, without saying why.
 	Ritual bool `json:"ritual,omitempty"`
-}
-
-func seasonRank(season models.Season) int {
-	switch season {
-	case models.SeasonSpring:
-		return 0
-	case models.SeasonSummer:
-		return 1
-	case models.SeasonAutumn:
-		return 2
-	case models.SeasonWinter:
-		return 3
-	}
-	return 0
 }
 
 // SeedRegionEffects replaces the state's regional effects with the calamities
@@ -70,29 +57,17 @@ func SeedRegionEffects(state *models.GameState) {
 	state.ActiveRegionEffects = effects
 }
 
-// PendingAnnouncements lists scheduled calamities of the given year whose
-// season is still upcoming (inclusive keeps the given season, exclusive drops
-// it), followed by every calamity scheduled for the following year regardless
-// of the augury reveal state.
-func PendingAnnouncements(state *models.GameState, year int, season models.Season, inclusive bool) []AnnouncementReport {
+// CurrentAnnouncements lists the calamities that strike the current season of
+// the state, in the order the reports show them. They are public from the start
+// of the turn, so that the players can cancel them with their cards; the
+// calamities of the later seasons stay unknown.
+func CurrentAnnouncements(state *models.GameState) []AnnouncementReport {
 	announcements := []AnnouncementReport{}
 	if state == nil {
 		return announcements
 	}
-	threshold := seasonRank(season)
-	if augury, exists := state.Auguries[year]; exists {
-		for _, calamity := range augury.Calamities {
-			rank := seasonRank(calamity.Season)
-			if rank > threshold || (inclusive && rank == threshold) {
-				announcements = append(announcements, AnnouncementReport{
-					Kind: calamity.Kind, Season: calamity.Season,
-					Region: calamity.RegionSeed, Year: calamity.Year, Ritual: calamity.Ritual,
-				})
-			}
-		}
-	}
-	if augury, exists := state.Auguries[year+1]; exists {
-		for _, calamity := range augury.Calamities {
+	for _, calamity := range state.Auguries[state.Year()].Calamities {
+		if calamity.Season == state.Season {
 			announcements = append(announcements, AnnouncementReport{
 				Kind: calamity.Kind, Season: calamity.Season,
 				Region: calamity.RegionSeed, Year: calamity.Year, Ritual: calamity.Ritual,
@@ -100,13 +75,6 @@ func PendingAnnouncements(state *models.GameState, year int, season models.Seaso
 		}
 	}
 	sort.SliceStable(announcements, func(i, j int) bool {
-		if announcements[i].Year != announcements[j].Year {
-			return announcements[i].Year < announcements[j].Year
-		}
-		rankI, rankJ := seasonRank(announcements[i].Season), seasonRank(announcements[j].Season)
-		if rankI != rankJ {
-			return rankI < rankJ
-		}
 		if announcements[i].Region != announcements[j].Region {
 			return announcements[i].Region < announcements[j].Region
 		}

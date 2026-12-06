@@ -10,7 +10,7 @@ import (
 
 // ritualTestState has two regions (ROS, BOI), a Witch SOR owned by P1 and
 // standing in BOI, and a draw pile that schedules the three calamities of next
-// year before the bonus cards that fill the hands.
+// year set aside, and bonus cards in the draw pile.
 func ritualTestState(t *testing.T) *models.GameState {
 	t.Helper()
 	state := winterDeckState()
@@ -27,7 +27,8 @@ func ritualTestState(t *testing.T) *models.GameState {
 		{ID: "B3", Kind: models.CardKindFairWeather},
 		{ID: "B4", Kind: models.CardKindFairWeather},
 	}
-	state.SpecialDeck.DrawPile = []models.SpecialCardID{"C1", "B1", "C2", "B2", "C3", "B3", "B4"}
+	state.SpecialDeck.SetAside = []models.SpecialCardID{"C1", "C2", "C3"}
+	state.SpecialDeck.DrawPile = []models.SpecialCardID{"B1", "B2", "B3", "B4"}
 	return state
 }
 
@@ -278,8 +279,10 @@ func TestAstrologerRitualNeedsTheKindInHerForecast(t *testing.T) {
 	state := astrologerState(t)
 	state.SpecialDeck.Cards = append(state.SpecialDeck.Cards, models.SpecialCard{ID: "C4", Kind: models.CardKindFamine}, models.SpecialCard{ID: "C5", Kind: models.CardKindFamine},
 		models.SpecialCard{ID: "C6", Kind: models.CardKindFamine}, models.SpecialCard{ID: "C7", Kind: models.CardKindFamine}, models.SpecialCard{ID: "C8", Kind: models.CardKindBadWeather})
-	state.SpecialDeck.DrawPile = []models.SpecialCardID{"C1", "C3", "C4", "C5", "C6", "C7", "C8", "C2", "B1", "B2", "B3", "B4"}
-	// The forecast is C1, C3, C4, C5: the bad weathers lie beyond it.
+	state.SpecialDeck.SetAside = []models.SpecialCardID{"C1", "C3"}
+	state.SpecialDeck.DrawPile = []models.SpecialCardID{"C4", "C5", "C6", "C7", "C8", "C2", "B1", "B2", "B3", "B4"}
+	// The forecast is C1, C3 (set aside), then C4, C5 (draw pile): the bad
+	// weathers lie beyond it.
 	resolution := resolveRitual(t, state, ritual("O1", models.DignityAstrologer, "SOR", models.CardKindBadWeather))
 	if reasons := electionRejections(resolution.Events); reasons["O1"] != "calamity_not_forecast" {
 		t.Errorf("rejections = %v, want calamity_not_forecast", reasons)
@@ -347,5 +350,47 @@ func TestWinterAidsListTheRituals(t *testing.T) {
 	}
 	if other := ForecastWinterAids(state, winterDeckBalance(), "P2"); len(other.Rituals) != 0 {
 		t.Errorf("another player sees rituals: %+v", other.Rituals)
+	}
+}
+
+// A set-aside calamity struck by the Astrologue is replaced by the next
+// calamity of the draw pile, which is then scheduled like the others.
+func TestAstrologerStrikeOfASetAsideCalamityPullsTheNextOneFromThePile(t *testing.T) {
+	state := astrologerState(t)
+	state.SpecialDeck.Cards = append(state.SpecialDeck.Cards, models.SpecialCard{ID: "C4", Kind: models.CardKindBadWeather})
+	state.SpecialDeck.DrawPile = []models.SpecialCardID{"B1", "C4", "B2", "B3", "B4"}
+	resolution := resolveRitual(t, state, ritual("O1", models.DignityAstrologer, "SOR", models.CardKindBadWeather))
+	deck := resolution.State.SpecialDeck
+	if len(deck.Discard) != 1 || deck.Discard[0] != "C2" {
+		t.Errorf("discard = %v, want the struck C2", deck.Discard)
+	}
+	scheduled := map[models.SpecialCardID]bool{}
+	for _, calamity := range resolution.State.Auguries[2].Calamities {
+		scheduled[calamity.CardID] = true
+	}
+	if scheduled["C2"] || !scheduled["C4"] || len(scheduled) != 3 {
+		t.Errorf("scheduled = %v, want C1, C3 and the replacement C4", scheduled)
+	}
+	for _, id := range deck.DrawPile {
+		if id == "C4" {
+			t.Error("the replacement calamity is still in the draw pile")
+		}
+	}
+}
+
+// A calamity struck among those of the draw pile is simply discarded.
+func TestAstrologerStrikeOfAPileCalamityDiscardsIt(t *testing.T) {
+	state := astrologerState(t)
+	state.SpecialDeck.Cards = []models.SpecialCard{
+		{ID: "C1", Kind: models.CardKindPlague}, {ID: "C3", Kind: models.CardKindFamine},
+		{ID: "C4", Kind: models.CardKindFamine}, {ID: "C5", Kind: models.CardKindBadWeather},
+		{ID: "B1", Kind: models.CardKindFairWeather}, {ID: "B2", Kind: models.CardKindFairWeather},
+	}
+	state.SpecialDeck.SetAside = []models.SpecialCardID{"C1", "C3"}
+	state.SpecialDeck.DrawPile = []models.SpecialCardID{"B1", "C5", "C4", "B2"}
+	resolution := resolveRitual(t, state, ritual("O1", models.DignityAstrologer, "SOR", models.CardKindBadWeather))
+	deck := resolution.State.SpecialDeck
+	if len(deck.Discard) != 1 || deck.Discard[0] != "C5" || len(resolution.State.Auguries[2].Calamities) != 2 {
+		t.Errorf("discard = %v, augury = %+v, want C5 discarded and only C1, C3 scheduled", deck.Discard, resolution.State.Auguries[2])
 	}
 }

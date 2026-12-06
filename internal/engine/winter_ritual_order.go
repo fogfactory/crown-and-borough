@@ -84,8 +84,10 @@ func (order ritualOrder) Apply(ctx *ExecutionContext) {
 }
 
 // strikeForecastCalamity strikes the first calamity of the ritual kind among
-// the forecast next calamities of the draw pile: the card goes to the discard
-// pile and the following calamity takes its place.
+// the forecast calamities: the ones set aside first, then those of the draw
+// pile. A struck draw-pile card goes to the discard pile; a struck set-aside
+// card is replaced by the next calamity of the draw pile (the bonus cards are
+// skipped), which is set aside in its turn.
 func (ctx *resolutionContext) strikeForecastCalamity(ritual *pendingRitual, forecastSize int) {
 	forecast := CalamityForecast(ctx.state, forecastSize)
 	index := slices.IndexFunc(forecast, func(calamity ForecastedCalamity) bool { return calamity.Kind == ritual.order.Calamity })
@@ -93,12 +95,32 @@ func (ctx *resolutionContext) strikeForecastCalamity(ritual *pendingRitual, fore
 		ctx.rejectWinterOrder(ritual.playerID, ritual.order, "calamity_not_forecast")
 		return
 	}
-	struck := forecast[index].CardID
+	struck := forecast[index]
 	deck := ctx.state.SpecialDeck
-	deck.DrawPile = slices.DeleteFunc(deck.DrawPile, func(id models.SpecialCardID) bool { return id == struck })
-	deck.Discard = append(deck.Discard, struck)
+	if struck.SetAside {
+		deck.SetAside = slices.DeleteFunc(deck.SetAside, func(id models.SpecialCardID) bool { return id == struck.CardID })
+	} else {
+		deck.DrawPile = slices.DeleteFunc(deck.DrawPile, func(id models.SpecialCardID) bool { return id == struck.CardID })
+	}
+	deck.Discard = append(deck.Discard, struck.CardID)
+	if struck.SetAside {
+		if next := ctx.nextPileCalamity(); next != "" {
+			deck.DrawPile = slices.DeleteFunc(deck.DrawPile, func(id models.SpecialCardID) bool { return id == next })
+			deck.SetAside = append(deck.SetAside, next)
+		}
+	}
 	ritual.used = true
 	ctx.emitRitualOutcome(ritual, "succeeded", ritual.order.Calamity, "")
+}
+
+// nextPileCalamity is the first calamity card of the draw pile, or "".
+func (ctx *resolutionContext) nextPileCalamity() models.SpecialCardID {
+	for _, cardID := range ctx.state.SpecialDeck.DrawPile {
+		if cardKind(ctx.state.SpecialDeck, cardID).IsCalamity() {
+			return cardID
+		}
+	}
+	return ""
 }
 
 // ritualOf returns the unused ritual of a dignity that targets the kind. Every
@@ -199,14 +221,18 @@ func (ctx *resolutionContext) emitRitualOutcome(ritual *pendingRitual, reason st
 	ctx.events = append(ctx.events, event)
 }
 
-// ForecastedCalamity is one calamity card of the draw pile an astrologer sees.
+// ForecastedCalamity is one calamity card an astrologer sees.
 type ForecastedCalamity struct {
 	CardID models.SpecialCardID
 	Kind   models.CardKind
+	// SetAside is true for a calamity already set aside for the next year,
+	// false for one still in the draw pile.
+	SetAside bool
 }
 
-// CalamityForecast lists the next count calamity cards of the special deck
-// draw pile, in draw order.
+// CalamityForecast lists the next count calamities: the cards set aside this
+// year first, in the order they were met, then the calamity cards of the draw
+// pile, in draw order.
 func CalamityForecast(state *models.GameState, count int) []ForecastedCalamity {
 	if state.SpecialDeck == nil || count <= 0 {
 		return nil
@@ -216,11 +242,16 @@ func CalamityForecast(state *models.GameState, count int) []ForecastedCalamity {
 		kinds[card.ID] = card.Kind
 	}
 	var forecast []ForecastedCalamity
-	for _, cardID := range state.SpecialDeck.DrawPile {
-		if kind := kinds[cardID]; kind.IsCalamity() {
-			forecast = append(forecast, ForecastedCalamity{CardID: cardID, Kind: kind})
-			if len(forecast) == count {
-				break
+	for _, source := range []struct {
+		cards    []models.SpecialCardID
+		setAside bool
+	}{{state.SpecialDeck.SetAside, true}, {state.SpecialDeck.DrawPile, false}} {
+		for _, cardID := range source.cards {
+			if kind := kinds[cardID]; kind.IsCalamity() {
+				forecast = append(forecast, ForecastedCalamity{CardID: cardID, Kind: kind, SetAside: source.setAside})
+				if len(forecast) == count {
+					return forecast
+				}
 			}
 		}
 	}

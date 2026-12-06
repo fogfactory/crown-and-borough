@@ -617,22 +617,42 @@ describe('OrdersPanel noble deck (winter)', () => {
     return onWinterChange
   }
 
+  /** The special sheet of an action season, where cards are drawn and discarded. */
+  function renderDeckAction(specialDraft: string, onSpecialChange = vi.fn(), s = deckState) {
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <OrdersPanel
+          state={{ ...s, season: 'spring' }}
+          player="P1"
+          chainDrafts={{}}
+          winterDraft=""
+          specialDraft={specialDraft}
+          onChainChange={vi.fn()}
+          onWinterChange={vi.fn()}
+          onSpecialChange={onSpecialChange}
+          onOpenRules={vi.fn()}
+        />
+      </LanguageProvider>,
+    )
+    return onSpecialChange
+  }
+
   it('draws a card and shows the deck size', () => {
-    const onWinterChange = renderDeck('')
+    const onSpecialChange = renderDeckAction('')
     expect(screen.getByText(/^Main : 2\//)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Piocher une carte de noble/ }))
-    expect(onWinterChange).toHaveBeenCalledWith('T N\n')
+    expect(onSpecialChange).toHaveBeenCalledWith('T N\n')
   })
 
   it('disables the draw when already ordered or the deck is empty', () => {
-    renderDeck('T N\n')
+    renderDeckAction('T N\n')
     expect(
       screen.getByRole('button', { name: /Piocher une carte de noble/ }),
     ).toBeDisabled()
   })
 
   it('shows the combined hand counter and disables the draw when the hand is full', () => {
-    renderDeck('', vi.fn(), {
+    renderDeckAction('', vi.fn(), {
       ...deckState,
       specialHand: ['fair_weather', 'fair_weather'],
     })
@@ -683,7 +703,7 @@ describe('OrdersPanel noble deck (winter)', () => {
   })
 
   it('keeps the draw enabled while the shared hand has room', () => {
-    renderDeck('', vi.fn(), { ...deckState, specialHand: ['fair_weather'] })
+    renderDeckAction('', vi.fn(), { ...deckState, specialHand: ['fair_weather'] })
     expect(screen.getByText('Main : 3/4')).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /Piocher une carte de noble/ }),
@@ -691,7 +711,7 @@ describe('OrdersPanel noble deck (winter)', () => {
   })
 
   it('disables the draw on an empty deck', () => {
-    renderDeck('', vi.fn(), { ...deckState, nobleDeckSize: 0 })
+    renderDeckAction('', vi.fn(), { ...deckState, nobleDeckSize: 0 })
     expect(
       screen.getByRole('button', { name: /Piocher une carte de noble/ }),
     ).toBeDisabled()
@@ -872,8 +892,8 @@ describe('OrdersPanel noble deck (winter)', () => {
     expect(onWinterChange).toHaveBeenCalledWith('C N HUG ANN # prétention sur Anne par Hugues\n')
   })
 
-  it('offers the card orders outside winter, without draw nor discard', () => {
-    renderDeck('', vi.fn(), { ...deckState, season: 'spring' })
+  it('offers no draw nor discard in winter', () => {
+    renderDeck('')
     pickHandCard('ALB')
     expect(screen.getByRole('button', { name: 'Jouer' })).toBeInTheDocument()
     expect(
@@ -883,17 +903,17 @@ describe('OrdersPanel noble deck (winter)', () => {
   })
 
   it('discards a noble or dignity card from the hand', () => {
-    const onWinterChange = renderDeck('')
+    const onSpecialChange = renderDeckAction('')
     pickHandCard('ALB')
     fireEvent.click(screen.getByRole('button', { name: 'Défausser' }))
-    expect(onWinterChange).toHaveBeenCalledWith('D C ALB # défausser Albert\n')
+    expect(onSpecialChange).toHaveBeenCalledWith('D C ALB # défausser Albert\n')
     pickHandCard('BAS')
     fireEvent.click(screen.getByRole('button', { name: 'Défausser' }))
-    expect(onWinterChange).toHaveBeenLastCalledWith('D C BAS # défausser BAS\n')
+    expect(onSpecialChange).toHaveBeenLastCalledWith('D C BAS # défausser BAS\n')
   })
 
   it('disables the discard of a card already used by a draft line', () => {
-    renderDeck('D C ALB\nD N HUG BAS\n')
+    renderDeckAction('D C ALB\nD N HUG BAS\n')
     // A card discarded by the sheet is greyed and struck through in the fan.
     expect(document.querySelector('[data-hand-card="ALB"]')).toHaveAttribute('data-discarded', 'true')
     pickHandCard('ALB')
@@ -903,7 +923,7 @@ describe('OrdersPanel noble deck (winter)', () => {
   })
 
   it('lets a drafted discard free a slot for the draw', () => {
-    renderDeck('D C ALB\n', vi.fn(), {
+    renderDeckAction('D C ALB\n', vi.fn(), {
       ...deckState,
       specialHand: ['fair_weather', 'fair_weather'],
     })
@@ -1255,11 +1275,17 @@ describe('OrdersPanel title and card order dialogs', () => {
     expect(screen.queryByRole('button', { name: /Bid for a cardinal/ })).toBeNull()
   })
 
-  it('plays a special card on a region and discards it in winter', () => {
-    const onWinterChange = renderWinter({ specialHand: ['fair_weather'] })
+  it('discards a special card with the special orders in an action season', () => {
+    const onSpecialChange = renderAction({ specialHand: ['fair_weather'] })
     pickHandCard()
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
-    expect(onWinterChange).toHaveBeenCalledWith(expect.stringMatching(/^D C BT # discard /))
+    expect(onSpecialChange).toHaveBeenCalledWith(expect.stringMatching(/^D C BT # discard /))
+  })
+
+  it('offers no discard of a special card in winter', () => {
+    renderWinter({ specialHand: ['fair_weather'] })
+    pickHandCard()
+    expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull()
   })
 
   it('shows the calamity a bonus card cancels in the chosen region', () => {

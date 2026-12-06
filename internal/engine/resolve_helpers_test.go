@@ -49,7 +49,7 @@ func testBalance() assetgen.Balance {
 		StartingNobles:    1,
 		StartingTroops:    1,
 		StartingResources: 10,
-		SpecialOrders:     assetgen.SpecialOrdersBalance{HandLimit: 4, DrawOrdersLimit: 2},
+		SpecialOrders:     assetgen.SpecialOrdersBalance{HandLimit: 4},
 		Royal:             assetgen.RoyalBalance{OrdersPerWinter: 1},
 		Religion: assetgen.ReligionBalance{
 			CardinalCost: 8, CardinalPurchaseBase: 1, CardinalPurchasePlayersPerExtra: 6, CardinalCardBase: 1, CardinalCardPlayersPerExtra: 3, ExcommunicationsPerWinter: 1, ExcommunicationsPerTargetPlayer: 1, AppeasementSuccessRolls: 3, AppeasementDeathRolls: 1, AppeasementCostBase: 2,

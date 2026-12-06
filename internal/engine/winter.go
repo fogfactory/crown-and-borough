@@ -49,7 +49,7 @@ func ResolveWinterWithDeckOrders(
 	if err := validateWinterPlayers(game, orders); err != nil {
 		return Resolution{}, err
 	}
-	if err := validateDeckOrders(game, balance, deckOrders); err != nil {
+	if err := validateDeckOrders(game, deckOrders); err != nil {
 		return Resolution{}, err
 	}
 
@@ -91,13 +91,14 @@ func ResolveWinterWithDeckOrders(
 	ctx.investWinterTitles()
 	ctx.investPurchasedCardinals()
 	ctx.state.RefreshQueen()
-	// Assassination and justice cards are consumed before the hands are
-	// refilled; their death is applied at stage 9.
+	// Assassination and justice cards are consumed first; their death is
+	// applied at stage 9.
 	reserveWinterEventCards(ctx, deckOrders)
-	// Stage 8: end of winter (hands, vacant fiefs, stocks, prosperity).
-	resolveWinterDeckOrders(ctx, deckOrders)
-	// No calamity resolves in winter: the winter turn draws and schedules the
-	// following year's calamities but applies none.
+	// Stage 8: end of winter (calamities of the next year, vacant fiefs,
+	// stocks, prosperity).
+	resolveWinterDeckOrders(ctx)
+	// No calamity resolves in winter: the winter turn schedules the following
+	// year's calamities but applies none.
 	ctx.resolveVacantFiefsAtWinterEnd()
 	// Prosperity measures conservation loss only, not stock spent or moved by
 	// winter/deck orders above: snapshot right before conservation runs, not

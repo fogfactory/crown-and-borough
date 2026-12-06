@@ -1402,12 +1402,6 @@ export interface SeasonEffectReport {
   commissionerName?: string
 }
 
-export interface AuguryReport {
-  year: number
-  capacities: Partial<Record<Season, number>>
-  calamities: Array<{ kind: CardKind; season: Season; region: string; ritual?: boolean }>
-}
-
 export interface WinterReport {
   investments: WinterInvestmentReport[]
   stocks: WinterStockReport[]
@@ -1479,7 +1473,6 @@ export interface TurnReport {
   rumors?: RumorReport[]
   cards?: CardReport[]
   announcements?: AnnouncementReport[]
-  augury?: AuguryReport
   winter?: WinterReport
   fiefs?: FiefReport[]
   marriages?: MarriageReport[]
