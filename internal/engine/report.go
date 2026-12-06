@@ -540,6 +540,12 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 		}
 	}
 
+	if before != nil && after != nil && after.SpecialDeck != nil && before.Season != models.SeasonWinter {
+		if rumor, ok := calamityRumor(after, balance); ok {
+			report.Rumors = append(report.Rumors, rumor)
+		}
+	}
+
 	armiesByID := make(map[models.ArmyID]models.Army)
 	chainsByID := make(map[models.ChainID]models.Chain)
 	noblesByID := make(map[models.NobleID]models.Noble)

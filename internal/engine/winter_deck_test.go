@@ -447,3 +447,39 @@ func TestResolveTurnTakesDiscardsFromTheSpecialSheetOnly(t *testing.T) {
 		t.Error("ResolveTurn accepted a discard on a winter sheet outside winter")
 	}
 }
+
+func TestCalamityRumorLevelFollowsTheFillOfTheYear(t *testing.T) {
+	for _, tc := range []struct{ setAside, capacity, want int }{
+		{0, 6, 0}, {1, 6, 1}, {2, 8, 1}, {3, 6, 2}, {4, 6, 3}, {5, 6, 4}, {6, 6, 5}, {7, 6, 5}, {1, 0, 0},
+	} {
+		if got := calamityRumorLevel(tc.setAside, tc.capacity); got != tc.want {
+			t.Errorf("calamityRumorLevel(%d, %d) = %d, want %d", tc.setAside, tc.capacity, got, tc.want)
+		}
+	}
+}
+
+// An action turn report carries one public sentence on the calamities set
+// aside; the winter report carries none, the year being assigned by then.
+func TestTurnReportTellsHowFullTheNextYearIs(t *testing.T) {
+	balance := winterDeckBalance()
+	before := actionDeckState()
+	after := cloneGameState(before)
+	after.SpecialDeck.SetAside = []models.SpecialCardID{"C1"}
+	has := func(report TurnReport) *RumorReport {
+		for index, rumor := range report.Rumors {
+			if rumor.Key == "rumor.calamity.level2" {
+				return &report.Rumors[index]
+			}
+		}
+		return nil
+	}
+	if has(BuildTurnReportWithBalance(before, after, nil, nil, balance.SpecialOrders.HandLimit, balance)) == nil {
+		t.Error("the spring report lacks the calamity rumor")
+	}
+	winter := winterDeckState()
+	winterAfter := cloneGameState(winter)
+	winterAfter.SpecialDeck.SetAside = []models.SpecialCardID{"C1"}
+	if has(BuildTurnReportWithBalance(winter, winterAfter, nil, nil, balance.SpecialOrders.HandLimit, balance)) != nil {
+		t.Error("the winter report carries a calamity rumor")
+	}
+}

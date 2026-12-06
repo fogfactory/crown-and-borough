@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 
+	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
@@ -67,6 +68,37 @@ func rumorLevel(count, playerCount, handLimit int) int {
 		return 3
 	}
 	return level
+}
+
+// calamityRumorLevel tells how full the places of the next year are, in six
+// tiers (specs/ordres-speciaux.md § Connaissance et rumeurs): 0 calm, then
+// up to a quarter, a half and three quarters, almost full, and full.
+func calamityRumorLevel(setAside, capacity int) int {
+	switch {
+	case capacity <= 0 || setAside <= 0:
+		return 0
+	case setAside >= capacity:
+		return 5
+	case setAside*4 <= capacity:
+		return 1
+	case setAside*2 <= capacity:
+		return 2
+	case setAside*4 <= capacity*3:
+		return 3
+	}
+	return 4
+}
+
+// calamityRumor is the public sentence the report of an action turn gives on
+// the calamities set aside for the next year: it tells how many, never which.
+// A game without calamity places has nothing to tell.
+func calamityRumor(state *models.GameState, balance assetgen.Balance) (RumorReport, bool) {
+	capacity := balance.SpecialOrders.CalamityCapacityFor(len(state.Players))
+	if capacity <= 0 {
+		return RumorReport{}, false
+	}
+	level := calamityRumorLevel(len(state.SpecialDeck.SetAside), capacity)
+	return RumorReport{Key: fmt.Sprintf("rumor.calamity.level%d", level), Level: level}, true
 }
 
 func rumorKey(kind models.CardKind, level int) string {
