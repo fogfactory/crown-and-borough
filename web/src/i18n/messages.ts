@@ -1022,6 +1022,18 @@ const englishMessages = {
     'Whispers of trials awaiting the guilty spread through the kingdom.',
   'rumor.justice.level3':
     'The whole realm talks of justice: no murderer sleeps easy any more.',
+  'rumor.calamity.level0':
+    'The sky is clear and the peasants talk of nothing but fairs.',
+  'rumor.calamity.level1':
+    'Talk of ravens on the belfries.',
+  'rumor.calamity.level2':
+    'The old women say the coming year will be hard.',
+  'rumor.calamity.level3':
+    'Preachers foretell scourges; the barns stand empty.',
+  'rumor.calamity.level4':
+    'The bells ring with no one to ring them: graves are already being dug.',
+  'rumor.calamity.level5':
+    'The horsemen are on their way: no land will be spared.',
   'rumor.assassination.killing':
     'A noble was found dead; whispers say the deed was no accident.',
   'rumor.assassination': 'Courtiers whisper of daggers and poisoned cups.',
@@ -3057,6 +3069,18 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Des rumeurs de procès attendant les coupables courent le royaume.',
   'rumor.justice.level3':
     'Tout le royaume parle de justice : plus aucun assassin ne dort tranquille.',
+  'rumor.calamity.level0':
+    'Le ciel est clair, les paysans ne parlent que des foires.',
+  'rumor.calamity.level1':
+    'On parle de corbeaux sur les clochers.',
+  'rumor.calamity.level2':
+    'Les vieilles disent que l’année qui vient sera dure.',
+  'rumor.calamity.level3':
+    'Des prêcheurs annoncent des fléaux ; les granges se vident.',
+  'rumor.calamity.level4':
+    'Les cloches sonnent sans sonneur : on creuse déjà des fosses.',
+  'rumor.calamity.level5':
+    'Les cavaliers sont en route : nulle terre ne sera épargnée.',
   'rumor.assassination.killing':
     'Un noble a été retrouvé mort ; on murmure que ce n’était pas un accident.',
   'rumor.assassination':
