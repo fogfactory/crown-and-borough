@@ -104,8 +104,7 @@ func (ctx *resolutionContext) strikeForecastCalamity(ritual *pendingRitual, fore
 	}
 	deck.Discard = append(deck.Discard, struck.CardID)
 	if struck.SetAside {
-		if next := ctx.nextPileCalamity(); next != "" {
-			deck.DrawPile = slices.DeleteFunc(deck.DrawPile, func(id models.SpecialCardID) bool { return id == next })
+		if next := ctx.takePileCalamity(); next != "" {
 			deck.SetAside = append(deck.SetAside, next)
 		}
 	}
@@ -113,14 +112,17 @@ func (ctx *resolutionContext) strikeForecastCalamity(ritual *pendingRitual, fore
 	ctx.emitRitualOutcome(ritual, "succeeded", ritual.order.Calamity, "")
 }
 
-// nextPileCalamity is the first calamity card of the draw pile, or "".
-func (ctx *resolutionContext) nextPileCalamity() models.SpecialCardID {
-	for _, cardID := range ctx.state.SpecialDeck.DrawPile {
-		if cardKind(ctx.state.SpecialDeck, cardID).IsCalamity() {
-			return cardID
-		}
+// takePileCalamity removes the first calamity card from the draw pile and
+// returns it, or "" when the pile holds none.
+func (ctx *resolutionContext) takePileCalamity() models.SpecialCardID {
+	deck := ctx.state.SpecialDeck
+	index := slices.IndexFunc(deck.DrawPile, func(id models.SpecialCardID) bool { return cardKind(deck, id).IsCalamity() })
+	if index < 0 {
+		return ""
 	}
-	return ""
+	cardID := deck.DrawPile[index]
+	deck.DrawPile = slices.Delete(deck.DrawPile, index, index+1)
+	return cardID
 }
 
 // ritualOf returns the unused ritual of a dignity that targets the kind. Every

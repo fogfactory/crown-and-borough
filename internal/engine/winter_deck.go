@@ -72,8 +72,7 @@ func retireCurrentAugury(ctx *resolutionContext) {
 }
 
 // winterEventCard is a card played on the winter sheet (Assassination,
-// Justice): its card is consumed at the start of stage 8, before the hands are
-// refilled, and its effect applies at stage 9, after the trial verdicts. The
+// Justice): its card is consumed at the start of stage 8, and its effect applies at stage 9, after the trial verdicts. The
 // effects of the cards played the same winter follow deckOrderRank.
 type winterEventCard interface {
 	CardDefinition
@@ -93,8 +92,8 @@ func isWinterEventCard(kind models.CardKind) bool {
 	return winterEventCards[kind] != nil
 }
 
-// reserveWinterEventCards takes, before the hands are refilled (start of
-// stage 8 of specs/hiver.md), the event cards of the winter sheets: players by
+// reserveWinterEventCards takes, at the start of stage 8 of
+// specs/hiver.md, the event cards of the winter sheets: players by
 // identifier, then sheet order. An order that is illegal now is rejected and
 // keeps its card; the others consume it and wait for stage 9. Every other card
 // kind is only played in an action season.

@@ -158,6 +158,7 @@ func previewSpecialCards(preview *OrdersPreview, game *models.GameState, balance
 		}
 	}
 	cardOrders := []models.WinterOrder{}
+	discards := []models.DeckOrder{}
 	for _, line := range orders.ParseSpecialLines(strings.Join(texts, "\n"), game) {
 		entry := WinterLinePreview{Line: line.Line}
 		switch {
@@ -171,6 +172,10 @@ func previewSpecialCards(preview *OrdersPreview, game *models.GameState, balance
 			cardOrders = append(cardOrders, order)
 			entry.Order = &order
 		default:
+			// The discards free the places a noble draw of the same sheet needs.
+			if line.Deck != nil && line.Deck.Type == models.DeckOrderTypeDiscard {
+				discards = append(discards, *line.Deck)
+			}
 			continue
 		}
 		preview.Special = append(preview.Special, entry)
@@ -178,7 +183,7 @@ func previewSpecialCards(preview *OrdersPreview, game *models.GameState, balance
 	if len(cardOrders) == 0 {
 		return nil
 	}
-	events, _, err := applyCharacterCardOrders(cloneGameState(game), balance, nil, map[models.PlayerID][]models.WinterOrder{playerID: cardOrders})
+	events, _, err := applyCharacterCardOrders(cloneGameState(game), balance, map[models.PlayerID][]models.DeckOrder{playerID: discards}, map[models.PlayerID][]models.WinterOrder{playerID: cardOrders})
 	if err != nil {
 		return fmt.Errorf("engine: preview card orders: %w", err)
 	}

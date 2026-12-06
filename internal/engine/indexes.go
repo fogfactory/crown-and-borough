@@ -48,11 +48,10 @@ type resolutionContext struct {
 	// at the very end of the winter.
 	winterTrials []winterTrial
 	// winterEventPlays holds the assassination and justice cards played on
-	// the winter sheets: the card is consumed before the hands are refilled
-	// (stage 8), the death is applied at stage 9, after the trial verdicts.
+	// the winter sheets: the card is consumed at the start of stage 8, the death is applied at stage 9, after the trial verdicts.
 	winterEventPlays []deckOrderIntent
-	// nobleDraws holds the players who already drew a noble card this winter
-	// (one draw per player per winter, specs/succession.md § Deck de nobles).
+	// nobleDraws holds the players who already drew a noble card this turn
+	// (one draw per player per turn, specs/succession.md § Deck de nobles).
 	nobleDraws map[models.PlayerID]bool
 	// rituals holds the Witch and Enchantress rituals ordered this winter, in
 	// order, applied while the calamities of next year are drawn.
