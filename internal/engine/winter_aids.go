@@ -100,7 +100,7 @@ type FiefAid struct {
 
 // FiefSite is a connected group of territories the viewer controls, free of
 // fiefs and of foreign armies, that holds at least three territories and a
-// castle. Edges are the crossable borders inside the group.
+// castle. Edges are the support borders (plain borders and marshes) inside the group.
 type FiefSite struct {
 	Territories []models.TerritoryID `json:"territories"`
 	Castles     []models.TerritoryID `json:"castles"`
@@ -123,7 +123,7 @@ type SplitSite struct {
 	Edges       []FiefEdge           `json:"edges"`
 }
 
-// FiefEdge is a crossable border between two territories of a fief site, with
+// FiefEdge is a support border (plain or marsh) between two territories of a fief site, with
 // From < To. It is an object rather than a pair because the Firestore views
 // that carry winter aids cannot hold nested arrays.
 type FiefEdge struct {

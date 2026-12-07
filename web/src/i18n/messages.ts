@@ -1176,7 +1176,7 @@ const englishMessages = {
   'reports.reason.noble_requires_settlement':
     'A castle or village is required on the territory.',
   'reports.reason.troop_requires_adjacent_noble':
-    'A free noble must be on or adjacent to the territory.',
+    'A free noble must be on the territory or next to it across a plain border or a marsh.',
   'reports.reason.noble_not_prisoner': 'The noble is not a prisoner.',
   'reports.reason.noble_not_held': 'The noble is not held by this player.',
   'reports.reason.noble_not_controlled':
@@ -1246,13 +1246,12 @@ const englishMessages = {
   'reports.reason.structure_present': 'The territory already has an infrastructure.',
   'reports.reason.village_already_fortified': 'This village is already fortified.',
   'reports.reason.mill_requires_productive_neighbor':
-    'A mill requires a productive castle or village adjacent to the territory.',
+    'A mill requires a productive castle or village next to the territory across a plain border or a marsh.',
   'reports.reason.capital_requires_controlled_castle':
     'The capital must be a controlled castle.',
   'reports.reason.attack_wins': 'Attack wins',
   'reports.reason.defense_holds': 'Defense holds',
   'reports.reason.standoff': 'Standoff',
-  'reports.reason.non_adjacent_destination': 'The destination is not adjacent.',
   'reports.reason.allied_destination': 'The destination is occupied by an allied army.',
   'reports.reason.combat_lost': 'Combat lost',
   'reports.reason.dislodged': 'Dislodged',
@@ -1283,8 +1282,6 @@ const englishMessages = {
   'reports.reason.unknown_support_target': 'The supported army is unknown.',
   'reports.reason.invalid_defensive_support': 'The defensive support is invalid.',
   'reports.reason.invalid_offensive_support': 'The offensive support is invalid.',
-  'reports.reason.non_adjacent_disperse_destination':
-    'A dispersal destination is not adjacent.',
   'reports.reason.invalid_disperse_assignment_destination':
     'The dispersal assignment destination is invalid.',
   'reports.reason.duplicate_disperse_wildcard':
@@ -1355,7 +1352,7 @@ const englishMessages = {
   'reports.reason.annex_not_titular': 'The noble is not the titulaire of this fief.',
   'reports.reason.annex_already_member': 'The territory already belongs to this fief.',
   'reports.reason.annex_not_adjacent':
-    'The territory does not border the fief across a crossable border.',
+    'The territory does not border the fief across a plain border or a marsh.',
   'reports.reason.annex_not_occupied':
     'The territory must be held by one of your armies, with no enemy or revolt army on it.',
   'reports.reason.annex_capital': 'The territory is the capital of a fief.',
@@ -1442,8 +1439,8 @@ const englishMessages = {
   'legend.winterOrders': 'Winter orders overlay',
   'legend.winterOrdersHint': 'Winter investments and transfers · translucent map overlay',
   'legend.intentionsDraft': 'Faded = sketch, not sealed yet',
-  'legend.borderPassable': 'Passable border',
-  'legend.borderPeaks': 'Mountains (impassable)',
+  'legend.borderPassable': 'Plain border',
+  'legend.borderPeaks': 'Mountains (nothing crosses)',
   'legend.borderMarsh': 'Dense marsh (manoeuvre and support only)',
   'legend.borderLake': 'Lake (manoeuvre only)',
   'legend.section.display': 'Display',
@@ -1480,7 +1477,7 @@ const englishMessages = {
     "A captured noble becomes a **hostage**: they can still issue a chain for their player, but their captor reads it, and a hostage lady's passive bonuses also benefit the captor. In the **dungeon**, the noble issues nothing, and their dignities and religious powers are suspended. Putting an enemy noble in the dungeon therefore cuts off their orders; leaving them hostage lets you spy on them. A bastard always goes straight to the dungeon.",
   'faq.q5': 'Does a large army always beat supports?',
   'faq.a5':
-    "No. Strength is the army's size, plus 1 if one of your free nobles stands with it, plus every valid support. An offensive support `XXX S YYY - ZZZ` needs `XXX` and `YYY` both adjacent to `ZZZ`, and counts only if `YYY` really attacks `ZZZ`. A 2-troop army supported by another 2-troop army holds off a lone 3-troop attack. To weaken a support, attack the supporting army from another territory: even a failed attack cuts it.",
+    "No. Strength is the army's size, plus 1 if one of your free nobles stands with it, plus every valid support. An offensive support `XXX S YYY - ZZZ` needs `XXX` to support `ZZZ` (plain border or marsh) and `YYY` to attack it (plain border), and counts only if `YYY` really attacks `ZZZ`. A 2-troop army supported by another 2-troop army holds off a lone 3-troop attack. To weaken a support, attack the supporting army from another territory: even a failed attack cuts it.",
   'faq.q6': 'Who receives local rations?',
   'faq.a6':
     "The army standing on a territory eats that territory's own rations, up to its need; any surplus is lost. There is never any sharing between territories: an army never takes food from a neighbor. Neutral armies also eat their own territory's rations, but are never fed by a player's sources.\n\nOnly the terrain produces rations: a castle or village adds none. A bad harvest removes every local ration of its region; an abundant harvest doubles them.\n\nExample: a 2-troop army on a plain (2 rations) feeds itself; a 3-troop army eats those 2 and needs 2 more from your sources. In the mountains (0 rations), an army depends entirely on supply.",
@@ -1492,13 +1489,13 @@ const englishMessages = {
     'A dispersal is peaceful strength-0 splitting. Each listed destination receives at most one troop, in written order; repeating a destination stacks troops there. Several of your dispersals can land on the same territory in one season: their troops stack into one army. If the origin is emptied, every noble must go with a group: `*` sends all remaining nobles with a destination, `*NNN` sends NNN. For example, `BRI D ATL*HUG NOR*JEA` sends HUG with ATL and JEA with NOR; without valid assignments, emptying BRI makes the order invalid. If a troop stays at BRI, unmentioned nobles may stay with it.',
   'faq.q9': 'How do mills affect production?',
   'faq.a9':
-    "A mill of level `N` produces `N` R each action season and pours it into a single infrastructure: your neighboring castle, otherwise your neighboring village, otherwise its own territory (it then becomes a source of its own, and only a transfer `T` ships that stock elsewhere). A mill never feeds two infrastructures, nor one of another player. A new mill is built on an empty territory next to a castle or village; an existing mill can always be upgraded, up to level 3. A mill with no controller keeps producing on its own territory: the army that takes it finds that stock, can eat it or ship it. Bad weather stops the region's mills; fair weather doubles them.",
+    "A mill of level `N` produces `N` R each action season and pours it into a single infrastructure: your castle next to it, otherwise your village next to it, otherwise its own territory (it then becomes a source of its own, and only a transfer `T` ships that stock elsewhere). A mill never feeds two infrastructures, nor one of another player. A new mill is built on an empty territory next to a castle or village (across a plain border or a marsh, never a lake); an existing mill can always be upgraded, up to level 3. A mill with no controller keeps producing on its own territory: the army that takes it finds that stock, can eat it or ship it. Bad weather stops the region's mills; fair weather doubles them.",
   'faq.q13': 'How is my territory income calculated and where does it go?',
   'faq.a13':
     "Each action season (never in winter), every territory you control yields `territory_income` R, plus `village_income` R per level of its village. It is credited at the end of the turn, on the final control of the turn: a territory captured this turn pays its new controller. The income of a fief member goes to the fief's capital; any other income goes to your capital. It never travels through the supply network, so it can never be intercepted. Without a capital, each territory pays the nearest castle you control, otherwise the nearest village, otherwise its income is lost. A bad harvest removes this income in its region; an abundant harvest or a seigneurial tax doubles it.",
   'faq.q10': 'Where does my defeated army retreat to?',
   'faq.a10':
-    "A dislodged army falls back to an adjacent territory, by priority: first an empty territory **anchored** to you (a member of one of your fiefs, or your capital), even if it was fought over this turn; then any other empty territory that was not attacked this turn and carries no active castle; then one of your non-dislodged armies, which absorbs it (the host gains `N − 1` troops, or 1 if `N = 1`). A territory you merely hold with an army, including the one you just left, counts in the second group, not the first. An active castle (a fief member or a player's capital, whoever owns it) blocks a retreat; an inert empty castle, outside any fief and capital, does not. Among hosts, an army that is not famished comes first, then the smallest. Other ties go to the territory nearest one of your castles or villages, then to the lowest trigram. The attacker's origin is always excluded, and two armies with nowhere to go but the same empty territory are both destroyed. Nobles follow their army, including into a host.",
+    "A dislodged army falls back to a neighboring territory (across a plain border or a marsh, never a lake), by priority: first an empty territory **anchored** to you (a member of one of your fiefs, or your capital), even if it was fought over this turn; then any other empty territory that was not attacked this turn and carries no active castle; then one of your non-dislodged armies, which absorbs it (the host gains `N − 1` troops, or 1 if `N = 1`). A territory you merely hold with an army, including the one you just left, counts in the second group, not the first. An active castle (a fief member or a player's capital, whoever owns it) blocks a retreat; an inert empty castle, outside any fief and capital, does not. Among hosts, an army that is not famished comes first, then the smallest. Other ties go to the territory nearest one of your castles or villages, then to the lowest trigram. The attacker's origin is always excluded, and two armies with nowhere to go but the same empty territory are both destroyed. Nobles follow their army, including into a host.",
   'faq.q11': 'How does a resource transfer (`T`) work?',
   'faq.a11':
     "`XXX T YYY N` executes during order resolution, before the end-of-turn supply, and the army does nothing else that turn. `YYY` must be a castle, a village, or the territory of another living player's army that controls its own territory: a bare depot cannot receive. The route follows the donor's supply range; an enemy army on an intermediate territory blocks it, but an enemy army at the destination does not. The amount is capped at `2^(N - 1)` for an army of `N` troops, and a famished army cannot transfer. With too little stock, a `single` transfer has no effect and the chain continues; in `loop`, it retries, then sends what is left as a partial delivery.",
@@ -3298,7 +3295,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.noble_requires_settlement':
     'Un château ou un village est nécessaire sur le territoire.',
   'reports.reason.troop_requires_adjacent_noble':
-    'Un noble libre doit être sur le territoire ou adjacent.',
+    'Un noble libre doit être sur le territoire ou à côté, par une frontière simple ou un marais.',
   'reports.reason.noble_not_prisoner': "Le noble n'est pas prisonnier.",
   'reports.reason.noble_not_held': "Le noble n'est pas détenu par ce joueur.",
   'reports.reason.noble_not_controlled':
@@ -3374,13 +3371,12 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.structure_present': 'Le territoire possède déjà une infrastructure.',
   'reports.reason.village_already_fortified': 'Ce village est déjà fortifié.',
   'reports.reason.mill_requires_productive_neighbor':
-    'Un moulin exige un château ou village productif adjacent au territoire.',
+    'Un moulin exige un château ou village productif voisin du territoire par une frontière simple ou un marais.',
   'reports.reason.capital_requires_controlled_castle':
     'La capitale doit être un château contrôlé.',
   'reports.reason.attack_wins': "L'attaque gagne",
   'reports.reason.defense_holds': 'La défense tient',
   'reports.reason.standoff': 'Statu quo',
-  'reports.reason.non_adjacent_destination': "La destination n'est pas adjacente.",
   'reports.reason.allied_destination': 'La destination est occupée par une armée alliée.',
   'reports.reason.combat_lost': 'Combat perdu',
   'reports.reason.dislodged': 'Délogée',
@@ -3411,8 +3407,6 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.unknown_support_target': "L'armée soutenue est inconnue.",
   'reports.reason.invalid_defensive_support': 'Le soutien défensif est invalide.',
   'reports.reason.invalid_offensive_support': 'Le soutien offensif est invalide.',
-  'reports.reason.non_adjacent_disperse_destination':
-    "Une destination de dispersion n'est pas adjacente.",
   'reports.reason.invalid_disperse_assignment_destination':
     "La destination d'affectation de dispersion est invalide.",
   'reports.reason.duplicate_disperse_wildcard':
@@ -3491,7 +3485,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.annex_not_titular': "Le noble n'est pas le titulaire de ce fief.",
   'reports.reason.annex_already_member': 'Le territoire appartient déjà à ce fief.',
   'reports.reason.annex_not_adjacent':
-    'Le territoire ne touche pas le fief par une frontière franchissable.',
+    'Le territoire ne touche pas le fief par une frontière simple ou un marais.',
   'reports.reason.annex_not_occupied':
     "Le territoire doit être tenu par l'une de tes armées, sans armée ennemie ni de révolte.",
   'reports.reason.annex_capital': "Le territoire est la capitale d'un fief.",
@@ -3581,8 +3575,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'legend.winterOrders': "Calque des ordres d'hiver",
   'legend.winterOrdersHint': "Investissements et transferts d'hiver · calque translucide",
   'legend.intentionsDraft': 'Atténué = esquisse, pas encore scellée',
-  'legend.borderPassable': 'Frontière franchissable',
-  'legend.borderPeaks': 'Montagnes (infranchissable)',
+  'legend.borderPassable': 'Frontière simple',
+  'legend.borderPeaks': 'Montagnes (rien ne passe)',
   'legend.borderMarsh': 'Marais dense (manœuvre et soutien seuls)',
   'legend.borderLake': 'Lac (manœuvre seule)',
   'legend.section.display': 'Affichage',
@@ -3620,7 +3614,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Un noble capturé devient **otage** : il peut toujours émettre une chaîne pour son joueur, mais son geôlier la lit, et les bonus passifs d’une dame otage profitent aussi au geôlier. Au **donjon**, le noble n’émet rien, et ses dignités et ses pouvoirs religieux sont suspendus. Mettre un noble ennemi au donjon coupe donc ses ordres ; le laisser otage permet de l’espionner. Un bâtard va toujours directement au donjon.',
   'faq.q5': 'Une grosse armée bat-elle toujours les soutiens ?',
   'faq.a5':
-    'Non. La force est la taille de l’armée, plus 1 si un de tes nobles libres est avec elle, plus chaque soutien valide. Un soutien offensif `XXX S YYY - ZZZ` exige que `XXX` et `YYY` soient tous deux adjacents à `ZZZ`, et ne compte que si `YYY` attaque vraiment `ZZZ`. Une armée de 2 troupes soutenue par une autre armée de 2 troupes repousse une attaque seule de 3 troupes. Pour affaiblir un soutien, attaque l’armée qui soutient depuis une autre case : même une attaque ratée le coupe.',
+    'Non. La force est la taille de l’armée, plus 1 si un de tes nobles libres est avec elle, plus chaque soutien valide. Un soutien offensif `XXX S YYY - ZZZ` exige que `XXX` soutienne `ZZZ` (frontière simple ou marais) et que `YYY` puisse l’attaquer (frontière simple), et ne compte que si `YYY` attaque vraiment `ZZZ`. Une armée de 2 troupes soutenue par une autre armée de 2 troupes repousse une attaque seule de 3 troupes. Pour affaiblir un soutien, attaque l’armée qui soutient depuis une autre case : même une attaque ratée le coupe.',
   'faq.q6': 'Qui reçoit les rations locales ?',
   'faq.a6':
     'L’armée présente sur une case mange les rations de cette case, jusqu’à hauteur de son besoin ; le surplus est perdu. Il n’y a jamais de partage entre cases : une armée ne prend jamais la nourriture d’une case voisine. Les armées neutres mangent aussi les rations de leur case, mais ne sont jamais nourries par les sources d’un joueur.\n\nSeul le terrain produit des rations : un château ou un village n’en ajoute aucune. Une mauvaise récolte supprime toutes les rations locales de sa région ; une bonne récolte les double.\n\nExemple : une armée de 2 troupes en plaine (2 rations) se nourrit seule ; une armée de 3 troupes mange ces 2 rations et doit en trouver 2 de plus dans tes sources. En montagne (0 ration), une armée dépend entièrement du ravitaillement.',
@@ -3632,13 +3626,13 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Une dispersion est un partage pacifique à force 0. Chaque destination listée reçoit au plus une troupe, dans l’ordre écrit ; répéter une destination y empile des troupes. Plusieurs de tes dispersions peuvent arriver sur la même case dans la saison : leurs troupes s’empilent dans une seule armée. Si l’origine est vidée, chaque noble doit partir avec un groupe : `*` envoie tous les nobles restants avec une destination, `*NNN` envoie NNN. Par exemple, `BRI D ATL*HUG NOR*JEA` envoie HUG avec ATL et JEA avec NOR ; sans affectation valide, vider BRI rend l’ordre invalide. Si une troupe reste à BRI, les nobles non mentionnés peuvent y rester avec elle.',
   'faq.q9': 'Quel est l’effet des moulins sur la production ?',
   'faq.a9':
-    'Un moulin de niveau `N` produit `N` R à chaque saison d’action et les verse à une seule infrastructure : ton château voisin, sinon ton village voisin, sinon sa propre case (il devient alors une source à part entière, et seul un transfert `T` envoie ce stock ailleurs). Un moulin n’alimente jamais deux infrastructures, ni celle d’un autre joueur. Un nouveau moulin se construit sur une case vide voisine d’un château ou d’un village ; un moulin existant peut toujours être amélioré, jusqu’au niveau 3. Un moulin sans contrôleur continue de produire sur sa propre case : l’armée qui le prend trouve ce stock, peut le manger ou l’expédier. Le mauvais temps arrête les moulins de la région ; le beau temps les double.',
+    'Un moulin de niveau `N` produit `N` R à chaque saison d’action et les verse à une seule infrastructure : ton château à côté de lui, sinon ton village à côté de lui, sinon sa propre case (il devient alors une source à part entière, et seul un transfert `T` envoie ce stock ailleurs). Un moulin n’alimente jamais deux infrastructures, ni celle d’un autre joueur. Un nouveau moulin se construit sur une case vide voisine d’un château ou d’un village (par une frontière simple ou un marais, jamais un lac) ; un moulin existant peut toujours être amélioré, jusqu’au niveau 3. Un moulin sans contrôleur continue de produire sur sa propre case : l’armée qui le prend trouve ce stock, peut le manger ou l’expédier. Le mauvais temps arrête les moulins de la région ; le beau temps les double.',
   'faq.q13': 'Comment se calcule mon revenu territorial et où va-t-il ?',
   'faq.a13':
     'À chaque saison d’action (jamais en hiver), chaque territoire que tu contrôles rapporte `territory_income` R, plus `village_income` R par niveau de son village. Ce revenu est crédité en fin de tour, sur le contrôle définitif du tour : un territoire capturé pendant le tour paie son nouveau contrôleur. Le revenu d’un membre de fief va à la capitale du fief ; tout autre revenu va à ta capitale. Il ne passe jamais par le réseau de ravitaillement et ne peut donc jamais être intercepté. Sans capitale, chaque territoire paie ton château le plus proche, sinon ton village le plus proche, sinon son revenu est perdu. Une mauvaise récolte supprime ce revenu dans sa région ; une bonne récolte ou une taxe seigneuriale le double.',
   'faq.q10': 'Où va mon armée vaincue après une retraite ?',
   'faq.a10':
-    'Une armée délogée recule vers une case adjacente, par priorité : d’abord une case vide **ancrée** chez toi (membre d’un de tes fiefs, ou ta capitale), même si elle a été combattue ce tour ; puis toute autre case vide, non attaquée ce tour et sans château actif ; puis une de tes armées non délogées, qui l’absorbe (l’hôte gagne `N − 1` troupes, ou 1 si `N = 1`). Une case que tu tiens seulement par une armée, y compris celle que tu viens de quitter, compte dans le deuxième groupe, pas le premier. Un château actif (membre d’un fief ou capitale d’un joueur, quel qu’il soit) bloque une retraite ; un château vide inerte, hors fief et hors capitale, ne la bloque pas. Parmi les hôtes, une armée non affamée passe d’abord, puis la plus petite. Les autres égalités vont à la case la plus proche d’un de tes châteaux ou villages, puis au plus petit trigramme. La case d’origine de l’attaquant est toujours exclue, et deux armées qui n’ont que la même case vide pour issue sont toutes deux détruites. Les nobles suivent leur armée, y compris dans un hôte.',
+    'Une armée délogée recule vers une case voisine (par une frontière simple ou un marais, jamais un lac), par priorité : d’abord une case vide **ancrée** chez toi (membre d’un de tes fiefs, ou ta capitale), même si elle a été combattue ce tour ; puis toute autre case vide, non attaquée ce tour et sans château actif ; puis une de tes armées non délogées, qui l’absorbe (l’hôte gagne `N − 1` troupes, ou 1 si `N = 1`). Une case que tu tiens seulement par une armée, y compris celle que tu viens de quitter, compte dans le deuxième groupe, pas le premier. Un château actif (membre d’un fief ou capitale d’un joueur, quel qu’il soit) bloque une retraite ; un château vide inerte, hors fief et hors capitale, ne la bloque pas. Parmi les hôtes, une armée non affamée passe d’abord, puis la plus petite. Les autres égalités vont à la case la plus proche d’un de tes châteaux ou villages, puis au plus petit trigramme. La case d’origine de l’attaquant est toujours exclue, et deux armées qui n’ont que la même case vide pour issue sont toutes deux détruites. Les nobles suivent leur armée, y compris dans un hôte.',
   'faq.q11': 'Comment fonctionne un transfert de ressources (`T`) ?',
   'faq.a11':
     '`XXX T YYY N` s’exécute pendant la résolution des ordres, avant le ravitaillement de fin de tour, et l’armée ne fait rien d’autre ce tour-là. `YYY` doit être un château, un village, ou la case d’une armée d’un autre joueur vivant qui contrôle sa propre case : un dépôt seul ne peut pas recevoir. La route suit la portée de ravitaillement du donneur ; une armée adverse sur une case intermédiaire la bloque, mais une armée adverse en destination ne la bloque pas. Le montant est plafonné à `2^(N - 1)` pour une armée de `N` troupes, et une armée affamée ne peut pas transférer. Si le stock manque, un transfert `single` est sans effet et la chaîne continue ; en `loop`, il retente, puis envoie le reliquat en livraison partielle.',

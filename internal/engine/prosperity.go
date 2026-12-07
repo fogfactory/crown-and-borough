@@ -198,7 +198,7 @@ func (ctx *resolutionContext) prosperityPick(originID models.TerritoryID, eligib
 	return "", "", false
 }
 
-// prosperityNearestTile does a level-by-level BFS over crossable borders from
+// prosperityNearestTile does a level-by-level BFS over support borders (plain borders and marshes) from
 // originID, returning the closest tile satisfying eligible and match, with a
 // trigram tie-break among equidistant candidates. It returns "" when none is
 // reachable.

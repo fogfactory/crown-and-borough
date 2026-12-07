@@ -266,7 +266,7 @@ func (ctx *resolutionContext) territoryFief(ownerID models.PlayerID, territoryID
 // rather than redone here, even when that fief capital is itself occupied by
 // another player: income is never intercepted, titres.md), else the player's
 // own capital when it is valid, else the closest controlled castle, else the
-// closest controlled village (BFS over crossable borders, trigram
+// closest controlled village (BFS over support borders (plain borders and marshes), trigram
 // tie-break), else none when the income is lost.
 func (ctx *resolutionContext) territoryIncomeDestination(ownerID models.PlayerID, territoryID models.TerritoryID, fief *models.Fief) models.TerritoryID {
 	if fief != nil {

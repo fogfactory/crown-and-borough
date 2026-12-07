@@ -1387,7 +1387,7 @@ func (ctx *resolutionContext) closestControlledSettlement(startID models.Territo
 	})
 }
 
-// closestControlledTerritory does a level-by-level BFS over crossable borders
+// closestControlledTerritory does a level-by-level BFS over support borders (plain borders and marshes)
 // from startID, returning the closest territory controlled by ownerID in view
 // that satisfies match, with a trigram tie-break among equidistant candidates. It
 // returns "" when none is reachable.

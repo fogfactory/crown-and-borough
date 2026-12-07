@@ -320,7 +320,7 @@ func init() {
 	register(ValidationUnexpectedTarget, "%s does not accept territory targets", "%s n'accepte pas de cibles de territoire")
 	register(ValidationMissingTarget, "%s requires one territory target", "%s exige une cible de territoire")
 	register(ValidationTooManyTargets, "%s accepts one territory target", "%s accepte une cible de territoire")
-	register(ValidationNotAdjacent, "%s target %q is not adjacent to %q", "la cible %s %q n'est pas adjacente à %q")
+	register(ValidationNotAdjacent, "%s target %q is not next to %q across a border this order can cross", "la cible %s %q n'est pas voisine de %q par une frontière que cet ordre peut franchir")
 	register(ValidationSupportSamePosition, "defensive S cannot support its own position", "un S défensif ne peut pas soutenir sa propre position")
 	register(ValidationUnknownAssignmentDestination, "assignment destination %q does not exist", "la destination d'affectation %q n'existe pas")
 	register(ValidationAssignmentDestinationMissing, "assignment destination %q is not listed among the order's destinations", "la destination d'affectation %q n'est pas listée parmi les destinations de l'ordre")

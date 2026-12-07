@@ -22,6 +22,10 @@ var demoScenarios = map[string]struct {
 	description string
 	apply       func(*models.GameState) error
 }{
+	"frontiers": {
+		description: "winter (see the winter scenario), plus a barony of P1 on a castle H with two plain neighbors, and one P1 army with a noble across a lake of H and one across a marsh of H, to check that a marsh carries an annexation to the barony while a lake does not, and that a recruitment on H with only the lake noble beside it is refused",
+		apply:       forgeFrontiers,
+	},
 	"armies": {
 		description: "winter, annexation scenario (a barony of P1 with its crown and trigram, three one-troop P1 armies on free territories) plus armies of 2, 4, 6, 9, 12 and 25 troops on free territories for P1 to P4, a P2 army occupying a barony member (greyed shield) and a P1 army on P1's own capital (shield kept), and four armies on territories where nobles stand",
 		apply:       forgeArmies,
@@ -456,6 +460,67 @@ func forgeAnnexation(state *models.GameState) error {
 	state.NextArmyID += len(annexable)
 	fmt.Printf("demo annexation: barony %v (holder %s); annexable territories %v\n", members, state.Nobles[ownedNobles(state, "P1")[0]].Code, annexable)
 	return nil
+}
+
+// forgeFrontiers is the winter scenario with a castle on a free territory H
+// that has a free neighbor across each kind of border: a barony of P1 on H and
+// two plain neighbors, a P1 army (ZF1) across a lake of H holding the second
+// P1 noble (the only one beside H), and a P1 army (ZF2) across a marsh of H.
+func forgeFrontiers(state *models.GameState) error {
+	if err := forgeWinter(state); err != nil {
+		return err
+	}
+	for _, hub := range state.Territories {
+		if !isFreeTerritory(state, hub.ID) {
+			continue
+		}
+		var lake, marsh models.TerritoryID
+		var plains []models.TerritoryID
+		for _, border := range hub.Borders {
+			if !isFreeTerritory(state, border.ID) {
+				continue
+			}
+			switch {
+			case border.Kind == models.BorderLake && lake == "":
+				lake = border.ID
+			case border.Kind == models.BorderMarsh && marsh == "":
+				marsh = border.ID
+			case border.Kind == models.BorderNone && len(plains) < 2:
+				plains = append(plains, border.ID)
+			}
+		}
+		if lake == "" || marsh == "" || len(plains) < 2 {
+			continue
+		}
+		castleID := models.InfraID("ZFC")
+		state.Infrastructures = append(state.Infrastructures, models.Infrastructure{ID: castleID, Type: models.InfraTypeCastle, Level: 1, TerritoryID: hub.ID})
+		hubState := state.TerritoryStates[hub.ID]
+		hubState.Infrastructures = &castleID
+		hubState.Resources = 40
+		state.TerritoryStates[hub.ID] = hubState
+		nobles := ownedNobles(state, "P1")
+		if len(nobles) < 2 {
+			return fmt.Errorf("the base game lacks two P1 nobles")
+		}
+		holder := state.Nobles[nobles[0]].ID
+		state.Fiefs = append(state.Fiefs, models.Fief{
+			ID: "FF", Title: models.FiefTitleBarony, CapitalTerritoryID: hub.ID,
+			Territories: []models.TerritoryID{hub.ID, plains[0], plains[1]}, OwnerID: "P1", HolderNobleID: &holder,
+		})
+		for index, id := range []models.TerritoryID{lake, marsh} {
+			armyID := models.ArmyID(fmt.Sprintf("ZF%d", index+1))
+			state.Armies = append(state.Armies, models.Army{ID: armyID, OwnerID: "P1", TerritoryID: id, Size: 1})
+			territoryState := state.TerritoryStates[id]
+			territoryState.Army = &armyID
+			state.TerritoryStates[id] = territoryState
+		}
+		state.NextArmyID += 2
+		// The noble of the lake is the only one beside H; the others stay away.
+		state.Nobles[nobles[1]].LocationID = lake
+		fmt.Printf("demo frontiers: castle %s (barony with %v), lake %s with noble %s, marsh %s\n", hub.ID, plains, lake, state.Nobles[nobles[1]].Code, marsh)
+		return nil
+	}
+	return fmt.Errorf("no free territory with a lake, a marsh and two plain neighbors")
 }
 
 // callCandidacies turns the winter state into the candidacy turn that precedes

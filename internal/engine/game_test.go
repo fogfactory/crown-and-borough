@@ -614,7 +614,7 @@ func TestResolveTurnRejectsNonAdjacentChain(t *testing.T) {
 	if len(inputErrors.Errors) != 1 || inputErrors.Errors[0].Code != orders.ValidationCodeNotAdjacent {
 		t.Fatalf("input errors = %#v, want one not_adjacent error", inputErrors.Errors)
 	}
-	if !strings.Contains(inputErrors.Errors[0].Message, "not adjacent") {
+	if !strings.Contains(inputErrors.Errors[0].Message, "not next to") {
 		t.Fatalf("input error message = %q, want explicit adjacency text", inputErrors.Errors[0].Message)
 	}
 	if after, _ := json.Marshal(game); !reflect.DeepEqual(before, after) {

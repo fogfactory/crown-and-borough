@@ -377,7 +377,7 @@ describe('MapViewer legend overlay', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Show legend: Display' }))
     expect(screen.getByText('Army movements overlay')).toBeInTheDocument()
-    expect(screen.queryByText('Passable border')).not.toBeInTheDocument()
+    expect(screen.queryByText('Plain border')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('checkbox'))
     expect(onToggleIntentions).toHaveBeenCalledWith(false)
@@ -392,12 +392,12 @@ describe('MapViewer legend overlay', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Show legend: Terrain and borders' }),
     )
-    expect(screen.getByText('Passable border')).toBeInTheDocument()
+    expect(screen.getByText('Plain border')).toBeInTheDocument()
     expect(screen.queryByText('In the dungeon')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Show legend: Players' }))
     expect(screen.getByText('In the dungeon')).toBeInTheDocument()
-    expect(screen.getByText('Passable border')).toBeInTheDocument()
+    expect(screen.getByText('Plain border')).toBeInTheDocument()
   })
 
   it('hides the display toggle when no display handler is provided', () => {

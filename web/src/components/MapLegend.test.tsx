@@ -14,7 +14,7 @@ describe('MapLegend', () => {
 
     expect(screen.getByText('Légende')).toBeInTheDocument()
     expect(screen.getByText('Plaine')).toBeInTheDocument()
-    expect(screen.getByText('Frontière franchissable')).toBeInTheDocument()
+    expect(screen.getByText('Frontière simple')).toBeInTheDocument()
     expect(screen.getByText('Lac (manœuvre seule)')).toBeInTheDocument()
     expect(
       container.querySelector('svg[aria-label="Carte des territoires"]'),

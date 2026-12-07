@@ -165,7 +165,7 @@ const report: TurnReport = {
       targets: ['BRU'],
       liaison: 'single',
       outcome: 'invalid',
-      reason: 'non_adjacent_destination',
+      reason: 'invalid_offensive_support',
       progression: 'broken',
       indexBefore: 1,
       indexAfter: 1,
@@ -1468,7 +1468,7 @@ describe('ReportPanel', () => {
     expect(screen.getByText('Resolution complete')).toBeInTheDocument()
     expect(screen.getAllByText('Success')).not.toHaveLength(0)
     expect(screen.getByText(/Insufficient resources/)).toBeInTheDocument()
-    expect(screen.getByText('The destination is not adjacent.')).toBeInTheDocument()
+    expect(screen.getByText('The offensive support is invalid.')).toBeInTheDocument()
   })
 })
 
