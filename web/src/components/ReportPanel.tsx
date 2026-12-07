@@ -1676,6 +1676,25 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
             )
             const seat =
               election.kind === 'bishop' ? territoryLabel(map, election.seat, t) : ''
+            const ballots = election.ballots ?? []
+            const candidateNames = new Map(
+              election.candidates.map((candidate) => [
+                candidate.noble,
+                candidate.nobleName,
+              ]),
+            )
+            const ballotsLine =
+              ballots.length > 0
+                ? `${t('reports.electionBallots')} : ${ballots
+                    .map(
+                      (ballot) =>
+                        `${playerLabel(players, ballot.player, t)} (${ballot.voices}) → ${
+                          (ballot.noble && candidateNames.get(ballot.noble)) ||
+                          t('reports.electionNoBallot')
+                        }`,
+                    )
+                    .join(' · ')}`
+                : ''
             return (
               <EventCard
                 key={`${election.kind}-${election.region ?? ''}-${index}`}
@@ -1714,18 +1733,9 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
                             })}`
                           : ''
                       }`}
-                      {(election.ballots ?? []).length > 0 && (
+                      {ballotsLine && (
                         <span data-election-ballots className="block">
-                          {`${t('reports.electionBallots')} : ${(election.ballots ?? [])
-                            .map((ballot) => {
-                              const voted = election.candidates.find(
-                                (candidate) => candidate.noble === ballot.noble,
-                              )
-                              return `${playerLabel(players, ballot.player, t)} (${ballot.voices}) → ${
-                                voted ? voted.nobleName : t('reports.electionNoBallot')
-                              }`
-                            })
-                            .join(' · ')}`}
+                          {ballotsLine}
                         </span>
                       )}
                     </>

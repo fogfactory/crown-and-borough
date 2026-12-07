@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"slices"
 	"sort"
 
@@ -32,7 +33,7 @@ const (
 )
 
 // ElectionCandidate is one candidate of an election with the voices the
-// ballots gave it. Individual ballots are never reported, only these totals.
+// ballots gave it. The ballots themselves are reported apart (ElectionResult.Ballots).
 type ElectionCandidate struct {
 	Noble     models.NobleID   `json:"noble"`
 	NobleCode models.NobleCode `json:"nobleCode"`
@@ -69,7 +70,7 @@ type ElectionResult struct {
 	Candidates []ElectionCandidate `json:"candidates"`
 	// Ballots lists who voted for whom, by player order; a player holding
 	// voices that voted for nobody appears without a candidate.
-	Ballots []ElectionBallot `json:"ballots"`
+	Ballots []ElectionBallot `json:"ballots,omitempty"`
 }
 
 type electionKey struct {
@@ -106,7 +107,8 @@ type election struct {
 	candidates []*electionEntry
 	filed      map[models.PlayerID]bool
 	voted      map[models.PlayerID]bool
-	ballots    []ElectionBallot
+	// choice is the candidate each player who voted voted for.
+	choice map[models.PlayerID]models.NobleID
 }
 
 type electionEntry struct {
@@ -618,7 +620,10 @@ func (ctx *resolutionContext) castVote(open *election, recorded electionOrder) {
 	}
 	open.voted[recorded.playerID] = true
 	entry.votes += voice
-	open.ballots = append(open.ballots, ElectionBallot{Player: recorded.playerID, Noble: entry.noble.ID, Voices: voice})
+	if open.choice == nil {
+		open.choice = map[models.PlayerID]models.NobleID{}
+	}
+	open.choice[recorded.playerID] = entry.noble.ID
 	if open.anointed {
 		for _, source := range open.sources[recorded.playerID] {
 			bishop, high := clergyLevel(source.Title)
@@ -630,16 +635,16 @@ func (ctx *resolutionContext) castVote(open *election, recorded electionOrder) {
 	}
 }
 
-// publicBallots returns the ballots cast plus those of the players holding
-// voices that voted for nobody, ordered by player.
+// publicBallots returns the ballot of every player holding voices, ordered by
+// player: the candidate it voted for, none when it voted for nobody.
 func (open *election) publicBallots() []ElectionBallot {
-	ballots := append([]ElectionBallot{}, open.ballots...)
+	ballots := make([]ElectionBallot, 0, len(open.voices))
 	for player, voice := range open.voices {
-		if voice > 0 && !open.voted[player] {
-			ballots = append(ballots, ElectionBallot{Player: player, Voices: voice})
+		if voice > 0 {
+			ballots = append(ballots, ElectionBallot{Player: player, Noble: open.choice[player], Voices: voice})
 		}
 	}
-	sort.Slice(ballots, func(i, j int) bool { return ballots[i].Player < ballots[j].Player })
+	slices.SortFunc(ballots, func(a, b ElectionBallot) int { return cmp.Compare(a.Player, b.Player) })
 	return ballots
 }
 
