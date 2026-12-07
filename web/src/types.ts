@@ -553,8 +553,20 @@ export interface Territory {
   terrain: Terrain
   village: boolean
   points: Point[]
-  adjacencies: string[]
-  impassable: string[]
+  /** The border with each neighbor, tagged with what it allows. */
+  borders: MapBorder[]
+}
+
+/**
+ * What a border allows: `none` is a plain border (attack, support and
+ * manoeuvre), a marsh allows support and manoeuvre, a lake manoeuvre only and
+ * mountains nothing.
+ */
+export type BorderKind = 'none' | 'marsh' | 'lake' | 'mountains'
+
+export interface MapBorder {
+  id: string
+  kind: BorderKind
 }
 
 export interface Region {

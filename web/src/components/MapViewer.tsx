@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -20,6 +21,7 @@ import {
   CalamityIconLayer,
   CardIconLayer,
   ImpassableBorderChain,
+  LakeLayer,
 } from '@/components/MapIconLayers'
 import {
   IntentionsOverlay,
@@ -207,7 +209,10 @@ export function MapViewer({
     sharedBorders,
     annotationScale,
     impassableBorderIcons,
+    lakes,
   } = useMapBorders(map)
+  // Unique per viewer: two maps in one page must not share the mask.
+  const lakeMaskId = `lake-cutout-${useId().replace(/:/g, '')}`
   const {
     regionsActive,
     regionStyleByID,
@@ -523,6 +528,29 @@ export function MapViewer({
               annotationScale={annotationScale}
               label={t('map.terrainTextures')}
             />
+            {/* Water lies under every overlay: regions, veils, control, selection. */}
+            <defs>
+              <mask
+                id={lakeMaskId}
+                maskUnits="userSpaceOnUse"
+                x={-bandMarginX}
+                y={-bandMarginY}
+                width={viewWidth}
+                height={viewHeight}
+              >
+                <rect
+                  x={-bandMarginX}
+                  y={-bandMarginY}
+                  width={viewWidth}
+                  height={viewHeight}
+                  fill="white"
+                />
+                {lakes.map(({ key, shore }) => (
+                  <path key={key} d={shore} fill="black" fillRule="evenodd" />
+                ))}
+              </mask>
+            </defs>
+            <LakeLayer lakes={lakes} annotationScale={annotationScale} />
             {regionsActive && (
               <RegionRings
                 outlines={regionOutlines}
@@ -602,23 +630,26 @@ export function MapViewer({
             </g>
 
             <g aria-label={t('map.borders')} pointerEvents="none">
-              {sharedBorders
-                .filter((border) => border.passable)
-                .map((border) => (
-                  <line
-                    key={border.key}
-                    x1={border.from[0]}
-                    y1={border.from[1]}
-                    x2={border.to[0]}
-                    y2={border.to[1]}
-                    stroke={MAP_INK}
-                    strokeOpacity="0.75"
-                    strokeWidth={PASSABLE_BORDER_WIDTH}
-                    strokeDasharray={passableBorderDots}
-                    strokeLinecap="round"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                ))}
+              {/* Water covers the dotted borders it crosses. */}
+              <g mask={`url(#${lakeMaskId})`}>
+                {sharedBorders
+                  .filter((border) => border.kind === 'none')
+                  .map((border) => (
+                    <line
+                      key={border.key}
+                      x1={border.from[0]}
+                      y1={border.from[1]}
+                      x2={border.to[0]}
+                      y2={border.to[1]}
+                      stroke={MAP_INK}
+                      strokeOpacity="0.75"
+                      strokeWidth={PASSABLE_BORDER_WIDTH}
+                      strokeDasharray={passableBorderDots}
+                      strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ))}
+              </g>
               <ImpassableBorderChain icons={impassableBorderIcons} />
             </g>
 

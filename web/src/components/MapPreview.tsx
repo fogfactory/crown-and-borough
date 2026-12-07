@@ -116,7 +116,7 @@ export function MapPreview({ map, label }: { map: CandidateMapData; label: strin
       regionList.map((region) => region.seed).filter((id) => centers.has(id)),
     )
     const walls = computeMapBorders(map)
-      .sharedBorders.filter((border) => !border.passable)
+      .sharedBorders.filter((border) => border.kind !== 'none')
       .map((border) => ({
         key: border.key,
         between: border.between.join('|'),

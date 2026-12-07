@@ -19,8 +19,7 @@ function squareTerritory(id: string, x: number): Territory {
       [x + 50, 50],
       [x, 50],
     ],
-    adjacencies: [],
-    impassable: [],
+    borders: [],
   }
 }
 

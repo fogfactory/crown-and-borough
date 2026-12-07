@@ -17,8 +17,7 @@ const map: MapData = {
         [50, 50],
         [0, 50],
       ],
-      adjacencies: ['BRU'],
-      impassable: [],
+      borders: [{ id: 'BRU', kind: 'none' }],
     },
     {
       id: 'BRU',
@@ -31,8 +30,7 @@ const map: MapData = {
         [100, 50],
         [50, 50],
       ],
-      adjacencies: ['ROS'],
-      impassable: [],
+      borders: [{ id: 'ROS', kind: 'none' }],
     },
   ],
 }
@@ -391,11 +389,13 @@ describe('MapViewer legend overlay', () => {
   it('opens each symbol legend separately', () => {
     renderMap()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show legend: Borders' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Show legend: Terrain and borders' }),
+    )
     expect(screen.getByText('Passable border')).toBeInTheDocument()
     expect(screen.queryByText('In the dungeon')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show legend: Nobles' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show legend: Players' }))
     expect(screen.getByText('In the dungeon')).toBeInTheDocument()
     expect(screen.getByText('Passable border')).toBeInTheDocument()
   })

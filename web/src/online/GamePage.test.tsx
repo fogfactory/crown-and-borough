@@ -75,8 +75,7 @@ const map: MapData = {
         [50, 50],
         [0, 50],
       ],
-      adjacencies: ['BRU'],
-      impassable: [],
+      borders: [{ id: 'BRU', kind: 'none' }],
     },
     {
       id: 'BRU',
@@ -89,8 +88,7 @@ const map: MapData = {
         [100, 50],
         [50, 50],
       ],
-      adjacencies: ['ROS'],
-      impassable: [],
+      borders: [{ id: 'ROS', kind: 'none' }],
     },
   ],
 }

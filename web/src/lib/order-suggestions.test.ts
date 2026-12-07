@@ -17,7 +17,14 @@ function territory(
   adjacencies: string[] = [],
   village = false,
 ): Territory {
-  return { id, name, terrain: 'plain', village, points: [], adjacencies, impassable: [] }
+  return {
+    id,
+    name,
+    terrain: 'plain',
+    village,
+    points: [],
+    borders: adjacencies.map((id) => ({ id, kind: 'none' as const })),
+  }
 }
 
 const territories = [

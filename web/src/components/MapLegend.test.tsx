@@ -15,7 +15,7 @@ describe('MapLegend', () => {
     expect(screen.getByText('Légende')).toBeInTheDocument()
     expect(screen.getByText('Plaine')).toBeInTheDocument()
     expect(screen.getByText('Frontière franchissable')).toBeInTheDocument()
-    expect(screen.getByText('Escarpement (infranchissable)')).toBeInTheDocument()
+    expect(screen.getByText('Lac (manœuvre seule)')).toBeInTheDocument()
     expect(
       container.querySelector('svg[aria-label="Carte des territoires"]'),
     ).not.toBeInTheDocument()
@@ -52,7 +52,7 @@ describe('MapLegend', () => {
       expect(swatch?.querySelector('rect')).toHaveAttribute('fill', '#f1e6cb')
       expect(swatch?.querySelector('path[stroke="#30291f"]')).toBeInTheDocument()
     }
-    for (const kind of ['passable', 'peaks', 'marsh', 'cliff']) {
+    for (const kind of ['passable', 'mountains', 'marsh', 'lake']) {
       expect(
         container.querySelector(`[data-legend-border="${kind}"]`),
       ).toBeInTheDocument()

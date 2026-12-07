@@ -1,3 +1,4 @@
+import { neighborsOf } from '@/lib/borders'
 import { shortCode } from '@/lib/card-hand'
 import { isSettlement } from '@/lib/supply'
 import { cleanOrderLine } from '@/lib/winter-draft'
@@ -184,7 +185,7 @@ export function buildCodeIndex({
     // The first entry of a code wins: a territory before a card of the same code.
     byCode: new Map([...codes].reverse().map((code) => [code.code, code])),
     neighbours: new Map(
-      territories.map((territory) => [territory.id, territory.adjacencies]),
+      territories.map((territory) => [territory.id, neighborsOf(territory, 'maneuver')]),
     ),
     slots: {
       army: ids([...ownArmies, ...foreignArmies]),

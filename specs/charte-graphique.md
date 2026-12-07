@@ -59,7 +59,7 @@ peuvent être amendés en revue sans remettre en cause le choix qu'ils servent.
 | 4 | Couleur d'action | Laiton ; vermillon réservé aux erreurs ; aucun joueur en or | Encre seule, vert-de-gris, rouge sceau |
 | 5 | Contrôle | Blason sur chaque territoire contrôlé, grisé quand une armée d'un autre joueur ou rebelle l'occupe ; l'occupation se lit à l'armée présente | Lavis, liseré intérieur, vues à bascule, bannière |
 | 6 | Terrain | Carte gravée : symboles d'encre sur un papier commun | Aquarelle, aplats pastel, tuiles de plateau |
-| 7 | Frontières infranchissables | Série d'icônes choisie selon les terrains adjacents : montagnes, escarpement, marais dense | Lignes stylisées (crête hachurée, rempart) |
+| 7 | Frontières infranchissables | Série d'icônes choisie selon les terrains adjacents : montagnes, marais dense ; lac en plan d'eau | Lignes stylisées (crête hachurée, rempart, fleuve dessiné en trait) |
 | 8 | Évêchés | Cadre, liseré et calque | Tiret-point et blason |
 | 9 | Armées | Paquet de figurines casquées (six au plus, des ombres au-delà) et fanion chiffré | Écu chiffré, bloc de régiment, meeple, pile de jetons |
 | 10 | Nobles | Pion simple, enrichi d'attributs cumulatifs selon les titres | Sceau de cire, blason personnel, pastille |
@@ -336,21 +336,42 @@ limiter la taille du DOM.
 
 - **Franchissable :** pointillé rond `ink-900` à 75 %, 1,7 px.
 - **Infranchissable :** une série d'icônes posées le long de la frontière,
-  en chaîne de pics, jamais une ligne stylisée. L'icône dépend
-  des deux territoires qu'elle sépare, dans cet ordre :
-  1. si l'un des territoires est un marécage, **marais dense** :
-     touffes de roseaux serrées sur des traits d'eau ;
-  2. sinon, si l'un est une montagne, **montagnes** : la chaîne de pics
-     (glyphe `peaks`), dessinée à l'encre `ink-900` ;
-  3. sinon, **escarpement** : une ligne de crête dont les dents de falaise
-     tombent vers le territoire le plus bas (montagne > colline > forêt >
-     plaine > marécage ; à égalité, vers le trigramme le plus grand).
+  en chaîne de pics, jamais une ligne stylisée, sauf le lac. La variante est
+  l'étiquette que le serveur pose sur la frontière (voir
+  [frontieres.md](frontieres.md)) :
+  1. `mountains`, **montagnes** : la chaîne de pics (glyphe `peaks`), dessinée
+     à l'encre `ink-900` ;
+  2. `marsh`, **marais dense** : touffes de roseaux serrées sur des traits
+     d'eau ;
+  3. `lake`, **lac** : un plan d'eau d'un seul tenant le long de la suite de
+     frontières de lac qui se touchent. Rives à l'encre `ink-900` (1,1 px)
+     irrégulières, eau de la teinte du papier de la carte, et trois contours
+     concentriques visibles à l'intérieur des rives, remplis de teintes de
+     papier de plus en plus sombres vers le milieu pour suggérer la
+     profondeur. La forme se calcule dans `web/src/lib/lake-shapes.ts`
+     (contour d'un champ signé : corps qui se dilate et s'étrangle le long des
+     frontières, extrémités larges et arrondies, bruit lissé, quelques
+     bourgeons — des lobes larges fondus en douceur — qui s'avancent dans les
+     territoires) et ne change pas d'un rendu à l'autre. Un contact par un
+     point (coin) se dessine comme un petit lac irrégulier, fondu dans les lacs qui
+     s'y terminent ; il est en montagnes si une montagne est en jeu sans lac
+     à moins de 22 px (à l'échelle 1) de lui, jamais en marais. Les
+     extrémités des lacs et les lacs ponctuels ont le plus souvent des coins
+     (losange, carré incliné, octogone), jamais des pics ; l'eau est dessinée
+     sous les voiles, régions et sélections, au-dessus des terrains, et masque
+     les pointillés des frontières franchissables qu'elle recouvre. Les
+     montagnes sont toujours dessinées par-dessus les marais. À un sommet où des
+     montagnes rencontrent un marais, un lac ou un contact par un point, la frontière la plus
+     contraignante est celle qui se voit : aucun lac n'entre dans un rayon de 13 px
+     autour du sommet (à l'échelle 1), les icônes de marais s'écartent et une montagne se dresse
+     sur le sommet, pour ne pas laisser croire qu'on peut attaquer par la
+     frontière la moins contraignante.
 - **Contour extérieur :** `ink-900`, 2,2 px.
 
 **Précision.** Les icônes gardent l'espacement, la taille et la rotation de
 `ImpassableBorderChain` (`web/src/components/MapIconLayers.tsx`),
 avec un halo `paper-map` pour rester lisibles sur les symboles de terrain.
-Toutes sont monochromes à l'encre.
+Montagnes et marais sont monochromes à l'encre ; le lac seul est coloré.
 
 ### Évêchés
 

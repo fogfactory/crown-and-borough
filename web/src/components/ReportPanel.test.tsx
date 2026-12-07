@@ -15,8 +15,7 @@ const map: MapData = {
       terrain: 'plain',
       village: true,
       points: [],
-      adjacencies: [],
-      impassable: [],
+      borders: [],
     },
     {
       id: 'BRU',
@@ -24,8 +23,7 @@ const map: MapData = {
       terrain: 'forest',
       village: false,
       points: [],
-      adjacencies: [],
-      impassable: [],
+      borders: [],
     },
     {
       id: 'CHA',
@@ -33,8 +31,7 @@ const map: MapData = {
       terrain: 'hill',
       village: false,
       points: [],
-      adjacencies: [],
-      impassable: [],
+      borders: [],
     },
   ],
 }

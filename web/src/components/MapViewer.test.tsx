@@ -23,8 +23,7 @@ const map: MapData = {
         [50, 50],
         [0, 50],
       ],
-      adjacencies: ['BRU'],
-      impassable: [],
+      borders: [{ id: 'BRU', kind: 'none' }],
     },
     {
       id: 'BRU',
@@ -37,8 +36,7 @@ const map: MapData = {
         [100, 50],
         [50, 50],
       ],
-      adjacencies: ['ROS'],
-      impassable: [],
+      borders: [{ id: 'ROS', kind: 'none' }],
     },
   ],
 }
@@ -584,8 +582,7 @@ describe('MapViewer territorial overlays', () => {
             [150, 50],
             [100, 50],
           ],
-          adjacencies: ['BRU'],
-          impassable: [],
+          borders: [{ id: 'BRU', kind: 'none' }],
         },
       ],
       regions: [
@@ -685,8 +682,7 @@ describe('MapViewer territorial overlays', () => {
             [x + 50, y + 50],
             [x, y + 50],
           ] as Array<[number, number]>,
-          adjacencies: [] as string[],
-          impassable: [] as string[],
+          borders: [],
         }
       }),
       regions: [
@@ -1413,8 +1409,7 @@ describe('MapViewer territorial overlays', () => {
       ...map,
       territories: map.territories.map((territory) => ({
         ...territory,
-        adjacencies: [],
-        impassable: [territory.id === 'ROS' ? 'BRU' : 'ROS'],
+        borders: [{ id: territory.id === 'ROS' ? 'BRU' : 'ROS', kind: 'lake' as const }],
       })),
     }
     const { svg } = renderMap(impassableMap, {
@@ -1423,19 +1418,17 @@ describe('MapViewer territorial overlays', () => {
       phase: 'winter',
     })
     const bordersGroup = svg.querySelector('g[aria-label="Borders"]')
-    const mountainChain = bordersGroup?.querySelector('[data-impassable-chain]')
+    const lakeLayer = svg.querySelector('[data-lake-layer]')
     const winterVeil = svg.querySelector('g[aria-label="Winter veil"]')
 
-    expect(mountainChain).toBeInTheDocument()
-    // A plain against a forest: an escarpment, drawn from its shared symbol.
-    const cliffs = mountainChain?.querySelectorAll('use[data-border-kind="cliff"]') ?? []
-    expect(cliffs.length).toBeGreaterThan(0)
-    expect(cliffs[0]).toHaveAttribute('href', '#border-symbol-cliff')
-    expect(svg.querySelector('symbol#border-symbol-cliff')).toBeInTheDocument()
+    expect(lakeLayer).toBeInTheDocument()
+    // A plain against a forest: a lake, drawn as a body of water.
+    expect(lakeLayer?.querySelectorAll('[data-lake]').length).toBeGreaterThan(0)
     expect(bordersGroup?.querySelector('line[stroke-width="4"]')).toBeNull()
     expect(winterVeil).toBeInTheDocument()
-    expect(winterVeil?.compareDocumentPosition(mountainChain as Node)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
+    // Water lies under every overlay: the veil is painted over it.
+    expect(winterVeil?.compareDocumentPosition(lakeLayer as Node)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
     )
     expect(
       svg.querySelector('g[aria-label="Territorial control"] path[stroke-dasharray]'),
@@ -1636,8 +1629,20 @@ describe('MapViewer noble affiliation', () => {
 describe('MapViewer intentions overlay', () => {
   const triangleMap: MapData = {
     territories: [
-      { ...map.territories[0], adjacencies: ['BRU', 'CHA'] },
-      { ...map.territories[1], adjacencies: ['ROS', 'CHA'] },
+      {
+        ...map.territories[0],
+        borders: [
+          { id: 'BRU', kind: 'none' },
+          { id: 'CHA', kind: 'none' },
+        ],
+      },
+      {
+        ...map.territories[1],
+        borders: [
+          { id: 'ROS', kind: 'none' },
+          { id: 'CHA', kind: 'none' },
+        ],
+      },
       {
         id: 'CHA',
         name: 'Champborne',
@@ -1649,8 +1654,10 @@ describe('MapViewer intentions overlay', () => {
           [100, 100],
           [50, 100],
         ],
-        adjacencies: ['ROS', 'BRU'],
-        impassable: [],
+        borders: [
+          { id: 'ROS', kind: 'none' },
+          { id: 'BRU', kind: 'none' },
+        ],
       },
     ],
   }

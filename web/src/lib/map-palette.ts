@@ -11,8 +11,12 @@ import type { Season } from '@/types'
 /** Common paper of the engraved map, shared by every territory. */
 export const MAP_PAPER_FILL = '#f1e6cb'
 
-/** Water of a river frontier (cartographie.md). */
-export const RIVER_BLUE = '#3d76a6'
+/** Shallow water of a lake: the paper of the map itself. */
+export const LAKE_WATER = MAP_PAPER_FILL
+/** Depth tints of a lake, from the shallows to the middle: ever darker, drifting towards blue-grey (never red). */
+export const LAKE_DEPTHS = ['#e5e2cd', '#d3d9c9', '#bfcfc6'] as const
+/** Contour lines of the inner rings of a lake. */
+export const LAKE_LINE = '#556b70'
 
 // Map canvas and shared ink/paper tones
 

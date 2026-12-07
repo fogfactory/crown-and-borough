@@ -32,8 +32,10 @@ const map: MapData = {
         [50, 50],
         [0, 50],
       ],
-      adjacencies: ['BRU', 'CHA'],
-      impassable: [],
+      borders: [
+        { id: 'BRU', kind: 'none' },
+        { id: 'CHA', kind: 'none' },
+      ],
     },
     {
       id: 'BRU',
@@ -46,8 +48,10 @@ const map: MapData = {
         [100, 50],
         [50, 50],
       ],
-      adjacencies: ['ROS', 'CHA'],
-      impassable: [],
+      borders: [
+        { id: 'ROS', kind: 'none' },
+        { id: 'CHA', kind: 'none' },
+      ],
     },
     {
       id: 'CHA',
@@ -60,8 +64,10 @@ const map: MapData = {
         [50, 100],
         [0, 100],
       ],
-      adjacencies: ['ROS', 'BRU'],
-      impassable: [],
+      borders: [
+        { id: 'ROS', kind: 'none' },
+        { id: 'BRU', kind: 'none' },
+      ],
     },
   ],
 }
@@ -113,8 +119,10 @@ const supportMap: MapData = {
         [50, 50],
         [0, 50],
       ],
-      adjacencies: ['BOR', 'CID'],
-      impassable: [],
+      borders: [
+        { id: 'BOR', kind: 'none' },
+        { id: 'CID', kind: 'none' },
+      ],
     },
     {
       id: 'BOR',
@@ -127,8 +135,10 @@ const supportMap: MapData = {
         [100, 50],
         [50, 50],
       ],
-      adjacencies: ['ART', 'CID'],
-      impassable: [],
+      borders: [
+        { id: 'ART', kind: 'none' },
+        { id: 'CID', kind: 'none' },
+      ],
     },
     {
       id: 'CID',
@@ -141,8 +151,10 @@ const supportMap: MapData = {
         [100, 100],
         [50, 100],
       ],
-      adjacencies: ['ART', 'BOR'],
-      impassable: [],
+      borders: [
+        { id: 'ART', kind: 'none' },
+        { id: 'BOR', kind: 'none' },
+      ],
     },
   ],
 }
@@ -920,8 +932,7 @@ describe('buildIntentions', () => {
           [x + 50, y + 50],
           [x, y + 50],
         ] as [number, number][],
-        adjacencies,
-        impassable: [],
+        borders: adjacencies.map((neighbor) => ({ id: neighbor, kind: 'none' as const })),
       })
       const apartMap: MapData = {
         territories: [
