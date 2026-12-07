@@ -9,6 +9,7 @@ import { withText } from '@/test/text'
 const state: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [
     {
       id: 'P1',
@@ -23,13 +24,19 @@ const state: StateData = {
         { territoryId: 'MOR', size: 2, deficit: 1, suppliedStrength: 1, expectedLoss: 1 },
       ],
     },
-    { id: 'P2', name: 'Bob', color: '#2d5f9e', projectedConsumption: 1, armiesAtRisk: [] },
+    {
+      id: 'P2',
+      name: 'Bob',
+      color: '#2d5f9e',
+      projectedConsumption: 1,
+      armiesAtRisk: [],
+    },
   ],
   territories: [],
   nobles: [],
 }
 
-const winterState: StateData = { ...state, season: 'winter' }
+const winterState: StateData = { ...state, season: 'winter', phase: 'winter' }
 
 describe('ProjectedConsumptionSummary', () => {
   it('shows the amount and the armies at risk', () => {
@@ -41,7 +48,9 @@ describe('ProjectedConsumptionSummary', () => {
 
     expect(screen.getByText('Projected consumption')).toBeInTheDocument()
     expect(screen.getByText('−6 R per action turn')).toBeInTheDocument()
-    expect(screen.getByText(withText('MOR (2 troops): −1 R short, fed up to 1 · −1 troops'))).toBeInTheDocument()
+    expect(
+      screen.getByText(withText('MOR (2 troops): −1 R short, fed up to 1 · −1 troops')),
+    ).toBeInTheDocument()
   })
 
   it('lists the armies drawing rations', () => {
@@ -51,7 +60,9 @@ describe('ProjectedConsumptionSummary', () => {
       </LanguageProvider>,
     )
 
-    expect(screen.getByText(withText('MOR (2 troops) · at risk: −4 R'))).toBeInTheDocument()
+    expect(
+      screen.getByText(withText('MOR (2 troops) · at risk: −4 R')),
+    ).toBeInTheDocument()
     expect(screen.getByText(withText('VIL (1 troops): −2 R'))).toBeInTheDocument()
   })
 
@@ -62,8 +73,23 @@ describe('ProjectedConsumptionSummary', () => {
         {
           ...state.players[0],
           armiesAtRisk: [
-            { territoryId: 'MOR', size: 4, deficit: 5, suppliedStrength: 2, expectedLoss: 2, pillageInfrastructure: 'mill' },
-            { territoryId: 'VIL', size: 2, deficit: 1, suppliedStrength: 1, expectedLoss: 0, pillageInfrastructure: 'castle', savedByPillage: true },
+            {
+              territoryId: 'MOR',
+              size: 4,
+              deficit: 5,
+              suppliedStrength: 2,
+              expectedLoss: 2,
+              pillageInfrastructure: 'mill',
+            },
+            {
+              territoryId: 'VIL',
+              size: 2,
+              deficit: 1,
+              suppliedStrength: 1,
+              expectedLoss: 0,
+              pillageInfrastructure: 'castle',
+              savedByPillage: true,
+            },
           ],
         },
       ],
@@ -74,8 +100,20 @@ describe('ProjectedConsumptionSummary', () => {
       </LanguageProvider>,
     )
 
-    expect(screen.getByText(withText('MOR (4 troops): −5 R short, fed up to 2 · pillages its position (Mill) · −2 troops'))).toBeInTheDocument()
-    expect(screen.getByText(withText('VIL (2 troops): −1 R short, fed up to 1 · pillages its position (Castle), which feeds it'))).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        withText(
+          'MOR (4 troops): −5 R short, fed up to 2 · pillages its position (Mill) · −2 troops',
+        ),
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        withText(
+          'VIL (2 troops): −1 R short, fed up to 1 · pillages its position (Castle), which feeds it',
+        ),
+      ),
+    ).toBeInTheDocument()
   })
 
   it('shows no army at risk when none is flagged', () => {

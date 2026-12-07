@@ -1,4 +1,4 @@
-import type { PlayerId, Season, StateData } from '@/types'
+import type { PlayerId, Season, StateData, TurnPhase } from '@/types'
 
 /** Channel identifier of the public room (same as the backend). */
 export const PUBLIC_CHANNEL = 'public'
@@ -14,9 +14,12 @@ export const CHAT_MIN_INTERVAL_MS = 1000
 export const CHAT_PAGE_SIZE = 50
 
 export interface ChatTurn {
-  number: number
+  /** Absolute turn the message was written in. */
+  turn: number
   season: Season
   year: number
+  /** `candidacy` on the candidacy turn, whose season is the winter it precedes. */
+  phase: TurnPhase
 }
 
 /** A stored message. `createdAt` is an RFC 3339 UTC string (see toChatTimestamp). */
@@ -36,7 +39,8 @@ export interface ChatMessage {
   previousName?: string
 }
 
-const SEASONS: readonly Season[] = ['spring', 'summer', 'autumn', 'winter']
+export const SEASONS: readonly Season[] = ['spring', 'summer', 'autumn', 'winter']
+const TURN_PHASES: readonly TurnPhase[] = ['regular', 'candidacy', 'winter']
 
 // ---------------------------------------------------------------------------
 // Channels
@@ -125,9 +129,10 @@ export function normalizeChatMessage(
     typeof data.authorHouseId !== 'string' ||
     typeof data.body !== 'string' ||
     !turn ||
-    typeof turn.number !== 'number' ||
+    typeof turn.turn !== 'number' ||
     typeof turn.year !== 'number' ||
-    !SEASONS.includes(turn.season as Season)
+    !SEASONS.includes(turn.season as Season) ||
+    !TURN_PHASES.includes(turn.phase as TurnPhase)
   ) {
     return null
   }
@@ -137,7 +142,12 @@ export function normalizeChatMessage(
     authorHouseId: data.authorHouseId,
     body: data.body,
     createdAt,
-    turn: { number: turn.number, season: turn.season as Season, year: turn.year },
+    turn: {
+      turn: turn.turn,
+      season: turn.season as Season,
+      year: turn.year,
+      phase: turn.phase as TurnPhase,
+    },
     ...(data.kind === 'house_renamed'
       ? {
           kind: 'house_renamed' as const,
@@ -298,10 +308,10 @@ export function buildTimeline(
   const items: TimelineItem[] = []
   let previous: ChatMessage | undefined
   for (const message of sorted) {
-    if (!previous || previous.turn.number !== message.turn.number) {
+    if (!previous || previous.turn.turn !== message.turn.turn) {
       items.push({
         kind: 'separator',
-        key: `turn-${message.turn.number}-${message.id}`,
+        key: `turn-${message.turn.turn}-${message.id}`,
         turn: message.turn,
         current: false,
       })
@@ -319,7 +329,7 @@ export function buildTimeline(
       message.batchId &&
       previous.batchId === message.batchId &&
       previous.authorHouseId === message.authorHouseId &&
-      previous.turn.number === message.turn.number
+      previous.turn.turn === message.turn.turn
     ) {
       last.messages.push(message)
     } else {
@@ -332,10 +342,10 @@ export function buildTimeline(
     }
     previous = message
   }
-  if (previous && currentTurn && previous.turn.number !== currentTurn.number) {
+  if (previous && currentTurn && previous.turn.turn !== currentTurn.turn) {
     items.push({
       kind: 'separator',
-      key: `turn-${currentTurn.number}-current`,
+      key: `turn-${currentTurn.turn}-current`,
       turn: currentTurn,
       current: true,
     })

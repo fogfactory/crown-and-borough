@@ -332,6 +332,7 @@ func newApplicationServer(options serverOptions) *http.ServeMux {
 		}
 		if profileReader, ok := options.Store.(notify.ProfileReader); ok {
 			mailNotifier := notify.NewNotifier(mailer, profileReader, state, os.Getenv("PUBLIC_APP_URL"))
+			mailNotifier.SetBalance(options.Balance)
 			if discord != nil {
 				mailNotifier.SetDiscord(discord)
 			}

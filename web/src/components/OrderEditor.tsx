@@ -14,12 +14,21 @@ import {
 
 import { IconListSearch } from '@tabler/icons-react'
 
-import { MAP_TARGET_RING, MapPickHint, useEditorMapTarget } from '@/components/OrderDialog'
+import {
+  MAP_TARGET_RING,
+  MapPickHint,
+  useEditorMapTarget,
+} from '@/components/OrderDialog'
 import { useLanguage } from '@/i18n/LanguageContext'
-import { wordAtCursor, type CodeSuggester, type CodeSuggestion } from '@/lib/order-suggestions'
+import {
+  wordAtCursor,
+  type CodeSuggester,
+  type CodeSuggestion,
+} from '@/lib/order-suggestions'
 import { cn } from '@/lib/utils'
 
-export type OrderTokenKind = 'comment' | 'trigram' | 'verb' | 'number' | 'punctuation' | 'text'
+export type OrderTokenKind =
+  'comment' | 'trigram' | 'verb' | 'number' | 'punctuation' | 'text'
 
 export interface OrderToken {
   kind: OrderTokenKind
@@ -27,8 +36,16 @@ export interface OrderToken {
 }
 
 // One group per kind, in the order of OrderTokenKind; text matches the rest.
-const TOKEN_PATTERN = /(#.*)|(\p{L}{2,3}(?!\p{L}))|(\p{L}(?!\p{L}))|(\d+)|([()-])|(\p{L}+|[^\p{L}\d#()-]+)/gu
-const GROUP_KINDS: OrderTokenKind[] = ['comment', 'trigram', 'verb', 'number', 'punctuation', 'text']
+const TOKEN_PATTERN =
+  /(#.*)|(\p{L}{2,3}(?!\p{L}))|(\p{L}(?!\p{L}))|(\d+)|([()-])|(\p{L}+|[^\p{L}\d#()-]+)/gu
+const GROUP_KINDS: OrderTokenKind[] = [
+  'comment',
+  'trigram',
+  'verb',
+  'number',
+  'punctuation',
+  'text',
+]
 
 /**
  * Splits one line of orders into lexical tokens: a comment, a word of two or
@@ -51,7 +68,8 @@ function isCodeStart(word: string): boolean {
 export type OrderEditorTone = 'default' | 'winter'
 
 // Shared by the textarea and its mirror: any difference shifts the colors.
-const TEXT_LAYOUT = 'block w-full border p-3 font-mono text-xs whitespace-pre-wrap break-words'
+const TEXT_LAYOUT =
+  'block w-full border p-3 font-mono text-xs whitespace-pre-wrap break-words'
 // Right padding that keeps the text clear of the suggestion button.
 const SUGGEST_ROOM = 'pr-12 sm:pr-10'
 
@@ -90,7 +108,11 @@ function renderLine(line: string, trigramClass: string): ReactNode {
   return tokenizeOrderLine(line).map((token, index) => (
     <span
       key={index}
-      className={token.kind === 'trigram' ? cn('rounded-sm', trigramClass) : TOKEN_CLASSES[token.kind]}
+      className={
+        token.kind === 'trigram'
+          ? cn('rounded-sm', trigramClass)
+          : TOKEN_CLASSES[token.kind]
+      }
     >
       {token.text}
     </span>
@@ -227,7 +249,12 @@ export const OrderEditor = forwardRef<HTMLTextAreaElement, OrderEditorProps>(
     }, [open, highlighted, listId, requested])
 
     /** Writes `text` over `from`-`to`, the cursor after it, as the player would. */
-    const replaceRange = (textarea: HTMLTextAreaElement, text: string, from: number, to: number) => {
+    const replaceRange = (
+      textarea: HTMLTextAreaElement,
+      text: string,
+      from: number,
+      to: number,
+    ) => {
       textarea.setRangeText(text, from, to, 'end')
       onChange(textarea.value)
       selection.current = { start: textarea.selectionStart, end: textarea.selectionEnd }
@@ -288,7 +315,8 @@ export const OrderEditor = forwardRef<HTMLTextAreaElement, OrderEditorProps>(
     const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
       // Ctrl+Space, or Alt+Down where the system takes Ctrl+Space (macOS).
       const asks =
-        (event.key === ' ' && event.ctrlKey) || (event.key === 'ArrowDown' && event.altKey)
+        (event.key === ' ' && event.ctrlKey) ||
+        (event.key === 'ArrowDown' && event.altKey)
       if (suggest && asks) {
         event.preventDefault()
         request(event.currentTarget.selectionStart)
@@ -375,10 +403,13 @@ export const OrderEditor = forwardRef<HTMLTextAreaElement, OrderEditorProps>(
               // a bracket: the map follows it, not a prefix still being typed
               // nor what a deletion leaves.
               const { value: text, selectionStart: at } = event.target
-              const deleting = (event.nativeEvent as InputEvent).inputType?.startsWith('delete')
+              const deleting = (event.nativeEvent as InputEvent).inputType?.startsWith(
+                'delete',
+              )
               if (!deleting && at > 0 && /[\s)]/.test(text[at - 1])) {
                 const finished = wordAtCursor(text, at - 1)
-                if (finished?.text.length === 3) follow(finished.text.toUpperCase(), finished.start)
+                if (finished?.text.length === 3)
+                  follow(finished.text.toUpperCase(), finished.start)
               }
               // A new letter: the choice made among the old suggestions lapses.
               setList((state) => state && { ...state, active: state.requested ? 0 : -1 })
@@ -398,7 +429,9 @@ export const OrderEditor = forwardRef<HTMLTextAreaElement, OrderEditorProps>(
             aria-autocomplete={suggest ? 'list' : undefined}
             aria-expanded={suggest ? open : undefined}
             aria-controls={open ? listId : undefined}
-            aria-activedescendant={open && highlighted >= 0 ? `${listId}-${highlighted}` : undefined}
+            aria-activedescendant={
+              open && highlighted >= 0 ? `${listId}-${highlighted}` : undefined
+            }
             disabled={disabled}
             placeholder={placeholder}
             aria-label={ariaLabel}
@@ -455,10 +488,14 @@ export const OrderEditor = forwardRef<HTMLTextAreaElement, OrderEditorProps>(
                     index === highlighted && 'bg-paper-100',
                   )}
                 >
-                  <span className="font-mono text-xs font-semibold">{suggestion.code}</span>
+                  <span className="font-mono text-xs font-semibold">
+                    {suggestion.code}
+                  </span>
                   <span className="truncate">{suggestion.name}</span>
                   {suggestion.kind === 'noble' && (
-                    <span className="ml-auto text-xs text-ink-500">{t('orders.suggestionNoble')}</span>
+                    <span className="ml-auto text-xs text-ink-500">
+                      {t('orders.suggestionNoble')}
+                    </span>
                   )}
                 </li>
               ))}

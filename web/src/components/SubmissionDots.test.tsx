@@ -19,16 +19,20 @@ describe('SubmissionDots', () => {
 
     expect(screen.getByLabelText('One · Sealed')).toBeInTheDocument()
     expect(screen.getByLabelText('Two · Pending')).toBeInTheDocument()
-    expect(
-      screen.getByRole('group', { name: 'Orders status' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Orders status' })).toBeInTheDocument()
   })
 
   it('shows a sketch as half-filled, between pending and sealed', () => {
     render(
       <SubmissionDots
         players={[
-          { id: 'P1', name: 'One', color: '#a84632', submitted: false, ordersStatus: 'draft' },
+          {
+            id: 'P1',
+            name: 'One',
+            color: '#a84632',
+            submitted: false,
+            ordersStatus: 'draft',
+          },
         ]}
       />,
     )
@@ -54,7 +58,7 @@ describe('SubmissionDots', () => {
 
     const notRequired = screen.getByLabelText('Three · Nothing to seal')
     expect(notRequired).toBeInTheDocument()
-    expect(notRequired.className).toContain('opacity-40')
+    expect(notRequired.className).toContain('opacity-60')
     expect(notRequired.className).not.toContain('border-dashed')
     expect(screen.queryByLabelText('Three · Pending')).not.toBeInTheDocument()
   })

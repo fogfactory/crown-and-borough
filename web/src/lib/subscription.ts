@@ -22,6 +22,7 @@ import type {
   ScoreBreakdown,
   Season,
   StateData,
+  TurnPhase,
 } from '@/types'
 import { DEFAULT_PLAYER_COLOR } from '@/lib/map-palette'
 
@@ -90,6 +91,10 @@ function seasonValue(value: unknown): Season {
     value === 'winter'
     ? value
     : 'spring'
+}
+
+function isTurnPhase(value: unknown): value is TurnPhase {
+  return value === 'regular' || value === 'candidacy' || value === 'winter'
 }
 
 function slotsFromData(data: DocumentData, currentUID?: string): GameSlot[] {
@@ -185,7 +190,9 @@ function lobbyFromData(value: unknown): GameLobby | undefined {
         : []
     }),
     seedRanking: Array.isArray(lobby.seedRanking)
-      ? lobby.seedRanking.filter((index: unknown): index is number => typeof index === 'number')
+      ? lobby.seedRanking.filter(
+          (index: unknown): index is number => typeof index === 'number',
+        )
       : [],
     houseName: stringValue(lobby.houseName),
     awaitingCreator: lobby.awaitingCreator === true,
@@ -263,7 +270,13 @@ export function normalizeGameSummary(
     ...(rhythm && turnDeadline ? { turnDeadline } : {}),
     players,
     turn: numberValue(data.turn, 1),
+    ...(typeof data.year === 'number' ? { year: data.year } : {}),
     season: seasonValue(data.season),
+    // `phase` is the lifecycle phase on the Firestore document: the turn phase
+    // has its own key there, and `phase` in the REST views.
+    ...(isTurnPhase(data.turnPhase ?? data.phase)
+      ? { phase: (data.turnPhase ?? data.phase) as TurnPhase }
+      : {}),
     yearCount: numberValue(data.yearCount, 10),
     scores: scoresFromData(data.scores),
     revision: numberValue(data.revision),
@@ -291,7 +304,8 @@ export function normalizeStateData(value: unknown): StateData | null {
     ...projected,
     turn: state.turn,
     season: seasonValue(state.season),
-    year: numberValue(state.year, Math.floor((state.turn - 1) / 4) + 1),
+    phase: isTurnPhase(state.phase) ? state.phase : 'regular',
+    year: numberValue(state.year, 1),
     yearCount: numberValue(state.yearCount, 10),
     scores: scoresFromData(state.scores),
     ...(victory && typeof victory === 'object' ? { victory } : {}),

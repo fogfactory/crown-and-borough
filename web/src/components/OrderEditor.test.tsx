@@ -100,20 +100,38 @@ describe('OrderEditor', () => {
     )
     function Editor() {
       const [value, setValue] = useState('RVE A ')
-      return <OrderEditor value={value} onChange={setValue} suggest={suggest} aria-label="orders" />
+      return (
+        <OrderEditor
+          value={value}
+          onChange={setValue}
+          suggest={suggest}
+          aria-label="orders"
+        />
+      )
     }
     render(<Editor />)
     const textarea = screen.getByLabelText('orders') as HTMLTextAreaElement
     textarea.focus()
-    fireEvent.change(textarea, { target: { value: 'RVE A es', selectionStart: 8, selectionEnd: 8 } })
+    fireEvent.change(textarea, {
+      target: { value: 'RVE A es', selectionStart: 8, selectionEnd: 8 },
+    })
 
     expect(suggest).toHaveBeenCalledWith('es', 'RVE A ')
     // A list that opened by itself has no option chosen yet.
-    expect(screen.getByRole('option', { name: 'Escarpelle (ECP)' })).toHaveAttribute('aria-selected', 'false')
+    expect(screen.getByRole('option', { name: 'Escarpelle (ECP)' })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    )
     fireEvent.keyDown(textarea, { key: 'ArrowDown' })
-    expect(screen.getByRole('option', { name: 'Escarpelle (ECP)' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('option', { name: 'Escarpelle (ECP)' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
     fireEvent.keyDown(textarea, { key: 'ArrowDown' })
-    expect(screen.getByRole('option', { name: 'Escalade (ESC)' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('option', { name: 'Escalade (ESC)' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
     fireEvent.keyDown(textarea, { key: 'Enter' })
 
     expect(textarea.value).toBe('RVE A ESC')
@@ -122,8 +140,17 @@ describe('OrderEditor', () => {
   })
 
   it('closes the suggestions with Escape until the word changes', () => {
-    const suggest = () => [{ code: 'ECP', name: 'Escarpelle', kind: 'territory' as const }]
-    render(<OrderEditor value="es" onChange={() => {}} suggest={suggest} aria-label="orders" />)
+    const suggest = () => [
+      { code: 'ECP', name: 'Escarpelle', kind: 'territory' as const },
+    ]
+    render(
+      <OrderEditor
+        value="es"
+        onChange={() => {}}
+        suggest={suggest}
+        aria-label="orders"
+      />,
+    )
     const textarea = screen.getByLabelText('orders') as HTMLTextAreaElement
     textarea.focus()
     textarea.setSelectionRange(2, 2)
@@ -134,8 +161,17 @@ describe('OrderEditor', () => {
   })
 
   it('opens the suggestions on Ctrl+Space without any letter', () => {
-    const suggest = vi.fn(() => [{ code: 'ECP', name: 'Escarpelle', kind: 'territory' as const }])
-    render(<OrderEditor value="RVE A " onChange={() => {}} suggest={suggest} aria-label="orders" />)
+    const suggest = vi.fn(() => [
+      { code: 'ECP', name: 'Escarpelle', kind: 'territory' as const },
+    ])
+    render(
+      <OrderEditor
+        value="RVE A "
+        onChange={() => {}}
+        suggest={suggest}
+        aria-label="orders"
+      />,
+    )
     const textarea = screen.getByLabelText('orders') as HTMLTextAreaElement
     textarea.focus()
     textarea.setSelectionRange(6, 6)
@@ -150,7 +186,14 @@ describe('OrderEditor', () => {
   it('leaves Enter and Tab to the textarea while the list only opened by itself', () => {
     const suggest = () => [{ code: 'PEL', name: 'Pellerin', kind: 'territory' as const }]
     const onChange = vi.fn()
-    render(<OrderEditor value="D S ABC PE" onChange={onChange} suggest={suggest} aria-label="orders" />)
+    render(
+      <OrderEditor
+        value="D S ABC PE"
+        onChange={onChange}
+        suggest={suggest}
+        aria-label="orders"
+      />,
+    )
     const textarea = screen.getByLabelText('orders') as HTMLTextAreaElement
     textarea.focus()
     textarea.setSelectionRange(10, 10)
@@ -163,8 +206,17 @@ describe('OrderEditor', () => {
   })
 
   it('opens the list on Alt+Down and on its button, and forgets the request elsewhere', () => {
-    const suggest = vi.fn(() => [{ code: 'ECP', name: 'Escarpelle', kind: 'territory' as const }])
-    render(<OrderEditor value={'RVE A \nH'} onChange={() => {}} suggest={suggest} aria-label="orders" />)
+    const suggest = vi.fn(() => [
+      { code: 'ECP', name: 'Escarpelle', kind: 'territory' as const },
+    ])
+    render(
+      <OrderEditor
+        value={'RVE A \nH'}
+        onChange={() => {}}
+        suggest={suggest}
+        aria-label="orders"
+      />,
+    )
     const textarea = screen.getByLabelText('orders') as HTMLTextAreaElement
     textarea.focus()
     textarea.setSelectionRange(6, 6)
@@ -187,12 +239,21 @@ describe('OrderEditor', () => {
     const onCodeTyped = vi.fn()
     function Editor() {
       const [value, setValue] = useState('')
-      return <OrderEditor value={value} onChange={setValue} onCodeTyped={onCodeTyped} aria-label="orders" />
+      return (
+        <OrderEditor
+          value={value}
+          onChange={setValue}
+          onCodeTyped={onCodeTyped}
+          aria-label="orders"
+        />
+      )
     }
     render(<Editor />)
     const textarea = screen.getByLabelText('orders') as HTMLTextAreaElement
     const type = (value: string) =>
-      fireEvent.change(textarea, { target: { value, selectionStart: value.length, selectionEnd: value.length } })
+      fireEvent.change(textarea, {
+        target: { value, selectionStart: value.length, selectionEnd: value.length },
+      })
     // `roc` is a prefix of a name being typed: nothing until the word ends.
     type('rve a roc')
     type('rve a roch')
@@ -235,7 +296,9 @@ describe('OrderEditor', () => {
     expect(first.value).toBe('RVE A ECP\nH RVE')
     // A code being typed gives way to the one clicked.
     act(() => first.focus())
-    fireEvent.change(first, { target: { value: 'RVE A ECP\nH RVE\nEC', selectionStart: 19, selectionEnd: 19 } })
+    fireEvent.change(first, {
+      target: { value: 'RVE A ECP\nH RVE\nEC', selectionStart: 19, selectionEnd: 19 },
+    })
     act(() => picker?.('ECP'))
     expect(first.value).toBe('RVE A ECP\nH RVE\nECP')
 

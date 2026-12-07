@@ -30,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { turnLabel } from '@/lib/game-progress'
 import { useLanguage } from '@/i18n/LanguageContext'
 import { ApiError, type TokenProvider } from '@/lib/api'
 import {
@@ -60,7 +61,6 @@ import {
 import { acknowledgeChat, markChatRead, postChatMessage } from '@/lib/chat-api'
 import { playerArms } from '@/lib/heraldry'
 import { playerDisplayName } from '@/lib/player-label'
-import { SEASON_LABEL_KEYS } from '@/lib/season'
 import { useChat, type ChatSubscriptionSpec } from '@/lib/use-chat'
 import { cn } from '@/lib/utils'
 import type { MapData, Player, PlayerId, StateData } from '@/types'
@@ -915,11 +915,12 @@ function MessageList({
   const timeline = useMemo(
     () =>
       buildTimeline(messages, {
-        number: state.turn,
+        turn: state.turn,
         season: state.season,
-        year: state.year ?? Math.floor((state.turn - 1) / 4) + 1,
+        year: state.year ?? 1,
+        phase: state.phase,
       }),
-    [messages, state.season, state.turn, state.year],
+    [messages, state.phase, state.season, state.turn, state.year],
   )
   const oldestId = messages[0]?.id
   const newestId = messages.at(-1)?.id
@@ -939,9 +940,6 @@ function MessageList({
       element.scrollTop = element.scrollHeight
     }
   }, [newestId, visible, loaded])
-
-  const seasonLabel = (season: ChatMessage['turn']['season']) =>
-    t(SEASON_LABEL_KEYS[season])
 
   return (
     <div
@@ -991,12 +989,15 @@ function MessageList({
       )}
       {timeline.map((item) => {
         if (item.kind === 'separator') {
-          const values = { season: seasonLabel(item.turn.season), year: item.turn.year }
+          const values = {
+            season: turnLabel(item.turn, t),
+            year: item.turn.year,
+          }
           return (
             <div
               key={item.key}
               role="separator"
-              data-chat-separator={item.turn.number}
+              data-chat-separator={item.turn.turn}
               className="flex items-center gap-2 py-1 text-2xs font-semibold uppercase tracking-wide text-ink-500"
             >
               <span aria-hidden="true" className="h-px flex-1 bg-line" />

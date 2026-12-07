@@ -183,7 +183,7 @@ var appeasementMessageKeys = map[string]string{
 // simply ignores it (appeaseOrder.Apply).
 func ValidateAppeasements(game *models.GameState, balance assetgen.Balance, input OrdersInput) []InputError {
 	var found []InputError
-	if game == nil {
+	if game == nil || game.Phase() == models.TurnPhaseCandidacy {
 		return found
 	}
 	ctx := newResolutionContext(game, balance)

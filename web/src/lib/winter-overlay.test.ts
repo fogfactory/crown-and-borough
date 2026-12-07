@@ -153,8 +153,22 @@ describe('buildWinterIntentions', () => {
 
   it('maps annex and rank lines, and flags a refused annexation', () => {
     const lines: WinterLinePreview[] = [
-      { line: 1, status: 'applied', type: 'annex_territory', territory: 'BRU', noble: 'HUG', cost: 2 },
-      { line: 2, status: 'applied', type: 'change_rank', territory: 'ROS', noble: 'HUG', cost: 6 },
+      {
+        line: 1,
+        status: 'applied',
+        type: 'annex_territory',
+        territory: 'BRU',
+        noble: 'HUG',
+        cost: 2,
+      },
+      {
+        line: 2,
+        status: 'applied',
+        type: 'change_rank',
+        territory: 'ROS',
+        noble: 'HUG',
+        cost: 6,
+      },
       {
         line: 3,
         status: 'rejected',
@@ -168,24 +182,51 @@ describe('buildWinterIntentions', () => {
       lines,
       'T X HUG ROS BRU\nT R HUG ROS\nT X HUG ROS FOU',
     )
-    expect(annex).toMatchObject({ kind: 'fief_annex', valid: true, territory: 'BRU', noble: 'HUG' })
+    expect(annex).toMatchObject({
+      kind: 'fief_annex',
+      valid: true,
+      territory: 'BRU',
+      noble: 'HUG',
+    })
     expect(rank).toMatchObject({ kind: 'fief_rank', valid: true, territory: 'ROS' })
-    expect(refused).toMatchObject({ kind: 'error', valid: false, reason: 'annex_not_adjacent' })
+    expect(refused).toMatchObject({
+      kind: 'error',
+      valid: false,
+      reason: 'annex_not_adjacent',
+    })
   })
 
   it('maps a title renunciation to a fief marker and draws nothing for a claim renunciation', () => {
     const lines: WinterLinePreview[] = [
-      { line: 1, status: 'applied', type: 'renounce_title', territory: 'ROS', noble: 'HUG', cost: 0 },
+      {
+        line: 1,
+        status: 'applied',
+        type: 'renounce_title',
+        territory: 'ROS',
+        noble: 'HUG',
+        cost: 0,
+      },
       { line: 2, status: 'applied', type: 'renounce_claim', noble: 'HUG', cost: 0 },
     ]
     const intentions = buildWinterIntentions(lines, 'T D HUG ROS\nT C HUG')
     expect(intentions).toHaveLength(1)
-    expect(intentions[0]).toMatchObject({ kind: 'fief_renounce', valid: true, territory: 'ROS' })
+    expect(intentions[0]).toMatchObject({
+      kind: 'fief_renounce',
+      valid: true,
+      territory: 'ROS',
+    })
   })
 
   it('maps royal order lines to a royal marker, and flags a refused one', () => {
     const lines: WinterLinePreview[] = [
-      { line: 1, status: 'applied', type: 'royal_rank', territory: 'ROS', noble: 'HUG', cost: 0 },
+      {
+        line: 1,
+        status: 'applied',
+        type: 'royal_rank',
+        territory: 'ROS',
+        noble: 'HUG',
+        cost: 0,
+      },
       {
         line: 2,
         status: 'rejected',
@@ -196,7 +237,16 @@ describe('buildWinterIntentions', () => {
       },
     ]
     const [accord, refused] = buildWinterIntentions(lines, 'W R HUG ROS\nW G HUG FOU ANN')
-    expect(accord).toMatchObject({ kind: 'royal', valid: true, territory: 'ROS', noble: 'HUG' })
-    expect(refused).toMatchObject({ kind: 'error', valid: false, reason: 'royal_fief_not_crown' })
+    expect(accord).toMatchObject({
+      kind: 'royal',
+      valid: true,
+      territory: 'ROS',
+      noble: 'HUG',
+    })
+    expect(refused).toMatchObject({
+      kind: 'error',
+      valid: false,
+      reason: 'royal_fief_not_crown',
+    })
   })
 })

@@ -38,7 +38,7 @@ describe('groupWinterReport', () => {
   it('puts the viewer first, then the players, the neutral stocks and the realm', () => {
     const houses = groupWinterReport(
       [
-        order({ player: '' , kind: 'prosperity_founded' }),
+        order({ player: '', kind: 'prosperity_founded' }),
         order({ player: 'P1' }),
         order({ player: 'P2' }),
       ],
@@ -80,8 +80,20 @@ describe('groupWinterReport', () => {
       players,
     )
     const [sender, receiver] = houses
-    expect([sender.before, sender.cost, sender.received, sender.left, sender.after]).toEqual([5, 3, 0, 2, 1])
-    expect([receiver.before, receiver.cost, receiver.received, receiver.left, receiver.after]).toEqual([0, 0, 3, 3, 2])
+    expect([
+      sender.before,
+      sender.cost,
+      sender.received,
+      sender.left,
+      sender.after,
+    ]).toEqual([5, 3, 0, 2, 1])
+    expect([
+      receiver.before,
+      receiver.cost,
+      receiver.received,
+      receiver.left,
+      receiver.after,
+    ]).toEqual([0, 0, 3, 3, 2])
   })
 
   it('ignores a failed transfer and sums several transfers into one stock', () => {

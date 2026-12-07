@@ -98,6 +98,14 @@ func cloneGameState(source *models.GameState) *models.GameState {
 	if source.Excommunications != nil {
 		clone.Excommunications = cloneSlice(source.Excommunications)
 	}
+	if source.ElectionCall != nil {
+		call := *source.ElectionCall
+		call.Elections = cloneSlice(source.ElectionCall.Elections)
+		clone.ElectionCall = &call
+	}
+	if source.Candidacies != nil {
+		clone.Candidacies = cloneSlice(source.Candidacies)
+	}
 	if source.TaxedFiefs != nil {
 		clone.TaxedFiefs = cloneSlice(source.TaxedFiefs)
 	}

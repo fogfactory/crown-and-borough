@@ -97,18 +97,19 @@ func ValidateSubmission(state *models.GameState, balance assetgen.Balance, input
 
 // Progress splits the players of state into those who submitted and those the
 // turn still waits for. Players who neither submitted nor must submit (see
-// engine.PlayerMustSubmit) appear in neither list.
+// engine.RequiredPlayers) appear in neither list.
 func Progress(state *models.GameState, hasSubmitted func(models.PlayerID) bool) (submitted, remaining []models.PlayerID) {
 	submitted = []models.PlayerID{}
 	remaining = []models.PlayerID{}
 	if state == nil {
 		return submitted, remaining
 	}
+	required := engine.RequiredPlayers(state)
 	for _, player := range state.Players {
 		switch {
 		case hasSubmitted(player.ID):
 			submitted = append(submitted, player.ID)
-		case engine.PlayerMustSubmit(state, player.ID):
+		case required[player.ID]:
 			remaining = append(remaining, player.ID)
 		}
 	}
@@ -448,11 +449,8 @@ func chainIndex(chains []engine.ChainSubmission, dropped map[int]bool, found eng
 // read the way the order parser reads it: comments cut, upper case.
 func headerCode(text string) string {
 	for _, line := range strings.Split(text, "\n") {
-		if comment := strings.IndexByte(line, '#'); comment >= 0 {
-			line = line[:comment]
-		}
-		if fields := strings.Fields(strings.ToUpper(line)); len(fields) > 0 {
-			return fields[0]
+		if field := orders.FirstField(line); field != "" {
+			return field
 		}
 	}
 	return ""

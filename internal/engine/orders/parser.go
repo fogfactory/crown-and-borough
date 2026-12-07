@@ -47,6 +47,18 @@ func ParseChain(text string, game *models.GameState) (models.Chain, []ParseError
 	return chain, errors
 }
 
+// FirstField is the first word of a line, comment cut, upper case: empty for a
+// blank or comment line.
+func FirstField(line string) string {
+	if comment := strings.IndexByte(line, '#'); comment >= 0 {
+		line = line[:comment]
+	}
+	if fields := strings.Fields(strings.ToUpper(line)); len(fields) > 0 {
+		return fields[0]
+	}
+	return ""
+}
+
 func normalizeLine(line string) string {
 	if comment := strings.IndexByte(line, '#'); comment >= 0 {
 		line = line[:comment]

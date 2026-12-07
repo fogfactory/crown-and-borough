@@ -82,7 +82,14 @@ describe('Firestore game subscriptions', () => {
       fiefCostPerTerritory: 2,
       rituals: [],
     }
-    const fiefs = [{ capital: 'AAA', title: 'barony', territories: ['AAA', 'BBB', 'CCC'], owner: 'P1' }]
+    const fiefs = [
+      {
+        capital: 'AAA',
+        title: 'barony',
+        territories: ['AAA', 'BBB', 'CCC'],
+        owner: 'P1',
+      },
+    ]
     const normalized = normalizeStateData({
       ...state,
       season: 'winter',
@@ -93,7 +100,14 @@ describe('Firestore game subscriptions', () => {
       cardinals: ['CAR'],
       victory: 'malformed',
     })
-    expect(normalized).toMatchObject({ season: 'winter', winterAids, fiefs, king: 'KNG', pope: 'POP', cardinals: ['CAR'] })
+    expect(normalized).toMatchObject({
+      season: 'winter',
+      winterAids,
+      fiefs,
+      king: 'KNG',
+      pope: 'POP',
+      cardinals: ['CAR'],
+    })
     // Fields with a type check still get it: a malformed one is dropped or defaulted.
     expect(normalized).not.toHaveProperty('victory')
     expect(normalized?.specialHand).toEqual([])
@@ -117,7 +131,11 @@ describe('Firestore game subscriptions', () => {
     )
 
     expect(
-      summary.players.map(({ id, submitted, ordersStatus }) => [id, submitted, ordersStatus]),
+      summary.players.map(({ id, submitted, ordersStatus }) => [
+        id,
+        submitted,
+        ordersStatus,
+      ]),
     ).toEqual([
       ['P1', true, 'submitted'],
       ['P2', false, 'draft'],

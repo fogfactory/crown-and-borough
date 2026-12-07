@@ -294,6 +294,57 @@ func TestYear(t *testing.T) {
 	}
 }
 
+func TestCandidacyTurnReadsAsTheWinterItPrecedes(t *testing.T) {
+	g := models.NewGameState()
+	g.Turn, g.CandidacyTurns, g.Season = 4, 1, models.SeasonWinter
+	g.ElectionCall = &models.ElectionCall{Turn: 4}
+	if !(g.Phase() == models.TurnPhaseCandidacy) || g.CalendarTurn() != 4 || g.Year() != 1 {
+		t.Errorf("candidacy turn: flag %v, calendar turn %d, year %d", (g.Phase() == models.TurnPhaseCandidacy), g.CalendarTurn(), g.Year())
+	}
+	if err := g.Validate(); err != nil {
+		t.Errorf("Validate() of the candidacy turn = %v", err)
+	}
+	// The winter after it: same calendar turn, no longer a candidacy turn.
+	g.Turn = 5
+	if (g.Phase() == models.TurnPhaseCandidacy) || g.CalendarTurn() != 4 {
+		t.Errorf("winter: flag %v, calendar turn %d, want turn 4", (g.Phase() == models.TurnPhaseCandidacy), g.CalendarTurn())
+	}
+	if err := g.Validate(); err != nil {
+		t.Errorf("Validate() of the winter = %v", err)
+	}
+	// Next spring is the fifth calendar turn, in year 2.
+	g.Turn, g.Season, g.ElectionCall = 6, models.SeasonSpring, nil
+	if g.CalendarTurn() != 5 || g.Year() != 2 {
+		t.Errorf("spring: calendar turn %d, year %d, want turn 5 of year 2", g.CalendarTurn(), g.Year())
+	}
+	if err := g.Validate(); err != nil {
+		t.Errorf("Validate() of the spring = %v", err)
+	}
+	// A season that skips the candidacy turn out of the calendar is refused.
+	g.Season = models.SeasonWinter
+	if err := g.Validate(); err == nil {
+		t.Error("Validate() accepted a winter on the calendar turn of a spring")
+	}
+}
+
+func TestValidateRefusesInconsistentCandidacyRecords(t *testing.T) {
+	g := models.NewGameState()
+	g.Candidacies = []models.Candidacy{{Kind: models.ElectionKing, NobleID: "N1", PlayerID: "P1"}}
+	if err := g.Validate(); err == nil {
+		t.Error("Validate() accepted candidacies without a call")
+	}
+	g = models.NewGameState()
+	g.CandidacyTurns = 1
+	if err := g.Validate(); err == nil {
+		t.Error("Validate() accepted more candidacy turns than turns played")
+	}
+	g = models.NewGameState()
+	g.ElectionCall = &models.ElectionCall{Turn: 7}
+	if err := g.Validate(); err == nil {
+		t.Error("Validate() accepted a call from the future")
+	}
+}
+
 func TestNewGameState(t *testing.T) {
 	g := models.NewGameState()
 	if g.Turn != 1 {

@@ -73,6 +73,7 @@ function armyAt(id: string) {
 const baseState: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [{ id: 'P1', name: 'One', color: '#a84632' }],
   territories: [
     {

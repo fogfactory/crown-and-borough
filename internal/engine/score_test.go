@@ -167,7 +167,7 @@ func TestWinnerForFinishedGameReturnsNoWinnerForExactTie(t *testing.T) {
 	}
 }
 
-func TestPlayerMustSubmit(t *testing.T) {
+func TestRequiredPlayers(t *testing.T) {
 	state := &models.GameState{
 		Season:  models.SeasonSpring,
 		Players: []models.Player{{ID: "P1"}, {ID: "P2"}, {ID: "P3"}},
@@ -193,25 +193,25 @@ func TestPlayerMustSubmit(t *testing.T) {
 		{models.SeasonWinter, "P3", false},
 	} {
 		state.Season = test.season
-		if got := PlayerMustSubmit(state, test.player); got != test.want {
-			t.Errorf("PlayerMustSubmit(%s, %s) = %v, want %v", test.season, test.player, got, test.want)
+		if got := RequiredPlayers(state)[test.player]; got != test.want {
+			t.Errorf("RequiredPlayers(%s)[%s] = %v, want %v", test.season, test.player, got, test.want)
 		}
 	}
 }
 
-func TestPlayerMustSubmitWaitsForPlayerWithCardInHand(t *testing.T) {
+func TestRequiredPlayersWaitsForPlayerWithCardInHand(t *testing.T) {
 	state := &models.GameState{
 		Season:  models.SeasonSummer,
 		Players: []models.Player{{ID: "P1"}},
 		Armies:  []models.Army{{ID: "A1", OwnerID: "P1", Size: 1}},
 		Nobles:  []models.Noble{{ID: "N1", Sex: models.SexMale, OwnerID: "P1", Status: models.NobleStatusDungeon}},
 	}
-	if PlayerMustSubmit(state, "P1") {
-		t.Fatal("PlayerMustSubmit = true without an emitting noble or a card")
+	if RequiredPlayers(state)["P1"] {
+		t.Fatal("RequiredPlayers = true without an emitting noble or a card")
 	}
 	state.SpecialDeck = &models.SpecialDeck{Hands: map[models.PlayerID][]models.SpecialCardID{"P1": {"C1"}}}
-	if !PlayerMustSubmit(state, "P1") {
-		t.Fatal("PlayerMustSubmit = false with a playable card in hand")
+	if !RequiredPlayers(state)["P1"] {
+		t.Fatal("RequiredPlayers = false with a playable card in hand")
 	}
 }
 

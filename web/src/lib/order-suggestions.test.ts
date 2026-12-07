@@ -11,7 +11,12 @@ import {
 } from '@/lib/order-suggestions'
 import type { StateData, Territory, WinterAids } from '@/types'
 
-function territory(id: string, name: string, adjacencies: string[] = [], village = false): Territory {
+function territory(
+  id: string,
+  name: string,
+  adjacencies: string[] = [],
+  village = false,
+): Territory {
   return { id, name, terrain: 'plain', village, points: [], adjacencies, impassable: [] }
 }
 
@@ -25,10 +30,20 @@ const territories = [
 const army = (owner: string) => ({ owner, size: 1, chain: null })
 const state = {
   territories: [
-    { id: 'RVE', owner: 'P1', army: army('P1'), infrastructures: [{ type: 'castle', level: 1 }] },
+    {
+      id: 'RVE',
+      owner: 'P1',
+      army: army('P1'),
+      infrastructures: [{ type: 'castle', level: 1 }],
+    },
     { id: 'ECP', owner: null, army: null, infrastructures: [] },
     { id: 'RLG', owner: 'P1', army: null, infrastructures: [] },
-    { id: 'REV', owner: 'P2', army: army('P2'), infrastructures: [{ type: 'village', level: 1 }] },
+    {
+      id: 'REV',
+      owner: 'P2',
+      army: army('P2'),
+      infrastructures: [{ type: 'village', level: 1 }],
+    },
   ],
   nobles: [
     { code: 'RAI', name: 'Rainaud', owner: 'P1' },
@@ -151,13 +166,33 @@ describe('winter suggestions', () => {
   })
 
   it('offers the Éon card after a recruit only when a lady card is in hand', () => {
-    const eonCard = { code: 'EON', name: "Chevalier d'Éon", kind: 'dignity' as const, dignity: 'chevalier_d_eon' as const }
+    const eonCard = {
+      code: 'EON',
+      name: "Chevalier d'Éon",
+      kind: 'dignity' as const,
+      dignity: 'chevalier_d_eon' as const,
+    }
     const suggest = (nobleCards: Parameters<typeof buildCodeIndex>[0]['nobleCards']) =>
-      sheetSuggester(buildCodeIndex({ territories, state, player: 'P1', nobleCards }), WINTER_SLOTS)
-    const lady = { code: 'ALI', name: 'Aliénor', kind: 'noble' as const, sex: 'female' as const }
-    const knight = { code: 'ROL', name: 'Roland', kind: 'noble' as const, sex: 'male' as const }
-    const after = (nobleCards: Parameters<typeof buildCodeIndex>[0]['nobleCards'], text: string) =>
-      suggest(nobleCards)('', text).map((suggestion) => suggestion.code)
+      sheetSuggester(
+        buildCodeIndex({ territories, state, player: 'P1', nobleCards }),
+        WINTER_SLOTS,
+      )
+    const lady = {
+      code: 'ALI',
+      name: 'Aliénor',
+      kind: 'noble' as const,
+      sex: 'female' as const,
+    }
+    const knight = {
+      code: 'ROL',
+      name: 'Roland',
+      kind: 'noble' as const,
+      sex: 'male' as const,
+    }
+    const after = (
+      nobleCards: Parameters<typeof buildCodeIndex>[0]['nobleCards'],
+      text: string,
+    ) => suggest(nobleCards)('', text).map((suggestion) => suggestion.code)
     expect(after([lady, eonCard], 'R N ALI RVE ')).toEqual(['EON'])
     expect(after([knight, eonCard], 'R N ROL RVE ')).toEqual([])
     expect(after([lady], 'R N ALI RVE ')).toEqual([])

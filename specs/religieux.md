@@ -47,8 +47,11 @@ l'hiver suivant ([hiver.md](hiver.md#principes)).
 
 ### Candidature
 
-Tous les ordres d'une élection (candidature, vote) se saisissent dans la
-feuille d'ordres d'hiver ; les joueurs s'accordent hors jeu. Un noble est
+Les candidatures se déclarent pendant l'**appel aux candidatures**, le tour
+inséré avant l'hiver ([hiver.md](hiver.md#appel-aux-candidatures)), dont la
+feuille ne contient que des lignes `K` ; elles sont publiques et définitives.
+Les votes se saisissent dans la feuille d'ordres d'hiver. Les joueurs
+s'accordent par le chat. Un noble est
 **éligible** s'il est un homme célibataire, ni capturé, ni excommunié ; pour
 l'élection épiscopale, il n'est pas non plus déjà évêque. Aucune présence
 physique dans l'évêché n'est requise.
@@ -66,16 +69,20 @@ hiver.
 Syntaxe (une ligne par ordre, sans coût) :
 
 - `K E NNN BBB` : candidature du noble `NNN` du joueur à l'évêché dont le
-  village seed est `BBB` ;
-- `K P NNN` : candidature du noble `NNN`, évêque ou cardinal, au conclave ;
+  village seed est `BBB` (appel aux candidatures) ;
+- `K P NNN` : candidature du noble `NNN`, évêque ou cardinal, au conclave
+  (appel aux candidatures) ;
 - `V E NNN BBB` : vote du joueur pour le candidat `NNN` à l'évêché `BBB` ;
 - `V P NNN` : vote du joueur pour le candidat `NNN` au conclave.
 
 Un joueur ne vote que pour un candidat déclaré à la même élection, qu'il soit
 à lui ou à un autre joueur. Le moteur regroupe les candidatures par élection,
-puis les votes par élection et par candidat. Pour une même élection, un joueur
-peut saisir plusieurs candidatures ou plusieurs votes : le **premier ordre
-valide** de la feuille est retenu, les suivants sont ignorés. Un même noble peut
+puis les votes par élection et par candidat. Un joueur ne déclare qu'une
+candidature par élection (`candidacy_already_filed` pour la suivante) et, pour
+une même élection, plusieurs votes : le **premier vote valide** de la feuille
+est retenu, les suivants sont ignorés. Les candidatures sont revérifiées à
+l'instantané de l'hiver : un candidat devenu inéligible depuis l'appel est
+écarté. Une élection sans candidat déclaré n'est pas proposée au vote. Un même noble peut
 être candidat à plusieurs élections, mais pas à un évêché après avoir été élu
 à un autre le même hiver. Les élections se résolvent l'une après l'autre
 (évêchés par identifiant de région, puis conclave), avec des voix lues sur un

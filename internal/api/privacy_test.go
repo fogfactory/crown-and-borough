@@ -845,3 +845,23 @@ func TestLocalizeDiscardsFollowsTheRequestLanguage(t *testing.T) {
 		t.Fatalf("narrowArgs = %#v", got)
 	}
 }
+
+func TestProjectReportShowsTheCandidaciesToEveryViewer(t *testing.T) {
+	report := engine.TurnReport{
+		Header:      models.CalendarPosition{Turn: 4, CalendarTurn: 4, Year: 1, Season: models.SeasonWinter, Phase: models.TurnPhaseCandidacy},
+		Candidacies: []engine.CandidacyReport{{Kind: models.ElectionBishop, Region: "R1", Seat: "AAA", Noble: "N1", NobleCode: "HUG", NobleName: "Hugues", Owner: "P1"}},
+	}
+	for _, viewer := range []models.PlayerID{"P1", "P2", models.SpectatorViewer} {
+		if got := projectReport(report, viewer, nil).Candidacies; !reflect.DeepEqual(got, report.Candidacies) {
+			t.Fatalf("%s candidacies = %+v, want %+v", viewer, got, report.Candidacies)
+		}
+	}
+	var old engine.TurnReport
+	if err := json.Unmarshal([]byte(`{"header":{"year":1,"season":"spring","turn":1}}`), &old); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	data, err := json.Marshal(projectReport(old, "P1", nil))
+	if err != nil || !strings.Contains(string(data), `"candidacies":[]`) {
+		t.Fatalf("json = %s, %v, want candidacies as an empty array", data, err)
+	}
+}

@@ -6,6 +6,7 @@ import type { StateData } from '@/types'
 const state = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [{ id: 'P1', name: 'One', color: '#a84632' }],
   territories: [
     { id: 'VPR', owner: 'P1', resources: 0, army: null, infrastructures: [] },
@@ -59,6 +60,8 @@ describe('forecastWeatherNotes', () => {
     expect(forecastWeatherNotes({ ...state, forecastEffects: undefined }, 'P1')).toEqual(
       [],
     )
-    expect(forecastWeatherNotes({ ...state, season: 'winter' }, 'P1')).toEqual([])
+    expect(
+      forecastWeatherNotes({ ...state, season: 'winter', phase: 'winter' }, 'P1'),
+    ).toEqual([])
   })
 })

@@ -157,7 +157,10 @@ sont à l'écran. L'observateur n'a ni curseur ni pastille.
 Dans chaque canal, un séparateur « Printemps 1011 » ouvre chaque tour qui
 compte au moins un message. Un séparateur final « (tour en cours) » nomme le
 tour courant, lu dans la projection de la partie, quand le dernier message
-est d'un tour antérieur. Un tour sans message n'a pas de séparateur.
+est d'un tour antérieur. Un tour sans message n'a pas de séparateur. L'appel aux candidatures
+([hiver.md](hiver.md#appel-aux-candidatures)) est un tour comme un autre pour le
+chat, qui reste disponible : les maisons y négocient leurs voix avant de
+déclarer. Son `year` est celui de l'hiver qu'il précède.
 
 ### Messages longs
 

@@ -128,6 +128,11 @@ Le chat est décrit dans [`chat.md`](chat.md).
   éliminée, dans une partie encore en cours après la résolution : rien quand la
   partie vient de se terminer, et rien pour l'observateur. L'envoi suit une
   soumission ou une résolution forcée qui a effectivement résolu le tour.
+- **Appel aux candidatures.** L'email de nouveau tour qui ouvre l'appel
+  ([hiver.md](hiver.md#appel-aux-candidatures)) nomme ce tour et donne à chaque
+  destinataire le nombre de voix de sa maison dans les élections convoquées.
+  Une maison sans noble éligible est prévenue comme les autres, même si elle
+  n'a pas à sceller.
 - **Condition d'envoi.** Le réglage correspondant est activé, le profil porte un
   email et, si `reduceWhenActive` est activé, le joueur n'était pas actif au
   moment de l'événement. Les messages ajoutent la règle anti-spam de
@@ -192,6 +197,8 @@ livraison, par partie, à côté de l'email ; il ne remplace aucun email.
 - **Événements.** Un nouveau tour (partie encore en cours après la
   résolution) et un message du salon public. Aucun message privé n'est jamais
   annoncé, et l'observateur n'a aucun rôle particulier.
+- **Appel aux candidatures.** C'est un nouveau tour comme un autre : `{season}`
+  y vaut « appel aux candidatures » (« call to candidacies »).
 - **Contenu.** Un modèle de message par événement, écrit par l'hôte, dans la
   langue qu'il choisit pour la partie (français ou anglais). Variables
   remplacées par le serveur : `{game}` (nom de la partie), `{turn}`,

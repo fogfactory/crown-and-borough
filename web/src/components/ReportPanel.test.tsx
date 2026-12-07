@@ -40,7 +40,7 @@ const map: MapData = {
 }
 
 const report: TurnReport = {
-  header: { year: 1, season: 'spring', turn: 1 },
+  header: { year: 1, season: 'spring', phase: 'regular', turn: 1 },
   players: [
     {
       id: 'P1',
@@ -528,7 +528,12 @@ describe('ReportPanel', () => {
                   nobleName: 'Armand',
                   secretCode: 'ELE',
                   secretName: 'Éléonore',
-                  order: { type: 'recruit_noble', cardCode: 'ELE', territory: 'ROS', eon: true },
+                  order: {
+                    type: 'recruit_noble',
+                    cardCode: 'ELE',
+                    territory: 'ROS',
+                    eon: true,
+                  },
                 },
                 {
                   kind: 'rejected',
@@ -562,10 +567,72 @@ describe('ReportPanel', () => {
             winter: {
               ...(report.winter ?? { stocks: [], cards: [], rumors: [] }),
               investments: [
-                { kind: 'ritual', player: 'P1', outcome: 'success', cost: 0, reason: 'succeeded', dignity: 'enchantress', territory: 'ROS', nobleCode: 'ENC', nobleName: 'Dame Enid', order: { type: 'ritual', dignity: 'enchantress', nobleCode: 'ENC', calamity: 'plague' } },
-                { kind: 'ritual', player: 'P1', outcome: 'failure', cost: 0, reason: 'failed', dignity: 'enchantress', nobleCode: 'ENC', nobleName: 'Dame Enid', order: { type: 'ritual', dignity: 'enchantress', nobleCode: 'ENC', calamity: 'plague' } },
-                { kind: 'ritual', player: 'P1', outcome: 'success', cost: 0, reason: 'succeeded', dignity: 'astrologer', nobleCode: 'AST', nobleName: 'Dame Astrid', order: { type: 'ritual', dignity: 'astrologer', nobleCode: 'AST', calamity: 'famine' } },
-                { kind: 'ritual', player: 'P1', outcome: 'success', cost: 0, reason: 'succeeded', dignity: 'witch', territory: 'ROS', nobleCode: 'ZOE', nobleName: 'Dame Zoé', order: { type: 'ritual', dignity: 'witch', nobleCode: 'ZOE', calamity: 'bad_weather' } },
+                {
+                  kind: 'ritual',
+                  player: 'P1',
+                  outcome: 'success',
+                  cost: 0,
+                  reason: 'succeeded',
+                  dignity: 'enchantress',
+                  territory: 'ROS',
+                  nobleCode: 'ENC',
+                  nobleName: 'Dame Enid',
+                  order: {
+                    type: 'ritual',
+                    dignity: 'enchantress',
+                    nobleCode: 'ENC',
+                    calamity: 'plague',
+                  },
+                },
+                {
+                  kind: 'ritual',
+                  player: 'P1',
+                  outcome: 'failure',
+                  cost: 0,
+                  reason: 'failed',
+                  dignity: 'enchantress',
+                  nobleCode: 'ENC',
+                  nobleName: 'Dame Enid',
+                  order: {
+                    type: 'ritual',
+                    dignity: 'enchantress',
+                    nobleCode: 'ENC',
+                    calamity: 'plague',
+                  },
+                },
+                {
+                  kind: 'ritual',
+                  player: 'P1',
+                  outcome: 'success',
+                  cost: 0,
+                  reason: 'succeeded',
+                  dignity: 'astrologer',
+                  nobleCode: 'AST',
+                  nobleName: 'Dame Astrid',
+                  order: {
+                    type: 'ritual',
+                    dignity: 'astrologer',
+                    nobleCode: 'AST',
+                    calamity: 'famine',
+                  },
+                },
+                {
+                  kind: 'ritual',
+                  player: 'P1',
+                  outcome: 'success',
+                  cost: 0,
+                  reason: 'succeeded',
+                  dignity: 'witch',
+                  territory: 'ROS',
+                  nobleCode: 'ZOE',
+                  nobleName: 'Dame Zoé',
+                  order: {
+                    type: 'ritual',
+                    dignity: 'witch',
+                    nobleCode: 'ZOE',
+                    calamity: 'bad_weather',
+                  },
+                },
               ],
             },
           }}
@@ -596,7 +663,15 @@ describe('ReportPanel', () => {
               {
                 player: 'P2',
                 specialHand: ['fair_weather', 'fair_weather', 'famine'],
-                nobleHand: [{ id: 'n1', kind: 'noble', code: 'ELE', name: 'Éléonore', sex: 'female' }],
+                nobleHand: [
+                  {
+                    id: 'n1',
+                    kind: 'noble',
+                    code: 'ELE',
+                    name: 'Éléonore',
+                    sex: 'female',
+                  },
+                ],
               },
             ],
           }}
@@ -782,7 +857,9 @@ describe('ReportPanel', () => {
     )
 
     expect(
-      screen.getByText(/Événement de type inconnu : brand_new_order\. Merci de signaler ce bug\./),
+      screen.getByText(
+        /Événement de type inconnu : brand_new_order\. Merci de signaler ce bug\./,
+      ),
     ).toBeInTheDocument()
   })
 
@@ -813,6 +890,42 @@ describe('ReportPanel', () => {
 
     expect(
       screen.getByText(/Le moulin a atteint son niveau maximal\./),
+    ).toBeInTheDocument()
+  })
+
+  it('lists who stands for what in the report of the candidacy turn', () => {
+    const candidacyReport: TurnReport = {
+      ...report,
+      header: { year: 1, season: 'winter', turn: 4, phase: 'candidacy' },
+      candidacies: [
+        {
+          kind: 'king',
+          noble: 'N7',
+          nobleCode: 'HUG',
+          nobleName: 'Sieur Hugues',
+          owner: 'P1',
+        },
+        {
+          kind: 'pope',
+          noble: 'N8',
+          nobleCode: 'ZEM',
+          nobleName: 'Sieur Bertrand',
+          owner: 'P2',
+        },
+      ],
+    }
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <ReportPanel report={candidacyReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+    expect(
+      screen.getByText(
+        withText(/Sieur Hugues \(HUG\) \(.*\) se présente à Élection royale/),
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(withText(/Sieur Bertrand.*se présente à Conclave/)),
     ).toBeInTheDocument()
   })
 

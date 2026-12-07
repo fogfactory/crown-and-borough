@@ -7,8 +7,18 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
+// standing declares candidacies in both bishoprics of electionTestState: the
+// winter only offers the elections someone stands in.
+func standing(state *models.GameState, extra ...models.WinterOrder) *models.GameState {
+	orders := append([]models.WinterOrder{candidacy("K1", "ABE", "DDD")}, extra...)
+	state, _ = declareCandidacies(state, map[models.PlayerID][]models.WinterOrder{"P3": orders[:1], "P1": orders[1:]})
+	return state
+}
+
 func TestForecastWinterElectionsAnnouncesRegistryForViewer(t *testing.T) {
-	state := electionTestState(t)
+	state := standing(electionTestState(t), candidacy("K2", "HUG", "AAA"), candidacy("K3", "OTO", "AAA"))
+	declared, _ := declareCandidacies(state, map[models.PlayerID][]models.WinterOrder{"P2": {candidacy("K4", "LEO", "AAA")}})
+	state = declared
 	open := ForecastWinterElections(state, testBalance(), "P1")
 	if len(open) != 2 {
 		t.Fatalf("open elections = %d, want both bishoprics", len(open))
@@ -40,7 +50,7 @@ func TestForecastWinterElectionsAnnouncesRegistryForViewer(t *testing.T) {
 }
 
 func TestForecastWinterElectionsIsWinterOnlyAndLeavesStateUntouched(t *testing.T) {
-	state := electionTestState(t)
+	state := standing(electionTestState(t))
 	state.Season = models.SeasonSpring
 	if open := ForecastWinterElections(state, testBalance(), "P1"); open != nil {
 		t.Fatalf("outside winter = %v, want nil", open)
@@ -53,7 +63,7 @@ func TestForecastWinterElectionsIsWinterOnlyAndLeavesStateUntouched(t *testing.T
 }
 
 func TestAbbessAddsHerAbbeyVoiceToHerBishopElectionOnly(t *testing.T) {
-	state := electionTestState(t)
+	state := standing(electionTestState(t), candidacy("K2", "HUG", "AAA"))
 	addNoble(state, "N5", "ADE", "P2", "CCC")
 	abbess := &state.Nobles[len(state.Nobles)-1]
 	abbess.Sex = models.SexFemale

@@ -597,3 +597,28 @@ func TestProjectStateExposesVillageLevelZero(t *testing.T) {
 	}
 	t.Fatal("FOU territory missing from the projected state")
 }
+
+func TestProjectStateExposesTheCandidacyTurnAndTheCandidacies(t *testing.T) {
+	state := projectTestState()
+	if view := projectState(state, assetgen.Balance{}); (view.Phase == models.TurnPhaseCandidacy) || len(view.Candidacies) != 0 {
+		t.Fatalf("ordinary turn: candidacyTurn %v, candidacies %v", (view.Phase == models.TurnPhaseCandidacy), view.Candidacies)
+	}
+	// Turn 4 is the candidacy turn of year 1, turn 5 the winter after it.
+	state.Turn, state.Season, state.CandidacyTurns = 4, models.SeasonWinter, 1
+	state.ElectionCall = &models.ElectionCall{Turn: 4}
+	view := projectState(state, assetgen.Balance{})
+	if !(view.Phase == models.TurnPhaseCandidacy) || view.Year != 1 || view.Season != models.SeasonWinter || view.Turn != 4 {
+		t.Fatalf("candidacy turn: candidacyTurn %v, year %d, season %s, turn %d", (view.Phase == models.TurnPhaseCandidacy), view.Year, view.Season, view.Turn)
+	}
+	state.Turn = 5
+	state.Candidacies = []models.Candidacy{{Kind: models.ElectionKing, NobleID: "N1", PlayerID: "P1"}}
+	view = projectState(state, assetgen.Balance{})
+	want := []CandidacyView{{Kind: models.ElectionKing, Noble: "HUG", NobleName: "Sieur Hugues de Rosemont", Owner: "P1"}}
+	if (view.Phase == models.TurnPhaseCandidacy) || view.Year != 1 || !reflect.DeepEqual(view.Candidacies, want) {
+		t.Fatalf("winter after the call: candidacyTurn %v, year %d, candidacies %+v, want %+v", (view.Phase == models.TurnPhaseCandidacy), view.Year, view.Candidacies, want)
+	}
+	document, err := json.Marshal(view)
+	if err != nil || !strings.Contains(string(document), `"candidacies":[{"kind":"king","noble":"HUG","nobleName":"Sieur Hugues de Rosemont","owner":"P1"}]`) {
+		t.Fatalf("JSON = %s, %v", document, err)
+	}
+}

@@ -12,11 +12,12 @@ import (
 // test; the same machinery serves the bishoprics and the conclave, and will
 // serve the royal election.
 //
-// The registry of open elections is frozen when the winter begins. Candidacies
-// and votes only record what the players asked for during the order stage; the
-// election stage validates them against the world as the earlier stages left
-// it, counts every election on one snapshot, and the titles won are conferred
-// at the investiture, never before.
+// The registry of open elections is frozen when the winter begins (or by the
+// candidacy turn that precedes it, see candidacy.go). Candidacies are declared
+// during that turn; votes only record what the players asked for during the
+// winter order stage. The election stage validates both against the world as
+// the earlier stages left it, counts every election on one snapshot, and the
+// titles won are conferred at the investiture, never before.
 
 // Election result codes carried by an EventTypeElectionResult event.
 const (
@@ -137,12 +138,14 @@ type pendingTitle struct {
 	region models.RegionID
 }
 
-// openWinterElections computes the registry of the elections open when the
-// winter begins: a bishopric without bishop whose every village and castle is
+// openElections computes the registry of the elections open when the winter
+// begins: a bishopric without bishop whose every village and castle is
 // controlled or occupied, and the conclave when the throne is vacant and at
 // least two cardinals hold their title. Bishoprics come by region identifier,
-// the conclave, then the throne.
-func (ctx *resolutionContext) openWinterElections() {
+// the conclave, then the throne. Once a candidacy turn has called the elections
+// (state.ElectionCall), the registry is the frozen call. It reads the state and
+// reports nothing.
+func (ctx *resolutionContext) openElections() {
 	ctx.elections = nil
 	regions := slices.Clone(ctx.state.Regions)
 	sort.Slice(regions, func(i, j int) bool { return regions[i].ID < regions[j].ID })
@@ -183,6 +186,18 @@ func (ctx *resolutionContext) openWinterElections() {
 			voted:    map[models.PlayerID]bool{},
 		})
 	}
+	if call := ctx.state.ElectionCall; call != nil {
+		ctx.elections = slices.DeleteFunc(ctx.elections, func(open *election) bool {
+			return !slices.ContainsFunc(call.Elections, func(called models.CalledElection) bool {
+				return called.Kind == open.key.kind && called.Region == open.key.region
+			})
+		})
+	}
+}
+
+// openWinterElections freezes the registry of the winter and announces it.
+func (ctx *resolutionContext) openWinterElections() {
+	ctx.openElections()
 	for _, open := range ctx.elections {
 		ctx.events = append(ctx.events, Event{
 			Type:        EventTypeElectionOpened,
@@ -191,6 +206,15 @@ func (ctx *resolutionContext) openWinterElections() {
 			Election:    &ElectionResult{Kind: open.key.kind, Region: open.key.region, Seat: open.seat, Candidates: []ElectionCandidate{}},
 		})
 	}
+}
+
+// calledElectionKeys lists the elections of the registry, in its order.
+func (ctx *resolutionContext) calledElectionKeys() []models.CalledElection {
+	keys := make([]models.CalledElection, 0, len(ctx.elections))
+	for _, open := range ctx.elections {
+		keys = append(keys, models.CalledElection{Kind: open.key.kind, Region: open.key.region})
+	}
+	return keys
 }
 
 // inhabitedPlaces lists the villages and castles of the bishopric, ruined or
@@ -487,19 +511,31 @@ func (ctx *resolutionContext) resolveWinterElections() {
 			open.denominator = len(ctx.state.Cardinals)
 		}
 	}
+	// Candidacies are declared during the candidacy turn, never on the winter
+	// sheet.
+	votes := orders[:0:0]
 	for _, recorded := range orders {
-		if ctx.matchElection(recorded.order) == nil {
+		switch {
+		case recorded.order.Type == models.WinterOrderTypeCandidacy:
+			ctx.rejectWinterOrder(recorded.playerID, recorded.order, CandidacyOutOfTurn)
+		case ctx.matchElection(recorded.order) == nil:
 			ctx.rejectWinterOrder(recorded.playerID, recorded.order, "election_not_open")
+		default:
+			votes = append(votes, recorded)
 		}
 	}
 	for _, open := range ctx.elections {
-		for _, recorded := range orders {
-			if recorded.order.Type == models.WinterOrderTypeCandidacy && ctx.matchElection(recorded.order) == open {
-				ctx.fileCandidacy(open, recorded)
+		// The candidacies declared in the candidacy turn are filed again on the
+		// winter snapshot: a candidate married, captured or excommunicated
+		// since is withdrawn.
+		for _, candidacy := range ctx.state.Candidacies {
+			if candidacy.Kind != open.key.kind || candidacy.Region != open.key.region {
+				continue
 			}
+			ctx.fileCandidacy(open, candidacy.PlayerID, ctx.noblesByID[candidacy.NobleID])
 		}
-		for _, recorded := range orders {
-			if recorded.order.Type == models.WinterOrderTypeVote && ctx.matchElection(recorded.order) == open {
+		for _, recorded := range votes {
+			if ctx.matchElection(recorded.order) == open {
 				ctx.castVote(open, recorded)
 			}
 		}
@@ -507,27 +543,42 @@ func (ctx *resolutionContext) resolveWinterElections() {
 	}
 }
 
-func (ctx *resolutionContext) fileCandidacy(open *election, recorded electionOrder) {
-	order := recorded.order
-	nobleID, exists := ctx.noblesByCode[order.NobleCode]
-	noble := ctx.noblesByID[nobleID]
-	if !exists || noble == nil {
-		ctx.rejectWinterOrder(recorded.playerID, order, "unknown_noble")
-		return
-	}
-	if noble.OwnerID != recorded.playerID {
-		ctx.rejectWinterOrder(recorded.playerID, order, "noble_not_owned")
-		return
+// CandidacyOutOfTurn is the reason a candidacy on the winter sheet is rejected
+// with: candidacies are declared during the candidacy turn.
+const CandidacyOutOfTurn = "candidacy_out_of_turn"
+
+// fileCandidate checks that playerID may stand noble in the election and, when
+// it may, marks the player as having filed: the noble exists and is the
+// player's, it may run, and the player files one candidacy per election. It
+// returns the rejection reason, or "" once filed.
+func (open *election) fileCandidate(playerID models.PlayerID, noble *models.Noble) string {
+	switch {
+	case noble == nil:
+		return "unknown_noble"
+	case noble.OwnerID != playerID:
+		return "noble_not_owned"
 	}
 	if reason := open.eligible(noble); reason != "" {
-		ctx.rejectWinterOrder(recorded.playerID, order, reason)
+		return reason
+	}
+	if open.filed[playerID] {
+		return "candidacy_already_filed"
+	}
+	open.filed[playerID] = true
+	return ""
+}
+
+// fileCandidacy files a candidacy declared during the candidacy turn on the
+// winter snapshot; a refused one is reported as a rejected order.
+func (ctx *resolutionContext) fileCandidacy(open *election, playerID models.PlayerID, noble *models.Noble) {
+	if reason := open.fileCandidate(playerID, noble); reason != "" {
+		order := models.WinterOrder{Type: models.WinterOrderTypeCandidacy, Election: open.key.kind, TerritoryID: open.seat}
+		if noble != nil {
+			order.NobleCode = models.NobleCode(noble.Code)
+		}
+		ctx.rejectWinterOrder(playerID, order, reason)
 		return
 	}
-	if open.filed[recorded.playerID] {
-		ctx.rejectWinterOrder(recorded.playerID, order, "candidacy_already_filed")
-		return
-	}
-	open.filed[recorded.playerID] = true
 	open.candidates = append(open.candidates, &electionEntry{noble: noble})
 }
 

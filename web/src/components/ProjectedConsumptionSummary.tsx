@@ -18,7 +18,10 @@ interface ProjectedConsumptionSummaryProps {
  * submission). Never shown in winter, since ravitaillement does not happen
  * then.
  */
-export function ProjectedConsumptionSummary({ state, playerId }: ProjectedConsumptionSummaryProps) {
+export function ProjectedConsumptionSummary({
+  state,
+  playerId,
+}: ProjectedConsumptionSummaryProps) {
   const { t } = useLanguage()
   if (!state || !playerId || state.season === 'winter') {
     return null
@@ -37,7 +40,9 @@ export function ProjectedConsumptionSummary({ state, playerId }: ProjectedConsum
         {t('app.projectedConsumption')}
       </p>
       <p className="mt-1 font-medium">
-        {t('app.projectedConsumptionAmount', { amount: player.projectedConsumption ?? 0 })}
+        {t('app.projectedConsumptionAmount', {
+          amount: player.projectedConsumption ?? 0,
+        })}
       </p>
       {consumingArmies.length > 0 && (
         <ul className="mt-1 space-y-0.5">
@@ -47,7 +52,9 @@ export function ProjectedConsumptionSummary({ state, playerId }: ProjectedConsum
                 territory: <TerritoryRef id={consumer.territoryId} />,
                 size: consumer.size,
               })}
-              {atRiskTerritories.has(consumer.territoryId) ? t('app.armyConsumptionAtRisk') : ''}
+              {atRiskTerritories.has(consumer.territoryId)
+                ? t('app.armyConsumptionAtRisk')
+                : ''}
               {t('app.armyConsumptionRations', { rations: consumer.rations })}
             </li>
           ))}
@@ -67,9 +74,16 @@ export function ProjectedConsumptionSummary({ state, playerId }: ProjectedConsum
                 supplied: risk.suppliedStrength,
               })}
               {risk.pillageInfrastructure
-                ? t(risk.savedByPillage ? 'app.armyAtRiskSavedByPillage' : 'app.armyAtRiskPillage', {
-                    infrastructure: t(INFRASTRUCTURE_LABEL_KEYS[risk.pillageInfrastructure]),
-                  })
+                ? t(
+                    risk.savedByPillage
+                      ? 'app.armyAtRiskSavedByPillage'
+                      : 'app.armyAtRiskPillage',
+                    {
+                      infrastructure: t(
+                        INFRASTRUCTURE_LABEL_KEYS[risk.pillageInfrastructure],
+                      ),
+                    },
+                  )
                 : ''}
               {riskLossLabel(risk, t)}
             </li>

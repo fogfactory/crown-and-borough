@@ -14,11 +14,14 @@ describe('formatCardHand', () => {
 
   it('uses localized short labels and aggregates duplicates', () => {
     expect(
-      formatCardHand(['revolt', 'fair_weather', 'fair_weather', 'abundant_harvest'], french),
+      formatCardHand(
+        ['revolt', 'fair_weather', 'fair_weather', 'abundant_harvest'],
+        french,
+      ),
     ).toBe('Beau temps (BT)x2, Bonne récolte (RA), Révolte (RE)')
-    expect(formatCardHand(['abundant_harvest', 'fair_weather', 'abundant_harvest'], english)).toBe(
-      'Fair weather (FW), Abundant harvest (AH)x2',
-    )
+    expect(
+      formatCardHand(['abundant_harvest', 'fair_weather', 'abundant_harvest'], english),
+    ).toBe('Fair weather (FW), Abundant harvest (AH)x2')
   })
 
   it('keeps a canonical order independent of draw order', () => {

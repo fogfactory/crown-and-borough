@@ -39,30 +39,24 @@ const (
 	chatStateCollection    = "chat_state"
 )
 
-type chatTurnDocument struct {
-	Number int           `firestore:"number"`
-	Season models.Season `firestore:"season"`
-	Year   int           `firestore:"year"`
-}
-
 // chatMessageDocument never records an account: the author is a house.
 // ParticipantUIDs is set on private messages only; the security rules match
 // it against the reader's uid, so clients must query a conversation with
 // where("participantUids", "array-contains", uid).
 type chatMessageDocument struct {
-	SchemaVersion   int              `firestore:"schemaVersion"`
-	ID              string           `firestore:"id"`
-	Channel         string           `firestore:"channel"`
-	AuthorHouseID   string           `firestore:"authorHouseId"`
-	Body            string           `firestore:"body"`
-	CreatedAt       time.Time        `firestore:"createdAt"`
-	Turn            chatTurnDocument `firestore:"turn"`
-	BatchID         string           `firestore:"batchId,omitempty"`
-	Part            int              `firestore:"part,omitempty"`
-	Parts           int              `firestore:"parts,omitempty"`
-	ParticipantUIDs []string         `firestore:"participantUids,omitempty"`
-	Kind            string           `firestore:"kind,omitempty"`
-	PreviousName    string           `firestore:"previousName,omitempty"`
+	SchemaVersion   int                     `firestore:"schemaVersion"`
+	ID              string                  `firestore:"id"`
+	Channel         string                  `firestore:"channel"`
+	AuthorHouseID   string                  `firestore:"authorHouseId"`
+	Body            string                  `firestore:"body"`
+	CreatedAt       time.Time               `firestore:"createdAt"`
+	Turn            models.CalendarPosition `firestore:"turn"`
+	BatchID         string                  `firestore:"batchId,omitempty"`
+	Part            int                     `firestore:"part,omitempty"`
+	Parts           int                     `firestore:"parts,omitempty"`
+	ParticipantUIDs []string                `firestore:"participantUids,omitempty"`
+	Kind            string                  `firestore:"kind,omitempty"`
+	PreviousName    string                  `firestore:"previousName,omitempty"`
 }
 
 type chatReadsDocument struct {
@@ -99,17 +93,13 @@ func (s *FirestoreStore) AppendChatMessage(ctx context.Context, id store.GameID,
 	stateRef := gameRef(s.client, id).Collection(chatStateCollection).Doc(authorUID)
 	messageRef := chatMessagesCollectionRef(s.client, id, message.Channel).Doc(messageID)
 	document := chatMessageDocument{
-		SchemaVersion: schemaVersion,
-		ID:            message.ID,
-		Channel:       message.Channel,
-		AuthorHouseID: string(message.AuthorHouseID),
-		Body:          message.Body,
-		CreatedAt:     message.CreatedAt.UTC(),
-		Turn: chatTurnDocument{
-			Number: message.Turn.Number,
-			Season: message.Turn.Season,
-			Year:   message.Turn.Year,
-		},
+		SchemaVersion:   schemaVersion,
+		ID:              message.ID,
+		Channel:         message.Channel,
+		AuthorHouseID:   string(message.AuthorHouseID),
+		Body:            message.Body,
+		CreatedAt:       message.CreatedAt.UTC(),
+		Turn:            message.Turn,
 		BatchID:         message.BatchID,
 		Part:            message.Part,
 		Parts:           message.Parts,
@@ -264,7 +254,7 @@ func (s *FirestoreStore) ListChatMessages(ctx context.Context, id store.GameID, 
 			AuthorHouseID: models.PlayerID(document.AuthorHouseID),
 			Body:          document.Body,
 			CreatedAt:     document.CreatedAt.UTC(),
-			Turn:          store.ChatTurn{Number: document.Turn.Number, Season: document.Turn.Season, Year: document.Turn.Year},
+			Turn:          document.Turn,
 			BatchID:       document.BatchID,
 			Part:          document.Part,
 			Parts:         document.Parts,

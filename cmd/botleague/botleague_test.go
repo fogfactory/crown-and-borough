@@ -9,6 +9,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
 func TestParseDecisionTolerantShapes(t *testing.T) {
@@ -131,8 +133,7 @@ func TestOobCodeFromLink(t *testing.T) {
 }
 
 func TestRenderStateIsCompact(t *testing.T) {
-	state := map[string]any{
-		"turn": float64(3), "year": float64(1), "season": "summer",
+	state := StateView{CalendarPosition: models.CalendarPosition{Turn: 3, Year: 1, Season: models.SeasonSummer, Phase: models.TurnPhaseRegular}, Raw: map[string]any{
 		"scores":  map[string]any{"P1": map[string]any{"total": float64(1)}},
 		"players": []any{map[string]any{"id": "P1", "name": "Red", "capitalTerritory": "CPN", "projectedIncome": float64(3)}},
 		"territories": []any{
@@ -143,7 +144,7 @@ func TestRenderStateIsCompact(t *testing.T) {
 			map[string]any{"code": "OGE", "location": "CPN", "status": "free", "name": "Oger", "owner": "P1"},
 			map[string]any{"code": "AME", "location": "PYV", "status": "free", "name": "Ameline", "owner": "P2"},
 		},
-	}
+	}}
 	text := renderState(state, "P1")
 	for _, want := range []string{"Season: summer", "CPN P1 stock6 army2(P1) castle1", "Neutral and empty: ZZZ", "Yours:\n- OGE at CPN (free)"} {
 		if !strings.Contains(text, want) {
@@ -231,13 +232,12 @@ func TestNewLLMNeedsKey(t *testing.T) {
 // The mock answers by reading the rendered prompt: this fails if a change of
 // prompt.go breaks what it relies on.
 func TestMockReadsRenderedState(t *testing.T) {
-	state := map[string]any{
-		"turn": float64(1), "year": float64(1), "season": "spring",
+	state := StateView{CalendarPosition: models.CalendarPosition{Turn: 1, Year: 1, Season: models.SeasonSpring, Phase: models.TurnPhaseRegular}, Raw: map[string]any{
 		"nobles": []any{
 			map[string]any{"code": "OGE", "location": "CPN", "status": "free", "name": "Oger", "owner": "P1"},
 			map[string]any{"code": "AME", "location": "PYV", "status": "free", "name": "Ameline", "owner": "P2"},
 		},
-	}
+	}}
 	prompt := "PHASE: orders\n" + renderState(state, "P1")
 	answer, _, err := (&mockLLM{}).Complete(context.Background(), []Message{{Role: "user", Content: prompt}})
 	if err != nil {

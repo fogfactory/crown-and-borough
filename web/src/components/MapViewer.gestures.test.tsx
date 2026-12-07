@@ -40,6 +40,7 @@ const map: MapData = {
 const state: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [],
   territories: [
     { id: 'ROS', owner: 'P1', resources: 0, army: null, infrastructures: [] },
@@ -203,7 +204,7 @@ describe('MapViewer infrastructure ownership', () => {
   })
 
   it('whitens terrain with snowflakes in winter', () => {
-    const winterState: StateData = { ...ownedState, season: 'winter' }
+    const winterState: StateData = { ...ownedState, season: 'winter', phase: 'winter' }
     const { svg } = renderMap(vi.fn(), {}, { map, state: winterState })
 
     const snow = svg.querySelector('g[aria-label="Winter snow"]')

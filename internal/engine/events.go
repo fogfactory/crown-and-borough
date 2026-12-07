@@ -127,6 +127,10 @@ const (
 	EventTypeElectionOpened EventType = "election_opened"
 	EventTypeElectionResult EventType = "election_result"
 	EventTypeInvestiture    EventType = "investiture"
+	// EventTypeCandidacyDeclared is a candidacy declared during the candidacy
+	// turn: public, with the candidate (NobleID, NobleCode, NobleName, OwnerID)
+	// and the election (Election, without candidates).
+	EventTypeCandidacyDeclared EventType = "candidacy_declared"
 	// EventTypeRitual is private to the owner of the Witch, Enchantress or
 	// Astrologue: the declaration of a ritual, then its outcome (Reason
 	// "succeeded" or "failed"); a conflict between a Witch and an Enchantress

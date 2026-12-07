@@ -61,11 +61,17 @@ import {
   type VictorySimulationRequest,
 } from '@/lib/use-victory-simulation'
 import { useOrdersPreview, type OrdersPreviewRequest } from '@/lib/use-orders-preview'
-import { internalYear, ownerName, totalTurns } from '@/lib/game-progress'
+import {
+  calendarTurn,
+  internalYear,
+  ownerName,
+  totalTurns,
+  turnLabel,
+} from '@/lib/game-progress'
 import { useGameIntentions } from '@/lib/use-game-intentions'
 import { useDraftedProjection } from '@/lib/use-drafted-projection'
 import { useSupplyAndTransfer } from '@/lib/use-supply-and-transfer'
-import { SEASON_LABEL_KEYS, SEASON_TINT_BG } from '@/lib/season'
+import { SEASON_TINT_BG } from '@/lib/season'
 import { useIntentionLayers } from '@/lib/use-intention-layers'
 import { useLocalStorageState } from '@/lib/storage'
 import {
@@ -1344,9 +1350,9 @@ export function GamePage() {
           className="min-w-0 truncate text-sm font-semibold text-ink-900"
         >
           {t(desktop ? 'app.progress' : 'app.progressShort', {
-            season: t(SEASON_LABEL_KEYS[state.season]),
+            season: turnLabel(state, t),
             year: 1000 + internalYear(state),
-            turn: state.turn,
+            turn: calendarTurn(state),
             total: totalTurns(state, summary.yearCount),
           })}
         </p>
@@ -1566,7 +1572,7 @@ export function GamePage() {
                 intentions={intentions}
                 winterIntentions={winterIntentions}
                 intentionsColor={intentionsColor}
-                {...intentionLayers.forSeason(state.season)}
+                {...intentionLayers.forPhase(state.phase)}
                 showTerritoryColors={showTerritoryColors}
                 onToggleTerritoryColors={setShowTerritoryColors}
                 showRegions={showRegions}
@@ -1592,7 +1598,12 @@ export function GamePage() {
               }
               reportLabelExtra={
                 report ? (
-                  <span className="text-ink-500">· {report.header.turn}</span>
+                  <span className="text-ink-500">
+                    ·{' '}
+                    {report.header.phase === 'candidacy'
+                      ? turnLabel(report.header, t)
+                      : calendarTurn(report.header)}
+                  </span>
                 ) : null
               }
               footer={
@@ -1607,6 +1618,10 @@ export function GamePage() {
                     submitting={submitting}
                     error={actionError}
                     locked={deadlinePassed}
+                    required={
+                      summary.players.find((player) => player.id === playerID)
+                        ?.required ?? true
+                    }
                     onSketch={() => void submitOrders('sketch')}
                     onSeal={() => void submitOrders('seal')}
                     onBreakSeal={() => void submitOrders('unseal')}

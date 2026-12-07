@@ -1,7 +1,17 @@
 import { shortCode } from '@/lib/card-hand'
 import { isSettlement } from '@/lib/supply'
 import { cleanOrderLine } from '@/lib/winter-draft'
-import type { CardKind, Dignity, NobleCardKind, PlayerId, Region, RitualDignity, StateData, Territory, WinterAids } from '@/types'
+import type {
+  CardKind,
+  Dignity,
+  NobleCardKind,
+  PlayerId,
+  Region,
+  RitualDignity,
+  StateData,
+  Territory,
+  WinterAids,
+} from '@/types'
 
 /** A code the order editor can offer, with the name that explains it. */
 export interface CodeSuggestion {
@@ -126,14 +136,18 @@ export function buildCodeIndex({
   calamities = [],
   aids,
 }: SuggestionSources): CodeIndex {
-  const villages = new Set(territories.filter((territory) => territory.village).map((t) => t.id))
+  const villages = new Set(
+    territories.filter((territory) => territory.village).map((t) => t.id),
+  )
   const settled = state.territories.filter(
     (territory) => villages.has(territory.id) || isSettlement(territory),
   )
   const owned = state.territories.filter(
     (territory) => territory.owner === player || territory.army?.owner === player,
   )
-  const ownArmies = state.territories.filter((territory) => territory.army?.owner === player)
+  const ownArmies = state.territories.filter(
+    (territory) => territory.army?.owner === player,
+  )
   const foreignArmies = state.territories.filter(
     (territory) => territory.army && territory.army.owner !== player,
   )
@@ -144,7 +158,12 @@ export function buildCodeIndex({
   const ownIds = ids(owned)
   const ownSet = new Set(ownIds)
 
-  const entry = (code: string, name: string, kind: CodeSuggestion['kind'], own: boolean) => ({
+  const entry = (
+    code: string,
+    name: string,
+    kind: CodeSuggestion['kind'],
+    own: boolean,
+  ) => ({
     code,
     name,
     kind,
@@ -153,7 +172,9 @@ export function buildCodeIndex({
   })
   const codes: IndexedCode[] = [
     ...territories.map((t) => entry(t.id, t.name, 'territory', ownSet.has(t.id))),
-    ...state.nobles.map((noble) => entry(noble.code, noble.name, 'noble', noble.owner === player)),
+    ...state.nobles.map((noble) =>
+      entry(noble.code, noble.name, 'noble', noble.owner === player),
+    ),
     ...[...nobleCards, ...specialCards, ...calamities].map((card) =>
       entry(card.code, card.name, 'card', true),
     ),
@@ -162,7 +183,9 @@ export function buildCodeIndex({
     codes,
     // The first entry of a code wins: a territory before a card of the same code.
     byCode: new Map([...codes].reverse().map((code) => [code.code, code])),
-    neighbours: new Map(territories.map((territory) => [territory.id, territory.adjacencies])),
+    neighbours: new Map(
+      territories.map((territory) => [territory.id, territory.adjacencies]),
+    ),
     slots: {
       army: ids([...ownArmies, ...foreignArmies]),
       own: ownIds,
@@ -180,7 +203,9 @@ export function buildCodeIndex({
       nobleCard: codesOf(nobleCards.filter((card) => card.kind === 'noble')),
       // The Éon card is only played with a lady card (`R N CCC XXX EON`).
       dignityCard: codesOf(
-        nobleCards.filter((card) => card.kind === 'dignity' && card.dignity !== EON_DIGNITY),
+        nobleCards.filter(
+          (card) => card.kind === 'dignity' && card.dignity !== EON_DIGNITY,
+        ),
       ),
       eonCard: nobleCards.some((card) => card.kind === 'noble' && card.sex === 'female')
         ? codesOf(nobleCards.filter((card) => card.dignity === EON_DIGNITY))
@@ -204,7 +229,9 @@ export function buildCodeIndex({
 
 /** Nobles of the viewer that can order a ritual with the dignity. */
 function ritualNobles(aids: WinterAids | undefined, dignity: RitualDignity): string[] {
-  return (aids?.rituals ?? []).filter((ritual) => ritual.dignity === dignity).map((ritual) => ritual.noble)
+  return (aids?.rituals ?? [])
+    .filter((ritual) => ritual.dignity === dignity)
+    .map((ritual) => ritual.noble)
 }
 
 /** Words of an order line, without its comment, brackets and hyphens. */
@@ -238,7 +265,10 @@ function chainPosition(lines: string[]): string | undefined {
  * position or a neighbour in a dispersion. Undefined where the words say
  * nothing (a verb, a number, a transfer target): any code may come.
  */
-function chainSlotCodes(index: CodeIndex, textBefore: string): readonly string[] | undefined {
+function chainSlotCodes(
+  index: CodeIndex,
+  textBefore: string,
+): readonly string[] | undefined {
   const lines = textBefore.split('\n')
   const current = lineWords(lines.pop() ?? '')
   const position = chainPosition(lines)
@@ -247,10 +277,12 @@ function chainSlotCodes(index: CodeIndex, textBefore: string): readonly string[]
     return position ? [position, ...around(position)] : index.slots.army
   }
   const [origin, verb] = current
-  if (current.length === 2 && (MOVING_VERBS.has(verb) || verb === 'S')) return around(origin)
+  if (current.length === 2 && (MOVING_VERBS.has(verb) || verb === 'S'))
+    return around(origin)
   if (verb === 'D' || verb === 'M') return [origin, ...around(origin)]
   // `XXX S YYY - ZZZ`: the attack of YYY goes to one of its neighbours.
-  if (verb === 'S' && current.length === 3 && /-\s*$/.test(textBefore)) return around(current[2])
+  if (verb === 'S' && current.length === 3 && /-\s*$/.test(textBefore))
+    return around(current[2])
   return undefined
 }
 
@@ -343,7 +375,9 @@ function sheetSlotCodes(
   if (!verb) return undefined
   const places = table[verb]
   const args = words.slice(verb.split(' ').length)
-  const place = REPEATING.has(verb) ? places[Math.min(args.length, places.length - 1)] : places[args.length]
+  const place = REPEATING.has(verb)
+    ? places[Math.min(args.length, places.length - 1)]
+    : places[args.length]
   if (!place || place === 'territory') return undefined
   if (place === 'adjacent') {
     const before = args.at(-1)
@@ -368,7 +402,11 @@ export function suggestCodes(
   const upper = word.toUpperCase()
   const slotRank = new Map((slot ?? []).map((code, position) => [code, position]))
   if (slotRank.has(upper) || (upper.length === 3 && index.byCode.has(upper))) return []
-  const pick = ({ code, name, kind }: IndexedCode): CodeSuggestion => ({ code, name, kind })
+  const pick = ({ code, name, kind }: IndexedCode): CodeSuggestion => ({
+    code,
+    name,
+    kind,
+  })
   if (word === '') {
     // The slot is already in rank order.
     return [...slotRank.keys()]
@@ -383,7 +421,10 @@ export function suggestCodes(
   return index.codes
     .filter((entry) => entry.code.startsWith(upper) || entry.folded.startsWith(folded))
     .filter((entry) => !seen.has(entry.code) && Boolean(seen.add(entry.code)))
-    .map((entry) => ({ entry, rank: slotRank.get(entry.code) ?? others + (entry.own ? 0 : 1) }))
+    .map((entry) => ({
+      entry,
+      rank: slotRank.get(entry.code) ?? others + (entry.own ? 0 : 1),
+    }))
     .sort((a, b) => a.rank - b.rank || (a.entry.code < b.entry.code ? -1 : 1))
     .slice(0, limit)
     .map(({ entry }) => pick(entry))
@@ -391,10 +432,15 @@ export function suggestCodes(
 
 /** Suggester of a chain: the codes its orders expect at the cursor come first. */
 export function chainSuggester(index: CodeIndex): CodeSuggester {
-  return (word, textBefore) => suggestCodes(index, word, chainSlotCodes(index, textBefore))
+  return (word, textBefore) =>
+    suggestCodes(index, word, chainSlotCodes(index, textBefore))
 }
 
 /** Suggester of a sheet of orders (winter or special cards) read through `table`. */
-export function sheetSuggester(index: CodeIndex, table: Record<string, SlotKind[]>): CodeSuggester {
-  return (word, textBefore) => suggestCodes(index, word, sheetSlotCodes(index, table, textBefore))
+export function sheetSuggester(
+  index: CodeIndex,
+  table: Record<string, SlotKind[]>,
+): CodeSuggester {
+  return (word, textBefore) =>
+    suggestCodes(index, word, sheetSlotCodes(index, table, textBefore))
 }

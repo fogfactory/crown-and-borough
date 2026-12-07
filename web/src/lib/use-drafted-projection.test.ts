@@ -7,6 +7,7 @@ import type { StateData } from '@/types'
 const state: StateData = {
   turn: 11,
   season: 'autumn',
+  phase: 'regular',
   players: [{ id: 'P1', name: 'One', color: '#a84632', projectedIncome: 5 }],
   territories: [],
   nobles: [],

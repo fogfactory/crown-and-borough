@@ -185,6 +185,10 @@ export function MapViewer({
   const selectedId =
     controlledSelectedId === undefined ? ownSelectedId : controlledSelectedId
   const [openLegends, setOpenLegends] = useState<LegendSectionId[]>([])
+  // The candidacy turn reads as the winter it precedes, but the world is still
+  // the autumn one: veil and snow follow the phase, not the season.
+  const inWinter = state.phase === 'winter'
+  const veilSeason = state.phase === 'candidacy' ? 'autumn' : state.season
   // Winter orders only exist in winter, so the legend only offers them then.
   const winterOrdersToggle = state.season === 'winter' ? onToggleWinterOrders : undefined
   const hasDisplayToggles = Boolean(
@@ -529,11 +533,9 @@ export function MapViewer({
             )}
 
             <g
-              aria-label={t(
-                state.season === 'winter' ? 'map.winterVeil' : 'map.seasonVeil',
-              )}
-              data-season-veil={state.season}
-              data-winter-veil-overlay={state.season === 'winter' || undefined}
+              aria-label={t(inWinter ? 'map.winterVeil' : 'map.seasonVeil')}
+              data-season-veil={veilSeason}
+              data-winter-veil-overlay={inWinter || undefined}
               pointerEvents="none"
             >
               <rect
@@ -541,11 +543,11 @@ export function MapViewer({
                 y={-bandMarginY}
                 width={viewWidth}
                 height={viewHeight}
-                fill={SEASON_VEILS[state.season].color}
-                opacity={SEASON_VEILS[state.season].opacity}
+                fill={SEASON_VEILS[veilSeason].color}
+                opacity={SEASON_VEILS[veilSeason].opacity}
               />
             </g>
-            {state.season === 'winter' && (
+            {inWinter && (
               <g aria-label={t('map.winterSnow')} pointerEvents="none">
                 {map.territories.map((territory) => (
                   <path

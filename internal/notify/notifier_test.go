@@ -530,3 +530,47 @@ func TestGameNamesCannotCarryLinksIntoEmails(t *testing.T) {
 		}
 	}
 }
+
+func TestCandidacyTurnEmailTellsTheVoicesAndNamesTheTurn(t *testing.T) {
+	f := newFixture(t)
+	f.player(t, "alice", store.NotificationPreferences{NewTurn: true, Language: "en"})
+	f.player(t, "bob", store.NotificationPreferences{NewTurn: true})
+	snapshot := turnSnapshot(store.StatusPlaying)
+	snapshot.State.Season, snapshot.State.Turn, snapshot.State.CandidacyTurns = models.SeasonWinter, 4, 1
+	snapshot.State.ElectionCall = &models.ElectionCall{Turn: 4}
+	f.notifier.TurnStarted(context.Background(), snapshot)
+	if len(f.mailer.sent) != 2 {
+		t.Fatalf("sent %d emails, want one per opted-in house", len(f.mailer.sent))
+	}
+	for _, email := range f.mailer.sent {
+		switch email.To {
+		case "alice@example.test":
+			if !strings.Contains(email.Subject, "Call to candidacies") || !strings.Contains(email.Body, "no voice") {
+				t.Errorf("alice email = %q / %q", email.Subject, email.Body)
+			}
+		case "bob@example.test":
+			if !strings.Contains(email.Subject, "Appel aux candidatures") || !strings.Contains(email.Body, "aucune voix") {
+				t.Errorf("bob email = %q / %q", email.Subject, email.Body)
+			}
+		}
+	}
+}
+
+func TestCandidacyMailCountsTheVoices(t *testing.T) {
+	if got := (candidacyMail{voices: 3}).voicesText("en"); !strings.Contains(got, "3 voices") {
+		t.Errorf("English text = %q", got)
+	}
+	if got := (candidacyMail{voices: 1}).voicesText("fr"); !strings.Contains(got, "1 voix") {
+		t.Errorf("French text = %q", got)
+	}
+}
+
+func TestDiscordSeasonNameSaysTheCallToCandidacies(t *testing.T) {
+	vars := DiscordVars{Game: "G", Calendar: models.CalendarPosition{Turn: 4, Season: models.SeasonWinter, Phase: models.TurnPhaseCandidacy}, URL: "u"}
+	if got := RenderDiscordTemplate("{season}", store.NotificationLanguageEnglish, vars); got != "call to candidacies" {
+		t.Errorf("English season = %q", got)
+	}
+	if got := RenderDiscordTemplate("{season}", "fr", vars); got != "appel aux candidatures" {
+		t.Errorf("French season = %q", got)
+	}
+}

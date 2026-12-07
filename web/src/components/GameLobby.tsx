@@ -14,12 +14,14 @@ import type { GameLobby as LobbyData, CandidateMapData, SeedCandidate } from '@/
  * Candidate seeds in the order the player ranks them: the saved ranking first,
  * then the candidates left unranked in their own order.
  */
-export function orderCandidates(candidates: SeedCandidate[], ranking: number[]): number[] {
+export function orderCandidates(
+  candidates: SeedCandidate[],
+  ranking: number[],
+): number[] {
   const indexes = candidates.map((candidate) => candidate.index)
   const ranked = ranking.filter((index) => indexes.includes(index))
   return [...ranked, ...indexes.filter((index) => !ranked.includes(index))]
 }
-
 
 function moved(order: number[], position: number, delta: -1 | 1): number[] {
   const target = position + delta
@@ -72,7 +74,11 @@ function CandidatePreview({
     return <Alert role="alert">{t('lobby.previewFailed')}</Alert>
   }
   if (!map) {
-    return <p className="py-8 text-center text-sm italic text-ink-500">{t('lobby.previewLoading')}</p>
+    return (
+      <p className="py-8 text-center text-sm italic text-ink-500">
+        {t('lobby.previewLoading')}
+      </p>
+    )
   }
   return <MapPreview map={map} label={t('lobby.previewLabel', { rank })} />
 }
@@ -108,7 +114,10 @@ export function SeedRankingList({
   return (
     <section className="space-y-3" aria-labelledby="seed-vote-title">
       <div>
-        <h2 id="seed-vote-title" className="font-display text-xl font-semibold text-ink-900">
+        <h2
+          id="seed-vote-title"
+          className="font-display text-xl font-semibold text-ink-900"
+        >
           {t('lobby.seedTitle')}
         </h2>
         <p className="mt-1 text-xs text-ink-500">{t('lobby.seedDescription')}</p>
@@ -177,7 +186,9 @@ export function SeedVote({
   const { t } = useLanguage()
   const saved = lobby.seedRanking.join(',')
   const syncKey = `${saved}|${lobby.seedCandidates.map((candidate) => candidate.index).join(',')}`
-  const [order, setOrder] = useState(() => orderCandidates(lobby.seedCandidates, lobby.seedRanking))
+  const [order, setOrder] = useState(() =>
+    orderCandidates(lobby.seedCandidates, lobby.seedRanking),
+  )
   const [syncedKey, setSyncedKey] = useState(syncKey)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -211,11 +222,19 @@ export function SeedVote({
       />
       {lobby.seedCandidates.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" disabled={saving || (!dirty && saved !== '')} onClick={() => void save()}>
+          <Button
+            type="button"
+            disabled={saving || (!dirty && saved !== '')}
+            onClick={() => void save()}
+          >
             {saving ? t('lobby.savingVote') : t('lobby.saveVote')}
           </Button>
           <p className="text-sm text-ink-500" role="status">
-            {saved !== '' && !dirty ? t('lobby.voteSaved') : saved === '' ? t('lobby.noVote') : ''}
+            {saved !== '' && !dirty
+              ? t('lobby.voteSaved')
+              : saved === ''
+                ? t('lobby.noVote')
+                : ''}
           </p>
         </div>
       )}
@@ -278,12 +297,13 @@ export function GameLobby({
 }) {
   return (
     <div className="space-y-6">
-      <HouseNameForm
-        key={houseName}
-        currentName={houseName}
-        onRename={onRename}
+      <HouseNameForm key={houseName} currentName={houseName} onRename={onRename} />
+      <SeedVote
+        gameId={gameId}
+        lobby={lobby}
+        tokenProvider={tokenProvider}
+        onVote={onVote}
       />
-      <SeedVote gameId={gameId} lobby={lobby} tokenProvider={tokenProvider} onVote={onVote} />
       {lobby.awaitingCreator && <CreatorConfirmation onConfirm={onConfirm} />}
     </div>
   )

@@ -38,6 +38,15 @@ const (
 	ErrorTransferPathBlocked = "error.transfer_path_blocked"
 	ErrorSupportNoAttack     = "error.support_no_attack"
 
+	// Candidacy turn (the call to candidacies inserted before a winter in
+	// which an election is open).
+	ErrorCandidacyTurnOnly       = "error.candidacy.turn_only"
+	ErrorCandidacyOutOfTurn      = "error.candidacy.out_of_turn"
+	ErrorCandidacyUnknownNoble   = "error.candidacy.unknown_noble"
+	ErrorCandidacyNotEligible    = "error.candidacy.not_eligible"
+	ErrorCandidacyElectionClosed = "error.candidacy.election_not_open"
+	ErrorCandidacyAlreadyFiled   = "error.candidacy.already_filed"
+
 	WarningChainReplaced         = "warning.chain_replaced"
 	WarningDeprecatedOrder       = "warning.deprecated_order"
 	WarningStarvingAttack        = "warning.starving_attack"
@@ -189,6 +198,12 @@ func init() {
 	register(ErrorForeignWinter, "winter submission %d belongs to player %q", "la soumission d'hiver %d appartient au joueur %q")
 	register(ErrorNobleUnknown, "chain header noble does not exist", "le noble de l'en-tête de chaîne n'existe pas")
 	register(ErrorNobleMismatch, "submission noble %q does not match chain header %q", "le noble soumis %q ne correspond pas à l'en-tête de chaîne %q")
+	register(ErrorCandidacyTurnOnly, "only candidacies (K E, K P, K R) can be declared during the call to candidacies", "seules les candidatures (K E, K P, K R) se déclarent pendant l'appel aux candidatures")
+	register(ErrorCandidacyOutOfTurn, "candidacies are declared during the call to candidacies, not on the winter sheet", "les candidatures se déclarent pendant l'appel aux candidatures, pas sur la feuille d'hiver")
+	register(ErrorCandidacyUnknownNoble, "noble %q does not exist", "le noble %q n'existe pas")
+	register(ErrorCandidacyNotEligible, "noble %q cannot stand in this election", "le noble %q ne peut pas se présenter à cette élection")
+	register(ErrorCandidacyElectionClosed, "no such election is called", "aucune élection de ce type n'est convoquée")
+	register(ErrorCandidacyAlreadyFiled, "you already declared a candidacy in this election", "vous avez déjà déclaré une candidature à cette élection")
 	register(ErrorNobleNotOwned, "noble %q belongs to player %q", "le noble %q appartient au joueur %q")
 	register(ErrorDuplicateEmission, "noble %q appears more than once", "le noble %q apparaît plusieurs fois")
 	register(ErrorTransferPathBlocked, "the transfer route from %q to %q is blocked", "la route de transfert de %q vers %q est bloquée")

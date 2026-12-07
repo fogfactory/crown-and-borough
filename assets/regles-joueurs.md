@@ -37,6 +37,19 @@ Une partie dure de 1 à 50 années (10 par défaut). Chaque année compte quatre
 tours : **printemps, été, automne** (les saisons d'action) et **hiver**.
 L'interface affiche l'année historique `1000 + année`.
 
+**L'appel aux candidatures.** Quand, au début de l'hiver, une élection (évêché,
+conclave ou trône) est ouverte et qu'au moins un noble peut s'y présenter, un
+tour supplémentaire s'insère entre l'automne et l'hiver. C'est un vrai tour :
+il a son échéance et se résout tout seul à l'échéance. Mais il ne compte ni
+parmi les tours, ni parmi les années ou les saisons de la partie ; il porte la
+saison et l'année de l'hiver qu'il précède. Sa feuille ne contient que des
+lignes de candidature `K E`, `K P` et `K R` : ni chaîne, ni carte, ni autre
+ordre. Les candidatures sont publiques à tous et définitives : elles ne se
+retirent pas. Le chat reste ouvert pour négocier les voix. Une maison sans noble
+éligible n'a pas besoin de sceller, mais elle est prévenue du tour (avec son
+nombre de voix dans les élections convoquées si tu as activé les
+notifications). Voir la section 7 pour les élections.
+
 **Mise en place.** Une partie réunit de 2 à 12 joueurs. Chacun démarre avec :
 
 - une **capitale** : un château sur un territoire non montagneux, avec
@@ -395,6 +408,10 @@ La liste complète est en annexe B. Ce qu'il faut savoir :
   {{prosperity_loss_threshold}} R perdue pendant l'hiver, sur toute la carte,
   fait naître ou grandir un village près de là où le stock a été perdu.
 
+Les candidatures aux élections ne se déclarent pas sur la feuille d'hiver mais
+pendant l'appel aux candidatures, qui la précède (section 1). L'hiver ne reçoit
+que les votes : une ligne `K` y est refusée.
+
 Les ordres d'hiver se résolvent par étapes, dans un ordre fixe : sanctions du
 pape, ordres royaux, gestion, enquêtes et procès déposés, dissolutions,
 mariages, élections, investiture, fin d'hiver, puis les jugements et les
@@ -492,7 +509,7 @@ mariage est refusé.
 Un évêque, un cardinal ou le pape ne peut pas se marier tant qu'il garde son
 titre. Les mariages se concluent avant les élections : un homme à la fois
 fiancé (ordre réciproque) et candidat est marié d'abord, sa candidature est
-rejetée et les voix qui le soutenaient sont perdues.
+écartée et les voix qui le soutenaient sont perdues.
 
 Chaque mariage a un **poids** : celui de l'époux le plus faible, d'après son
 rang dans la lignée et son titre, plus 1 pour chaque autre mariage entre les
@@ -577,8 +594,8 @@ la régence à sa place.
 
 **Élire un roi.** Si le trône est vacant, que 3 nobles titrés au moins
 peuvent voter et que le clergé peut oindre, une élection s'ouvre. Présente un
-candidat avec `K R NNN` (un homme, libre ou otage, détenteur d'un fief, non excommunié, ni évêque, ni cardinal, ni pape),
-puis vote avec `V R NNN`. Chaque noble titré donne une voix à son joueur.
+candidat avec `K R NNN` pendant l'appel aux candidatures (un homme, libre ou otage, détenteur d'un fief, non excommunié, ni évêque, ni cardinal, ni pape),
+puis vote en hiver avec `V R NNN`, pour un candidat déclaré. Sans candidat déclaré, l'élection n'a pas lieu et le trône reste vacant. Chaque noble titré donne une voix à son joueur.
 L'élu doit être seul en tête, avec **3 voix au moins**, dont l'**onction** :
 deux voix d'évêques, ou une voix de cardinal ou de pape.
 
@@ -601,13 +618,17 @@ pouvoirs.
 Un évêché sans évêque ouvre une élection en hiver dès que **chacun de ses
 villages et châteaux** est tenu par un joueur.
 
-- **Candidature** : `K E NNN BBB`, où `BBB` est le chef-lieu de l'évêché. Le
-  candidat est un homme célibataire, non excommunié, libre ou otage (pas au cachot).
-- **Vote** : `V E NNN BBB`. Ton joueur pèse 1 voix par village ou château tenu dans
+- **Candidature** : `K E NNN BBB` pendant l'appel aux candidatures, où `BBB` est
+  le chef-lieu de l'évêché. Le candidat est un homme célibataire, non
+  excommunié, libre ou otage (pas au cachot). Une seule candidature par
+  élection et par joueur. Si un candidat se marie, est capturé ou est
+  excommunié pendant l'hiver, sa candidature est écartée.
+- **Vote** : `V E NNN BBB` en hiver, pour un candidat déclaré. Ton joueur pèse 1 voix par village ou château tenu dans
   l'évêché (2 pour le chef-lieu), plus 1 par évêque, 2 par cardinal, 3 pour
   le pape et 1 par abbesse de cet évêché.
-- Le mieux placé l'emporte, s'il est seul en tête. Sinon, le siège reste
-  vacant jusqu'à l'hiver suivant.
+- Le mieux placé l'emporte, s'il est seul en tête. Sinon, ou si personne ne
+  s'est déclaré, le siège reste vacant jusqu'à l'hiver suivant ; le rapport le
+  note.
 
 ### Cardinaux et pape
 
@@ -622,7 +643,8 @@ vacante.
 
 Dès que 2 cardinaux sont en jeu et que le trône pontifical est vide, un
 **conclave** s'ouvre. Les candidats sont des évêques ou des cardinaux
-(`K P NNN`). Seuls les cardinaux votent, avec une voix chacun (`V P NNN`).
+(`K P NNN`, déclaré pendant l'appel aux candidatures). Seuls les cardinaux votent
+en hiver, avec une voix chacun (`V P NNN`), pour un candidat déclaré.
 L'élu doit obtenir **plus de la moitié** de tous les cardinaux.
 
 Un titre gagné en hiver ne sert qu'à partir de l'hiver suivant. Un titre
@@ -805,6 +827,8 @@ ordres. Il n'existe qu'en partie online : il est absent en hotseat.
   a qu'une ; il n'y a pas de groupe. Tu peux ouvrir une nouvelle conversation
   avec toute maison encore en jeu, et continuer celles qui existent même si
   l'interlocutrice est éliminée. Un joueur éliminé peut toujours écrire.
+- **L'appel aux candidatures.** C'est un tour comme un autre pour le chat, qui
+  reste ouvert.
 - **La signature.** Chaque message est signé du nom de ta maison, avec son
   blason et sa couleur. Ton compte n'apparaît jamais.
 - **Qui lit quoi.** Tout le monde lit le salon public. Une conversation privée
@@ -970,9 +994,10 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 | `T D NNN XXX` | Renoncer au titre exilé ou usurpé de `NNN` sur le fief `XXX` | `NNN` porte ce titre | 0 |
 | `M N NNN MMM` | Mariage | ordre réciproque de l'autre joueur | 0 |
 | `W X` · `W R` · `W F` · `W G` | Ordres royaux | roi ou régente | 0 |
-| `K R NNN` · `V R NNN` | Candidature et vote pour le trône | trône vacant | 0 |
-| `K E NNN BBB` · `V E NNN BBB` | Candidature et vote à un évêché | évêché vacant | 0 |
-| `K P NNN` · `V P NNN` | Candidature et vote au conclave | 2 cardinaux au moins | 0 |
+| `K R NNN` | Candidature au trône (appel aux candidatures) | trône vacant | 0 |
+| `K E NNN BBB` | Candidature à un évêché (appel aux candidatures) | évêché vacant | 0 |
+| `K P NNN` | Candidature au conclave (appel aux candidatures) | 2 cardinaux au moins | 0 |
+| `V R NNN` · `V E NNN BBB` · `V P NNN` | Vote pour un candidat déclaré (trône, évêché, conclave) | élection ouverte | 0 |
 | `N C NNN [R]` | Miser pour promouvoir ton évêque cardinal | mise `R` (facultative) | {{religion.cardinal_cost}} min. |
 | `X E NNN` · `X L NNN` | Excommunier · lever l'excommunication | pape | 0 |
 | `X D NNN` | Dissoudre un mariage | pape et demande d'un époux | 0 |
@@ -984,14 +1009,16 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 
 **Ordre de résolution.** Chaque étape voit le résultat des précédentes :
 
-1. l'état est figé : un siège libéré cet hiver ne s'élit qu'au suivant ;
+1. l'état est figé : un siège libéré cet hiver ne s'élit qu'au suivant ; le
+   registre des élections l'est dès l'appel aux candidatures, quand il y en a un ;
 2. excommunications et levées ;
 3. ordres royaux, puis gestion (investissements, achats de cardinal, cartes
    de noble) ;
 4. enquêtes et dépôt des procès ;
 5. dissolutions de mariage ;
 6. mariages ;
-7. élections : évêchés, conclave, puis trône ;
+7. élections : les candidatures de l'appel sont revérifiées, puis votes pour
+   les évêchés, le conclave et le trône, dans cet ordre ;
 8. investiture des élus ;
 9. fin d'hiver : mains, fiefs vacants, conservation et rapatriement des
    stocks, prospérité ;

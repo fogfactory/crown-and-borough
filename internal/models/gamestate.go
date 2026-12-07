@@ -30,7 +30,7 @@ type PrivacyMeta struct {
 // GameState is the whole game: the immutable world layout plus the evolving
 // dynamic state. ID identifies the game, Seed drives map generation (P1.2).
 // Turn is the absolute tick (+1 every season, winter included), YearCount is
-// the configured duration, and Year is derived from Turn: (Turn-1)/4 + 1
+// the configured duration, and Year is derived from the calendar turn: (CalendarTurn-1)/4 + 1
 // (GDD §2). TerritoryStates holds exactly one entry per territory (enforced by
 // Validate), so the engine never looks up a missing state.
 type GameState struct {
@@ -78,6 +78,104 @@ type GameState struct {
 	// or the widow of a dead king while no married king is in place (dowager
 	// queen), see RefreshQueen (specs/politique.md § Reine et régente).
 	Queen *NobleID `json:"queen,omitempty"`
+	// ElectionCall is the registry of the elections the candidacy turn opened,
+	// frozen when that turn begins and kept until the end of the winter that
+	// follows. Candidacies are the candidacies declared during the candidacy
+	// turn. CandidacyTurns counts the candidacy turns begun so far: they are
+	// real turns (Turn advances) that the calendar does not count (see
+	// CalendarTurn).
+	ElectionCall   *ElectionCall `json:"electionCall,omitempty"`
+	Candidacies    []Candidacy   `json:"candidacies,omitempty"`
+	CandidacyTurns int           `json:"candidacyTurns,omitempty"`
+}
+
+// ElectionCall is the frozen registry of the elections called by a candidacy
+// turn. Turn is the turn of the call (the candidacy turn itself).
+type ElectionCall struct {
+	Turn      int              `json:"turn"`
+	Elections []CalledElection `json:"elections"`
+}
+
+// CalledElection names one election of the call: the kind, and for a bishop
+// election its region.
+type CalledElection struct {
+	Kind   ElectionKind `json:"kind"`
+	Region RegionID     `json:"region,omitempty"`
+}
+
+// Candidacy is a candidacy declared during the candidacy turn. It is public and
+// binding: it can be neither withdrawn nor replaced.
+type Candidacy struct {
+	Kind     ElectionKind `json:"kind"`
+	Region   RegionID     `json:"region,omitempty"`
+	NobleID  NobleID      `json:"noble"`
+	PlayerID PlayerID     `json:"player"`
+}
+
+// TurnPhase tells what kind of turn the game is at: a regular season turn, the
+// candidacy turn inserted before a winter in which an election is open, or the
+// winter itself.
+type TurnPhase string
+
+const (
+	TurnPhaseRegular   TurnPhase = "regular"
+	TurnPhaseCandidacy TurnPhase = "candidacy"
+	TurnPhaseWinter    TurnPhase = "winter"
+)
+
+// CalendarPosition is where the game stands in the calendar. Turn is the
+// absolute turn counter, CalendarTurn the turn of the calendar (without the
+// candidacy turns, which the game does not count). The candidacy turn reads as
+// the winter it precedes: its Season is winter and its Phase is candidacy.
+type CalendarPosition struct {
+	Turn         int       `json:"turn" firestore:"turn"`
+	CalendarTurn int       `json:"calendarTurn" firestore:"calendarTurn"`
+	Year         int       `json:"year" firestore:"year"`
+	Season       Season    `json:"season" firestore:"season"`
+	Phase        TurnPhase `json:"phase" firestore:"phase"`
+}
+
+// Phase is the kind of turn of the state: the candidacy turn is the call to
+// candidacies (ElectionCall set at this turn), winter is the real winter, and
+// every other turn is regular.
+func (g *GameState) Phase() TurnPhase {
+	switch {
+	case g.ElectionCall != nil && g.ElectionCall.Turn == g.Turn:
+		return TurnPhaseCandidacy
+	case g.Season == SeasonWinter:
+		return TurnPhaseWinter
+	default:
+		return TurnPhaseRegular
+	}
+}
+
+// Calendar returns the calendar position of the state.
+func (g *GameState) Calendar() CalendarPosition {
+	phase := g.Phase()
+	return CalendarPosition{Turn: g.Turn, CalendarTurn: g.calendarTurnIn(phase), Year: g.Year(), Season: g.Season, Phase: phase}
+}
+
+// FollowedByWinter reports whether the next turn is the first of a winter, that
+// is whether the state is a regular turn of the autumn. The candidacy turn and
+// the winter itself never are.
+func (g *GameState) FollowedByWinter() bool {
+	return g.Phase() == TurnPhaseRegular && SeasonForTurn(g.CalendarTurn()+1) == SeasonWinter
+}
+
+// CalendarTurn is the turn of the calendar: Turn without the candidacy turns,
+// which the game does not count. The candidacy turn itself reads as the winter
+// it precedes.
+func (g *GameState) CalendarTurn() int {
+	return g.calendarTurnIn(g.Phase())
+}
+
+// calendarTurnIn is CalendarTurn for a phase already known.
+func (g *GameState) calendarTurnIn(phase TurnPhase) int {
+	turn := g.Turn - g.CandidacyTurns
+	if phase == TurnPhaseCandidacy {
+		turn++
+	}
+	return turn
 }
 
 // NewGameState returns a fresh empty state at turn 1, spring of year 1, with
@@ -115,7 +213,7 @@ func NewGameState() *GameState {
 // Year returns the game year for the current turn: turn 1..4 are year 1,
 // turn 5..8 are year 2, and so on (GDD §2).
 func (g *GameState) Year() int {
-	return (g.Turn-1)/4 + 1
+	return (g.CalendarTurn()-1)/4 + 1
 }
 
 // Validate checks every invariant of the state and returns the first problem
@@ -133,6 +231,9 @@ func (g *GameState) Validate() error {
 	if g.Turn < 1 {
 		return fmt.Errorf("models: turn: must be >= 1, got %d", g.Turn)
 	}
+	if g.CandidacyTurns < 0 || g.CandidacyTurns >= g.Turn {
+		return fmt.Errorf("models: candidacy turns: must be between 0 and %d, got %d", g.Turn-1, g.CandidacyTurns)
+	}
 	if g.YearCount < 0 || g.YearCount > MaximumGameYears {
 		return fmt.Errorf("models: year count: must be 0 or between %d and %d, got %d", MinimumGameYears, MaximumGameYears, g.YearCount)
 	}
@@ -145,8 +246,12 @@ func (g *GameState) Validate() error {
 	if g.NextArmyID < 1 {
 		return fmt.Errorf("models: next army id: must be >= 1, got %d", g.NextArmyID)
 	}
-	if want := SeasonForTurn(g.Turn); g.Season != want {
+	if want := SeasonForTurn(g.CalendarTurn()); g.Season != want {
 		return fmt.Errorf("models: season: %q does not match turn %d (want %q)", g.Season, g.Turn, want)
+	}
+
+	if err := g.validateElectionCall(); err != nil {
+		return err
 	}
 
 	// 2. Players: unique ids.
@@ -770,4 +875,29 @@ func armySequence(id ArmyID) (int, bool) {
 		return 0, false
 	}
 	return sequence, true
+}
+
+// validateElectionCall checks the candidacy turn records: the call is dated
+// within the game, and candidacies only exist along with a call.
+func (g *GameState) validateElectionCall() error {
+	if g.ElectionCall == nil {
+		if len(g.Candidacies) != 0 {
+			return fmt.Errorf("models: candidacies: %d recorded without an election call", len(g.Candidacies))
+		}
+		return nil
+	}
+	if g.ElectionCall.Turn < 1 || g.ElectionCall.Turn > g.Turn {
+		return fmt.Errorf("models: election call: turn %d must be between 1 and %d", g.ElectionCall.Turn, g.Turn)
+	}
+	for _, election := range g.ElectionCall.Elections {
+		if !election.Kind.IsValid() {
+			return fmt.Errorf("models: election call: invalid kind %q", election.Kind)
+		}
+	}
+	for _, candidacy := range g.Candidacies {
+		if !candidacy.Kind.IsValid() || candidacy.NobleID == "" || candidacy.PlayerID == "" {
+			return fmt.Errorf("models: candidacy of %q: invalid record", candidacy.NobleID)
+		}
+	}
+	return nil
 }

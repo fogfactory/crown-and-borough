@@ -41,13 +41,18 @@ que ces conditions restent vraies et que le trône est vacant, l'élection est
 réévaluée à chaque hiver, sans ordre dédié pour la relancer. Un trône vacant
 dès le début de la partie suit la même règle.
 
-**Candidature.** `K R NNN` (gratuit) : le joueur présente le noble `NNN`. Il
+**Candidature.** `K R NNN` (gratuit), déclarée pendant l'appel aux candidatures
+qui précède l'hiver ([hiver.md](hiver.md#appel-aux-candidatures)) : le joueur
+présente le noble `NNN`. La candidature est publique et définitive. Il
 doit être un homme, libre ou otage (pas au cachot, `dungeon`), non excommunié, non
 bâtard, ni évêque, ni cardinal, ni pape, ni élu évêque ou pape cet hiver, et détenir au moins un titre de fief (baronnie, comté, marquisat,
 duché) à l'instantané ; son état civil est indifférent. Un joueur ne présente
-qu'une candidature par élection (la première valide de la feuille).
+qu'une candidature par élection. L'éligibilité est revérifiée à l'instantané de
+l'hiver : un candidat devenu inéligible (mariage, capture, excommunication) est
+écarté. Sans candidat déclaré, l'élection n'est pas proposée au vote et le
+trône reste vacant.
 
-**Voix.** `V R NNN` (gratuit) : le joueur vote pour un candidat déclaré, quel que
+**Voix.** `V R NNN` (gratuit), en hiver : le joueur vote pour un candidat déclaré, quel que
 soit son propriétaire ; premier vote valide de la feuille. **Chaque noble
 titré donne une voix à son propriétaire**, sans pondération par rang : un
 baron, un évêque, un cardinal ou le pape valent chacun une voix. Un noble qui

@@ -25,10 +25,9 @@ export function TreasuryBar({ state, playerId, specialDraft }: TreasuryBarProps)
   const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const detailId = useId()
-  if (!state || !playerId) return null
+  if (!state || !playerId || state.season === 'winter') return null
   const treasury = treasuryOf(state, playerId, specialDraft)
   if (!treasury) return null
-  const winter = state.season === 'winter'
   const atRisk = treasury.armiesAtRisk
 
   return (
@@ -51,25 +50,21 @@ export function TreasuryBar({ state, playerId, specialDraft }: TreasuryBarProps)
           <span>{t('treasury.stock', { amount: treasury.stock })}</span>
           <span aria-hidden="true">·</span>
           <span>{t('treasury.income', { amount: treasury.income })}</span>
-          {!winter && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>{t('treasury.consumption', { amount: treasury.consumption })}</span>
-              <span aria-hidden="true">·</span>
-              <span
-                data-famine-risk={atRisk > 0 || undefined}
-                className={cn(
-                  atRisk > 0 ? 'text-warning-700' : 'font-normal text-ink-500',
-                )}
-              >
-                {atRisk === 0
-                  ? t('treasury.famineNone')
-                  : t(atRisk === 1 ? 'treasury.famineArmy' : 'treasury.famineArmies', {
-                      count: atRisk,
-                    })}
-              </span>
-            </>
-          )}
+          <>
+            <span aria-hidden="true">·</span>
+            <span>{t('treasury.consumption', { amount: treasury.consumption })}</span>
+            <span aria-hidden="true">·</span>
+            <span
+              data-famine-risk={atRisk > 0 || undefined}
+              className={cn(atRisk > 0 ? 'text-warning-700' : 'font-normal text-ink-500')}
+            >
+              {atRisk === 0
+                ? t('treasury.famineNone')
+                : t(atRisk === 1 ? 'treasury.famineArmy' : 'treasury.famineArmies', {
+                    count: atRisk,
+                  })}
+            </span>
+          </>
         </span>
         {open ? (
           <IconChevronUp aria-hidden="true" className="size-4 shrink-0 text-ink-500" />

@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
 // League runs one game between language-model houses.
@@ -365,7 +367,11 @@ func (l *League) Run(ctx context.Context) error {
 			l.printUsage()
 			return nil
 		}
-		l.logf("=== turn %d · %s ===", detail.Turn, detail.Season)
+		if detail.Phase == models.TurnPhaseCandidacy {
+			l.logf("=== turn %d · call to candidacies ===", detail.Turn)
+		} else {
+			l.logf("=== turn %d · %s ===", detail.Turn, detail.Season)
+		}
 		l.refreshReports(ctx, reports)
 		if err := l.playTurn(ctx, detail, reports); err != nil {
 			return err
@@ -537,9 +543,9 @@ func (l *League) finish(ctx context.Context, detail GameDetail) error {
 		}
 	}
 	if state, err := l.bots[0].client.State(ctx, l.gameID); err == nil {
-		raw, _ := json.MarshalIndent(map[string]any{"winner": state["winner"], "winners": state["winners"], "scores": state["scores"]}, "", " ")
+		raw, _ := json.MarshalIndent(map[string]any{"winner": state.Raw["winner"], "winners": state.Raw["winners"], "scores": state.Raw["scores"]}, "", " ")
 		_ = os.WriteFile(filepath.Join(l.cfg.LeagueDir, "result.json"), raw, 0o644)
-		scores, _ := json.Marshal(state["scores"])
+		scores, _ := json.Marshal(state.Raw["scores"])
 		l.logf("scores: %s", scores)
 	}
 	l.printUsage()

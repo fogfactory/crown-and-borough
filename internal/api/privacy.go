@@ -390,7 +390,7 @@ func armyAtTerritory(state *models.GameState, territoryID models.TerritoryID) *m
 // TurnReportView is the player-filtered JSON form of a turn report. Combat
 // details and order details from unknown chains are redacted server-side.
 type TurnReportView struct {
-	Header        engine.ReportHeader         `json:"header"`
+	Header        models.CalendarPosition     `json:"header"`
 	Players       []engine.PlayerReport       `json:"players"`
 	Receptions    []engine.ReceptionReport    `json:"receptions"`
 	Production    []engine.ProductionReport   `json:"production"`
@@ -411,6 +411,8 @@ type TurnReportView struct {
 	Fiefs         []engine.FiefReport         `json:"fiefs"`
 	Marriages     []engine.MarriageReport     `json:"marriages"`
 	Elections     []engine.ElectionResult     `json:"elections"`
+	// Candidacies are the candidacies declared during a candidacy turn: public.
+	Candidacies []engine.CandidacyReport `json:"candidacies"`
 	// Discards are the lines a forced resolution set aside; only their author
 	// and the observer read them.
 	Discards []engine.OrderDiscard `json:"discards"`
@@ -648,6 +650,7 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 		Fiefs:         append([]engine.FiefReport{}, report.Fiefs...),
 		Marriages:     append([]engine.MarriageReport{}, report.Marriages...),
 		Elections:     append([]engine.ElectionResult{}, report.Elections...),
+		Candidacies:   append([]engine.CandidacyReport{}, report.Candidacies...),
 		Discards:      visibleDiscards(report.Discards, viewer),
 		NoOrders:      append([]models.PlayerID{}, report.NoOrders...),
 		SpiedHands:    spiedHandsFor(report.SpiedHands, viewer),

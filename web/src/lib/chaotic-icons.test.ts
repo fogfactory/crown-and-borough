@@ -31,10 +31,7 @@ describe('chaoticIconPlacements', () => {
   it('keeps icons inside the territory radius', () => {
     const radius = territoryRadius(SQUARE)
     for (const placement of chaoticIconPlacements(SQUARE, 6, 'famine-ROS-CCC')) {
-      const distance = Math.hypot(
-        placement.x - 50,
-        placement.y - 50,
-      )
+      const distance = Math.hypot(placement.x - 50, placement.y - 50)
       expect(distance).toBeLessThanOrEqual(radius)
       expect(placement.size).toBeGreaterThan(0)
       expect(Math.abs(placement.rotation)).toBeLessThanOrEqual(0.3)
@@ -49,9 +46,7 @@ describe('chaoticIconPlacements', () => {
 
 describe('parseSpecialOrderPlacements', () => {
   it('parses playable card orders', () => {
-    expect(
-      parseSpecialOrderPlacements('P BT ROS\nP RE BRU\nP RA BOI'),
-    ).toEqual([
+    expect(parseSpecialOrderPlacements('P BT ROS\nP RE BRU\nP RA BOI')).toEqual([
       { kind: 'fair_weather', target: 'ROS' },
       { kind: 'revolt', target: 'BRU' },
       { kind: 'abundant_harvest', target: 'BOI' },
@@ -59,9 +54,7 @@ describe('parseSpecialOrderPlacements', () => {
   })
 
   it('ignores discards and malformed lines', () => {
-    expect(
-      parseSpecialOrderPlacements('D C BT\nP BT\nP PE ROS\nP RE\nhello'),
-    ).toEqual([])
+    expect(parseSpecialOrderPlacements('D C BT\nP BT\nP PE ROS\nP RE\nhello')).toEqual([])
   })
 
   it('drops the comment the order helpers append and ignores the case', () => {

@@ -31,7 +31,12 @@ function message(
     authorHouseId: 'P1',
     body: id,
     createdAt: toChatTimestamp(at) as string,
-    turn: { number: turn, season: 'spring', year: 1011 + Math.floor((turn - 1) / 4) },
+    turn: {
+      turn,
+      season: 'spring',
+      year: 1011 + Math.floor((turn - 1) / 4),
+      phase: 'regular',
+    },
     ...extra,
   }
 }
@@ -135,13 +140,18 @@ describe('buildTimeline', () => {
       'message',
     ])
     const separators = items.flatMap((item) =>
-      item.kind === 'separator' ? [item.turn.number] : [],
+      item.kind === 'separator' ? [item.turn.turn] : [],
     )
     expect(separators).toEqual([1, 5])
   })
 
   it('appends a final separator for the current turn only when it has no message yet', () => {
-    const turn = { number: 6, season: 'summer' as const, year: 1012 }
+    const turn = {
+      turn: 6,
+      season: 'summer' as const,
+      year: 1012,
+      phase: 'regular' as const,
+    }
     const items = buildTimeline([message('a', '2026-01-01T10:00:00Z', 5)], turn)
     expect(items.at(-1)).toMatchObject({ kind: 'separator', current: true, turn })
     const inTurn = buildTimeline([message('a', '2026-01-01T10:00:00Z', 6)], turn)
@@ -206,7 +216,7 @@ describe('house rename events', () => {
       authorHouseId: 'P1',
       body: 'House Stark',
       createdAt: '2026-01-01T10:00:00Z',
-      turn: { number: 1, season: 'spring', year: 1011 },
+      turn: { turn: 1, season: 'spring', year: 1011, phase: 'regular' },
       kind: 'house_renamed',
       previousName: 'P1',
     })

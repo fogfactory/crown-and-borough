@@ -1,5 +1,5 @@
 import { useLanguage } from '@/i18n/LanguageContext'
-import { SEASON_LABEL_KEYS } from '@/lib/season'
+import { calendarTurn, turnLabel } from '@/lib/game-progress'
 import { ReportPanel } from '@/components/ReportPanel'
 import type { MapData, Player, PlayerId, ReportHeader, TurnReport } from '@/types'
 
@@ -49,8 +49,8 @@ export function ReportPane({
             {summaries.map((item) => (
               <option key={item.index} value={item.index}>
                 {t('online.currentTurn', {
-                  turn: item.header.turn,
-                  season: t(SEASON_LABEL_KEYS[item.header.season]),
+                  turn: calendarTurn(item.header),
+                  season: turnLabel(item.header, t),
                 })}
               </option>
             ))}

@@ -9,7 +9,12 @@ import { NoblePawnIcon } from '@/components/NobleHolder'
 import { religiousTitlesByHolder } from '@/lib/lineage'
 import { nobleAttributesByCode } from '@/lib/noble-attributes'
 import { NEUTRAL_ARMY_COLOR } from '@/lib/map-palette'
-import { CALAMITY_KINDS, formatCardLabel, RITUAL_LETTERS, shortCode } from '@/lib/card-hand'
+import {
+  CALAMITY_KINDS,
+  formatCardLabel,
+  RITUAL_LETTERS,
+  shortCode,
+} from '@/lib/card-hand'
 import { parseDraftTaxLine } from '@/lib/projected-tax'
 import { royalIssuerOf } from '@/lib/royal'
 import { SEASON_LABEL_KEYS } from '@/lib/season'
@@ -19,18 +24,40 @@ import type { MessageKey, Translate } from '@/i18n/messages'
 import { NobleRef, useMapLinks } from '@/components/MapLinks'
 import type { RulesSection } from '@/components/RulesPanel'
 import { SectionHeading } from '@/components/SectionHeading'
-import { NEUTRAL_PLAYER_ID, type CardKind, type Dignity, type FiefEdge, type FiefTitle, type Noble, type PlayerId, type Region, type RitualDignity, type StateData, type Territory } from '@/types'
+import {
+  NEUTRAL_PLAYER_ID,
+  type CardKind,
+  type Dignity,
+  type FiefEdge,
+  type FiefTitle,
+  type Noble,
+  type PlayerId,
+  type Region,
+  type RitualDignity,
+  type StateData,
+  type Territory,
+} from '@/types'
 import { playerArms } from '@/lib/heraldry'
 
 /** Texts of the ritual launcher of each dignity; the Astrologue strikes a forecast calamity and has no region hint. */
-const RITUAL_TEXT_KEYS: Record<RitualDignity, { help: MessageKey; hint?: MessageKey; comment: MessageKey }> = {
-  witch: { help: 'orders.ritualHelp', hint: 'orders.hint.ritualRegion', comment: 'orders.comment.ritualCalamity' },
+const RITUAL_TEXT_KEYS: Record<
+  RitualDignity,
+  { help: MessageKey; hint?: MessageKey; comment: MessageKey }
+> = {
+  witch: {
+    help: 'orders.ritualHelp',
+    hint: 'orders.hint.ritualRegion',
+    comment: 'orders.comment.ritualCalamity',
+  },
   enchantress: {
     help: 'orders.ritualEnchantressHelp',
     hint: 'orders.hint.ritualEnchantressRegion',
     comment: 'orders.comment.ritualEnchantress',
   },
-  astrologer: { help: 'orders.ritualAstrologerHelp', comment: 'orders.comment.ritualAstrologer' },
+  astrologer: {
+    help: 'orders.ritualAstrologerHelp',
+    comment: 'orders.comment.ritualAstrologer',
+  },
 }
 
 const PLAYABLE_KINDS: CardKind[] = [
@@ -118,7 +145,12 @@ function groupConnected(group: string[], edges: FiefEdge[]): boolean {
   return seen.size === inGroup.size
 }
 
-const MARRIAGE_BLOCKING_DIGNITIES: Dignity[] = ['d_arc', 'abbess', 'herbalist', 'chevalier_d_eon']
+const MARRIAGE_BLOCKING_DIGNITIES: Dignity[] = [
+  'd_arc',
+  'abbess',
+  'herbalist',
+  'chevalier_d_eon',
+]
 
 /**
  * Orders granted by the titles of the player (pope, bishop, astrologer,
@@ -155,7 +187,8 @@ export function TitleOrdersSection({
   // A power button names the title or the dignity that grants the power: a
   // religious title leads ("Pape Rainaud"), a dignity carries the noble in
   // parentheses ("Astrologue (Dame Hugon)").
-  const firstNameOf = (code: string) => byCode.get(code)?.firstName ?? nobleName(state, code)
+  const firstNameOf = (code: string) =>
+    byCode.get(code)?.firstName ?? nobleName(state, code)
   const titleHolder = (code: string, title: 'pope' | 'bishop' | 'cardinal') =>
     t(`orders.holder.${title}`, { name: firstNameOf(code) })
   const dignityHolder = (code: string, dignity: RitualDignity) => {
@@ -169,10 +202,13 @@ export function TitleOrdersSection({
   const excommunicable = aids.excommunicable.filter(
     (target) => !target.blocker || liftedInDraft.has(target.blocker),
   )
-  const canExcommunicate = excommunicable.length > 0 && !lines.some((line) => line.startsWith('X E '))
+  const canExcommunicate =
+    excommunicable.length > 0 && !lines.some((line) => line.startsWith('X E '))
   const liftable = aids.liftable.filter((code) => !liftedInDraft.has(code))
 
-  const vacantFiefs = (state.fiefs ?? []).filter((fief) => fief.owner === player && !fief.holder)
+  const vacantFiefs = (state.fiefs ?? []).filter(
+    (fief) => fief.owner === player && !fief.holder,
+  )
   // One cardinal bid per winter: the launcher disappears once a draft line has it.
   const hasCardinalBid = lines.some((line) => line === 'N C' || line.startsWith('N C '))
   const buyable = hasCardinalBid ? [] : aids.buyableCardinals
@@ -184,17 +220,24 @@ export function TitleOrdersSection({
   // close the list. Under a holder, a button keeps its action only, the full
   // label and the order code going to its tooltip.
   const groups = new Map<string, React.ReactElement<OrderLauncherProps>[]>()
-  const pushFor = (holder: string | undefined, launcher: React.ReactElement<OrderLauncherProps>) => {
+  const pushFor = (
+    holder: string | undefined,
+    launcher: React.ReactElement<OrderLauncherProps>,
+  ) => {
     const key = holder || HOUSE
     const full = String(launcher.props.label)
     const short = shortOrderLabel(holder ? (full.split(' · ').at(-1) ?? full) : full)
-    groups.set(key, [...(groups.get(key) ?? []), cloneElement(launcher, { label: short, tooltip: full })])
+    groups.set(key, [
+      ...(groups.get(key) ?? []),
+      cloneElement(launcher, { label: short, tooltip: full }),
+    ])
   }
   const sameHolder = (fiefs: { holder: string }[]) =>
     fiefs.every((fief) => fief.holder === fiefs[0]?.holder) ? fiefs[0]?.holder : undefined
 
   if (canExcommunicate) {
-    pushFor(state.pope, 
+    pushFor(
+      state.pope,
       <OrderLauncher
         key="x-e"
         label={`${titleHolder(state.pope ?? '', 'pope')} · ${t('orders.excommunicate')}`}
@@ -210,7 +253,9 @@ export function TitleOrdersSection({
           values.noble
             ? {
                 line: `X E ${values.noble}`,
-                comment: t('orders.comment.excommunicate', { name: nobleName(state, values.noble) }),
+                comment: t('orders.comment.excommunicate', {
+                  name: nobleName(state, values.noble),
+                }),
               }
             : null
         }
@@ -223,19 +268,27 @@ export function TitleOrdersSection({
     noble.status === 'free' &&
     !noble.spouse &&
     !noble.religiousTitle &&
-    !(noble.dignities ?? []).some((dignity) => MARRIAGE_BLOCKING_DIGNITIES.includes(dignity))
+    !(noble.dignities ?? []).some((dignity) =>
+      MARRIAGE_BLOCKING_DIGNITIES.includes(dignity),
+    )
   const fiances = own.filter(
-    (noble) => canMarry(noble) && !lines.some((line) => line.startsWith(`M N ${noble.code} `)),
+    (noble) =>
+      canMarry(noble) && !lines.some((line) => line.startsWith(`M N ${noble.code} `)),
   )
   if (fiances.length > 0) {
-    pushFor(undefined, 
+    pushFor(
+      undefined,
       <OrderLauncher
         key="m-n"
         label={t('orders.marriage')}
         title={t('orders.marriage')}
         description={t('orders.marriageHelp')}
         fields={[
-          { key: 'noble', label: t('orders.field.fiance'), options: fiances.map(nobleOption) },
+          {
+            key: 'noble',
+            label: t('orders.field.fiance'),
+            options: fiances.map(nobleOption),
+          },
           {
             key: 'spouse',
             label: t('orders.field.spouse'),
@@ -270,12 +323,18 @@ export function TitleOrdersSection({
   }
 
   for (const marriage of aids.dissolvable ?? []) {
-    if (lines.some((line) => line === `X D ${marriage.noble}` || line === `X D ${marriage.spouse}`)) continue
+    if (
+      lines.some(
+        (line) => line === `X D ${marriage.noble}` || line === `X D ${marriage.spouse}`,
+      )
+    )
+      continue
     const label =
       byCode.get(marriage.noble)?.owner === player && state.pope !== marriage.noble
         ? t('orders.dissolveRequest')
         : t('orders.dissolve')
-    pushFor(undefined, 
+    pushFor(
+      undefined,
       <OrderLauncher
         key={`x-d-${marriage.noble}`}
         label={`${nobleName(state, marriage.noble)} & ${nobleName(state, marriage.spouse)} · ${label}`}
@@ -295,19 +354,26 @@ export function TitleOrdersSection({
   }
 
   if (liftable.length > 0) {
-    pushFor(state.pope, 
+    pushFor(
+      state.pope,
       <OrderLauncher
         key="x-l"
         label={`${titleHolder(state.pope ?? '', 'pope')} · ${t('orders.liftExcommunication')}`}
         title={t('orders.liftExcommunication')}
         fields={[
-          { key: 'noble', label: t('orders.field.excommunicated'), options: liftable.map(toOption) },
+          {
+            key: 'noble',
+            label: t('orders.field.excommunicated'),
+            options: liftable.map(toOption),
+          },
         ]}
         buildOrder={(values) =>
           values.noble
             ? {
                 line: `X L ${values.noble}`,
-                comment: t('orders.comment.lift', { name: nobleName(state, values.noble) }),
+                comment: t('orders.comment.lift', {
+                  name: nobleName(state, values.noble),
+                }),
               }
             : null
         }
@@ -317,7 +383,8 @@ export function TitleOrdersSection({
   }
 
   for (const code of buyable) {
-    pushFor(code, 
+    pushFor(
+      code,
       <OrderLauncher
         key={`n-c-${code}`}
         label={`${titleHolder(code, 'bishop')} · ${t('orders.buyCardinal')}`}
@@ -334,7 +401,8 @@ export function TitleOrdersSection({
         ]}
         buildOrder={(values) => {
           const bid = (values.bid ?? '').trim()
-          if (bid !== '' && (!/^\d+$/.test(bid) || Number(bid) < aids.cardinalCost)) return null
+          if (bid !== '' && (!/^\d+$/.test(bid) || Number(bid) < aids.cardinalCost))
+            return null
           return {
             line: bid === '' ? `N C ${code}` : `N C ${code} ${Number(bid)}`,
             comment: t('orders.comment.buyCardinal', { name: nobleName(state, code) }),
@@ -348,14 +416,17 @@ export function TitleOrdersSection({
   for (const code of aids.inquirers) {
     if (lines.some((line) => line.startsWith(`Q ${code} `))) continue
     const title = state.pope === code ? 'pope' : 'cardinal'
-    pushFor(code, 
+    pushFor(
+      code,
       <OrderLauncher
         key={`q-${code}`}
         label={`${titleHolder(code, title)} · ${t('orders.inquiry')}`}
         title={t('orders.inquiry')}
         description={t('orders.inquiryHelp')}
         hint={(values) =>
-          values.noble ? t('orders.hint.cost', { cost: aids.inquiryCosts[values.noble] ?? 0 }) : ''
+          values.noble
+            ? t('orders.hint.cost', { cost: aids.inquiryCosts[values.noble] ?? 0 })
+            : ''
         }
         fields={[
           {
@@ -394,16 +465,21 @@ export function TitleOrdersSection({
 
   // A J line names the backing cardinal; a second cardinal, of the same player
   // or of another, must file the same trial for it to take place.
-  const judges = aids.trialJudges.filter((code) => !lines.some((line) => line.startsWith(`J ${code} `)))
+  const judges = aids.trialJudges.filter(
+    (code) => !lines.some((line) => line.startsWith(`J ${code} `)),
+  )
   if (judges.length > 0) {
-    pushFor(undefined, 
+    pushFor(
+      undefined,
       <OrderLauncher
         key="trial"
         label={t('orders.trial')}
         title={t('orders.trial')}
         description={t('orders.trialHelp')}
         hint={(values) =>
-          values.noble ? t('orders.hint.trialSecond', { name: nobleName(state, values.noble) }) : ''
+          values.noble
+            ? t('orders.hint.trialSecond', { name: nobleName(state, values.noble) })
+            : ''
         }
         fields={[
           {
@@ -426,7 +502,9 @@ export function TitleOrdersSection({
           values.cardinal && values.noble
             ? {
                 line: `J ${values.cardinal} ${values.noble}`,
-                comment: t('orders.comment.trial', { name: nobleName(state, values.noble) }),
+                comment: t('orders.comment.trial', {
+                  name: nobleName(state, values.noble),
+                }),
               }
             : null
         }
@@ -440,32 +518,48 @@ export function TitleOrdersSection({
   const splitSites = aids.splitSites ?? []
   if ((sites.length > 0 || splitSites.length > 0) && own.length > 0) {
     const NEW_FIEF = 'new'
-    const isNew = (values: Record<string, string>) => !values.origin || values.origin === NEW_FIEF
+    const isNew = (values: Record<string, string>) =>
+      !values.origin || values.origin === NEW_FIEF
     const originSite = (values: Record<string, string>) =>
-      isNew(values) ? undefined : splitSites.find((site) => site.capital === values.origin)
+      isNew(values)
+        ? undefined
+        : splitSites.find((site) => site.capital === values.origin)
     // The castles that can be the capital, and the site whose territories can join it.
     const castlesFor = (values: Record<string, string>): string[] =>
       isNew(values) ? castles : (originSite(values)?.castles ?? [])
     const siteOf = (values: Record<string, string>) =>
-      isNew(values) ? sites.find((site) => site.castles.includes(values.capital)) : originSite(values)
+      isNew(values)
+        ? sites.find((site) => site.castles.includes(values.capital))
+        : originSite(values)
     const evaluate = (values: Record<string, string>) => {
       // A capital left over from another origin does not count.
-      const site = castlesFor(values).includes(values.capital) ? siteOf(values) : undefined
+      const site = castlesFor(values).includes(values.capital)
+        ? siteOf(values)
+        : undefined
       const picked = new Set((values.territories ?? '').split(' '))
       const codes = site
-        ? [values.capital, ...site.territories.filter((code) => picked.has(code) && code !== values.capital)]
+        ? [
+            values.capital,
+            ...site.territories.filter(
+              (code) => picked.has(code) && code !== values.capital,
+            ),
+          ]
         : []
       const split = originSite(values)
       let problem: string | null = null
       if (!site || codes.length < 3) problem = t('orders.hint.fiefTooSmall')
-      else if (!groupConnected(codes, site.edges)) problem = t('orders.hint.fiefNotConnected')
+      else if (!groupConnected(codes, site.edges))
+        problem = t('orders.hint.fiefNotConnected')
       else if (split && codes.length > split.maxGroup) {
         problem = t('orders.hint.splitTooLarge', { max: split.maxGroup })
       }
-      const perTerritory = split ? (aids.splitCostPerTerritory ?? 0) : aids.fiefCostPerTerritory
+      const perTerritory = split
+        ? (aids.splitCostPerTerritory ?? 0)
+        : aids.fiefCostPerTerritory
       return { codes, problem, split, cost: codes.length * perTerritory }
     }
-    pushFor(undefined,
+    pushFor(
+      undefined,
       <OrderLauncher
         key="t-f"
         label={t('orders.foundFief')}
@@ -475,23 +569,37 @@ export function TitleOrdersSection({
           const { codes, problem, cost } = evaluate(values)
           return (
             problem ??
-            t('orders.hint.fiefCost', { title: t(fiefTitleKey(codes.length)), count: codes.length, cost })
+            t('orders.hint.fiefCost', {
+              title: t(fiefTitleKey(codes.length)),
+              count: codes.length,
+              cost,
+            })
           )
         }}
         fields={[
-          { key: 'noble', label: t('orders.field.holder'), options: own.map(nobleOption) },
+          {
+            key: 'noble',
+            label: t('orders.field.holder'),
+            options: own.map(nobleOption),
+          },
           {
             key: 'origin',
             label: t('orders.field.splitOrigin'),
             options: [
-              ...(sites.length > 0 ? [{ value: NEW_FIEF, label: t('orders.option.newFief') }] : []),
+              ...(sites.length > 0
+                ? [{ value: NEW_FIEF, label: t('orders.option.newFief') }]
+                : []),
               ...splitSites.map((site): { value: string; label: string } => ({
                 value: site.capital,
                 label: `${site.capital} · ${t(`fief.title.${site.title}` as MessageKey)}`,
               })),
             ],
           },
-          { key: 'capital', label: t('orders.field.capital'), options: (values) => castlesFor(values).map(codeOption) },
+          {
+            key: 'capital',
+            label: t('orders.field.capital'),
+            options: (values) => castlesFor(values).map(codeOption),
+          },
           {
             key: 'territories',
             label: t('orders.field.fiefTerritories'),
@@ -529,7 +637,8 @@ export function TitleOrdersSection({
       (annexFiefs.find((fief) => fief.capital === capital)?.annexable ?? []).filter(
         (code) => !annexedInDraft.has(code),
       )
-    pushFor(sameHolder(annexFiefs), 
+    pushFor(
+      sameHolder(annexFiefs),
       <OrderLauncher
         key="t-x"
         label={t('orders.annexTerritory')}
@@ -572,10 +681,13 @@ export function TitleOrdersSection({
 
   // T R: raise a fief by one rank, once per winter and per fief.
   const rankFiefs = (aids.ownFiefs ?? []).filter(
-    (fief) => fief.nextTitle && !lines.some((line) => line.startsWith(`T R ${fief.holder} ${fief.capital}`)),
+    (fief) =>
+      fief.nextTitle &&
+      !lines.some((line) => line.startsWith(`T R ${fief.holder} ${fief.capital}`)),
   )
   if (rankFiefs.length > 0) {
-    pushFor(sameHolder(rankFiefs), 
+    pushFor(
+      sameHolder(rankFiefs),
       <OrderLauncher
         key="t-r"
         label={t('orders.changeRank')}
@@ -625,7 +737,8 @@ export function TitleOrdersSection({
       !lines.includes(`T C ${claim.heir}`),
   )
   if (renounceableClaims.length > 0) {
-    pushFor(undefined,
+    pushFor(
+      undefined,
       <OrderLauncher
         key="t-c"
         label={t('orders.renounceClaim')}
@@ -668,10 +781,13 @@ export function TitleOrdersSection({
     if (fief.exiled && fief.holder && byCode.get(fief.holder)?.owner === player) {
       entries.push({ fief, noble: fief.holder, usurper: true })
     }
-    return entries.filter((entry) => !lines.includes(`T D ${entry.noble} ${entry.fief.capital}`))
+    return entries.filter(
+      (entry) => !lines.includes(`T D ${entry.noble} ${entry.fief.capital}`),
+    )
   })
   if (contested.length > 0) {
-    pushFor(undefined,
+    pushFor(
+      undefined,
       <OrderLauncher
         key="t-d"
         label={t('orders.renounceTitle')}
@@ -723,14 +839,19 @@ export function TitleOrdersSection({
         .filter((fief) => fief.capital !== capital)
         .flatMap((fief) => fief.territories.filter((code) => code !== fief.capital))
     if (allFiefs.length > 1 && !usedInDraft('W X ')) {
-      pushFor(royal.issuer, 
+      pushFor(
+        royal.issuer,
         <OrderLauncher
           key="w-x"
           label={t('orders.royalAnnex')}
           title={t('orders.royalAnnex')}
           description={t('orders.royalAnnexHelp')}
           fields={[
-            { key: 'fief', label: t('orders.field.fief'), options: fiefOptions(allFiefs) },
+            {
+              key: 'fief',
+              label: t('orders.field.fief'),
+              options: fiefOptions(allFiefs),
+            },
             {
               key: 'territory',
               label: t('orders.field.annexedTerritory'),
@@ -753,13 +874,20 @@ export function TitleOrdersSection({
       )
     }
     if (allFiefs.length > 0 && !usedInDraft('W R ')) {
-      pushFor(royal.issuer, 
+      pushFor(
+        royal.issuer,
         <OrderLauncher
           key="w-r"
           label={t('orders.royalRank')}
           title={t('orders.royalRank')}
           description={t('orders.royalRankHelp')}
-          fields={[{ key: 'fief', label: t('orders.field.fief'), options: fiefOptions(allFiefs) }]}
+          fields={[
+            {
+              key: 'fief',
+              label: t('orders.field.fief'),
+              options: fiefOptions(allFiefs),
+            },
+          ]}
           buildOrder={(values) =>
             values.fief
               ? {
@@ -773,7 +901,8 @@ export function TitleOrdersSection({
       )
     }
     if (!usedInDraft('W F ')) {
-      pushFor(royal.issuer, 
+      pushFor(
+        royal.issuer,
         <OrderLauncher
           key="w-f"
           label={t('orders.royalFound')}
@@ -799,14 +928,19 @@ export function TitleOrdersSection({
       )
     }
     if (vacantFiefs.length > 0 && !usedInDraft('W G ')) {
-      pushFor(royal.issuer, 
+      pushFor(
+        royal.issuer,
         <OrderLauncher
           key="w-g"
           label={t('orders.royalGrant')}
           title={t('orders.royalGrant')}
           description={t('orders.royalGrantHelp')}
           fields={[
-            { key: 'fief', label: t('orders.field.fief'), options: fiefOptions(vacantFiefs) },
+            {
+              key: 'fief',
+              label: t('orders.field.fief'),
+              options: fiefOptions(vacantFiefs),
+            },
             {
               key: 'noble',
               label: t('orders.field.grantee'),
@@ -831,14 +965,23 @@ export function TitleOrdersSection({
   }
 
   if (vacantFiefs.length > 0 && own.length > 0) {
-    pushFor(undefined, 
+    pushFor(
+      undefined,
       <OrderLauncher
         key="t-a"
         label={t('orders.assignFief')}
         title={t('orders.assignFief')}
         fields={[
-          { key: 'noble', label: t('orders.field.holder'), options: own.map(nobleOption) },
-          { key: 'fief', label: t('orders.field.fief'), options: vacantFiefs.map((fief) => codeOption(fief.capital)) },
+          {
+            key: 'noble',
+            label: t('orders.field.holder'),
+            options: own.map(nobleOption),
+          },
+          {
+            key: 'fief',
+            label: t('orders.field.fief'),
+            options: vacantFiefs.map((fief) => codeOption(fief.capital)),
+          },
         ]}
         buildOrder={(values) =>
           values.noble && values.fief
@@ -859,7 +1002,10 @@ export function TitleOrdersSection({
   // A noble performs one ritual per winter, whatever her dignities: the
   // launchers of a noble disappear once the sheet has one for her.
   const rituals = aids.rituals.filter(
-    (option) => !lines.some((line) => /^D [SEA] /.test(line) && line.split(/\s+/)[2] === option.noble),
+    (option) =>
+      !lines.some(
+        (line) => /^D [SEA] /.test(line) && line.split(/\s+/)[2] === option.noble,
+      ),
   )
   for (const ritual of rituals) {
     const letter = RITUAL_LETTERS[ritual.dignity]
@@ -871,7 +1017,8 @@ export function TitleOrdersSection({
     if (kinds.length === 0) continue
     const texts = RITUAL_TEXT_KEYS[ritual.dignity]
     const holder = dignityHolder(ritual.noble, ritual.dignity)
-    pushFor(ritual.noble, 
+    pushFor(
+      ritual.noble,
       <OrderLauncher
         key={`d-${letter}-${ritual.noble}`}
         label={`${holder} · ${t('orders.ritual')}`}
@@ -882,7 +1029,10 @@ export function TitleOrdersSection({
           {
             key: 'choice',
             label: t('orders.field.ritualChoice'),
-            options: kinds.map((kind) => ({ value: shortCode(kind), label: t(`card.${kind}` as MessageKey) })),
+            options: kinds.map((kind) => ({
+              value: shortCode(kind),
+              label: t(`card.${kind}` as MessageKey),
+            })),
           },
         ]}
         buildOrder={(values) => {
@@ -928,7 +1078,9 @@ export function TitleOrdersSection({
       />
       {holders.map((code) => {
         const noble = byCode.get(code)
-        const ownerPlayer = state.players.find((candidate) => candidate.id === noble?.owner)
+        const ownerPlayer = state.players.find(
+          (candidate) => candidate.id === noble?.owner,
+        )
         const color = ownerPlayer?.color
         const titles = titlesOf(code)
         return (
@@ -939,11 +1091,7 @@ export function TitleOrdersSection({
                   noble={noble}
                   color={color ?? NEUTRAL_ARMY_COLOR}
                   attributes={attributes.get(code)}
-                  arms={
-                    ownerPlayer
-                      ? playerArms(ownerPlayer)
-                      : undefined
-                  }
+                  arms={ownerPlayer ? playerArms(ownerPlayer) : undefined}
                 />
               )}
               <NobleRef code={code} name={noble?.name} className="font-semibold" />
@@ -1005,7 +1153,9 @@ function revoltOptions(
     // untargeted one.
     const papal =
       !line.target &&
-      state.nobles.some((noble) => noble.code === line.issuer && noble.religiousTitle === 'pope')
+      state.nobles.some(
+        (noble) => noble.code === line.issuer && noble.religiousTitle === 'pope',
+      )
     for (const region of regions) {
       if (papal || region.seed === line.target) {
         for (const code of region.territories) targets.add(code)
@@ -1055,7 +1205,9 @@ function specialTargetField(
           return army ? t('orders.hint.revoltArmy', { size: army.size }) : null
         },
         commentKey: (target) =>
-          starvingArmyAt(state, target) ? 'orders.comment.revoltArmy' : 'orders.comment.playSpecial',
+          starvingArmyAt(state, target)
+            ? 'orders.comment.revoltArmy'
+            : 'orders.comment.playSpecial',
       }
     case 'seigneurial_tax':
       return {
@@ -1072,8 +1224,12 @@ function specialTargetField(
       return {
         label: t('orders.field.region'),
         options: [
-          ...options.filter((option) => option.label.includes(t('orders.hint.cancelsShort'))),
-          ...options.filter((option) => !option.label.includes(t('orders.hint.cancelsShort'))),
+          ...options.filter((option) =>
+            option.label.includes(t('orders.hint.cancelsShort')),
+          ),
+          ...options.filter(
+            (option) => !option.label.includes(t('orders.hint.cancelsShort')),
+          ),
         ],
         hint: (seed) => cancelHint(kind, state, t, seed),
       }
@@ -1081,7 +1237,12 @@ function specialTargetField(
   }
 }
 
-function cancelHint(kind: CardKind, state: StateData, t: Translate, seed: string): string | null {
+function cancelHint(
+  kind: CardKind,
+  state: StateData,
+  t: Translate,
+  seed: string,
+): string | null {
   if (!CANCELED_CALAMITY[kind]) return null
   const canceled = canceledIn(kind, state, seed)
   if (canceled.length === 0) return t('orders.hint.cancelsNone')
@@ -1136,60 +1297,108 @@ export function SpecialCardOrders({
   const copies = (kind: CardKind) => hand.filter((card) => card === kind).length
 
   const launchers = [...new Set(hand)].map((kind) => {
-        const card = formatCardLabel(kind, t)
-        if (kind === 'seigneurial_tax') {
-          const launcher = taxLauncher({ state, player, mapTerritories, t, lines, add: (line) => onChange(appendDraftLine(draft, line)) })
-          return launcher ? (
-            <span key={kind} className="contents">{launcher}</span>
-          ) : null
-        }
-        if (kind === 'tunnel') {
-          return (
-            <span key={kind} className="contents">
-              {tunnelLaunchers({ state, player, mapTerritories, t, lines, copies: copies(kind), add: (line) => onChange(appendDraftLine(draft, line)) })}
-            </span>
-          )
-        }
-        if (kind === 'ambush') {
-          return (
-            <span key={kind} className="contents">
-              {ambushLauncher({ state, mapTerritories, t, lines, copies: copies(kind), add: (line) => onChange(appendDraftLine(draft, line)) })}
-            </span>
-          )
-        }
-        if (kind === 'assassination') {
-          const launcher = assassinationLauncher({ state, player, t, lines, copies: copies(kind), add: (line) => onChange(appendDraftLine(draft, line)) })
-          return launcher ? <span key={kind} className="contents">{launcher}</span> : null
-        }
-        if (kind === 'justice') {
-          const launcher = justiceLauncher({ state, t, lines, copies: copies(kind), add: (line) => onChange(appendDraftLine(draft, line)) })
-          return launcher ? <span key={kind} className="contents">{launcher}</span> : null
-        }
-        const target = specialTargetField(kind, state, regions, t, draft)
-        if (target.options.length === 0) return null
-        return (
-          <OrderLauncher
-            key={kind}
-            label={t('orders.playSpecialCard', { card })}
-            title={t('orders.playSpecialCard', { card })}
-            disabled={used(kind, 'P') >= copies(kind)}
-            hint={(values) => target.hint?.(values.target) ?? null}
-            fields={[{ key: 'target', label: target.label, options: target.options }]}
-            buildOrder={(values) =>
-              values.target
-                ? {
-                    line: `P ${shortCode(kind)} ${values.target}`,
-                    comment: t(target.commentKey?.(values.target) ?? 'orders.comment.playSpecial', {
-                      card,
-                      target: values.target,
-                    }),
-                  }
-                : null
-            }
-            onConfirm={(line) => onChange(appendDraftLine(draft, line))}
-          />
-        )
+    const card = formatCardLabel(kind, t)
+    if (kind === 'seigneurial_tax') {
+      const launcher = taxLauncher({
+        state,
+        player,
+        mapTerritories,
+        t,
+        lines,
+        add: (line) => onChange(appendDraftLine(draft, line)),
       })
+      return launcher ? (
+        <span key={kind} className="contents">
+          {launcher}
+        </span>
+      ) : null
+    }
+    if (kind === 'tunnel') {
+      return (
+        <span key={kind} className="contents">
+          {tunnelLaunchers({
+            state,
+            player,
+            mapTerritories,
+            t,
+            lines,
+            copies: copies(kind),
+            add: (line) => onChange(appendDraftLine(draft, line)),
+          })}
+        </span>
+      )
+    }
+    if (kind === 'ambush') {
+      return (
+        <span key={kind} className="contents">
+          {ambushLauncher({
+            state,
+            mapTerritories,
+            t,
+            lines,
+            copies: copies(kind),
+            add: (line) => onChange(appendDraftLine(draft, line)),
+          })}
+        </span>
+      )
+    }
+    if (kind === 'assassination') {
+      const launcher = assassinationLauncher({
+        state,
+        player,
+        t,
+        lines,
+        copies: copies(kind),
+        add: (line) => onChange(appendDraftLine(draft, line)),
+      })
+      return launcher ? (
+        <span key={kind} className="contents">
+          {launcher}
+        </span>
+      ) : null
+    }
+    if (kind === 'justice') {
+      const launcher = justiceLauncher({
+        state,
+        t,
+        lines,
+        copies: copies(kind),
+        add: (line) => onChange(appendDraftLine(draft, line)),
+      })
+      return launcher ? (
+        <span key={kind} className="contents">
+          {launcher}
+        </span>
+      ) : null
+    }
+    const target = specialTargetField(kind, state, regions, t, draft)
+    if (target.options.length === 0) return null
+    return (
+      <OrderLauncher
+        key={kind}
+        label={t('orders.playSpecialCard', { card })}
+        title={t('orders.playSpecialCard', { card })}
+        disabled={used(kind, 'P') >= copies(kind)}
+        hint={(values) => target.hint?.(values.target) ?? null}
+        fields={[{ key: 'target', label: target.label, options: target.options }]}
+        buildOrder={(values) =>
+          values.target
+            ? {
+                line: `P ${shortCode(kind)} ${values.target}`,
+                comment: t(
+                  target.commentKey?.(values.target) ?? 'orders.comment.playSpecial',
+                  {
+                    card,
+                    target: values.target,
+                  },
+                ),
+              }
+            : null
+        }
+        onConfirm={(line) => onChange(appendDraftLine(draft, line))}
+      />
+    )
+  })
   if (launchers.every((launcher) => launcher === null)) return nothingToPlay
   return <div className="flex flex-wrap gap-1.5">{launchers}</div>
 }
@@ -1218,7 +1427,9 @@ function taxLauncher({
   lines: string[]
   add: (line: string) => void
 }) {
-  const copies = (state.specialHand ?? []).filter((card) => card === 'seigneurial_tax').length
+  const copies = (state.specialHand ?? []).filter(
+    (card) => card === 'seigneurial_tax',
+  ).length
   const used = lines.filter((line) => /^P (?:TX|ST|DI|TT) /.test(line)).length
   const card = formatCardLabel('seigneurial_tax', t)
   const communeName = (code: string, fallback?: string) =>
@@ -1260,7 +1471,9 @@ function taxLauncher({
         }),
       }))
   const issuers: OrderFieldOption[] = []
-  const lordCodes = [...new Set(ownFiefs.map((fief) => fief.holder).filter(Boolean))] as string[]
+  const lordCodes = [
+    ...new Set(ownFiefs.map((fief) => fief.holder).filter(Boolean)),
+  ] as string[]
   for (const code of lordCodes) {
     const lord = state.nobles.find((noble) => noble.code === code)
     if (!lord) continue
@@ -1277,7 +1490,8 @@ function taxLauncher({
   // himself (politique.md "Pouvoirs royaux").
   const royalIssuer = royalIssuerOf(state)
   const royalFiefs = (state.fiefs ?? []).filter(
-    (fief) => !(fief.owner === player && (!fief.holder || fief.holder === royalIssuer?.code)),
+    (fief) =>
+      !(fief.owner === player && (!fief.holder || fief.holder === royalIssuer?.code)),
   )
   if (royalIssuer && royalIssuer.owner === player && royalFiefs.length > 0) {
     issuers.push({
@@ -1295,7 +1509,9 @@ function taxLauncher({
           : cleric.religiousTitle === 'pope'
             ? 'orders.issuer.allBishoprics'
             : 'orders.issuer.anyBishopric',
-        { noble: `${nobleLabel(cleric)} (${t(`orders.holder.${cleric.religiousTitle}` as MessageKey, { name: '' }).trim()})` },
+        {
+          noble: `${nobleLabel(cleric)} (${t(`orders.holder.${cleric.religiousTitle}` as MessageKey, { name: '' }).trim()})`,
+        },
       ),
     })
   }
@@ -1304,21 +1520,25 @@ function taxLauncher({
   const help: MessageKey = hasRoyal
     ? 'orders.taxHelp.royal'
     : hasLord
-    ? hasTithe
-      ? 'orders.taxHelp.both'
-      : 'orders.taxHelp.lord'
-    : 'orders.taxHelp.tithe'
+      ? hasTithe
+        ? 'orders.taxHelp.both'
+        : 'orders.taxHelp.lord'
+      : 'orders.taxHelp.tithe'
   if (issuers.length === 0) return null
   const targetOptions = (values: Record<string, string>) => {
     const [kind, code] = (values.issuer ?? '').split(':')
-    if (kind === 'tithe') return bishopricOptions(clerics.find((cleric) => cleric.code === code))
+    if (kind === 'tithe')
+      return bishopricOptions(clerics.find((cleric) => cleric.code === code))
     if (kind === 'royal') return royalFiefs.map(fiefOption)
     return ownFiefs.filter((fief) => (fief.holder ?? '') === code).map(fiefOption)
   }
   // The pope's tithe names no bishopric: it covers all of them.
   const isPope = (values: Record<string, string>) => {
     const [kind, code] = (values.issuer ?? '').split(':')
-    return kind === 'tithe' && clerics.find((cleric) => cleric.code === code)?.religiousTitle === 'pope'
+    return (
+      kind === 'tithe' &&
+      clerics.find((cleric) => cleric.code === code)?.religiousTitle === 'pope'
+    )
   }
   const lineFor = (values: Record<string, string>) => {
     const [kind, code] = values.issuer.split(':')
@@ -1370,10 +1590,14 @@ function attackFieldOptions(state: StateData, mapTerritories: Territory[]) {
   const origins = state.territories
     .filter((territory) => territory.army && territory.army.owner !== NEUTRAL_PLAYER_ID)
     .map((territory) => codeOption(territory.id))
-  const allTargets = state.territories.map((territory) => codeOption(territory.id)).sort((a, b) => a.value.localeCompare(b.value))
+  const allTargets = state.territories
+    .map((territory) => codeOption(territory.id))
+    .sort((a, b) => a.value.localeCompare(b.value))
   const targets = (values: Record<string, string>) => {
     const origin = mapTerritories.find((territory) => territory.id === values.origin)
-    return origin ? allTargets.filter((option) => origin.adjacencies.includes(option.value)) : allTargets
+    return origin
+      ? allTargets.filter((option) => origin.adjacencies.includes(option.value))
+      : allTargets
   }
   return { origins, targets }
 }
@@ -1403,7 +1627,9 @@ function tunnelLaunchers({
   const card = formatCardLabel('tunnel', t)
   const prefix = `P ${shortCode('tunnel')}`
   const spent = lines.filter((line) => line.startsWith(prefix)).length >= copies
-  const detained = state.nobles.filter((noble) => noble.owner === player && noble.status !== 'free')
+  const detained = state.nobles.filter(
+    (noble) => noble.owner === player && noble.status !== 'free',
+  )
   const { origins, targets } = attackFieldOptions(state, mapTerritories)
   return (
     <>
@@ -1412,12 +1638,21 @@ function tunnelLaunchers({
           label={t('orders.playTunnelEscape', { card })}
           title={t('orders.playTunnelEscape', { card })}
           disabled={spent}
-          fields={[{ key: 'noble', label: t('orders.field.tunnelNoble'), options: detained.map(nobleOption) }]}
+          fields={[
+            {
+              key: 'noble',
+              label: t('orders.field.tunnelNoble'),
+              options: detained.map(nobleOption),
+            },
+          ]}
           buildOrder={(values) =>
             values.noble
               ? {
                   line: `${prefix} ${values.noble}`,
-                  comment: t('orders.comment.tunnelEscape', { card, target: values.noble }),
+                  comment: t('orders.comment.tunnelEscape', {
+                    card,
+                    target: values.noble,
+                  }),
                 }
               : null
           }
@@ -1431,13 +1666,21 @@ function tunnelLaunchers({
           disabled={spent}
           fields={[
             { key: 'origin', label: t('orders.field.tunnelOrigin'), options: origins },
-            { key: 'target', label: t('orders.field.tunnelDestination'), options: targets },
+            {
+              key: 'target',
+              label: t('orders.field.tunnelDestination'),
+              options: targets,
+            },
           ]}
           buildOrder={(values) =>
             values.origin && values.target
               ? {
                   line: `${prefix} ${values.origin} - ${values.target}`,
-                  comment: t('orders.comment.tunnelAttack', { card, origin: values.origin, target: values.target }),
+                  comment: t('orders.comment.tunnelAttack', {
+                    card,
+                    origin: values.origin,
+                    target: values.target,
+                  }),
                 }
               : null
           }
@@ -1472,7 +1715,9 @@ export function assassinationLauncher({
 }) {
   const card = formatCardLabel('assassination', t)
   const prefix = `P ${shortCode('assassination')}`
-  const commissioners = state.nobles.filter((noble) => noble.owner === player && noble.status === 'free')
+  const commissioners = state.nobles.filter(
+    (noble) => noble.owner === player && noble.status === 'free',
+  )
   const victims = state.nobles.filter((noble) => noble.owner !== player)
   if (commissioners.length === 0 || victims.length === 0) return null
   return (
@@ -1481,14 +1726,26 @@ export function assassinationLauncher({
       title={t('orders.playAssassination', { card })}
       disabled={lines.filter((line) => line.startsWith(prefix)).length >= copies}
       fields={[
-        { key: 'commissioner', label: t('orders.field.commissioner'), options: commissioners.map(nobleOption) },
-        { key: 'victim', label: t('orders.field.assassinationTarget'), options: victims.map(nobleOption) },
+        {
+          key: 'commissioner',
+          label: t('orders.field.commissioner'),
+          options: commissioners.map(nobleOption),
+        },
+        {
+          key: 'victim',
+          label: t('orders.field.assassinationTarget'),
+          options: victims.map(nobleOption),
+        },
       ]}
       buildOrder={(values) =>
         values.commissioner && values.victim
           ? {
               line: `${prefix} ${values.commissioner} ${values.victim}`,
-              comment: t('orders.comment.assassination', { card, commissioner: values.commissioner, target: values.victim }),
+              comment: t('orders.comment.assassination', {
+                card,
+                commissioner: values.commissioner,
+                target: values.victim,
+              }),
             }
           : null
       }
@@ -1527,10 +1784,19 @@ export function justiceLauncher({
       label={label ?? t('orders.playJustice', { card })}
       title={t('orders.playJustice', { card })}
       disabled={lines.filter((line) => line.startsWith(prefix)).length >= copies}
-      fields={[{ key: 'target', label: t('orders.field.justiceTarget'), options: targets.map(nobleOption) }]}
+      fields={[
+        {
+          key: 'target',
+          label: t('orders.field.justiceTarget'),
+          options: targets.map(nobleOption),
+        },
+      ]}
       buildOrder={(values) =>
         values.target
-          ? { line: `${prefix} ${values.target}`, comment: t('orders.comment.justice', { card, target: values.target }) }
+          ? {
+              line: `${prefix} ${values.target}`,
+              comment: t('orders.comment.justice', { card, target: values.target }),
+            }
           : null
       }
       onConfirm={add}
@@ -1576,7 +1842,11 @@ function ambushLauncher({
         values.origin && values.target
           ? {
               line: `${prefix} ${values.origin} ${values.target}`,
-              comment: t('orders.comment.ambush', { card, origin: values.origin, target: values.target }),
+              comment: t('orders.comment.ambush', {
+                card,
+                origin: values.origin,
+                target: values.target,
+              }),
             }
           : null
       }
@@ -1587,7 +1857,8 @@ function ambushLauncher({
 
 /** Region seed of a territory, from the bishoprics (a region is a bishopric). */
 function regionSeedOf(state: StateData, territory: string): string | undefined {
-  return state.bishoprics?.find((bishopric) => bishopric.territories.includes(territory))?.region
+  return state.bishoprics?.find((bishopric) => bishopric.territories.includes(territory))
+    ?.region
 }
 
 /**
@@ -1624,7 +1895,10 @@ export function AppeasementOrders({
   )
   const rebelOption = (entry: StateData['territories'][number]): OrderFieldOption => ({
     value: entry.id,
-    label: t('orders.appease.rebels', { territory: entry.id, count: entry.army?.size ?? 0 }),
+    label: t('orders.appease.rebels', {
+      territory: entry.id,
+      count: entry.army?.size ?? 0,
+    }),
   })
   const holder = (noble: Noble) =>
     t(`orders.holder.${noble.religiousTitle ?? 'abbess'}` as MessageKey, {
@@ -1634,7 +1908,9 @@ export function AppeasementOrders({
   const launchers: React.ReactNode[] = []
   for (const noble of clerics) {
     const here = regionSeedOf(state, noble.location)
-    const ritual = rebels.filter((entry) => here && regionSeedOf(state, entry.id) === here)
+    const ritual = rebels.filter(
+      (entry) => here && regionSeedOf(state, entry.id) === here,
+    )
     const title = noble.religiousTitle
     const ownRegions = new Set(
       (state.bishoprics ?? [])
@@ -1658,7 +1934,9 @@ export function AppeasementOrders({
         description={t('orders.appeaseHelp')}
         hint={(values) => {
           if (values.mode !== 'paid') return t('orders.appease.riteHelp')
-          const size = state.territories.find((entry) => entry.id === values.territory)?.army?.size ?? 0
+          const size =
+            state.territories.find((entry) => entry.id === values.territory)?.army
+              ?.size ?? 0
           return size > 0 ? t('orders.hint.cost', { cost: costBase ** size }) : null
         }}
         fields={[
@@ -1666,7 +1944,8 @@ export function AppeasementOrders({
           {
             key: 'territory',
             label: t('orders.field.territory'),
-            options: (values) => (values.mode === 'paid' ? paid : ritual).map(rebelOption),
+            options: (values) =>
+              (values.mode === 'paid' ? paid : ritual).map(rebelOption),
           },
         ]}
         buildOrder={(values) =>
@@ -1674,7 +1953,9 @@ export function AppeasementOrders({
             ? {
                 line: `P ${values.mode === 'paid' ? 'AP' : 'AG'} ${noble.code} ${values.territory}`,
                 comment: t(
-                  values.mode === 'paid' ? 'orders.comment.appeasePaid' : 'orders.comment.appeaseRite',
+                  values.mode === 'paid'
+                    ? 'orders.comment.appeasePaid'
+                    : 'orders.comment.appeaseRite',
                   { name: noble.name, territory: values.territory },
                 ),
               }

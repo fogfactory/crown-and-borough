@@ -250,17 +250,40 @@ func PlayerAlive(state *models.GameState, playerID models.PlayerID) bool {
 	return false
 }
 
-// PlayerMustSubmit reports whether the current turn waits for playerID. An
-// eliminated player never submits. During an action season, a player is only
-// awaited when they can still order something: a free or hostage noble can
-// emit a chain, and a card in hand can be played as a special order.
-func PlayerMustSubmit(state *models.GameState, playerID models.PlayerID) bool {
-	if !PlayerAlive(state, playerID) {
-		return false
+// RequiredPlayers lists the players the current turn waits for. An eliminated
+// player never submits. During an action season, a player is only awaited when
+// they can still order something: a free or hostage noble can emit a chain, and
+// a card in hand can be played as a special order. During the candidacy turn
+// only the houses owning a noble who may stand in a called election are
+// awaited. The set is computed once for the whole state.
+func RequiredPlayers(state *models.GameState) map[models.PlayerID]bool {
+	required := map[models.PlayerID]bool{}
+	if state == nil {
+		return required
 	}
-	if state.Season == models.SeasonWinter {
-		return true
+	var candidates map[models.PlayerID]bool
+	phase := state.Phase()
+	if phase == models.TurnPhaseCandidacy {
+		candidates = candidacyContext(state, assetgen.Balance{}).eligibleHouses()
 	}
+	for _, player := range state.Players {
+		id := player.ID
+		switch {
+		case !PlayerAlive(state, id):
+		case phase == models.TurnPhaseCandidacy:
+			required[id] = candidates[id]
+		case phase == models.TurnPhaseWinter:
+			required[id] = true
+		default:
+			required[id] = canOrderInActionSeason(state, id)
+		}
+	}
+	return required
+}
+
+// canOrderInActionSeason reports whether the player holds a card in hand or a
+// noble outside the dungeon.
+func canOrderInActionSeason(state *models.GameState, playerID models.PlayerID) bool {
 	if state.SpecialDeck != nil && len(state.SpecialDeck.Hands[playerID]) > 0 {
 		return true
 	}
@@ -371,7 +394,7 @@ func GameFinished(state *models.GameState, balance assetgen.Balance) bool {
 		}
 	}
 	return alive <= 1 || thresholdReached(state, balance) ||
-		(state.YearCount > 0 && state.Turn > state.YearCount*4)
+		(state.YearCount > 0 && state.CalendarTurn() > state.YearCount*4)
 }
 
 // VictoryOutcome is the result of a finished game (specs/titres.md § Victoire

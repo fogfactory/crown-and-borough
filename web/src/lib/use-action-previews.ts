@@ -24,7 +24,10 @@ export function useActionPreviews(
   options: Array<{ key: string; action: SimulationAction }>,
   cache: MutableRefObject<ActionPreviewCache>,
 ): Record<string, StateData> {
-  const [previews, setPreviews] = useState<{ id: string; states: Record<string, StateData> }>({
+  const [previews, setPreviews] = useState<{
+    id: string
+    states: Record<string, StateData>
+  }>({
     id: '',
     states: {},
   })
@@ -52,7 +55,10 @@ export function useActionPreviews(
             if (store.size > CACHE_LIMIT) store.delete(store.keys().next().value!)
             setPreviews((previous) => ({
               id,
-              states: { ...(previous.id === id ? previous.states : {}), [option.key]: simulation.state },
+              states: {
+                ...(previous.id === id ? previous.states : {}),
+                [option.key]: simulation.state,
+              },
             }))
           })
           .catch(() => {

@@ -483,7 +483,15 @@ describe('LineageDialog', () => {
                 noble('JEA', 'P1', 'Duc Jean', { sex: 'male' }),
                 noble('EVE', 'P2', 'Dame Eve', { sex: 'female' }),
               ],
-              fiefs: [{ capital: 'ROC', title: 'duchy', territories: ['ROC'], owner: 'P1', holder: 'JEA' }],
+              fiefs: [
+                {
+                  capital: 'ROC',
+                  title: 'duchy',
+                  territories: ['ROC'],
+                  owner: 'P1',
+                  holder: 'JEA',
+                },
+              ],
               claims: [{ heir: 'EVE', target: 'JEA', spouse: 'ANN', turn: 1, rank: 1 }],
             },
           }) as VictorySimulation,
@@ -494,7 +502,9 @@ describe('LineageDialog', () => {
         screen.getByRole('region', { name: 'Bob' }).querySelector('[data-noble="EVE"]')!,
       )
       const conquer = screen.getByRole('combobox', { name: 'Conquer a fief…' })
-      expect(within(conquer).getByRole('option', { name: 'ROC (Alice)' })).toBeInTheDocument()
+      expect(
+        within(conquer).getByRole('option', { name: 'ROC (Alice)' }),
+      ).toBeInTheDocument()
       fireEvent.change(conquer, { target: { value: 'ROC' } })
       await waitFor(() =>
         expect(request).toHaveBeenLastCalledWith(
@@ -502,7 +512,9 @@ describe('LineageDialog', () => {
           expect.anything(),
         ),
       )
-      expect(await screen.findByText('Dame Eve conquers the fief ROC')).toBeInTheDocument()
+      expect(
+        await screen.findByText('Dame Eve conquers the fief ROC'),
+      ).toBeInTheDocument()
 
       fireEvent.click(
         screen.getByRole('region', { name: 'Bob' }).querySelector('[data-noble="EVE"]')!,
@@ -553,7 +565,9 @@ describe('LineageDialog', () => {
       renderDialog(request)
       fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
       fireEvent.click(
-        screen.getByRole('region', { name: 'Alice' }).querySelector('[data-noble="JEA"]')!,
+        screen
+          .getByRole('region', { name: 'Alice' })
+          .querySelector('[data-noble="JEA"]')!,
       )
       // Each option is named by its action; its preview comes from the server.
       await waitFor(() =>
@@ -566,7 +580,9 @@ describe('LineageDialog', () => {
       ).toHaveAccessibleDescription('ROC: Dame Eve ; AAA: Dame Eve')
 
       // A garrison noble is picked by a second click.
-      fireEvent.click(screen.getByRole('button', { name: 'Kill, a garrison noble on the capital…' }))
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Kill, a garrison noble on the capital…' }),
+      )
       expect(screen.getByRole('status')).toHaveTextContent(
         'Click the noble who garrisons the capital when Duc Jean dies',
       )
@@ -579,7 +595,9 @@ describe('LineageDialog', () => {
           expect.anything(),
         ),
       )
-      expect(screen.getByText('Duc Jean dies, Duchesse Anne garrisons the capital')).toBeInTheDocument()
+      expect(
+        screen.getByText('Duc Jean dies, Duchesse Anne garrisons the capital'),
+      ).toBeInTheDocument()
     })
 
     it('offers to kill both holders of a usurped fief and to retake or renounce it', async () => {
@@ -609,12 +627,20 @@ describe('LineageDialog', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
       await waitFor(() => expect(request).toHaveBeenCalled())
       await waitFor(() =>
-        expect(screen.getByRole('region', { name: 'Alice' }).querySelector('[data-noble="JEA"]')).not.toBeNull(),
+        expect(
+          screen
+            .getByRole('region', { name: 'Alice' })
+            .querySelector('[data-noble="JEA"]'),
+        ).not.toBeNull(),
       )
       fireEvent.click(
-        screen.getByRole('region', { name: 'Alice' }).querySelector('[data-noble="JEA"]')!,
+        screen
+          .getByRole('region', { name: 'Alice' })
+          .querySelector('[data-noble="JEA"]')!,
       )
-      fireEvent.click(screen.getByRole('button', { name: 'Kill, together with Duchesse Anne' }))
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Kill, together with Duchesse Anne' }),
+      )
       await waitFor(() =>
         expect(request).toHaveBeenLastCalledWith(
           [{ type: 'kill', noble: 'JEA', alsoKill: 'ANN' }],
@@ -625,7 +651,9 @@ describe('LineageDialog', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
       await waitFor(() => expect(request).toHaveBeenLastCalledWith([], expect.anything()))
       fireEvent.click(
-        screen.getByRole('region', { name: 'Alice' }).querySelector('[data-noble="JEA"]')!,
+        screen
+          .getByRole('region', { name: 'Alice' })
+          .querySelector('[data-noble="JEA"]')!,
       )
       fireEvent.click(screen.getByRole('button', { name: 'Retake ROC' }))
       await waitFor(() =>
@@ -635,7 +663,9 @@ describe('LineageDialog', () => {
         ),
       )
       fireEvent.click(
-        screen.getByRole('region', { name: 'Alice' }).querySelector('[data-noble="JEA"]')!,
+        screen
+          .getByRole('region', { name: 'Alice' })
+          .querySelector('[data-noble="JEA"]')!,
       )
       fireEvent.click(screen.getByRole('button', { name: 'Renounce the title of ROC' }))
       await waitFor(() =>

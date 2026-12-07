@@ -53,6 +53,7 @@ const map: MapData = {
 const state: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [
     { id: 'P1', name: 'One', color: '#a84632' },
     { id: 'P2', name: 'Two', color: '#2d5f9e' },
@@ -107,7 +108,7 @@ const state: StateData = {
 }
 
 const resolvedReport: TurnReport = {
-  header: { year: 1, season: 'spring', turn: 1 },
+  header: { year: 1, season: 'spring', phase: 'regular', turn: 1 },
   players: [],
   receptions: [],
   production: [],
@@ -235,6 +236,7 @@ describe('App command/report tabs', () => {
       ...state,
       turn: 4,
       season: 'winter',
+      phase: 'winter',
       territories: state.territories.map((territory, index) =>
         index === 0
           ? {
@@ -867,6 +869,7 @@ describe('App command/report tabs', () => {
     const newState: StateData = {
       turn: 1,
       season: 'spring',
+      phase: 'regular',
       players: newPlayers,
       territories: [
         {
