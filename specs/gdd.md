@@ -206,7 +206,7 @@ qu'il ne soit pas **occupé contre son contrôleur** (titres.md) : une armée
 adverse ou une révolte y stationnant rejette l'ordre sans prélèvement
 (`territory_occupied_by_other_player`). Le recrutement d'une troupe exige en
 outre un noble libre du joueur, situé sur la cible ou sur un territoire
-adjacent à celle-ci par une frontière franchissable.
+adjacent à celle-ci au sens du soutien (voir « Génération et graphe »).
 Les nobles se recrutent depuis un deck de nobles partagé par tous les
 joueurs et généré de façon déterministe à partir de la seed de partie : des
 cartes de noble (nom, trigramme et sexe, à parts égales entre hommes et
@@ -473,11 +473,11 @@ Le détail des cartes est suivi dans [`ordres-speciaux.md`](ordres-speciaux.md).
 
 Une partie accepte de 2 à 12 joueurs, en ligne comme en local. Chaque joueur commence sur un territoire distinct qui
 n'est ni un village ni une montagne, et qui compte au moins deux voisins
-franchissables eux-mêmes non montagneux : cette réserve garantit à la fois que
+de soutien eux-mêmes non montagneux : cette réserve garantit à la fois que
 la garnison de départ ne meurt jamais de faim et qu'il existe assez de
 territoires voisins viables pour y placer les avant-postes de départ. Les
-territoires de départ sont séparés d'au moins quatre étapes dans le graphe des
-frontières franchissables. Parmi les placements valides, la génération retient
+territoires de départ sont séparés d'au moins quatre étapes dans le graphe de
+soutien. Parmi les placements valides, la génération retient
 le plus équitable : celui qui laisse au joueur le moins bien servi la plus
 grande part de la carte, mesurée en territoires au moins aussi proches de son
 départ que de tout autre (une égalité de distance partage le territoire). Aucun
@@ -490,15 +490,15 @@ partie sur autant de territoires voisins non montagneux distincts de sa
 capitale, retenus en priorité pour leur ration de terrain la plus élevée.
 
 Chaque territoire de départ possède un village dédié, situé à exactement deux
-étapes de lui dans le graphe franchissable, à au moins trois étapes de tout
+étapes de lui dans le graphe de soutien, à au moins trois étapes de tout
 autre territoire de départ, et à au moins deux étapes de tout autre village :
 aucun village n'est adjacent à un territoire de départ. La carte porte en
 outre `N + 1` chefs-lieux neutres, séparés d'au moins trois étapes de tout
 territoire de départ et d'au moins deux étapes de tout village dédié. Un
 chef-lieu et un village dédié sont des infrastructures identiques en jeu (même
 revenu, même possibilité de fortification) ; seul le chef-lieu sert de seed à
-la partition régionale statique, calculée par BFS multi-source sur les
-frontières franchissables et publiée avec la carte via `regions[].seed`. Les
+la partition régionale statique, calculée par BFS multi-source sur le
+graphe de soutien et publiée avec la carte via `regions[].seed`. Les
 chefs-lieux sont placés pour que les évêchés soient disputés : parmi les
 placements admissibles, la génération retient celui où le moins de joueurs
 occupent seuls leur évêché, chaque évêché touchant le bord de la carte sur une
@@ -524,30 +524,59 @@ polygones nommés par une commune de `communes.csv` ; le trigramme de la
 commune est l'identifiant unique du territoire, exactement trois lettres
 majuscules, unique et stable pour une seed donnée.
 
-Chaque frontière géométrique commune à deux territoires est conservée et
-qualifiée :
+Chaque frontière géométrique commune à deux territoires est conservée et porte
+un type, fixé par le générateur de carte :
 
-- une frontière franchissable appartient au graphe des déplacements ;
-- une frontière infranchissable reste visible mais ne permet pas le passage ;
-- il n'existe pas de liaison artificielle sans frontière commune ;
+| Type | Attaque | Soutien | Manœuvre |
+|---|---|---|---|
+| Simple | oui | oui | oui |
+| Marais | non | oui | oui |
+| Lac | non | non | oui |
+| Montagnes | non | non | non |
+
+Chaque ordre ou règle qui regarde un voisin utilise l'une de ces trois portées.
+L'attaque (`A`) ne traverse que les frontières simples. Le soutien traverse
+aussi les marais : c'est la portée des soutiens, mais aussi de `J`, `D`, des
+retraites, du ravitaillement, des distances d'hiver, des moulins, de la règle de
+prospérité, du recrutement d'une troupe, de la protection contre la peste, du
+contrôle et des fiefs. Seule la manœuvre (`M`) traverse aussi les lacs.
+« Adjacent », sans précision, désigne l'adjacence de soutien ; l'attaque et la
+manœuvre précisent la leur. Le détail est dans [frontieres.md](frontieres.md).
+
+La carte respecte ces invariants :
+
+- il n'existe pas de liaison artificielle sans frontière commune, hormis les
+  contacts par un point ci-dessous ;
 - une frontière visible mesure au moins 24 px sur la carte de référence
   (quatre joueurs, carte carrée de 837 x 837 px), seuil proportionnel à la
-  taille moyenne des territoires sur les autres cartes : deux territoires qui ne se touchent que
-  par un point ou par un contact plus court n'ont aucune frontière commune ;
-  la carte marque ce point de contact d'une icône de non-adjacence ;
-- le graphe franchissable est connexe ;
-- le graphe franchissable compte au plus deux points d'articulation (des
-  verrous) : hors d'eux, toute paire de territoires est reliée par au moins
-  deux chemins sans territoire intermédiaire commun ;
-- le degré franchissable de chaque territoire est compris entre 2 et le maximum
-  du terrain : 3 en montagne, 4 en marécage ou colline, 5 en plaine ou forêt.
+  taille moyenne des territoires sur les autres cartes : deux territoires qui ne
+  se touchent que par un point ou par un contact plus court n'ont aucune
+  frontière commune. Ce contact est un lac (seule la manœuvre le traverse, ce
+  qui crée un raccourci) ou des montagnes (rien ne passe) ; les montagnes
+  s'imposent si l'un des territoires est une montagne, si une frontière de
+  montagnes aboutit au même sommet ou si un lac dépasserait le plafond de
+  manœuvre ;
+- le graphe d'attaque est connexe ;
+- le graphe de soutien est connexe, sans territoire à moins de deux voisins de
+  soutien, et compte au plus deux points d'articulation (des verrous) : hors
+  d'eux, toute paire de territoires est reliée par au moins deux chemins sans
+  territoire intermédiaire commun ;
+- chaque territoire respecte, selon son terrain, un nombre maximal de voisins
+  pour chaque portée :
 
-Lors de l'élagage des frontières, une frontière montagne/montagne ou
-montagne/marécage est supprimée avec une probabilité de 40 %. Les autres
-frontières non plain/plain ont une probabilité de suppression de 10 % et les
-frontières plain/plain restent franchissables ; aucune suppression n'est
-acceptée si elle rompt la connexité ou porte à plus de deux le nombre de points
-d'articulation.
+  | Terrain | Manœuvre | Soutien | Attaque |
+  |---|---|---|---|
+  | Montagne | 4 | 3 | 3 |
+  | Marécage | 4 | 3 | 3 |
+  | Colline | 4 | 4 | 3 |
+  | Forêt | 5 | 4 | 4 |
+  | Plaine | 5 | 5 | 4 |
+
+  (un contact par un point peut ajouter un voisin de manœuvre).
+
+Le générateur tire le type de chaque frontière selon les terrains qu'elle
+sépare (marais près des marécages, montagnes près des montagnes, lacs sinon),
+sans jamais rompre ces invariants.
 
 Les armées se déplacent d'une case adjacente au plus par résolution, quelle que
 soit la nature du terrain. Le terrain influence la production de rations et les
@@ -639,7 +668,7 @@ Une armée est l'unique entité de force d'un territoire. Elle porte un
 propriétaire et une taille abstraite en troupes. Toutes les troupes d'une armée
 partagent la même chaîne ; il n'existe pas d'ordres mixtes au sein d'une armée.
 
-Une attaque est un déplacement vers une case adjacente. Deux attaques qui
+Une attaque est un déplacement vers une case de l'autre côté d'une frontière simple. Deux attaques qui
 convergent vers une même case restent des contendantes distinctes, même si
 elles appartiennent au même joueur. Pour cumuler des forces, il faut un soutien
 explicite.
@@ -657,6 +686,11 @@ Les règles de combat sont les suivantes :
   d'un soutien offensif, la case tenue d'un soutien défensif), même si
   l'attaque échoue ; un soutien est aussi coupé lorsque l'armée soutenante est
   délogée ;
+- un soutien exige que l'armée soutenante soit adjacente (soutien) à l'armée
+  soutenue ; un soutien offensif exige de plus que l'attaque soutenue soit
+  possible, donc que `YYY` et `ZZZ` soient séparés par une frontière simple ;
+- une attaque ne coupe un soutien que si elle est possible : un ennemi séparé de
+  l'armée soutenante par un marais, un lac ou des montagnes ne le coupe pas ;
 - toutes les intentions sont calculées ensemble avant les déplacements ;
 - la plus haute force strictement unique gagne ;
 - une égalité au sommet produit un statu quo, y compris sur une case vide ;
@@ -844,9 +878,9 @@ Les ordres sont :
 
 | Symbole | Syntaxe | Effet |
 |---|---|---|
-| `A` | `XXX A YYY` | Déplacement ou attaque vers `YYY` adjacente. |
+| `A` | `XXX A YYY` | Déplacement ou attaque vers `YYY`, de l'autre côté d'une frontière simple. |
 | `S` | `XXX S YYY` ou `XXX S YYY - ZZZ` | Soutien défensif de `YYY`, ou soutien offensif de l'attaque `YYY` vers `ZZZ`. |
-| `M` | `XXX M DEST [DEST …]` | Manœuvre : répartit l'armée en groupes envoyés vers des destinations adjacentes ou vers `XXX` elle-même, sans combattre (voir ci-dessous). |
+| `M` | `XXX M DEST [DEST …]` | Manœuvre : répartit l'armée en groupes envoyés vers des destinations voisines (frontière simple, marais ou lac) ou vers `XXX` elle-même, sans combattre (voir ci-dessous). |
 | `H` | `H XXX` | **Déprécié, voir `M`.** Maintien sur `XXX`. |
 | `J` | `XXX J YYY` | **Déprécié, voir `M`.** Déplacement pacifique et jonction ; doit être le dernier ordre de la chaîne. Si une attaque alliée remporte le combat sur `YYY`, la jonction fusionne avec son vainqueur. |
 | `P` | `P XXX` | Pille l'infrastructure de la case occupée (la dégrade ou la détruit, voir section 7) et crédite le bonus de pillage à la source alliée la plus proche. En boucle, `(P XXX)` pille à chaque saison tant que la case porte une infrastructure pillable. |
@@ -857,7 +891,7 @@ Les ordres sont :
 
 Syntaxe : `XXX M DEST [DEST …]`, avec `DEST = TER[/N|+][*NOB…|*]`.
 
-- `TER` est adjacent à `XXX` ou égal à `XXX`. `TER` seul vaut `TER/1`.
+- `TER` est voisin de `XXX` par une frontière simple, un marais ou un lac, ou égal à `XXX`. `TER` seul vaut `TER/1`.
 - `TER/N` envoie `N` troupes (`N ≥ 1`) ; `TER+` envoie toutes les troupes non
   affectées aux autres destinations (le reste peut être nul). Un seul `+` est
   permis, sur la dernière destination.

@@ -177,7 +177,7 @@ sur `YYY`. Conditions, vérifiées avant tout paiement :
 
 - `NNN` appartient au joueur et est le titulaire du fief `XXX`
   (`annex_not_titular`) ;
-- `YYY` est adjacent, par une frontière franchissable, à un territoire du
+- `YYY` est adjacent, au sens du soutien, à un territoire du
   fief (`annex_not_adjacent`) ;
 - le joueur **occupe** `YYY` : une de ses armées y stationne, et aucune armée
   adverse ni `NEUTRAL` (`annex_not_occupied`) ;

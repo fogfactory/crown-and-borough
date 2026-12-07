@@ -175,7 +175,7 @@ par ligne, sous la forme `POSITION SYMBOLE [cibles]`.
 
 | Ordre | Syntaxe | Effet |
 |---|---|---|
-| Attaque | `XXX A YYY` | Entre sur `YYY` adjacente, en combattant si besoin. |
+| Attaque | `XXX A YYY` | Entre sur `YYY`, de l'autre côté d'une frontière simple, en combattant si besoin. |
 | Soutien défensif | `XXX S YYY` | Renforce l'armée qui reste sur `YYY`. |
 | Soutien offensif | `XXX S YYY - ZZZ` | Renforce l'attaque de `YYY` vers `ZZZ`. |
 | Manœuvre | `XXX M DEST1 DEST2 …` | Répartit l'armée entre des destinations, sans combattre (voir ci-dessous). |
@@ -187,8 +187,9 @@ par ligne, sous la forme `POSITION SYMBOLE [cibles]`.
 
 L'essentiel à retenir :
 
-- **Attaque et jonction** visent une case voisine par une frontière
-  franchissable. Une jonction ne combat jamais : elle échoue si la case est
+- **Une attaque** vise une case voisine par une frontière simple ; **une
+  jonction** une case voisine par une frontière simple ou un marais. Une
+  jonction ne combat jamais : elle échoue si la case est
   disputée.
 - **Un soutien** renforce une armée de n'importe quel joueur. Le soutien
   défensif ne compte que si l'armée soutenue reste sur sa case et n'attaque
@@ -220,6 +221,31 @@ sont en annexe C.
 ---
 
 ## 3. Combattre
+
+### Les frontières
+
+Chaque frontière entre deux territoires a un type, visible sur la carte, qui
+décide ce qui la traverse :
+
+| Frontière | Attaque | Soutien | Manœuvre |
+|---|---|---|---|
+| Simple | oui | oui | oui |
+| Marais | non | oui | oui |
+| Lac | non | non | oui |
+| Montagnes | non | non | non |
+
+- **L'attaque** (`A`) ne passe que par une frontière simple.
+- **Le soutien** passe aussi par un marais. Il vaut pour les soutiens, mais
+  aussi pour la jonction et la dispersion, la retraite, le ravitaillement, le
+  recrutement d'une troupe, la protection contre la peste, les moulins et les
+  fiefs : un fief ne s'étend ni à travers un lac ni à travers des montagnes.
+- **La manœuvre** (`M`) est la seule à traverser un lac.
+- Deux territoires qui ne se touchent que par un point sont reliés par un lac
+  (seule la manœuvre le traverse : un raccourci) ou par des montagnes (rien ne
+  passe).
+
+Dans la suite, « voisin » désigne un territoire joint par le soutien (frontière
+simple ou marais) ; l'attaque et la manœuvre précisent leur propre voisinage.
 
 ### Qui l'emporte
 
@@ -943,7 +969,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 
 | Syntaxe | Ordre |
 |---|---|
-| `XXX A YYY` | Attaque ou déplacement vers une case adjacente |
+| `XXX A YYY` | Attaque ou déplacement vers une case voisine par une frontière simple |
 | `XXX S YYY` | Soutien défensif de l'armée sur `YYY` |
 | `XXX S YYY - ZZZ` | Soutien offensif de l'attaque `YYY` → `ZZZ` |
 | `XXX M DEST1 DEST2 …` | Manœuvre : `DEST` = `TER`, `TER/N` ou `TER+`, suivi de `*` ou `*NNN` pour y envoyer des nobles |
@@ -1053,7 +1079,7 @@ ordres dans l'ordre de ta feuille.
   fusionne avec l'armée victorieuse.
 - **Manœuvre.** `XXX M DEST [DEST …]`, où `DEST` s'écrit `TER`, `TER/N` ou
   `TER+`, puis éventuellement `*NNN` (un noble) ou `*` (tous les nobles
-  restants). `TER` est adjacent à `XXX` ou égal à `XXX`. `TER` seul vaut
+  restants). `TER` est voisin de `XXX` par une frontière simple, un marais ou un lac, ou égal à `XXX`. `TER` seul vaut
   `TER/1`, `TER/N` envoie `N` troupes (`N ≥ 1`), `TER+` envoie toutes les
   troupes non affectées aux autres destinations. Un seul `+` est permis, sur la
   dernière destination. Les troupes non affectées sans `+` restent sur place ;
@@ -1115,7 +1141,7 @@ ordres dans l'ordre de ta feuille.
     sont retirés ; s'il n'en reste aucun, l'ordre est invalide.
 - **Auto-capture.** Une armée peut attaquer ton propre château vide pour s'y
   installer, sans que la défense du château la repousse.
-- **Dispersion (dépréciée, voir `M`).** Les destinations sont adjacentes ou égales à la case de
+- **Dispersion (dépréciée, voir `M`).** Les destinations sont voisines (frontière simple ou marais) ou égales à la case de
   départ, et peuvent se répéter. Une destination tenue par l'ennemi ou
   disputée ne consomme pas de troupe. `*` envoie tous les nobles restants avec
   le groupe, `*NNN` un seul noble. Les nobles non affectés restent sur place

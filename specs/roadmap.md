@@ -57,9 +57,9 @@ online à réaliser et à suivre par issue.
   et un village dédié par territoire de départ.
 - Les `N` châteaux de départ sont placés sur des territoires qui ne portent pas
   ces villages et qui ne sont ni une montagne ni bordés de moins de deux
-  voisins franchissables non montagneux (viabilité du premier tour, voir
+  voisins de soutien non montagneux (viabilité du premier tour, voir
   [`economie.md`](economie.md#position-de-départ)), avec au moins 4 étapes
-  franchissables entre deux départs. Le village dédié d'un territoire de
+  de soutien entre deux départs. Le village dédié d'un territoire de
   départ est à exactement 2 étapes de lui, à au moins 3 étapes de tout autre
   départ, et à au moins 2 étapes de tout autre village ; les chefs-lieux
   restent à au moins 3 étapes de tout départ et 2 étapes de tout village
@@ -84,7 +84,7 @@ online à réaliser et à suivre par issue.
   village. Les anciennes structures liées à une couche d'information ne font
   pas partie de la v1.
 - Lever une troupe exige un noble libre du joueur sur la cible ou un territoire
-  adjacent à celle-ci par une frontière franchissable ; recruter un noble
+  adjacent à celle-ci au sens du soutien ; recruter un noble
   conserve les exigences du château ou village et de l'armée sur la cible.
 
 ## Organisation des spécifications
