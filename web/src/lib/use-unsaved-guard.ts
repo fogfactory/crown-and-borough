@@ -31,7 +31,8 @@ export function useUnsavedGuard(active: boolean, message: string): void {
       const url = new URL((anchor as HTMLAnchorElement).href, window.location.href)
       if (
         url.origin !== window.location.origin ||
-        (url.pathname === window.location.pathname && url.search === window.location.search)
+        (url.pathname === window.location.pathname &&
+          url.search === window.location.search)
       ) {
         return
       }

@@ -131,9 +131,10 @@ type FiefEdge struct {
 	To   models.TerritoryID `json:"to"`
 }
 
-// ForecastWinterAids returns the aids of the viewer; nil outside winter.
+// ForecastWinterAids returns the aids of the viewer; nil outside the winter
+// sheet (the candidacy turn has none).
 func ForecastWinterAids(state *models.GameState, balance assetgen.Balance, viewer models.PlayerID) *WinterAids {
-	if state == nil || state.Season != models.SeasonWinter {
+	if state == nil || state.Phase() != models.TurnPhaseWinter {
 		return nil
 	}
 	ctx := newResolutionContext(cloneGameState(state), balance)

@@ -14,14 +14,19 @@ import (
 // storage-oriented GameState directly, and includes the public calendar and
 // score snapshot.
 type StateView struct {
-	Turn      int                                       `json:"turn"`
-	Year      int                                       `json:"year"`
-	YearCount int                                       `json:"yearCount"`
-	Season    models.Season                             `json:"season"`
-	Scores    map[models.PlayerID]engine.ScoreBreakdown `json:"scores"`
-	Victory   engine.VictoryStatus                      `json:"victory"`
-	Finished  bool                                      `json:"finished"`
-	Winner    *models.PlayerID                          `json:"winner,omitempty"`
+	// CalendarPosition is flattened (turn, calendarTurn, year, season, phase).
+	// On the candidacy turn (the call to candidacies before a winter with an
+	// election) Season is winter, Year the year of that winter and Phase
+	// "candidacy".
+	models.CalendarPosition
+	YearCount int `json:"yearCount"`
+	// Candidacies are the candidacies declared so far, public; they exist from
+	// the end of the candidacy turn to the end of the winter.
+	Candidacies []CandidacyView                           `json:"candidacies,omitempty"`
+	Scores      map[models.PlayerID]engine.ScoreBreakdown `json:"scores"`
+	Victory     engine.VictoryStatus                      `json:"victory"`
+	Finished    bool                                      `json:"finished"`
+	Winner      *models.PlayerID                          `json:"winner,omitempty"`
 	// Winners lists every major winner (two spouses for a joint victory);
 	// MinorWinner is the player granted the minor victory, if any.
 	Winners     []models.PlayerID `json:"winners,omitempty"`
@@ -478,6 +483,18 @@ func projectState(state *models.GameState, balance assetgen.Balance) StateView {
 	return projectStateForViewer(state, nil, balance)
 }
 
+// CandidacyView is a candidacy declared during the candidacy turn: public and
+// binding. Region and Seat name a bishop election (Seat is the seed village the
+// orders name); Noble is the candidate's code.
+type CandidacyView struct {
+	Kind      models.ElectionKind `json:"kind"`
+	Region    models.RegionID     `json:"region,omitempty"`
+	Seat      models.TerritoryID  `json:"seat,omitempty"`
+	Noble     models.NobleCode    `json:"noble"`
+	NobleName string              `json:"nobleName"`
+	Owner     models.PlayerID     `json:"owner"`
+}
+
 // ProjectState returns the public state projection used by the development
 // session. Hosted callers should use ProjectStateForPlayer so chain knowledge
 // is applied to the viewer.
@@ -528,10 +545,9 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 		return view
 	}
 
-	view.Turn = state.Turn
-	view.Year = state.Year()
+	view.CalendarPosition = state.Calendar()
 	view.YearCount = state.YearCount
-	view.Season = state.Season
+	view.Candidacies = projectCandidacies(state)
 	view.Scores = engine.ComputeScores(state, balance)
 	view.Victory = engine.ComputeVictoryStatus(state, balance)
 	view.Finished = engine.GameFinished(state, balance)
@@ -909,7 +925,7 @@ func projectOrder(order models.Order, legs []engine.ManeuverLeg) OrderView {
 // the astrologues serving the viewer reveal in winter: her own, or one she
 // holds hostage.
 func calamityForecastFor(state *models.GameState, viewer models.PlayerID) []models.CardKind {
-	if state.Season != models.SeasonWinter {
+	if state.Phase() != models.TurnPhaseWinter {
 		return nil
 	}
 	forecast := 0
@@ -1011,4 +1027,35 @@ func projectAssassinationKnowledge(view *StateView, state *models.GameState, vie
 	for index := range view.Deceased {
 		view.Deceased[index].Commissioned = commissioned[view.Deceased[index].Code]
 	}
+}
+
+// projectCandidacies lists the declared candidacies. They are public.
+func projectCandidacies(state *models.GameState) []CandidacyView {
+	if len(state.Candidacies) == 0 {
+		return nil
+	}
+	nobles := make(map[models.NobleID]*models.Noble, len(state.Nobles))
+	for i := range state.Nobles {
+		nobles[state.Nobles[i].ID] = &state.Nobles[i]
+	}
+	seats := make(map[models.RegionID]models.TerritoryID, len(state.Regions))
+	for _, region := range state.Regions {
+		seats[region.ID] = region.Seed
+	}
+	var views []CandidacyView
+	for _, candidacy := range state.Candidacies {
+		noble := nobles[candidacy.NobleID]
+		if noble == nil {
+			continue
+		}
+		view := CandidacyView{
+			Kind: candidacy.Kind, Region: candidacy.Region, Noble: models.NobleCode(noble.Code),
+			NobleName: state.NobleDisplayName(*noble), Owner: candidacy.PlayerID,
+		}
+		if candidacy.Kind == models.ElectionBishop {
+			view.Seat = seats[candidacy.Region]
+		}
+		views = append(views, view)
+	}
+	return views
 }

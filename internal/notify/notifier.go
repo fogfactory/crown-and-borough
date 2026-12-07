@@ -9,7 +9,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/engine"
+	"github.com/fogfactory/crown-and-borough/internal/models"
 	"github.com/fogfactory/crown-and-borough/internal/store"
 )
 
@@ -30,6 +32,8 @@ type Notifier struct {
 	// discord announces to the Discord webhook of a game; nil when the
 	// channel is not mounted (hotseat, store without webhooks).
 	discord *DiscordService
+	// balance gives the weight of the voices a candidacy turn email tells.
+	balance assetgen.Balance
 	// profileCache holds the profiles read lately. claimCache holds the
 	// (game, player) pairs whose message email was just claimed or refused:
 	// neither outcome can change before the player reads the chat again.
@@ -55,6 +59,10 @@ func NewNotifier(mailer Mailer, profiles ProfileReader, state store.Notification
 	return &Notifier{mailer: mailer, profiles: profiles, state: state, baseURL: strings.TrimRight(strings.TrimSpace(baseURL), "/"), now: time.Now}
 }
 
+// SetBalance gives the notifier the balance it reads the voices of the houses
+// with, to tell them in the email of a candidacy turn.
+func (n *Notifier) SetBalance(balance assetgen.Balance) { n.balance = balance }
+
 // SetDiscord mounts the Discord channel: new turns and public room messages
 // are also announced to the webhook of the game, if it has one.
 func (n *Notifier) SetDiscord(discord *DiscordService) { n.discord = discord }
@@ -76,11 +84,18 @@ func (n *Notifier) announce(ctx context.Context, kind Kind, game DiscordGame) (w
 // discordGameOfSnapshot and discordGameOfChat say what an announcement tells of
 // the game an event belongs to.
 func discordGameOfSnapshot(snapshot store.GameSnapshot) DiscordGame {
-	return DiscordGame{ID: snapshot.ID, Name: snapshot.Name, Turn: snapshot.State.Turn, Season: snapshot.State.Season}
+	return DiscordGame{ID: snapshot.ID, Name: snapshot.Name, Calendar: snapshot.State.Calendar()}
 }
 
 func discordGameOfChat(result store.ChatPostResult) DiscordGame {
-	return DiscordGame{ID: result.GameID, Name: result.GameName, Turn: result.Turn, Season: result.Season}
+	return DiscordGame{ID: result.GameID, Name: result.GameName, Calendar: result.Calendar}
+}
+
+// turnNote qualifies the email of a new turn: during the candidacy turn, the
+// voices each recipient holds in the called elections (the houses without a
+// noble who may stand are not forced to seal, but still told about the turn).
+type turnNote struct {
+	voices map[string]int
 }
 
 // DiscordNotifier announces to the Discord webhooks only: the notifier of a
@@ -128,8 +143,16 @@ func (n *Notifier) TurnStarted(ctx context.Context, snapshot store.GameSnapshot)
 			uids = append(uids, slot.ActorID)
 		}
 	}
+	var note *turnNote
+	if snapshot.State.Phase() == models.TurnPhaseCandidacy {
+		note = &turnNote{voices: map[string]int{}}
+		voices := engine.WinterVoices(snapshot.State, n.balance)
+		for _, slot := range snapshot.Players {
+			note.voices[slot.ActorID] += voices[slot.ID]
+		}
+	}
 	wait := n.announce(ctx, KindNewTurn, discordGameOfSnapshot(snapshot))
-	n.notify(ctx, KindNewTurn, snapshot.ID, snapshot.Name, uids)
+	n.notify(ctx, KindNewTurn, snapshot.ID, snapshot.Name, uids, note)
 	wait()
 }
 
@@ -144,11 +167,11 @@ func (n *Notifier) MessagePosted(ctx context.Context, result store.ChatPostResul
 		// Only the public room reaches Discord: private messages never do.
 		wait = n.announce(ctx, KindPublicMessage, discordGameOfChat(result))
 	}
-	n.notify(ctx, kind, result.GameID, result.GameName, result.RecipientUIDs)
+	n.notify(ctx, kind, result.GameID, result.GameName, result.RecipientUIDs, nil)
 	wait()
 }
 
-func (n *Notifier) notify(ctx context.Context, kind Kind, id store.GameID, gameName string, uids []string) {
+func (n *Notifier) notify(ctx context.Context, kind Kind, id store.GameID, gameName string, uids []string, note *turnNote) {
 	eventAt := n.now().UTC()
 	// Recipients are independent: handle them side by side so a slow mail
 	// server does not use up the caller's time budget on the first ones.
@@ -171,7 +194,7 @@ func (n *Notifier) notify(ctx context.Context, kind Kind, id store.GameID, gameN
 			if ctx.Err() != nil {
 				return
 			}
-			if err := n.notifyOne(ctx, kind, id, gameName, uid, eventAt, reference); err != nil {
+			if err := n.notifyOne(ctx, kind, id, gameName, uid, eventAt, reference, note); err != nil {
 				log.Printf("notify: %s: %v", reference, err)
 			}
 		}()
@@ -179,7 +202,7 @@ func (n *Notifier) notify(ctx context.Context, kind Kind, id store.GameID, gameN
 	group.Wait()
 }
 
-func (n *Notifier) notifyOne(ctx context.Context, kind Kind, id store.GameID, gameName, uid string, eventAt time.Time, reference string) error {
+func (n *Notifier) notifyOne(ctx context.Context, kind Kind, id store.GameID, gameName, uid string, eventAt time.Time, reference string, note *turnNote) error {
 	profile, err := n.profile(ctx, uid)
 	if errors.Is(err, store.ErrProfileNotFound) {
 		return nil
@@ -216,7 +239,11 @@ func (n *Notifier) notifyOne(ctx context.Context, kind Kind, id store.GameID, ga
 			return nil
 		}
 	}
-	subject, body := renderEmail(kind, preferences.Language, safeGameName(gameName), gameURL(n.baseURL, id), profileURL(n.baseURL))
+	var candidacy *candidacyMail
+	if note != nil {
+		candidacy = &candidacyMail{voices: note.voices[uid]}
+	}
+	subject, body := renderEmail(kind, preferences.Language, safeGameName(gameName), gameURL(n.baseURL, id), profileURL(n.baseURL), candidacy)
 	email := Email{To: profile.Email, Subject: subject, Body: body, Reference: reference}
 	err = n.mailer.Send(ctx, email)
 	if err != nil && ctx.Err() == nil {

@@ -54,12 +54,18 @@ export function CardsOfHand({
     <ul className="flex flex-wrap gap-2.5">
       {[...copies].map(([kind, count]) => (
         <li key={kind}>
-          <StaticCard card={{ key: kind, copies: count, ...specialCardFace(kind, t) }} onOpenRules={onOpenRules} />
+          <StaticCard
+            card={{ key: kind, copies: count, ...specialCardFace(kind, t) }}
+            onOpenRules={onOpenRules}
+          />
         </li>
       ))}
       {nobleHand.map((card) => (
         <li key={card.id}>
-          <StaticCard card={{ key: card.id, ...nobleCardFace(card, t) }} onOpenRules={onOpenRules} />
+          <StaticCard
+            card={{ key: card.id, ...nobleCardFace(card, t) }}
+            onOpenRules={onOpenRules}
+          />
         </li>
       ))}
     </ul>

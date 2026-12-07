@@ -309,3 +309,79 @@ func TestValidLinesSetsTheDraftAsideWhenTheErrorIsNotAnInputError(t *testing.T) 
 		t.Fatalf("ValidLines ok=%v dropped=%#v, want one invalid_draft entry", ok, dropped)
 	}
 }
+
+// candidacyTurnGame is sealTestGame on its candidacy turn: the conclave is
+// called, P1 owns a cardinal who may stand and P2 one held in a dungeon, who
+// may not. It returns the code of the first one.
+func candidacyTurnGame(t *testing.T) (*models.GameState, assetgen.Balance, models.NobleCode) {
+	t.Helper()
+	state, balance := sealTestGame(t)
+	var cardinals []models.NobleID
+	var code models.NobleCode
+	for index, owner := range []models.PlayerID{"P1", "P2"} {
+		for i := range state.Nobles {
+			noble := &state.Nobles[i]
+			if noble.OwnerID != owner || !noble.Sex.CanHoldReligiousOrRoyalTitle() {
+				continue
+			}
+			if index == 0 {
+				code = models.NobleCode(noble.Code)
+			} else {
+				noble.Status = models.NobleStatusDungeon
+			}
+			cardinals = append(cardinals, noble.ID)
+			break
+		}
+	}
+	if len(cardinals) != 2 {
+		t.Fatalf("found %d cardinals, the test needs one man of each house", len(cardinals))
+	}
+	state.Cardinals = cardinals
+	for index, id := range cardinals {
+		state.Bishops = append(state.Bishops, models.Bishop{Region: state.Regions[index].ID, Noble: id})
+	}
+	state.Turn, state.Season, state.CandidacyTurns = 4, models.SeasonWinter, 1
+	state.ElectionCall = &models.ElectionCall{Turn: 4, Elections: engine.OpenElectionKeys(state)}
+	if err := state.Validate(); err != nil {
+		t.Fatalf("candidacy turn state: %v", err)
+	}
+	if !(state.Phase() == models.TurnPhaseCandidacy) || len(state.ElectionCall.Elections) != 1 {
+		t.Fatalf("election call = %+v, want the conclave", state.ElectionCall)
+	}
+	return state, balance, code
+}
+
+func TestValidLinesKeepsOnlyTheCandidaciesOfTheCandidacyTurn(t *testing.T) {
+	state, balance, code := candidacyTurnGame(t)
+	draft := engine.OrdersInput{
+		Chains:  ownChains(state),
+		Winter:  []engine.WinterSubmission{{Player: "P1", Lines: "K P " + string(code) + "\nV P " + string(code) + "\nR T AAA"}},
+		Special: []engine.DeckSubmission{{Player: "P1", Text: "T N"}},
+	}
+	valid, dropped, ok := ValidLines(state, balance, draft)
+	if !ok {
+		t.Fatalf("ValidLines() = not ok, dropped %+v", dropped)
+	}
+	if len(valid.Chains) != 0 || len(valid.Special) != 0 || len(valid.Winter) != 1 || valid.Winter[0].Lines != "K P "+string(code)+"\n\n" {
+		t.Fatalf("valid = %+v, want the candidacy line alone", valid)
+	}
+	for _, discard := range dropped {
+		if discard.Code != engine.CandidacyTurnOnly {
+			t.Errorf("discard %+v, want %s", discard, engine.CandidacyTurnOnly)
+		}
+	}
+	if len(dropped) != len(ownChains(state))+3 {
+		t.Errorf("dropped %d entries, want one per chain, the special text, the vote and the investment", len(dropped))
+	}
+	if err := ValidateSubmission(state, balance, valid); err != nil {
+		t.Fatalf("the kept lines do not validate: %v", err)
+	}
+}
+
+func TestProgressDoesNotWaitForHousesWithoutAnEligibleNobleDuringTheCandidacyTurn(t *testing.T) {
+	state, _, _ := candidacyTurnGame(t)
+	submitted, remaining := Progress(state, func(models.PlayerID) bool { return false })
+	if len(submitted) != 0 || !reflect.DeepEqual(remaining, []models.PlayerID{"P1"}) {
+		t.Fatalf("remaining = %v, want P1 alone: the cardinal of P2 is in a dungeon", remaining)
+	}
+}

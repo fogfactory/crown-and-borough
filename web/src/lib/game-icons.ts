@@ -123,9 +123,7 @@ const SPECIAL_KIND_CODES: Record<string, CardIconKind> = {
  * placements. Discards (`D C KIND`) and malformed lines are ignored: the
  * overlay only shows cards about to be played.
  */
-export function parseSpecialOrderPlacements(
-  lines: string,
-): SpecialOrderPlacement[] {
+export function parseSpecialOrderPlacements(lines: string): SpecialOrderPlacement[] {
   const placements: SpecialOrderPlacement[] = []
   for (const rawLine of lines.split('\n')) {
     // Like the server: the `#` comment the order helpers append is dropped,

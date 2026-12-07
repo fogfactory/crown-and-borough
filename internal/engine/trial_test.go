@@ -38,9 +38,18 @@ func TestExecutionOpensRevoltOnTheRegionForTheNextActionSeason(t *testing.T) {
 
 func TestNextActionTurnSkipsWinter(t *testing.T) {
 	for turn, want := range map[int]int{1: 2, 2: 3, 3: 5, 4: 5, 7: 9} {
-		if got := nextActionTurn(turn); got != want {
+		state := &models.GameState{Turn: turn, Season: models.SeasonForTurn(turn)}
+		if got := nextActionTurn(state); got != want {
 			t.Errorf("nextActionTurn(%d) = %d, want %d", turn, got, want)
 		}
+	}
+}
+
+// A winter that follows a candidacy turn is followed by a spring all the same.
+func TestNextActionTurnAfterACandidacyTurn(t *testing.T) {
+	winter := &models.GameState{Turn: 5, CandidacyTurns: 1, Season: models.SeasonWinter}
+	if got := nextActionTurn(winter); got != 6 {
+		t.Errorf("nextActionTurn(winter after a candidacy turn) = %d, want 6", got)
 	}
 }
 
@@ -96,7 +105,7 @@ func TestWinterTrialOfALadyRevealsHerDignityAndOpensRevolt(t *testing.T) {
 		t.Fatalf("nobles = %#v, trial events = %#v; want the witch executed and revealed", resolution.State.Nobles, trials)
 	}
 	windows := resolution.State.TrialRevoltWindows
-	if len(windows) != 1 || windows[0].FromTurn != nextActionTurn(state.Turn) {
-		t.Fatalf("revolt windows = %#v, want one opened from turn %d", windows, nextActionTurn(state.Turn))
+	if len(windows) != 1 || windows[0].FromTurn != nextActionTurn(state) {
+		t.Fatalf("revolt windows = %#v, want one opened from turn %d", windows, nextActionTurn(state))
 	}
 }

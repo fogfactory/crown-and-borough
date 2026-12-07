@@ -6,6 +6,7 @@ import type { StateData } from '@/types'
 const state: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [{ id: 'P1', name: 'One', color: '#a84632' }],
   territories: [],
   nobles: [
@@ -45,7 +46,7 @@ describe('buildOrdersBody', () => {
   })
 
   it('puts card discards on the winter sheet in winter', () => {
-    const body = buildOrdersBody({ ...state, season: 'winter' }, 'P1', {
+    const body = buildOrdersBody({ ...state, season: 'winter', phase: 'winter' }, 'P1', {
       chainDrafts: { HUG: 'ROS A BRU' },
       winterDraft: 'R T ROS',
       specialDraft: 'D C GR',
@@ -70,10 +71,13 @@ describe('buildOrdersBody', () => {
 })
 
 describe('winterSheet', () => {
-  const at = (season: StateData['season']) => ({ season, nobles: [] }) as unknown as StateData
+  const at = (season: StateData['season']) =>
+    ({ season, nobles: [] }) as unknown as StateData
 
   it('joins the winter and special drafts in winter, line by line', () => {
-    expect(winterSheet(at('winter'), { winterDraft: 'A\nB\n', specialDraft: 'C' })).toEqual({
+    expect(
+      winterSheet(at('winter'), { winterDraft: 'A\nB\n', specialDraft: 'C' }),
+    ).toEqual({
       lines: 'A\nB\n\nC',
       origins: [
         { draft: 'winter', line: 1 },

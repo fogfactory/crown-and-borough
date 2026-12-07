@@ -64,11 +64,26 @@ func TestChatPostStampsAuthorHouseAndTurnServerSide(t *testing.T) {
 	if message.AuthorHouseID != "P1" || message.Channel != ChatPublicChannel || message.ID == "" {
 		t.Errorf("message = %#v", message)
 	}
-	if want := (ChatTurn{Number: 6, Season: models.SeasonSummer, Year: 2}); message.Turn != want {
+	if want := (models.CalendarPosition{Turn: 6, CalendarTurn: 6, Year: 2, Season: models.SeasonSummer, Phase: models.TurnPhaseRegular}); message.Turn != want {
 		t.Errorf("turn = %#v, want %#v", message.Turn, want)
 	}
 	if !message.CreatedAt.Equal(*clock) {
 		t.Errorf("createdAt = %v, want %v", message.CreatedAt, *clock)
+	}
+}
+
+func TestChatPostMarksTheCandidacyTurn(t *testing.T) {
+	service, games, _ := newChatFixture(t)
+	games.snapshot.State.Season = models.SeasonWinter
+	games.snapshot.State.Turn = 5
+	games.snapshot.State.CandidacyTurns = 0
+	games.snapshot.State.ElectionCall = &models.ElectionCall{Turn: 5}
+	posted, err := service.Post(context.Background(), Actor{ID: "alice"}, "g1", ChatPostRequest{Channel: ChatPublicChannel, Body: "hello"})
+	if err != nil {
+		t.Fatalf("post: %v", err)
+	}
+	if posted.Message.Turn.Phase != models.TurnPhaseCandidacy || posted.Message.Turn.Season != models.SeasonWinter {
+		t.Errorf("turn = %#v, want the winter's candidacy turn", posted.Message.Turn)
 	}
 }
 

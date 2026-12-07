@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { chainDraftLine, mapPreviewErrors, mapPreviewWarnings } from '@/lib/draft-errors'
-import type { OrdersPreview, OrdersPreviewError, OrdersPreviewWarning, StateData } from '@/types'
+import type {
+  OrdersPreview,
+  OrdersPreviewError,
+  OrdersPreviewWarning,
+  StateData,
+} from '@/types'
 
 function stateOf(season: StateData['season']): StateData {
   return {
@@ -52,7 +57,10 @@ describe('mapPreviewErrors', () => {
       ]),
     )
     expect(result.chains).toEqual({
-      ABC: [{ line: 4, message: 'bad' }, { line: undefined, message: 'lost' }],
+      ABC: [
+        { line: 4, message: 'bad' },
+        { line: undefined, message: 'lost' },
+      ],
     })
     expect(result.other).toEqual([{ message: 'other player' }])
   })
@@ -72,7 +80,10 @@ describe('mapPreviewErrors', () => {
       ),
     )
     // No special editor in winter: its errors come without a line.
-    expect(result.winter).toEqual([{ message: 'in special' }, { line: 2, message: 'in winter' }])
+    expect(result.winter).toEqual([
+      { message: 'in special' },
+      { line: 2, message: 'in winter' },
+    ])
     expect(result.special).toEqual([])
   })
 
@@ -91,7 +102,9 @@ describe('mapPreviewErrors', () => {
       stateOf('spring'),
       'P1',
       drafts,
-      previewOf([{ source: 'chain', noble: 'DEF', line: 2, code: 'x', message: 'elsewhere' }]),
+      previewOf([
+        { source: 'chain', noble: 'DEF', line: 2, code: 'x', message: 'elsewhere' },
+      ]),
     )
     expect(result.chains).toEqual({})
     expect(result.other).toEqual([{ message: 'elsewhere' }])
@@ -123,12 +136,23 @@ describe('mapPreviewErrors', () => {
       {
         ...previewOf([]),
         warnings: [
-          { source: 'special', line: 2, code: 'card_not_in_hand', message: 'card_not_in_hand', level: 'error' },
+          {
+            source: 'special',
+            line: 2,
+            code: 'card_not_in_hand',
+            message: 'card_not_in_hand',
+            level: 'error',
+          },
         ],
       },
     )
     expect(result.special).toEqual([
-      { line: 2, message: 'card_not_in_hand', level: 'error', reason: 'card_not_in_hand' },
+      {
+        line: 2,
+        message: 'card_not_in_hand',
+        level: 'error',
+        reason: 'card_not_in_hand',
+      },
     ])
   })
 
@@ -170,7 +194,11 @@ describe('mapPreviewWarnings', () => {
       stateOf('spring'),
       'P1',
       { ...drafts, chainDrafts: { ABC: 'H AAA\nH BBB' } },
-      preview([warn({ noble: 'ABC', line: 3, level: 'note' }), warn({ noble: 'DEF' }), warn({})]),
+      preview([
+        warn({ noble: 'ABC', line: 3, level: 'note' }),
+        warn({ noble: 'DEF' }),
+        warn({}),
+      ]),
     )
     expect(result.chains.ABC).toEqual([{ line: 2, message: 'm', level: 'note' }])
     expect(result.other).toHaveLength(1)
@@ -181,7 +209,9 @@ describe('mapPreviewWarnings', () => {
       stateOf('winter'),
       'P1',
       { ...drafts, winterDraft: 'R T AAA\nC M AAA' },
-      preview([warn({ source: 'winter', line: 2, code: 'structure_present', level: 'error' })]),
+      preview([
+        warn({ source: 'winter', line: 2, code: 'structure_present', level: 'error' }),
+      ]),
     )
     expect(result.winter).toEqual([
       { line: 2, message: 'm', level: 'error', reason: 'structure_present' },

@@ -14,6 +14,8 @@ export function minLevel(type: Infrastructure['type']): number {
 
 /** A marker shows its level once it rises above its type's minimum: villages
  * from level 1, every other infrastructure from level 2. */
-export function showsLevelBadge(infrastructure: Pick<Infrastructure, 'type' | 'level'>): boolean {
+export function showsLevelBadge(
+  infrastructure: Pick<Infrastructure, 'type' | 'level'>,
+): boolean {
   return infrastructure.level > minLevel(infrastructure.type)
 }

@@ -37,8 +37,11 @@ func ResolveWinterWithDeckOrders(
 	if err := game.Validate(); err != nil {
 		return Resolution{}, fmt.Errorf("engine: resolve winter: invalid game state: %w", err)
 	}
-	if game.Season != models.SeasonWinter {
+	switch game.Phase() {
+	case models.TurnPhaseRegular:
 		return Resolution{}, fmt.Errorf("engine: resolve winter: %s state must use Resolve", game.Season)
+	case models.TurnPhaseCandidacy:
+		return Resolution{}, fmt.Errorf("engine: resolve winter: the candidacy turn must use ResolveTurn")
 	}
 	if balance.WinterStockDivisor < 1 {
 		return Resolution{}, fmt.Errorf("engine: resolve winter: winter stock divisor must be > 0")
@@ -120,6 +123,9 @@ func ResolveWinterWithDeckOrders(
 	ctx.judgeWinterTrials()
 	// Still stage 9: assassinations, then justice, come after the trial verdicts.
 	ctx.resolveWinterEventCards()
+	// The elections are settled: the call and the candidacies end with the winter.
+	state.ElectionCall = nil
+	state.Candidacies = nil
 
 	if err := state.Validate(); err != nil {
 		return Resolution{}, fmt.Errorf("engine: resolve winter: invalid result: %w", err)
@@ -131,10 +137,7 @@ func ResolveWinterWithDeckOrders(
 }
 
 func validateWinterPlayers(game *models.GameState, orders map[models.PlayerID][]models.WinterOrder) error {
-	players := make(map[models.PlayerID]bool, len(game.Players))
-	for _, player := range game.Players {
-		players[player.ID] = true
-	}
+	players := playerSet(game)
 	playerIDs := make([]models.PlayerID, 0, len(orders))
 	for playerID := range orders {
 		playerIDs = append(playerIDs, playerID)

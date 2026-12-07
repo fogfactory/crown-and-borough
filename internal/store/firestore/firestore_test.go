@@ -332,3 +332,37 @@ func TestProfileDocumentWithoutNotificationsMeansAllOff(t *testing.T) {
 		t.Fatalf("notifications = %+v", got)
 	}
 }
+
+// Two fields of the game document (or one embedded in it) must never share a
+// Firestore key: the shallower one silently wins and the other is not stored.
+func TestGameDocumentFirestoreKeysAreUnique(t *testing.T) {
+	seen := map[string]string{}
+	var walk func(reflect.Type)
+	walk = func(typ reflect.Type) {
+		for i := 0; i < typ.NumField(); i++ {
+			field := typ.Field(i)
+			name, _, _ := strings.Cut(field.Tag.Get("firestore"), ",")
+			if field.Anonymous && name == "" {
+				walk(field.Type)
+				continue
+			}
+			if name == "" {
+				name = field.Name
+			}
+			if previous, dup := seen[name]; dup {
+				t.Errorf("firestore key %q is used by %s and %s", name, previous, field.Name)
+			}
+			seen[name] = field.Name
+		}
+	}
+	walk(reflect.TypeOf(gameDocument{}))
+}
+
+func TestGameDocumentKeepsTheTurnPhaseApartFromTheLifecyclePhase(t *testing.T) {
+	var document gameDocument
+	document.Phase = store.PhaseStarted
+	document.setCalendar(models.CalendarPosition{Turn: 4, CalendarTurn: 4, Year: 1, Season: models.SeasonWinter, Phase: models.TurnPhaseCandidacy})
+	if document.Phase != store.PhaseStarted || document.TurnPhase != models.TurnPhaseCandidacy {
+		t.Fatalf("phase = %q, turn phase = %q", document.Phase, document.TurnPhase)
+	}
+}

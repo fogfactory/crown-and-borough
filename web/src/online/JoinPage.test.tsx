@@ -94,7 +94,15 @@ describe('online invitation join', () => {
     ]
     const candidateMap = {
       territories: [
-        { id: 'AAA', name: 'A', terrain: 'plain', village: false, points: square(0), adjacencies: [], impassable: [] },
+        {
+          id: 'AAA',
+          name: 'A',
+          terrain: 'plain',
+          village: false,
+          points: square(0),
+          adjacencies: [],
+          impassable: [],
+        },
       ],
       regions: [{ id: 'R1', seed: 'AAA', territories: ['AAA'] }],
       starts: [],
@@ -145,7 +153,9 @@ describe('online invitation join', () => {
       ),
     ).toBe(true)
     // Nothing was joined before the form is confirmed.
-    expect(fetchMock.mock.calls.some((call) => String(call[0]).endsWith('/join'))).toBe(false)
+    expect(fetchMock.mock.calls.some((call) => String(call[0]).endsWith('/join'))).toBe(
+      false,
+    )
 
     fireEvent.change(screen.getByLabelText(/Your house name/), {
       target: { value: 'House Stark' },
@@ -156,7 +166,9 @@ describe('online invitation join', () => {
     await waitFor(() =>
       expect(screen.getByTestId('location')).toHaveTextContent('/games/game-1'),
     )
-    const joinCall = fetchMock.mock.calls.find((call) => String(call[0]).endsWith('/join'))
+    const joinCall = fetchMock.mock.calls.find((call) =>
+      String(call[0]).endsWith('/join'),
+    )
     expect(JSON.parse(String(joinCall?.[1]?.body))).toEqual({
       inviteCode: 'AB12CD',
       houseName: 'House Stark',
@@ -169,7 +181,15 @@ describe('online invitation join', () => {
       void init
       const url = String(input)
       const body = url.includes('/join-preview')
-        ? { id: 'game-1', name: 'G', players: 2, seated: 1, started: false, member: false, seedCandidates: [] }
+        ? {
+            id: 'game-1',
+            name: 'G',
+            players: 2,
+            seated: 1,
+            started: false,
+            member: false,
+            seedCandidates: [],
+          }
         : { id: 'game-1', joined: true }
       return new Response(JSON.stringify(body), {
         status: 200,
@@ -189,7 +209,9 @@ describe('online invitation join', () => {
     await waitFor(() =>
       expect(screen.getByTestId('location')).toHaveTextContent('/games/game-1'),
     )
-    const joinCall = fetchMock.mock.calls.find((call) => String(call[0]).endsWith('/join'))
+    const joinCall = fetchMock.mock.calls.find((call) =>
+      String(call[0]).endsWith('/join'),
+    )
     expect(JSON.parse(String(joinCall?.[1]?.body))).toEqual({ inviteCode: 'AB12CD' })
   })
 })

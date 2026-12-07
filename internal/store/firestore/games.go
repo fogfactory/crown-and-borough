@@ -647,14 +647,14 @@ func gameDocumentFromSnapshot(snapshot store.GameSnapshot, createdAt, updatedAt 
 		value := snapshot.StartedAt
 		startedAt = &value
 	}
-	turn, season := 0, models.Season("")
+	var calendar models.CalendarPosition
 	submittedUIDs, requiredUIDs := []string{}, []string{}
 	if snapshot.Started() {
-		turn, season = snapshot.State.Turn, snapshot.State.Season
+		calendar = snapshot.State.Calendar()
 		submittedUIDs = sortedSubmittedUIDs(snapshot.Submissions, snapshot.Players)
 		requiredUIDs = sortedRequiredUIDs(snapshot.State, snapshot.Players)
 	}
-	return gameDocument{
+	document := gameDocument{
 		SchemaVersion:   schemaVersion,
 		ID:              snapshot.ID,
 		Name:            snapshot.Name,
@@ -665,8 +665,6 @@ func gameDocumentFromSnapshot(snapshot store.GameSnapshot, createdAt, updatedAt 
 		Incognito:       snapshot.Incognito,
 		Players:         players,
 		Status:          snapshot.Status,
-		Turn:            turn,
-		Season:          season,
 		YearCount:       snapshot.YearCount,
 		Scores:          scoreDocuments(snapshot.Scores),
 		WinnerUID:       winner,
@@ -682,6 +680,8 @@ func gameDocumentFromSnapshot(snapshot store.GameSnapshot, createdAt, updatedAt 
 		CreatedAt:       createdAt,
 		UpdatedAt:       updatedAt,
 	}
+	document.setCalendar(calendar)
+	return document
 }
 
 func gameSnapshot(balance assetgen.Balance, document gameDocument, state *models.GameState, mapData mapgen.MapData, submissions map[models.PlayerID]engine.OrdersInput, reports []store.ReportRecord) store.GameSnapshot {
@@ -746,14 +746,15 @@ func sortedSubmittedUIDs(submissions map[models.PlayerID]engine.OrdersInput, pla
 }
 
 // sortedRequiredUIDs lists the actor UIDs of players the current turn is
-// waiting on (see engine.PlayerMustSubmit), independent of whether they have
+// waiting on (see engine.RequiredPlayers), independent of whether they have
 // already submitted. It is recomputed at every turn boundary (game creation,
 // resolution) and stored on the game document so realtime listeners can tell
 // a player with nothing to submit from one still being awaited.
 func sortedRequiredUIDs(state *models.GameState, players []store.PlayerSlot) []string {
 	result := make([]string, 0, len(players))
+	required := engine.RequiredPlayers(state)
 	for _, player := range players {
-		if engine.PlayerMustSubmit(state, player.ID) && store.IsAssignedActor(player.ActorID) {
+		if required[player.ID] && store.IsAssignedActor(player.ActorID) {
 			result = append(result, player.ActorID)
 		}
 	}

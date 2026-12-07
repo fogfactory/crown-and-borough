@@ -49,6 +49,7 @@ import type { EventMarks } from '@/lib/map-frame'
 import { formatOrderLabel, orderTargets } from '@/lib/order-label'
 import { joinNodes, richTranslate } from '@/lib/rich-text'
 import { formatCardLabel, RITUAL_LETTERS, shortCode } from '@/lib/card-hand'
+import { calendarTurn } from '@/lib/game-progress'
 import { SEASON_LABEL_KEYS } from '@/lib/season'
 import { useLanguage } from '@/i18n/LanguageContext'
 import { useMediaQuery } from '@/lib/use-media-query'
@@ -189,6 +190,8 @@ const REASON_KEYS: Record<string, MessageKey> = {
   trial_limit: 'reports.reason.trial_limit',
   candidate_not_eligible: 'reports.reason.candidate_not_eligible',
   candidacy_already_filed: 'reports.reason.candidacy_already_filed',
+  candidacy_turn_only: 'reports.reason.candidacy_turn_only',
+  candidacy_out_of_turn: 'reports.reason.candidacy_out_of_turn',
   unknown_candidate: 'reports.reason.unknown_candidate',
   vote_already_cast: 'reports.reason.vote_already_cast',
   no_voice: 'reports.reason.no_voice',
@@ -735,10 +738,14 @@ function reportReason(
 /** Text of a ritual entry: the Enchantress and the Astrologue word their outcome differently from the Witch. */
 function ritualReportKey(investment: WinterInvestmentReport): MessageKey {
   const reason = investment.reason ?? 'declared'
-  if (investment.dignity === 'enchantress' && (reason === 'succeeded' || reason === 'failed')) {
+  if (
+    investment.dignity === 'enchantress' &&
+    (reason === 'succeeded' || reason === 'failed')
+  ) {
     return `reports.ritual.${reason}_enchantress`
   }
-  if (investment.dignity === 'astrologer' && reason === 'succeeded') return 'reports.ritual.succeeded_astrologer'
+  if (investment.dignity === 'astrologer' && reason === 'succeeded')
+    return 'reports.ritual.succeeded_astrologer'
   return `reports.ritual.${reason}` as MessageKey
 }
 
@@ -748,13 +755,9 @@ function winterDetails(
   t: Translate,
 ): ReactNode {
   if (investment.kind === 'ritual') {
-    return richTranslate(
-      t,
-      ritualReportKey(investment),
-      {
-        region: territoryLabel(map, investment.territory, t),
-      },
-    )
+    return richTranslate(t, ritualReportKey(investment), {
+      region: territoryLabel(map, investment.territory, t),
+    })
   }
   if (investment.reason) return reportReason(investment.reason, t) ?? investment.reason
   if (investment.kind === 'claim' && investment.nobleName) {
@@ -1334,6 +1337,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
   const fiefs = report.fiefs ?? []
   const marriages = report.marriages ?? []
   const elections = report.elections ?? []
+  const candidacies = report.candidacies ?? []
   const discards = report.discards ?? []
   const noOrders = report.noOrders ?? []
   const spiedHands = report.spiedHands ?? []
@@ -1357,6 +1361,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
     famines.length > 0 ||
     fiefs.length > 0 ||
     marriages.length > 0 ||
+    candidacies.length > 0 ||
     elections.length > 0
   const showEconomy =
     incomeLines.length > 0 ||
@@ -1381,7 +1386,9 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
     <section className="min-w-0 space-y-4">
       <div>
         <p className="text-2xs font-semibold uppercase tracking-[0.2em] text-brass-700">
-          {t('reports.title', { turn: report.header.turn })}
+          {report.header.phase === 'candidacy'
+            ? t('reports.candidacyTitle')
+            : t('reports.title', { turn: calendarTurn(report.header) })}
         </p>
         <h3 className="font-display text-xl font-semibold">
           {t('reports.resolutionComplete')}
@@ -1425,20 +1432,31 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
 
       {spiedHands.length > 0 && (
         <div data-report-spied-hands className="space-y-2">
-          <h4 className="font-display text-base font-semibold">{t('reports.spiedHands.title')}</h4>
+          <h4 className="font-display text-base font-semibold">
+            {t('reports.spiedHands.title')}
+          </h4>
           {spiedHands.map((spied) => {
             const total = spied.specialHand.length + spied.nobleHand.length
             return (
-              <div key={spied.player} className="space-y-1.5" data-spied-hand={spied.player}>
+              <div
+                key={spied.player}
+                className="space-y-1.5"
+                data-spied-hand={spied.player}
+              >
                 <p className="text-xs font-medium text-ink-700">
-                  {t('reports.spiedHands.hand', { player: playerLabel(players, spied.player, t) })}
+                  {t('reports.spiedHands.hand', {
+                    player: playerLabel(players, spied.player, t),
+                  })}
                   {' · '}
                   {total === 0
                     ? t('reports.spiedHands.empty')
                     : t('reports.spiedHands.count', { count: total })}
                 </p>
                 {total > 0 && (
-                  <CardsOfHand specialHand={spied.specialHand} nobleHand={spied.nobleHand} />
+                  <CardsOfHand
+                    specialHand={spied.specialHand}
+                    nobleHand={spied.nobleHand}
+                  />
                 )}
               </div>
             )
@@ -1630,12 +1648,53 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
               title={marriageLabel(marriage, players, t)}
             />
           ))}
+          {candidacies.map((candidacy, index) => {
+            const seat =
+              candidacy.kind === 'bishop' ? territoryLabel(map, candidacy.seat, t) : ''
+            return (
+              <EventCard
+                key={`${candidacy.kind}-${candidacy.region ?? ''}-${candidacy.noble}-${index}`}
+                icon={<IconBuildingChurch />}
+                owner={playerMarker(players, candidacy.owner, t)}
+                title={richTranslate(t, 'reports.candidacyLine', {
+                  noble: nobleLabel(candidacy.nobleCode, candidacy.nobleName),
+                  player: playerLabel(players, candidacy.owner, t),
+                  election:
+                    candidacy.kind === 'bishop'
+                      ? richTranslate(t, 'reports.electionBishop', { seat })
+                      : candidacy.kind === 'king'
+                        ? t('reports.electionKing')
+                        : t('reports.electionPope'),
+                })}
+                marks={candidacy.seat ? { territories: [candidacy.seat] } : undefined}
+              />
+            )
+          })}
           {elections.map((election, index) => {
             const winner = election.candidates.find(
               (candidate) => candidate.noble === election.winner,
             )
             const seat =
               election.kind === 'bishop' ? territoryLabel(map, election.seat, t) : ''
+            const ballots = election.ballots ?? []
+            const candidateNames = new Map(
+              election.candidates.map((candidate) => [
+                candidate.noble,
+                candidate.nobleName,
+              ]),
+            )
+            const ballotsLine =
+              ballots.length > 0
+                ? `${t('reports.electionBallots')} : ${ballots
+                    .map(
+                      (ballot) =>
+                        `${playerLabel(players, ballot.player, t)} (${ballot.voices}) → ${
+                          (ballot.noble && candidateNames.get(ballot.noble)) ||
+                          t('reports.electionNoBallot')
+                        }`,
+                    )
+                    .join(' · ')}`
+                : ''
             return (
               <EventCard
                 key={`${election.kind}-${election.region ?? ''}-${index}`}
@@ -1656,8 +1715,9 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
                   </>
                 }
                 detail={
-                  election.candidates.length > 0
-                    ? `${election.candidates
+                  election.candidates.length > 0 ? (
+                    <>
+                      {`${election.candidates
                         .map(
                           (candidate) =>
                             `${candidate.nobleName} (${playerLabel(players, candidate.owner, t)}) : ${candidate.votes}${
@@ -1672,8 +1732,14 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
                               count: election.required ?? election.minVotes ?? 0,
                             })}`
                           : ''
-                      }`
-                    : undefined
+                      }`}
+                      {ballotsLine && (
+                        <span data-election-ballots className="block">
+                          {ballotsLine}
+                        </span>
+                      )}
+                    </>
+                  ) : undefined
                 }
                 marks={election.seat ? { territories: [election.seat] } : undefined}
               />

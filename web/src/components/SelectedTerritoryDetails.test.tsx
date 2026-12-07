@@ -42,6 +42,7 @@ const map: MapData = {
 const state: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [
     { id: 'P1', name: 'Alice', color: '#a84632', capitalTerritory: 'ROS' },
     { id: 'P2', name: 'P2', color: '#2d5f9e' },

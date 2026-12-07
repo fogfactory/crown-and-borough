@@ -1014,8 +1014,7 @@ func (s *FirestoreStore) commitResolution(ctx context.Context, claim resolutionC
 		canonical.SubmittedUIDs = []string{}
 		canonical.Resolution = nil
 		canonical.UpdatedAt = updatedAt
-		game.Turn = report.State.Turn
-		game.Season = report.State.Season
+		game.setCalendar(report.State.Calendar())
 		game.YearCount = report.State.YearCount
 		game.Scores = scoreDocuments(engine.ComputeScores(report.State, s.balance))
 		game.Revision = canonical.Revision

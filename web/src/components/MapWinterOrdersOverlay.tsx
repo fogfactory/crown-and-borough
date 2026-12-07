@@ -121,8 +121,8 @@ export function WinterOrdersOverlay({
                                   : intention.kind === 'fief_renounce'
                                     ? 'D'
                                     : intention.kind === 'royal'
-                                    ? 'W'
-                                    : 'E'
+                                      ? 'W'
+                                      : 'E'
               const detail =
                 intention.kind === 'recruit_noble'
                   ? 'R'

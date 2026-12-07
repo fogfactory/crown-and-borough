@@ -56,7 +56,11 @@ describe('MapPreview', () => {
     } as unknown as CandidateMapData
     // AAA and CCC do not share an edge here, so nothing is drawn; BBB-CCC share
     // one but are declared neither passable nor impassable.
-    expect(render(<MapPreview map={walled} label="x" />).container.querySelectorAll('[data-preview-wall]')).toHaveLength(0)
+    expect(
+      render(<MapPreview map={walled} label="x" />).container.querySelectorAll(
+        '[data-preview-wall]',
+      ),
+    ).toHaveLength(0)
     const adjacent = {
       territories: [
         { ...territory('AAA', 0), impassable: ['BBB'] },
@@ -92,7 +96,10 @@ describe('MapPreview', () => {
 
   it('draws nothing for an empty map', () => {
     const { container } = render(
-      <MapPreview map={{ territories: [], regions: [], starts: [] } as unknown as CandidateMapData} label="x" />,
+      <MapPreview
+        map={{ territories: [], regions: [], starts: [] } as unknown as CandidateMapData}
+        label="x"
+      />,
     )
     expect(container.querySelector('svg')).toBeNull()
   })

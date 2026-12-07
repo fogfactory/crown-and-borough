@@ -105,7 +105,8 @@ export function useMapLinkState({
     [map],
   )
   const regions = useMemo(
-    () => new Map((map?.regions ?? []).map((region) => [region.seed, region.territories])),
+    () =>
+      new Map((map?.regions ?? []).map((region) => [region.seed, region.territories])),
     [map],
   )
   const nobles = useMemo(
@@ -159,8 +160,7 @@ export function useMapLinkState({
           // same object so the map does not render again.
           return sameMarks(current, next) ? current : next
         }),
-      regionTerritories: (seed) =>
-        regions.get(seed) ?? [seed],
+      regionTerritories: (seed) => regions.get(seed) ?? [seed],
       hasTerritory: (id) => territoryNames.has(id),
       territoryName: (id) => territoryNames.get(id),
       nobleName: (code) => nobles.get(code)?.name ?? deceased.get(code),

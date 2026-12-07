@@ -106,7 +106,8 @@ export function groupWinterReport(
   investments
     .filter((order) => order.kind === 'transfer' && order.outcome === 'success')
     .forEach((order) => {
-      if (order.target) sentTo.set(order.target, (sentTo.get(order.target) ?? 0) + (order.amount ?? 0))
+      if (order.target)
+        sentTo.set(order.target, (sentTo.get(order.target) ?? 0) + (order.amount ?? 0))
     })
 
   const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
@@ -119,7 +120,8 @@ export function groupWinterReport(
       const received = sum(owned.map((stock) => sentTo.get(stock.territory) ?? 0))
       return {
         key,
-        kind: key === REALM_KEY ? 'realm' : key === NEUTRAL_PLAYER_ID ? 'neutral' : 'player',
+        kind:
+          key === REALM_KEY ? 'realm' : key === NEUTRAL_PLAYER_ID ? 'neutral' : 'player',
         groups: WINTER_GROUP_ORDER.map((group) => ({
           group,
           orders: orders.filter((order) => winterGroupOf(order.kind) === group),

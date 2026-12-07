@@ -81,6 +81,15 @@ type InputErrors struct {
 	Errors []InputError `json:"errors"`
 }
 
+// playerSet is the set of the players of the game.
+func playerSet(game *models.GameState) map[models.PlayerID]bool {
+	players := make(map[models.PlayerID]bool, len(game.Players))
+	for _, player := range game.Players {
+		players[player.ID] = true
+	}
+	return players
+}
+
 func newInputError(player models.PlayerID, noble models.NobleCode, line int, code, key string, args ...any) InputError {
 	message := i18n.Message{Key: key, Args: args}
 	return InputError{
@@ -406,16 +415,17 @@ func ResolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 	if GameFinished(game, balance) {
 		return TurnReport{}, ErrGameFinished
 	}
+	if game.Phase() == models.TurnPhaseCandidacy {
+		return resolveCandidacyTurn(game, balance, input)
+	}
 
+	inWinter := game.Phase() == models.TurnPhaseWinter
 	inputErrors := &InputErrors{Errors: []InputError{}}
-	if game.Season == models.SeasonWinter && len(input.Chains) != 0 {
+	if inWinter && len(input.Chains) != 0 {
 		inputErrors.Errors = append(inputErrors.Errors, newInputError("", "", 0, "chains_in_winter", i18n.ErrorChainsInWinter))
 	}
 
-	players := make(map[models.PlayerID]bool, len(game.Players))
-	for _, player := range game.Players {
-		players[player.ID] = true
-	}
+	players := playerSet(game)
 
 	type parsedSubmission struct {
 		input          ChainSubmission
@@ -427,7 +437,7 @@ func ResolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 	seenNobles := make(map[models.NobleID]bool)
 	for _, submission := range input.Chains {
 		if !players[submission.Player] {
-			inputErrors.Errors = append(inputErrors.Errors, newInputError(submission.Player, submission.Noble, 0, "unknown_player", i18n.ErrorUnknownPlayer, submission.Player))
+			inputErrors.Errors = append(inputErrors.Errors, unknownPlayerError(submission.Player, submission.Noble))
 			continue
 		}
 		chain, parseErrors := orders.ParseChain(submission.Text, game)
@@ -497,14 +507,24 @@ func ResolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 	deckOrders := make(map[models.PlayerID][]models.DeckOrder)
 	for _, submission := range input.Winter {
 		if !players[submission.Player] {
-			inputErrors.Errors = append(inputErrors.Errors, newInputError(submission.Player, "", 0, "unknown_player", i18n.ErrorUnknownPlayer, submission.Player))
+			inputErrors.Errors = append(inputErrors.Errors, unknownPlayerError(submission.Player, ""))
 			continue
 		}
-		parsed, parsedDeck, parseErrors := orders.ParseWinterOrdersWithDeckOrders(submission.Lines, game)
+		sheet := orders.ParseWinterSheet(submission.Lines, game)
+		parsed, parsedDeck, parseErrors := sheet.Orders, sheet.Deck, sheet.Errors
+		if inWinter {
+			// Candidacies are declared during the candidacy turn, never on the
+			// winter sheet. A malformed K line only gets its parse error below.
+			for index, order := range parsed {
+				if order.Type == models.WinterOrderTypeCandidacy {
+					inputErrors.Errors = append(inputErrors.Errors, newInputError(submission.Player, "", sheet.Lines[index], CandidacyOutOfTurn, i18n.ErrorCandidacyOutOfTurn))
+				}
+			}
+		}
 		for _, parseError := range parseErrors {
 			inputErrors.Errors = append(inputErrors.Errors, newInputError(submission.Player, "", parseError.Line, "parse_"+parseError.Code, parseError.MessageKey, parseError.MessageArgs...))
 		}
-		if len(parseErrors) == 0 && game.Season != models.SeasonWinter && (len(parsed) != 0 || len(parsedDeck) != 0) {
+		if len(parseErrors) == 0 && !inWinter && (len(parsed) != 0 || len(parsedDeck) != 0) {
 			// The winter sheet exists in winter only: outside it, the card
 			// orders of the noble deck travel with the special orders.
 			inputErrors.Errors = append(inputErrors.Errors, newInputError(submission.Player, "", 0, "winter_out_of_season", i18n.ErrorWinterOutOfSeason))
@@ -519,7 +539,7 @@ func ResolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 	specialErrorsStart := len(inputErrors.Errors)
 	for _, submission := range input.Special {
 		if !players[submission.Player] {
-			inputErrors.Errors = append(inputErrors.Errors, newInputError(submission.Player, "", 0, "unknown_player", i18n.ErrorUnknownPlayer, submission.Player))
+			inputErrors.Errors = append(inputErrors.Errors, unknownPlayerError(submission.Player, ""))
 			continue
 		}
 		parsed, parsedCards, parseErrors := orders.ParseSpecialOrders(submission.Text, game)
@@ -623,7 +643,7 @@ func ResolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 
 	var resolution Resolution
 	var err error
-	if game.Season == models.SeasonWinter {
+	if inWinter {
 		resolution, err = ResolveWinterWithDeckOrders(working, balance, winterOrders, deckOrders)
 	} else {
 		resolution, err = ResolveWithOrders(working, balance, deckOrders, winterOrders)
@@ -633,8 +653,7 @@ func ResolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 	}
 
 	result := resolution.State
-	result.Turn++
-	result.Season = models.SeasonForTurn(result.Turn)
+	advanceCalendar(result)
 	SeedRegionEffects(result)
 	if err := result.Validate(); err != nil {
 		return TurnReport{}, fmt.Errorf("engine: resolve turn: invalid advanced result: %w", err)
@@ -643,6 +662,24 @@ func ResolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 	report := BuildTurnReportWithBalance(working, result, resolution.Events, receptions, balance.SpecialOrders.HandLimit, balance)
 	report.State = result
 	return report, nil
+}
+
+// advanceCalendar moves the state on to the next turn. When the turn that
+// follows is the first of a winter in which an election is open and someone may
+// stand, the candidacy turn is inserted before it: the calendar does not count
+// it, so the season stays winter, read on the calendar turn the candidacy turn
+// borrows.
+func advanceCalendar(state *models.GameState) {
+	toWinter := state.FollowedByWinter()
+	state.Turn++
+	state.Season = models.SeasonForTurn(state.CalendarTurn())
+	if !toWinter {
+		return
+	}
+	if keys, needed := candidacyCall(state); needed {
+		state.CandidacyTurns++
+		state.ElectionCall = &models.ElectionCall{Turn: state.Turn, Elections: keys}
+	}
 }
 
 // transferPathBlockedAtSubmission catches a route that is already impossible

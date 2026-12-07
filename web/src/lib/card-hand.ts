@@ -20,12 +20,17 @@ const CARD_KIND_ORDER: CardKind[] = [
 export const CALAMITY_KINDS: CardKind[] = ['plague', 'bad_weather', 'famine']
 
 /** Letter of each ritual dignity in the order sheets (`D S`, `D E`, `D A`). */
-export const RITUAL_LETTERS: Record<RitualDignity, string> = { witch: 'S', enchantress: 'E', astrologer: 'A' }
+export const RITUAL_LETTERS: Record<RitualDignity, string> = {
+  witch: 'S',
+  enchantress: 'E',
+  astrologer: 'A',
+}
 
 /** Name of a card of the noble deck: the noble, the dignity, or a claim. */
 export function nobleCardName(card: NobleCard, t: Translate): string {
   if (card.kind === 'claim') return t('hand.claimCard')
-  if (card.kind === 'dignity') return t(`dignity.${card.dignity ?? 'bastard'}` as MessageKey)
+  if (card.kind === 'dignity')
+    return t(`dignity.${card.dignity ?? 'bastard'}` as MessageKey)
   return card.name ?? card.code
 }
 
@@ -123,7 +128,9 @@ const SPECIAL_CARD_HELP_KEYS: Record<CardKind, MessageKey> = {
 export function specialCardHelp(kind: CardKind, t: Translate) {
   return {
     text: t(SPECIAL_CARD_HELP_KEYS[kind]),
-    section: (CALAMITY_KINDS.includes(kind) ? 'calamities' : 'bonus-cards') as RulesSection,
+    section: (CALAMITY_KINDS.includes(kind)
+      ? 'calamities'
+      : 'bonus-cards') as RulesSection,
   }
 }
 

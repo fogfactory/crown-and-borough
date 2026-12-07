@@ -12,16 +12,16 @@ import (
 // internal handoff for the hotseat session and is intentionally excluded from
 // JSON: the API returns the projected state as a separate document.
 type TurnReport struct {
-	Header      ReportHeader        `json:"header"`
-	Players     []PlayerReport      `json:"players"`
-	Receptions  []ReceptionReport   `json:"receptions"`
-	Income      []IncomeReport      `json:"income"`
-	Mills       []MillReport        `json:"mills"`
-	Tithes      []TitheIncomeReport `json:"tithes"`
-	Production  []ProductionReport  `json:"production"`
-	Consumption []ConsumptionReport `json:"consumption"`
-	Combats     []CombatReport      `json:"combats"`
-	Orders      []OrderReport       `json:"orders"`
+	Header      models.CalendarPosition `json:"header"`
+	Players     []PlayerReport          `json:"players"`
+	Receptions  []ReceptionReport       `json:"receptions"`
+	Income      []IncomeReport          `json:"income"`
+	Mills       []MillReport            `json:"mills"`
+	Tithes      []TitheIncomeReport     `json:"tithes"`
+	Production  []ProductionReport      `json:"production"`
+	Consumption []ConsumptionReport     `json:"consumption"`
+	Combats     []CombatReport          `json:"combats"`
+	Orders      []OrderReport           `json:"orders"`
 	// Movements read the combats and orders as what each army did.
 	Movements     []ArmyMovement       `json:"movements"`
 	Moves         []MoveReport         `json:"moves"`
@@ -36,6 +36,9 @@ type TurnReport struct {
 	// Elections are the public results of the winter elections: candidates
 	// and total voices, never the individual ballots.
 	Elections []ElectionResult `json:"elections"`
+	// Candidacies lists, in the report of a candidacy turn, who stands in which
+	// election: public, binding.
+	Candidacies []CandidacyReport `json:"candidacies"`
 	// Discards lists what a forced resolution (the host's, or the deadline's)
 	// set aside when it sealed a house's sketch. Only the house concerned
 	// reads its own entries.
@@ -72,14 +75,6 @@ type OrderDiscard struct {
 	// language; they are empty for the synthetic codes of the turn package.
 	MessageKey  string `json:"messageKey,omitempty"`
 	MessageArgs []any  `json:"messageArgs,omitempty"`
-}
-
-// ReportHeader identifies the season described by the report, before the
-// calendar advances to the next season.
-type ReportHeader struct {
-	Year   int           `json:"year"`
-	Season models.Season `json:"season"`
-	Turn   int           `json:"turn"`
 }
 
 // ReceptionReport records whether a syntactically valid chain was received by
@@ -519,14 +514,15 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 		Fiefs:         []FiefReport{},
 		Marriages:     []MarriageReport{},
 		Elections:     []ElectionResult{},
+		Candidacies:   []CandidacyReport{},
 		Discards:      []OrderDiscard{},
 		NoOrders:      []models.PlayerID{},
 		SpiedHands:    buildSpiedHands(after),
 	}
 	report.Receptions = append(report.Receptions, receptions...)
 	if before != nil {
-		report.Header = ReportHeader{Year: before.Year(), Season: before.Season, Turn: before.Turn}
-		if before.Season == models.SeasonWinter {
+		report.Header = before.Calendar()
+		if before.Phase() == models.TurnPhaseWinter {
 			report.Winter = &WinterReport{Investments: []WinterInvestmentReport{}, Stocks: []WinterStockReport{}, Cards: []CardReport{}, Rumors: []RumorReport{}}
 		}
 	}
@@ -540,7 +536,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 		}
 	}
 
-	if before != nil && after != nil && after.SpecialDeck != nil && before.Season != models.SeasonWinter {
+	if before != nil && after != nil && after.SpecialDeck != nil && before.Phase() == models.TurnPhaseRegular {
 		if rumor, ok := calamityRumor(after, balance); ok {
 			report.Rumors = append(report.Rumors, rumor)
 		}
@@ -871,6 +867,13 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 		case EventTypeElectionResult:
 			if event.Election != nil {
 				report.Elections = append(report.Elections, *event.Election)
+			}
+		case EventTypeCandidacyDeclared:
+			if event.Election != nil {
+				report.Candidacies = append(report.Candidacies, CandidacyReport{
+					Kind: event.Election.Kind, Region: event.Election.Region, Seat: event.Election.Seat,
+					Noble: event.NobleID, NobleCode: event.NobleCode, NobleName: event.NobleName, Owner: event.OwnerID,
+				})
 			}
 		case EventTypeMarriageDissolved:
 			report.Marriages = append(report.Marriages, MarriageReport{

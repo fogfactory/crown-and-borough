@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
 // systemPrompt is the stable part of every call of a bot: its role, its
@@ -48,8 +50,8 @@ Points come only from titles: 1 per fief, 1 for the crown, 1 for the papacy, plu
 - Small fiefs or a big one is a real trade-off. More small fiefs means more points per territory and a second line of defence (a rival must take every capital). But enlarging a fief (T X) is cheaper than founding another one, and splitting a county, marquisate or duchy (T F NNN XXX YYY ZZZ with territories that already belong to one of your fiefs: 3+ connected territories around another castle of it, never its capital, for 1 R each, the new fief ranking strictly below) is the cheapest way to add a fief, a high-ranking fief (baronie 3, comté 4, marquisat 5, duché 6+, T R) weighs more in a marriage, which keeps a rival from stealing the alliance you want, and a large fief secures more land: more income that goes to its capital, and a tax card (P TX) doubles more of it. Rule of thumb: found a second fief as soon as you can afford it, then put surplus into the fief that borders a rival or the marriage you are chasing. Conquest is worth it when it completes a fief or breaks a rival's one.
 - Nobles are your action budget and your points: each noble commands one army chain per season and can hold a title. Every spring, summer and autumn, draw with T N (once per season, in orders.special) and keep your hand under the limit; nothing is drawn nor discarded in winter. Recruit drawn nobles with R N CCC XXX on a castle or village of yours that has one of your armies. Play dignity cards (D N ...) when they help, and discard junk (D C CCC).
 - Marriage is the cheapest title multiplier. Each marriage needs both houses to write the mirrored order the same winter (M N NNN MMM and M N MMM NNN): negotiate it in a private message before winter, with a man and a woman of two different houses. The heaviest marriage with one house is a head alliance (scores add up, you win together, neither can win alone); other marriages give you as many points as the partner has titles. Marry into the house that holds titles, and keep an eye on who is marrying whom.
-- Bishoprics give votes, not points. A bishopric opens an election in winter once every village and castle of it is held by some player: the candidate is a free unmarried man (K E NNN BBB, then V E NNN BBB, votes weigh your villages and castles there). Bishops and cardinals decide the king (at least 3 titled nobles vote and the winner needs the anointing: two bishops' votes or one cardinal's or the pope's) and the pope (cardinals only): that is how you reach the crown or papacy, 1 point each. Take a bishopric region only when you can hold all its villages and castles.
-- The crown (K R NNN, V R NNN) needs a free non-bastard man who holds a fief and is not excommunicated, so found a fief for the man you want crowned before planning the election.
+- Bishoprics give votes, not points. A bishopric opens an election in winter once every village and castle of it is held by some player: the candidate is a free unmarried man, declared in the call to candidacies that precedes that winter (K E NNN BBB), then voted for in winter (V E NNN BBB, votes weigh your villages and castles there). Bishops and cardinals decide the king (at least 3 titled nobles vote and the winner needs the anointing: two bishops' votes or one cardinal's or the pope's) and the pope (cardinals only): that is how you reach the crown or papacy, 1 point each. Take a bishopric region only when you can hold all its villages and castles.
+- The crown (K R NNN in the call to candidacies, V R NNN in winter) needs a free non-bastard man who holds a fief and is not excommunicated, so found a fief for the man you want crowned before planning the election.
 - The noble deck mixes noble cards (R N recruits the noble on a castle or village of yours with an army), claim cards (C N: a child born of a marriage claims the titles of the other house's noble when he dies) and dignity cards (D N: no points, only effects; the bastard BAS raises your noble limit). Your hand is limited, all decks together: play or discard (D C CCC, in orders.special) what you do not need, and draw (T N, in orders.special) in the action seasons.
 - Tax cards (Impots, played in orders.special during spring, summer or autumn) are an income and political tool. P TX XXX (or P TX HHH XXX through the fief's holder) doubles the territorial income of one of your fiefs for the season. The king can tax a fief that is not his own (P TX KKK XXX). A bishop, cardinal or pope can tithe a bishopric (P DI HHH XXX, the pope P DI HHH on all bishoprics): the production of its mills goes to your capital. Any tax makes the fief or bishopric eligible for a revolt for two seasons, so tax rivals' bishoprics, not the land you must hold. That is the second use of bishops, cardinals and the pope besides the votes.
 - Spend winter on titles first (fief, noble, marriage, election), then on troops, mills and depots. A winter spent only on troops is a wasted winter.
@@ -76,6 +78,7 @@ Income comes from territory, not from armies: each territory you hold pays ratio
 - Winter: investment lines only, as one block in orders.winter: [{"lines":"R T CPN\nC D CML"}]. No combat orders in winter.
 - Special cards (weather, tax, revolt, ambush, assassination...) go in orders.special: [{"text":"P BT FAL"}].
 - Noble-deck card orders (R N recruit, C N claim, D N dignity) go in orders.special in spring, summer and autumn: {"special":[{"text":"R N EMM VLP"}]}; in winter they go in orders.winter with the other winter orders (M N marriage is a winter order). T N (draw a noble card) and D C (discard a card) are special orders of the action seasons only. Outside winter orders.winter must stay empty: the server rejects it.
+- Call to candidacies (state field phase is "candidacy", Season shows winter): a turn before a winter with an open election. Only candidacy lines are accepted, as one block in orders.winter: K E NNN BBB (bishopric whose seed village is BBB), K P NNN (conclave), K R NNN (crown); one candidacy per election, with one of your own eligible nobles (see openElections); it is public and binding. No chain, no vote, no other order, no card: the server rejects them. Empty orders are legal and mean you do not stand. Candidacies cannot be written in winter itself, and only declared candidates can be voted for there.
 - Empty orders (no chain) are legal and mean "hold everything".
 - Every chain line is POSITION SYMBOL target, where POSITION is the 3-letter territory code where the army stands, never a noble code: "CPN A CML". The first line only is the noble code. Maneuver is written position first too: "CPN M CML+". Territory and noble codes are different 3-letter codes: take them from your state, never invent or swap them.
 - Attack, maneuver and offensive support only target a territory ADJACENT to the one named: check the map before every line. A support is "XXX S YYY" (defend) or "XXX S YYY - ZZZ" (back an attack), with XXX next to YYY.
@@ -237,9 +240,13 @@ func asInt(value any) int {
 }
 
 // renderState writes a player's view of the game as compact text.
-func renderState(state map[string]any, house string) string {
+func renderState(view StateView, house string) string {
+	state := view.Raw
 	var b strings.Builder
-	fmt.Fprintf(&b, "Turn %d · year %d · Season: %s\n", asInt(state["turn"]), asInt(state["year"]), asString(state["season"]))
+	fmt.Fprintf(&b, "Turn %d · year %d · Season: %s\n", view.Turn, view.Year, view.Season)
+	if view.Phase == models.TurnPhaseCandidacy {
+		b.WriteString("CALL TO CANDIDACIES: declare candidacies (K lines) only.\n")
+	}
 	if scores := asMap(state["scores"]); scores != nil {
 		ids := sortedKeys(scores)
 		parts := make([]string, 0, len(ids))
@@ -355,7 +362,7 @@ func renderState(state map[string]any, house string) string {
 	rest := map[string]any{}
 	for key, value := range state {
 		switch key {
-		case "turn", "year", "season", "scores", "victory", "players", "territories", "nobles", "yearCount", "revision":
+		case "turn", "calendarTurn", "year", "season", "phase", "scores", "victory", "players", "territories", "nobles", "yearCount", "revision":
 		default:
 			rest[key] = value
 		}
@@ -413,7 +420,7 @@ func renderChannel(title string, messages []ChatMessage, seen map[string]bool, h
 		} else if name := names[message.Author]; name != "" {
 			author += " " + name
 		}
-		fmt.Fprintf(&b, "  [t%d %s] %s%s: %s\n", message.Turn.Number, message.Turn.Season, author, marker, strings.ReplaceAll(message.Body, "\n", " "))
+		fmt.Fprintf(&b, "  [t%d %s] %s%s: %s\n", message.Turn.Turn, message.Turn.Season, author, marker, strings.ReplaceAll(message.Body, "\n", " "))
 	}
 	return b.String()
 }

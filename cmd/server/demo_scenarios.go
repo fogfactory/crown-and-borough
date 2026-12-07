@@ -3,7 +3,9 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"net/http"
 	"slices"
 	"sort"
 
@@ -29,11 +31,11 @@ var demoScenarios = map[string]struct {
 		apply:       forgeWinter,
 	},
 	"election": {
-		description: "winter (see the winter scenario), plus a vacant bishopric whose every village and castle is held by P1 or P2 (armies; bare territories stay neutral), with a free man of each player to run: a bishop election opens",
+		description: "winter (see the winter scenario), plus a vacant bishopric whose every village and castle is held by P1 or P2 (armies; bare territories stay neutral), with a free man of P1 and of P2 to run, while P3 and P4 own women only (nothing to seal for them in the candidacy turn): a bishop election opens, starting on the call to candidacies",
 		apply:       forgeElection,
 	},
 	"king": {
-		description: "winter (see the winter scenario), vacant throne, plus a baron of P1 (ZRA), P2 (ZRB) and P3 (ZRC) holding a barony each: the royal election opens (K R / V R), P1's pope and bishop and P2's cardinal can anoint",
+		description: "winter (see the winter scenario), vacant throne, plus a baron of P1 (ZRA), P2 (ZRB) and P3 (ZRC) holding a barony each: the royal election opens (call to candidacies K R, then V R in winter), P1's pope and bishop and P2's cardinal can anoint",
 		apply:       forgeKing,
 	},
 	"crown": {
@@ -171,6 +173,28 @@ func init() {
 		}
 		return failure
 	}
+	// POST /demo/forge/{id}/{scenario} applies a scenario to a started online
+	// game (Firestore store). Demo builds only, never a production server.
+	demoMountForge = func(mux *http.ServeMux, gameStore store.GameStore) {
+		forger, ok := gameStore.(interface {
+			Forge(context.Context, store.GameID, func(*models.GameState) error) error
+		})
+		if !ok {
+			return
+		}
+		mux.HandleFunc("POST /demo/forge/{id}/{scenario}", func(w http.ResponseWriter, r *http.Request) {
+			scenario, known := demoScenarios[r.PathValue("scenario")]
+			if !known {
+				http.Error(w, "unknown scenario", http.StatusNotFound)
+				return
+			}
+			if err := forger.Forge(r.Context(), store.GameID(r.PathValue("id")), scenario.apply); err != nil {
+				http.Error(w, err.Error(), http.StatusUnprocessableEntity)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		})
+	}
 }
 
 // ownedNobles returns the indexes of the nobles of a player, in state order.
@@ -277,39 +301,55 @@ func forgeWinter(state *models.GameState) error {
 	return nil
 }
 
-// forgeElection opens a bishop election: the first region without bishop and
-// without any army has each of its villages and castles occupied by a one-troop army of
+// forgeElection opens a bishop election: the bishopless region with the fewest
+// armies is cleared of them (they are disbanded) and has each of its villages and castles occupied by a one-troop army of
 // P1 or P2 (alternating, unless a player already controls it), and a free man
-// of each player is added to run. The orders to try: `K E <noble> <seat>` to
-// file a candidacy, `V E <noble> <seat>` to vote.
+// of each player is added to run. The game starts on the candidacy turn: `K E
+// <noble> <seat>` files a candidacy, then `V E <noble> <seat>` votes in the
+// winter that follows.
 func forgeElection(state *models.GameState) error {
 	if err := forgeWinter(state); err != nil {
 		return err
 	}
-	armed := make(map[models.TerritoryID]bool)
+	// In the forged winter every region holds a bishop or an army: pick the
+	// bishopless region with the fewest armies and disband them.
+	armies := make(map[models.TerritoryID]int)
 	for _, army := range state.Armies {
-		armed[army.TerritoryID] = true
+		armies[army.TerritoryID]++
 	}
 	var region *models.Region
+	fewest := 0
 	for index := range state.Regions {
 		candidate := &state.Regions[index]
 		if _, hasBishop := state.BishopOf(candidate.ID); hasBishop {
 			continue
 		}
-		unarmed := true
+		count := 0
 		for _, id := range candidate.Territories {
-			if armed[id] {
-				unarmed = false
-			}
+			count += armies[id]
 		}
-		if unarmed {
-			region = candidate
-			break
+		if region == nil || count < fewest {
+			region, fewest = candidate, count
 		}
 	}
 	if region == nil {
-		return fmt.Errorf("no vacant region free of armies")
+		return fmt.Errorf("no vacant region")
 	}
+	inRegion := make(map[models.TerritoryID]bool, len(region.Territories))
+	for _, id := range region.Territories {
+		inRegion[id] = true
+	}
+	kept := state.Armies[:0]
+	for _, army := range state.Armies {
+		if inRegion[army.TerritoryID] {
+			territoryState := state.TerritoryStates[army.TerritoryID]
+			territoryState.Army = nil
+			state.TerritoryStates[army.TerritoryID] = territoryState
+			continue
+		}
+		kept = append(kept, army)
+	}
+	state.Armies = kept
 	players := []models.PlayerID{"P1", "P2"}
 	settlements := make(map[models.TerritoryID]bool)
 	for _, infrastructure := range state.Infrastructures {
@@ -341,7 +381,16 @@ func forgeElection(state *models.GameState) error {
 			Status: models.NobleStatusFree,
 		})
 	}
-	fmt.Printf("demo election: bishopric %s (seat %s) is vacant, every village and castle is held (%d bare territories left neutral); candidates ZEL (P1) and ZEM (P2)\n", region.ID, region.Seed, bare)
+	// P3 and P4 own women only: no noble of theirs can run for the bishopric,
+	// so their sheets show "Nothing to seal" and the candidacy turn waits for
+	// P1 and P2 only.
+	for index := range state.Nobles {
+		if owner := state.Nobles[index].OwnerID; owner == "P3" || owner == "P4" {
+			state.Nobles[index].Sex = models.SexFemale
+		}
+	}
+	callCandidacies(state)
+	fmt.Printf("demo election: bishopric %s (seat %s) is vacant, every village and castle is held (%d bare territories left neutral); candidates ZEL (P1) and ZEM (P2), P3 and P4 have no eligible noble\n", region.ID, region.Seed, bare)
 	return nil
 }
 
@@ -409,11 +458,18 @@ func forgeAnnexation(state *models.GameState) error {
 	return nil
 }
 
+// callCandidacies turns the winter state into the candidacy turn that precedes
+// it: the open elections are called and the candidacies are still to declare.
+func callCandidacies(state *models.GameState) {
+	state.CandidacyTurns = 1
+	state.ElectionCall = &models.ElectionCall{Turn: state.Turn, Elections: engine.OpenElectionKeys(state)}
+}
+
 // forgeKing leaves the throne vacant (no king in the base game) and gives P1,
 // P2 and P3 a free baron each, holder of a barony built from three territories
 // the player controls. With the winter titles that makes 6 voices, 3 of them
-// from the clergy. The orders to try: `K R <noble>` to file a candidacy,
-// `V R <noble>` to vote.
+// from the clergy. The game starts on the candidacy turn: `K R <noble>` files
+// a candidacy, then `V R <noble>` votes in the winter that follows.
 func forgeKing(state *models.GameState) error {
 	if err := forgeWinter(state); err != nil {
 		return err
@@ -455,6 +511,7 @@ func forgeKing(state *models.GameState) error {
 			Territories: group, OwnerID: baron.player, HolderNobleID: &holder,
 		})
 	}
+	callCandidacies(state)
 	fmt.Println("demo king: the throne is vacant; candidates ZRA (P1), ZRB (P2), ZRC (P3), or the pope and cardinal houses' nobles")
 	return nil
 }

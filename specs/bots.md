@@ -35,6 +35,11 @@ est la skill `.opencode/skills/crown-and-borough-league`.
 2. Un tour d'ordres : chaque bot voit les réponses, écrit ses ordres, les
    envoie ; en cas de rejet, l'erreur du serveur lui est renvoyée (jusqu'à
    `max_repairs` corrections), puis la maison passe son tour.
+   Pendant l'**appel aux candidatures** (champ `phase` de l'état égal à `candidacy`), le
+   tour d'ordres ne porte que des lignes de candidature `K E` / `K P` / `K R`
+   dans `orders.winter`, pour les élections de `openElections` où la maison a un
+   noble éligible ; une maison sans noble éligible n'envoie rien. Le journal de
+   ligue nomme ce tour « call to candidacies ». Les votes se donnent en hiver.
 3. Le serveur résout quand toutes les maisons ont soumis ; au-delà de
    `turn_timeout_minutes`, l'observateur local force la résolution.
 

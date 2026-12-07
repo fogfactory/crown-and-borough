@@ -80,7 +80,9 @@ function Glyph({ kind, marker }: { kind: 'castle' | 'village'; marker: Marker })
 export function MapPreview({ map, label }: { map: CandidateMapData; label: string }) {
   const clipPrefix = useId()
   const drawing = useMemo(() => {
-    const territoryById = new Map(map.territories.map((territory) => [territory.id, territory] as const))
+    const territoryById = new Map(
+      map.territories.map((territory) => [territory.id, territory] as const),
+    )
     const regionList = map.regions ?? []
     const { outlines } = computeRegionOutlines(map.territories, regionList)
     const regionOf = new Map<string, string>()
@@ -91,21 +93,35 @@ export function MapPreview({ map, label }: { map: CandidateMapData; label: strin
         id: region.id,
         color,
         // The region's territories as one path, to clip its border to the region.
-        clip: region.territories.map((id) => pointsToPath(territoryById.get(id)?.points ?? [])).join(' '),
+        clip: region.territories
+          .map((id) => pointsToPath(territoryById.get(id)?.points ?? []))
+          .join(' '),
         path: (outlines.get(region.id)?.loops ?? []).map(pointsToPath).join(' '),
       }
     })
     const bounds = boundsOf(map.territories.map((territory) => territory.points))
-    const centers = new Map(map.territories.map((territory) => [territory.id, centroid(territory.points)] as const))
+    const centers = new Map(
+      map.territories.map(
+        (territory) => [territory.id, centroid(territory.points)] as const,
+      ),
+    )
     // `starts` is always an array from the server; the guard keeps a bad payload from blanking the lobby.
     const castleSet = new Set((map.starts ?? []).filter((id) => centers.has(id)))
     const villageSet = new Set(
-      map.territories.filter((territory) => territory.village && !castleSet.has(territory.id)).map((territory) => territory.id),
+      map.territories
+        .filter((territory) => territory.village && !castleSet.has(territory.id))
+        .map((territory) => territory.id),
     )
-    const seatSet = new Set(regionList.map((region) => region.seed).filter((id) => centers.has(id)))
+    const seatSet = new Set(
+      regionList.map((region) => region.seed).filter((id) => centers.has(id)),
+    )
     const walls = computeMapBorders(map)
       .sharedBorders.filter((border) => !border.passable)
-      .map((border) => ({ key: border.key, between: border.between.join('|'), d: zigzagPath(border.from, border.to) }))
+      .map((border) => ({
+        key: border.key,
+        between: border.between.join('|'),
+        d: zigzagPath(border.from, border.to),
+      }))
     const shapes = map.territories.map((territory) => ({
       id: territory.id,
       d: pointsToPath(territory.points),
@@ -116,7 +132,8 @@ export function MapPreview({ map, label }: { map: CandidateMapData; label: strin
       const [x, y] = centers.get(id)!
       return [x, y - TOP_SLOT_RISE]
     }
-    const markersOf = (ids: Set<string>): Marker[] => [...ids].map((id) => ({ id, center: topSlot(id) }))
+    const markersOf = (ids: Set<string>): Marker[] =>
+      [...ids].map((id) => ({ id, center: topSlot(id) }))
     const seats: Marker[] = [...seatSet].map((id) => {
       const [x, y] = topSlot(id)
       return { id, center: [marked(id) ? x - CROSS_BESIDE_MARKER : x, y] }
@@ -127,7 +144,16 @@ export function MapPreview({ map, label }: { map: CandidateMapData; label: strin
       const center: Point = [x, y + (lowered ? TERRAIN_BELOW_TOP_SLOT : 0)]
       return { id: territory.id, terrain: territory.terrain, center }
     })
-    return { regions, shapes, bounds, castles: markersOf(castleSet), villages: markersOf(villageSet), seats, walls, terrains }
+    return {
+      regions,
+      shapes,
+      bounds,
+      castles: markersOf(castleSet),
+      villages: markersOf(villageSet),
+      seats,
+      walls,
+      terrains,
+    }
   }, [map])
 
   if (!drawing.bounds) return null
@@ -171,7 +197,11 @@ export function MapPreview({ map, label }: { map: CandidateMapData; label: strin
         </g>
       ))}
       {drawing.terrains.map(({ id, terrain, center: [x, y] }) => (
-        <g key={`t-${id}`} data-preview-terrain={terrain} transform={`translate(${x} ${y}) scale(${TERRAIN_SCALE})`}>
+        <g
+          key={`t-${id}`}
+          data-preview-terrain={terrain}
+          transform={`translate(${x} ${y}) scale(${TERRAIN_SCALE})`}
+        >
           <TerrainGlyph terrain={terrain} />
         </g>
       ))}

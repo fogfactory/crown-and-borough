@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  calendarTurn,
   internalYear,
   ownerName,
   remainingTurns,
@@ -12,6 +13,7 @@ function stateWith(overrides: Partial<StateData> = {}): StateData {
   return {
     turn: 1,
     season: 'spring',
+    phase: 'regular',
     players: [
       { id: 'P1', name: 'One', color: '#a84632' },
       { id: 'P2', name: 'Two', color: '#2d5f9e' },
@@ -23,25 +25,39 @@ function stateWith(overrides: Partial<StateData> = {}): StateData {
 }
 
 describe('internalYear', () => {
-  it('derives the year from the turn when absent', () => {
-    expect(internalYear(stateWith({ turn: 1 }))).toBe(1)
-    expect(internalYear(stateWith({ turn: 5 }))).toBe(2)
+  it('reads the year the server states, whatever the turn number', () => {
+    expect(internalYear(stateWith({ turn: 9, year: 2 }))).toBe(2)
+    expect(internalYear(stateWith({ turn: 1, year: 1 }))).toBe(1)
   })
 
   it('clamps the year to the configured length for finished games', () => {
-    expect(internalYear(stateWith({ turn: 41, finished: true, yearCount: 10 }))).toBe(10)
+    expect(internalYear(stateWith({ year: 11, finished: true, yearCount: 10 }))).toBe(10)
+  })
+})
+
+describe('calendarTurn', () => {
+  it('counts the turns of the calendar from the year and the season', () => {
+    expect(calendarTurn(stateWith({ year: 1, season: 'spring' }))).toBe(1)
+    expect(calendarTurn(stateWith({ year: 2, season: 'summer' }))).toBe(6)
+  })
+
+  it('does not count the candidacy turns the turn number holds', () => {
+    // Turn 6 is the candidacy turn of the winter of year 1: calendar turn 4.
+    const state = stateWith({ turn: 5, year: 1, season: 'winter', phase: 'candidacy' })
+    expect(calendarTurn(state)).toBe(4)
+    expect(remainingTurns({ ...state, yearCount: 10 })).toBe(37)
   })
 })
 
 describe('remainingYears and remainingTurns', () => {
   it('counts down the remaining years and turns', () => {
-    const state = stateWith({ turn: 5, yearCount: 10 })
+    const state = stateWith({ turn: 5, year: 2, yearCount: 10 })
     expect(remainingYears(state)).toBe(9)
     expect(remainingTurns(state)).toBe(36)
   })
 
   it('uses the fallback year count when the state omits it', () => {
-    const state = stateWith({ turn: 3 })
+    const state = stateWith({ turn: 3, year: 1 })
     expect(remainingYears(state)).toBe(10)
     expect(remainingYears(state, 6)).toBe(6)
   })

@@ -41,6 +41,7 @@ const map: MapData = {
 const state: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [
     { id: 'P1', name: 'One', color: '#a84632' },
     { id: 'P2', name: 'Two', color: '#2d5f9e' },
@@ -87,9 +88,9 @@ function buildHook(overrides: Partial<Parameters<typeof useGameIntentions>[0]> =
 
 describe('useGameIntentions', () => {
   it('draws the own orders as drafts, or as sealed ones once sealed and unchanged', () => {
-    expect(buildHook({ ownOrdersSealed: false }).result.current.intentions[0].source).toBe(
-      'draft',
-    )
+    expect(
+      buildHook({ ownOrdersSealed: false }).result.current.intentions[0].source,
+    ).toBe('draft')
     expect(buildHook({ ownOrdersSealed: true }).result.current.intentions[0].source).toBe(
       'submitted',
     )
@@ -110,7 +111,7 @@ describe('useGameIntentions', () => {
 
   it('builds winter investments for the active player in winter', () => {
     const { result } = buildHook({
-      state: { ...state, season: 'winter' },
+      state: { ...state, season: 'winter', phase: 'winter' },
       preview: {
         errors: [],
         chains: [],

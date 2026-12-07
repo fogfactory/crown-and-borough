@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { endAngle, ivyLeaves, pathPoints, roundedPath, roundedPolyline } from './lineage-art'
+import {
+  endAngle,
+  ivyLeaves,
+  pathPoints,
+  roundedPath,
+  roundedPolyline,
+} from './lineage-art'
 
 describe('lineage art', () => {
   it('reads the points of a stem path', () => {

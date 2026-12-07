@@ -46,6 +46,7 @@ const map: MapData = {
 const state: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [],
   territories: [
     { id: 'ROS', owner: 'P1', resources: 0, army: null, infrastructures: [] },
@@ -218,6 +219,7 @@ describe('MapViewer winter overlay', () => {
     const winterState: StateData = {
       ...state,
       season: 'winter',
+      phase: 'winter',
       territories: state.territories.map((territory) =>
         territory.id === 'ROS'
           ? {
@@ -337,7 +339,7 @@ describe('MapViewer winter overlay', () => {
   })
 
   it('toggles winter orders and army movements independently', () => {
-    const winterState: StateData = { ...state, season: 'winter' }
+    const winterState: StateData = { ...state, season: 'winter', phase: 'winter' }
     const winterIntentions: WinterIntention[] = [
       {
         kind: 'fief_found',
@@ -389,6 +391,7 @@ describe('MapViewer winter overlay', () => {
     const winterState: StateData = {
       ...state,
       season: 'winter',
+      phase: 'winter',
     }
     const winterIntentions: WinterIntention[] = [
       {
@@ -1246,7 +1249,11 @@ describe('MapViewer territorial overlays', () => {
   })
 
   it('veils the map in the season tint and only snows in winter', () => {
-    const { svg: winterSvg } = renderMap(map, { ...state, season: 'winter' })
+    const { svg: winterSvg } = renderMap(map, {
+      ...state,
+      season: 'winter',
+      phase: 'winter',
+    })
     const winterVeil = winterSvg.querySelector('g[aria-label="Winter veil"]')
 
     expect(winterVeil).toBeInTheDocument()
@@ -1274,6 +1281,17 @@ describe('MapViewer territorial overlays', () => {
     expect(springSvg.querySelector('g[aria-label="Winter snow"]')).not.toBeInTheDocument()
   })
 
+  it('keeps the autumn veil and no snow during the candidacy turn', () => {
+    const { svg } = renderMap(map, { ...state, season: 'winter', phase: 'candidacy' })
+
+    expect(svg.querySelector('g[aria-label="Season veil"]')).toHaveAttribute(
+      'data-season-veil',
+      'autumn',
+    )
+    expect(svg.querySelector('g[aria-label="Winter veil"]')).not.toBeInTheDocument()
+    expect(svg.querySelector('g[aria-label="Winter snow"]')).not.toBeInTheDocument()
+  })
+
   it.each(['plain', 'forest', 'hill', 'mountain', 'swamp'] as const)(
     'engraves the %s terrain under the winter veil',
     (terrain) => {
@@ -1283,6 +1301,7 @@ describe('MapViewer territorial overlays', () => {
       const testState: StateData = {
         ...state,
         season: 'winter',
+        phase: 'winter',
         territories: [state.territories[0]],
       }
       const { svg } = renderMap(testMap, testState)
@@ -1311,7 +1330,7 @@ describe('MapViewer territorial overlays', () => {
     }
     const { svg } = renderMap(
       regionMap,
-      { ...state, season: 'winter' },
+      { ...state, season: 'winter', phase: 'winter' },
       vi.fn(),
       null,
       [],
@@ -1334,7 +1353,11 @@ describe('MapViewer territorial overlays', () => {
   })
 
   it('draws the brass selection above the borders and ownership badges', () => {
-    const { firstTerritory, svg } = renderMap(map, { ...state, season: 'winter' })
+    const { firstTerritory, svg } = renderMap(map, {
+      ...state,
+      season: 'winter',
+      phase: 'winter',
+    })
     const referenceMeanArea = (1000 * 700) / (8 * 4 + 4 * (4 + 1))
     const expectedScale = Math.sqrt((50 * 50) / referenceMeanArea)
     const expectedDots = `0.1 ${4.5 * expectedScale}`
@@ -1394,7 +1417,11 @@ describe('MapViewer territorial overlays', () => {
         impassable: [territory.id === 'ROS' ? 'BRU' : 'ROS'],
       })),
     }
-    const { svg } = renderMap(impassableMap, { ...state, season: 'winter' })
+    const { svg } = renderMap(impassableMap, {
+      ...state,
+      season: 'winter',
+      phase: 'winter',
+    })
     const bordersGroup = svg.querySelector('g[aria-label="Borders"]')
     const mountainChain = bordersGroup?.querySelector('[data-impassable-chain]')
     const winterVeil = svg.querySelector('g[aria-label="Winter veil"]')

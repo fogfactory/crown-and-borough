@@ -65,7 +65,7 @@ func TestTurnReportContainsResolutionSectionsAndRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveTurn: %v", err)
 	}
-	if report.Header != (ReportHeader{Year: 1, Season: models.SeasonSpring, Turn: 1}) {
+	if report.Header != (models.CalendarPosition{Turn: 1, CalendarTurn: 1, Year: 1, Season: models.SeasonSpring, Phase: models.TurnPhaseRegular}) {
 		t.Errorf("report header = %#v", report.Header)
 	}
 	if len(report.Players) != 2 {

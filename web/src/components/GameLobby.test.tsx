@@ -15,9 +15,33 @@ const square = (x: number, y: number): Array<[number, number]> => [
 
 const candidateMap: CandidateMapData = {
   territories: [
-    { id: 'AAA', name: 'A', terrain: 'plain', village: false, points: square(0, 0), adjacencies: ['BBB'], impassable: [] },
-    { id: 'BBB', name: 'B', terrain: 'forest', village: true, points: square(10, 0), adjacencies: ['AAA', 'CCC'], impassable: [] },
-    { id: 'CCC', name: 'C', terrain: 'hill', village: false, points: square(20, 0), adjacencies: ['BBB'], impassable: [] },
+    {
+      id: 'AAA',
+      name: 'A',
+      terrain: 'plain',
+      village: false,
+      points: square(0, 0),
+      adjacencies: ['BBB'],
+      impassable: [],
+    },
+    {
+      id: 'BBB',
+      name: 'B',
+      terrain: 'forest',
+      village: true,
+      points: square(10, 0),
+      adjacencies: ['AAA', 'CCC'],
+      impassable: [],
+    },
+    {
+      id: 'CCC',
+      name: 'C',
+      terrain: 'hill',
+      village: false,
+      points: square(20, 0),
+      adjacencies: ['BBB'],
+      impassable: [],
+    },
   ],
   regions: [
     { id: 'R1', seed: 'AAA', territories: ['AAA', 'BBB'] },
@@ -82,11 +106,12 @@ describe('orderCandidates', () => {
 describe('GameLobby', () => {
   beforeEach(() => {
     fetchMock.mockReset()
-    fetchMock.mockImplementation(async () =>
-      new Response(JSON.stringify(candidateMap), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
+    fetchMock.mockImplementation(
+      async () =>
+        new Response(JSON.stringify(candidateMap), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
     )
     vi.stubGlobal('fetch', fetchMock)
   })
@@ -111,7 +136,9 @@ describe('GameLobby', () => {
     unmount()
     renderLobby({ awaitingCreator: true })
     expect(screen.getByText(/once its creator has confirmed/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Confirm my house and my vote' })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Confirm my house and my vote' }),
+    ).toBeNull()
   })
 
   it('shows a preview of every candidate map', async () => {
@@ -134,7 +161,11 @@ describe('GameLobby', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Move map 3 up' }))
     fireEvent.click(screen.getByRole('button', { name: 'Move map 2 up' }))
     const cards = screen.getAllByRole('listitem')
-    expect(cards.map((card) => card.getAttribute('data-seed-candidate'))).toEqual(['2', '0', '1'])
+    expect(cards.map((card) => card.getAttribute('data-seed-candidate'))).toEqual([
+      '2',
+      '0',
+      '1',
+    ])
     expect(within(cards[0]).getByText('cccc')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Save my vote' }))
     await waitFor(() => expect(onVote).toHaveBeenCalledWith([2, 0, 1]))
@@ -142,7 +173,9 @@ describe('GameLobby', () => {
 
   it('names a game whose seed the creator imposed without a vote', () => {
     renderLobby({ seedCandidates: [] })
-    expect(screen.getByText('The seed of this game was chosen by its creator.')).toBeInTheDocument()
+    expect(
+      screen.getByText('The seed of this game was chosen by its creator.'),
+    ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save my vote' })).toBeNull()
   })
 

@@ -30,11 +30,17 @@ import { useIsDesktop } from '@/lib/use-media-query'
 import { buildOrdersBody } from '@/lib/orders-body'
 import { draftOrdersByNoble } from '@/lib/transfer-preview'
 import { useOrdersPreview, type OrdersPreviewRequest } from '@/lib/use-orders-preview'
-import { internalYear, ownerName, totalTurns } from '@/lib/game-progress'
+import {
+  calendarTurn,
+  internalYear,
+  ownerName,
+  totalTurns,
+  turnLabel,
+} from '@/lib/game-progress'
 import { useGameIntentions } from '@/lib/use-game-intentions'
 import { useDraftedProjection } from '@/lib/use-drafted-projection'
 import { useSupplyAndTransfer } from '@/lib/use-supply-and-transfer'
-import { SEASON_LABEL_KEYS, SEASON_TINT_BG } from '@/lib/season'
+import { SEASON_TINT_BG } from '@/lib/season'
 import { useLocalStorageState, useLocalStorageText } from '@/lib/storage'
 import { useIntentionLayers } from '@/lib/use-intention-layers'
 import { LanguageProvider, useLanguage } from '@/i18n/LanguageContext'
@@ -122,6 +128,7 @@ function AppContent() {
   const [gameReady, setGameReady] = useState(false)
   const [map, setMap] = useState<MapData | null>(null)
   const [state, setState] = useState<StateData | null>(null)
+  const requiredPlayers = state?.required ?? []
   const [report, setReport] = useState<TurnReport | null>(null)
 
   const [chainDrafts, setChainDrafts] = useState<
@@ -130,7 +137,6 @@ function AppContent() {
   const [winterDrafts, setWinterDrafts] = useState<Record<PlayerId, string>>({})
   const [specialDrafts, setSpecialDrafts] = useState<Record<PlayerId, string>>({})
   const [submittedPlayers, setSubmittedPlayers] = useState<PlayerId[]>([])
-  const [requiredPlayers, setRequiredPlayers] = useState<PlayerId[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [createError, setCreateError] = useState<string | null>(null)
@@ -216,35 +222,6 @@ function AppContent() {
     void loadMap()
     return () => controller.abort()
   }, [gameId, gameReady, t])
-
-  useEffect(() => {
-    if (!gameReady || !gameId) return
-    const controller = new AbortController()
-    const loadRequiredPlayers = async () => {
-      try {
-        const response = await fetch(asPlayer(hotseatGamePath(gameId), HOTSEAT_HOST), {
-          signal: controller.signal,
-        })
-        if (!response.ok) return
-        const detail = (await response.json()) as {
-          players: Array<{ id: PlayerId; required: boolean }>
-        }
-        if (!controller.signal.aborted) {
-          setRequiredPlayers(
-            detail.players.filter((player) => player.required).map((player) => player.id),
-          )
-        }
-      } catch {
-        // A stale required-players roster only affects the submission dots;
-        // the next turn change retries this fetch.
-      }
-    }
-    void loadRequiredPlayers()
-    return () => controller.abort()
-    // Refetched once per turn: required-ness only changes when the turn
-    // advances (elimination, a captured noble reaching the dungeon, etc.),
-    // never while players are still submitting for the current one.
-  }, [gameId, gameReady, state?.turn])
 
   useEffect(() => {
     if (!gameReady || !gameId) return
@@ -526,7 +503,7 @@ function AppContent() {
           intentions={intentions}
           winterIntentions={winterIntentions}
           intentionsColor={intentionsColor}
-          {...intentionLayers.forSeason(state.season)}
+          {...intentionLayers.forPhase(state.phase)}
           showTerritoryColors={showTerritoryColors}
           onToggleTerritoryColors={setShowTerritoryColors}
           showRegions={showRegions}
@@ -600,7 +577,7 @@ function AppContent() {
         payload = { ...payload, state: reloaded.state }
         resolvedReport = reloaded.report
       }
-      setState(payload.state)
+      setState({ ...payload.state, required: payload.required })
       setSubmittedPlayers(payload.submitted)
       if (payload.status === 'resolved' && resolvedReport) {
         setReport(resolvedReport)
@@ -609,7 +586,6 @@ function AppContent() {
         setWinterDrafts({})
         setSpecialDrafts({})
         setSubmittedPlayers([])
-        setRequiredPlayers([])
       }
     } catch (error) {
       setActionError(error instanceof Error ? error.message : t('error.resolutionFailed'))
@@ -639,7 +615,6 @@ function AppContent() {
       setWinterDrafts({})
       setSpecialDrafts({})
       setSubmittedPlayers([])
-      setRequiredPlayers([])
       setSelectedId(null)
       setSelectedPlayer(HOTSEAT_HOST)
       setView('game')
@@ -750,9 +725,9 @@ function AppContent() {
           >
             {state
               ? t(desktop ? 'app.progress' : 'app.progressShort', {
-                  season: t(SEASON_LABEL_KEYS[state.season]),
+                  season: turnLabel(state, t),
                   year: 1000 + internalYear(state),
-                  turn: state.turn,
+                  turn: calendarTurn(state),
                   total: totalTurns(state),
                 })
               : t('app.loading')}
@@ -910,6 +885,10 @@ function AppContent() {
                         }
                         submitting={resolving ? 'seal' : null}
                         error={actionError}
+                        required={
+                          requiredPlayers.length === 0 ||
+                          requiredPlayers.includes(selectedPlayer)
+                        }
                         onSeal={() => void submitOrders()}
                       />
                     ) : null

@@ -142,11 +142,11 @@ func TestRoyalElectionVoicesAndThresholds(t *testing.T) {
 }
 
 func TestRoyalElectionOpening(t *testing.T) {
-	sheets := map[models.PlayerID][]models.WinterOrder{"P1": {royalCandidacy("O1", "HUG")}}
+	sheets := map[models.PlayerID][]models.WinterOrder{"P1": {royalCandidacy("O1", "HUG"), royalBallot("O2", "HUG")}}
 	closed := func(name string, state *models.GameState) {
 		t.Run(name, func(t *testing.T) {
 			resolution := resolveElectionSheets(t, state, sheets)
-			if reason := electionRejections(resolution.Events)["O1"]; reason != "election_not_open" {
+			if reason := electionRejections(resolution.Events)["O2"]; reason != "election_not_open" {
 				t.Fatalf("rejections = %#v, want election_not_open", electionRejections(resolution.Events))
 			}
 		})
@@ -193,8 +193,8 @@ func TestRoyalCandidateEligibility(t *testing.T) {
 		"P2": {royalCandidacy("O1", "ANN"), royalCandidacy("O2", "LEO")},
 		"P3": {royalCandidacy("O1", "ABE")},
 	})
-	if reason := electionRejections(resolution.Events)["O2"]; reason != "candidate_not_eligible" {
-		t.Fatalf("OTO (no fief) rejected with %q", reason)
+	if reason := withdrawnCandidacies(resolution.Events)["OTO"]; reason != "candidate_not_eligible" {
+		t.Fatalf("OTO (no fief) withdrawn with %q", reason)
 	}
 	result := royalResult(t, resolution.Events)
 	if len(result.Candidates) != 1 || result.Candidates[0].NobleCode != "ABE" {
@@ -280,8 +280,8 @@ func TestNobleElectedBishopThisWinterCannotStandForTheThrone(t *testing.T) {
 	if bishop, ok := resolution.State.BishopOf("R2"); !ok || bishop != "N3" {
 		t.Fatalf("bishop of R2 = %q, %v, want N3 (rejections %#v)", bishop, ok, electionRejections(resolution.Events))
 	}
-	if reason := electionRejections(resolution.Events)["O3"]; reason != "candidate_not_eligible" {
-		t.Fatalf("royal candidacy of the noble elected bishop rejected with %q", reason)
+	if reason := withdrawnCandidacies(resolution.Events)["ABE"]; reason != "candidate_not_eligible" {
+		t.Fatalf("royal candidacy of the noble elected bishop withdrawn with %q", reason)
 	}
 }
 
@@ -293,8 +293,8 @@ func TestKingAndPopeAreNeverTheSameNoble(t *testing.T) {
 		resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
 			"P1": {royalCandidacy("O1", "HUG")},
 		})
-		if reason := electionRejections(resolution.Events)["O1"]; reason != "candidate_not_eligible" {
-			t.Fatalf("pope candidacy for the throne rejected with %q", reason)
+		if reason := withdrawnCandidacies(resolution.Events)["HUG"]; reason != "candidate_not_eligible" {
+			t.Fatalf("pope candidacy for the throne withdrawn with %q", reason)
 		}
 	})
 	t.Run("the king cannot stand for the conclave", func(t *testing.T) {
@@ -304,8 +304,8 @@ func TestKingAndPopeAreNeverTheSameNoble(t *testing.T) {
 		resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
 			"P1": {candidacy("O1", "HUG", "")},
 		})
-		if reason := electionRejections(resolution.Events)["O1"]; reason != "candidate_not_eligible" {
-			t.Fatalf("king candidacy for the conclave rejected with %q", reason)
+		if reason := withdrawnCandidacies(resolution.Events)["HUG"]; reason != "candidate_not_eligible" {
+			t.Fatalf("king candidacy for the conclave withdrawn with %q", reason)
 		}
 	})
 	t.Run("a noble elected pope this winter cannot be elected king", func(t *testing.T) {
@@ -322,8 +322,8 @@ func TestKingAndPopeAreNeverTheSameNoble(t *testing.T) {
 		if resolution.State.King != nil {
 			t.Fatalf("king = %v, the new pope cannot be crowned", *resolution.State.King)
 		}
-		if reason := electionRejections(resolution.Events)["O3"]; reason != "candidate_not_eligible" {
-			t.Fatalf("rejections = %#v, want the royal candidacy refused", electionRejections(resolution.Events))
+		if reason := withdrawnCandidacies(resolution.Events)["HUG"]; reason != "candidate_not_eligible" {
+			t.Fatalf("withdrawn = %#v, want the royal candidacy refused", withdrawnCandidacies(resolution.Events))
 		}
 	})
 }

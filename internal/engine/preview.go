@@ -107,7 +107,12 @@ func PreviewOrders(game *models.GameState, balance assetgen.Balance, playerID mo
 	markSource(appeasementErrors, 0, InputSourceSpecial)
 	preview.Errors = append(preview.Errors, appeasementErrors...)
 
-	if game.Season != models.SeasonWinter {
+	if game.Phase() == models.TurnPhaseCandidacy {
+		// Only the candidacies read: the rest is in Errors.
+		previewCandidacies(&preview, game, balance, playerID, input)
+		return preview, nil
+	}
+	if game.Phase() == models.TurnPhaseRegular {
 		preview.Warnings = previewChainWarnings(game, balance, playerID, input)
 		for _, submission := range input.Chains {
 			chain, _ := orders.ParseChain(submission.Text, game)
@@ -285,12 +290,6 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 			entry.Applied = true
 			entry.Reason = "royal_accord_pending"
 		}
-		if event.Reason == "unknown_candidate" && entry.Order.Type == models.WinterOrderTypeVote && votesForOtherPlayer(game, playerID, entry.Order.NobleCode) {
-			// Candidacies are filed on the other players' private sheets: the
-			// preview cannot know whether this noble will stand.
-			entry.Applied = true
-			entry.Reason = "candidate_pending"
-		}
 		entry.Cost = event.ResourceSpent
 		entry.Level = event.Level
 		entry.Territory = event.TerritoryID
@@ -396,16 +395,6 @@ func isBallotOrder(order models.WinterOrder) bool {
 	return order.Type == models.WinterOrderTypeCandidacy || order.Type == models.WinterOrderTypeVote
 }
 
-// votesForOtherPlayer reports whether the code names a noble of another player.
-func votesForOtherPlayer(game *models.GameState, playerID models.PlayerID, code models.NobleCode) bool {
-	for _, noble := range game.Nobles {
-		if noble.Code == string(code) {
-			return noble.OwnerID != playerID
-		}
-	}
-	return false
-}
-
 // previewManeuverLegs plans the maneuvers of a drafted chain for the army of
 // playerID that receives it, if there is one.
 func previewManeuverLegs(game *models.GameState, playerID models.PlayerID, chain models.Chain) [][]ManeuverLeg {
@@ -425,4 +414,41 @@ func firstOutcomes(events []Event) map[models.OrderID]Event {
 		}
 	}
 	return outcomes
+}
+
+// previewCandidacies lists the K lines of the player's sheet of the candidacy
+// turn with the outcome the call would give each of them: the noble is the
+// player's and may stand, the election is called, and one candidacy per
+// election.
+func previewCandidacies(preview *OrdersPreview, game *models.GameState, balance assetgen.Balance, playerID models.PlayerID, input OrdersInput) {
+	texts := make([]string, 0, len(input.Winter))
+	for _, submission := range input.Winter {
+		if submission.Player == playerID {
+			texts = append(texts, submission.Lines)
+		}
+	}
+	ctx := candidacyContext(game, balance)
+	sheet := strings.Join(texts, "\n")
+	for _, line := range orders.ParseWinterSheetLines(sheet, game) {
+		entry := WinterLinePreview{Line: line.Line}
+		switch {
+		case isCandidacyParseError(line):
+			parseError := newInputError(playerID, "", line.Line, "parse_"+line.Error.Code, line.Error.MessageKey, line.Error.MessageArgs...)
+			parseError.Source = InputSourceWinter
+			entry.ParseError = &parseError
+		case line.Winter != nil && line.Winter.Type == models.WinterOrderTypeCandidacy:
+			order := *line.Winter
+			order.ID = models.OrderID(fmt.Sprintf("W%d", line.Line))
+			entry.Order = &order
+			entry.Territory = winterOrderTerritory(game, order)
+			if _, _, reason := ctx.classifyCandidacy(playerID, order); reason != "" {
+				entry.Reason = reason
+			} else {
+				entry.Applied = true
+			}
+		default:
+			continue
+		}
+		preview.Winter = append(preview.Winter, entry)
+	}
 }

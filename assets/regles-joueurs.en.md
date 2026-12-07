@@ -36,6 +36,18 @@ A game lasts 1 to 50 years (10 by default). Each year has four turns:
 **spring, summer, autumn** (the action seasons) and **winter**. The interface
 shows the historical year `1000 + year`.
 
+**The call to candidacies.** When, at the start of winter, an election
+(bishopric, conclave or throne) is open and at least one noble can stand in it,
+an extra turn is inserted between autumn and winter. It is a real turn: it has
+its deadline and resolves by itself at the deadline. But it counts neither among
+the turns, nor among the years or seasons of the game; it carries the season and
+the year of the winter it precedes. Its sheet holds only candidacy lines `K E`,
+`K P` and `K R`: no chain, no card, no other order. Candidacies are public to
+everyone and binding: they cannot be withdrawn. The chat stays open to bargain
+for votes. A house with no eligible noble need not seal, but it is told about the
+turn (with its number of voices in the called elections if you turned
+notifications on). See section 7 for the elections.
+
 **Setup.** A game seats 2 to 12 players. Each player starts with:
 
 - a **capital**: a castle on a non-mountain territory, with
@@ -385,6 +397,10 @@ The full list is in appendix B. What you need to know:
   lost over the winter, across the whole map, founds or grows a village near
   where the stock was lost.
 
+Candidacies for elections are not declared on the winter sheet but during the
+call to candidacies, which comes before it (section 1). Winter takes only the
+votes: a `K` line is refused there.
+
 Winter orders resolve in steps, in a fixed order: the pope's sanctions,
 royal orders, management, inquiries and filed trials, dissolutions,
 marriages, elections, investiture, end of winter, then judgments and
@@ -480,7 +496,7 @@ is refused.
 
 A bishop, a cardinal or the pope cannot marry while holding the title.
 Marriages are concluded before elections: a man who is both betrothed
-(matching orders) and a candidate is married first, his candidacy is rejected
+(matching orders) and a candidate is married first, his candidacy is withdrawn
 and the votes backing him are lost.
 
 Each marriage has a **weight**: that of the weaker spouse, based on their
@@ -563,8 +579,8 @@ as regent in his place.
 
 **Electing a king.** If the throne is vacant, at least 3 titled nobles can
 vote and the clergy can anoint, an election opens. Put forward a candidate
-with `K R NNN` (a man, free or hostage, holding a fief, not excommunicated, neither bishop, cardinal nor pope), then vote with
-`V R NNN`. Each titled noble gives one vote to their player. The winner must
+with `K R NNN` during the call to candidacies (a man, free or hostage, holding a fief, not excommunicated, neither bishop, cardinal nor pope), then vote in winter with
+`V R NNN`, for a declared candidate. With no declared candidate, the election does not take place and the throne stays vacant. Each titled noble gives one vote to their player. The winner must
 be alone at the top, with **at least 3 votes**, including the
 **anointing**: two bishops' votes, or one vote from a cardinal or the pope.
 
@@ -586,13 +602,16 @@ points, but they bring votes and powers.
 A bishopric without a bishop opens an election in winter as soon as **each
 of its villages and castles** is held by a player.
 
-- **Candidacy**: `K E NNN BBB`, where `BBB` is the bishopric's seed village.
-  The candidate is an unmarried, non-excommunicated man, free or hostage (not in a dungeon).
-- **Vote**: `V E NNN BBB`. Your player weighs 1 vote per village or castle held in
+- **Candidacy**: `K E NNN BBB` during the call to candidacies, where `BBB` is
+  the bishopric's seed village. The candidate is an unmarried,
+  non-excommunicated man, free or hostage (not in a dungeon). One candidacy per
+  election and per player. If a candidate marries, is captured or is
+  excommunicated during winter, his candidacy is withdrawn.
+- **Vote**: `V E NNN BBB` in winter, for a declared candidate. Your player weighs 1 vote per village or castle held in
   the bishopric (2 for the seed village), plus 1 per bishop, 2 per cardinal,
   3 for the pope and 1 per abbess of that bishopric.
-- The best-placed candidate wins, if alone at the top. Otherwise the seat
-  stays vacant until the next winter.
+- The best-placed candidate wins, if alone at the top. Otherwise, or if nobody
+  declared, the seat stays vacant until the next winter; the report notes it.
 
 ### Cardinals and the pope
 
@@ -605,9 +624,14 @@ pays its own bid. If equal bids contest the last place, they all fail, nothing
 is paid, and the place stays vacant.
 
 As soon as 2 cardinals are in play and the papal throne is empty, a
-**conclave** opens. Candidates are bishops or cardinals (`K P NNN`). Only
-cardinals vote, one vote each (`V P NNN`). The winner needs **more than half**
+**conclave** opens. Candidates are bishops or cardinals (`K P NNN`, declared
+during the call to candidacies). Only cardinals vote in winter, one vote each
+(`V P NNN`), for a declared candidate. The winner needs **more than half**
 of all cardinals.
+
+Votes are public: the winter report gives, for each election, the votes of
+each candidate and, for each house holding votes, the candidate it chose (or
+that it did not vote).
 
 A title won in winter only serves from the next winter on. A religious title
 is lost on death or through excommunication, never through capture.
@@ -790,6 +814,8 @@ It exists in online games only: it is absent in hotseat.
   there are no groups. You can open a new conversation with any house still
   in play, and keep the existing ones even if the other house is eliminated.
   An eliminated player can still write.
+- **The call to candidacies.** It is a turn like any other for the chat, which
+  stays open.
 - **Signature.** Each message is signed with the name of your house, with its
   crest and colour. Your account never appears.
 - **Who reads what.** Everyone reads the public room. A private conversation
@@ -949,9 +975,10 @@ card. Army orders are free.
 | `T D NNN XXX` | Renounce `NNN`'s exiled or usurped title on fief `XXX` | `NNN` holds that title | 0 |
 | `M N NNN MMM` | Marriage | matching order from the other player | 0 |
 | `W X` · `W R` · `W F` · `W G` | Royal orders | king or regent | 0 |
-| `K R NNN` · `V R NNN` | Candidacy and vote for the throne | vacant throne | 0 |
-| `K E NNN BBB` · `V E NNN BBB` | Candidacy and vote for a bishopric | vacant bishopric | 0 |
-| `K P NNN` · `V P NNN` | Candidacy and vote in the conclave | at least 2 cardinals | 0 |
+| `K R NNN` | Candidacy for the throne (call to candidacies) | vacant throne | 0 |
+| `K E NNN BBB` | Candidacy for a bishopric (call to candidacies) | vacant bishopric | 0 |
+| `K P NNN` | Candidacy in the conclave (call to candidacies) | at least 2 cardinals | 0 |
+| `V R NNN` · `V E NNN BBB` · `V P NNN` | Vote for a declared candidate (throne, bishopric, conclave) | open election | 0 |
 | `N C NNN [R]` | Bid to promote your bishop to cardinal | bid `R` (optional) | {{religion.cardinal_cost}} min. |
 | `X E NNN` · `X L NNN` | Excommunicate · lift the excommunication | pope | 0 |
 | `X D NNN` | Dissolve a marriage | pope and a spouse's request | 0 |
@@ -964,14 +991,16 @@ card. Army orders are free.
 **Resolution order.** Each step sees the outcome of the previous ones:
 
 1. the state is frozen: a seat freed this winter is only elected next
-   winter;
+   winter; the registry of elections is frozen as early as the call to
+   candidacies, when there is one;
 2. excommunications and lifts;
 3. royal orders, then management (investments, cardinal purchases, noble
    cards);
 4. inquiries and filing of trials;
 5. marriage dissolutions;
 6. marriages;
-7. elections: bishoprics, conclave, then the throne;
+7. elections: the candidacies of the call are checked again, then votes for
+   the bishoprics, the conclave and the throne, in that order;
 8. investiture of the elected;
 9. end of winter: hands, vacant fiefs, stock conservation and
    repatriation, prosperity;

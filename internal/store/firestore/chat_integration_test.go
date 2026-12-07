@@ -40,7 +40,7 @@ func TestFirestoreChatBackend(t *testing.T) {
 			AuthorHouseID: models.PlayerID("P1"),
 			Body:          body,
 			CreatedAt:     at,
-			Turn:          store.ChatTurn{Number: 3, Season: models.SeasonAutumn, Year: 1},
+			Turn:          models.CalendarPosition{Turn: 3, CalendarTurn: 3, Year: 1, Season: models.SeasonAutumn, Phase: models.TurnPhaseRegular},
 		}
 	}
 	first, err := backend.AppendChatMessage(ctx, gameID, "alice", message("public", base, "one"), nil, time.Second)

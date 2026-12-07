@@ -15,10 +15,7 @@ import (
 // play is rejected alone when applied, never by failing the winter. Nothing is
 // discarded or drawn in winter.
 func validateDeckOrders(game *models.GameState, deckOrders map[models.PlayerID][]models.DeckOrder) error {
-	players := make(map[models.PlayerID]bool, len(game.Players))
-	for _, player := range game.Players {
-		players[player.ID] = true
-	}
+	players := playerSet(game)
 	for _, playerID := range sortedDeckPlayerIDs(deckOrders) {
 		if !players[playerID] {
 			return fmt.Errorf("engine: resolve winter: unknown player %q", playerID)

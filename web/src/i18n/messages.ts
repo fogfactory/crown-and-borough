@@ -183,7 +183,8 @@ const englishMessages = {
   'nav.faq': 'FAQ',
   'admin.nav': 'Admin',
   'admin.title': 'Game repair',
-  'admin.intro': 'Corrections applied on the server to a game in progress. A preview is shown first; nothing is written until you confirm.',
+  'admin.intro':
+    'Corrections applied on the server to a game in progress. A preview is shown first; nothing is written until you confirm.',
   'admin.action': 'Action',
   'admin.addTroops': 'Add troops',
   'admin.addResources': 'Add resources',
@@ -376,12 +377,14 @@ const englishMessages = {
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': 'Winter order diagnostics',
   'orders.winterCostEstimate': 'Estimated cost: {spent} / {available} resources',
-  'orders.winterCostGiven': 'Estimated cost: {spent} / {available} resources (given: {given})',
+  'orders.winterCostGiven':
+    'Estimated cost: {spent} / {available} resources (given: {given})',
   'orders.submittedEditable':
     'Orders sealed. Break the seal to edit them, or reseal your changes.',
   'orders.sketchSaved': 'Sketch saved. Your orders are not sealed yet.',
   'orders.unsavedChanges': 'Unsaved changes',
-  'orders.unsavedLeave': 'You have unsaved changes to your orders. Leave this page anyway?',
+  'orders.unsavedLeave':
+    'You have unsaved changes to your orders. Leave this page anyway?',
   'orders.draftDiffers': 'Differs from the server version',
   'orders.restoreFromServer': 'Restore from server',
   'orders.saveSketch': 'Save sketch',
@@ -423,16 +426,15 @@ const englishMessages = {
   'orders.electionPopeHeading': 'Conclave',
   'orders.electionKingHeading': 'Royal election',
   'orders.electionKingRule':
-    'Relative majority, at least {minVotes} voices and the blessing of the clergy (2 bishops or 1 cardinal among your voters). Candidacy: K R NNN. Vote: V R NNN',
+    'Relative majority, at least {minVotes} voices and the blessing of the clergy (2 bishops or 1 cardinal among your voters).',
   'orders.electionKingClergy':
     'Clergy among your voices: {count} (cardinal or pope: {cardinal}). Two bishops or one cardinal behind a candidate anoint him.',
   'orders.electionKingCardinalYes': 'yes',
   'orders.electionKingCardinalNo': 'no',
   'orders.voiceFief': '{name} (fief): {votes}',
-  'orders.electionBishopRule':
-    'Relative majority. Candidacy: K E NNN {seat}. Vote: V E NNN {seat}',
+  'orders.electionBishopRule': 'Relative majority.',
   'orders.electionPopeRule':
-    'Absolute majority: {required} voices. Candidacy: K P NNN. Vote: V P NNN (by one of your cardinals)',
+    'Absolute majority: {required} voices. Votes are cast by your cardinals.',
   'orders.electionVoices': 'Your voices: {voices}',
   'orders.electionNoVoice': 'You hold no voice in this election.',
   'orders.voiceSeat': 'Seat {territory}: {votes}',
@@ -446,10 +448,7 @@ const englishMessages = {
   'orders.holder.bishop': 'Bishop {name}',
   'orders.holder.cardinal': 'Cardinal {name}',
   'orders.holder.abbess': 'Abbess {name}',
-  'orders.electionCandidateHint': 'Click a noble to add their candidacy:',
-  'orders.electionCandidateAdded': 'Candidacy added',
   'orders.electionCandidacyComment': 'candidacy {name}',
-  'orders.electionVoteForMe': 'Vote for this candidate too',
   'orders.electionNoCandidate':
     'None of your nobles can run (free, unmarried, not excommunicated men only).',
   'orders.calamityForecast':
@@ -522,9 +521,11 @@ const englishMessages = {
   'reports.ritual.declared': 'Ritual prepared.',
   'reports.ritual.succeeded': 'The ritual bent a calamity onto the region of {region}.',
   'reports.ritual.failed': 'The ritual bent no calamity.',
-  'reports.ritual.succeeded_enchantress': 'The ritual kept a calamity away from the region of {region}.',
+  'reports.ritual.succeeded_enchantress':
+    'The ritual kept a calamity away from the region of {region}.',
   'reports.ritual.failed_enchantress': 'The ritual met no calamity to keep away.',
-  'reports.ritual.succeeded_astrologer': 'The ritual struck a calamity from the draw pile.',
+  'reports.ritual.succeeded_astrologer':
+    'The ritual struck a calamity from the draw pile.',
   'reports.ritual.benevolent_forces': 'Benevolent forces are at work.',
   'reports.ritual.malevolent_forces': 'Malevolent forces are at work.',
   'orders.ritual': 'Ritual',
@@ -569,7 +570,8 @@ const englishMessages = {
   'orders.comment.appeasePaid': '{name} pays to appease the revolt at {territory}',
   'orders.liftExcommunication': 'Lift an excommunication (X L)',
   'orders.buyCardinal': 'Bid for a cardinal (N C)',
-  'orders.buyCardinalHelp': 'Minimum bid: {cost} R. You may bid more: the highest bid wins the place and pays its own bid. A tie on the last place makes every tied bid fail, at no cost.',
+  'orders.buyCardinalHelp':
+    'Minimum bid: {cost} R. You may bid more: the highest bid wins the place and pays its own bid. A tie on the last place makes every tied bid fail, at no cost.',
   'orders.field.bid': 'Bid (R, optional)',
   'orders.foundFief': 'Found a fief (T F)',
   'orders.foundFiefHelp':
@@ -580,7 +582,8 @@ const englishMessages = {
     'Add to a fief a free territory next to it that one of your armies holds alone. The title does not change.',
   'orders.field.splitOrigin': 'Origin',
   'orders.option.newFief': 'New fief',
-  'orders.hint.splitTooLarge': 'A detached group holds {max} territories at most (lower rank, and the original fief keeps 3).',
+  'orders.hint.splitTooLarge':
+    'A detached group holds {max} territories at most (lower rank, and the original fief keeps 3).',
   'orders.comment.splitFief': 'split fief {capital} for {name}',
   'orders.changeRank': 'Raise a fief by one rank (T R)',
   'orders.changeRankHelp':
@@ -661,7 +664,8 @@ const englishMessages = {
   'orders.comment.changeRank': 'raise fief {capital} to {title}',
   'orders.comment.vote': 'vote {name}',
   'orders.comment.recruit': 'recruit {name} on {territory}',
-  'orders.comment.recruitEon': 'recruit {name} on {territory}, disguised as a chevalier d’Éon',
+  'orders.comment.recruitEon':
+    'recruit {name} on {territory}, disguised as a chevalier d’Éon',
   'orders.comment.dignity': '{dignity} for {name}',
   'orders.comment.claim': 'claim of {name} by {heir}',
   'orders.comment.playSpecial': '{card} on {target}',
@@ -739,6 +743,7 @@ const englishMessages = {
   'orders.nobleStatus.hostage': 'Hostage',
   'orders.nobleStatus.dungeon': 'Dungeon',
   'reports.title': 'Turn report {turn}',
+  'reports.candidacyTitle': 'Call to candidacies report',
   'reports.resolutionComplete': 'Resolution complete',
   'reports.incomeCredited': '+{count} R credited',
   'reports.incomeLost': 'lost, no capital, castle, or village to receive it',
@@ -786,8 +791,10 @@ const englishMessages = {
   'reports.winterRealm': 'Realm',
   'reports.winterHouseCost': 'cost: {cost} R',
   'reports.winterOrderCost': '{cost} R',
-  'reports.winterBalance': 'Stocks {before} R − costs {cost} R = {left} R → kept {after} R',
-  'reports.winterBalanceReceived': 'Stocks {before} R − costs {cost} R + received {received} R = {left} R → kept {after} R',
+  'reports.winterBalance':
+    'Stocks {before} R − costs {cost} R = {left} R → kept {after} R',
+  'reports.winterBalanceReceived':
+    'Stocks {before} R − costs {cost} R + received {received} R = {left} R → kept {after} R',
   'reports.winterInfra.mill': 'mill',
   'reports.winterInfra.castle': 'castle',
   'reports.winterInfra.supply_depot': 'supply depot',
@@ -796,18 +803,23 @@ const englishMessages = {
   'reports.winterDesc.recruitNoble': 'Recruits {noble} at {territory}.',
   'reports.winterDesc.build': 'Builds a {infra} at {territory}.',
   'reports.winterDesc.upgrade': 'Upgrades the {infra} at {territory}.',
-  'reports.winterDesc.upgradeLevel': 'Upgrades the {infra} at {territory} to level {level}.',
+  'reports.winterDesc.upgradeLevel':
+    'Upgrades the {infra} at {territory} to level {level}.',
   'reports.winterDesc.fortify': 'Fortifies {territory}.',
   'reports.winterDesc.capital_elected': 'Makes {territory} the capital of its fief.',
   'reports.winterDesc.noble_transfer': 'Moves {noble} to {territory}.',
   'reports.winterDesc.transfer': 'Sends {amount} R from {source} to {target}.',
   'reports.winterDesc.fief_founded': 'Founds a fief held by {noble}, around {territory}.',
   'reports.winterDesc.fief_assigned': 'Gives the fief of {territory} to {noble}.',
-  'reports.winterDesc.fief_auto_assigned': 'The fief of {territory} goes to {noble} by default.',
+  'reports.winterDesc.fief_auto_assigned':
+    'The fief of {territory} goes to {noble} by default.',
   'reports.winterDesc.fief_annexed': 'Annexes {territory} to the fief of {noble}.',
-  'reports.winterDesc.fief_split': 'Splits off a fief held by {noble}, around {territory}.',
-  'reports.winterDesc.fief_rank_changed': 'Raises the rank of the fief of {noble} at {territory}.',
-  'reports.winterDesc.marriage_refused': 'Marriage proposed for {noble}: not reciprocated.',
+  'reports.winterDesc.fief_split':
+    'Splits off a fief held by {noble}, around {territory}.',
+  'reports.winterDesc.fief_rank_changed':
+    'Raises the rank of the fief of {noble} at {territory}.',
+  'reports.winterDesc.marriage_refused':
+    'Marriage proposed for {noble}: not reciprocated.',
   'reports.winterDesc.noble_draw': 'Draws a noble card.',
   'reports.winterDesc.noble_discard': 'Discards a card from the noble hand.',
   'reports.winterDesc.inquiry': 'Investigates {noble}.',
@@ -817,7 +829,8 @@ const englishMessages = {
   'reports.winterDesc.ritual_astrologer': 'Ritual of the Astrologer {noble}',
   'reports.winterDesc.trial_filed': 'Puts {noble} on trial.',
   'reports.winterDesc.dignity': 'Confers the dignity of {dignity} on {noble}.',
-  'reports.winterDesc.prosperity_founded': 'A village is founded on free land at {target}, from {source}.',
+  'reports.winterDesc.prosperity_founded':
+    'A village is founded on free land at {target}, from {source}.',
   'reports.winterGroup.domain': 'Domain and armies',
   'reports.winterGroup.titles': 'Fiefs and titles',
   'reports.winterGroup.court': 'Court and family',
@@ -833,6 +846,8 @@ const englishMessages = {
   'reports.electionPope': 'Conclave',
   'reports.electionKing': 'Royal election',
   'reports.electionAnointed': '(anointed)',
+  'reports.electionBallots': 'Votes',
+  'reports.electionNoBallot': 'no vote',
   'reports.electionResult.no_anointment':
     'no blessing from the clergy, the throne stays vacant',
   'reports.electionRequired': '{count} voices needed',
@@ -852,17 +867,27 @@ const englishMessages = {
   'reports.fiefDissolved': '{capital}: {owner}’s fief is dissolved ({reason})',
   'reports.fiefMemberOccupied': '{territory} (fief of {capital}) occupied by {occupant}',
   'reports.reason.no_claim_to_renounce': 'This noble holds no claim to renounce.',
-  'reports.reason.noble_not_contested': 'This noble carries no exiled or usurped title on this fief.',
-  'reports.fiefUsurped': '{capital}: {noble} usurps the fief, which passes from {previousOwner} to {owner}; {exiled} is exiled',
-  'reports.fiefClaimUsurped': '{capital}: {noble} usurps the fief of the dead titleholder for {owner}; the heir {exiled} is exiled',
-  'reports.fiefRestored': '{capital}: the fief is retaken and returns to {owner}; {noble} is its titleholder again',
-  'reports.fiefUsurperDied': '{capital}: the usurper is dead; {noble} recovers the fief, which returns to {owner}',
-  'reports.fiefLegitimised': '{capital}: the exiled titleholder is dead; {noble} is now the official titleholder',
-  'reports.fiefExileReplaced': '{capital}: the exiled titleholder is dead; {noble} becomes the new exile',
+  'reports.reason.noble_not_contested':
+    'This noble carries no exiled or usurped title on this fief.',
+  'reports.fiefUsurped':
+    '{capital}: {noble} usurps the fief, which passes from {previousOwner} to {owner}; {exiled} is exiled',
+  'reports.fiefClaimUsurped':
+    '{capital}: {noble} usurps the fief of the dead titleholder for {owner}; the heir {exiled} is exiled',
+  'reports.fiefRestored':
+    '{capital}: the fief is retaken and returns to {owner}; {noble} is its titleholder again',
+  'reports.fiefUsurperDied':
+    '{capital}: the usurper is dead; {noble} recovers the fief, which returns to {owner}',
+  'reports.fiefLegitimised':
+    '{capital}: the exiled titleholder is dead; {noble} is now the official titleholder',
+  'reports.fiefExileReplaced':
+    '{capital}: the exiled titleholder is dead; {noble} becomes the new exile',
   'reports.claimRenounced': '{noble} gives up the claim on {target}',
-  'reports.titleRenouncedExiled': '{capital}: {noble} gives up the exiled title; the usurper becomes the official titleholder',
-  'reports.titleRenouncedUsurped': '{capital}: {noble} gives back the usurped title, which returns to the exile',
-  'reports.fiefCapitalOccupied': '{capital}: the capital is occupied by {occupant} without being conquered',
+  'reports.titleRenouncedExiled':
+    '{capital}: {noble} gives up the exiled title; the usurper becomes the official titleholder',
+  'reports.titleRenouncedUsurped':
+    '{capital}: {noble} gives back the usurped title, which returns to the exile',
+  'reports.fiefCapitalOccupied':
+    '{capital}: the capital is occupied by {occupant} without being conquered',
   'fief.exiledTitle.barony': 'exiled Baron',
   'fief.exiledTitle.county': 'exiled Count',
   'fief.exiledTitle.marquisate': 'exiled Marquis',
@@ -870,9 +895,11 @@ const englishMessages = {
   'lineage.usurper': 'usurper',
   'lineage.claimRenounced': 'Claim on {target} renounced',
   'orders.renounceClaim': 'Renounce a claim (T C)',
-  'orders.renounceClaimHelp': 'Free. Gives up the claim of one of your heirs; its claim card returns to the discard pile and the heir may claim again with another card.',
+  'orders.renounceClaimHelp':
+    'Free. Gives up the claim of one of your heirs; its claim card returns to the discard pile and the heir may claim again with another card.',
   'orders.renounceTitle': 'Renounce an exiled or usurped title (T D)',
-  'orders.renounceTitleHelp': 'Free. An exiled title is abandoned and the usurper becomes the official titleholder. A usurped title is given back: the exile recovers it and the fief returns to the exile’s owner.',
+  'orders.renounceTitleHelp':
+    'Free. An exiled title is abandoned and the usurper becomes the official titleholder. A usurped title is given back: the exile recovers it and the fief returns to the exile’s owner.',
   'orders.field.contestedTitle': 'Title',
   'orders.option.claimOn': '{heir}, claim on {target}',
   'orders.option.exiled': '{noble}, exiled from {fief}',
@@ -1023,18 +1050,13 @@ const englishMessages = {
     'Whispers of trials awaiting the guilty spread through the kingdom.',
   'rumor.justice.level3':
     'The whole realm talks of justice: no murderer sleeps easy any more.',
-  'rumor.calamity.level0':
-    'The sky is clear and the peasants talk of nothing but fairs.',
-  'rumor.calamity.level1':
-    'Talk of ravens on the belfries.',
-  'rumor.calamity.level2':
-    'The old women say the coming year will be hard.',
-  'rumor.calamity.level3':
-    'Preachers foretell scourges; the barns stand empty.',
+  'rumor.calamity.level0': 'The sky is clear and the peasants talk of nothing but fairs.',
+  'rumor.calamity.level1': 'Talk of ravens on the belfries.',
+  'rumor.calamity.level2': 'The old women say the coming year will be hard.',
+  'rumor.calamity.level3': 'Preachers foretell scourges; the barns stand empty.',
   'rumor.calamity.level4':
     'The bells ring with no one to ring them: graves are already being dug.',
-  'rumor.calamity.level5':
-    'The horsemen are on their way: no land will be spared.',
+  'rumor.calamity.level5': 'The horsemen are on their way: no land will be spared.',
   'rumor.assassination.killing':
     'A noble was found dead; whispers say the deed was no accident.',
   'rumor.assassination': 'Courtiers whisper of daggers and poisoned cups.',
@@ -1105,7 +1127,8 @@ const englishMessages = {
   'reports.combat.castleBonus': 'fortification +{bonus}',
   'reports.combat.dislodged': 'Dislodged: {army}',
   'reports.combat.retreatTo': 'falls back to {to}',
-  'reports.combat.retreatMerged': 'falls back to {to} and joins the army there (+{count})',
+  'reports.combat.retreatMerged':
+    'falls back to {to} and joins the army there (+{count})',
   'reports.combat.retreatDestroyed': 'no retreat: the army is destroyed',
   'reports.nobleBonus': ' (+{bonus} noble)',
   'reports.tunnelAttack': ' (tunnel)',
@@ -1165,7 +1188,7 @@ const englishMessages = {
     'A status cannot be set when handing a noble back to its owner.',
   'reports.reason.marriage_not_reciprocated':
     'The other player did not submit the matching marriage order.',
-  'reports.reason.election_not_open': 'This election is not open this winter.',
+  'reports.reason.election_not_open': 'This election is not open.',
   'reports.reason.cardinal_requires_bishop': 'Only a bishop can be promoted to cardinal.',
   'reports.reason.not_pope':
     'Only the pope, with an active title, can pronounce papal sanctions.',
@@ -1178,7 +1201,8 @@ const englishMessages = {
   'reports.reason.not_excommunicated': 'This noble is not excommunicated.',
   'reports.reason.excommunication_not_liftable': 'This excommunication cannot be lifted.',
   'reports.reason.noble_not_witch': 'Only the owner of a Witch can perform this ritual.',
-  'reports.reason.noble_not_enchantress': 'Only the owner of an Enchantress can perform this ritual.',
+  'reports.reason.noble_not_enchantress':
+    'Only the owner of an Enchantress can perform this ritual.',
   'reports.reason.ritual_invalid_target':
     'A ritual targets one calamity kind: plague, bad weather or famine.',
   'reports.reason.ritual_no_region': 'The lady stands in no region.',
@@ -1194,7 +1218,8 @@ const englishMessages = {
     'The noble is already a cardinal or being promoted this winter.',
   'reports.reason.cardinal_cap_reached': 'The maximum number of cardinals is reached.',
   'reports.reason.bid_below_price': 'The bid is below the price of the cardinalate.',
-  'reports.reason.cardinal_bid_tied': 'Tied bids for the last place: nobody wins it and nothing is paid.',
+  'reports.reason.cardinal_bid_tied':
+    'Tied bids for the last place: nobody wins it and nothing is paid.',
   'reports.reason.cardinal_outbid': 'Outbid: no place left for this cardinal bid.',
   'reports.reason.cardinal_bid_limit': 'Only one cardinal bid per winter.',
   'reports.reason.candidate_not_eligible':
@@ -1210,7 +1235,8 @@ const englishMessages = {
     'Marriage pending: it only takes place if the other player submits the matching order.',
   'reports.reason.marriage_same_owner': 'Both nobles belong to the same player.',
   'reports.reason.marriage_same_sex': 'A marriage needs a man and a lady.',
-  'reports.reason.marriage_forbidden': 'A dignity or a religious title forbids this noble to marry.',
+  'reports.reason.marriage_forbidden':
+    'A dignity or a religious title forbids this noble to marry.',
   'reports.reason.noble_not_owned': 'The noble does not belong to this player.',
   'reports.reason.noble_not_free':
     'Both nobles must be free (neither hostage nor imprisoned).',
@@ -1237,9 +1263,11 @@ const englishMessages = {
   'reports.reason.enemy_destination': 'The destination is occupied by an enemy.',
   'reports.reason.disperse_partial': 'Partial dispersion',
   'reports.reason.disperse_complete': 'Dispersion complete',
-  'reports.reason.disperse_chain_discarded': 'Dispersion complete, but the rest of the chain was discarded: the army on the last destination already follows orders of its own.',
+  'reports.reason.disperse_chain_discarded':
+    'Dispersion complete, but the rest of the chain was discarded: the army on the last destination already follows orders of its own.',
   'reports.reason.disperse_no_residual': 'No unit remains for the dispersion.',
-  'reports.reason.disperse_noble_left_behind': 'The dispersal was not carried out: a noble was assigned to a destination that no troop reaches and would be left alone.',
+  'reports.reason.disperse_noble_left_behind':
+    'The dispersal was not carried out: a noble was assigned to a destination that no troop reaches and would be left alone.',
   'reports.reason.no_retreat_destination': 'No retreat destination',
   'reports.reason.retreat_collision': 'Retreat collision',
   'reports.reason.position_mismatch': 'The army is no longer at the order position.',
@@ -1274,10 +1302,14 @@ const englishMessages = {
   'reports.reason.disperse_friendly_fusion': 'Friendly dispersal arrivals fused.',
   'reports.reason.maneuver_complete': 'Maneuver complete',
   'reports.reason.maneuver_partial': 'Partial maneuver: some groups did not arrive.',
-  'reports.reason.maneuver_failed': 'The group carrying the chain did not arrive: the chain is lost.',
-  'reports.reason.maneuver_chain_discarded': 'The chain was discarded: no army could carry it on, or another chain took precedence.',
-  'reports.reason.maneuver_friendly_fusion': 'Maneuver arrivals joined the army already there.',
-  'reports.reason.invalid_maneuver_noble_assignment': 'A noble assigned in the maneuver is not with the army.',
+  'reports.reason.maneuver_failed':
+    'The group carrying the chain did not arrive: the chain is lost.',
+  'reports.reason.maneuver_chain_discarded':
+    'The chain was discarded: no army could carry it on, or another chain took precedence.',
+  'reports.reason.maneuver_friendly_fusion':
+    'Maneuver arrivals joined the army already there.',
+  'reports.reason.invalid_maneuver_noble_assignment':
+    'A noble assigned in the maneuver is not with the army.',
   'reports.reason.support_applied': 'Support applied',
   'reports.reason.unresolved_order': 'The order could not be resolved.',
   'reports.reason.unknown_infrastructure': 'The infrastructure is unknown.',
@@ -1332,9 +1364,12 @@ const englishMessages = {
   'reports.reason.annex_donor_too_small':
     'The fief giving up the territory would keep fewer than 3 territories.',
   'reports.reason.split_not_same_fief': 'The whole group must belong to the same fief.',
-  'reports.reason.split_origin_capital': 'The detached group cannot contain the capital of the original fief.',
-  'reports.reason.split_title_not_lower': 'The new fief must rank strictly below the original one.',
-  'reports.reason.split_origin_too_small': 'The original fief must keep at least 3 connected territories.',
+  'reports.reason.split_origin_capital':
+    'The detached group cannot contain the capital of the original fief.',
+  'reports.reason.split_title_not_lower':
+    'The new fief must rank strictly below the original one.',
+  'reports.reason.split_origin_too_small':
+    'The original fief must keep at least 3 connected territories.',
   'reports.reason.rank_not_titular': 'The noble is not the titulaire of this fief.',
   'reports.reason.rank_max': 'The fief is already a duchy.',
   'reports.reason.rank_already_changed': 'The fief already rose in rank this winter.',
@@ -1405,8 +1440,7 @@ const englishMessages = {
   'legend.intentionsHint':
     'Sketched and sealed army orders + installed chains · translucent map overlay',
   'legend.winterOrders': 'Winter orders overlay',
-  'legend.winterOrdersHint':
-    'Winter investments and transfers · translucent map overlay',
+  'legend.winterOrdersHint': 'Winter investments and transfers · translucent map overlay',
   'legend.intentionsDraft': 'Faded = sketch, not sealed yet',
   'legend.borderPassable': 'Passable border',
   'legend.borderPeaks': 'Mountains (impassable)',
@@ -1674,6 +1708,8 @@ const englishMessages = {
   'rhythm.countdownHours': '{hours} h {minutes} min',
   'rhythm.countdownMinutes': '{minutes} min {seconds} s',
   'home.gameYears': 'Game years',
+  'home.gameYearsHint':
+    '4 turns per year (≈ {turns} in all), plus a call to candidacies before a winter with an election.',
   'home.createSubmit': 'Create and invite',
   'home.invitationTitle': 'Invitation ready',
   'home.invitationCode': 'Invitation code',
@@ -1695,7 +1731,8 @@ const englishMessages = {
   'join.openGame': 'Open game',
   'join.submit': 'Join the game',
   'join.submitting': 'Joining…',
-  'join.prepare': 'Choose the name of your house and rank the maps before you join: your choices count even if you are the last to arrive.',
+  'join.prepare':
+    'Choose the name of your house and rank the maps before you join: your choices count even if you are the last to arrive.',
   'lobby.abstainHint': 'Reorder the maps to vote; leave them as they are to abstain.',
   'online.loading': 'Loading...',
   'online.realtime': 'Live',
@@ -1749,7 +1786,8 @@ const englishMessages = {
   'lobby.confirming': 'Confirming…',
   'lobby.confirmDescription':
     'The game starts once every player has joined and you have confirmed. Your saved house name and vote are the ones used; you can still change the name until your first orders.',
-  'lobby.awaitingCreator': 'The game starts once its creator has confirmed their house and their vote.',
+  'lobby.awaitingCreator':
+    'The game starts once its creator has confirmed their house and their vote.',
   'lobby.fixedSeed': 'The seed of this game was chosen by its creator.',
 
   'online.houseName': 'Your house name',
@@ -1762,7 +1800,8 @@ const englishMessages = {
   'online.invite': 'Invite a friend',
   'online.inviteLoading': 'Creating invitation...',
   'online.forceResolve': 'Resolve now',
-  'online.forceResolveConfirm': 'Resolve this turn before everyone has sealed their orders?',
+  'online.forceResolveConfirm':
+    'Resolve this turn before everyone has sealed their orders?',
   'online.cancel': 'Cancel',
   'online.victory': 'Victory',
   'online.finished': 'Game finished',
@@ -1789,7 +1828,8 @@ const englishMessages = {
   'error.api.not_creator': 'Only the creator of the game can do this.',
   'error.api.spectator_only': 'This action is reserved for the observer of the game.',
   'error.api.rate_limited': 'Too many requests. Try again in a moment.',
-  'error.api.revision_conflict': 'The game changed while you were saving. Check your orders.',
+  'error.api.revision_conflict':
+    'The game changed while you were saving. Check your orders.',
   'error.api.resolution_failed': 'Resolution failed.',
   'error.api.report_not_found': 'This report was not found.',
   'error.api.territory_required': 'Select a territory first.',
@@ -1868,13 +1908,15 @@ const englishMessages = {
   'error.api.profile_not_found': 'Profile not found.',
   'error.api.profile_required': 'Complete your player profile first.',
   'error.api.profile_store_unavailable': 'The game server is unavailable.',
-  'error.api.invalid_display_name': 'The display name must contain between 1 and 32 characters.',
+  'error.api.invalid_display_name':
+    'The display name must contain between 1 and 32 characters.',
   'error.api.invalid_profile_request': 'Invalid profile.',
   'error.api.invalid_release_notes': 'Invalid release notes preference.',
   'error.api.invalid_release_notes_request': 'Invalid release notes preference.',
   'error.api.invalid_actor': 'Please sign in again.',
   'error.api.invalid_batch': 'Invalid bug report attachment.',
-  'error.api.invalid_bug_report': 'A title and a description are required, within the size limits.',
+  'error.api.invalid_bug_report':
+    'A title and a description are required, within the size limits.',
   'error.api.bug_report_failed': 'The bug report could not be sent.',
   'error.api.bug_report_too_large': 'The bug report is too large.',
   'error.api.bug_reports_disabled': 'Bug reports are not enabled on this server.',
@@ -1894,7 +1936,8 @@ const englishMessages = {
   'error.api.house_name_locked':
     'Your house name is locked: you already sealed orders in this game.',
   'error.api.house_name_taken': 'Another house already carries this name.',
-  'error.api.invalid_house_name': 'A house name has between one and thirty-two characters.',
+  'error.api.invalid_house_name':
+    'A house name has between one and thirty-two characters.',
   'error.api.not_incognito': 'House names can only be changed in an incognito game.',
   'error.api.game_not_playable': 'This game is finished or your house is eliminated.',
   'error.api.invalid_game_request': 'Invalid game settings.',
@@ -1987,8 +2030,7 @@ const englishMessages = {
   'hand.claimCard': 'Claim',
   'hand.nobleHelp':
     'Noble card: play it on one of your castles or villages with one of your armies to recruit {name}, who acts from the next season on.',
-  'hand.claimHelp':
-    'Claim card: name one of your nobles as heir to a claimed noble.',
+  'hand.claimHelp': 'Claim card: name one of your nobles as heir to a claimed noble.',
   'hand.dignityHelp': 'Dignity card: confers the dignity on an eligible noble.',
   'treasury.stock': '{amount} R',
   'treasury.income': '+{amount} R / turn',
@@ -1997,12 +2039,17 @@ const englishMessages = {
   'treasury.cause.title': 'Weather effects on the forecast',
   'treasury.cause.incomeAmount': '{amount} R of income',
   'treasury.cause.rationsAmount': '{amount} rations',
-  'treasury.cause.famine': 'Bad harvest in {region}: territory income and terrain rations are suppressed.',
-  'treasury.cause.famineCanceled': 'Bad harvest in {region} canceled by your Abundant harvest card: income and rations are normal.',
+  'treasury.cause.famine':
+    'Bad harvest in {region}: territory income and terrain rations are suppressed.',
+  'treasury.cause.famineCanceled':
+    'Bad harvest in {region} canceled by your Abundant harvest card: income and rations are normal.',
   'treasury.cause.badWeather': 'Bad weather in {region}: mill production is halted.',
-  'treasury.cause.badWeatherCanceled': 'Bad weather in {region} canceled by your Fair weather card: mills produce normally.',
-  'treasury.cause.abundantHarvest': 'Abundant harvest in {region} (your card): territory income and terrain rations are doubled.',
-  'treasury.cause.fairWeather': 'Fair weather in {region} (your card): mill production is doubled.',
+  'treasury.cause.badWeatherCanceled':
+    'Bad weather in {region} canceled by your Fair weather card: mills produce normally.',
+  'treasury.cause.abundantHarvest':
+    'Abundant harvest in {region} (your card): territory income and terrain rations are doubled.',
+  'treasury.cause.fairWeather':
+    'Fair weather in {region} (your card): mill production is doubled.',
   'treasury.famineArmy': 'famine: 1 army',
   'treasury.famineArmies': 'famine: {count} armies',
   'help.seeRule': 'See the rule',
@@ -2014,16 +2061,12 @@ const englishMessages = {
     'Raises rebels on a territory in distress, or turns a famished army neutral.',
   'cardHelp.seigneurial_tax':
     'Doubles a fief’s income (seigneurial tax), copies a fief’s income for the king (royal tax), or diverts a bishopric’s mills (tithe).',
-  'cardHelp.tunnel':
-    'Frees a captive noble, or lets an attack ignore walls.',
-  'cardHelp.ambush':
-    'If your attack wins, captures a noble of the beaten army.',
-  'cardHelp.assassination':
-    'Kills a noble in secret. Playable in winter too.',
+  'cardHelp.tunnel': 'Frees a captive noble, or lets an attack ignore walls.',
+  'cardHelp.ambush': 'If your attack wins, captures a noble of the beaten army.',
+  'cardHelp.assassination': 'Kills a noble in secret. Playable in winter too.',
   'cardHelp.justice':
     'Executes a noble who commissioned an assassination. Playable in winter too.',
-  'cardHelp.plague':
-    'Calamity: divides the armies of its region and can kill nobles.',
+  'cardHelp.plague': 'Calamity: divides the armies of its region and can kill nobles.',
   'cardHelp.bad_weather':
     'Calamity: blocks the movements into and out of its region and stops its mills.',
   'cardHelp.famine':
@@ -2042,6 +2085,25 @@ const englishMessages = {
   'orders.deckWinterSummary': 'The hand refills by itself in winter.',
   'orders.nobleDeckSummary': 'Draw a noble card, then play nobles, claims and dignities.',
   'orders.electionsSummary': 'A title won this winter serves from next winter on.',
+  'app.candidacyTurn': 'Call to candidacies',
+  'orders.candidacyTitle': 'Call to candidacies',
+  'orders.candidacySummary': 'Declare who stands in the elections of the coming winter.',
+  'orders.candidacyDescription':
+    'Before a winter with an election, every house declares its candidates: only candidacies are accepted, no chain, card or winter order. Candidacies are public and binding, they cannot be withdrawn. The votes are cast in winter, among the declared candidates only. Resolution waits for every house with a noble who may stand.',
+  'orders.candidacyPlaceholder': 'K E NNN AAA\nK P NNN\nK R NNN',
+  'orders.candidacyAria': 'Candidacies of {player}',
+  'orders.candidacyErrorsAria': 'Candidacy order errors',
+  'orders.submitCandidacy': 'Seal candidacies',
+  'orders.editCandidacy': 'Reseal candidacies',
+  'orders.electionCandidacyOrder': 'Candidacy: {order}',
+  'orders.electionVoteOrder': 'Vote: {order}',
+  'orders.electionDeclared': 'Declared candidates: {candidates}',
+  'reports.candidacies': 'Candidacies',
+  'reports.candidacyLine': '{noble} ({player}) stands for {election}',
+  'reports.reason.candidacy_turn_only':
+    'Only candidacies are accepted during the call to candidacies.',
+  'reports.reason.candidacy_out_of_turn':
+    'Candidacies are declared during the call to candidacies, before the winter.',
 } as const
 
 const frenchMessages: Record<keyof typeof englishMessages, string> = {
@@ -2123,7 +2185,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'sim.restore': 'Reprendre {fief}',
   'sim.renounceTitle': 'Renoncer au titre de {fief}',
   'sim.renounceClaim': 'Renoncer à la prétention',
-  'sim.pickGarrison': 'Cliquez sur le noble en garnison sur la capitale à la mort de {name}',
+  'sim.pickGarrison':
+    'Cliquez sur le noble en garnison sur la capitale à la mort de {name}',
   'sim.preview.fief': '{fief} : {holder}',
   'sim.preview.vacant': 'vacant',
   'sim.preview.exile': ' (exilé : {name})',
@@ -2225,7 +2288,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'nav.faq': 'FAQ',
   'admin.nav': 'Admin',
   'admin.title': 'Réparation de partie',
-  'admin.intro': 'Corrections appliquées côté serveur à une partie en cours. Un aperçu est affiché d’abord ; rien n’est écrit avant votre confirmation.',
+  'admin.intro':
+    'Corrections appliquées côté serveur à une partie en cours. Un aperçu est affiché d’abord ; rien n’est écrit avant votre confirmation.',
   'admin.action': 'Action',
   'admin.addTroops': 'Ajouter des troupes',
   'admin.addResources': 'Ajouter des ressources',
@@ -2418,12 +2482,14 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': "Diagnostics des ordres d'hiver",
   'orders.winterCostEstimate': 'Coût estimé : {spent} / {available} ressources',
-  'orders.winterCostGiven': 'Coût estimé : {spent} / {available} ressources (donné : {given})',
+  'orders.winterCostGiven':
+    'Coût estimé : {spent} / {available} ressources (donné : {given})',
   'orders.submittedEditable':
     'Ordres scellés. Rompez le sceau pour les modifier, ou scellez à nouveau vos modifications.',
   'orders.sketchSaved': 'Esquisse enregistrée. Vos ordres ne sont pas encore scellés.',
   'orders.unsavedChanges': 'Modifications non enregistrées',
-  'orders.unsavedLeave': 'Vos ordres ont des modifications non enregistrées. Quitter cette page quand même ?',
+  'orders.unsavedLeave':
+    'Vos ordres ont des modifications non enregistrées. Quitter cette page quand même ?',
   'orders.draftDiffers': 'Différent de la version du serveur',
   'orders.restoreFromServer': 'Restaurer depuis le serveur',
   'orders.saveSketch': "Enregistrer l'esquisse",
@@ -2465,16 +2531,15 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.electionPopeHeading': 'Conclave',
   'orders.electionKingHeading': 'Élection royale',
   'orders.electionKingRule':
-    'Majorité relative, au moins {minVotes} voix et l’onction du clergé (2 évêques ou 1 cardinal parmi les votants). Candidature : K R NNN. Vote : V R NNN',
+    'Majorité relative, au moins {minVotes} voix et l’onction du clergé (2 évêques ou 1 cardinal parmi les votants).',
   'orders.electionKingClergy':
     'Clergé parmi vos voix : {count} (cardinal ou pape : {cardinal}). Deux évêques ou un cardinal derrière un candidat l’oignent.',
   'orders.electionKingCardinalYes': 'oui',
   'orders.electionKingCardinalNo': 'non',
   'orders.voiceFief': '{name} (fief) : {votes}',
-  'orders.electionBishopRule':
-    'Majorité relative. Candidature : K E NNN {seat}. Vote : V E NNN {seat}',
+  'orders.electionBishopRule': 'Majorité relative.',
   'orders.electionPopeRule':
-    'Majorité absolue : {required} voix. Candidature : K P NNN. Vote : V P NNN (porté par un de vos cardinaux)',
+    'Majorité absolue : {required} voix. Les votes sont portés par vos cardinaux.',
   'orders.electionVoices': 'Vos voix : {voices}',
   'orders.electionNoVoice': 'Vous n’avez aucune voix dans cette élection.',
   'orders.voiceSeat': 'Siège {territory} : {votes}',
@@ -2488,10 +2553,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.holder.bishop': 'Évêque {name}',
   'orders.holder.cardinal': 'Cardinal {name}',
   'orders.holder.abbess': 'Abbesse {name}',
-  'orders.electionCandidateHint': 'Cliquez sur un noble pour ajouter sa candidature :',
-  'orders.electionCandidateAdded': 'Candidature ajoutée',
   'orders.electionCandidacyComment': 'candidature {name}',
-  'orders.electionVoteForMe': 'Voter aussi pour ce candidat',
   'orders.electionNoCandidate':
     'Aucun de vos nobles ne peut se présenter (hommes libres, célibataires et non excommuniés).',
   'orders.calamityForecast':
@@ -2567,17 +2629,19 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.ritual.declared': 'Rituel préparé.',
   'reports.ritual.succeeded': 'Le rituel a dévié une calamité sur la région de {region}.',
   'reports.ritual.failed': "Le rituel n'a dévié aucune calamité.",
-  'reports.ritual.succeeded_enchantress': 'Le rituel a écarté une calamité de la région de {region}.',
-  'reports.ritual.failed_enchantress': "Le rituel n'a rencontré aucune calamité à écarter.",
+  'reports.ritual.succeeded_enchantress':
+    'Le rituel a écarté une calamité de la région de {region}.',
+  'reports.ritual.failed_enchantress':
+    "Le rituel n'a rencontré aucune calamité à écarter.",
   'reports.ritual.succeeded_astrologer': 'Le rituel a rayé une calamité de la pioche.',
   'reports.ritual.benevolent_forces': "Des forces bénéfiques sont à l'œuvre.",
   'reports.ritual.malevolent_forces': "Des forces maléfiques sont à l'œuvre.",
   'orders.ritual': 'Rituel',
   'orders.ritualTitle': 'Rituel · {holder}',
   'orders.ritualHelp':
-    "Appelle une calamité du type choisi (elle peut ne pas être tirée). Elle frappe la région où se trouve votre dame. Un rituel par noble et par hiver.",
+    'Appelle une calamité du type choisi (elle peut ne pas être tirée). Elle frappe la région où se trouve votre dame. Un rituel par noble et par hiver.',
   'orders.ritualEnchantressHelp':
-    "Écarte une calamité du type choisi de la région où se trouve votre dame (elle peut ne pas être tirée). Un rituel par noble et par hiver.",
+    'Écarte une calamité du type choisi de la région où se trouve votre dame (elle peut ne pas être tirée). Un rituel par noble et par hiver.',
   'orders.ritualAstrologerHelp':
     'Retire de la pioche la première calamité prévue du type choisi : elle va à la défausse et la suivante la remplace. Un rituel par noble et par hiver.',
   'orders.field.ritualChoice': 'Calamité',
@@ -2615,7 +2679,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.comment.appeasePaid': '{name} paie pour apaiser la révolte de {territory}',
   'orders.liftExcommunication': 'Lever une excommunication (X L)',
   'orders.buyCardinal': 'Miser pour un cardinal (N C)',
-  'orders.buyCardinalHelp': 'Mise minimale : {cost} R. Tu peux miser plus : la mise la plus haute emporte la place et paie sa propre mise. Une égalité sur la dernière place fait échouer toutes les mises à égalité, sans frais.',
+  'orders.buyCardinalHelp':
+    'Mise minimale : {cost} R. Tu peux miser plus : la mise la plus haute emporte la place et paie sa propre mise. Une égalité sur la dernière place fait échouer toutes les mises à égalité, sans frais.',
   'orders.field.bid': 'Mise (R, facultative)',
   'orders.foundFief': 'Fonder un fief (T F)',
   'orders.foundFiefHelp':
@@ -2626,7 +2691,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Ajoute à un fief un territoire libre voisin que l’une de vos armées tient seule. Le titre ne change pas.',
   'orders.field.splitOrigin': 'Origine',
   'orders.option.newFief': 'Nouveau fief',
-  'orders.hint.splitTooLarge': "Le groupe détaché compte {max} territoires au plus (rang inférieur, et le fief d'origine en garde 3).",
+  'orders.hint.splitTooLarge':
+    "Le groupe détaché compte {max} territoires au plus (rang inférieur, et le fief d'origine en garde 3).",
   'orders.comment.splitFief': 'scinder le fief {capital} pour {name}',
   'orders.changeRank': 'Monter un fief d’un rang (T R)',
   'orders.changeRankHelp':
@@ -2707,7 +2773,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.comment.changeRank': 'monter le fief {capital} au rang de {title}',
   'orders.comment.vote': 'vote {name}',
   'orders.comment.recruit': 'recruter {name} sur {territory}',
-  'orders.comment.recruitEon': 'recruter {name} sur {territory}, déguisée en chevalier d’Éon',
+  'orders.comment.recruitEon':
+    'recruter {name} sur {territory}, déguisée en chevalier d’Éon',
   'orders.comment.dignity': '{dignity} pour {name}',
   'orders.comment.claim': 'prétention sur {name} par {heir}',
   'orders.comment.playSpecial': '{card} sur {target}',
@@ -2730,7 +2797,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.card_not_in_hand': "Cette carte n'est pas dans votre main de nobles.",
   'reports.reason.eon_only_at_recruitment':
     'La carte chevalier d’Éon se joue uniquement avec une carte de dame, lors de son recrutement.',
-  'reports.reason.no_free_name': 'Aucun prénom masculin n’est disponible pour le chevalier d’Éon.',
+  'reports.reason.no_free_name':
+    'Aucun prénom masculin n’est disponible pour le chevalier d’Éon.',
   'reports.reason.justice_king': 'Le roi n’est jamais une cible valide.',
   'reports.reason.justice_unknown_noble': 'Ce noble n’est plus en vie.',
   'reports.reason.noble_already_bastard': 'Ce noble est déjà bâtard.',
@@ -2788,6 +2856,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.nobleStatus.hostage': 'Otage',
   'orders.nobleStatus.dungeon': 'Donjon',
   'reports.title': 'Rapport du tour {turn}',
+  'reports.candidacyTitle': "Rapport de l'appel aux candidatures",
   'reports.resolutionComplete': 'Résolution terminée',
   'reports.incomeCredited': '+{count} R crédités',
   'reports.incomeLost': 'perdu, aucune capitale, château ou village pour le recevoir',
@@ -2835,8 +2904,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.winterRealm': 'Royaume',
   'reports.winterHouseCost': 'coût : {cost} R',
   'reports.winterOrderCost': '{cost} R',
-  'reports.winterBalance': 'Stocks {before} R − coûts {cost} R = {left} R → conservé {after} R',
-  'reports.winterBalanceReceived': 'Stocks {before} R − coûts {cost} R + reçu {received} R = {left} R → conservé {after} R',
+  'reports.winterBalance':
+    'Stocks {before} R − coûts {cost} R = {left} R → conservé {after} R',
+  'reports.winterBalanceReceived':
+    'Stocks {before} R − coûts {cost} R + reçu {received} R = {left} R → conservé {after} R',
   'reports.winterInfra.mill': 'moulin',
   'reports.winterInfra.castle': 'château',
   'reports.winterInfra.supply_depot': 'dépôt de ravitaillement',
@@ -2845,17 +2916,22 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.winterDesc.recruitNoble': 'Recrute {noble} à {territory}.',
   'reports.winterDesc.build': 'Construit un {infra} à {territory}.',
   'reports.winterDesc.upgrade': 'Améliore le {infra} de {territory}.',
-  'reports.winterDesc.upgradeLevel': 'Améliore le {infra} de {territory} au niveau {level}.',
+  'reports.winterDesc.upgradeLevel':
+    'Améliore le {infra} de {territory} au niveau {level}.',
   'reports.winterDesc.fortify': 'Fortifie {territory}.',
   'reports.winterDesc.capital_elected': 'Fait de {territory} la capitale de son fief.',
   'reports.winterDesc.noble_transfer': 'Déplace {noble} à {territory}.',
   'reports.winterDesc.transfer': 'Envoie {amount} R de {source} vers {target}.',
-  'reports.winterDesc.fief_founded': 'Fonde un fief confié à {noble}, autour de {territory}.',
+  'reports.winterDesc.fief_founded':
+    'Fonde un fief confié à {noble}, autour de {territory}.',
   'reports.winterDesc.fief_assigned': 'Confie le fief de {territory} à {noble}.',
-  'reports.winterDesc.fief_auto_assigned': 'Le fief de {territory} revient par défaut à {noble}.',
+  'reports.winterDesc.fief_auto_assigned':
+    'Le fief de {territory} revient par défaut à {noble}.',
   'reports.winterDesc.fief_annexed': 'Annexe {territory} au fief de {noble}.',
-  'reports.winterDesc.fief_split': 'Détache un fief confié à {noble}, autour de {territory}.',
-  'reports.winterDesc.fief_rank_changed': 'Élève le rang du fief de {noble} à {territory}.',
+  'reports.winterDesc.fief_split':
+    'Détache un fief confié à {noble}, autour de {territory}.',
+  'reports.winterDesc.fief_rank_changed':
+    'Élève le rang du fief de {noble} à {territory}.',
   'reports.winterDesc.marriage_refused': 'Mariage proposé pour {noble} : non réciproque.',
   'reports.winterDesc.noble_draw': 'Pioche une carte de noble.',
   'reports.winterDesc.noble_discard': 'Défausse une carte de la main de noble.',
@@ -2866,7 +2942,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.winterDesc.ritual_astrologer': "Rituel de l'Astrologue {noble}",
   'reports.winterDesc.trial_filed': 'Intente un procès à {noble}.',
   'reports.winterDesc.dignity': 'Confère la dignité de {dignity} à {noble}.',
-  'reports.winterDesc.prosperity_founded': 'Un village est fondé sur terre libre à {target}, depuis {source}.',
+  'reports.winterDesc.prosperity_founded':
+    'Un village est fondé sur terre libre à {target}, depuis {source}.',
   'reports.winterGroup.domain': 'Domaine et armées',
   'reports.winterGroup.titles': 'Fiefs et titres',
   'reports.winterGroup.court': 'Cour et famille',
@@ -2882,6 +2959,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.electionPope': 'Conclave',
   'reports.electionKing': 'Élection royale',
   'reports.electionAnointed': '(oint)',
+  'reports.electionBallots': 'Votes',
+  'reports.electionNoBallot': 'sans vote',
   'reports.electionResult.no_anointment':
     'pas d’onction du clergé, le trône reste vacant',
   'reports.electionRequired': '{count} voix requises',
@@ -2899,18 +2978,29 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.fiefVacated': '{capital} : le fief détenu par {owner} devient vacant',
   'reports.fiefDissolved': '{capital} : le fief de {owner} est dissous ({reason})',
   'reports.fiefMemberOccupied': '{territory} (fief de {capital}) occupé par {occupant}',
-  'reports.reason.no_claim_to_renounce': 'Ce noble ne détient aucune prétention à abandonner.',
-  'reports.reason.noble_not_contested': 'Ce noble ne porte aucun titre exilé ou usurpé sur ce fief.',
-  'reports.fiefUsurped': '{capital} : {noble} usurpe le fief, qui passe de {previousOwner} à {owner} ; {exiled} est exilé',
-  'reports.fiefClaimUsurped': '{capital} : {noble} usurpe, pour {owner}, le fief du titulaire mort ; l’héritier {exiled} est exilé',
-  'reports.fiefRestored': '{capital} : le fief est repris et revient à {owner} ; {noble} en est de nouveau le titulaire',
-  'reports.fiefUsurperDied': '{capital} : l’usurpateur est mort ; {noble} retrouve le fief, qui revient à {owner}',
-  'reports.fiefLegitimised': '{capital} : le titulaire exilé est mort ; {noble} devient le titulaire officiel',
-  'reports.fiefExileReplaced': '{capital} : le titulaire exilé est mort ; {noble} devient le nouvel exilé',
+  'reports.reason.no_claim_to_renounce':
+    'Ce noble ne détient aucune prétention à abandonner.',
+  'reports.reason.noble_not_contested':
+    'Ce noble ne porte aucun titre exilé ou usurpé sur ce fief.',
+  'reports.fiefUsurped':
+    '{capital} : {noble} usurpe le fief, qui passe de {previousOwner} à {owner} ; {exiled} est exilé',
+  'reports.fiefClaimUsurped':
+    '{capital} : {noble} usurpe, pour {owner}, le fief du titulaire mort ; l’héritier {exiled} est exilé',
+  'reports.fiefRestored':
+    '{capital} : le fief est repris et revient à {owner} ; {noble} en est de nouveau le titulaire',
+  'reports.fiefUsurperDied':
+    '{capital} : l’usurpateur est mort ; {noble} retrouve le fief, qui revient à {owner}',
+  'reports.fiefLegitimised':
+    '{capital} : le titulaire exilé est mort ; {noble} devient le titulaire officiel',
+  'reports.fiefExileReplaced':
+    '{capital} : le titulaire exilé est mort ; {noble} devient le nouvel exilé',
   'reports.claimRenounced': '{noble} abandonne la prétention à {target}',
-  'reports.titleRenouncedExiled': '{capital} : {noble} abandonne le titre exilé ; l’usurpateur devient le titulaire officiel',
-  'reports.titleRenouncedUsurped': '{capital} : {noble} rend le titre usurpé, qui retourne à l’exilé',
-  'reports.fiefCapitalOccupied': '{capital} : la capitale est occupée par {occupant} sans être conquise',
+  'reports.titleRenouncedExiled':
+    '{capital} : {noble} abandonne le titre exilé ; l’usurpateur devient le titulaire officiel',
+  'reports.titleRenouncedUsurped':
+    '{capital} : {noble} rend le titre usurpé, qui retourne à l’exilé',
+  'reports.fiefCapitalOccupied':
+    '{capital} : la capitale est occupée par {occupant} sans être conquise',
   'fief.exiledTitle.barony': 'Baron en exil',
   'fief.exiledTitle.county': 'Comte en exil',
   'fief.exiledTitle.marquisate': 'Marquis en exil',
@@ -2918,9 +3008,11 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'lineage.usurper': 'usurpateur',
   'lineage.claimRenounced': 'Prétention à {target} abandonnée',
   'orders.renounceClaim': 'Renoncer à une prétention (T C)',
-  'orders.renounceClaimHelp': 'Gratuit. Abandonne la prétention de l’un de vos héritiers ; sa carte de prétention retourne à la défausse et l’héritier peut réclamer à nouveau avec une autre carte.',
+  'orders.renounceClaimHelp':
+    'Gratuit. Abandonne la prétention de l’un de vos héritiers ; sa carte de prétention retourne à la défausse et l’héritier peut réclamer à nouveau avec une autre carte.',
   'orders.renounceTitle': 'Renoncer à un titre exilé ou usurpé (T D)',
-  'orders.renounceTitleHelp': 'Gratuit. Un titre exilé est abandonné et l’usurpateur devient le titulaire officiel. Un titre usurpé est rendu : l’exilé le retrouve et le fief revient à son propriétaire.',
+  'orders.renounceTitleHelp':
+    'Gratuit. Un titre exilé est abandonné et l’usurpateur devient le titulaire officiel. Un titre usurpé est rendu : l’exilé le retrouve et le fief revient à son propriétaire.',
   'orders.field.contestedTitle': 'Titre',
   'orders.option.claimOn': '{heir}, prétention à {target}',
   'orders.option.exiled': '{noble}, exilé de {fief}',
@@ -3071,18 +3163,13 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Des rumeurs de procès attendant les coupables courent le royaume.',
   'rumor.justice.level3':
     'Tout le royaume parle de justice : plus aucun assassin ne dort tranquille.',
-  'rumor.calamity.level0':
-    'Le ciel est clair, les paysans ne parlent que des foires.',
-  'rumor.calamity.level1':
-    'On parle de corbeaux sur les clochers.',
-  'rumor.calamity.level2':
-    'Les vieilles disent que l’année qui vient sera dure.',
-  'rumor.calamity.level3':
-    'Des prêcheurs annoncent des fléaux ; les granges se vident.',
+  'rumor.calamity.level0': 'Le ciel est clair, les paysans ne parlent que des foires.',
+  'rumor.calamity.level1': 'On parle de corbeaux sur les clochers.',
+  'rumor.calamity.level2': 'Les vieilles disent que l’année qui vient sera dure.',
+  'rumor.calamity.level3': 'Des prêcheurs annoncent des fléaux ; les granges se vident.',
   'rumor.calamity.level4':
     'Les cloches sonnent sans sonneur : on creuse déjà des fosses.',
-  'rumor.calamity.level5':
-    'Les cavaliers sont en route : nulle terre ne sera épargnée.',
+  'rumor.calamity.level5': 'Les cavaliers sont en route : nulle terre ne sera épargnée.',
   'rumor.assassination.killing':
     'Un noble a été retrouvé mort ; on murmure que ce n’était pas un accident.',
   'rumor.assassination':
@@ -3129,7 +3216,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.orderMeaning.join': "L'armée de {source} rejoint l'armée de {target}.",
   'reports.orderMeaning.pillage': "L'armée de {source} pille le territoire.",
   'reports.orderMeaning.disperse': "L'armée de {source} se disperse vers {targets}.",
-  'reports.orderMeaning.maneuver': "L'armée de {source} envoie des troupes vers {targets}.",
+  'reports.orderMeaning.maneuver':
+    "L'armée de {source} envoie des troupes vers {targets}.",
   'reports.orderMeaning.maneuverRest': 'tout le reste',
   'reports.orderMeaning.transfer': "L'armée de {source} envoie {amount} R vers {target}.",
   'reports.receptionReceived': 'Reçue',
@@ -3151,12 +3239,14 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.combat.supportOther': 'Soutiens',
   'reports.combat.result': 'Résultat',
   'reports.combat.force': 'force {force}',
-  'reports.combat.forceSupported': 'force {force} ({base} propres + {support} en soutien)',
+  'reports.combat.forceSupported':
+    'force {force} ({base} propres + {support} en soutien)',
   'reports.combat.cut': ' · coupé',
   'reports.combat.castleBonus': 'fortification +{bonus}',
   'reports.combat.dislodged': 'Délogée : {army}',
   'reports.combat.retreatTo': 'se replie sur {to}',
-  'reports.combat.retreatMerged': "se replie sur {to} et rejoint l'armée qui s'y trouve (+{count})",
+  'reports.combat.retreatMerged':
+    "se replie sur {to} et rejoint l'armée qui s'y trouve (+{count})",
   'reports.combat.retreatDestroyed': "aucune retraite : l'armée est détruite",
   'reports.nobleBonus': ' (+{bonus} noble)',
   'reports.tunnelAttack': ' (souterrain)',
@@ -3168,7 +3258,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'manque de vivres — elle se défend à force réduite et ne peut ni attaquer ni soutenir ; agis avant le tour suivant ou elle pillera sa case ou perdra toutes les troupes qu’elle ne peut nourrir',
   'reports.famineDestroyed': ' · dissoute : aucune ration ne l’atteint',
   'reports.winterOrder': "Ordre d'hiver",
-  'reports.unknownEventType': 'Événement de type inconnu : {type}. Merci de signaler ce bug.',
+  'reports.unknownEventType':
+    'Événement de type inconnu : {type}. Merci de signaler ce bug.',
   'reports.level': 'Niveau {level}',
   'reports.noble': 'Noble {noble}',
   'reports.orderReason': '{reason}',
@@ -3221,7 +3312,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Aucun statut ne peut être fixé quand le noble est rendu à son propriétaire.',
   'reports.reason.marriage_not_reciprocated':
     "L'autre joueur n'a pas soumis l'ordre de mariage correspondant.",
-  'reports.reason.election_not_open': "Cette élection n'est pas ouverte cet hiver.",
+  'reports.reason.election_not_open': "Cette élection n'est pas ouverte.",
   'reports.reason.cardinal_requires_bishop': 'Seul un évêque peut être promu cardinal.',
   'reports.reason.not_pope':
     'Seul le pape, titre actif, peut prononcer des sanctions pontificales.',
@@ -3235,8 +3326,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.not_excommunicated': "Ce noble n'est pas excommunié.",
   'reports.reason.excommunication_not_liftable':
     'Cette excommunication ne peut pas être levée.',
-  'reports.reason.noble_not_witch': "Seul le propriétaire d'une Sorcière peut faire ce rituel.",
-  'reports.reason.noble_not_enchantress': "Seul le propriétaire d'une Enchanteresse peut faire ce rituel.",
+  'reports.reason.noble_not_witch':
+    "Seul le propriétaire d'une Sorcière peut faire ce rituel.",
+  'reports.reason.noble_not_enchantress':
+    "Seul le propriétaire d'une Enchanteresse peut faire ce rituel.",
   'reports.reason.ritual_invalid_target':
     'Un rituel vise un type de calamité : peste, mauvais temps ou famine.',
   'reports.reason.ritual_no_region': 'La dame ne se trouve dans aucune région.',
@@ -3252,8 +3345,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.already_cardinal': 'Le noble est déjà cardinal ou promu cet hiver.',
   'reports.reason.cardinal_cap_reached': 'Le nombre maximal de cardinaux est atteint.',
   'reports.reason.bid_below_price': 'La mise est inférieure au prix du cardinalat.',
-  'reports.reason.cardinal_bid_tied': 'Mises à égalité pour la dernière place : personne ne l\'obtient et rien n\'est payé.',
-  'reports.reason.cardinal_outbid': 'Surenchéri : plus de place pour cette mise de cardinal.',
+  'reports.reason.cardinal_bid_tied':
+    "Mises à égalité pour la dernière place : personne ne l'obtient et rien n'est payé.",
+  'reports.reason.cardinal_outbid':
+    'Surenchéri : plus de place pour cette mise de cardinal.',
   'reports.reason.cardinal_bid_limit': 'Une seule mise de cardinal par hiver.',
   'reports.reason.candidate_not_eligible':
     'Ce noble ne peut pas se présenter : seuls les hommes libres et non excommuniés sont éligibles (célibataires pour un évêché ou le conclave ; non bâtards et titulaires d’un fief pour le trône).',
@@ -3268,7 +3363,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     "Mariage en attente : il n'a lieu que si l'autre joueur soumet l'ordre correspondant.",
   'reports.reason.marriage_same_owner': 'Les deux nobles appartiennent au même joueur.',
   'reports.reason.marriage_same_sex': 'Un mariage exige un homme et une dame.',
-  'reports.reason.marriage_forbidden': 'Une dignité ou un titre religieux interdit à ce noble de se marier.',
+  'reports.reason.marriage_forbidden':
+    'Une dignité ou un titre religieux interdit à ce noble de se marier.',
   'reports.reason.noble_not_owned': "Le noble n'appartient pas à ce joueur.",
   'reports.reason.noble_not_free':
     'Les deux nobles doivent être libres (ni otage ni au cachot).',
@@ -3296,9 +3392,11 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.enemy_destination': 'La destination est occupée par un ennemi.',
   'reports.reason.disperse_partial': 'Dispersion partielle',
   'reports.reason.disperse_complete': 'Dispersion terminée',
-  'reports.reason.disperse_chain_discarded': "Dispersion terminée, mais la suite de la chaîne est abandonnée : l'armée de la dernière destination suit déjà ses propres ordres.",
+  'reports.reason.disperse_chain_discarded':
+    "Dispersion terminée, mais la suite de la chaîne est abandonnée : l'armée de la dernière destination suit déjà ses propres ordres.",
   'reports.reason.disperse_no_residual': 'Aucune unité ne reste pour la dispersion.',
-  'reports.reason.disperse_noble_left_behind': "La dispersion n'a pas eu lieu : un noble était affecté à une destination qu'aucune troupe n'atteint et serait resté seul.",
+  'reports.reason.disperse_noble_left_behind':
+    "La dispersion n'a pas eu lieu : un noble était affecté à une destination qu'aucune troupe n'atteint et serait resté seul.",
   'reports.reason.no_retreat_destination': 'Aucune destination de retraite',
   'reports.reason.retreat_collision': 'Collision de retraites',
   'reports.reason.position_mismatch': "L'armée n'est plus sur la position de l'ordre.",
@@ -3334,11 +3432,16 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.disperse_friendly_fusion':
     'Les arrivées de dispersions amies ont fusionné.',
   'reports.reason.maneuver_complete': 'Manœuvre terminée',
-  'reports.reason.maneuver_partial': "Manœuvre partielle : certains groupes ne sont pas arrivés.",
-  'reports.reason.maneuver_failed': "Le groupe qui porte la chaîne n'est pas arrivé : la chaîne est perdue.",
-  'reports.reason.maneuver_chain_discarded': "La chaîne est abandonnée : aucune armée ne pouvait la poursuivre, ou une autre chaîne l'a emporté.",
-  'reports.reason.maneuver_friendly_fusion': "Les arrivées de la manœuvre ont rejoint l'armée présente.",
-  'reports.reason.invalid_maneuver_noble_assignment': "Un noble affecté dans la manœuvre n'est pas avec l'armée.",
+  'reports.reason.maneuver_partial':
+    'Manœuvre partielle : certains groupes ne sont pas arrivés.',
+  'reports.reason.maneuver_failed':
+    "Le groupe qui porte la chaîne n'est pas arrivé : la chaîne est perdue.",
+  'reports.reason.maneuver_chain_discarded':
+    "La chaîne est abandonnée : aucune armée ne pouvait la poursuivre, ou une autre chaîne l'a emporté.",
+  'reports.reason.maneuver_friendly_fusion':
+    "Les arrivées de la manœuvre ont rejoint l'armée présente.",
+  'reports.reason.invalid_maneuver_noble_assignment':
+    "Un noble affecté dans la manœuvre n'est pas avec l'armée.",
   'reports.reason.support_applied': 'Soutien appliqué',
   'reports.reason.unresolved_order': "L'ordre n'a pas pu être résolu.",
   'reports.reason.unknown_infrastructure': "L'infrastructure est inconnue.",
@@ -3398,9 +3501,12 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.annex_donor_too_small':
     'Le fief cédant garderait moins de 3 territoires.',
   'reports.reason.split_not_same_fief': 'Tout le groupe doit appartenir au même fief.',
-  'reports.reason.split_origin_capital': "Le groupe détaché ne peut pas contenir la capitale du fief d'origine.",
-  'reports.reason.split_title_not_lower': "Le titre du nouveau fief doit être strictement inférieur à celui du fief d'origine.",
-  'reports.reason.split_origin_too_small': "Le fief d'origine doit garder au moins 3 territoires connexes.",
+  'reports.reason.split_origin_capital':
+    "Le groupe détaché ne peut pas contenir la capitale du fief d'origine.",
+  'reports.reason.split_title_not_lower':
+    "Le titre du nouveau fief doit être strictement inférieur à celui du fief d'origine.",
+  'reports.reason.split_origin_too_small':
+    "Le fief d'origine doit garder au moins 3 territoires connexes.",
   'reports.reason.rank_not_titular': "Le noble n'est pas le titulaire de ce fief.",
   'reports.reason.rank_max': 'Le fief est déjà un duché.',
   'reports.reason.rank_already_changed': 'Le fief a déjà monté en rang cet hiver.',
@@ -3474,8 +3580,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'legend.intentionsHint':
     "Esquisses et ordres d'armées scellés + chaînes installées · calque translucide",
   'legend.winterOrders': "Calque des ordres d'hiver",
-  'legend.winterOrdersHint':
-    "Investissements et transferts d'hiver · calque translucide",
+  'legend.winterOrdersHint': "Investissements et transferts d'hiver · calque translucide",
   'legend.intentionsDraft': 'Atténué = esquisse, pas encore scellée',
   'legend.borderPassable': 'Frontière franchissable',
   'legend.borderPeaks': 'Montagnes (infranchissable)',
@@ -3504,7 +3609,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Des réponses pratiques aux questions qui se posent en préparant ses chaînes, en nourrissant ses armées et en jouant pour les titres.',
   'faq.q1': 'Pourquoi joindre avant d’attaquer ?',
   'faq.a1':
-    'Une jonction (`J`) **concentre** plusieurs armées avant une attaque, et une dispersion (`D`) les répartit de nouveau une fois la position prise : empiler avec `J`, attaquer avec `A`, puis disperser avec `D`. La concentration a un prix : une armée de 3 troupes demande 4 rations, alors que trois armées d’une troupe en demandent 1 chacune. Joindre 1+1+1 troupes peut décider une attaque, mais expose la pile à la famine si ses sources ne fournissent pas ces 4 rations. La manœuvre `M` (`XXX M YYY+` déplace toute l\'armée, `XXX M YYY/2 ZZZ+` la répartit) remplace `J` et `D` : elle permet aussi de se répartir ou de se regrouper pacifiquement.',
+    "Une jonction (`J`) **concentre** plusieurs armées avant une attaque, et une dispersion (`D`) les répartit de nouveau une fois la position prise : empiler avec `J`, attaquer avec `A`, puis disperser avec `D`. La concentration a un prix : une armée de 3 troupes demande 4 rations, alors que trois armées d’une troupe en demandent 1 chacune. Joindre 1+1+1 troupes peut décider une attaque, mais expose la pile à la famine si ses sources ne fournissent pas ces 4 rations. La manœuvre `M` (`XXX M YYY+` déplace toute l'armée, `XXX M YYY/2 ZZZ+` la répartit) remplace `J` et `D` : elle permet aussi de se répartir ou de se regrouper pacifiquement.",
   'faq.q2':
     'Que se passe-t-il quand plusieurs chaînes se synchronisent par une jonction ?',
   'faq.a2':
@@ -3747,6 +3852,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'rhythm.countdownHours': '{hours} h {minutes} min',
   'rhythm.countdownMinutes': '{minutes} min {seconds} s',
   'home.gameYears': 'Années de jeu',
+  'home.gameYearsHint':
+    '4 tours par an (≈ {turns} au total), plus un appel aux candidatures avant un hiver comportant une élection.',
   'home.createSubmit': 'Créer et inviter',
   'home.invitationTitle': 'Invitation prête',
   'home.invitationCode': 'Code d’invitation',
@@ -3768,8 +3875,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'join.openGame': 'Ouvrir la partie',
   'join.submit': 'Rejoindre la partie',
   'join.submitting': 'Inscription…',
-  'join.prepare': 'Choisissez le nom de votre maison et classez les cartes avant de rejoindre : vos choix comptent même si vous êtes le dernier à arriver.',
-  'lobby.abstainHint': 'Réordonnez les cartes pour voter ; laissez-les telles quelles pour vous abstenir.',
+  'join.prepare':
+    'Choisissez le nom de votre maison et classez les cartes avant de rejoindre : vos choix comptent même si vous êtes le dernier à arriver.',
+  'lobby.abstainHint':
+    'Réordonnez les cartes pour voter ; laissez-les telles quelles pour vous abstenir.',
   'online.loading': 'Chargement...',
   'online.realtime': 'Temps réel',
   'online.realtimeError':
@@ -3823,7 +3932,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'lobby.confirming': 'Confirmation…',
   'lobby.confirmDescription':
     'La partie commence quand tous les joueurs ont rejoint et que vous avez confirmé. Le nom de maison et le vote enregistrés sont ceux utilisés ; vous pourrez encore changer le nom jusqu’à vos premiers ordres.',
-  'lobby.awaitingCreator': 'La partie commence quand son créateur a confirmé sa maison et son vote.',
+  'lobby.awaitingCreator':
+    'La partie commence quand son créateur a confirmé sa maison et son vote.',
   'lobby.fixedSeed': 'La graine de cette partie a été choisie par son créateur.',
   'online.houseName': 'Nom de votre maison',
   'online.houseNameNote':
@@ -3835,7 +3945,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'online.invite': 'Inviter un ami',
   'online.inviteLoading': 'Création de l’invitation...',
   'online.forceResolve': 'Résoudre maintenant',
-  'online.forceResolveConfirm': 'Résoudre ce tour avant que tout le monde ait scellé ses ordres ?',
+  'online.forceResolveConfirm':
+    'Résoudre ce tour avant que tout le monde ait scellé ses ordres ?',
   'online.cancel': 'Annuler',
   'online.victory': 'Victoire',
   'online.finished': 'Partie terminée',
@@ -3862,13 +3973,15 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'error.api.not_creator': 'Seul le créateur de la partie peut faire cela.',
   'error.api.spectator_only': 'Cette action est réservée à l’observateur de la partie.',
   'error.api.rate_limited': 'Trop de requêtes. Réessayez dans un instant.',
-  'error.api.revision_conflict': 'La partie a changé pendant l’enregistrement. Vérifiez vos ordres.',
+  'error.api.revision_conflict':
+    'La partie a changé pendant l’enregistrement. Vérifiez vos ordres.',
   'error.api.resolution_failed': 'La résolution a échoué.',
   'error.api.report_not_found': 'Ce rapport est introuvable.',
   'error.api.territory_required': 'Sélectionnez d’abord un territoire.',
   'error.api.supply_unavailable': 'Le ravitaillement n’est pas disponible en hiver.',
   'error.api.supply_failed': 'Les lignes de ravitaillement sont indisponibles.',
-  'error.api.supply_target_not_found': 'Aucune ligne de ravitaillement ne peut être tracée pour ce territoire.',
+  'error.api.supply_target_not_found':
+    'Aucune ligne de ravitaillement ne peut être tracée pour ce territoire.',
   'error.api.store_unavailable': 'Le serveur de jeu est indisponible.',
   'error.api.invalid_webhook_url':
     'Ce n’est pas une URL de webhook Discord (https://discord.com/api/webhooks/{id}/{token}).',
@@ -3931,7 +4044,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'discord.testing': 'Envoi…',
   'discord.tested': 'Message de test envoyé.',
   'discord.testRefused':
-    'Discord a refusé ce webhook (supprimé ou invalide). Rien n\'a été enregistré.',
+    "Discord a refusé ce webhook (supprimé ou invalide). Rien n'a été enregistré.",
   'discord.remove': 'Retirer le webhook',
   'discord.removeConfirm': 'Arrêter les annonces Discord et oublier le webhook ?',
   'discord.removeYes': 'Retirer',
@@ -3945,16 +4058,19 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'error.api.profile_not_found': 'Profil introuvable.',
   'error.api.profile_required': 'Complétez d’abord votre profil joueur.',
   'error.api.profile_store_unavailable': 'Le serveur de jeu est indisponible.',
-  'error.api.invalid_display_name': 'Le nom affiché doit contenir entre 1 et 32 caractères.',
+  'error.api.invalid_display_name':
+    'Le nom affiché doit contenir entre 1 et 32 caractères.',
   'error.api.invalid_profile_request': 'Profil invalide.',
   'error.api.invalid_release_notes': 'Préférence de notes de version invalide.',
   'error.api.invalid_release_notes_request': 'Préférence de notes de version invalide.',
   'error.api.invalid_actor': 'Reconnectez-vous.',
   'error.api.invalid_batch': 'Pièce jointe du rapport de bug invalide.',
-  'error.api.invalid_bug_report': 'Un titre et une description sont requis, dans les limites de taille.',
+  'error.api.invalid_bug_report':
+    'Un titre et une description sont requis, dans les limites de taille.',
   'error.api.bug_report_failed': 'Le rapport de bug n’a pas pu être envoyé.',
   'error.api.bug_report_too_large': 'Le rapport de bug est trop volumineux.',
-  'error.api.bug_reports_disabled': 'Les rapports de bug ne sont pas activés sur ce serveur.',
+  'error.api.bug_reports_disabled':
+    'Les rapports de bug ne sont pas activés sur ce serveur.',
   'error.api.invalid_channel': 'Ce canal de discussion n’est pas disponible.',
   'error.api.invalid_message_request': 'Requête de discussion invalide.',
   'error.api.invalid_recipient': 'Cette maison ne peut pas recevoir votre message.',
@@ -3962,7 +4078,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'error.api.message_too_long': 'Le message est trop long.',
   'error.api.no_house': 'Seule une maison peut participer à la discussion.',
   'error.api.chat_disabled': 'La discussion n’est pas disponible dans ce mode.',
-  'error.api.creator_not_allowed': 'Seuls les comptes autorisés peuvent créer une partie.',
+  'error.api.creator_not_allowed':
+    'Seuls les comptes autorisés peuvent créer une partie.',
   'error.api.game_full': 'Cette partie est complète.',
   'error.api.resolution_engaged':
     'L’échéance est passée : la résolution automatique est engagée et les ordres ne peuvent plus changer.',
@@ -3971,9 +4088,12 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'error.api.house_name_locked':
     'Le nom de votre maison est verrouillé : vous avez déjà scellé des ordres dans cette partie.',
   'error.api.house_name_taken': 'Une autre maison porte déjà ce nom.',
-  'error.api.invalid_house_name': 'Un nom de maison compte entre un et trente-deux caractères.',
-  'error.api.not_incognito': 'Le nom de maison ne se change que dans une partie incognito.',
-  'error.api.game_not_playable': 'Cette partie est terminée ou votre maison est éliminée.',
+  'error.api.invalid_house_name':
+    'Un nom de maison compte entre un et trente-deux caractères.',
+  'error.api.not_incognito':
+    'Le nom de maison ne se change que dans une partie incognito.',
+  'error.api.game_not_playable':
+    'Cette partie est terminée ou votre maison est éliminée.',
   'error.api.invalid_game_request': 'Paramètres de partie invalides.',
   'error.api.invalid_players': 'Le nombre de joueurs doit être compris entre 2 et 12.',
   'error.api.invalid_years': 'Le nombre d’années doit être compris entre 1 et 50.',
@@ -4074,12 +4194,18 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'treasury.cause.title': 'Effets météo sur la prévision',
   'treasury.cause.incomeAmount': '{amount} R de revenu',
   'treasury.cause.rationsAmount': '{amount} rations',
-  'treasury.cause.famine': 'Mauvaise récolte à {region} : revenu territorial et rations de terrain supprimés.',
-  'treasury.cause.famineCanceled': 'Mauvaise récolte à {region} annulée par votre carte Récolte abondante : revenu et rations normaux.',
-  'treasury.cause.badWeather': 'Mauvais temps à {region} : production des moulins arrêtée.',
-  'treasury.cause.badWeatherCanceled': 'Mauvais temps à {region} annulé par votre carte Beau temps : moulins à production normale.',
-  'treasury.cause.abundantHarvest': 'Récolte abondante à {region} (votre carte) : revenu territorial et rations de terrain doublés.',
-  'treasury.cause.fairWeather': 'Beau temps à {region} (votre carte) : production des moulins doublée.',
+  'treasury.cause.famine':
+    'Mauvaise récolte à {region} : revenu territorial et rations de terrain supprimés.',
+  'treasury.cause.famineCanceled':
+    'Mauvaise récolte à {region} annulée par votre carte Récolte abondante : revenu et rations normaux.',
+  'treasury.cause.badWeather':
+    'Mauvais temps à {region} : production des moulins arrêtée.',
+  'treasury.cause.badWeatherCanceled':
+    'Mauvais temps à {region} annulé par votre carte Beau temps : moulins à production normale.',
+  'treasury.cause.abundantHarvest':
+    'Récolte abondante à {region} (votre carte) : revenu territorial et rations de terrain doublés.',
+  'treasury.cause.fairWeather':
+    'Beau temps à {region} (votre carte) : production des moulins doublée.',
   'treasury.famineArmy': 'famine : 1 armée',
   'treasury.famineArmies': 'famine : {count} armées',
   'help.seeRule': 'Voir la règle',
@@ -4093,14 +4219,11 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Double le revenu d’un fief (impôt seigneurial), copie celui d’un fief pour le roi (impôt royal) ou détourne les moulins d’un évêché (dîme).',
   'cardHelp.tunnel':
     'Libère un noble prisonnier, ou permet à une attaque d’ignorer les remparts.',
-  'cardHelp.ambush':
-    'Si ton attaque l’emporte, capture un noble de l’armée battue.',
-  'cardHelp.assassination':
-    'Tue un noble en secret. Jouable aussi en hiver.',
+  'cardHelp.ambush': 'Si ton attaque l’emporte, capture un noble de l’armée battue.',
+  'cardHelp.assassination': 'Tue un noble en secret. Jouable aussi en hiver.',
   'cardHelp.justice':
     'Exécute un noble qui a commandité un assassinat. Jouable aussi en hiver.',
-  'cardHelp.plague':
-    'Calamité : divise les armées de sa région et peut tuer des nobles.',
+  'cardHelp.plague': 'Calamité : divise les armées de sa région et peut tuer des nobles.',
   'cardHelp.bad_weather':
     'Calamité : bloque les mouvements qui partent de sa région ou y entrent et arrête ses moulins.',
   'cardHelp.famine':
@@ -4123,6 +4246,25 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Piochez une carte de noble, puis jouez nobles, prétentions et dignités.',
   'orders.electionsSummary':
     "Un titre acquis cet hiver ne sert qu'à partir de l'hiver suivant.",
+  'app.candidacyTurn': 'Appel aux candidatures',
+  'orders.candidacyTitle': 'Appel aux candidatures',
+  'orders.candidacySummary': 'Déclarez qui se présente aux élections de l’hiver à venir.',
+  'orders.candidacyDescription':
+    'Avant un hiver avec élection, chaque maison déclare ses candidats : seules les candidatures sont acceptées, ni chaîne, ni carte, ni ordre d’hiver. Les candidatures sont publiques et irrévocables : on ne peut pas les retirer. Les votes se font en hiver, parmi les seuls candidats déclarés. La résolution attend chaque maison qui a un noble éligible.',
+  'orders.candidacyPlaceholder': 'K E NNN AAA\nK P NNN\nK R NNN',
+  'orders.candidacyAria': 'Candidatures de {player}',
+  'orders.candidacyErrorsAria': 'Erreurs des ordres de candidature',
+  'orders.submitCandidacy': 'Sceller les candidatures',
+  'orders.editCandidacy': 'Sceller à nouveau les candidatures',
+  'orders.electionCandidacyOrder': 'Candidature : {order}',
+  'orders.electionVoteOrder': 'Vote : {order}',
+  'orders.electionDeclared': 'Candidats déclarés : {candidates}',
+  'reports.candidacies': 'Candidatures',
+  'reports.candidacyLine': '{noble} ({player}) se présente à {election}',
+  'reports.reason.candidacy_turn_only':
+    'Seules les candidatures sont acceptées pendant l’appel aux candidatures.',
+  'reports.reason.candidacy_out_of_turn':
+    'Les candidatures se déclarent pendant l’appel aux candidatures, avant l’hiver.',
 }
 
 export type MessageKey = keyof typeof englishMessages

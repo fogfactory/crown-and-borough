@@ -28,6 +28,17 @@ ravitaillement.
 Une année comprend quatre tours : printemps, été, automne et hiver. Le compteur
 `turn` progresse d'une unité à chaque saison, hiver compris.
 
+**Appel aux candidatures.** Avant l'hiver, quand au moins une élection (évêché,
+conclave ou trône) est ouverte et qu'au moins un noble peut s'y présenter, un
+tour supplémentaire est inséré après l'automne. C'est un vrai tour pour
+l'échéance et le rythme (il se résout automatiquement à l'échéance), mais le
+calendrier ne le compte pas : il n'entre ni dans le nombre de tours de la
+partie, ni dans ses années ou ses saisons, et il porte la saison et l'année de
+l'hiver qu'il précède. Sa feuille ne contient que des candidatures `K E`,
+`K P` et `K R` : ni chaîne, ni carte, ni autre ordre. Le chat reste ouvert. Les
+candidatures sont publiques et définitives. Les maisons sans noble éligible
+n'ont pas à sceller. Le détail est dans [hiver.md](hiver.md#appel-aux-candidatures).
+
 ### Statuts des ordres d'un tour
 
 Les ordres d'une maison pour le tour courant ont un statut, visible de tous
@@ -173,8 +184,11 @@ liste d'investissements directs, traités dans l'ordre saisi :
 - `T D NNN XXX` — renoncer gratuitement, pour le noble `NNN` du joueur, au
   titre exilé ou usurpé qu'il porte sur le fief de capitale `XXX`
   ([titres.md](titres.md#conquête-dun-fief-par-un-noble)).
-- `K R NNN` / `V R NNN` — présenter la candidature du noble `NNN` au trône, ou
-  voter pour un candidat déclaré ([politique.md](politique.md#élection)) ;
+- `K R NNN` — présenter la candidature du noble `NNN` au trône ; elle se
+  déclare pendant l'appel aux candidatures, avant l'hiver
+  ([hiver.md](hiver.md#appel-aux-candidatures)) ;
+- `V R NNN` — voter, en hiver, pour un candidat déclaré
+  ([politique.md](politique.md#élection)) ;
 - `W X KKK XXX YYY`, `W R KKK XXX`, `W F KKK XXX`, `W G KKK XXX NNN` — ordres
   royaux gratuits du roi ou de la régente : accord d'annexion, de rang,
   octroi gratuit de fief, octroi d'un fief de la couronne
@@ -304,9 +318,10 @@ les suivantes changeront. Contrôle, occupation et appartenance régionale sont
 ceux du début de l'hiver pendant toutes les étapes.
 
 0. **Instantané** — fige le contrôle, l'occupation, les statuts, les mariages et
-   les titres, et établit le registre des élections ouvertes : un siège vacant
-   dont la condition de déclenchement est vraie au début de l'hiver. Un siège
-   rendu vacant pendant l'hiver n'est électable qu'à l'hiver suivant.
+   les titres. Le registre des élections ouvertes (un siège vacant dont la
+   condition de déclenchement est vraie) est figé au début de l'appel aux
+   candidatures quand il y en a un, sinon au début de l'hiver. Un siège rendu
+   vacant pendant l'hiver n'est électable qu'à l'hiver suivant.
 1. **Sanctions pontificales** — `X E NNN` (excommunier) et `X L NNN` (lever),
    dans l'ordre de la feuille du pape.
 2. **Ordres de gestion** — les ordres listés ci-dessus, ainsi que l'achat de
@@ -322,8 +337,11 @@ ceux du début de l'hiver pendant toutes les étapes.
    procès `J HHH NNN` (jugés à l'étape 9).
 4. **Dissolutions de mariage** — `X D NNN`, par couple.
 5. **Mariages** — ordres `M N` réciproques.
-6. **Élections** — candidatures `K E` / `K P` / `K R` et votes `V E` / `V P` /
-   `V R` : les évêchés par identifiant de région croissant, puis le conclave,
+6. **Élections** — les candidatures `K E` / `K P` / `K R` déclarées à l'appel
+   sont revérifiées (un candidat devenu inéligible est écarté), puis les votes
+   `V E` / `V P` / `V R` portent sur les seuls candidats déclarés ; une
+   élection sans candidat déclaré se termine sans vainqueur, ce que le rapport
+   note : les évêchés par identifiant de région croissant, puis le conclave,
    puis l'élection royale. Les voix se
    lisent toutes sur l'instantané des titres ; seule l'éligibilité dépend de
    l'ordre (un noble élu à un évêché n'est plus éligible aux évêchés suivants du
@@ -364,7 +382,7 @@ est dans [politique.md](politique.md).
 - **Élection.** Quand le trône est vacant au début de l'hiver, qu'au moins 3
   nobles titrés peuvent voter et que le clergé peut oindre, l'élection est
   ouverte (réévaluée chaque hiver tant que ces conditions tiennent). Un
-  candidat `K R NNN` est un homme (libre ou otage), non excommunié, non bâtard, ni
+  candidat `K R NNN` (déclaré à l'appel aux candidatures) est un homme (libre ou otage), non excommunié, non bâtard, ni
   évêque, ni cardinal, ni pape, ni élu évêque ou pape cet hiver, qui détient au moins un fief. Chaque noble titré donne
   une voix (`V R NNN`), une seule quel que soit son nombre de titres ; les
   voix se lisent sur l'instantané des titres. Pour être élu, un candidat doit

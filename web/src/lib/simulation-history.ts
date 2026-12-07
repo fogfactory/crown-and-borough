@@ -47,7 +47,10 @@ export function useSimulationHistory() {
       setHistory((h) =>
         h.past.length === 0
           ? h
-          : { past: h.past.slice(0, -1), future: [h.past[h.past.length - 1], ...h.future] },
+          : {
+              past: h.past.slice(0, -1),
+              future: [h.past[h.past.length - 1], ...h.future],
+            },
       ),
     [],
   )

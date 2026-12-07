@@ -43,10 +43,7 @@ func newExecutableDeckOrder(playerID models.PlayerID, order models.DeckOrder) Ex
 }
 
 func validateActionDeckOrders(game *models.GameState, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder) error {
-	players := make(map[models.PlayerID]bool, len(game.Players))
-	for _, player := range game.Players {
-		players[player.ID] = true
-	}
+	players := playerSet(game)
 	hands := make(map[models.PlayerID][]models.SpecialCardID)
 	if game.SpecialDeck != nil {
 		for playerID, hand := range game.SpecialDeck.Hands {

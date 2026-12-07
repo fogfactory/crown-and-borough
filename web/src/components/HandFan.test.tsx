@@ -83,13 +83,18 @@ describe('HandFan', () => {
 
   it('fans the cards on desktop and lines them up on phones', () => {
     const { container, unmount } = renderFan()
-    expect(container.querySelector('li')?.getAttribute('style')).toContain('rotate(-3deg)')
+    expect(container.querySelector('li')?.getAttribute('style')).toContain(
+      'rotate(-3deg)',
+    )
     unmount()
 
     stubPhoneViewport()
     const phone = renderFan()
     expect(phone.container.querySelector('li')?.getAttribute('style')).toBeNull()
-    expect(phone.container.querySelector('[data-hand-card]')).toHaveClass('h-[88px]', 'w-16')
+    expect(phone.container.querySelector('[data-hand-card]')).toHaveClass(
+      'h-[88px]',
+      'w-16',
+    )
   })
 
   it('explains a card in a popover that links to its rule', () => {

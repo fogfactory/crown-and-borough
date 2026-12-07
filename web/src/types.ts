@@ -2,6 +2,12 @@ export type Terrain = 'plain' | 'forest' | 'hill' | 'mountain' | 'swamp'
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
 
+/**
+ * Kind of turn: a regular season turn, the candidacy turn inserted before a
+ * winter with an election (its season is that winter), or the winter itself.
+ */
+export type TurnPhase = 'regular' | 'candidacy' | 'winter'
+
 export type InfraType = 'mill' | 'supply_depot' | 'castle' | 'village'
 
 export type NobleStatus = 'free' | 'hostage' | 'dungeon'
@@ -20,7 +26,14 @@ export type CardKind =
   | 'justice'
 
 export type OrderType =
-  'attack' | 'support' | 'hold' | 'join' | 'pillage' | 'disperse' | 'maneuver' | 'transfer'
+  | 'attack'
+  | 'support'
+  | 'hold'
+  | 'join'
+  | 'pillage'
+  | 'disperse'
+  | 'maneuver'
+  | 'transfer'
 
 /** `counts` value of a maneuver destination written "+": every troop not sent elsewhere. */
 export const MANEUVER_REST = -1
@@ -246,7 +259,10 @@ export interface GameSummary {
   turnDeadline?: string
   players: GameSlot[]
   turn: number
+  /** Calendar year (1-based); the turn number also counts the candidacy turns. */
+  year?: number
   season: Season
+  phase?: TurnPhase
   yearCount?: number
   scores?: Record<PlayerId, ScoreBreakdown>
   revision: number
@@ -444,6 +460,18 @@ export interface WinterAids {
   royal?: { issuer: string; ordersPerWinter: number }
 }
 
+/** A candidacy declared for an election, public. */
+export interface Candidacy {
+  kind: 'bishop' | 'pope' | 'king'
+  region?: string
+  /** Seed village the orders name (bishop elections only). */
+  seat?: string
+  /** Trigram of the candidate. */
+  noble: string
+  nobleName: string
+  owner: PlayerId
+}
+
 /** An election the winter announces, read for the viewing player. */
 export interface OpenElection {
   kind: 'bishop' | 'pope' | 'king'
@@ -458,9 +486,15 @@ export interface OpenElection {
   voices: number
   /** What gives the viewer those voices. */
   voiceSources: VoiceSource[]
-  /** The viewer's nobles accepted as candidates today. */
+  /**
+   * The viewer's nobles who may stand (candidacy turn), or who stand
+   * (winter, the candidacies they declared).
+   */
   candidates: Array<{ code: string; name: string; owner: PlayerId }>
-  /** Every eligible noble of any player: the pool a vote can name. */
+  /**
+   * Candidacy turn: every noble who may stand. Winter: the declared
+   * candidates only, the pool a vote can name.
+   */
   eligible: Array<{ code: string; name: string; owner: PlayerId }>
 }
 
@@ -582,24 +616,10 @@ export interface MapData {
 export type CandidateMapData = MapData & { starts: string[] }
 
 export type Tincture =
-  | 'gules'
-  | 'azure'
-  | 'vert'
-  | 'purpure'
-  | 'sable'
-  | 'tenne'
-  | 'celeste'
-  | 'murrey'
+  'gules' | 'azure' | 'vert' | 'purpure' | 'sable' | 'tenne' | 'celeste' | 'murrey'
 export type Metal = 'or' | 'argent'
 export type Charge =
-  | 'bend'
-  | 'fess'
-  | 'chevron'
-  | 'cross'
-  | 'saltire'
-  | 'pale'
-  | 'chief'
-  | 'bordure'
+  'bend' | 'fess' | 'chevron' | 'cross' | 'saltire' | 'pale' | 'chief' | 'bordure'
 
 /** A player's generated coat of arms: a field of a tincture, a charge of a metal. */
 export interface Arms {
@@ -736,7 +756,10 @@ export interface Marriage {
   /** Players for whom this marriage is the active head. */
   activeHeadFor?: PlayerId[]
   /** For each house this is the active head of: the marriage that would take over if it ended. */
-  headSuccessors?: Array<{ player: PlayerId; marriage?: { nobleA: string; nobleB: string } }>
+  headSuccessors?: Array<{
+    player: PlayerId
+    marriage?: { nobleA: string; nobleB: string }
+  }>
 }
 
 /** A pretension staked by `heir` on the titles of `target`. */
@@ -756,7 +779,11 @@ export interface Claim {
 
 export interface StateData {
   turn: number
+  /** Houses the current turn waits for. */
+  required?: PlayerId[]
   season: Season
+  /** Kind of turn; on the candidacy turn the season is the winter it precedes. */
+  phase: TurnPhase
   year?: number
   yearCount?: number
   scores?: Record<PlayerId, ScoreBreakdown>
@@ -785,7 +812,12 @@ export interface StateData {
   specialHand?: CardKind[]
   /** Winter only: next calamities of the draw pile, revealed by a free astrologue (up to 4). */
   calamityForecast?: CardKind[]
-  /** Winter only: elections open since the start of the winter. */
+  /** Candidacies declared during the candidacy turn, public and binding. */
+  candidacies?: Candidacy[]
+  /**
+   * Candidacy turn: the elections called, with the nobles who may stand.
+   * Winter: the elections with at least one declared candidate.
+   */
   openElections?: OpenElection[]
   /** Outside winter: the territories a Révolte card can be played on. */
   revoltTargets?: string[]
@@ -991,6 +1023,8 @@ export interface OrdersResponse {
   remaining: PlayerId[]
   report?: TurnReport
   state: StateData
+  /** Houses the turn after this response waits for (as `required` of the state). */
+  required?: PlayerId[]
   revision?: number
   resolved?: boolean
   forced?: boolean
@@ -1013,7 +1047,9 @@ export interface ReceptionReport {
 export interface ReportHeader {
   year: number
   season: Season
+  /** Absolute turn, candidacy turns included. */
   turn: number
+  phase: TurnPhase
 }
 
 export interface ReportArmy {
@@ -1479,6 +1515,8 @@ export interface TurnReport {
   fiefs?: FiefReport[]
   marriages?: MarriageReport[]
   elections?: ElectionReport[]
+  /** Candidacy turn: who stands for what, public. */
+  candidacies?: CandidacyReport[]
   discards?: OrderDiscard[]
   /** Houses that had no sealed orders when the turn resolved; public. */
   noOrders?: PlayerId[]
@@ -1508,6 +1546,12 @@ export interface OrderDiscard {
   messageArgs?: unknown[]
 }
 
+/** A candidacy of the report: the noble is its ID, `nobleCode` its trigram. */
+export interface CandidacyReport extends Omit<Candidacy, 'noble'> {
+  noble: string
+  nobleCode: string
+}
+
 export interface ElectionCandidateReport {
   noble: string
   nobleCode: string
@@ -1518,7 +1562,14 @@ export interface ElectionCandidateReport {
   anointed?: boolean
 }
 
-/** Public outcome of one winter election: totals only, never the ballots. */
+/** Public ballot of a house: its voices and the candidate noble (none: it voted for nobody). */
+export interface ElectionBallotReport {
+  player: PlayerId
+  noble?: string
+  voices: number
+}
+
+/** Public outcome of one winter election: totals and who voted for whom. */
 export interface ElectionReport {
   kind: 'bishop' | 'pope' | 'king'
   region?: string
@@ -1529,6 +1580,8 @@ export interface ElectionReport {
   minVotes?: number
   cast: number
   candidates: ElectionCandidateReport[]
+  /** Absent from reports saved before the ballots were published. */
+  ballots?: ElectionBallotReport[]
 }
 
 /** A noble that has left the game (still named by the lineage and its marriages). */
@@ -1578,7 +1631,13 @@ export interface SimulationWarning {
  * fiefs) or `noGarrison` (nobody does).
  */
 export type SimulationAction =
-  | { type: 'kill'; noble: string; alsoKill?: string; garrison?: string; noGarrison?: boolean }
+  | {
+      type: 'kill'
+      noble: string
+      alsoKill?: string
+      garrison?: string
+      noGarrison?: boolean
+    }
   | { type: 'crown' | 'renounce_claim' | 'bastard' | 'pope'; noble: string }
   | { type: 'found_fief'; noble: string; title?: FiefTitle }
   | { type: 'dethrone' }

@@ -1,4 +1,5 @@
 import { useLocalStorageState } from '@/lib/storage'
+import type { TurnPhase } from '@/types'
 
 /**
  * Settings of the two intention layers of the map. Army movements are
@@ -19,10 +20,10 @@ export function useIntentionLayers() {
     true,
   )
   return {
-    /** Props of `MapViewer` for the layers, for the given season. */
-    forSeason: (season: string) => ({
-      showIntentions: season === 'winter' ? showWinterMovements : showMovements,
-      onToggleIntentions: season === 'winter' ? setShowWinterMovements : setShowMovements,
+    /** Props of `MapViewer` for the layers, for the given kind of turn. */
+    forPhase: (phase: TurnPhase | undefined) => ({
+      showIntentions: phase === 'winter' ? showWinterMovements : showMovements,
+      onToggleIntentions: phase === 'winter' ? setShowWinterMovements : setShowMovements,
       showWinterOrders,
       onToggleWinterOrders: setShowWinterOrders,
     }),

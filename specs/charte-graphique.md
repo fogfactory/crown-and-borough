@@ -710,7 +710,7 @@ La carte occupe toute la largeur ; les panneaux passent dans un tiroir :
 
 - **Barre du haut, fine et sur une ligne :** sceau et « Crown & Borough » en
   Cinzel ; saison, année et tour en texte (« Automne 1002 · tour 7 sur 40 ») ;
-  scores (voir [Scores et victoire](#scores-et-victoire)) ; lignée ; pastilles de statut des ordres (« En attente » : cercle en tirets ; « Esquissé » : cercle à moitié plein ; « Scellé » : cercle plein, à la teinture de la maison ; la même information, en toutes lettres, dans l'infobulle et la liste des joueurs) ; joueur actif en hotseat ; navigation
+  scores (voir [Scores et victoire](#scores-et-victoire)) ; lignée ; pastilles de statut des ordres (« En attente » : cercle en tirets ; « Esquissé » : cercle à moitié plein ; « Scellé » : cercle plein, à la teinture de la maison ; « Rien à sceller » : cercle plein estompé, pour une maison qui n'a rien à sceller (sceller reste possible) ; la même information, en toutes lettres, dans l'infobulle et la liste des joueurs) ; joueur actif en hotseat ; navigation
   Règles et FAQ ; un menu « Partie » qui regroupe la création d'une partie
   (joueurs, graine, années), la résolution forcée et la langue, et porte en
   pied la version et l'icône du dépôt GitHub (`GithubLink`, lien externe). En

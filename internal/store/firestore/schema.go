@@ -49,11 +49,16 @@ type gameDocument struct {
 	// HouseNames are the house names members entered in the lobby, by member
 	// uid, so that their uniqueness is checked on this document alone. They
 	// become public with the houses when the game starts, and are dropped then.
-	HouseNames    map[string]string                `firestore:"houseNames,omitempty"`
-	Players       []playerDocument                 `firestore:"players"`
-	Status        store.Status                     `firestore:"status"`
+	HouseNames map[string]string `firestore:"houseNames,omitempty"`
+	Players    []playerDocument  `firestore:"players"`
+	Status     store.Status      `firestore:"status"`
+	// The calendar position (see setCalendar), zero until the game starts. The
+	// turn phase has its own key: `phase` is the lifecycle phase above.
 	Turn          int                              `firestore:"turn"`
+	CalendarTurn  int                              `firestore:"calendarTurn"`
+	Year          int                              `firestore:"year"`
 	Season        models.Season                    `firestore:"season"`
+	TurnPhase     models.TurnPhase                 `firestore:"turnPhase"`
 	YearCount     int                              `firestore:"yearCount"`
 	Scores        map[string]engine.ScoreBreakdown `firestore:"scores"`
 	WinnerUID     string                           `firestore:"winnerUid,omitempty"`
@@ -383,4 +388,9 @@ func decodeInvitationDocument(snapshot *cloudfirestore.DocumentSnapshot) (invita
 func (game gameDocument) dueAt(now time.Time) bool {
 	return game.Phase != store.PhaseLobby && game.Status != store.StatusFinished &&
 		store.DeadlinePassed(game.DeadlineAt, now)
+}
+
+// setCalendar records the calendar position of the game on the document.
+func (d *gameDocument) setCalendar(position models.CalendarPosition) {
+	d.Turn, d.CalendarTurn, d.Year, d.Season, d.TurnPhase = position.Turn, position.CalendarTurn, position.Year, position.Season, position.Phase
 }

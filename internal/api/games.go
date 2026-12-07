@@ -347,6 +347,8 @@ func (h *GamesHandler) getState(w http.ResponseWriter, r *http.Request, actor st
 type playerStateView struct {
 	StateView
 	Revision store.Revision `json:"revision"`
+	// Required lists the houses the current turn waits for.
+	Required []models.PlayerID `json:"required"`
 	rhythmView
 }
 
@@ -354,8 +356,21 @@ func (h *GamesHandler) playerStateView(snapshot store.GameSnapshot, viewerID mod
 	return playerStateView{
 		StateView:  projectStateForPlayer(snapshot.State, viewerID, h.balance),
 		Revision:   snapshot.Revision,
+		Required:   requiredPlayerIDs(snapshot.State),
 		rhythmView: newRhythmView(snapshot),
 	}
+}
+
+// requiredPlayerIDs lists, in player order, the houses the turn of state waits for.
+func requiredPlayerIDs(state *models.GameState) []models.PlayerID {
+	required := engine.RequiredPlayers(state)
+	ids := []models.PlayerID{}
+	for _, player := range state.Players {
+		if required[player.ID] {
+			ids = append(ids, player.ID)
+		}
+	}
+	return ids
 }
 
 // rhythmView is the pace of a game and the UTC instant its current turn
@@ -739,7 +754,12 @@ func joinResponse(snapshot store.GameSnapshot, actor store.Actor, player store.P
 		Joined:         joined,
 	}
 	if snapshot.Started() {
-		response.Player = makePlayerSlotView(player, snapshot)
+		// The detail already computed who the turn waits for.
+		for _, slot := range response.Players {
+			if slot.ID == player.ID {
+				response.Player = slot
+			}
+		}
 	}
 	return response
 }
@@ -981,6 +1001,7 @@ func (h *GamesHandler) writeSubmitResult(w http.ResponseWriter, r *http.Request,
 		Forced:    result.Forced,
 		Revision:  result.Snapshot.Revision,
 		State:     projectStateForPlayer(result.Snapshot.State, viewerID, h.balance),
+		Required:  requiredPlayerIDs(result.Snapshot.State),
 
 		rhythmView: newRhythmView(result.Snapshot),
 	}
@@ -1207,7 +1228,9 @@ type gameOrdersResponse struct {
 	Forced    bool              `json:"forced,omitempty"`
 	Revision  store.Revision    `json:"revision"`
 	State     StateView         `json:"state"`
-	Report    *TurnReportView   `json:"report,omitempty"`
+	// Required lists the houses the turn after this response waits for.
+	Required []models.PlayerID `json:"required"`
+	Report   *TurnReportView   `json:"report,omitempty"`
 	// After a resolution, the deadline is the new turn's.
 	rhythmView
 }
@@ -1220,11 +1243,12 @@ type gameListView struct {
 	Scores    map[models.PlayerID]engine.ScoreBreakdown `json:"scores"`
 	Status    store.Status                              `json:"status"`
 	Players   []PlayerSlotView                          `json:"players"`
-	Turn      int                                       `json:"turn"`
-	Season    models.Season                             `json:"season"`
-	Revision  store.Revision                            `json:"revision"`
-	Spectator bool                                      `json:"spectator"`
-	Incognito bool                                      `json:"incognito"`
+	// CalendarPosition is flattened (turn, calendarTurn, year, season, phase);
+	// it is zero while the lobby is open.
+	models.CalendarPosition
+	Revision  store.Revision `json:"revision"`
+	Spectator bool           `json:"spectator"`
+	Incognito bool           `json:"incognito"`
 	// Started is true once every player slot is taken; an incognito game
 	// accepts orders only then.
 	Started bool `json:"started"`
@@ -1234,26 +1258,25 @@ type gameListView struct {
 }
 
 type gameDetailView struct {
-	ID              store.GameID                              `json:"id"`
-	Name            string                                    `json:"name"`
-	Seed            string                                    `json:"seed"`
-	YearCount       int                                       `json:"yearCount"`
-	Scores          map[models.PlayerID]engine.ScoreBreakdown `json:"scores"`
-	Status          store.Status                              `json:"status"`
-	Winner          *models.PlayerID                          `json:"winner,omitempty"`
-	Players         []PlayerSlotView                          `json:"players"`
-	Turn            int                                       `json:"turn"`
-	Season          models.Season                             `json:"season"`
-	Revision        store.Revision                            `json:"revision"`
-	CurrentPlayer   models.PlayerID                           `json:"currentPlayer,omitempty"`
-	CanInvite       bool                                      `json:"canInvite,omitempty"`
-	InviteAvailable bool                                      `json:"inviteAvailable"`
-	InviteCode      string                                    `json:"inviteCode,omitempty"`
-	InviteURL       string                                    `json:"inviteUrl,omitempty"`
-	Spectator       bool                                      `json:"spectator"`
-	Incognito       bool                                      `json:"incognito"`
-	Started         bool                                      `json:"started"`
-	Seated          int                                       `json:"seated"`
+	ID        store.GameID                              `json:"id"`
+	Name      string                                    `json:"name"`
+	Seed      string                                    `json:"seed"`
+	YearCount int                                       `json:"yearCount"`
+	Scores    map[models.PlayerID]engine.ScoreBreakdown `json:"scores"`
+	Status    store.Status                              `json:"status"`
+	Winner    *models.PlayerID                          `json:"winner,omitempty"`
+	Players   []PlayerSlotView                          `json:"players"`
+	models.CalendarPosition
+	Revision        store.Revision  `json:"revision"`
+	CurrentPlayer   models.PlayerID `json:"currentPlayer,omitempty"`
+	CanInvite       bool            `json:"canInvite,omitempty"`
+	InviteAvailable bool            `json:"inviteAvailable"`
+	InviteCode      string          `json:"inviteCode,omitempty"`
+	InviteURL       string          `json:"inviteUrl,omitempty"`
+	Spectator       bool            `json:"spectator"`
+	Incognito       bool            `json:"incognito"`
+	Started         bool            `json:"started"`
+	Seated          int             `json:"seated"`
 	// DiscordWebhook is true while the game announces to a Discord webhook.
 	// Only the boolean is ever exposed.
 	DiscordWebhook bool `json:"discordWebhook"`
@@ -1293,26 +1316,24 @@ type gameJoinResponse struct {
 }
 
 type reportSummaryView struct {
-	Index  int                 `json:"index"`
-	Header engine.ReportHeader `json:"header"`
+	Index  int                     `json:"index"`
+	Header models.CalendarPosition `json:"header"`
 }
 
 func makeGameListView(snapshot store.GameSnapshot, actor store.Actor) gameListView {
-	turn, season := snapshotCalendar(snapshot)
 	return gameListView{
-		ID:        snapshot.ID,
-		Name:      snapshot.Name,
-		Seed:      snapshot.Seed,
-		YearCount: snapshot.YearCount,
-		Scores:    snapshot.Scores,
-		Status:    snapshot.Status,
-		Players:   makePlayerSlotViews(snapshot),
-		Turn:      turn,
-		Season:    season,
-		Revision:  snapshot.Revision,
-		Incognito: snapshot.Incognito,
-		Started:   snapshot.Started(),
-		Seated:    store.SeatedCount(snapshot.Players),
+		ID:               snapshot.ID,
+		Name:             snapshot.Name,
+		Seed:             snapshot.Seed,
+		YearCount:        snapshot.YearCount,
+		Scores:           snapshot.Scores,
+		Status:           snapshot.Status,
+		Players:          makePlayerSlotViews(snapshot),
+		CalendarPosition: snapshotCalendar(snapshot),
+		Revision:         snapshot.Revision,
+		Incognito:        snapshot.Incognito,
+		Started:          snapshot.Started(),
+		Seated:           store.SeatedCount(snapshot.Players),
 
 		rhythmView: newRhythmView(snapshot),
 		Spectator: strings.TrimSpace(snapshot.SpectatorUID) != "" &&
@@ -1321,35 +1342,33 @@ func makeGameListView(snapshot store.GameSnapshot, actor store.Actor) gameListVi
 }
 
 func makeGameDetailView(snapshot store.GameSnapshot) gameDetailView {
-	turn, season := snapshotCalendar(snapshot)
 	return gameDetailView{
-		ID:        snapshot.ID,
-		Name:      snapshot.Name,
-		Seed:      snapshot.Seed,
-		YearCount: snapshot.YearCount,
-		Scores:    snapshot.Scores,
-		Status:    snapshot.Status,
-		Winner:    snapshot.Winner,
-		Players:   makePlayerSlotViews(snapshot),
-		Turn:      turn,
-		Season:    season,
-		Revision:  snapshot.Revision,
-		Incognito: snapshot.Incognito,
-		Started:   snapshot.Started(),
-		Seated:    store.SeatedCount(snapshot.Players),
-		Lobby:     makeLobbyView(snapshot),
+		ID:               snapshot.ID,
+		Name:             snapshot.Name,
+		Seed:             snapshot.Seed,
+		YearCount:        snapshot.YearCount,
+		Scores:           snapshot.Scores,
+		Status:           snapshot.Status,
+		Winner:           snapshot.Winner,
+		Players:          makePlayerSlotViews(snapshot),
+		CalendarPosition: snapshotCalendar(snapshot),
+		Revision:         snapshot.Revision,
+		Incognito:        snapshot.Incognito,
+		Started:          snapshot.Started(),
+		Seated:           store.SeatedCount(snapshot.Players),
+		Lobby:            makeLobbyView(snapshot),
 
 		rhythmView: newRhythmView(snapshot),
 	}
 }
 
-// snapshotCalendar is the turn and season of a game; a game still in its
-// lobby has not begun.
-func snapshotCalendar(snapshot store.GameSnapshot) (int, models.Season) {
+// snapshotCalendar is the calendar position of a game; a game still in its
+// lobby has not begun and has the zero position.
+func snapshotCalendar(snapshot store.GameSnapshot) models.CalendarPosition {
 	if !snapshot.Started() {
-		return 0, ""
+		return models.CalendarPosition{}
 	}
-	return snapshot.State.Turn, snapshot.State.Season
+	return snapshot.State.Calendar()
 }
 
 // lobbyView is the caller's own part of a game whose lobby is open: the seeds
@@ -1403,15 +1422,21 @@ func makeAuthenticatedGameDetailView(snapshot store.GameSnapshot, actor store.Ac
 	return view
 }
 
+// makePlayerSlotViews lists the houses of the game; the players the turn waits
+// for are computed once for all of them.
 func makePlayerSlotViews(snapshot store.GameSnapshot) []PlayerSlotView {
+	var required map[models.PlayerID]bool
+	if snapshot.Started() {
+		required = engine.RequiredPlayers(snapshot.State)
+	}
 	views := make([]PlayerSlotView, len(snapshot.Players))
 	for index, player := range snapshot.Players {
-		views[index] = makePlayerSlotView(player, snapshot)
+		views[index] = makePlayerSlotView(player, snapshot, required[player.ID])
 	}
 	return views
 }
 
-func makePlayerSlotView(player store.PlayerSlot, snapshot store.GameSnapshot) PlayerSlotView {
+func makePlayerSlotView(player store.PlayerSlot, snapshot store.GameSnapshot, required bool) PlayerSlotView {
 	_, submitted := snapshot.Submissions[player.ID]
 	return PlayerSlotView{
 		ID:           player.ID,
@@ -1419,7 +1444,7 @@ func makePlayerSlotView(player store.PlayerSlot, snapshot store.GameSnapshot) Pl
 		Color:        player.Color,
 		Submitted:    submitted,
 		OrdersStatus: snapshot.OrdersStatusOf(player.ID),
-		Required:     snapshot.Started() && engine.PlayerMustSubmit(snapshot.State, player.ID),
+		Required:     required,
 		AccountName:  player.AccountName,
 		NameLocked:   player.NameLocked,
 	}

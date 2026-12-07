@@ -41,51 +41,55 @@ func ParseWinterOrders(text string, game *models.GameState) ([]models.WinterOrde
 // ParseWinterOrdersWithDeckOrders parses one winter sheet while keeping card
 // discards in the same submission as the other winter orders.
 func ParseWinterOrdersWithDeckOrders(text string, game *models.GameState) ([]models.WinterOrder, []models.DeckOrder, []ParseError) {
-	indexes := indexGame(game)
-	winterOrders := []models.WinterOrder{}
-	deckOrders := []models.DeckOrder{}
-	parseErrors := []ParseError{}
-	rituals := ritualSheet{}
-	for lineNumber, sourceLine := range strings.Split(text, "\n") {
-		line := normalizeLine(sourceLine)
-		if line == "" {
-			continue
-		}
-		fields := strings.Fields(line)
-		if isWinterEventCardLine(fields) {
-			order, parseError := parseDeckOrderLine(line, lineNumber+1, game)
-			if parseError != nil {
-				parseErrors = append(parseErrors, *parseError)
-				continue
-			}
-			order.ID = models.OrderID(fmt.Sprintf("O%d", len(winterOrders)+len(deckOrders)+1))
-			deckOrders = append(deckOrders, order)
-			continue
-		}
-		order, parseError := parseWinterOrderLine(line, lineNumber+1, indexes)
-		if parseError == nil {
-			parseError = rituals.check(order, lineNumber+1)
-		}
-		if parseError != nil {
-			parseErrors = append(parseErrors, *parseError)
-			continue
-		}
-		order.ID = models.OrderID(fmt.Sprintf("O%d", len(winterOrders)+len(deckOrders)+1))
-		winterOrders = append(winterOrders, order)
+	sheet := ParseWinterSheet(text, game)
+	if len(sheet.Errors) != 0 {
+		return nil, nil, sheet.Errors
 	}
-	if len(parseErrors) != 0 {
-		return nil, nil, parseErrors
+	return sheet.Orders, sheet.Deck, nil
+}
+
+// WinterSheet is a winter sheet parsed in one pass. The orders and the card
+// orders are numbered together in the order of the sheet; Lines holds the sheet
+// line of each winter order. The orders that parsed are kept next to the errors
+// of the lines that did not.
+type WinterSheet struct {
+	Orders []models.WinterOrder
+	Lines  []int
+	Deck   []models.DeckOrder
+	Errors []ParseError
+}
+
+// ParseWinterSheet parses one winter sheet in a single pass.
+func ParseWinterSheet(text string, game *models.GameState) WinterSheet {
+	sheet := WinterSheet{Orders: []models.WinterOrder{}, Deck: []models.DeckOrder{}, Errors: []ParseError{}}
+	for _, line := range ParseWinterSheetLines(text, game) {
+		id := models.OrderID(fmt.Sprintf("O%d", len(sheet.Orders)+len(sheet.Deck)+1))
+		switch {
+		case line.Error != nil:
+			sheet.Errors = append(sheet.Errors, *line.Error)
+		case line.Deck != nil:
+			order := *line.Deck
+			order.ID = id
+			sheet.Deck = append(sheet.Deck, order)
+		default:
+			order := *line.Winter
+			order.ID = id
+			sheet.Orders = append(sheet.Orders, order)
+			sheet.Lines = append(sheet.Lines, line.Line)
+		}
 	}
-	return winterOrders, deckOrders, nil
+	return sheet
 }
 
 // WinterSheetLine is one non-empty line of a winter sheet parsed on its own:
 // exactly one of Winter, Deck or Error is set.
 type WinterSheetLine struct {
-	Line   int
-	Winter *models.WinterOrder
-	Deck   *models.DeckOrder
-	Error  *ParseError
+	Line int
+	// Keyword is the first word of the line, upper case, whether it parsed or not.
+	Keyword string
+	Winter  *models.WinterOrder
+	Deck    *models.DeckOrder
+	Error   *ParseError
 }
 
 // ParseWinterSheetLines parses every line of a winter sheet independently, so
@@ -100,8 +104,8 @@ func ParseWinterSheetLines(text string, game *models.GameState) []WinterSheetLin
 		if line == "" {
 			continue
 		}
-		parsed := WinterSheetLine{Line: lineNumber + 1}
 		fields := strings.Fields(line)
+		parsed := WinterSheetLine{Line: lineNumber + 1, Keyword: fields[0]}
 		if isWinterEventCardLine(fields) {
 			order, parseError := parseDeckOrderLine(line, lineNumber+1, game)
 			if parseError != nil {

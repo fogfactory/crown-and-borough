@@ -442,6 +442,59 @@ Le filtrage de cette vue est fait côté serveur, avec l'identité du joueur. Le
 front ne reçoit jamais les détails masqués et ne fait qu'afficher la variante
 retournée par l'API.
 
+### Appel aux candidatures (calendrier et contrat)
+
+Avant un hiver où une élection est ouverte et où un noble au moins peut se
+présenter, le moteur insère un tour, l'**appel aux candidatures**
+([hiver.md](hiver.md#appel-aux-candidatures)). `GameState` porte :
+
+- `ElectionCall` (`electionCall`) : le registre figé des élections convoquées
+  (`turn` de l'appel, puis `elections[]` : `kind`, et pour un évêché `region` et
+  `seat`, le village seed que nomment les ordres), conservé jusqu'à la fin de
+  l'hiver suivant ;
+- `Candidacies` (`candidacies`) : les candidatures déclarées (`kind`, `region`,
+  `noble`, `player`), publiques et définitives ; effacées avec `ElectionCall` à
+  la fin de l'hiver ;
+- `CandidacyTurns` (`candidacyTurns`) : le nombre d'appels commencés. `Turn`
+  avance à chaque appel (c'est un vrai tour : échéance, rythme, scellement,
+  révision), mais l'**index du calendrier** `CalendarTurn()` = `Turn` −
+  `CandidacyTurns`, plus 1 pendant l'appel lui-même, ne le compte pas. `Year()`
+  et `SeasonForTurn` se lisent sur `CalendarTurn()` : l'appel porte la saison
+  (`winter`) et l'année de l'hiver qu'il précède, et `yearCount` ne compte aucun
+  appel.
+
+  La position dans le calendrier est **un seul type**, `models.CalendarPosition`
+  (`GameState.Calendar()`) : `turn` (absolu, clé des stockages Firestore),
+  `calendarTurn`, `year`, `season` et `phase`. `phase` (`models.TurnPhase`,
+  `GameState.Phase()`) vaut `regular` (printemps, été, automne), `candidacy`
+  (`ElectionCall.turn == turn` ; la saison reste `winter`) ou `winter` (l'hiver
+  réel) : c'est elle, et non `season == winter`, que testent les gardes « vrai
+  hiver ». Ajouter un tour inséré ou un champ de calendrier se règle à cet
+  endroit. La même structure est reprise telle quelle (aplatie) par l'état
+  (`GET /state`), le détail et la liste des parties, le document de partie
+  Firestore, l'en-tête d'un rapport et le `turn` d'un message de chat, par les
+  notifications et le webhook Discord et par le client `botleague`. Le front
+  nomme l'appel « Appel aux candidatures » (`turnLabel`) au lieu de lui
+  donner un numéro.
+
+`Resolve` d'un appel (`resolveCandidacyTurn`) ne change que `Candidacies`, `Turn`
+et le calendrier ; sa feuille (`winter`) n'accepte que des lignes `K`, les
+chaînes et les ordres `special` sont rejetés (`candidacy_turn_only`).
+`CandidacyEligibleHouses` donne les maisons attendues ; les autres n'ont pas à
+sceller.
+
+Contrat HTTP : la liste des parties, le détail, `GET /state`, les réponses de
+`POST /orders` et `POST /resolve` et le document de partie Firestore portent
+la position du calendrier (`turn`, `calendarTurn`, `year`, `season`, `phase`) ;
+dans le document Firestore, la phase du tour est sous la clé `turnPhase`
+(`phase` y désigne le cycle de vie de la partie, `lobby` ou `started`) ;
+`year` est l'année du calendrier du tour courant. `state.json` porte `candidacies`
+(`kind`, `region`, `noble`, `nobleName`, `owner`), publics ; `openElections`
+annonce les élections convoquées pendant l'appel. Le rapport de tour de l'appel
+porte `candidacies` (tableau, vide hors appel). Le rapport d'hiver porte `elections[]`, publiques pour tous les lecteurs : `candidates` (le total de voix par candidat) et `ballots` (qui a voté pour qui : `player`, `noble`, `voices`, sans `noble` pour une maison qui détient des voix et ne vote pour personne). Les messages de chat portent
+la position du calendrier dans `turn` ; les notifications et le webhook Discord nomment le tour
+« appel aux candidatures » (`{season}`).
+
 ### Vues privées des rapports
 
 Un combat possède une visibilité explicite :

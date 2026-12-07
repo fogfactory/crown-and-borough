@@ -66,10 +66,24 @@ describe('draftedTaxEffects', () => {
 
 describe('parseDraftTaxLine', () => {
   it('reads the three shapes of a Tax card line, with or without comment', () => {
-    expect(parseDraftTaxLine('P TX AAA BBB')).toEqual({ tithe: false, issuer: 'AAA', target: 'BBB' })
-    expect(parseDraftTaxLine('P TX BBB # Impôts (TX) sur BBB')).toEqual({ tithe: false, target: 'BBB' })
-    expect(parseDraftTaxLine('P DI AAA # sur tous les évêchés')).toEqual({ tithe: true, issuer: 'AAA' })
-    expect(parseDraftTaxLine('P DI AAA RRB')).toEqual({ tithe: true, issuer: 'AAA', target: 'RRB' })
+    expect(parseDraftTaxLine('P TX AAA BBB')).toEqual({
+      tithe: false,
+      issuer: 'AAA',
+      target: 'BBB',
+    })
+    expect(parseDraftTaxLine('P TX BBB # Impôts (TX) sur BBB')).toEqual({
+      tithe: false,
+      target: 'BBB',
+    })
+    expect(parseDraftTaxLine('P DI AAA # sur tous les évêchés')).toEqual({
+      tithe: true,
+      issuer: 'AAA',
+    })
+    expect(parseDraftTaxLine('P DI AAA RRB')).toEqual({
+      tithe: true,
+      issuer: 'AAA',
+      target: 'RRB',
+    })
   })
 
   it('ignores every other line', () => {
@@ -108,12 +122,20 @@ describe('drafted tithes', () => {
   })
 
   it('reads the lines the order dialog writes, with their comment', () => {
-    expect(draftedTaxEffects(tithed, 'P1', 'P DI PPP # Impôts (TX) sur tous les évêchés').titheDrafted).toBe(true)
-    expect(draftedTaxEffects(tithed, 'P1', 'P DI CCC RRB # Impôts (TX) sur RRB').tithe).toBe(2)
+    expect(
+      draftedTaxEffects(tithed, 'P1', 'P DI PPP # Impôts (TX) sur tous les évêchés')
+        .titheDrafted,
+    ).toBe(true)
+    expect(
+      draftedTaxEffects(tithed, 'P1', 'P DI CCC RRB # Impôts (TX) sur RRB').tithe,
+    ).toBe(2)
   })
 
   it('does not take the pope’s seigneurial tax on a fief for a tithe', () => {
-    const lord = { ...tithed, fiefs: [{ capital: 'RRA', owner: 'P1', holder: 'PPP', projectedIncome: 3 }] } as unknown as StateData
+    const lord = {
+      ...tithed,
+      fiefs: [{ capital: 'RRA', owner: 'P1', holder: 'PPP', projectedIncome: 3 }],
+    } as unknown as StateData
     const effects = draftedTaxEffects(lord, 'P1', 'P TX PPP RRA')
     expect(effects.titheDrafted).toBe(false)
     expect(effects.seigneurial).toEqual({ RRA: 3 })

@@ -495,7 +495,9 @@ function draftMentionsCard(draft: string, code: string): boolean {
   return draftLines(draft).some((line) => {
     const fields = line.split(/\s+/)
     return (
-      (fields[0] === 'R' && fields[1] === 'N' && (fields[2] === upper || fields[4] === upper)) ||
+      (fields[0] === 'R' &&
+        fields[1] === 'N' &&
+        (fields[2] === upper || fields[4] === upper)) ||
       (fields[0] === 'D' && fields[1] === 'N' && fields[3] === upper) ||
       (fields[0] === 'D' && fields[1] === 'C' && fields[2] === upper)
     )
@@ -825,7 +827,9 @@ function HandSection({
   // discards are typed with the special orders; in winter the card orders share
   // the winter sheet and nothing is drawn nor discarded.
   const cardDraft = cardsOnly ? (specialDraft ?? '') : winterDraft
-  const onCardDraftChange = cardsOnly ? (onSpecialChange ?? onWinterChange) : onWinterChange
+  const onCardDraftChange = cardsOnly
+    ? (onSpecialChange ?? onWinterChange)
+    : onWinterChange
   const drawn = draftHasNobleDraw(cardDraft)
   const handLimit = state.handLimit ?? DEFAULT_HAND_LIMIT
   const specialHand = state.specialHand ?? []
@@ -1000,13 +1004,20 @@ function voiceSourceLabel(source: VoiceSource, t: Translate): string {
   })
 }
 
+/**
+ * The elections of the winter. During the candidacy turn the section offers the
+ * candidacies (K) alone; in winter it offers the votes (V) alone, among the
+ * declared candidates.
+ */
 function OpenElectionsSection({
   state,
+  phase,
   winterDraft,
   onWinterChange,
   onOpenRules,
 }: {
   state: StateData
+  phase: 'candidacy' | 'vote'
   winterDraft: string
   onWinterChange: (value: string) => void
   onOpenRules?: (section: RulesSection) => void
@@ -1042,16 +1053,10 @@ function OpenElectionsSection({
           const seat = election.seat ?? ''
           const orderLine = (verb: 'K' | 'V', code: string) =>
             noSeat ? `${verb} ${kind} ${code}` : `${verb} E ${code} ${seat}`
+          // A noble stands once per election: those already in the draft are left out.
           const filable = election.candidates.filter(
             (candidate) => !lines.includes(orderLine('K', candidate.code).toUpperCase()),
           )
-          // One vote per election: the box is greyed out without a voice or
-          // once a vote is already in the draft.
-          const castsVote = (line: string) =>
-            noSeat
-              ? line.startsWith(`V ${kind} `)
-              : line.startsWith('V E ') && line.endsWith(` ${seat.toUpperCase()}`)
-          const canVote = election.voices > 0 && !lines.some(castsVote)
           return (
             <details
               key={`${election.kind}-${election.region ?? ''}`}
@@ -1073,7 +1078,16 @@ function OpenElectionsSection({
                       ? t('orders.electionPopeRule', { required: election.required ?? 0 })
                       : t('orders.electionBishopRule', { seat })}
                 </p>
-                {isKing && (
+                <p className="font-mono text-winter-700">
+                  {phase === 'candidacy'
+                    ? t('orders.electionCandidacyOrder', {
+                        order: noSeat ? `K ${kind} NNN` : `K E NNN ${seat}`,
+                      })
+                    : t('orders.electionVoteOrder', {
+                        order: noSeat ? `V ${kind} NNN` : `V E NNN ${seat}`,
+                      })}
+                </p>
+                {isKing && phase === 'vote' && (
                   <p className="text-winter-700">
                     {t('orders.electionKingClergy', {
                       count: election.voiceSources.filter((source) => source.title)
@@ -1087,119 +1101,123 @@ function OpenElectionsSection({
                     })}
                   </p>
                 )}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span
-                      tabIndex={0}
-                      className="inline-block cursor-help border-b border-dotted border-winter-700 font-medium"
-                    >
-                      {t('orders.electionVoices', { voices: election.voices })}
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent className="flex-col items-start">
-                    {election.voiceSources.length === 0 ? (
-                      <span>{t('orders.electionNoVoice')}</span>
-                    ) : (
-                      election.voiceSources.map((source, index) => (
-                        <span key={index}>{voiceSourceLabel(source, t)}</span>
-                      ))
-                    )}
-                  </TooltipContent>
-                </Tooltip>
-                <div className="flex flex-wrap gap-1.5">
-                  <OrderLauncher
-                    label={t('orders.electionCandidacyLaunch')}
-                    title={`${t('orders.electionCandidacyLaunch')} · ${
-                      isKing
-                        ? t('orders.electionKingHeading')
-                        : isPope
-                          ? t('orders.electionPopeHeading')
-                          : name
-                    }`}
-                    disabled={filable.length === 0}
-                    fields={[
-                      {
-                        key: 'noble',
-                        label: t('orders.field.candidate'),
-                        options: filable.map((candidate) => ({
-                          value: candidate.code,
-                          label: `${candidate.name} (${candidate.code})`,
-                        })),
-                      },
-                      {
-                        key: 'voteForMe',
-                        label: t('orders.electionVoteForMe'),
-                        checkbox: true,
-                        disabled: !canVote,
-                      },
-                    ]}
-                    buildOrder={(values) => {
-                      const candidate = filable.find(
-                        (entry) => entry.code === values.noble,
-                      )
-                      if (!candidate) return null
-                      return {
-                        line: orderLine('K', candidate.code),
-                        comment: t('orders.electionCandidacyComment', {
-                          name: candidate.name,
-                        }),
-                        extra:
-                          canVote && values.voteForMe === 'true'
-                            ? {
-                                line: orderLine('V', candidate.code),
-                                comment: t('orders.comment.vote', {
-                                  name: candidate.name,
-                                }),
-                              }
-                            : undefined,
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span
+                        tabIndex={0}
+                        className="inline-block cursor-help border-b border-dotted border-winter-700 font-medium"
+                      >
+                        {t('orders.electionVoices', { voices: election.voices })}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent className="flex-col items-start">
+                      {election.voiceSources.length === 0 ? (
+                        <span>{t('orders.electionNoVoice')}</span>
+                      ) : (
+                        election.voiceSources.map((source, index) => (
+                          <span key={index}>{voiceSourceLabel(source, t)}</span>
+                        ))
+                      )}
+                    </TooltipContent>
+                  </Tooltip>
+                  {phase === 'candidacy' && (
+                    <OrderLauncher
+                      label={t('orders.electionCandidacyLaunch')}
+                      title={`${t('orders.electionCandidacyLaunch')} · ${
+                        isKing
+                          ? t('orders.electionKingHeading')
+                          : isPope
+                            ? t('orders.electionPopeHeading')
+                            : name
+                      }`}
+                      disabled={filable.length === 0}
+                      fields={[
+                        {
+                          key: 'noble',
+                          label: t('orders.field.candidate'),
+                          options: filable.map((candidate) => ({
+                            value: candidate.code,
+                            label: `${candidate.name} (${candidate.code})`,
+                          })),
+                        },
+                      ]}
+                      buildOrder={(values) => {
+                        const candidate = filable.find(
+                          (entry) => entry.code === values.noble,
+                        )
+                        if (!candidate) return null
+                        return {
+                          line: orderLine('K', candidate.code),
+                          comment: t('orders.electionCandidacyComment', {
+                            name: candidate.name,
+                          }),
+                        }
+                      }}
+                      onConfirm={(line) =>
+                        onWinterChange(appendDraftLine(winterDraft, line))
                       }
-                    }}
-                    onConfirm={(line) =>
-                      onWinterChange(appendDraftLine(winterDraft, line))
-                    }
-                  />
-                  <OrderLauncher
-                    label={t('orders.electionVoteLaunch')}
-                    title={`${t('orders.electionVoteLaunch')} · ${
-                      isKing
-                        ? t('orders.electionKingHeading')
-                        : isPope
-                          ? t('orders.electionPopeHeading')
-                          : name
-                    }`}
-                    disabled={election.voices === 0 || election.eligible.length === 0}
-                    fields={[
-                      {
-                        key: 'noble',
-                        label: t('orders.field.votedCandidate'),
-                        options: election.eligible.map((candidate) => ({
-                          value: candidate.code,
-                          label: `${candidate.name} (${candidate.code}) · ${
-                            state.players.find((entry) => entry.id === candidate.owner)
-                              ?.name ?? candidate.owner
-                          }`,
-                        })),
-                      },
-                    ]}
-                    buildOrder={(values) => {
-                      const code = values.noble.trim().toUpperCase()
-                      if (!/^[A-Z]{3}$/.test(code)) return null
-                      return {
-                        line: orderLine('V', code),
-                        comment: t('orders.comment.vote', {
-                          name:
-                            state.nobles.find((noble) => noble.code === code)?.name ??
-                            code,
-                        }),
-                      }
-                    }}
-                    onConfirm={(line) =>
-                      onWinterChange(appendDraftLine(winterDraft, line))
-                    }
-                  />
+                    />
+                  )}
                 </div>
-                {election.candidates.length === 0 && (
+                {phase === 'candidacy' && election.candidates.length === 0 && (
                   <p className="text-winter-700">{t('orders.electionNoCandidate')}</p>
+                )}
+                {phase === 'vote' && (
+                  <>
+                    <p data-election-candidates className="text-winter-700">
+                      {t('orders.electionDeclared', {
+                        candidates: election.eligible
+                          .map(
+                            (candidate) =>
+                              `${candidate.name} (${candidate.code}) · ${ownerName(candidate.owner, state)}`,
+                          )
+                          .join(', '),
+                      })}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <OrderLauncher
+                        label={t('orders.electionVoteLaunch')}
+                        title={`${t('orders.electionVoteLaunch')} · ${
+                          isKing
+                            ? t('orders.electionKingHeading')
+                            : isPope
+                              ? t('orders.electionPopeHeading')
+                              : name
+                        }`}
+                        disabled={election.voices === 0 || election.eligible.length === 0}
+                        fields={[
+                          {
+                            key: 'noble',
+                            label: t('orders.field.votedCandidate'),
+                            options: election.eligible.map((candidate) => ({
+                              value: candidate.code,
+                              label: `${candidate.name} (${candidate.code}) · ${
+                                state.players.find(
+                                  (entry) => entry.id === candidate.owner,
+                                )?.name ?? candidate.owner
+                              }`,
+                            })),
+                          },
+                        ]}
+                        buildOrder={(values) => {
+                          const code = values.noble.trim().toUpperCase()
+                          if (!/^[A-Z]{3}$/.test(code)) return null
+                          return {
+                            line: orderLine('V', code),
+                            comment: t('orders.comment.vote', {
+                              name:
+                                state.nobles.find((noble) => noble.code === code)?.name ??
+                                code,
+                            }),
+                          }
+                        }}
+                        onConfirm={(line) =>
+                          onWinterChange(appendDraftLine(winterDraft, line))
+                        }
+                      />
+                    </div>
+                  </>
                 )}
               </div>
             </details>
@@ -1418,7 +1436,62 @@ export function OrdersPanel({
   )
   const suggesters = useCodeSuggesters(state, player, mapTerritories, regions)
 
-  if (state.season === 'winter') {
+  if (state.phase === 'candidacy') {
+    return (
+      <section
+        data-candidacy-turn
+        className="space-y-3 rounded-xl border border-winter-700/30 bg-winter-100/80 p-4 shadow-inner shadow-winter-700/40"
+      >
+        <SectionHeading
+          level="h3"
+          tone="winter"
+          title={
+            <>
+              <IconSnowflake aria-hidden="true" className="size-5 text-winter-700" />
+              <span>{t('orders.candidacyTitle')}</span>
+            </>
+          }
+          topic={t('orders.candidacyTitle')}
+          summary={t('orders.candidacySummary')}
+          help={t('orders.candidacyDescription')}
+          rulesSection="winter-orders"
+          onOpenRules={onOpenRules}
+          titleClassName="flex items-center gap-2 font-display text-lg font-bold text-winter-700"
+        />
+        {draftDiffers?.winter && (
+          <DraftDiffersNote
+            t={t}
+            onRestore={onRestoreFromServer && (() => onRestoreFromServer('winter'))}
+          />
+        )}
+        <OpenElectionsSection
+          state={state}
+          phase="candidacy"
+          winterDraft={winterDraft}
+          onWinterChange={onWinterChange}
+          onOpenRules={onOpenRules}
+        />
+        <EditorZone
+          value={winterDraft}
+          onChange={onWinterChange}
+          errors={draftErrors.winter}
+          suggest={suggesters.winter}
+          errorsLabel={t('orders.candidacyErrorsAria')}
+          tone="winter"
+          className="min-h-20"
+          placeholder={t('orders.candidacyPlaceholder')}
+          ariaLabel={t('orders.candidacyAria', { player: ownerName(player, state) })}
+        />
+        <PreviewWarnings
+          warnings={draftWarnings.winter}
+          label={t('orders.winterDiagnosticsAria')}
+        />
+        <RulesButton section="winter-orders" onOpenRules={onOpenRules} />
+      </section>
+    )
+  }
+
+  if (state.phase === 'winter') {
     const winterEstimate = preview?.winterCost ?? null
     return (
       <section className="space-y-3 rounded-xl border border-winter-700/30 bg-winter-100/80 p-4 shadow-inner shadow-winter-700/40">
@@ -1453,6 +1526,7 @@ export function OrdersPanel({
         />
         <OpenElectionsSection
           state={state}
+          phase="vote"
           winterDraft={winterDraft}
           onWinterChange={onWinterChange}
           onOpenRules={onOpenRules}
@@ -1624,6 +1698,12 @@ interface SealOrdersProps {
    * order can change, so saving, sealing and breaking the seal are disabled.
    */
   locked?: boolean
+  /**
+   * The server expects orders from this house this turn. When false (nothing
+   * it can do) and nothing is sketched or sealed, the status reads "Optional";
+   * sealing stays possible.
+   */
+  required?: boolean
   /** Without it (hotseat keeps no sketch) the button is not offered. */
   onSketch?: () => void
   onSeal: () => void
@@ -1645,27 +1725,31 @@ export function SealOrders({
   submitting,
   error,
   locked = false,
+  required = true,
   onSketch,
   onSeal,
   onBreakSeal,
 }: SealOrdersProps) {
   const { t } = useLanguage()
-  const winter = state.season === 'winter'
+  const { phase } = state
   const sealed = status === 'submitted'
+  const optional = !required && status === 'pending'
   const hasUnsavedChanges = unsaved === true
   const sealedAsShown = sealed && unsaved === false
   const busy = submitting !== null || locked
   const nothingToSeal =
-    !winter &&
+    phase === 'regular' &&
     !hasEmittingNobleOf(state, player) &&
     specialDraft.trim() === '' &&
     winterDraft.trim() === ''
   const sealLabel =
     submitting === 'seal'
       ? t('orders.sending')
-      : winter
-        ? t(sealed ? 'orders.editWinter' : 'orders.submitWinter')
-        : t(sealed ? 'orders.edit' : 'orders.submit')
+      : phase === 'candidacy'
+        ? t(sealed ? 'orders.editCandidacy' : 'orders.submitCandidacy')
+        : phase === 'winter'
+          ? t(sealed ? 'orders.editWinter' : 'orders.submitWinter')
+          : t(sealed ? 'orders.edit' : 'orders.submit')
 
   return (
     <>
@@ -1677,7 +1761,7 @@ export function SealOrders({
       )}
       <p
         role="status"
-        data-orders-status={status}
+        data-orders-status={optional ? 'optional' : status}
         className="flex flex-wrap items-center gap-x-2 text-xs text-ink-500"
       >
         <span className="font-semibold">
@@ -1686,7 +1770,9 @@ export function SealOrders({
               ? 'online.submitted'
               : status === 'draft'
                 ? 'online.sketched'
-                : 'online.waiting',
+                : optional
+                  ? 'online.notRequired'
+                  : 'online.waiting',
           )}
         </span>
         {hasUnsavedChanges && (
@@ -1727,11 +1813,11 @@ export function SealOrders({
       </div>
       <Button
         type="button"
-        variant={winter ? 'outline' : 'default'}
+        variant={phase === 'regular' ? 'default' : 'outline'}
         className={
-          winter
-            ? 'w-full border-winter-700 bg-winter-100 text-winter-700 hover:bg-winter-100 hover:text-winter-700'
-            : 'w-full'
+          phase === 'regular'
+            ? 'w-full'
+            : 'w-full border-winter-700 bg-winter-100 text-winter-700 hover:bg-winter-100 hover:text-winter-700'
         }
         disabled={busy || nothingToSeal || sealedAsShown}
         onClick={onSeal}
