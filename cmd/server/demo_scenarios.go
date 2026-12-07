@@ -3,7 +3,9 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"net/http"
 	"slices"
 	"sort"
 
@@ -29,7 +31,7 @@ var demoScenarios = map[string]struct {
 		apply:       forgeWinter,
 	},
 	"election": {
-		description: "winter (see the winter scenario), plus a vacant bishopric whose every village and castle is held by P1 or P2 (armies; bare territories stay neutral), with a free man of each player to run: a bishop election opens, starting on the call to candidacies",
+		description: "winter (see the winter scenario), plus a vacant bishopric whose every village and castle is held by P1 or P2 (armies; bare territories stay neutral), with a free man of P1 and of P2 to run, while P3 and P4 own women only (nothing to seal for them in the candidacy turn): a bishop election opens, starting on the call to candidacies",
 		apply:       forgeElection,
 	},
 	"king": {
@@ -170,6 +172,28 @@ func init() {
 			return err
 		}
 		return failure
+	}
+	// POST /demo/forge/{id}/{scenario} applies a scenario to a started online
+	// game (Firestore store). Demo builds only, never a production server.
+	demoMountForge = func(mux *http.ServeMux, gameStore store.GameStore) {
+		forger, ok := gameStore.(interface {
+			Forge(context.Context, store.GameID, func(*models.GameState) error) error
+		})
+		if !ok {
+			return
+		}
+		mux.HandleFunc("POST /demo/forge/{id}/{scenario}", func(w http.ResponseWriter, r *http.Request) {
+			scenario, known := demoScenarios[r.PathValue("scenario")]
+			if !known {
+				http.Error(w, "unknown scenario", http.StatusNotFound)
+				return
+			}
+			if err := forger.Forge(r.Context(), store.GameID(r.PathValue("id")), scenario.apply); err != nil {
+				http.Error(w, err.Error(), http.StatusUnprocessableEntity)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		})
 	}
 }
 
@@ -357,8 +381,16 @@ func forgeElection(state *models.GameState) error {
 			Status: models.NobleStatusFree,
 		})
 	}
+	// P3 and P4 own women only: no noble of theirs can run for the bishopric,
+	// so their sheets show "Nothing to seal" and the candidacy turn waits for
+	// P1 and P2 only.
+	for index := range state.Nobles {
+		if owner := state.Nobles[index].OwnerID; owner == "P3" || owner == "P4" {
+			state.Nobles[index].Sex = models.SexFemale
+		}
+	}
 	callCandidacies(state)
-	fmt.Printf("demo election: bishopric %s (seat %s) is vacant, every village and castle is held (%d bare territories left neutral); candidates ZEL (P1) and ZEM (P2)\n", region.ID, region.Seed, bare)
+	fmt.Printf("demo election: bishopric %s (seat %s) is vacant, every village and castle is held (%d bare territories left neutral); candidates ZEL (P1) and ZEM (P2), P3 and P4 have no eligible noble\n", region.ID, region.Seed, bare)
 	return nil
 }
 

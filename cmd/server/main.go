@@ -402,6 +402,9 @@ func newApplicationServer(options serverOptions) *http.ServeMux {
 	if len(options.Readiness) > 0 {
 		mux.HandleFunc("GET /healthz/ready", api.ReadinessHandler(options.Readiness...))
 	}
+	if demoMountForge != nil {
+		demoMountForge(mux, options.Store)
+	}
 	mountFrontend(mux)
 	return mux
 }

@@ -52,6 +52,14 @@ rhythm (one hour per turn), saves a sketch for one house and seals the orders of
 the other, and prints a sign-in link; `--soon` moves the deadline a couple of
 minutes ahead to watch the countdown, the automatic resolution and the new turn.
 
+The call to candidacies (online) is demonstrated by `scripts/candidacy-demo.sh`:
+it starts the same stack with a `-tags demo` server, creates a started four-house
+game hosted by an observer, forges it to the `election` scenario through the
+demo-only `POST /demo/forge/{game}/{scenario}` route (any scenario of
+`cmd/server/demo_scenarios.go` works on an online game this way) and prints a
+sign-in link per house: P1 and P2 can stand and are awaited, P3 and P4 have
+nothing to seal.
+
 The lobby (seed candidates, map format) is demonstrated by
 `scripts/lobby-demo.sh`: it starts the same stack, creates a four-house game
 where two houses have arrived and prints a sign-in link for the host.
