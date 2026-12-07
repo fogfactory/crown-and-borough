@@ -44,6 +44,15 @@ type ElectionCandidate struct {
 	Anointed bool `json:"anointed,omitempty"`
 }
 
+// ElectionBallot is the public ballot of one player: the candidate it voted
+// for (empty when the player held voices and voted for nobody) and the voices
+// it gave.
+type ElectionBallot struct {
+	Player models.PlayerID `json:"player"`
+	Noble  models.NobleID  `json:"noble,omitempty"`
+	Voices int             `json:"voices"`
+}
+
 // ElectionResult is the public outcome of one election. Required is the number
 // of voices an absolute majority needs (0 for a relative majority); MinVotes
 // is the least number of voices a winner needs in a relative-majority
@@ -58,6 +67,9 @@ type ElectionResult struct {
 	MinVotes   int                 `json:"minVotes,omitempty"`
 	Cast       int                 `json:"cast"`
 	Candidates []ElectionCandidate `json:"candidates"`
+	// Ballots lists who voted for whom, by player order; a player holding
+	// voices that voted for nobody appears without a candidate.
+	Ballots []ElectionBallot `json:"ballots"`
 }
 
 type electionKey struct {
@@ -94,6 +106,7 @@ type election struct {
 	candidates []*electionEntry
 	filed      map[models.PlayerID]bool
 	voted      map[models.PlayerID]bool
+	ballots    []ElectionBallot
 }
 
 type electionEntry struct {
@@ -605,6 +618,7 @@ func (ctx *resolutionContext) castVote(open *election, recorded electionOrder) {
 	}
 	open.voted[recorded.playerID] = true
 	entry.votes += voice
+	open.ballots = append(open.ballots, ElectionBallot{Player: recorded.playerID, Noble: entry.noble.ID, Voices: voice})
 	if open.anointed {
 		for _, source := range open.sources[recorded.playerID] {
 			bishop, high := clergyLevel(source.Title)
@@ -614,6 +628,19 @@ func (ctx *resolutionContext) castVote(open *election, recorded electionOrder) {
 			entry.highClergy = entry.highClergy || high
 		}
 	}
+}
+
+// publicBallots returns the ballots cast plus those of the players holding
+// voices that voted for nobody, ordered by player.
+func (open *election) publicBallots() []ElectionBallot {
+	ballots := append([]ElectionBallot{}, open.ballots...)
+	for player, voice := range open.voices {
+		if voice > 0 && !open.voted[player] {
+			ballots = append(ballots, ElectionBallot{Player: player, Voices: voice})
+		}
+	}
+	sort.Slice(ballots, func(i, j int) bool { return ballots[i].Player < ballots[j].Player })
+	return ballots
 }
 
 // concludeElection decides the election and reports its public totals. A
@@ -630,6 +657,7 @@ func (ctx *resolutionContext) concludeElection(open *election) {
 		MinVotes:   open.minVotes,
 		Result:     ElectionNoCandidate,
 		Candidates: make([]ElectionCandidate, 0, len(open.candidates)),
+		Ballots:    open.publicBallots(),
 	}
 	if open.absolute {
 		result.Required = open.denominator/2 + 1

@@ -577,7 +577,7 @@ function AppContent() {
         payload = { ...payload, state: reloaded.state }
         resolvedReport = reloaded.report
       }
-      setState(payload.state)
+      setState({ ...payload.state, required: payload.required })
       setSubmittedPlayers(payload.submitted)
       if (payload.status === 'resolved' && resolvedReport) {
         setReport(resolvedReport)

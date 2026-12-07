@@ -1696,8 +1696,9 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
                   </>
                 }
                 detail={
-                  election.candidates.length > 0
-                    ? `${election.candidates
+                  election.candidates.length > 0 ? (
+                    <>
+                      {`${election.candidates
                         .map(
                           (candidate) =>
                             `${candidate.nobleName} (${playerLabel(players, candidate.owner, t)}) : ${candidate.votes}${
@@ -1712,8 +1713,23 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
                               count: election.required ?? election.minVotes ?? 0,
                             })}`
                           : ''
-                      }`
-                    : undefined
+                      }`}
+                      {(election.ballots ?? []).length > 0 && (
+                        <span data-election-ballots className="block">
+                          {`${t('reports.electionBallots')} : ${(election.ballots ?? [])
+                            .map((ballot) => {
+                              const voted = election.candidates.find(
+                                (candidate) => candidate.noble === ballot.noble,
+                              )
+                              return `${playerLabel(players, ballot.player, t)} (${ballot.voices}) → ${
+                                voted ? voted.nobleName : t('reports.electionNoBallot')
+                              }`
+                            })
+                            .join(' · ')}`}
+                        </span>
+                      )}
+                    </>
+                  ) : undefined
                 }
                 marks={election.seat ? { territories: [election.seat] } : undefined}
               />

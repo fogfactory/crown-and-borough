@@ -1001,6 +1001,7 @@ func (h *GamesHandler) writeSubmitResult(w http.ResponseWriter, r *http.Request,
 		Forced:    result.Forced,
 		Revision:  result.Snapshot.Revision,
 		State:     projectStateForPlayer(result.Snapshot.State, viewerID, h.balance),
+		Required:  requiredPlayerIDs(result.Snapshot.State),
 
 		rhythmView: newRhythmView(result.Snapshot),
 	}
@@ -1227,7 +1228,9 @@ type gameOrdersResponse struct {
 	Forced    bool              `json:"forced,omitempty"`
 	Revision  store.Revision    `json:"revision"`
 	State     StateView         `json:"state"`
-	Report    *TurnReportView   `json:"report,omitempty"`
+	// Required lists the houses the turn after this response waits for.
+	Required []models.PlayerID `json:"required"`
+	Report   *TurnReportView   `json:"report,omitempty"`
 	// After a resolution, the deadline is the new turn's.
 	rhythmView
 }

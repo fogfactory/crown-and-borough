@@ -647,6 +647,10 @@ Dès que 2 cardinaux sont en jeu et que le trône pontifical est vide, un
 en hiver, avec une voix chacun (`V P NNN`), pour un candidat déclaré.
 L'élu doit obtenir **plus de la moitié** de tous les cardinaux.
 
+Les votes sont publics : le rapport d'hiver donne, pour chaque élection, les
+voix de chaque candidat et, pour chaque maison qui détient des voix, le candidat
+qu'elle a choisi (ou l'absence de vote).
+
 Un titre gagné en hiver ne sert qu'à partir de l'hiver suivant. Un titre
 religieux se perd à la mort ou par excommunication, jamais par capture.
 

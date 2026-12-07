@@ -117,8 +117,9 @@ ce bonus s'attache au joueur propriétaire de ce noble. Ces bonus s'additionnent
 aux voix territoriales même si le joueur ne contrôle ni n'occupe aucun
 lieu-dit de l'évêché concerné.
 
-Le candidat avec la plus haute majorité relative gagne. Les bulletins
-individuels restent privés ; le rapport publie le total par candidat. En cas d'égalité au
+Le candidat avec la plus haute majorité relative gagne. Le rapport
+publie le total par candidat et les bulletins (chaque maison, ses voix et son
+candidat). En cas d'égalité au
 sommet, ou sans candidat éligible, aucun vainqueur n'est désigné et l'évêché
 reste vacant (voir « Déclenchement de l'élection »).
 

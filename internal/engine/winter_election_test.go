@@ -154,6 +154,24 @@ func TestBishopElectionRelativeMajorityAndInvestiture(t *testing.T) {
 	}
 }
 
+func TestElectionResultPublishesTheBallots(t *testing.T) {
+	state := electionTestState(t)
+	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
+		"P1": {candidacy("O1", "HUG", "AAA"), ballot("O2", "HUG", "AAA")},
+		"P2": {candidacy("O1", "LEO", "AAA")},
+	})
+	ros := eventsOfType(resolution.Events, EventTypeElectionResult)[0].Election
+	// P1 votes for HUG with its 3 voices; P2 holds 1 voice and votes for nobody.
+	want := []ElectionBallot{{Player: "P1", Noble: "N1", Voices: 3}, {Player: "P2", Voices: 1}}
+	if !slices.Equal(ros.Ballots, want) {
+		t.Fatalf("R1 ballots = %#v, want %#v", ros.Ballots, want)
+	}
+	report := BuildTurnReport(state, resolution.State, resolution.Events, nil)
+	if !slices.Equal(report.Elections[0].Ballots, want) {
+		t.Fatalf("report ballots = %#v, want %#v", report.Elections[0].Ballots, want)
+	}
+}
+
 func TestVoteWithoutVoiceIsRejected(t *testing.T) {
 	state := electionTestState(t)
 	state.Armies[2].OwnerID = "P1" // CCC to P1: P2 has no voice left

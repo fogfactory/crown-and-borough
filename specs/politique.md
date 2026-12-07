@@ -73,9 +73,9 @@ suivantes sont vraies :
   évêques (ou plus) ou une d'un cardinal ou du pape.
 
 Le candidat arrivé en tête sans l'onction n'est pas élu et le deuxième ne
-prend pas sa place : le trône reste vacant jusqu'à l'hiver suivant. Les
-bulletins individuels restent privés, le rapport publie le total de voix par
-candidat et la mention de l'onction.
+prend pas sa place : le trône reste vacant jusqu'à l'hiver suivant. Le
+rapport publie le total de voix par candidat, la mention de l'onction et les
+bulletins : pour chaque maison, le candidat qu'elle a choisi et ses voix.
 
 L'élection royale est résolue après le conclave, au sein de l'étape 6 de
 [hiver.md](hiver.md#ordre-de-résolution). L'élu est couronné à l'investiture

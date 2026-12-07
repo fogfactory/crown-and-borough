@@ -491,7 +491,7 @@ dans le document Firestore, la phase du tour est sous la clé `turnPhase`
 `year` est l'année du calendrier du tour courant. `state.json` porte `candidacies`
 (`kind`, `region`, `noble`, `nobleName`, `owner`), publics ; `openElections`
 annonce les élections convoquées pendant l'appel. Le rapport de tour de l'appel
-porte `candidacies` (tableau, vide hors appel). Les messages de chat portent
+porte `candidacies` (tableau, vide hors appel). Le rapport d'hiver porte `elections[]`, publiques pour tous les lecteurs : `candidates` (le total de voix par candidat) et `ballots` (qui a voté pour qui : `player`, `noble`, `voices`, sans `noble` pour une maison qui détient des voix et ne vote pour personne). Les messages de chat portent
 la position du calendrier dans `turn` ; les notifications et le webhook Discord nomment le tour
 « appel aux candidatures » (`{season}`).
 

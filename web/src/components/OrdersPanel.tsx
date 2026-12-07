@@ -1101,27 +1101,27 @@ function OpenElectionsSection({
                     })}
                   </p>
                 )}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span
-                      tabIndex={0}
-                      className="inline-block cursor-help border-b border-dotted border-winter-700 font-medium"
-                    >
-                      {t('orders.electionVoices', { voices: election.voices })}
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent className="flex-col items-start">
-                    {election.voiceSources.length === 0 ? (
-                      <span>{t('orders.electionNoVoice')}</span>
-                    ) : (
-                      election.voiceSources.map((source, index) => (
-                        <span key={index}>{voiceSourceLabel(source, t)}</span>
-                      ))
-                    )}
-                  </TooltipContent>
-                </Tooltip>
-                {phase === 'candidacy' && (
-                  <>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span
+                        tabIndex={0}
+                        className="inline-block cursor-help border-b border-dotted border-winter-700 font-medium"
+                      >
+                        {t('orders.electionVoices', { voices: election.voices })}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent className="flex-col items-start">
+                      {election.voiceSources.length === 0 ? (
+                        <span>{t('orders.electionNoVoice')}</span>
+                      ) : (
+                        election.voiceSources.map((source, index) => (
+                          <span key={index}>{voiceSourceLabel(source, t)}</span>
+                        ))
+                      )}
+                    </TooltipContent>
+                  </Tooltip>
+                  {phase === 'candidacy' && (
                     <OrderLauncher
                       label={t('orders.electionCandidacyLaunch')}
                       title={`${t('orders.electionCandidacyLaunch')} · ${
@@ -1158,10 +1158,10 @@ function OpenElectionsSection({
                         onWinterChange(appendDraftLine(winterDraft, line))
                       }
                     />
-                    {election.candidates.length === 0 && (
-                      <p className="text-winter-700">{t('orders.electionNoCandidate')}</p>
-                    )}
-                  </>
+                  )}
+                </div>
+                {phase === 'candidacy' && election.candidates.length === 0 && (
+                  <p className="text-winter-700">{t('orders.electionNoCandidate')}</p>
                 )}
                 {phase === 'vote' && (
                   <>

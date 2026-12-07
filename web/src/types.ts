@@ -1021,6 +1021,8 @@ export interface OrdersResponse {
   remaining: PlayerId[]
   report?: TurnReport
   state: StateData
+  /** Houses the turn after this response waits for (as `required` of the state). */
+  required?: PlayerId[]
   revision?: number
   resolved?: boolean
   forced?: boolean
@@ -1558,7 +1560,14 @@ export interface ElectionCandidateReport {
   anointed?: boolean
 }
 
-/** Public outcome of one winter election: totals only, never the ballots. */
+/** Public ballot of a house: its voices and the candidate noble (none: it voted for nobody). */
+export interface ElectionBallotReport {
+  player: PlayerId
+  noble?: string
+  voices: number
+}
+
+/** Public outcome of one winter election: totals and who voted for whom. */
 export interface ElectionReport {
   kind: 'bishop' | 'pope' | 'king'
   region?: string
@@ -1569,6 +1578,8 @@ export interface ElectionReport {
   minVotes?: number
   cast: number
   candidates: ElectionCandidateReport[]
+  /** Absent from reports saved before the ballots were published. */
+  ballots?: ElectionBallotReport[]
 }
 
 /** A noble that has left the game (still named by the lineage and its marriages). */

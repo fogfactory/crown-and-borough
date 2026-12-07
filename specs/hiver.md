@@ -256,8 +256,9 @@ condition ne prélève jamais.
 - Les voix ne dépendent pas de l'ordre des élections ; seule l'éligibilité des
   candidats en dépend (ci-dessus). Un vote pour un candidat écarté est rejeté
   (`unknown_candidate`).
-- Le rapport public donne, pour chaque élection, les candidats et le total de
-  voix par candidat. Les bulletins individuels des joueurs restent privés.
+- Le rapport public donne, pour chaque élection, les candidats, le total de
+  voix par candidat et les bulletins : chaque maison y figure avec ses voix et
+  le candidat qu'elle a choisi, ou sans candidat si elle n'a voté pour personne.
 
 ## Pouvoirs : ce qu'ils lisent
 

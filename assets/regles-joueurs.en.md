@@ -629,6 +629,10 @@ during the call to candidacies). Only cardinals vote in winter, one vote each
 (`V P NNN`), for a declared candidate. The winner needs **more than half**
 of all cardinals.
 
+Votes are public: the winter report gives, for each election, the votes of
+each candidate and, for each house holding votes, the candidate it chose (or
+that it did not vote).
+
 A title won in winter only serves from the next winter on. A religious title
 is lost on death or through excommunication, never through capture.
 

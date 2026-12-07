@@ -929,6 +929,42 @@ describe('ReportPanel', () => {
     ).toBeInTheDocument()
   })
 
+  it('lists who voted for whom in the report of an election', () => {
+    const electionReport: TurnReport = {
+      ...report,
+      header: { year: 1, season: 'winter', turn: 5, phase: 'regular' },
+      elections: [
+        {
+          kind: 'king',
+          result: 'elected',
+          winner: 'N7',
+          cast: 3,
+          candidates: [
+            {
+              noble: 'N7',
+              nobleCode: 'HUG',
+              nobleName: 'Sieur Hugues',
+              owner: 'P1',
+              votes: 3,
+            },
+          ],
+          ballots: [
+            { player: 'P1', noble: 'N7', voices: 3 },
+            { player: 'P2', voices: 1 },
+          ],
+        },
+      ],
+    }
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <ReportPanel report={electionReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+    expect(
+      screen.getByText(withText(/Votes : .*\(3\) → Sieur Hugues · .*\(1\) → sans vote/)),
+    ).toBeInTheDocument()
+  })
+
   it('shows the claim target and titles the card section outside winter', () => {
     const claimReport: TurnReport = {
       ...report,

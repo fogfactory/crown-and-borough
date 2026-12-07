@@ -845,6 +845,8 @@ const englishMessages = {
   'reports.electionPope': 'Conclave',
   'reports.electionKing': 'Royal election',
   'reports.electionAnointed': '(anointed)',
+  'reports.electionBallots': 'Votes',
+  'reports.electionNoBallot': 'no vote',
   'reports.electionResult.no_anointment':
     'no blessing from the clergy, the throne stays vacant',
   'reports.electionRequired': '{count} voices needed',
@@ -2955,6 +2957,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.electionPope': 'Conclave',
   'reports.electionKing': 'Élection royale',
   'reports.electionAnointed': '(oint)',
+  'reports.electionBallots': 'Votes',
+  'reports.electionNoBallot': 'sans vote',
   'reports.electionResult.no_anointment':
     'pas d’onction du clergé, le trône reste vacant',
   'reports.electionRequired': '{count} voix requises',
