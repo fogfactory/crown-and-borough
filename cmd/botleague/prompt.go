@@ -101,7 +101,7 @@ Answer with ONE JSON object and nothing else (no prose, no markdown fence):
 - "messages" and "orders" may be empty. "memory" is private; keep it under 3000 characters. Its first line is your identity anchor: keep it unchanged.
 - Keep in memory: active pacts (peer, scope, expiry, break condition), a note per rival, suspicions, lessons from the last outcomes and your plan for the next turn with what would invalidate it. Replace guesses with observed outcomes.
 `)
-	b.WriteString("\n## Map (static)\nTerritory (terrain, V = village): adjacent territories [impassable links].\n")
+	b.WriteString("\n## Map (static)\nTerritory (terrain, V = village): neighbors across plain borders (attack, support and maneuver), then [marsh: ...] (support and maneuver only: every order but A), [lake: ...] (the M order only; retreats, supply, fiefs and recruitment do not cross it), [mountains: ...] (nothing).\n")
 	b.WriteString(renderMap(mapData))
 	b.WriteString("\n## Official player rules\n")
 	b.WriteString(rules)
@@ -115,9 +115,11 @@ func renderMap(data MapData) string {
 		if territory.Village {
 			flag = " V"
 		}
-		fmt.Fprintf(&b, "%s (%s%s): %s", territory.ID, territory.Terrain, flag, strings.Join(territory.Adjacencies, " "))
-		if len(territory.Impassable) > 0 {
-			fmt.Fprintf(&b, " [no passage: %s]", strings.Join(territory.Impassable, " "))
+		fmt.Fprintf(&b, "%s (%s%s): %s", territory.ID, territory.Terrain, flag, strings.Join(territory.bordersOf("none"), " "))
+		for _, kind := range []string{"marsh", "lake", "mountains"} {
+			if ids := territory.bordersOf(kind); len(ids) > 0 {
+				fmt.Fprintf(&b, " [%s: %s]", kind, strings.Join(ids, " "))
+			}
 		}
 		b.WriteString("\n")
 	}

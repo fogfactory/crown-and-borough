@@ -159,8 +159,10 @@ La carte est statique pour une partie et commune à tous les clients :
       "terrain": "plain",
       "village": true,
       "points": [[0, 0], [100, 0], [100, 80]],
-      "adjacencies": ["BOI"],
-      "impassable": ["FOU"]
+      "borders": [
+        { "id": "BOI", "kind": "none" },
+        { "id": "FOU", "kind": "marsh" }
+      ]
     }
   ],
   "regions": [
@@ -173,24 +175,31 @@ La carte est statique pour une partie et commune à tous les clients :
   ],
   "referenceMeanTerritoryArea": 13472.5,
   "cornerContacts": [
-    { "point": [100, 80], "between": ["BOI", "FOU"] }
+    { "point": [100, 80], "between": ["BOI", "FOU"], "kind": "lake" }
   ]
 }
 ```
 
 - `regions[].name` est le nom de l'évêché : la commune de son chef-lieu ;
 - `cornerContacts` liste les sommets où deux territoires se touchent sans
-  frontière commune (aucune arête partagée, ni adjacence ni frontière
-  infranchissable) : la carte y pose une icône de non-adjacence ;
+  arête commune. Chaque paire est aussi une entrée de `borders` des deux
+  territoires, de `kind` `lake` (manœuvre possible, un raccourci) ou
+  `mountains` (rien ne passe) ; `kind` du contact est le plus restrictif des
+  paires du sommet, et la carte y pose un petit lac ou une montagne ;
 - `referenceMeanTerritoryArea` est la surface moyenne d'un territoire (en px²
   de carte) pour laquelle sont dessinés les marqueurs, étiquettes et icônes :
   le front en déduit leur échelle sur une carte plus ou moins dense. Absent
   des cartes antérieures au champ (le front suppose alors 1000 x 700 px,
   52 territoires) ;
 - `points` décrit le polygone SVG ;
-- `adjacencies` contient les frontières géométriques franchissables ;
-- `impassable` contient les frontières géométriques infranchissables ;
-- les deux listes sont triées, symétriques et disjointes ;
+- `borders` contient la frontière géométrique avec chaque voisin, étiquetée
+  par son `kind` (voir [frontieres.md](frontieres.md)) : `none` autorise
+  l'attaque, le soutien et la manœuvre ; `marsh` le soutien et la manœuvre ;
+  `lake` la manœuvre seule ; `mountains` rien. Le serveur fixe l'étiquette une
+  fois ; le front dessine d'après elle et le moteur en déduit les voisins par
+  ordre ;
+- la liste est triée par code et symétrique (la même étiquette des deux
+  côtés) ;
 - `village` décrit le point de génération, aussi bien pour un chef-lieu que
   pour le village dédié d'un territoire de départ : les deux sont des
   infrastructures identiques dans `map.json` et `state.json` ; seul

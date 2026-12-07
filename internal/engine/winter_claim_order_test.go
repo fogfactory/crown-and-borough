@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
 
 // claimTestState: P1's man HUG (N1) is married to P2's woman ANN (N2) since
@@ -200,8 +201,8 @@ func TestMarriageCoveringBounds(t *testing.T) {
 func claimDeathState(t *testing.T) *models.GameState {
 	t.Helper()
 	state := effectTestState()
-	state.Territories = append(state.Territories, models.Territory{ID: "CCC", Name: "CCC", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"BBB"}})
-	state.Territories[1].Adjacencies = append(state.Territories[1].Adjacencies, "CCC")
+	state.Territories = append(state.Territories, models.Territory{ID: "CCC", Name: "CCC", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("BBB")})
+	state.Territories[1].Borders = append(state.Territories[1].Borders, models.Border{ID: "CCC", Kind: models.BorderNone})
 	state.TerritoryStates["CCC"] = models.TerritoryState{}
 	// One plague region per territory: only the lord on AAA dies.
 	state.Regions = []models.Region{
@@ -364,7 +365,7 @@ func outsideWinterTwoPlayerState(t *testing.T) *models.GameState {
 	state := actionSeasonClaimState(t)
 	// A second living player keeps the game from being finished.
 	state.Territories = append(state.Territories, territory("BBB", "Bbb", "AAA"))
-	state.Territories[0].Adjacencies = append(state.Territories[0].Adjacencies, "BBB")
+	state.Territories[0].Borders = append(state.Territories[0].Borders, models.Border{ID: "BBB", Kind: models.BorderNone})
 	state.Armies = append(state.Armies, models.Army{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1})
 	state.TerritoryStates["BBB"] = models.TerritoryState{Army: armyPointer("A2")}
 	state.NextArmyID = 3

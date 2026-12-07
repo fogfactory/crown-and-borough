@@ -604,12 +604,15 @@ export interface Fief {
 
 /**
  * A vertex shared by two territories that have no frontier in common: they
- * touch only at that point and are not adjacent.
+ * touch only at that point. A lake contact lets an army manoeuvre from one to
+ * the other (a shortcut), a mountains contact allows nothing.
  */
 export interface CornerContact {
   point: Point
   /** Territory codes, sorted. */
   between: [string, string]
+  /** The most restrictive kind among the pairs touching at the vertex. */
+  kind: 'lake' | 'mountains'
 }
 
 export interface MapData {

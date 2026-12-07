@@ -40,11 +40,11 @@ func TestTurnReportContainsResolutionSectionsAndRoundTrips(t *testing.T) {
 	}
 	noble := game.Nobles[0]
 	start := territoryByID(game.Territories, noble.LocationID)
-	if len(start.Adjacencies) == 0 {
+	if len(start.Neighbors(models.ReachAttack)) == 0 {
 		t.Fatalf("starting territory %s has no adjacency", start.ID)
 	}
 	var target models.Territory
-	for _, adjacentID := range start.Adjacencies {
+	for _, adjacentID := range start.Neighbors(models.ReachAttack) {
 		candidate := territoryByID(game.Territories, adjacentID)
 		candidateState := game.TerritoryStates[candidate.ID]
 		if controllerOf(game, candidate.ID) == nil && candidateState.Army == nil {

@@ -75,9 +75,9 @@ func validateOrder(indexes gameIndexes, order models.Order, last bool) []Validat
 	}
 	switch order.Type {
 	case models.OrderTypeAttack:
-		errors = append(errors, validateSingleTerritoryOrder(indexes, order, positionExists, "A")...)
+		errors = append(errors, validateSingleTerritoryOrder(indexes, order, positionExists, "A", models.ReachAttack)...)
 	case models.OrderTypeJoin:
-		errors = append(errors, validateSingleTerritoryOrder(indexes, order, positionExists, "J")...)
+		errors = append(errors, validateSingleTerritoryOrder(indexes, order, positionExists, "J", models.ReachSupport)...)
 		if !last {
 			errors = append(errors, orderValidationError(order, "join_not_last", "error.validation.join_not_last"))
 		}
@@ -101,7 +101,10 @@ func validateOrder(indexes gameIndexes, order models.Order, last bool) []Validat
 	return errors
 }
 
-func validateSingleTerritoryOrder(indexes gameIndexes, order models.Order, positionExists bool, symbol string) []ValidationError {
+// validateSingleTerritoryOrder checks an order aimed at one territory, which
+// must be reachable from the order's position by reach (the relation of
+// borders that order can cross).
+func validateSingleTerritoryOrder(indexes gameIndexes, order models.Order, positionExists bool, symbol string, reach models.BorderReach) []ValidationError {
 	errors := []ValidationError{}
 	if len(order.TargetIDs) == 0 {
 		errors = append(errors, orderValidationError(order, "missing_target", "error.validation.missing_target", symbol))
@@ -111,7 +114,7 @@ func validateSingleTerritoryOrder(indexes gameIndexes, order models.Order, posit
 		errors = append(errors, orderValidationError(order, "too_many_targets", "error.validation.too_many_targets", symbol))
 	}
 	targetID := order.TargetIDs[0]
-	if positionExists && indexes.territoriesByID[targetID] != nil && !adjacent(indexes, order.PositionID, targetID) {
+	if positionExists && indexes.territoriesByID[targetID] != nil && !crosses(indexes, reach, order.PositionID, targetID) {
 		errors = append(errors, orderValidationError(order, ValidationCodeNotAdjacent, "error.validation.not_adjacent", symbol, territoryReference(indexes, targetID), territoryReference(indexes, order.PositionID)))
 	}
 	return errors
@@ -130,16 +133,16 @@ func validateSupport(indexes gameIndexes, order models.Order, positionExists boo
 		if supportedID == order.PositionID {
 			errors = append(errors, orderValidationError(order, "support_same_position", "error.validation.support_same_position"))
 		}
-		if positionExists && indexes.territoriesByID[supportedID] != nil && !adjacent(indexes, order.PositionID, supportedID) {
+		if positionExists && indexes.territoriesByID[supportedID] != nil && !crosses(indexes, models.ReachSupport, order.PositionID, supportedID) {
 			errors = append(errors, orderValidationError(order, ValidationCodeNotAdjacent, "error.validation.not_adjacent", "S", territoryReference(indexes, supportedID), territoryReference(indexes, order.PositionID)))
 		}
 		return errors
 	}
 	destinationID := order.TargetIDs[1]
-	if positionExists && indexes.territoriesByID[destinationID] != nil && !adjacent(indexes, order.PositionID, destinationID) {
+	if positionExists && indexes.territoriesByID[destinationID] != nil && !crosses(indexes, models.ReachSupport, order.PositionID, destinationID) {
 		errors = append(errors, orderValidationError(order, ValidationCodeNotAdjacent, "error.validation.not_adjacent", "S", territoryReference(indexes, destinationID), territoryReference(indexes, order.PositionID)))
 	}
-	if indexes.territoriesByID[supportedID] != nil && indexes.territoriesByID[destinationID] != nil && !adjacent(indexes, supportedID, destinationID) {
+	if indexes.territoriesByID[supportedID] != nil && indexes.territoriesByID[destinationID] != nil && !crosses(indexes, models.ReachAttack, supportedID, destinationID) {
 		errors = append(errors, orderValidationError(order, ValidationCodeNotAdjacent, "error.validation.not_adjacent", "S", territoryReference(indexes, supportedID), territoryReference(indexes, destinationID)))
 	}
 	return errors
@@ -162,7 +165,7 @@ func validateManeuver(indexes gameIndexes, order models.Order, positionExists bo
 		} else if count < 1 {
 			errors = append(errors, orderValidationError(order, "maneuver_counts", "error.validation.maneuver_counts"))
 		}
-		if positionExists && indexes.territoriesByID[targetID] != nil && targetID != order.PositionID && !adjacent(indexes, order.PositionID, targetID) {
+		if positionExists && indexes.territoriesByID[targetID] != nil && targetID != order.PositionID && !crosses(indexes, models.ReachManeuver, order.PositionID, targetID) {
 			errors = append(errors, orderValidationError(order, ValidationCodeNotAdjacent, "error.validation.not_adjacent", "M", territoryReference(indexes, targetID), territoryReference(indexes, order.PositionID)))
 		}
 	}
@@ -176,7 +179,7 @@ func validateDisperse(indexes gameIndexes, order models.Order, positionExists bo
 		errors = append(errors, orderValidationError(order, "missing_target", "error.parse.disperse_destination_required"))
 	}
 	for _, targetID := range order.TargetIDs {
-		if positionExists && indexes.territoriesByID[targetID] != nil && targetID != order.PositionID && !adjacent(indexes, order.PositionID, targetID) {
+		if positionExists && indexes.territoriesByID[targetID] != nil && targetID != order.PositionID && !crosses(indexes, models.ReachSupport, order.PositionID, targetID) {
 			errors = append(errors, orderValidationError(order, ValidationCodeNotAdjacent, "error.validation.not_adjacent", "D", territoryReference(indexes, targetID), territoryReference(indexes, order.PositionID)))
 		}
 	}

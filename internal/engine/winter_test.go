@@ -659,7 +659,7 @@ func TestResolveWinterTransferNoble(t *testing.T) {
 		} {
 			state := newState(t)
 			state.Territories = append(state.Territories, territory("CCC", "CCC", "BBB"))
-			state.Territories[1].Adjacencies = append(state.Territories[1].Adjacencies, "CCC")
+			state.Territories[1].Borders = append(state.Territories[1].Borders, models.Border{ID: "CCC", Kind: models.BorderNone})
 			state.TerritoryStates["CCC"] = models.TerritoryState{Army: armyPointer("A3")}
 			state.Armies = append(state.Armies, models.Army{ID: "A3", OwnerID: "P3", TerritoryID: "CCC", Size: 1})
 			state.NextArmyID = 4
@@ -695,7 +695,7 @@ func TestResolveWinterTransferNoble(t *testing.T) {
 	t.Run("passes a hostage on to a third player", func(t *testing.T) {
 		state := newState(t)
 		state.Territories = append(state.Territories, territory("CCC", "CCC", "BBB"))
-		state.Territories[1].Adjacencies = append(state.Territories[1].Adjacencies, "CCC")
+		state.Territories[1].Borders = append(state.Territories[1].Borders, models.Border{ID: "CCC", Kind: models.BorderNone})
 		state.TerritoryStates["CCC"] = models.TerritoryState{Army: armyPointer("A3")}
 		state.NextArmyID = 4
 		state.Armies = append(state.Armies, models.Army{ID: "A3", OwnerID: "P3", TerritoryID: "CCC", Size: 1})

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
 
 func ptrID(id string) *models.PlayerID {
@@ -48,10 +49,10 @@ func validState() *models.GameState {
 		{ID: "P2", Name: "Beta", Color: "blue"},
 	}
 	g.Territories = []models.Territory{
-		{ID: "ROS", Name: "Rosemont", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"BCL", "FOU"}},
-		{ID: "BCL", Name: "Boisclair", Terrain: models.TerrainForest, Adjacencies: []models.TerritoryID{"ROS", "BRU"}},
-		{ID: "BRU", Name: "Bruyères", Terrain: models.TerrainHill, Adjacencies: []models.TerritoryID{"BCL", "FOU"}},
-		{ID: "FOU", Name: "Fougères", Terrain: models.TerrainSwamp, Adjacencies: []models.TerritoryID{"BRU", "ROS"}},
+		{ID: "ROS", Name: "Rosemont", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("BCL", "FOU")},
+		{ID: "BCL", Name: "Boisclair", Terrain: models.TerrainForest, Borders: modelstest.PlainBorders("ROS", "BRU")},
+		{ID: "BRU", Name: "Bruyères", Terrain: models.TerrainHill, Borders: modelstest.PlainBorders("BCL", "FOU")},
+		{ID: "FOU", Name: "Fougères", Terrain: models.TerrainSwamp, Borders: modelstest.PlainBorders("BRU", "ROS")},
 	}
 	g.Armies = []models.Army{
 		{ID: "A1", OwnerID: "P1", TerritoryID: "ROS", Size: 1},
@@ -420,16 +421,19 @@ func TestValidateErrors(t *testing.T) {
 			g.Territories[0].ID = "RO1"
 		}, "invalid id"},
 		{"invalid terrain", func(g *models.GameState) { g.Territories[1].Terrain = "MARSH" }, "invalid terrain"},
-		{"asymmetric adjacency", func(g *models.GameState) { g.Territories[0].Adjacencies = []models.TerritoryID{"BCL"} }, "asymmetric"},
+		{"asymmetric adjacency", func(g *models.GameState) { g.Territories[0].Borders = modelstest.PlainBorders("BCL") }, "asymmetric"},
+		{"border with another kind on the other side", func(g *models.GameState) {
+			g.Territories[0].Borders = []models.Border{{ID: "BCL", Kind: models.BorderMarsh}, {ID: "FOU", Kind: models.BorderNone}}
+		}, "asymmetric"},
+		{"unknown border kind", func(g *models.GameState) {
+			g.Territories[0].Borders = []models.Border{{ID: "BCL", Kind: "river"}, {ID: "FOU", Kind: models.BorderNone}}
+		}, "unknown kind"},
 		{"adjacency to unknown territory", func(g *models.GameState) {
-			g.Territories[0].Adjacencies = []models.TerritoryID{"BCL", "ZZZ"}
+			g.Territories[0].Borders = modelstest.PlainBorders("BCL", "ZZZ")
 		}, "does not exist"},
 		{"self adjacency", func(g *models.GameState) {
-			g.Territories[0].Adjacencies = []models.TerritoryID{"BCL", "ROS"}
-		}, "self-adjacency"},
-		{"duplicate adjacency", func(g *models.GameState) {
-			g.Territories[0].Adjacencies = []models.TerritoryID{"BCL", "BCL"}
-		}, "duplicate adjacency"},
+			g.Territories[0].Borders = modelstest.PlainBorders("BCL", "ROS")
+		}, "border with itself"},
 		{"duplicate army id", func(g *models.GameState) {
 			g.Armies = append(g.Armies, models.Army{ID: "A1", OwnerID: "P1", TerritoryID: "BCL", Size: 1})
 		}, "duplicate id"},

@@ -408,7 +408,7 @@ func forgeAnnexation(state *models.GameState) error {
 	}
 	adjacencies := make(map[models.TerritoryID][]models.TerritoryID, len(state.Territories))
 	for _, territory := range state.Territories {
-		adjacencies[territory.ID] = territory.Adjacencies
+		adjacencies[territory.ID] = territory.Neighbors(models.ReachAttack)
 	}
 	free := func(id models.TerritoryID) bool {
 		_, controlled := state.TerritoryController(id)
@@ -936,7 +936,7 @@ func forgeTunnel(state *models.GameState) error {
 		if territory.ID != capitalID {
 			continue
 		}
-		for _, id := range territory.Adjacencies {
+		for _, id := range territory.Neighbors(models.ReachAttack) {
 			if _, controlled := state.TerritoryController(id); !controlled && state.TerritoryStates[id].Army == nil {
 				originID = id
 				break
@@ -1149,7 +1149,7 @@ func playerCapitalTerritory(state *models.GameState, playerID models.PlayerID) m
 func isNeighbor(state *models.GameState, territoryID, otherID models.TerritoryID) bool {
 	for _, territory := range state.Territories {
 		if territory.ID == territoryID {
-			return containsTerritory(territory.Adjacencies, otherID)
+			return containsTerritory(territory.Neighbors(models.ReachAttack), otherID)
 		}
 	}
 	return false
@@ -1170,7 +1170,7 @@ func freeNeighbor(state *models.GameState, territoryID models.TerritoryID, exclu
 		if territory.ID != territoryID {
 			continue
 		}
-		for _, id := range territory.Adjacencies {
+		for _, id := range territory.Neighbors(models.ReachAttack) {
 			if !containsTerritory(excluded, id) && isFreeTerritory(state, id) {
 				return id
 			}
@@ -1217,7 +1217,7 @@ func forgeLargeFief(state *models.GameState) error {
 	}
 	adjacencies := make(map[models.TerritoryID][]models.TerritoryID, len(state.Territories))
 	for _, territory := range state.Territories {
-		adjacencies[territory.ID] = territory.Adjacencies
+		adjacencies[territory.ID] = territory.Neighbors(models.ReachAttack)
 	}
 	inFief := make(map[models.TerritoryID]bool)
 	for _, fief := range state.Fiefs {
@@ -1458,7 +1458,7 @@ func forgeTithe(state *models.GameState) error {
 	}
 	territories := []models.TerritoryID{region.Seed}
 	for _, territory := range state.Territories {
-		if territory.ID != region.Seed && len(territories) < models.FiefMinTerritories && containsTerritory(territory.Adjacencies, region.Seed) {
+		if territory.ID != region.Seed && len(territories) < models.FiefMinTerritories && containsTerritory(territory.Neighbors(models.ReachAttack), region.Seed) {
 			territories = append(territories, territory.ID)
 		}
 	}
@@ -1626,7 +1626,7 @@ func forgeChains(state *models.GameState) error {
 		return !controlled && state.TerritoryStates[id].Army == nil
 	}
 	for _, territory := range state.Territories {
-		adjacent[territory.ID] = territory.Adjacencies
+		adjacent[territory.ID] = territory.Neighbors(models.ReachAttack)
 	}
 	var line []models.TerritoryID
 	var extend func() bool
@@ -1689,7 +1689,7 @@ func baronyMembers(state *models.GameState, capitalID models.TerritoryID) ([]mod
 			if territory.ID != capitalID {
 				continue
 			}
-			for _, id := range territory.Adjacencies {
+			for _, id := range territory.Neighbors(models.ReachAttack) {
 				owner, controlled := state.TerritoryController(id)
 				if len(members) == models.FiefMinTerritories || containsTerritory(members, id) {
 					continue
@@ -1808,7 +1808,7 @@ func forgeSupportColors(state *models.GameState) error {
 			continue
 		}
 		around = around[:0]
-		for _, neighbour := range territory.Adjacencies {
+		for _, neighbour := range territory.Neighbors(models.ReachAttack) {
 			if free(neighbour) {
 				around = append(around, neighbour)
 			}
@@ -1921,7 +1921,7 @@ func forgeSplit(state *models.GameState) error {
 	}
 	adjacencies := make(map[models.TerritoryID][]models.TerritoryID, len(state.Territories))
 	for _, territory := range state.Territories {
-		adjacencies[territory.ID] = territory.Adjacencies
+		adjacencies[territory.ID] = territory.Neighbors(models.ReachAttack)
 	}
 	members := []models.TerritoryID{capitalID}
 	for index := 0; index < len(members) && len(members) < 8; index++ {

@@ -32,9 +32,8 @@ export function useMapBorders(map: MapData): MapBordersLayout {
   )
   const { sharedBorders } = borders
   const context = useMemo(
-    () =>
-      borderContext(sharedBorders, map.territories, map.cornerContacts, annotationScale),
-    [sharedBorders, map.territories, map.cornerContacts, annotationScale],
+    () => borderContext(sharedBorders, map.cornerContacts),
+    [sharedBorders, map.cornerContacts],
   )
   const lakes = useMemo(
     () =>

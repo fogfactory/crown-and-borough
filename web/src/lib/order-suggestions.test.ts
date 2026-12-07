@@ -142,6 +142,41 @@ describe('chain suggestions', () => {
     expect(chainCodes('RVE S RLG - ')).toEqual(['RVE'])
   })
 
+  it('offers each order the neighbours it can cross: only M crosses a lake', () => {
+    const kinds = ['none', 'marsh', 'lake', 'mountains'] as const
+    const mixed = buildCodeIndex({
+      territories: [
+        {
+          ...territory('RVE', 'Rochevent'),
+          borders: [
+            { id: 'PLA', kind: kinds[0] },
+            { id: 'MAR', kind: kinds[1] },
+            { id: 'LAC', kind: kinds[2] },
+            { id: 'MON', kind: kinds[3] },
+          ],
+        },
+        territory('PLA', 'Plaine'),
+        territory('MAR', 'Marais'),
+        territory('LAC', 'Lac'),
+        territory('MON', 'Monts'),
+      ],
+      state,
+      player: 'P1',
+      regions: [],
+      nobleCards: [],
+      specialCards: [],
+      calamities: [],
+      aids: { excommunicable: [], rituals: [] } as unknown as WinterAids,
+    })
+    const suggest = (textBefore: string) =>
+      chainSuggester(mixed)('', textBefore).map((suggestion) => suggestion.code)
+    expect(suggest('RVE A ')).toEqual(['PLA'])
+    expect(suggest('RVE S ')).toEqual(['PLA', 'MAR'])
+    expect(suggest('RVE J ')).toEqual(['PLA', 'MAR'])
+    expect(suggest('RVE D ')).toEqual(['RVE', 'PLA', 'MAR'])
+    expect(suggest('RVE M ')).toEqual(['RVE', 'PLA', 'MAR', 'LAC'])
+  })
+
   it('follows the army along the chain', () => {
     expect(chainCodes('RVE A ECP\n')).toEqual(['ECP', 'RVE'])
     expect(chainCodes('(RVE S ECP)\n')).toEqual(['RVE', 'ECP', 'RLG'])

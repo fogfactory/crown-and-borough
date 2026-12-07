@@ -130,9 +130,8 @@ func (ctx *resolutionContext) constituteFief(eventType EventType, playerID model
 }
 
 // fiefGroupContiguous reports whether every territory of the group is
-// reachable from the others crossing only crossable borders (Territory.
-// Adjacencies already excludes impassable geometric edges) without leaving
-// the group.
+// reachable from the others across plain borders and marshes without leaving
+// the group: a fief does not span a lake.
 func fiefGroupContiguous(ctx *resolutionContext, territories []models.TerritoryID) bool {
 	if len(territories) == 0 {
 		return true

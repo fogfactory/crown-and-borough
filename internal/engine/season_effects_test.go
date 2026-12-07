@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
 
 func effectTestState() *models.GameState {
@@ -13,8 +14,8 @@ func effectTestState() *models.GameState {
 	state.Seed = "effects"
 	state.Players = []models.Player{{ID: "P1", Name: "One"}, {ID: "P2", Name: "Two"}}
 	state.Territories = []models.Territory{
-		{ID: "AAA", Name: "AAA", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"BBB"}},
-		{ID: "BBB", Name: "BBB", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"AAA"}},
+		{ID: "AAA", Name: "AAA", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("BBB")},
+		{ID: "BBB", Name: "BBB", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("AAA")},
 	}
 	state.TerritoryStates = map[models.TerritoryID]models.TerritoryState{
 		"AAA": {},
@@ -543,8 +544,8 @@ func assertSeasonEffectCounts(t *testing.T, ctx *resolutionContext, wantCanceled
 // it, so an army can enter or leave the region.
 func plagueMovementState() *models.GameState {
 	state := effectTestState()
-	state.Territories = append(state.Territories, models.Territory{ID: "CCC", Name: "CCC", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"BBB"}})
-	state.Territories[1].Adjacencies = []models.TerritoryID{"AAA", "CCC"}
+	state.Territories = append(state.Territories, models.Territory{ID: "CCC", Name: "CCC", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("BBB")})
+	state.Territories[1].Borders = modelstest.PlainBorders("AAA", "CCC")
 	state.TerritoryStates["CCC"] = models.TerritoryState{}
 	state.Regions = append(state.Regions, models.Region{ID: "CCC", Seed: "CCC", Territories: []models.TerritoryID{"CCC"}})
 	setCurrentCalamity(state, models.CardKindPlague, "AAA")

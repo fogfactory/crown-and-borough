@@ -5,7 +5,7 @@ import {
   pointKey,
   polygonEdges,
 } from '@/lib/map-svg-geometry'
-import { distanceToSegment, type LakeSegment } from '@/lib/lake-shapes'
+import type { LakeSegment } from '@/lib/lake-shapes'
 import type { BorderKind, CornerContact, MapData, Point, Territory } from '@/types'
 
 /** Reference of the maps stored before the server published it: 1000x700, 52 territories. */
@@ -196,45 +196,21 @@ function wallVertices(
   )
 }
 
-/** How close a lake border must pass to a point contact for them to merge, at scale 1. */
-const LAKE_NEARBY = 22
-
 /**
- * Where territories meet at a single point, the contact is mountains at a wall
- * vertex (a mountain border ends there), otherwise a lake if a lake border
- * passes close by (so the two never clash, and no peaks are hidden under the
- * water) or no mountain terrain is involved, and mountains if one is. Never a
- * marsh: a diagonal shortcut across a marsh would need cross-support rules that
- * are not worth explaining.
+ * The point contacts, one per vertex, by their kind as the server decided it: a
+ * lake is a small body of water (an army can manoeuvre across it), mountains
+ * a wall.
  */
 function cornerSites(
-  lakeSegments: LakeSegment[],
-  territoriesById: Map<string, Territory>,
   cornerContacts: CornerContact[] | null,
-  annotationScale: number,
-  walls: Map<string, Point>,
 ): Array<{ point: Point; kind: 'mountains' | 'lake' }> {
-  const reach = LAKE_NEARBY * annotationScale
-  const sites = new Map<string, { point: Point; mountain: boolean }>()
-  for (const { point, between } of cornerContacts ?? []) {
-    const terrains = between.map((id) => territoriesById.get(id)?.terrain)
-    if (terrains.some((terrain) => terrain === undefined)) continue
+  const sites = new Map<string, { point: Point; kind: 'mountains' | 'lake' }>()
+  for (const { point, kind } of cornerContacts ?? []) {
     const key = pointKey(point)
-    const site = sites.get(key) ?? { point, mountain: false }
-    site.mountain ||= terrains.includes('mountain')
-    sites.set(key, site)
+    // The most restrictive kind wins where several pairs touch at one vertex.
+    if (kind === 'mountains' || !sites.has(key)) sites.set(key, { point, kind })
   }
-  return [...sites.values()].map(({ point, mountain }) => ({
-    point,
-    kind:
-      !walls.has(pointKey(point)) &&
-      (!mountain ||
-        lakeSegments.some(
-          (segment) => distanceToSegment(point[0], point[1], segment) < reach,
-        ))
-        ? 'lake'
-        : 'mountains',
-  }))
+  return [...sites.values()]
 }
 
 /** What the borders of a map imply together, computed once and shared by the renderers. */
@@ -252,26 +228,14 @@ export interface BorderContext {
 
 export function borderContext(
   sharedBorders: SharedBorder[],
-  territories: Territory[],
   cornerContacts: CornerContact[] | null | undefined,
-  annotationScale: number,
 ): BorderContext {
-  const territoriesById = new Map(
-    territories.map((territory) => [territory.id, territory]),
-  )
   const walls = wallVertices(sharedBorders, cornerContacts ?? null)
-  const borderSegments = lakeBorderSegments(sharedBorders)
-  const corners = cornerSites(
-    borderSegments,
-    territoriesById,
-    cornerContacts ?? null,
-    annotationScale,
-    walls,
-  )
+  const corners = cornerSites(cornerContacts ?? null)
   return {
     walls,
     lakeSegments: [
-      ...borderSegments,
+      ...lakeBorderSegments(sharedBorders),
       ...corners
         .filter((site) => site.kind === 'lake')
         .map(({ point }) => ({ from: point, to: point })),

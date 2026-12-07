@@ -72,7 +72,7 @@ func (ctx *resolutionContext) hasEligibleTroopNoble(playerID models.PlayerID, ta
 		if noble.OwnerID != playerID || noble.Status != models.NobleStatusFree {
 			continue
 		}
-		if noble.LocationID == targetID || ctx.isAdjacent(noble.LocationID, targetID) {
+		if noble.LocationID == targetID || ctx.crosses(models.ReachSupport, noble.LocationID, targetID) {
 			return true
 		}
 	}

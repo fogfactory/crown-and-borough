@@ -62,7 +62,7 @@ func plagueProtected(ctx *resolutionContext, player models.PlayerID, territoryID
 		if !noble.ProtectsFromPlague() || !ctx.beneficiaryOf(noble, player) {
 			continue
 		}
-		if noble.LocationID == territoryID || ctx.isAdjacent(noble.LocationID, territoryID) {
+		if noble.LocationID == territoryID || ctx.crosses(models.ReachSupport, noble.LocationID, territoryID) {
 			return true
 		}
 	}

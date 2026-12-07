@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
 
 func TestCardDefinitionsRegisterBonusOrders(t *testing.T) {
@@ -92,7 +93,7 @@ func TestDeckCardOrdersRejectWinter(t *testing.T) {
 func TestRevoltCardRequiresActiveFamineOnTargetRegion(t *testing.T) {
 	state := models.NewGameState()
 	state.Territories = []models.Territory{
-		{ID: "AAA", Name: "AAA", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"BBB"}},
+		{ID: "AAA", Name: "AAA", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("BBB")},
 		{ID: "BBB", Name: "BBB", Terrain: models.TerrainPlain},
 	}
 	state.Regions = []models.Region{{ID: "ROS", Seed: "ROS", Territories: []models.TerritoryID{"AAA", "BBB"}}}

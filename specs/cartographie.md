@@ -11,7 +11,7 @@ Le socle porte `2 x N + 1` villages neutres : `N + 1` chefs-lieux et un village
 dédié par territoire de départ. Comme une case ne porte qu'une seule
 infrastructure, les territoires de départ des joueurs sont choisis hors des
 territoires marqués comme villages, séparés d'au moins quatre étapes dans le
-graphe franchissable les uns des autres, et associés chacun à un village
+graphe de soutien les uns des autres, et associés chacun à un village
 dédié à exactement deux étapes de leur territoire de départ, à au moins trois
 étapes de tout autre territoire de départ et à au moins deux étapes de tout
 autre village. Les chefs-lieux restent séparés d'au moins trois étapes de tout
@@ -27,19 +27,18 @@ La carte du socle contient `8 x N` territoires de jeu et `(N + 1) x 4`
 territoires supplémentaires, et porte `2 x N + 1` villages au total : `N + 1`
 chefs-lieux et un village dédié par territoire de départ. Le placement reste
 déterministe, connexe et compatible avec les contraintes de degré et de
-terrain existantes. Le graphe franchissable compte au plus deux points
-d'articulation (des verrous) ; hors d'eux, chaque paire de territoires
-livrés, notamment chaque paire de lieux-dits, reste reliée par deux chemins
-sans territoire intermédiaire commun. La génération retient une probabilité de
-40 % pour la suppression des frontières difficiles (montagne/montagne et
-montagne/marécage) et de 10 % pour les autres frontières non plain/plain, sans
-accepter une suppression qui dépasserait deux points d'articulation. Le degré
-franchissable maximal est de 3 en montagne, 4 en marécage et colline, 5 en
-plaine et forêt.
+terrain existantes. Les invariants de connectivité, les plafonds
+de degré par niveau de frontière et la suppression de frontières sont décrits
+dans [frontieres.md](frontieres.md) : le graphe de soutien compte au plus
+deux points d'articulation (des verrous) et, hors d'eux, chaque paire de
+territoires livrés, notamment chaque paire de lieux-dits, reste reliée par deux
+chemins sans territoire intermédiaire commun.
 
 Une frontière visible mesure au moins 24 px sur la carte de référence ; un
 contact plus court est réduit à un point, sans frontière commune, et publié
-dans `cornerContacts` pour que la carte y pose une icône de non-adjacence.
+dans `cornerContacts`. Deux territoires qui se touchent ainsi sont reliés par
+un contact étiqueté lac (manœuvre possible, un raccourci) ou montagnes (rien ne
+passe) : voir [frontieres.md](frontieres.md).
 
 Un chef-lieu et un village dédié sont des infrastructures identiques en jeu ;
 seul le chef-lieu identifie la seed d'une région dans `regions[].seed`. Les

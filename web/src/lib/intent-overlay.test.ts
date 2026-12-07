@@ -369,6 +369,44 @@ describe('buildIntentions', () => {
     expect(intention.segments[0].nobles).toEqual(['*'])
   })
 
+  describe('across a lake and a marsh', () => {
+    // ROS-BRU is a lake and ROS-CHA a marsh, on both sides.
+    const withKinds = (kinds: Record<string, 'lake' | 'marsh'>) => ({
+      ...map,
+      territories: map.territories.map((territory) => ({
+        ...territory,
+        borders: territory.borders.map((border) => {
+          const key = [territory.id, border.id].sort().join('-')
+          return key in kinds ? { ...border, kind: kinds[key] } : border
+        }),
+      })),
+    })
+    const watery = withKinds({ 'BRU-ROS': 'lake', 'CHA-ROS': 'marsh' })
+    const draw = (line: string) =>
+      buildIntentions(watery, stateWith(), 'P1', { HUG: `HUG\n${line}` })
+
+    it('lets only the manoeuvre order cross the lake', () => {
+      const leg: Order = {
+        type: 'maneuver',
+        position: 'ROS',
+        liaison: 'single',
+        legs: [{ target: 'BRU', troops: 1 }],
+      }
+      expect(
+        buildIntentionsFromOrders(watery, stateWith(), 'P1', { HUG: [leg] }),
+      ).toHaveLength(1)
+      expect(draw('ROS J BRU')).toEqual([])
+      expect(draw('ROS S BRU')).toEqual([])
+      expect(draw('ROS A BRU')).toEqual([])
+    })
+
+    it('lets a marsh carry a support and a join but not an attack', () => {
+      expect(draw('ROS J CHA')).toHaveLength(1)
+      expect(draw('ROS S CHA')).toHaveLength(1)
+      expect(draw('ROS A CHA')).toEqual([])
+    })
+  })
+
   it('ignores a maneuver whose legs leave the neighbourhood', () => {
     const order: Order = {
       type: 'maneuver',

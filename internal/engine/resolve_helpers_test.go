@@ -7,6 +7,7 @@ import (
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
 
 func testBalance() assetgen.Balance {
@@ -284,10 +285,10 @@ func nextArmyID(armies []models.Army) int {
 
 func territory(id, code string, neighbors ...models.TerritoryID) models.Territory {
 	return models.Territory{
-		ID:          models.TerritoryID(id),
-		Name:        code,
-		Terrain:     models.TerrainPlain,
-		Adjacencies: neighbors,
+		ID:      models.TerritoryID(id),
+		Name:    code,
+		Terrain: models.TerrainPlain,
+		Borders: modelstest.PlainBorders(neighbors...),
 	}
 }
 

@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 
@@ -289,26 +290,23 @@ func (ctx *resolutionContext) currentArmyAt(territoryID models.TerritoryID) *mod
 	return ctx.armiesByID[armyID]
 }
 
-func (ctx *resolutionContext) isAdjacent(sourceID, targetID models.TerritoryID) bool {
+// crosses reports whether the reach goes from sourceID to targetID.
+func (ctx *resolutionContext) crosses(reach models.BorderReach, sourceID, targetID models.TerritoryID) bool {
 	territory := ctx.territoriesByID[sourceID]
-	if territory == nil {
-		return false
-	}
-	for _, adjacent := range territory.Adjacencies {
-		if adjacent == targetID {
-			return true
-		}
-	}
-	return false
+	return territory != nil && territory.Crosses(reach, targetID)
 }
 
+// sortedNeighbors lists the territories reachable across a plain border or a
+// marsh, in ascending trigram order: the neighbors of every rule except the
+// manoeuvre order (retreats, supply, distances, mills, prosperity, recruitment,
+// fiefs). Only the manoeuvre order crosses a lake.
 func (ctx *resolutionContext) sortedNeighbors(territoryID models.TerritoryID) []models.TerritoryID {
 	territory := ctx.territoriesByID[territoryID]
 	if territory == nil {
 		return nil
 	}
-	neighbors := append([]models.TerritoryID(nil), territory.Adjacencies...)
-	sortTerritoryIDs(neighbors)
+	neighbors := territory.Neighbors(models.ReachSupport)
+	slices.Sort(neighbors)
 	return neighbors
 }
 

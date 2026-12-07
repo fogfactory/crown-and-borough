@@ -353,9 +353,9 @@ limiter la taille du DOM.
      frontières, extrémités larges et arrondies, bruit lissé, quelques
      bourgeons — des lobes larges fondus en douceur — qui s'avancent dans les
      territoires) et ne change pas d'un rendu à l'autre. Un contact par un
-     point (coin) se dessine comme un petit lac irrégulier, fondu dans les lacs qui
-     s'y terminent ; il est en montagnes si une montagne est en jeu sans lac
-     à moins de 22 px (à l'échelle 1) de lui, jamais en marais. Les
+     point (coin) se dessine d'après le `kind` du serveur : un petit lac
+     irrégulier, fondu dans les lacs qui s'y terminent, ou une montagne ; jamais
+     un marais. Les
      extrémités des lacs et les lacs ponctuels ont le plus souvent des coins
      (losange, carré incliné, octogone), jamais des pics ; l'eau est dessinée
      sous les voiles, régions et sélections, au-dessus des terrains, et masque

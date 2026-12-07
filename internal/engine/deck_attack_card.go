@@ -34,7 +34,7 @@ func (ctx *resolutionContext) designatedAttackPossible(playerID models.PlayerID,
 	if army.OwnerID == playerID {
 		return ctx.plannedAttack(playerID, source, target)
 	}
-	return army.OwnerID != models.NeutralPlayerID && ctx.isAdjacent(source, target)
+	return army.OwnerID != models.NeutralPlayerID && ctx.crosses(models.ReachAttack, source, target)
 }
 
 // designatedAttacker returns the army that carries out the attack designated

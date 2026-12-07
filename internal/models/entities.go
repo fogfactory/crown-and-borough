@@ -73,14 +73,108 @@ type Arms struct {
 	Charge Charge   `json:"charge"`
 }
 
-// Territory is the static geography of the map: the walkable adjacency graph
-// (not every frontier is passable, GDD §3). Geometry (points) is a P1.2
-// mapgen concern and does not belong to the model.
+// Territory is the static geography of the map: the graph of borders between
+// territories, each tagged with what it allows (GDD §3). Geometry (points) is
+// a P1.2 mapgen concern and does not belong to the model.
 type Territory struct {
-	ID          TerritoryID   `json:"id"`
-	Name        string        `json:"name"`
-	Terrain     Terrain       `json:"terrain"`
-	Adjacencies []TerritoryID `json:"adjacencies"`
+	ID      TerritoryID `json:"id"`
+	Name    string      `json:"name"`
+	Terrain Terrain     `json:"terrain"`
+	Borders []Border    `json:"borders"`
+}
+
+// BorderKind says what a border between two territories allows.
+type BorderKind string
+
+const (
+	// BorderNone is a plain border: attack, support and manoeuvre.
+	BorderNone BorderKind = "none"
+	// BorderMarsh allows support and manoeuvre, not attack.
+	BorderMarsh BorderKind = "marsh"
+	// BorderLake allows manoeuvre only.
+	BorderLake BorderKind = "lake"
+	// BorderMountains allows nothing.
+	BorderMountains BorderKind = "mountains"
+)
+
+// IsValid reports whether the kind is one of the known border kinds.
+func (k BorderKind) IsValid() bool {
+	switch k {
+	case BorderNone, BorderMarsh, BorderLake, BorderMountains:
+		return true
+	}
+	return false
+}
+
+// Border is the border between a territory and the territory ID.
+type Border struct {
+	ID   TerritoryID `json:"id"`
+	Kind BorderKind  `json:"kind"`
+}
+
+// BorderKindBetween gives the kind a restrictive border (one that is not
+// plain) between two terrains is most likely to have: a marsh if either side is
+// a swamp, mountains if either is a mountain, otherwise a lake.
+func BorderKindBetween(first, second Terrain) BorderKind {
+	if first == TerrainSwamp || second == TerrainSwamp {
+		return BorderMarsh
+	}
+	if first == TerrainMountain || second == TerrainMountain {
+		return BorderMountains
+	}
+	return BorderLake
+}
+
+// BorderReach is what a border lets through, from the most to the least
+// demanding: an attack, a support, a manoeuvre.
+type BorderReach string
+
+const (
+	// ReachAttack is the reach of the attack order: plain borders only.
+	ReachAttack BorderReach = "attack"
+	// ReachSupport is the reach of supports, and of every rule other than the
+	// manoeuvre order (retreat, supply, control, recruitment, fiefs, distances).
+	ReachSupport BorderReach = "support"
+	// ReachManeuver is the reach of the manoeuvre order alone: the only one
+	// that crosses a lake.
+	ReachManeuver BorderReach = "maneuver"
+)
+
+// crossable is the single table of what each reach crosses, mirrored by the
+// front (web/src/lib/borders.ts, checked by a test). Mountains cross nothing.
+var crossable = map[BorderReach][]BorderKind{
+	ReachAttack:   {BorderNone},
+	ReachSupport:  {BorderNone, BorderMarsh},
+	ReachManeuver: {BorderNone, BorderMarsh, BorderLake},
+}
+
+// CrossableKinds lists the border kinds a reach crosses.
+func CrossableKinds(reach BorderReach) []BorderKind { return crossable[reach] }
+
+// Allows reports whether a border of this kind lets the reach through.
+func (k BorderKind) Allows(reach BorderReach) bool {
+	return slices.Contains(crossable[reach], k)
+}
+
+// Crosses reports whether the reach goes from t to the territory id.
+func (t Territory) Crosses(reach BorderReach, id TerritoryID) bool {
+	for _, border := range t.Borders {
+		if border.ID == id {
+			return border.Kind.Allows(reach)
+		}
+	}
+	return false
+}
+
+// Neighbors lists the territories the reach goes to from t, in border order.
+func (t Territory) Neighbors(reach BorderReach) []TerritoryID {
+	neighbors := make([]TerritoryID, 0, len(t.Borders))
+	for _, border := range t.Borders {
+		if border.Kind.Allows(reach) {
+			neighbors = append(neighbors, border.ID)
+		}
+	}
+	return neighbors
 }
 
 // Army is the single force entity stationed on a territory. Size is the number
