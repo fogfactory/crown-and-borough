@@ -45,7 +45,7 @@ var demoScenarios = map[string]struct {
 		apply:       forgeLineage,
 	},
 	"influence": {
-		description: "winter (see the winter scenario), to check the influence marriage bonus: P1 holds one fief (ZIA, married to the king ZIC of P3: head marriage), P2 holds two fiefs (ZIB is married to P1's ZID, an influence marriage; ZIE is single), P3's king ZIC holds one fief. P1 gains the fiefs of ZIB only (1), not P2's whole house (2)",
+		description: "winter (see the winter scenario), to check the influence marriage bonus: P1 holds one fief (ZIA, married to the king ZIC of P3: head marriage), P2 holds two fiefs (ZIB is married to P1's ZID, an influence marriage; ZIE is single), P3's king ZIC holds one fief. P1 gains the fiefs of ZIB only (1), not P2's whole house (2), and holds ZIE hostage (hostage bonus 1)",
 		apply:       forgeInfluence,
 	},
 	"dissolution": {
@@ -755,7 +755,14 @@ func forgeInfluence(state *models.GameState) error {
 		{NobleA: "N970", NobleB: "N972", Turn: 1},
 		{NobleA: "N973", NobleB: "N971", Turn: 2},
 	}
-	fmt.Println("demo influence: P1 (ZIA, 1 fief) is married to the king ZIC (P3, head); P1's ZID is married to ZIB (P2, 1 of P2's 2 fiefs): P1 alliance bonus 1")
+	// P1 also holds P2's JEHAN (ZIE, holder of the second P2 fief) hostage: the
+	// noble stands with P1's first noble, on a P1 army.
+	for i := range state.Nobles {
+		if state.Nobles[i].ID == "N974" {
+			state.Nobles[i].Status = models.NobleStatusHostage
+		}
+	}
+	fmt.Println("demo influence: P1 (ZIA, 1 fief) is married to the king ZIC (P3, head); P1's ZID is married to ZIB (P2, 1 of P2's 2 fiefs): P1 alliance bonus 1; P1 holds ZIE (P2, 1 fief) hostage: hostage bonus 1")
 	return nil
 }
 

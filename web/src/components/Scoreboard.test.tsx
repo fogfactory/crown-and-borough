@@ -45,6 +45,25 @@ describe('Scoreboard', () => {
     expect(screen.getAllByText('Marriages')).toHaveLength(1)
   })
 
+  it('shows the hostage bonus only for players who hold hostages', () => {
+    render(
+      <LanguageProvider initialLanguage="en">
+        <Scoreboard
+          players={[
+            { id: 'P1', name: 'Alice', color: '#a84632' },
+            { id: 'P2', name: 'Bob', color: '#2f6f9f' },
+          ]}
+          scores={{
+            P1: { titles: 1, hostages: 2, total: 3 },
+            P2: { titles: 3, total: 3 },
+          }}
+        />
+      </LanguageProvider>,
+    )
+
+    expect(screen.getAllByText('Hostages')).toHaveLength(1)
+  })
+
   it('defaults titles to 0 for a score snapshot recorded before issue #251', () => {
     render(
       <LanguageProvider initialLanguage="en">

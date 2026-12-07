@@ -1208,7 +1208,7 @@ Voir [titres.md § Score de titres](titres.md#score-de-titres) pour le détail.
 Deux seuils sont fixés dans `assets/balance.yaml` (bloc `victory`) en fonction
 du nombre de joueurs : une part des territoires de jeu (8 par joueur) que le
 joueur ou l'alliance doit tenir au travers de fiefs, divisée par la taille
-moyenne d'un fief (4) et arrondie au supérieur.
+d'un fief de référence (3 territoires, la taille vers laquelle pousse la scission des fiefs) et arrondie au supérieur.
 
 - **Seuil solo** (75 % des territoires) : score requis pour un joueur sans tête
   active.
@@ -1217,8 +1217,8 @@ moyenne d'un fief (4) et arrondie au supérieur.
 
 | Joueurs | 2 | 3 | 4 | 6 |
 |---|---:|---:|---:|---:|
-| Seuil solo (titres) | 3 | 5 | 6 | 9 |
-| Seuil d'alliance (titres) | — | 6 | 8 | 11 |
+| Seuil solo (titres) | 4 | 6 | 8 | 12 |
+| Seuil d'alliance (titres) | — | 8 | 10 | 15 |
 
 À deux joueurs, une alliance réunirait tous les joueurs : seul le seuil solo a
 un sens.

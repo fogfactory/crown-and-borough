@@ -20,10 +20,15 @@ type ScoreBreakdown struct {
 	// not the active head of both houses (specs/succession.md § Poids
 	// d'alliance).
 	Alliance int `json:"alliance"`
+	// Hostages is the bonus earned from the titles of the nobles the player
+	// holds hostage, never counting a noble already counted for the player
+	// (or its head-alliance partner) through a marriage or another hostage
+	// (specs/titres.md § Score de titres).
+	Hostages int `json:"hostages"`
 	// Ally is what the active-head spouse's house brings to a player evaluated
-	// in alliance mode: the spouse's titles plus the spouse's own marriage
-	// bonus, never the player's own contribution back, so the two sides
-	// cannot feed each other. Total = Titles + Alliance + Ally.
+	// in alliance mode: the spouse's titles plus the spouse's own marriage and
+	// hostage bonuses. The two houses score as one player, so a noble is never
+	// counted twice for the pair (see alreadyCounted). Total = Titles + Alliance + Hostages + Ally.
 	Ally  int `json:"ally"`
 	Total int `json:"total"`
 }
@@ -102,19 +107,28 @@ func ComputeScores(state *models.GameState, balance assetgen.Balance) map[models
 		}
 	}
 
-	applyMarriageBonuses(state, balance, scores)
-
-	own := make(map[models.PlayerID]int, len(scores))
-	for playerID, score := range scores {
-		own[playerID] = score.Titles + score.Alliance
-	}
-	for playerID, score := range scores {
+	// Two houses joined by a head alliance score as a single player: the
+	// bonuses below count a noble once for the pair, never one of the
+	// partner's own nobles.
+	partners := map[models.PlayerID]models.PlayerID{}
+	for playerID := range scores {
 		if partner, locked := activeHeadPartner(state, balance, playerID); locked {
-			if partnerOwn, known := own[partner]; known {
-				score.Ally = partnerOwn
+			partners[playerID] = partner
+		}
+	}
+	ledger := newNobleLedger(partners)
+	applyMarriageBonuses(state, balance, scores, ledger)
+	applyHostageBonuses(state, scores, ledger)
+
+	// Ally and Total are written after every bonus is known; the loop only
+	// reads the partner's Titles, Alliance and Hostages, which it never edits.
+	for playerID, score := range scores {
+		if partner, locked := partners[playerID]; locked {
+			if partnerScore, known := scores[partner]; known {
+				score.Ally = partnerScore.Titles + partnerScore.Alliance + partnerScore.Hostages
 			}
 		}
-		score.Total = own[playerID] + score.Ally
+		score.Total = score.Titles + score.Alliance + score.Hostages + score.Ally
 		scores[playerID] = score
 	}
 	return scores
@@ -128,7 +142,7 @@ func ComputeScores(state *models.GameState, balance assetgen.Balance) map[models
 // spouse, which count toward a solo win or a win through another head. Bonuses
 // use the spouse's own titles, never a bonus-inflated score, so marriages
 // cannot feed each other.
-func applyMarriageBonuses(state *models.GameState, balance assetgen.Balance, scores map[models.PlayerID]ScoreBreakdown) {
+func applyMarriageBonuses(state *models.GameState, balance assetgen.Balance, scores map[models.PlayerID]ScoreBreakdown, ledger nobleLedger) {
 	for _, marriage := range state.Marriages {
 		houseA, houseB := marriageHouses(state, marriage)
 		if houseA == houseB {
@@ -137,16 +151,73 @@ func applyMarriageBonuses(state *models.GameState, balance assetgen.Balance, sco
 		if category, ok := MarriageCategory(state, balance, marriage); !ok || category == AllianceHead {
 			continue
 		}
+		spouseOwner := map[models.NobleID]models.PlayerID{marriage.NobleA: houseA, marriage.NobleB: houseB}
 		for _, side := range [2]struct {
 			player models.PlayerID
 			spouse models.NobleID
 		}{{houseA, marriage.NobleB}, {houseB, marriage.NobleA}} {
 			if score, exists := scores[side.player]; exists {
+				if !ledger.claim(side.player, side.spouse, spouseOwner[side.spouse]) {
+					continue
+				}
 				score.Alliance += nobleTitleCount(state, side.spouse)
 				scores[side.player] = score
 			}
 		}
 	}
+}
+
+// applyHostageBonuses adds to each house the titles of the nobles it holds
+// hostage: the owner of the army standing with the noble, when it is not the
+// noble's own house. A noble counts once per house: one already counted
+// through an influence marriage brings nothing more.
+func applyHostageBonuses(state *models.GameState, scores map[models.PlayerID]ScoreBreakdown, ledger nobleLedger) {
+	for _, noble := range state.Nobles {
+		if noble.Status != models.NobleStatusHostage {
+			continue
+		}
+		for _, army := range state.Armies {
+			if army.TerritoryID != noble.LocationID || army.OwnerID == noble.OwnerID {
+				continue
+			}
+			score, exists := scores[army.OwnerID]
+			if !exists || !ledger.claim(army.OwnerID, noble.ID, noble.OwnerID) {
+				break
+			}
+			score.Hostages += nobleTitleCount(state, noble.ID)
+			scores[army.OwnerID] = score
+			break
+		}
+	}
+}
+
+// nobleLedger records which nobles already count for a house, so that a noble
+// brings its titles at most once per house, and once per head-alliance pair:
+// the two houses of a pair score as one player.
+type nobleLedger struct {
+	counted  map[models.PlayerID]map[models.NobleID]bool
+	partners map[models.PlayerID]models.PlayerID
+}
+
+func newNobleLedger(partners map[models.PlayerID]models.PlayerID) nobleLedger {
+	return nobleLedger{counted: map[models.PlayerID]map[models.NobleID]bool{}, partners: partners}
+}
+
+// claim records that the noble, owned by owner, counts for player. It returns
+// false, recording nothing, when the noble already counts for the player or
+// its head-alliance partner, or belongs to that partner.
+func (l nobleLedger) claim(player models.PlayerID, id models.NobleID, owner models.PlayerID) bool {
+	if l.counted[player][id] {
+		return false
+	}
+	if partner, locked := l.partners[player]; locked && (owner == partner || l.counted[partner][id]) {
+		return false
+	}
+	if l.counted[player] == nil {
+		l.counted[player] = map[models.NobleID]bool{}
+	}
+	l.counted[player][id] = true
+	return true
 }
 
 // nobleTitleCount is the number of titles a noble holds: one per fief they

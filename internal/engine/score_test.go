@@ -301,30 +301,32 @@ func marriageScoreState() *models.GameState {
 	return state
 }
 
+func thirdHouseScoreState() *models.GameState {
+	state := marriageScoreState()
+	state.Players = append(state.Players, models.Player{ID: "P3"})
+	n6 := models.NobleID("N6")
+	state.Nobles = append(state.Nobles, models.Noble{ID: "N6", OwnerID: "P3", Sex: models.SexFemale})
+	for _, id := range []models.FiefID{"H1", "H2"} {
+		state.Fiefs = append(state.Fiefs, models.Fief{ID: id, OwnerID: "P3", HolderNobleID: &n6, Title: models.FiefTitleBarony})
+	}
+	return state
+}
+
 func TestComputeScoresInfluenceMarriageGivesSpouseTitles(t *testing.T) {
 	balance := allianceBalance()
-	p1, p2 := models.PlayerID("P1"), models.PlayerID("P2")
-	state := marriageScoreState()
-	// N5 holds the three P2 baronies and N2 holds one P1 fief.
-	n5, n2 := models.NobleID("N5"), models.NobleID("N2")
-	for i := range state.Fiefs {
-		if state.Fiefs[i].OwnerID == "P2" {
-			state.Fiefs[i].HolderNobleID = &n5
-		}
-	}
-	state.Fiefs = append(state.Fiefs, models.Fief{ID: "F2", OwnerID: "P1", HolderNobleID: &n2, Title: models.FiefTitleBarony})
-	// N1-N3 is the head (weight 4): each house also counts the total of its
-	// partner (Ally). N2-N5 (weight 2) is secondary and gives each house the
-	// titles held by the other's spouse (Alliance).
-	state.Marriages = []models.Marriage{{NobleA: "N1", NobleB: "N3", Turn: 1}, {NobleA: "N2", NobleB: "N5", Turn: 2}}
+	state := thirdHouseScoreState()
+	// N1-N3 is the head alliance of P1 and P2, which score as one player.
+	// N2-N6 (weight 2) is an influence marriage with P3: P1 gains the two
+	// titles of N6, P3 gains nothing (N2 holds no title).
+	state.Marriages = []models.Marriage{{NobleA: "N1", NobleB: "N3", Turn: 1}, {NobleA: "N2", NobleB: "N6", Turn: 2}}
 	if c, ok := MarriageCategory(state, balance, state.Marriages[1]); !ok || c != AllianceSecondary {
 		t.Fatalf("setup: category = %q, want secondary", c)
 	}
 	scores := ComputeScores(state, balance)
-	if got, want := scores[p1], (ScoreBreakdown{Titles: 2, Alliance: 3, Ally: 4, Total: 9}); got != want {
+	if got, want := scores["P1"], (ScoreBreakdown{Titles: 1, Alliance: 2, Ally: 3, Total: 6}); got != want {
 		t.Errorf("P1 = %#v, want %#v", got, want)
 	}
-	if got, want := scores[p2], (ScoreBreakdown{Titles: 3, Alliance: 1, Ally: 5, Total: 9}); got != want {
+	if got, want := scores["P2"], (ScoreBreakdown{Titles: 3, Ally: 3, Total: 6}); got != want {
 		t.Errorf("P2 = %#v, want %#v", got, want)
 	}
 }
@@ -372,7 +374,7 @@ func TestComputeScoresNonActiveHeadIsInfluenceMarriage(t *testing.T) {
 		models.Fief{ID: "G5", OwnerID: "P2", HolderNobleID: &holder4, Title: models.FiefTitleDuchy},
 		models.Fief{ID: "G6", OwnerID: "P1", HolderNobleID: &holder2, Title: models.FiefTitleDuchy})
 	// Two marriages between the same houses: only the heavier (older on a tie)
-	// is the active head; the second is an influence marriage for both.
+	// is the active head; the second links the same pair.
 	state.Marriages = []models.Marriage{{NobleA: "N1", NobleB: "N3", Turn: 1}, {NobleA: "N2", NobleB: "N4", Turn: 2}}
 	if c, ok := MarriageCategory(state, balance, state.Marriages[0]); !ok || c != AllianceHead {
 		t.Fatalf("setup: first marriage category = %q, want head", c)
@@ -381,12 +383,10 @@ func TestComputeScoresNonActiveHeadIsInfluenceMarriage(t *testing.T) {
 		t.Fatalf("setup: second marriage category = %q, want secondary", c)
 	}
 	scores := ComputeScores(state, balance)
-	// N4 and N2 each hold one fief: the bonus is the spouse's, not the house's.
-	if got := scores["P1"].Alliance; got != 1 {
-		t.Errorf("P1 alliance bonus = %d, want 1", got)
-	}
-	if got := scores["P2"].Alliance; got != 1 {
-		t.Errorf("P2 alliance bonus = %d, want 1", got)
+	// The two houses score as one player: a second marriage between them
+	// adds nothing.
+	if scores["P1"].Alliance != 0 || scores["P2"].Alliance != 0 {
+		t.Errorf("alliance bonuses = %d/%d, want 0/0", scores["P1"].Alliance, scores["P2"].Alliance)
 	}
 }
 
@@ -571,5 +571,92 @@ func TestComputeScoresDignitiesScoreNothing(t *testing.T) {
 	}
 	if got := ComputeScores(state, balance)["P1"].Titles; got != before {
 		t.Fatalf("P1 titles with dignities = %d, want %d", got, before)
+	}
+}
+
+func hostageScoreState() *models.GameState {
+	state := marriageScoreState()
+	n5 := models.NobleID("N5")
+	for i := range state.Fiefs {
+		if state.Fiefs[i].OwnerID == "P2" {
+			state.Fiefs[i].HolderNobleID = &n5
+		}
+	}
+	return state
+}
+
+func TestComputeScoresHostageGivesTitlesToHolder(t *testing.T) {
+	state := hostageScoreState()
+	for i := range state.Nobles {
+		if state.Nobles[i].ID == "N5" {
+			state.Nobles[i].Status = models.NobleStatusHostage
+			state.Nobles[i].LocationID = "HOSTAGE_AT"
+		}
+	}
+	state.Armies = append(state.Armies, models.Army{ID: "AH", OwnerID: "P1", TerritoryID: "HOSTAGE_AT", Size: 1})
+	scores := ComputeScores(state, allianceBalance())
+	if got := scores["P1"].Hostages; got != 3 {
+		t.Fatalf("holder hostages = %d, want 3", got)
+	}
+	if got := scores["P2"].Titles; got != 3 || scores["P2"].Hostages != 0 {
+		t.Fatalf("owner keeps its titles: %+v", scores["P2"])
+	}
+	if scores["P1"].Total != scores["P1"].Titles+scores["P1"].Alliance+3 {
+		t.Fatalf("total %+v does not include the hostage bonus", scores["P1"])
+	}
+}
+
+func TestComputeScoresHostageSpouseCountsOncePerHouse(t *testing.T) {
+	state := thirdHouseScoreState()
+	// N2 (P1) is married to N6 (P3) through an influence marriage, and P1
+	// also holds N6 hostage: P1 counts N6 once.
+	state.Marriages = []models.Marriage{{NobleA: "N1", NobleB: "N3", Turn: 1}, {NobleA: "N2", NobleB: "N6", Turn: 2}}
+	for i := range state.Nobles {
+		if state.Nobles[i].ID == "N6" {
+			state.Nobles[i].Status = models.NobleStatusHostage
+			state.Nobles[i].LocationID = "HOSTAGE_AT"
+		}
+	}
+	state.Armies = append(state.Armies, models.Army{ID: "AH", OwnerID: "P1", TerritoryID: "HOSTAGE_AT", Size: 1})
+	scores := ComputeScores(state, allianceBalance())
+	if scores["P1"].Alliance != 2 || scores["P1"].Hostages != 0 {
+		t.Fatalf("P1 = %+v, want the spouse counted once (alliance 2, hostages 0)", scores["P1"])
+	}
+}
+
+func TestComputeScoresPartnerHoldsThirdPartyHostage(t *testing.T) {
+	state := thirdHouseScoreState()
+	state.Marriages = []models.Marriage{{NobleA: "N1", NobleB: "N3", Turn: 1}}
+	for i := range state.Nobles {
+		if state.Nobles[i].ID == "N6" {
+			state.Nobles[i].Status = models.NobleStatusHostage
+			state.Nobles[i].LocationID = "HOSTAGE_AT"
+		}
+	}
+	state.Armies = append(state.Armies, models.Army{ID: "AH", OwnerID: "P2", TerritoryID: "HOSTAGE_AT", Size: 1})
+	scores := ComputeScores(state, allianceBalance())
+	if scores["P1"].Total != 1+3+2 || scores["P2"].Total != 1+3+2 {
+		t.Fatalf("pair totals = %d/%d, want 6 each (the partner's hostage counts for the pair)", scores["P1"].Total, scores["P2"].Total)
+	}
+}
+
+func TestComputeScoresHeadAllianceScoresAsOnePlayer(t *testing.T) {
+	state := hostageScoreState()
+	// N1-N3 is the head alliance between P1 and P2. P1 holds N5 (P2) hostage:
+	// the partner's own noble adds nothing to the pair.
+	state.Marriages = []models.Marriage{{NobleA: "N1", NobleB: "N3", Turn: 1}}
+	for i := range state.Nobles {
+		if state.Nobles[i].ID == "N5" {
+			state.Nobles[i].Status = models.NobleStatusHostage
+			state.Nobles[i].LocationID = "HOSTAGE_AT"
+		}
+	}
+	state.Armies = append(state.Armies, models.Army{ID: "AH", OwnerID: "P1", TerritoryID: "HOSTAGE_AT", Size: 1})
+	scores := ComputeScores(state, allianceBalance())
+	if scores["P1"].Hostages != 0 {
+		t.Fatalf("P1 hostages = %d, want 0 (partner's noble)", scores["P1"].Hostages)
+	}
+	if scores["P1"].Total != scores["P2"].Total || scores["P1"].Total != scores["P1"].Titles+scores["P2"].Titles {
+		t.Fatalf("pair totals = %d/%d, want the sum of titles", scores["P1"].Total, scores["P2"].Total)
 	}
 }

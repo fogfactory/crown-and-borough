@@ -743,7 +743,12 @@ around in players' hands.
   and 1 for the papacy;
 - your **influence marriages**: the titles held by the spouse of each house allied to
   you by a secondary marriage;
-- your **head ally's** influence, if you have one.
+- your **hostages**: the titles held by each noble you keep hostage. A noble
+  counts only once for a given house: the spouse of a house that you hold
+  hostage brings you their titles only once. A noble thrown in the dungeon
+  brings you nothing: prestige requires treating your hostages well;
+- your **head ally's** influence, if you have one: the two of you then count
+  as a single player, and a noble brings its titles only once to the pair.
 
 Dignities, bishoprics, cardinalates, territories, armies and resources score
 nothing.
@@ -753,8 +758,8 @@ panel.
 
 | Players | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Alone | 3 | 5 | 6 | 8 | 9 | 11 | 12 |
-| In a head alliance | — | 6 | 8 | 9 | 11 | 13 | 15 |
+| Alone | 4 | 6 | 8 | 10 | 12 | 14 | 16 |
+| In a head alliance | — | 8 | 10 | 12 | 15 | 17 | 20 |
 
 **End of game.** The game stops after the turn in which:
 
