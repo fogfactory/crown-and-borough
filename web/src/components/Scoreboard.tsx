@@ -8,11 +8,13 @@ import type { Player, ScoreBreakdown, VictoryStatus } from '@/types'
 const scoreKeys: Array<[keyof ScoreBreakdown, MessageKey]> = [
   ['titles', 'score.titles'],
   ['alliance', 'score.alliance'],
+  ['hostages', 'score.hostages'],
 ]
 
 const emptyScore: ScoreBreakdown = {
   titles: 0,
   alliance: 0,
+  hostages: 0,
   total: 0,
 }
 
@@ -82,7 +84,7 @@ export function Scoreboard({
               </div>
               <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-xs">
                 {scoreKeys
-                  .filter(([key]) => key !== 'alliance' || (score.alliance ?? 0) > 0)
+                  .filter(([key]) => (key !== 'alliance' && key !== 'hostages') || (score[key] ?? 0) > 0)
                   .map(([key, labelKey]) => (
                     <div key={key} className="contents">
                       <dt className="text-ink-500">{t(labelKey)}</dt>

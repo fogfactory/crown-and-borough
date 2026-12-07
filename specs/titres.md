@@ -192,7 +192,7 @@ ne change pas, même si son territoire fait partie du groupe détaché.
 
 Équilibrage assumé : un fief vaut 1 point quelle que soit sa taille, donc la
 scission pousse vers des fiefs de 3 territoires, alors que les seuils de
-victoire sont calibrés sur `reference_fief_size` (4) ; elle enrichit aussi le
+victoire sont calibrés sur `reference_fief_size` (3) ; elle enrichit aussi le
 roi (rente par fief) et réduit la taxe d'un fief (la carte Impôts ne double
 qu'un fief). Chaque noble titré garde une seule voix, quel que soit le nombre de ses fiefs ;
 seul un titulaire sans fief en gagne une.
@@ -429,8 +429,24 @@ Tout autre mariage est un mariage d'influence : chaque famille gagne en bonus
 les titres détenus par le conjoint de l'autre famille (un par fief dont il est
 titulaire, +1 s'il est roi ; jamais son score bonifié), ce qui
 compte pour gagner seul ou via une autre tête. Le bonus est affiché à part
-(`alliance`). Les seuils de victoire de `assets/balance.yaml` (50 %/66 % du
-territoire) ont été relevés à 75 %/90 % pour tenir compte de ces bonus.
+(`alliance`).
+
+Un joueur gagne aussi, en bonus, les titres de chaque noble qu'il détient en
+otage (statut `hostage`, retenu par une armée du joueur sur sa case ; même
+décompte que pour un conjoint, jamais un score bonifié). Ce bonus est affiché
+à part (`hostages`).
+Les titres d'un noble comptent dans la maison de son propriétaire, dans celle
+de son conjoint (mariage d'influence) et dans celle de son détenteur s'il est
+otage ; **une même maison ne les compte qu'une fois** : un conjoint retenu en
+otage par la maison de son conjoint ne rapporte ses titres qu'une fois (au
+titre du mariage). Un noble mis au cachot (`dungeon`) ne rapporte plus rien à son détenteur :
+le prestige exige de bien traiter ses otages.
+
+Deux maisons liées par une alliance de tête comptent **comme un seul joueur**
+pour ces bonus : leurs titres s'additionnent, un noble ne compte qu'une fois
+pour le couple, et les nobles de l'une ne rapportent rien à l'autre (otage ou
+second mariage entre les deux maisons). Les bonus de mariage d'influence et
+d'otages de chacune profitent au couple.
 
 ### Seuil de victoire et fin de partie
 
@@ -460,9 +476,8 @@ instant, selon les mêmes règles de seuil et d'alliance.
 Les seuils se calculent dans `assets/balance.yaml` (bloc `victory`) à partir
 de la taille du plateau : part des territoires de jeu (8 par joueur) que le
 joueur (solo) ou l'alliance doit tenir au travers de fiefs, divisée par la
-taille moyenne d'un fief (`reference_fief_size`, 4) et arrondie au supérieur.
-Valeurs de départ : la moitié des territoires pour gagner seul, les deux tiers
-(66 %) à deux, soit 3 titres (solo seul : une alliance à deux joueurs réunirait tous les joueurs) à 2 joueurs, 5/6 à 3 joueurs, 6/8 à 4 joueurs et 9/11 à 6 joueurs.
+taille d'un fief de référence (`reference_fief_size`, 3) et arrondie au supérieur.
+Valeurs : 75 % des territoires pour gagner seul, 90 % à deux (alliance), soit 4 titres (solo seul : une alliance à deux joueurs réunirait tous les joueurs) à 2 joueurs, 6/8 à 3 joueurs, 8/10 à 4 joueurs et 12/15 à 6 joueurs.
 Le chiffre est volontairement approximatif, la taille des fiefs variant : un
 joueur qui ne tient que des baronnies (3 territoires) atteint le seuil avec
 moins de territoires, un joueur de duchés avec davantage. Le seuil d'alliance

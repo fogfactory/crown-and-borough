@@ -682,6 +682,8 @@ export interface ScoreBreakdown {
   titles?: number
   /** Marriage influence bonus; absent before issue #252. */
   alliance?: number
+  /** Bonus from the titles of the hostages held. */
+  hostages?: number
   /** Share brought by the active-head spouse's house. */
   ally?: number
   total: number

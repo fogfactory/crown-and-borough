@@ -762,7 +762,14 @@ circulent dans les mains.
   et 1 pour la papauté ;
 - de tes **mariages d'influence** : les titres détenus par le conjoint de chaque maison
   alliée par un mariage secondaire ;
-- de l'influence de ton **allié de tête**, si tu en as un.
+- de tes **otages** : les titres détenus par chaque noble que tu retiens en
+  otage. Un noble ne compte qu'une fois pour une même maison : le conjoint
+  d'une maison que tu retiens en otage ne te rapporte ses titres qu'une fois.
+  Un noble mis au cachot ne te rapporte plus rien : le prestige exige de bien
+  traiter ses otages ;
+- de l'influence de ton **allié de tête**, si tu en as un : vous comptez
+  alors comme un seul joueur, et un noble ne rapporte ses titres qu'une fois
+  au couple.
 
 Les dignités, les évêchés, les cardinalats, les territoires, les armées et
 les ressources ne rapportent rien.
@@ -772,8 +779,8 @@ scores.
 
 | Joueurs | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Seul | 3 | 5 | 6 | 8 | 9 | 11 | 12 |
-| En alliance de tête | — | 6 | 8 | 9 | 11 | 13 | 15 |
+| Seul | 4 | 6 | 8 | 10 | 12 | 14 | 16 |
+| En alliance de tête | — | 8 | 10 | 12 | 15 | 17 | 20 |
 
 **Fin de partie.** La partie s'arrête après le tour où :
 
