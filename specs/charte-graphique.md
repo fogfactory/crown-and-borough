@@ -6,7 +6,6 @@ une issue par phase (voir [Phasage](#phasage)).
 **Dépend de :** [architecture.md](architecture.md) pour la stack front et les
 contrats `map.json` / `state.json` ; [titres.md](titres.md#contrôle-et-occupation)
 pour les notions de territoire contrôlé et occupé ;
-[cartographie.md](cartographie.md) pour les futures rivières ;
 [politique.md](politique.md) et [succession.md](succession.md) pour la
 couronne, la lignée et les prétentions.
 
@@ -60,7 +59,7 @@ peuvent être amendés en revue sans remettre en cause le choix qu'ils servent.
 | 4 | Couleur d'action | Laiton ; vermillon réservé aux erreurs ; aucun joueur en or | Encre seule, vert-de-gris, rouge sceau |
 | 5 | Contrôle | Blason sur chaque territoire contrôlé, grisé quand une armée d'un autre joueur ou rebelle l'occupe ; l'occupation se lit à l'armée présente | Lavis, liseré intérieur, vues à bascule, bannière |
 | 6 | Terrain | Carte gravée : symboles d'encre sur un papier commun | Aquarelle, aplats pastel, tuiles de plateau |
-| 7 | Frontières infranchissables | Série d'icônes choisie selon les terrains adjacents : montagnes, escarpement, marais dense, rivière | Lignes stylisées (crête hachurée, rempart, fleuve dessiné en trait) |
+| 7 | Frontières infranchissables | Série d'icônes choisie selon les terrains adjacents : montagnes, escarpement, marais dense | Lignes stylisées (crête hachurée, rempart) |
 | 8 | Évêchés | Cadre, liseré et calque | Tiret-point et blason |
 | 9 | Armées | Paquet de figurines casquées (six au plus, des ombres au-delà) et fanion chiffré | Écu chiffré, bloc de régiment, meeple, pile de jetons |
 | 10 | Nobles | Pion simple, enrichi d'attributs cumulatifs selon les titres | Sceau de cire, blason personnel, pastille |
@@ -339,13 +338,11 @@ limiter la taille du DOM.
 - **Infranchissable :** une série d'icônes posées le long de la frontière,
   en chaîne de pics, jamais une ligne stylisée. L'icône dépend
   des deux territoires qu'elle sépare, dans cet ordre :
-  1. si la frontière appartient à une rivière (voir ci-dessous), **rivière** :
-     tronçons d'eau ondulés bleus (`#3d76a6`) ;
-  2. sinon, si l'un des territoires est un marécage, **marais dense** :
+  1. si l'un des territoires est un marécage, **marais dense** :
      touffes de roseaux serrées sur des traits d'eau ;
-  3. sinon, si l'un est une montagne, **montagnes** : la chaîne de pics
+  2. sinon, si l'un est une montagne, **montagnes** : la chaîne de pics
      (glyphe `peaks`), dessinée à l'encre `ink-900` ;
-  4. sinon, **escarpement** : une ligne de crête dont les dents de falaise
+  3. sinon, **escarpement** : une ligne de crête dont les dents de falaise
      tombent vers le territoire le plus bas (montagne > colline > forêt >
      plaine > marécage ; à égalité, vers le trigramme le plus grand).
 - **Contour extérieur :** `ink-900`, 2,2 px.
@@ -353,10 +350,7 @@ limiter la taille du DOM.
 **Précision.** Les icônes gardent l'espacement, la taille et la rotation de
 `ImpassableBorderChain` (`web/src/components/MapIconLayers.tsx`),
 avec un halo `paper-map` pour rester lisibles sur les symboles de terrain.
-Toutes sont monochromes à l'encre, sauf la rivière. Les rivières de
-[cartographie.md](cartographie.md) (suites de frontières infranchissables
-reliées à un bord) n'existent pas encore ; en attendant, la règle commence au
-marais.
+Toutes sont monochromes à l'encre.
 
 ### Évêchés
 
@@ -1432,8 +1426,6 @@ les cartes d'ordres.
 - **Pages annexes :** accueil, invitation, profil, règles et FAQ ne sont
   couverts que par les tests ; à contrôler à l'œil avec une session connectée
   (l'accueil et les règles sont hors de la démo hotseat).
-- **Rivières** ([cartographie.md](cartographie.md)) : le symbole de fleuve est
-  prévu ; le dessin des ponts reste à définir.
 - **Niveau de détail des étiquettes :** le seuil de 10 px convient à la carte
   à 4 joueurs ; il reste à vérifier sur une carte à 12 joueurs (près
   de 150 territoires, voir [Étiquettes](#étiquettes)).

@@ -5,16 +5,6 @@
 **Dépend de :** la génération déterministe et le graphe de territoires du socle
 actuel. Ce thème peut être développé en parallèle des règles politiques.
 
-## Rivières et ponts
-
-Toute suite de frontières infranchissables reliée à un bord de la carte devient
-une rivière. Une rivière bloque le déplacement tant qu'aucun pont n'a été créé.
-Un pont est une infrastructure ou un aménagement qui rétablit la connectivité
-sur une frontière choisie.
-
-L'issue devra préciser la construction, le coût, la durée de vie, le contrôle et
-la représentation graphique des ponts.
-
 ## Villages neutres du socle
 
 Le socle porte `2 x N + 1` villages neutres : `N + 1` chefs-lieux et un village
@@ -59,9 +49,6 @@ longueur suffisante, puis le moins possible de joueurs occupent seuls leur
 évêché, puis l'écart minimal entre chefs-lieux est maximal. La croissance des
 évêchés utilise un coût de franchissement bruité mais stable, pour que leurs
 frontières s'imbriquent.
-
-Les lacs et la mer sont conservés comme possibilités de conception, mais ne font
-pas partie du périmètre minimal des rivières et des ponts.
 
 ## Lien religieux
 
