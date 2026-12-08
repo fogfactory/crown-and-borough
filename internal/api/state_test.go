@@ -195,7 +195,7 @@ func TestProjectStateProjectsMillProductionAndDestination(t *testing.T) {
 		t.Fatalf("invalid fixture: %v", err)
 	}
 
-	view := projectState(state, assetgen.Balance{})
+	view := projectState(state, assetgen.Balance{MillProduction: 1, SupplyRange: 3})
 
 	viewByID := make(map[models.TerritoryID]TerritoryView, len(view.Territories))
 	for _, territory := range view.Territories {

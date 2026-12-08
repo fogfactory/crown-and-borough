@@ -19,6 +19,7 @@ type Balance struct {
 	VillageBonus            int                    `json:"village_bonus" yaml:"village_bonus"`
 	FiefCapitalBonus        int                    `json:"fief_capital_bonus" yaml:"fief_capital_bonus"`
 	VillageProduction       int                    `json:"village_production" yaml:"village_production"`
+	MillProduction          int                    `json:"mill_production" yaml:"mill_production"`
 	VillageMaxLevel         int                    `json:"village_max_level" yaml:"village_max_level"`
 	SupplyRange             int                    `json:"supply_range" yaml:"supply_range"`
 	DepotRangeBonus         int                    `json:"depot_range_bonus" yaml:"depot_range_bonus"`
@@ -216,6 +217,7 @@ type rawBalance struct {
 	VillageBonus            *int              `yaml:"village_bonus"`
 	FiefCapitalBonus        *int              `yaml:"fief_capital_bonus"`
 	VillageProduction       *int              `yaml:"village_production"`
+	MillProduction          *int              `yaml:"mill_production"`
 	VillageMaxLevel         *int              `yaml:"village_max_level"`
 	SupplyRange             *int              `yaml:"supply_range"`
 	DepotRangeBonus         *int              `yaml:"depot_range_bonus"`
@@ -393,6 +395,10 @@ func (raw rawBalance) balance(path string) (Balance, error) {
 	if err != nil {
 		return Balance{}, err
 	}
+	millProduction, err := requiredNonNegativeInt(path, "mill_production", raw.MillProduction)
+	if err != nil {
+		return Balance{}, err
+	}
 	villageMaxLevel, err := requiredPositiveInt(path, "village_max_level", raw.VillageMaxLevel)
 	if err != nil {
 		return Balance{}, err
@@ -515,6 +521,7 @@ func (raw rawBalance) balance(path string) (Balance, error) {
 		VillageBonus:            villageBonus,
 		FiefCapitalBonus:        fiefCapitalBonus,
 		VillageProduction:       villageProduction,
+		MillProduction:          millProduction,
 		VillageMaxLevel:         villageMaxLevel,
 		SupplyRange:             supplyRange,
 		DepotRangeBonus:         depotRangeBonus,

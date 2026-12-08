@@ -260,8 +260,10 @@ func TestResolveWinterPaymentOrder(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ResolveWinter: %v", err)
 		}
-		if got := resolution.State.TerritoryStates["BBB"].Resources; got != 0 {
-			t.Errorf("target stock = %d, want 0 after paying first", got)
+		// Cost 4: the target pays 2 (its last R is spared), the castle pays
+		// the remaining 2 (its last R is spared too).
+		if got := resolution.State.TerritoryStates["BBB"].Resources; got != 1 {
+			t.Errorf("target stock = %d, want 1 (3 minus 2, its last R spared)", got)
 		}
 		if got := resolution.State.TerritoryStates["AAA"].Resources; got != 1 {
 			t.Errorf("castle stock = %d, want 1 after paying the remainder then conserving", got)
@@ -288,8 +290,8 @@ func TestResolveWinterPaymentOrder(t *testing.T) {
 		setTerritoryOwner(state, "AAA", "P1")
 		addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "BBB"})
 		addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "AAA"})
-		setTerritoryResources(state, "BBB", 2)
-		setTerritoryResources(state, "AAA", 2)
+		setTerritoryResources(state, "BBB", 3)
+		setTerritoryResources(state, "AAA", 3)
 		addNoble(state, "N1", "ONE", "P1", "BBB")
 		validateTestState(t, state)
 
@@ -299,11 +301,61 @@ func TestResolveWinterPaymentOrder(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ResolveWinter: %v", err)
 		}
-		if got := resolution.State.TerritoryStates["AAA"].Resources; got != 0 {
-			t.Errorf("AAA source stock = %d, want 0", got)
+		// AAA pays the whole cost (3 - 2 = 1, conserved as 1); BBB stays at 3
+		// and conserves ceil(3/2) = 2.
+		if got := resolution.State.TerritoryStates["AAA"].Resources; got != 1 {
+			t.Errorf("AAA source stock = %d, want 1 after paying first", got)
 		}
-		if got := resolution.State.TerritoryStates["BBB"].Resources; got != 1 {
-			t.Errorf("BBB source stock = %d, want 1 after conservation", got)
+		if got := resolution.State.TerritoryStates["BBB"].Resources; got != 2 {
+			t.Errorf("BBB source stock = %d, want 2 after conservation only", got)
+		}
+	})
+
+	t.Run("a settlement keeps its last resource unless nothing else can pay", func(t *testing.T) {
+		for _, test := range []struct {
+			cost             int
+			wantAAA, wantBBB int
+		}{
+			// AAA holds 1 and BBB 3. Cost 2: BBB pays 2 and AAA keeps its R.
+			{cost: 2, wantAAA: 1, wantBBB: 1},
+			// Cost 3: BBB pays 2, then AAA gives up its last R; BBB keeps its
+			// last R (conserved as ceil(1/2) = 1).
+			{cost: 3, wantAAA: 0, wantBBB: 1},
+			// Cost 4: every last R is spent.
+			{cost: 4, wantAAA: 0, wantBBB: 0},
+		} {
+			balance := testBalance()
+			balance.Costs.Troop = test.cost
+			state := winterTestState(t,
+				[]models.Territory{
+					territory("ZZZ", "ZZZ", "BBB", "AAA"),
+					territory("BBB", "BBB", "ZZZ"),
+					territory("AAA", "AAA", "ZZZ"),
+				},
+				nil,
+			)
+			setTerritoryOwner(state, "ZZZ", "P1")
+			setTerritoryOwner(state, "BBB", "P1")
+			setTerritoryOwner(state, "AAA", "P1")
+			addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "BBB"})
+			addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "AAA"})
+			setTerritoryResources(state, "BBB", 3)
+			setTerritoryResources(state, "AAA", 1)
+			addNoble(state, "N1", "ONE", "P1", "BBB")
+			validateTestState(t, state)
+
+			resolution, err := ResolveWinter(state, balance, map[models.PlayerID][]models.WinterOrder{
+				"P1": {{ID: "O1", Type: models.WinterOrderTypeRecruitTroop, TerritoryID: "ZZZ"}},
+			})
+			if err != nil {
+				t.Fatalf("cost %d: ResolveWinter: %v", test.cost, err)
+			}
+			if got := resolution.State.TerritoryStates["AAA"].Resources; got != test.wantAAA {
+				t.Errorf("cost %d: AAA stock = %d, want %d", test.cost, got, test.wantAAA)
+			}
+			if got := resolution.State.TerritoryStates["BBB"].Resources; got != test.wantBBB {
+				t.Errorf("cost %d: BBB stock = %d, want %d", test.cost, got, test.wantBBB)
+			}
 		}
 	})
 
@@ -1134,7 +1186,7 @@ func TestResolveWinterConstruction(t *testing.T) {
 		}
 	})
 
-	t.Run("mill upgrade pays itself first, then the adjacent castle before the village", func(t *testing.T) {
+	t.Run("mill upgrade pays itself first, then the village its production feeds before the castle", func(t *testing.T) {
 		state := winterTestState(t,
 			[]models.Territory{
 				territory("MIL", "MIL", "AVI", "ZCH"),
@@ -1163,13 +1215,14 @@ func TestResolveWinterConstruction(t *testing.T) {
 		if got := infrastructureAtState(t, resolution.State, "MIL").Level; got != 2 {
 			t.Errorf("mill level = %d, want 2", got)
 		}
-		// Cost 5 = 2 from the mill's own stock, plus 3 from the castle at
-		// ZCH, even though the village at AVI's trigram sorts first.
-		if got := resolution.State.TerritoryStates["ZCH"].Resources; got != 0 {
-			t.Errorf("castle stock = %d, want fully spent before the village", got)
+		// Cost 5 = 2 from the mill's own stock, plus 3 from the village at
+		// AVI, the village the mill's production feeds (a village beats a
+		// castle); the castle at ZCH is left alone.
+		if got := resolution.State.TerritoryStates["ZCH"].Resources; got != 2 {
+			t.Errorf("castle stock = %d, want untouched by payment, only halved by winter conservation to 2", got)
 		}
-		if got := resolution.State.TerritoryStates["AVI"].Resources; got != 50 {
-			t.Errorf("village stock = %d, want untouched by payment, only halved by winter conservation", got)
+		if got := resolution.State.TerritoryStates["AVI"].Resources; got != 49 {
+			t.Errorf("village stock = %d, want 97 after paying 3, halved by winter conservation to 49", got)
 		}
 	})
 
@@ -1341,10 +1394,10 @@ func TestResolveWinterStocksAndRepatriation(t *testing.T) {
 			t.Fatalf("ResolveWinter: %v", err)
 		}
 		if got := resolution.State.TerritoryStates["BBB"].Resources; got != 1 {
-			t.Errorf("village stock = %d, want 1 after 10-6 -> 4 -> 2 -> keep 1", got)
+			t.Errorf("village stock = %d, want 1 after 10-6 -> 4, keeping its reserve of 1", got)
 		}
-		if got := resolution.State.TerritoryStates["AAA"].Resources; got != 1 {
-			t.Errorf("capital stock = %d, want village surplus", got)
+		if got := resolution.State.TerritoryStates["AAA"].Resources; got != 2 {
+			t.Errorf("capital stock = %d, want the village surplus 3 conserved as ceil(3/2) = 2", got)
 		}
 		stocks := eventsOfType(resolution.Events, EventTypeWinterStock)
 		if len(stocks) != 2 || stocks[1].TerritoryID != "BBB" || stocks[1].StockBefore != 10 || stocks[1].StockAfter != 1 {
@@ -1352,7 +1405,7 @@ func TestResolveWinterStocksAndRepatriation(t *testing.T) {
 		}
 	})
 
-	t.Run("noncapital castle keeps two after conservation", func(t *testing.T) {
+	t.Run("noncapital castle keeps its reserve of one", func(t *testing.T) {
 		state := winterTestState(t,
 			[]models.Territory{
 				territory("AAA", "AAA", "BBB"),
@@ -1371,11 +1424,11 @@ func TestResolveWinterStocksAndRepatriation(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ResolveWinter: %v", err)
 		}
-		if got := resolution.State.TerritoryStates["BBB"].Resources; got != 2 {
-			t.Errorf("noncapital castle stock = %d, want 2", got)
+		if got := resolution.State.TerritoryStates["BBB"].Resources; got != 1 {
+			t.Errorf("noncapital castle stock = %d, want castle_stock_cap = 1", got)
 		}
-		if got := resolution.State.TerritoryStates["AAA"].Resources; got != 1 {
-			t.Errorf("capital stock = %d, want 1", got)
+		if got := resolution.State.TerritoryStates["AAA"].Resources; got != 2 {
+			t.Errorf("capital stock = %d, want the 4 R surplus conserved as 2", got)
 		}
 	})
 
@@ -1409,7 +1462,7 @@ func TestResolveWinterStocksAndRepatriation(t *testing.T) {
 		}
 	})
 
-	t.Run("mill stock is conserved then poured into its recipient castle", func(t *testing.T) {
+	t.Run("mill stock is conserved on its own case, not poured into its castle", func(t *testing.T) {
 		state := winterTestState(t,
 			[]models.Territory{
 				territory("AAA", "AAA", "MIL"),
@@ -1428,15 +1481,15 @@ func TestResolveWinterStocksAndRepatriation(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ResolveWinter: %v", err)
 		}
-		if got := resolution.State.TerritoryStates["MIL"].Resources; got != 0 {
-			t.Errorf("mill stock = %d, want everything poured into the capital", got)
+		if got := resolution.State.TerritoryStates["MIL"].Resources; got != 4 {
+			t.Errorf("mill stock = %d, want ceil(7/2)=4 kept on its own case", got)
 		}
-		if got := resolution.State.TerritoryStates["AAA"].Resources; got != 4 {
-			t.Errorf("capital stock = %d, want the mill's conserved ceil(7/2)=4", got)
+		if got := resolution.State.TerritoryStates["AAA"].Resources; got != 0 {
+			t.Errorf("capital stock = %d, want nothing from the mill", got)
 		}
 	})
 
-	t.Run("mill stock reaches the capital through its recipient village", func(t *testing.T) {
+	t.Run("mill stock stays on its case beside a village that repatriates", func(t *testing.T) {
 		state := winterTestState(t,
 			[]models.Territory{
 				territory("AAA", "AAA", "VIL"),
@@ -1458,8 +1511,8 @@ func TestResolveWinterStocksAndRepatriation(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ResolveWinter: %v", err)
 		}
-		// ceil(9/2)=5 poured into VIL, which keeps its 1 R cap and repatriates 4.
-		want := map[models.TerritoryID]int{"MIL": 0, "VIL": testBalance().VillageStockCap, "AAA": 5 - testBalance().VillageStockCap}
+		// ceil(9/2)=5 stays on MIL; neither VIL nor the capital receives any.
+		want := map[models.TerritoryID]int{"MIL": 5, "VIL": 0, "AAA": 0}
 		for territoryID, stock := range want {
 			if got := resolution.State.TerritoryStates[territoryID].Resources; got != stock {
 				t.Errorf("%s stock = %d, want %d", territoryID, got, stock)
@@ -1617,8 +1670,46 @@ func TestResolveWinterStocksAndRepatriation(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ResolveWinter: %v", err)
 		}
-		if got := resolution.State.TerritoryStates["AAA"].Resources; got != 4 {
-			t.Errorf("capital stock = %d, want 4 (3 retained plus 1 transfer)", got)
+		if got := resolution.State.TerritoryStates["AAA"].Resources; got != 5 {
+			t.Errorf("capital stock = %d, want 5 = ceil((5 + 4 repatriated) / 2)", got)
+		}
+		if got := resolution.State.TerritoryStates["BBB"].Resources; got != 1 {
+			t.Errorf("noncapital castle stock = %d, want its reserve of 1", got)
+		}
+	})
+
+	t.Run("a fief settlement repatriates to the fief capital, not the player's capital", func(t *testing.T) {
+		state := winterTestState(t,
+			[]models.Territory{
+				territory("AAA", "AAA"),
+				territory("CCC", "CCC", "VIL", "EEE"),
+				territory("VIL", "VIL", "CCC"),
+				territory("EEE", "EEE", "CCC"),
+			},
+			nil,
+		)
+		setTerritoryOwner(state, "AAA", "P1")
+		state.Fiefs = []models.Fief{{
+			ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "CCC",
+			Territories: []models.TerritoryID{"CCC", "VIL", "EEE"}, OwnerID: "P1",
+		}}
+		addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
+		addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "CCC"})
+		addInfrastructure(state, models.Infrastructure{ID: "I3", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "VIL"})
+		setCapital(state, "P1", "I1")
+		setTerritoryResources(state, "VIL", 5)
+		validateTestState(t, state)
+
+		resolution, err := ResolveWinter(state, testBalance(), nil)
+		if err != nil {
+			t.Fatalf("ResolveWinter: %v", err)
+		}
+		// VIL keeps 1 and sends 4 to the fief capital CCC, which conserves 2.
+		want := map[models.TerritoryID]int{"VIL": 1, "CCC": 2, "AAA": 0}
+		for territoryID, stock := range want {
+			if got := resolution.State.TerritoryStates[territoryID].Resources; got != stock {
+				t.Errorf("%s stock = %d, want %d", territoryID, got, stock)
+			}
 		}
 	})
 

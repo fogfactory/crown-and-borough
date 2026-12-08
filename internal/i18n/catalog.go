@@ -53,7 +53,6 @@ const (
 	WarningStarvingTransfer      = "warning.starving_transfer"
 	WarningPillageNoInfra        = "warning.pillage_no_infrastructure"
 	WarningPillageRuin           = "warning.pillage_ruin"
-	WarningTransferSourceLost    = "warning.transfer_source_lost"
 	WarningTransferDestination   = "warning.transfer_destination"
 	WarningTransferBlocked       = "warning.transfer_blocked"
 	WarningManeuverNobles        = "warning.maneuver_nobles"
@@ -210,7 +209,6 @@ func init() {
 	register(WarningStarvingTransfer, "the army on %q is starving and cannot transfer: this transfer will fail", "l'armée en %q est affamée et ne peut pas transférer : ce transfert échouera")
 	register(WarningPillageNoInfra, "there is nothing to pillage on %q", "il n'y a rien à piller en %q")
 	register(WarningPillageRuin, "the infrastructure on %q is a ruin and cannot be pillaged", "l'infrastructure de %q est une ruine et ne peut pas être pillée")
-	register(WarningTransferSourceLost, "the army on %q is not on a territory you control: it cannot send a transfer", "l'armée en %q n'est pas sur un territoire que tu contrôles : elle ne peut pas envoyer de transfert")
 	register(WarningTransferDestination, "the transfer from %q has no valid recipient: the destination does not accept it", "le transfert depuis %q n'a pas de destinataire valide : la destination ne peut pas le recevoir")
 	register(WarningTransferBlocked, "no supply route lets the transfer from %q reach its destination", "aucune route de ravitaillement ne permet au transfert depuis %q d'atteindre sa destination")
 	register(WarningManeuverNobles, "the noble assignments of the order from %q cannot be honored: the order will be invalid", "les affectations de nobles de l'ordre depuis %q ne peuvent pas être respectées : l'ordre sera invalide")

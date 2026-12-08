@@ -128,10 +128,6 @@ func (ctx *resolutionContext) enumerateOrder(record *orderRecord, army models.Ar
 		}
 	case models.OrderTypeTransfer:
 		targetID := order.TargetIDs[0]
-		if !controlledBy(ctx.controllerAtStart, army.OwnerID, army.TerritoryID) {
-			record.invalidate("transfer_source_not_controlled")
-			return
-		}
 		intent := &transferIntent{armyID: army.ID, sourceID: army.TerritoryID, targetID: targetID}
 		if targetArmy := ctx.startArmyAt(targetID); targetArmy != nil {
 			if targetArmy.OwnerID == army.OwnerID || !PlayerAlive(ctx.state, targetArmy.OwnerID) {

@@ -162,8 +162,8 @@ type ArmyRiskView struct {
 // would be lost (see engine.ForecastTerritoryIncome). MillProduction and
 // MillDestination are the equivalent projection for a mill on this
 // territory (see engine.ForecastMillProduction): MillDestination is this
-// same territory when the mill has no eligible adjacent castle or village
-// and stocks itself instead (see #195).
+// same territory when no eligible village or castle lies within supply
+// range and the mill stocks itself instead (see engine.millRecipient).
 type TerritoryView struct {
 	ID                models.TerritoryID  `json:"id"`
 	Owner             *models.PlayerID    `json:"owner"`
