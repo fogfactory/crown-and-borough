@@ -1,23 +1,18 @@
 package engine
 
 import (
-	"sort"
-
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
 type orderRecord struct {
-	armyID          models.ArmyID
-	executionArmyID models.ArmyID
-	chainID         models.ChainID
-	order           models.Order
-	pendingDisperse bool
-	outcome         Outcome
-	reason          string
-	progression     Progression
-	partialD        bool
-	destroyed       bool
-	fused           bool
+	armyID      models.ArmyID
+	chainID     models.ChainID
+	order       models.Order
+	outcome     Outcome
+	reason      string
+	progression Progression
+	destroyed   bool
+	fused       bool
 }
 
 type attackIntent struct {
@@ -25,22 +20,6 @@ type attackIntent struct {
 	source models.TerritoryID
 	target models.TerritoryID
 	size   int
-}
-
-type joinIntent struct {
-	armyID models.ArmyID
-	source models.TerritoryID
-	target models.TerritoryID
-}
-
-type disperseIntent struct {
-	armyID       models.ArmyID
-	recordArmyID models.ArmyID
-	source       models.TerritoryID
-	targets      []models.TerritoryID
-	assignments  map[models.TerritoryID][]models.NobleID
-	nobles       []models.NobleID
-	pending      bool
 }
 
 type supportIntent struct {
@@ -77,77 +56,16 @@ func enumerateIntentions(ctx *resolutionContext) {
 			continue
 		}
 		record := &orderRecord{
-			armyID:          army.ID,
-			executionArmyID: army.ID,
-			chainID:         chain.ID,
-			order:           chain.Orders[chain.CurrentIndex],
+			armyID:  army.ID,
+			chainID: chain.ID,
+			order:   chain.Orders[chain.CurrentIndex],
 		}
 		ctx.records[army.ID] = record
-		if chain.PendingDisperse != nil {
-			ctx.enumeratePendingDisperse(record, chain)
-			continue
-		}
 		if record.order.PositionID != army.TerritoryID {
 			record.fail("position_mismatch")
 			continue
 		}
-		ctx.enumerateOrder(record, army, chain.CurrentIndex == len(chain.Orders)-1)
-	}
-}
-
-func (ctx *resolutionContext) enumeratePendingDisperse(record *orderRecord, chain *models.Chain) {
-	pending := chain.PendingDisperse
-	if pending == nil {
-		record.invalidate("missing_pending_disperse")
-		return
-	}
-	army, exists := ctx.startArmiesByID[pending.ArmyID]
-	if !exists || army.TerritoryID != pending.SourceID {
-		record.invalidate("missing_disperse_residual")
-		return
-	}
-	record.executionArmyID = army.ID
-	record.pendingDisperse = true
-	record.order.PositionID = pending.SourceID
-	record.order.TargetIDs = append([]models.TerritoryID(nil), pending.TargetIDs...)
-	record.order.NobleAssignments = cloneNobleAssignments(pending.NobleAssignments)
-	assignments, valid := ctx.validateDisperse(record, army)
-	if !valid {
-		return
-	}
-	ctx.disperses[record.armyID] = &disperseIntent{
-		armyID:       army.ID,
-		recordArmyID: record.armyID,
-		source:       army.TerritoryID,
-		targets:      append([]models.TerritoryID(nil), record.order.TargetIDs...),
-		assignments:  assignments,
-		nobles:       ctx.noblesAt(army.TerritoryID),
-		pending:      true,
-	}
-}
-
-// cancelAttackedOriginPeaceful cancels every join and dispersion whose origin
-// is the target of an attack, whoever the attacker is and whatever it wins:
-// an ally, an enemy or a starving attack at strength zero all count, since
-// the rule looks at the attack, not its outcome. A cancelled army's intent is
-// removed before the adjudicator ever sees it, so it settles like a hold: none
-// of its troops leaves, and applyContestOutcomes records why.
-func cancelAttackedOriginPeaceful(ctx *resolutionContext) {
-	attackedOrigins := make(map[models.TerritoryID]bool, len(ctx.attacks))
-	for _, attack := range ctx.attacks {
-		attackedOrigins[attack.target] = true
-	}
-	for _, armyID := range sortedArmyMap(ctx.joins) {
-		if attackedOrigins[ctx.joins[armyID].source] {
-			ctx.cancelledPeaceful[armyID] = true
-			delete(ctx.joins, armyID)
-		}
-	}
-	for _, armyID := range sortedArmyMap(ctx.disperses) {
-		if attackedOrigins[ctx.disperses[armyID].source] {
-			ctx.cancelledPeaceful[armyID] = true
-			delete(ctx.disperses, armyID)
-		}
+		ctx.enumerateOrder(record, army)
 	}
 }
 
@@ -167,39 +85,26 @@ func (ctx *resolutionContext) emitBadWeatherBlocked(army models.Army, order mode
 	})
 }
 
-func (ctx *resolutionContext) enumerateOrder(record *orderRecord, army models.Army, isLastOrder bool) {
+// blockForBadWeather voids the order of an army that bad weather stops in
+// region.
+func (ctx *resolutionContext) blockForBadWeather(record *orderRecord, army models.Army, region models.TerritoryID) {
+	ctx.emitBadWeatherBlocked(army, record.order, region)
+	record.invalidate("bad_weather")
+}
+
+func (ctx *resolutionContext) enumerateOrder(record *orderRecord, army models.Army) {
 	order := record.order
 	sourceAffected := ctx.badWeatherRegions[regionForTerritory(ctx, army.TerritoryID)]
 	if order.Type == models.OrderTypeManeuver {
 		ctx.enumerateManeuver(record, army, sourceAffected)
 		return
 	}
-	if order.Type == models.OrderTypeDisperse {
-		if sourceAffected {
-			ctx.emitBadWeatherBlocked(army, order, regionForTerritory(ctx, army.TerritoryID))
-			record.invalidate("bad_weather")
-			return
-		}
-		blockedRegion := models.TerritoryID("")
-		if len(order.TargetIDs) > 0 {
-			blockedRegion = regionForTerritory(ctx, order.TargetIDs[0])
-		}
-		order.TargetIDs = ctx.filterBadWeatherDisperseTargets(order.TargetIDs)
-		order.NobleAssignments = ctx.filterBadWeatherDisperseAssignments(order.NobleAssignments, order.TargetIDs)
-		record.order.TargetIDs = order.TargetIDs
-		record.order.NobleAssignments = order.NobleAssignments
-		if len(order.TargetIDs) == 0 {
-			ctx.emitBadWeatherBlocked(army, order, blockedRegion)
-			record.invalidate("bad_weather")
-			return
-		}
-	} else if order.Type != models.OrderTypeHold && (sourceAffected || ctx.badWeatherTarget(order.TargetIDs)) {
+	if sourceAffected || ctx.badWeatherTarget(order.TargetIDs) {
 		blockedRegion := regionForTerritory(ctx, army.TerritoryID)
-		if !sourceAffected && len(order.TargetIDs) > 0 {
+		if !sourceAffected {
 			blockedRegion = regionForTerritory(ctx, order.TargetIDs[0])
 		}
-		ctx.emitBadWeatherBlocked(army, order, blockedRegion)
-		record.invalidate("bad_weather")
+		ctx.blockForBadWeather(record, army, blockedRegion)
 		return
 	}
 	switch order.Type {
@@ -212,25 +117,9 @@ func (ctx *resolutionContext) enumerateOrder(record *orderRecord, army models.Ar
 		targetID := order.TargetIDs[0]
 		ctx.attacks[army.ID] = &attackIntent{armyID: army.ID, source: army.TerritoryID, target: targetID, size: army.Size}
 		ctx.attackedTerritories[targetID] = true
-	case models.OrderTypeJoin:
-		targetID := order.TargetIDs[0]
-		ctx.joins[army.ID] = &joinIntent{armyID: army.ID, source: army.TerritoryID, target: targetID}
-	case models.OrderTypeDisperse:
-		assignments, valid := ctx.validateDisperse(record, army)
-		if !valid {
-			return
-		}
-		ctx.disperses[army.ID] = &disperseIntent{
-			armyID:       army.ID,
-			recordArmyID: army.ID,
-			source:       army.TerritoryID,
-			targets:      append([]models.TerritoryID(nil), order.TargetIDs...),
-			assignments:  assignments,
-			nobles:       ctx.noblesAt(army.TerritoryID),
-		}
-	case models.OrderTypeSupport, models.OrderTypeHold:
+	case models.OrderTypeSupport:
 		// Supports are computed from the stored order once every intention
-		// is known; a hold has nothing to enumerate.
+		// is known.
 	case models.OrderTypePillage:
 		if infrastructure := ctx.infrastructureAt(army.TerritoryID); infrastructure == nil {
 			record.pillageNothing("no_infrastructure")
@@ -278,72 +167,6 @@ func (ctx *resolutionContext) enumerateOrder(record *orderRecord, army models.Ar
 func (ctx *resolutionContext) badWeatherTarget(targets []models.TerritoryID) bool {
 	for _, targetID := range targets {
 		if ctx.badWeatherRegions[regionForTerritory(ctx, targetID)] {
-			return true
-		}
-	}
-	return false
-}
-
-func (ctx *resolutionContext) filterBadWeatherDisperseTargets(targets []models.TerritoryID) []models.TerritoryID {
-	filtered := make([]models.TerritoryID, 0, len(targets))
-	for _, targetID := range targets {
-		if !ctx.badWeatherRegions[regionForTerritory(ctx, targetID)] {
-			filtered = append(filtered, targetID)
-		}
-	}
-	return filtered
-}
-
-func (ctx *resolutionContext) filterBadWeatherDisperseAssignments(assignments map[models.TerritoryID][]models.NobleCode, targets []models.TerritoryID) map[models.TerritoryID][]models.NobleCode {
-	filtered := make(map[models.TerritoryID][]models.NobleCode)
-	for _, targetID := range targets {
-		if nobles, exists := assignments[targetID]; exists {
-			filtered[targetID] = append([]models.NobleCode(nil), nobles...)
-		}
-	}
-	return filtered
-}
-
-func (ctx *resolutionContext) validateDisperse(record *orderRecord, army models.Army) (map[models.TerritoryID][]models.NobleID, bool) {
-	order := record.order
-	coLocated := ctx.noblesAt(army.TerritoryID)
-	assignments := make(map[models.TerritoryID][]models.NobleID, len(order.NobleAssignments))
-	assigned := make(map[models.NobleID]bool, len(coLocated))
-	wildcardDestination := models.TerritoryID("")
-	assignmentDestinations := make([]models.TerritoryID, 0, len(order.NobleAssignments))
-	for destination := range order.NobleAssignments {
-		assignmentDestinations = append(assignmentDestinations, destination)
-	}
-	sort.Slice(assignmentDestinations, func(i, j int) bool { return assignmentDestinations[i] < assignmentDestinations[j] })
-	for _, destinationID := range assignmentDestinations {
-		for _, nobleCode := range order.NobleAssignments[destinationID] {
-			if nobleCode == "*" {
-				wildcardDestination = destinationID
-				continue
-			}
-			nobleID, exists := ctx.noblesByCode[nobleCode]
-			if !exists || assigned[nobleID] || !containsNobleID(coLocated, nobleID) {
-				record.invalidate("invalid_disperse_noble_assignment")
-				return nil, false
-			}
-			assigned[nobleID] = true
-			assignments[destinationID] = append(assignments[destinationID], nobleID)
-		}
-	}
-	if wildcardDestination != "" {
-		for _, nobleID := range coLocated {
-			if !assigned[nobleID] {
-				assigned[nobleID] = true
-				assignments[wildcardDestination] = append(assignments[wildcardDestination], nobleID)
-			}
-		}
-	}
-	return assignments, true
-}
-
-func containsNobleID(ids []models.NobleID, target models.NobleID) bool {
-	for _, id := range ids {
-		if id == target {
 			return true
 		}
 	}

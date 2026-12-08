@@ -93,7 +93,7 @@ func TestRevoltTargetsIgnoreStarvingNeutralArmiesAndWinter(t *testing.T) {
 
 func TestRevoltReachingArmySizeTurnsStarvingArmyNeutralAndKillsItsNobles(t *testing.T) {
 	state := armyRevoltState(t, models.TerrainPlain, models.Army{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 3, Starving: true, StarvingStrength: 1})
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	validateTestState(t, state)
 
 	resolution, err := ResolveWithDeckOrders(state, fixedRevoltBalance(3), map[models.PlayerID][]models.DeckOrder{

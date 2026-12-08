@@ -238,11 +238,11 @@ func trajectoryContains(snapshot models.ChainSnapshot, position models.Territory
 			return true
 		}
 		switch order.Type {
-		case models.OrderTypeAttack, models.OrderTypeJoin:
+		case models.OrderTypeAttack:
 			if len(order.TargetIDs) > 0 && order.TargetIDs[0] == position {
 				return true
 			}
-		case models.OrderTypeDisperse, models.OrderTypeManeuver:
+		case models.OrderTypeManeuver:
 			for _, targetID := range order.TargetIDs {
 				if targetID == position {
 					return true

@@ -203,8 +203,6 @@ const REASON_KEYS: Record<string, MessageKey> = {
   noble_not_owned: 'reports.reason.noble_not_owned',
   noble_not_free: 'reports.reason.noble_not_free',
   noble_already_married: 'reports.reason.noble_already_married',
-  no_capital: 'reports.reason.no_capital',
-  no_army_at_capital: 'reports.reason.no_army_at_capital',
   structure_present: 'reports.reason.structure_present',
   village_already_fortified: 'reports.reason.village_already_fortified',
   mill_requires_productive_neighbor: 'reports.reason.mill_requires_productive_neighbor',
@@ -212,45 +210,14 @@ const REASON_KEYS: Record<string, MessageKey> = {
   attack_wins: 'reports.reason.attack_wins',
   defense_holds: 'reports.reason.defense_holds',
   standoff: 'reports.reason.standoff',
-  allied_destination: 'reports.reason.allied_destination',
   combat_lost: 'reports.reason.combat_lost',
   dislodged: 'reports.reason.dislodged',
   support_cut: 'reports.reason.support_cut',
   support_void: 'reports.reason.support_void',
-  join_move: 'reports.reason.join_move',
-  join_attack_arrival: 'reports.reason.join_attack_arrival',
-  enemy_destination: 'reports.reason.enemy_destination',
-  disperse_partial: 'reports.reason.disperse_partial',
-  disperse_complete: 'reports.reason.disperse_complete',
-  disperse_chain_discarded: 'reports.reason.disperse_chain_discarded',
-  disperse_no_residual: 'reports.reason.disperse_no_residual',
-  disperse_noble_left_behind: 'reports.reason.disperse_noble_left_behind',
   no_retreat_destination: 'reports.reason.no_retreat_destination',
   retreat_collision: 'reports.reason.retreat_collision',
   position_mismatch: 'reports.reason.position_mismatch',
-  missing_pending_disperse: 'reports.reason.missing_pending_disperse',
-  missing_disperse_residual: 'reports.reason.missing_disperse_residual',
-  join_not_terminal: 'reports.reason.join_not_terminal',
-  invalid_hold_shape: 'reports.reason.invalid_hold_shape',
-  invalid_pillage_shape: 'reports.reason.invalid_pillage_shape',
   no_infrastructure: 'reports.reason.no_infrastructure',
-  unknown_order_type: 'reports.reason.unknown_order_type',
-  invalid_target_shape: 'reports.reason.invalid_target_shape',
-  invalid_support_shape: 'reports.reason.invalid_support_shape',
-  unknown_support_target: 'reports.reason.unknown_support_target',
-  invalid_defensive_support: 'reports.reason.invalid_defensive_support',
-  invalid_offensive_support: 'reports.reason.invalid_offensive_support',
-  invalid_disperse_assignment_destination:
-    'reports.reason.invalid_disperse_assignment_destination',
-  duplicate_disperse_wildcard: 'reports.reason.duplicate_disperse_wildcard',
-  invalid_disperse_noble_assignment: 'reports.reason.invalid_disperse_noble_assignment',
-  join_convergence: 'reports.reason.join_convergence',
-  join_enemy_convergence: 'reports.reason.join_enemy_convergence',
-  attacked_destination: 'reports.reason.attacked_destination',
-  attacked_origin: 'reports.reason.attacked_origin',
-  join_host: 'reports.reason.join_host',
-  join_pair: 'reports.reason.join_pair',
-  disperse_friendly_fusion: 'reports.reason.disperse_friendly_fusion',
   maneuver_complete: 'reports.reason.maneuver_complete',
   maneuver_partial: 'reports.reason.maneuver_partial',
   maneuver_failed: 'reports.reason.maneuver_failed',
@@ -270,8 +237,6 @@ const REASON_KEYS: Record<string, MessageKey> = {
   capital_castle_ruined: 'reports.reason.capital_castle_ruined',
   ruined_fief_capital_rebuild_only: 'reports.reason.ruined_fief_capital_rebuild_only',
   army_destroyed: 'reports.reason.army_destroyed',
-  held: 'reports.reason.held',
-  disperse_summary: 'reports.reason.disperse_summary',
   invalid_winter_order: 'reports.reason.invalid_winter_order',
   unknown_territory: 'reports.reason.unknown_territory',
   territory_occupied_by_other_player: 'reports.reason.territory_occupied_by_other_player',
@@ -279,9 +244,6 @@ const REASON_KEYS: Record<string, MessageKey> = {
   unknown_noble: 'reports.reason.unknown_noble',
   mill_max_level_reached: 'reports.reason.mill_max_level_reached',
   bad_weather: 'reports.reason.bad_weather',
-  disperse_residual_dislodged: 'reports.reason.disperse_residual_dislodged',
-  invalid_transfer_shape: 'reports.reason.invalid_transfer_shape',
-  no_available_first_name: 'reports.reason.no_available_first_name',
   fief_holder_not_owned: 'reports.reason.fief_holder_not_owned',
   succession_rank_blocked: 'reports.reason.succession_rank_blocked',
   fief_duplicate_territory: 'reports.reason.fief_duplicate_territory',
@@ -330,7 +292,6 @@ const RECEPTION_REASON_KEYS: Record<string, MessageKey> = {
   'error.assignment.noble_dungeon': 'reports.reason.reception.nobleDungeon',
   'error.assignment.emission_capacity': 'reports.reason.reception.emissionCapacity',
   'error.assignment.noble_unknown': 'reports.reason.reception.invalid',
-  'error.assignment.pending_disperse': 'reports.reason.reception.invalid',
   'error.assignment.chain_id_in_use': 'reports.reason.reception.invalid',
   'error.assignment.chain_validation': 'reports.reason.reception.invalid',
 }
@@ -525,7 +486,7 @@ function formatReportOrderLabel(
   const targets =
     reportOrder.targets ?? (reportOrder.target ? [reportOrder.target] : undefined)
   return formatOrderLabel({
-    type: reportOrder.type ?? 'hold',
+    type: reportOrder.type ?? 'maneuver',
     position: territoryCode(map, reportOrder.source, t),
     targets: targets?.map((target) => territoryCode(map, target, t)),
     counts: reportOrder.counts,
@@ -1931,8 +1892,6 @@ function orderMeaning(order: OrderReport, map: MapData | null, t: Translate): Re
       ', ',
     )
   switch (order.type) {
-    case 'hold':
-      return richTranslate(t, 'reports.orderMeaning.hold', { source })
     case 'attack':
       return richTranslate(t, 'reports.orderMeaning.attack', { source, target: at(0) })
     case 'support':
@@ -1946,15 +1905,8 @@ function orderMeaning(order: OrderReport, map: MapData | null, t: Translate): Re
             source,
             supported: at(0),
           })
-    case 'join':
-      return richTranslate(t, 'reports.orderMeaning.join', { source, target: at(0) })
     case 'pillage':
       return richTranslate(t, 'reports.orderMeaning.pillage', { source })
-    case 'disperse':
-      return richTranslate(t, 'reports.orderMeaning.disperse', {
-        source,
-        targets: list(),
-      })
     case 'maneuver':
       return richTranslate(t, 'reports.orderMeaning.maneuver', {
         source,
@@ -2210,7 +2162,7 @@ function orderArrows(
   source: string | undefined,
   targets: string[],
 ): Array<[string, string]> | undefined {
-  if (!source || !type || type === 'hold' || type === 'pillage') return undefined
+  if (!source || !type || type === 'pillage') return undefined
   if (type === 'support') {
     const [supported, destination] = targets
     if (!supported) return undefined

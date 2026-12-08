@@ -20,10 +20,9 @@ func TestParseChainAllOrderForms(t *testing.T) {
 ros a boi # attack
 (fou s boi - cha)
 ros s boi
-h ros
+ros m ros+
 p ros
-ros d ros*jea boi*ann*jea fou*bob boi
-ros j boi
+ros m ros*jea boi*ann*jea fou*bob boi/2
 `, game)
 	if len(parseErrors) != 0 {
 		t.Fatalf("ParseChain() errors = %#v, want none", parseErrors)
@@ -31,17 +30,16 @@ ros j boi
 	if chain.NobleID != "N1" || chain.ID != "" || chain.ArmyID != "" || chain.CurrentIndex != 0 {
 		t.Fatalf("parsed chain = %#v, want unassigned N1 chain at index 0", chain)
 	}
-	if len(chain.Orders) != 7 {
-		t.Fatalf("parsed order count = %d, want 7", len(chain.Orders))
+	if len(chain.Orders) != 6 {
+		t.Fatalf("parsed order count = %d, want 6", len(chain.Orders))
 	}
 	wantTypes := []models.OrderType{
 		models.OrderTypeAttack,
 		models.OrderTypeSupport,
 		models.OrderTypeSupport,
-		models.OrderTypeHold,
+		models.OrderTypeManeuver,
 		models.OrderTypePillage,
-		models.OrderTypeDisperse,
-		models.OrderTypeJoin,
+		models.OrderTypeManeuver,
 	}
 	for index, wantType := range wantTypes {
 		order := chain.Orders[index]
@@ -62,14 +60,17 @@ ros j boi
 		t.Errorf("offensive support targets = %#v, want %#v", got, want)
 	}
 	if got, want := chain.Orders[5].TargetIDs, []models.TerritoryID{"ROS", "BOI", "FOU", "BOI"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("D targets = %#v, want repeated destinations %#v", got, want)
+		t.Errorf("M targets = %#v, want repeated destinations %#v", got, want)
+	}
+	if got, want := chain.Orders[5].Counts, []int{1, 1, 1, 2}; !reflect.DeepEqual(got, want) {
+		t.Errorf("M counts = %#v, want %#v", got, want)
 	}
 	if got, want := chain.Orders[5].NobleAssignments, map[models.TerritoryID][]models.NobleCode{
 		"ROS": {"JEA"},
 		"BOI": {"ANN", "JEA"},
 		"FOU": {"BOB"},
 	}; !reflect.DeepEqual(got, want) {
-		t.Errorf("D assignments = %#v, want %#v", got, want)
+		t.Errorf("M assignments = %#v, want %#v", got, want)
 	}
 }
 
@@ -150,15 +151,15 @@ func TestParseChainWildcardAssignmentsAndPartialResults(t *testing.T) {
 	game := orderTestState()
 	chain, parseErrors := ParseChain(`
 JEA
-ROS D ROS* BOI*ANN BOI*JEA
+ROS M ROS* BOI*ANN BOI*JEA
 ROS X BOI
-H ROS
+ROS M ROS+
 `, game)
 	if len(parseErrors) != 1 || parseErrors[0].Code != ParseCodeUnknownSymbol || parseErrors[0].Line != 4 {
 		t.Fatalf("ParseChain() errors = %#v, want unknown_symbol on line 4", parseErrors)
 	}
 	if len(chain.Orders) != 2 || chain.Orders[0].ID != "O1" || chain.Orders[1].ID != "O2" {
-		t.Fatalf("valid orders = %#v, want O1 D and O2 H", chain.Orders)
+		t.Fatalf("valid orders = %#v, want O1 and O2", chain.Orders)
 	}
 	if got, want := chain.Orders[0].NobleAssignments, map[models.TerritoryID][]models.NobleCode{
 		"ROS": {"*"},
@@ -176,7 +177,7 @@ ROS X BOI
 BAD A BOI
 ROS A
 ROS A BOI FOU
-ROS D
+ROS M
 (ROS A BOI
 `, game)
 	want := []struct {
@@ -209,12 +210,12 @@ ROS D
 	if len(badHeader) != 1 || badHeader[0].Code != ParseCodeBadHeader || badHeader[0].Line != 1 {
 		t.Errorf("bad-header errors = %#v, want bad_header at line 1", badHeader)
 	}
-	_, badAssignment := ParseChain("JEA\nROS D * BOI", game)
+	_, badAssignment := ParseChain("JEA\nROS M * BOI", game)
 	if len(badAssignment) != 1 || badAssignment[0].Code != ParseCodeInvalidCode || badAssignment[0].Line != 2 {
-		t.Errorf("bad D assignment errors = %#v, want invalid_code at line 2", badAssignment)
+		t.Errorf("bad M assignment errors = %#v, want invalid_code at line 2", badAssignment)
 	}
 
-	_, legacyStatusOrders := ParseChain("JEA\nROS K BOB\nROS D ROS*ZZZ BOI", game)
+	_, legacyStatusOrders := ParseChain("JEA\nROS K BOB\nROS M ROS*ZZZ BOI", game)
 	if len(legacyStatusOrders) != 2 {
 		t.Fatalf("legacy status errors = %#v, want two errors", legacyStatusOrders)
 	}
@@ -232,10 +233,9 @@ func TestValidateChainStaticRulesAndPurity(t *testing.T) {
 		"JEA\nROS A BOI",
 		"JEA\nROS S BOI",
 		"JEA\nFOU S BOI - CHA",
-		"JEA\nH ROS",
+		"JEA\nROS M ROS+",
 		"JEA\nP ROS",
-		"JEA\nROS J BOI",
-		"JEA\nROS D ROS BOI",
+		"JEA\nROS M ROS BOI",
 	} {
 		chain := mustParseChain(t, game, text)
 		before := jsonCloneChain(chain)
@@ -257,25 +257,24 @@ func TestValidateChainStaticRulesAndPurity(t *testing.T) {
 		{"defensive support self", "JEA\nROS S ROS", nil, "support_same_position"},
 		{"offensive support source not adjacent", "JEA\nROS S BOI - CHA", nil, "not_adjacent"},
 		{"offensive support target not adjacent", "JEA\nFOU S ROS - BRU", nil, "not_adjacent"},
-		{"join not last", "JEA\nROS J BOI\nH BOI", nil, "join_not_last"},
 		{"pillage extra target", "JEA\nP ROS", func(chain *models.Chain) { chain.Orders[0].TargetIDs = []models.TerritoryID{"BOI"} }, "unexpected_target"},
-		{"D destination not adjacent", "JEA\nROS D BRU", nil, "not_adjacent"},
-		{"D assignment destination absent", "JEA\nROS D ROS", func(chain *models.Chain) {
+		{"M destination not adjacent", "JEA\nROS M BRU", nil, "not_adjacent"},
+		{"M assignment destination absent", "JEA\nROS M ROS", func(chain *models.Chain) {
 			chain.Orders[0].NobleAssignments = map[models.TerritoryID][]models.NobleCode{"BOI": {"JEA"}}
 		}, "assignment_destination_not_declared"},
-		{"D duplicate noble", "JEA\nROS D ROS BOI", func(chain *models.Chain) {
+		{"M duplicate noble", "JEA\nROS M ROS BOI", func(chain *models.Chain) {
 			chain.Orders[0].NobleAssignments = map[models.TerritoryID][]models.NobleCode{"ROS": {"JEA"}, "BOI": {"JEA"}}
 		}, "duplicate_assignment_noble"},
-		{"D multiple wildcards", "JEA\nROS D ROS BOI", func(chain *models.Chain) {
+		{"M multiple wildcards", "JEA\nROS M ROS BOI", func(chain *models.Chain) {
 			chain.Orders[0].NobleAssignments = map[models.TerritoryID][]models.NobleCode{"ROS": {"*"}, "BOI": {"*"}}
 		}, "multiple_wildcards"},
-		{"D unknown noble assignment", "JEA\nROS D ROS", func(chain *models.Chain) {
+		{"M unknown noble assignment", "JEA\nROS M ROS", func(chain *models.Chain) {
 			chain.Orders[0].NobleAssignments = map[models.TerritoryID][]models.NobleCode{"ROS": {"ZZZ"}}
 		}, "unknown_assignment_noble"},
-		{"duplicate order id", "JEA\nROS A BOI\nH BOI", func(chain *models.Chain) {
+		{"duplicate order id", "JEA\nROS A BOI\nBOI M BOI+", func(chain *models.Chain) {
 			chain.Orders[1].ID = "O1"
 		}, "duplicate_order_id"},
-		{"assignments on non-D", "JEA\nROS A BOI", func(chain *models.Chain) {
+		{"assignments on non-M", "JEA\nROS A BOI", func(chain *models.Chain) {
 			chain.Orders[0].NobleAssignments = map[models.TerritoryID][]models.NobleCode{"ROS": {"JEA"}}
 		}, "unexpected_noble_assignments"},
 	}
@@ -337,7 +336,7 @@ func TestAssignChainReceptionAndReplacement(t *testing.T) {
 		t.Fatalf("Validate() after first assignment = %v", err)
 	}
 
-	assertAssignmentCategory(t, AssignChain(game, mustParseChain(t, game, "JEA\nH ROS")), ErrEmissionCapacity)
+	assertAssignmentCategory(t, AssignChain(game, mustParseChain(t, game, "JEA\nROS M ROS+")), ErrEmissionCapacity)
 
 	game.Turn = 2
 	game.Season = models.SeasonForTurn(game.Turn)
@@ -351,11 +350,11 @@ func TestAssignChainReceptionAndReplacement(t *testing.T) {
 	if game.Nobles[0].LastEmissionTurn != 1 || game.Nobles[1].LastEmissionTurn != 2 {
 		t.Errorf("emission history = JEA:%d ANN:%d, want 1/2", game.Nobles[0].LastEmissionTurn, game.Nobles[1].LastEmissionTurn)
 	}
-	assertAssignmentCategory(t, AssignChain(game, mustParseChain(t, game, "ANN\nH ROS")), ErrEmissionCapacity)
+	assertAssignmentCategory(t, AssignChain(game, mustParseChain(t, game, "ANN\nROS M ROS+")), ErrEmissionCapacity)
 
 	game.Turn = 3
 	game.Season = models.SeasonForTurn(game.Turn)
-	if err := AssignChain(game, mustParseChain(t, game, "ANN\nH ROS")); err != nil {
+	if err := AssignChain(game, mustParseChain(t, game, "ANN\nROS M ROS+")); err != nil {
 		t.Fatalf("next-turn emission = %v, want nil", err)
 	}
 	if game.Chains[0].ID != "C3" || game.NextChainID != 4 {
@@ -424,11 +423,10 @@ func TestValidateChainReportsEveryStaticError(t *testing.T) {
 		mutate func(*models.Chain)
 		want   string
 	}{
-		{"join not last", "JEA\nROS J BOI\nH BOI", nil, "join_not_last"},
-		{"duplicate order id", "JEA\nROS A BOI\nH BOI", func(chain *models.Chain) {
+		{"duplicate order id", "JEA\nROS A BOI\nBOI M BOI+", func(chain *models.Chain) {
 			chain.Orders[1].ID = chain.Orders[0].ID
 		}, "duplicate_order_id"},
-		{"D assignments on attack", "JEA\nROS A BOI", func(chain *models.Chain) {
+		{"M assignments on attack", "JEA\nROS A BOI", func(chain *models.Chain) {
 			chain.Orders[0].NobleAssignments = map[models.TerritoryID][]models.NobleCode{"ROS": {"JEA"}}
 		}, "unexpected_noble_assignments"},
 		{"transfer to its own position", "JEA\nROS T ROS 1", nil, "transfer_same_position"},
@@ -446,80 +444,37 @@ func TestValidateChainReportsEveryStaticError(t *testing.T) {
 	}
 }
 
-func TestAssignChainDisperse(t *testing.T) {
+func TestAssignChainManeuverWildcard(t *testing.T) {
 	game := orderTestState()
-	if err := AssignChain(game, mustParseChain(t, game, "JEA\nROS D ROS* BOI")); err != nil {
-		t.Fatalf("wildcard D assignment = %v, want nil", err)
+	if err := AssignChain(game, mustParseChain(t, game, "JEA\nROS M ROS* BOI")); err != nil {
+		t.Fatalf("wildcard M assignment = %v, want nil", err)
 	}
 	if got := game.Chains[0].Orders[0].NobleAssignments["ROS"]; !reflect.DeepEqual(got, []models.NobleCode{"*"}) {
 		t.Errorf("stored wildcard = %#v, want *", got)
 	}
-
 }
 
-func TestAssignChainDefersDisperseSizeAndNobleCoverage(t *testing.T) {
+func TestAssignChainDefersManeuverSizeAndNobleCoverage(t *testing.T) {
 	for _, text := range []string{
-		"JEA\nROS D ROS",
-		"JEA\nROS D ROS BOI",
+		"JEA\nROS M ROS",
+		"JEA\nROS M ROS BOI",
 	} {
 		t.Run(text, func(t *testing.T) {
 			game := orderTestState()
 			if err := AssignChain(game, mustParseChain(t, game, text)); err != nil {
-				t.Fatalf("AssignChain() = %v, want execution-time dispersion validation", err)
+				t.Fatalf("AssignChain() = %v, want execution-time maneuver validation", err)
 			}
 		})
 	}
 }
 
-func TestAssignChainAcceptsRepeatedDisperseDestination(t *testing.T) {
+func TestAssignChainAcceptsRepeatedManeuverDestination(t *testing.T) {
 	game := orderTestState()
-	if err := AssignChain(game, mustParseChain(t, game, "JEA\nROS D BOI BOI")); err != nil {
-		t.Fatalf("AssignChain() = %v, want repeated D destination to be accepted", err)
+	if err := AssignChain(game, mustParseChain(t, game, "JEA\nROS M BOI BOI")); err != nil {
+		t.Fatalf("AssignChain() = %v, want repeated M destination to be accepted", err)
 	}
 	if got, want := game.Chains[0].Orders[0].TargetIDs, []models.TerritoryID{"BOI", "BOI"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("stored D targets = %#v, want %#v", got, want)
-	}
-}
-
-func TestAssignChainRejectsPendingDisperseExecutor(t *testing.T) {
-	game := orderTestState()
-	chainID := models.ChainID("C1")
-	game.Armies = append(game.Armies, models.Army{ID: "A3", OwnerID: "P1", TerritoryID: "FOU", Size: 1})
-	state := game.TerritoryStates["FOU"]
-	armyID := models.ArmyID("A3")
-	state.Army = &armyID
-	game.TerritoryStates["FOU"] = state
-	game.Armies[0].ChainID = &chainID
-	game.Chains = []models.Chain{{
-		ID:           chainID,
-		NobleID:      "N1",
-		ArmyID:       "A1",
-		CurrentIndex: 0,
-		Orders: []models.Order{{
-			ID:               "O1",
-			Type:             models.OrderTypeDisperse,
-			ArmyID:           "A1",
-			PositionID:       "ROS",
-			TargetIDs:        []models.TerritoryID{"BOI"},
-			NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BOI": {"JEA"}},
-			Liaison:          models.LiaisonModeLoop,
-		}},
-		PendingDisperse: &models.PendingDisperse{
-			ArmyID:           "A3",
-			SourceID:         "FOU",
-			TargetIDs:        []models.TerritoryID{"CHA"},
-			NobleAssignments: map[models.TerritoryID][]models.NobleCode{},
-		},
-	}}
-	game.NextArmyID = 4
-	game.NextChainID = 2
-	if err := game.Validate(); err != nil {
-		t.Fatalf("prepared game state is invalid: %v", err)
-	}
-	before := marshalGame(t, game)
-	assertAssignmentCategory(t, AssignChain(game, mustParseChain(t, game, "ANN\nH FOU")), ErrInvalidChain)
-	if after := marshalGame(t, game); !bytes.Equal(before, after) {
-		t.Fatalf("rejected pending executor assignment mutated game:\n before=%s\n after=%s", before, after)
+		t.Errorf("stored M targets = %#v, want %#v", got, want)
 	}
 }
 
@@ -539,7 +494,7 @@ func TestAssignChainFailurePreservesExistingChain(t *testing.T) {
 
 func TestAssignedChainJSONRoundTrip(t *testing.T) {
 	game := orderTestState()
-	if err := AssignChain(game, mustParseChain(t, game, "JEA\nROS D ROS* BOI")); err != nil {
+	if err := AssignChain(game, mustParseChain(t, game, "JEA\nROS M ROS* BOI")); err != nil {
 		t.Fatalf("AssignChain() = %v", err)
 	}
 	data := marshalGame(t, game)

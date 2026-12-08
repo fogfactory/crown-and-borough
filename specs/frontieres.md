@@ -91,7 +91,7 @@ franchissable. Chaque relation de voisinage se précise ainsi :
 | Relation | Frontières qu'elle traverse | Règles concernées |
 |---|---|---|
 | Attaque | franchissables | `A` vers une case, qu'elle soit vide ou occupée (le déplacement simple est une attaque sans opposant) |
-| Soutien | franchissables, marais | tout ce qui n'est pas la manœuvre : soutiens offensifs et défensifs, `J`, `D`, retraites, chaînes de ravitaillement, distances d'hiver, moulins, règle de prospérité, recrutement d'une troupe depuis un noble voisin, protection contre la peste, contrôle, contiguïté, constitution et annexion d'un fief |
+| Soutien | franchissables, marais | tout ce qui n'est pas la manœuvre : soutiens offensifs et défensifs, retraites, chaînes de ravitaillement, distances d'hiver, moulins, règle de prospérité, recrutement d'une troupe depuis un noble voisin, protection contre la peste, contrôle, contiguïté, constitution et annexion d'un fief |
 | Manœuvre | franchissables, marais, lacs | l'ordre `M` seul |
 
 Montagnes : jamais traversées. Seul l'ordre `M` traverse un lac, y compris par

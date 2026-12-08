@@ -251,7 +251,7 @@ func (m *mockLLM) Complete(_ context.Context, messages []Message) (string, Usage
 				own = after
 			}
 			for _, match := range mockNoblePattern.FindAllStringSubmatch(own, -1) {
-				decision.Orders.Chains = append(decision.Orders.Chains, ChainOrder{Noble: match[1], Text: match[1] + "\nH " + match[2]})
+				decision.Orders.Chains = append(decision.Orders.Chains, ChainOrder{Noble: match[1], Text: match[1] + "\n" + match[2] + " M " + match[2] + "+"})
 			}
 		}
 	}

@@ -287,7 +287,7 @@ describe('OrdersPanel seasonal presentation', () => {
     const { rerender } = render(panel('M BRU'))
     expect(document.querySelectorAll('[data-order-error-line]')).toHaveLength(1)
 
-    rerender(panel('H ROS\nM BRU'))
+    rerender(panel('P ROS\nM BRU'))
     expect(document.querySelectorAll('[data-order-error-line]')).toHaveLength(0)
     const errors = screen.getByRole('alert', {
       name: 'Erreurs de la chaîne de Hugues (HUG)',
@@ -325,8 +325,8 @@ describe('OrdersPanel seasonal presentation', () => {
             status: 'free',
           },
         ],
-        // Sent as "HUG\nM BRU\nH ROS": the server line 2 is the draft line 1.
-        chainDrafts: { HUG: 'M BRU\nH ROS' },
+        // Sent as "HUG\nM BRU\nP ROS": the server line 2 is the draft line 1.
+        chainDrafts: { HUG: 'M BRU\nP ROS' },
       },
     )
 

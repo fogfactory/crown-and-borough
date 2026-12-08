@@ -58,7 +58,7 @@ const state: StateData = {
           currentIndex: 1,
           orders: [
             { type: 'attack', position: 'ROS', targets: ['BRU'], liaison: 'single' },
-            { type: 'hold', position: 'ROS', liaison: 'loop' },
+            { type: 'pillage', position: 'ROS', liaison: 'loop' },
           ],
         },
       },

@@ -35,8 +35,8 @@ describe('tokenizeOrderLine', () => {
   })
 
   it('makes a comment of everything after the hash', () => {
-    expect(tokenizeOrderLine('H AAA # stay (3)')).toEqual([
-      { kind: 'verb', text: 'H' },
+    expect(tokenizeOrderLine('P AAA # stay (3)')).toEqual([
+      { kind: 'verb', text: 'P' },
       { kind: 'text', text: ' ' },
       { kind: 'trigram', text: 'AAA' },
       { kind: 'text', text: ' ' },
@@ -211,7 +211,7 @@ describe('OrderEditor', () => {
     ])
     render(
       <OrderEditor
-        value={'RVE A \nH'}
+        value={'RVE A \nP'}
         onChange={() => {}}
         suggest={suggest}
         aria-label="orders"
@@ -271,7 +271,7 @@ describe('OrderEditor', () => {
   it('writes the territory clicked on the map at the cursor, until the focus leaves', () => {
     let picker: ((territory: string) => void) | null = null
     function Page() {
-      const [first, setFirst] = useState('RVE A\nH RVE')
+      const [first, setFirst] = useState('RVE A\nP RVE')
       const [second, setSecond] = useState('')
       return (
         <OrderFormProvider onPickerChange={(next) => (picker = next)}>
@@ -293,14 +293,14 @@ describe('OrderEditor', () => {
     // The click on the map moves the focus there: the editor stays the target.
     act(() => screen.getByRole('button', { name: 'map' }).focus())
     act(() => picker?.('ECP'))
-    expect(first.value).toBe('RVE A ECP\nH RVE')
+    expect(first.value).toBe('RVE A ECP\nP RVE')
     // A code being typed gives way to the one clicked.
     act(() => first.focus())
     fireEvent.change(first, {
-      target: { value: 'RVE A ECP\nH RVE\nEC', selectionStart: 19, selectionEnd: 19 },
+      target: { value: 'RVE A ECP\nP RVE\nEC', selectionStart: 19, selectionEnd: 19 },
     })
     act(() => picker?.('ECP'))
-    expect(first.value).toBe('RVE A ECP\nH RVE\nECP')
+    expect(first.value).toBe('RVE A ECP\nP RVE\nECP')
 
     // Another editor takes the target, and the first one drops its ring.
     const second = screen.getByLabelText('second') as HTMLTextAreaElement

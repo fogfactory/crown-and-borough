@@ -183,7 +183,7 @@ func TestResolveSeasonEffectsPlagueNobleMortalityIsDeterministic(t *testing.T) {
 				state.TerritoryStates["AAA"] = territoryState
 				chainID := models.ChainID("C1")
 				state.Armies[0].ChainID = &chainID
-				state.Chains = []models.Chain{{ID: chainID, NobleID: "N1", ArmyID: "A1", CurrentIndex: 0, Orders: []models.Order{{ID: "O1", Type: models.OrderTypeHold, ArmyID: "A1", PositionID: "AAA", Liaison: models.LiaisonModeSingle}}}}
+				state.Chains = []models.Chain{{ID: chainID, NobleID: "N1", ArmyID: "A1", CurrentIndex: 0, Orders: []models.Order{{ID: "O1", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, ArmyID: "A1", PositionID: "AAA", Liaison: models.LiaisonModeSingle}}}}
 			}
 			balance := testBalance()
 			balance.SpecialOrders.Effects.PlagueNobleMortalityPercentage = 100
@@ -232,7 +232,7 @@ func TestEnumerateOrderRejectsBadWeatherMovementFromRegion(t *testing.T) {
 	ctx := newResolutionContext(state, testBalance())
 	resolveSeasonEffects(ctx)
 	record := &orderRecord{armyID: "A1", order: models.Order{ID: "O1", Type: models.OrderTypeAttack, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}}}
-	ctx.enumerateOrder(record, state.Armies[0], false)
+	ctx.enumerateOrder(record, state.Armies[0])
 	if record.outcome != OutcomeInvalid || record.reason != "bad_weather" {
 		t.Fatalf("order record = %#v, want bad_weather invalidation", record)
 	}
@@ -292,20 +292,9 @@ func TestEnumerateOrderRejectsBadWeatherDestination(t *testing.T) {
 	ctx := newResolutionContext(state, testBalance())
 	resolveSeasonEffects(ctx)
 	record := &orderRecord{armyID: "A1", order: models.Order{ID: "O1", Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}}}
-	ctx.enumerateOrder(record, state.Armies[0], false)
+	ctx.enumerateOrder(record, state.Armies[0])
 	if record.outcome != OutcomeInvalid || record.reason != "bad_weather" {
 		t.Fatalf("order record = %#v, want bad_weather destination invalidation", record)
-	}
-}
-
-func TestBadWeatherFiltersDisperseDestinations(t *testing.T) {
-	state := effectTestState()
-	state.Regions = []models.Region{{ID: "AAA", Seed: "AAA", Territories: []models.TerritoryID{"AAA"}}, {ID: "BBB", Seed: "BBB", Territories: []models.TerritoryID{"BBB"}}}
-	setCurrentCalamity(state, models.CardKindBadWeather, "AAA")
-	ctx := newResolutionContext(state, testBalance())
-	resolveSeasonEffects(ctx)
-	if got := ctx.filterBadWeatherDisperseTargets([]models.TerritoryID{"AAA", "BBB"}); len(got) != 1 || got[0] != "BBB" {
-		t.Fatalf("filtered destinations = %#v, want [BBB]", got)
 	}
 }
 

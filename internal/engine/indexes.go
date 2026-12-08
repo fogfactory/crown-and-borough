@@ -75,23 +75,14 @@ type resolutionContext struct {
 
 	records             map[models.ArmyID]*orderRecord
 	attacks             map[models.ArmyID]*attackIntent
-	joins               map[models.ArmyID]*joinIntent
-	disperses           map[models.ArmyID]*disperseIntent
 	transfers           map[models.ArmyID]*transferIntent
-	disperseResults     map[models.ArmyID]*disperseResolution
 	maneuvers           map[models.ArmyID]*maneuverIntent
 	supports            map[models.ArmyID]*supportIntent
-	joinResults         map[models.ArmyID]*joinResolution
 	attackedTerritories map[models.TerritoryID]bool
 	contest             contestState
-	facts               combatFacts
-	// cancelledPeaceful marks the armies whose join or dispersion is cancelled
-	// because an attack targets its origin: they keep the status quo and none
-	// of their troops leaves.
-	cancelledPeaceful map[models.ArmyID]bool
-	dislodged         map[models.ArmyID]*dislodgedArmy
-	events            []Event
-	deckIntents       []deckOrderIntent
+	dislodged           map[models.ArmyID]*dislodgedArmy
+	events              []Event
+	deckIntents         []deckOrderIntent
 	// forecast marks a disposable projection context: resolveSeasonEffects then
 	// only sets the weather flags, without the plague, taxes or revolts.
 	forecast            bool
@@ -184,16 +175,11 @@ func newResolutionContext(state *models.GameState, balance assetgen.Balance) *re
 		startControl:          state.TerritoryControllers(),
 		records:               make(map[models.ArmyID]*orderRecord),
 		attacks:               make(map[models.ArmyID]*attackIntent),
-		joins:                 make(map[models.ArmyID]*joinIntent),
-		disperses:             make(map[models.ArmyID]*disperseIntent),
 		transfers:             make(map[models.ArmyID]*transferIntent),
-		disperseResults:       make(map[models.ArmyID]*disperseResolution),
 		maneuvers:             make(map[models.ArmyID]*maneuverIntent),
 		supports:              make(map[models.ArmyID]*supportIntent),
-		joinResults:           make(map[models.ArmyID]*joinResolution),
 		attackedTerritories:   make(map[models.TerritoryID]bool),
 		dislodged:             make(map[models.ArmyID]*dislodgedArmy),
-		cancelledPeaceful:     make(map[models.ArmyID]bool),
 		badWeatherRegions:     make(map[models.TerritoryID]bool),
 		famineRegions:         make(map[models.TerritoryID]bool),
 		supplyRations:         make(map[models.TerritoryID]rationProductionParts),

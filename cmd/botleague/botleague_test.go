@@ -18,7 +18,7 @@ func TestParseDecisionTolerantShapes(t *testing.T) {
   "thoughts": "go",
   "messages": [{"to": "P2", "body": "pact?"}],
   "orders": {
-    "chains": [{"noble": "oge", "text": "CPN A CML\nCML A RBL"}, "PAY\nH CML"],
+    "chains": [{"noble": "oge", "text": "CPN A CML\nCML A RBL"}, "PAY\nCML M CML+"],
     "winter": ["R T CPN", "C D CML"],
     "special": [{"text": "P BT FAL"}, "P RA FAL"]
   },
@@ -31,7 +31,7 @@ func TestParseDecisionTolerantShapes(t *testing.T) {
 	if got := decision.Orders.Chains[0]; got.Noble != "OGE" || got.Text != "OGE\nCPN A CML\nCML A RBL" {
 		t.Errorf("first chain not normalized: %+v", got)
 	}
-	if got := decision.Orders.Chains[1]; got.Noble != "PAY" || got.Text != "PAY\nH CML" {
+	if got := decision.Orders.Chains[1]; got.Noble != "PAY" || got.Text != "PAY\nCML M CML+" {
 		t.Errorf("string chain not read: %+v", got)
 	}
 	if len(decision.Orders.Winter) != 1 || decision.Orders.Winter[0].Lines != "R T CPN\nC D CML" {
@@ -247,7 +247,7 @@ func TestMockReadsRenderedState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(decision.Orders.Chains) != 1 || decision.Orders.Chains[0].Text != "OGE\nH CPN" {
+	if len(decision.Orders.Chains) != 1 || decision.Orders.Chains[0].Text != "OGE\nCPN M CPN+" {
 		t.Errorf("the mock must hold only its own noble: %+v", decision.Orders.Chains)
 	}
 }
@@ -289,13 +289,6 @@ func TestNormalizeRecipient(t *testing.T) {
 		if got := normalizeRecipient(input); got != want {
 			t.Errorf("normalizeRecipient(%q) = %q, want %q", input, got, want)
 		}
-	}
-}
-
-func TestNormalizeChainRewritesPositionHold(t *testing.T) {
-	chain := normalizeChain(ChainOrder{Noble: "AVE", Text: "AVE\nPVL H PVL\n(PGR H PGR)"})
-	if want := "AVE\nH PVL\n(H PGR)"; chain.Text != want {
-		t.Errorf("chain text = %q, want %q", chain.Text, want)
 	}
 }
 

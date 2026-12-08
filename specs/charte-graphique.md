@@ -853,8 +853,8 @@ viennent d'abord, puis ceux du joueur, puis les autres, douze au plus ; sans
 lettre, seuls les premiers s'affichent. Dans une chaîne, la place se lit d'après
 les lignes précédentes : en tête de ligne, la position de l'armée (au premier
 ordre, chaque armée, celles du joueur d'abord) et ses voisins ; après un
-déplacement, une jonction ou un soutien, les voisins franchissables ; dans une
-dispersion, la position et ses voisins. Dans la feuille d'hiver et les cartes
+déplacement ou un soutien, les voisins franchissables ; dans une
+manœuvre, la position et ses voisins. Dans la feuille d'hiver et les cartes
 spéciales, chaque ordre a ses places : une carte de noble puis un château ou un
 village du joueur pour `R N`, un noble d'un autre joueur pour `O N`, les cartes
 de la main après `P`, puis la cible de chaque carte (le village seed d'une

@@ -1,8 +1,11 @@
 package orders
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
+	"github.com/fogfactory/crown-and-borough/internal/i18n"
 	"github.com/fogfactory/crown-and-borough/internal/models"
 	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
@@ -49,7 +52,6 @@ func TestImpassableBordersRestrictOrders(t *testing.T) {
 		"ros a cha":   false,
 		"ros s cha":   false,
 		"ros m cha/1": true,
-		"ros d cha":   false,
 		// A support into a marsh destination is fine when the supported army
 		// can attack it across a passable border.
 		"ros s boi - bru": true,
@@ -64,6 +66,57 @@ func TestImpassableBordersRestrictOrders(t *testing.T) {
 		if !valid && !hasValidationCode(errs, ValidationCodeNotAdjacent) {
 			t.Errorf("%q: want %q, got %#v", line, ValidationCodeNotAdjacent, errs)
 		}
+	}
+}
+
+// TestNotAdjacentMessageNamesTheBorderEachOrderNeeds checks that every order
+// that can miss its border says which borders it crosses: the error code is
+// shared, the message key is the order's own.
+func TestNotAdjacentMessageNamesTheBorderEachOrderNeeds(t *testing.T) {
+	game := borderTestState()
+	// BOI-FOU is a mountain border, which nothing crosses.
+	for i := range game.Territories {
+		switch game.Territories[i].ID {
+		case "BOI":
+			game.Territories[i].Borders = append(game.Territories[i].Borders, models.Border{ID: "FOU", Kind: models.BorderMountains})
+		case "FOU":
+			game.Territories[i].Borders = append(game.Territories[i].Borders, models.Border{ID: "BOI", Kind: models.BorderMountains})
+		}
+	}
+	if err := game.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		name string
+		line string
+		key  string
+		args []any
+	}{
+		{"attack across a marsh", "ros a bru", i18n.ValidationNotAdjacentAttack, []any{"BRU", "ROS"}},
+		{"defensive support across a lake", "ros s cha", i18n.ValidationNotAdjacentSupport, []any{"CHA", "ROS"}},
+		{"offensive support from a position the destination is not next to", "ros s boi - cha", i18n.ValidationNotAdjacentSupport, []any{"CHA", "ROS"}},
+		{"offensive support of an army that cannot attack the destination", "fou s ros - bru", i18n.ValidationNotAdjacentSupportedAttack, []any{"ROS", "BRU"}},
+		{"maneuver across mountains", "boi m fou", i18n.ValidationNotAdjacentManeuver, []any{"FOU", "BOI"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var notAdjacent []ValidationError
+			for _, validationError := range ValidateChain(game, mustParseChain(t, game, "jea\n"+test.line)) {
+				if validationError.Code == ValidationCodeNotAdjacent {
+					notAdjacent = append(notAdjacent, validationError)
+				}
+			}
+			if len(notAdjacent) != 1 || notAdjacent[0].MessageKey != test.key {
+				t.Fatalf("not_adjacent errors = %#v, want one with key %q", notAdjacent, test.key)
+			}
+			if got := len(notAdjacent[0].MessageArgs); got != len(test.args) {
+				t.Fatalf("message args = %#v, want %d", notAdjacent[0].MessageArgs, len(test.args))
+			}
+			for index, want := range test.args {
+				if got := fmt.Sprint(notAdjacent[0].MessageArgs[index]); !strings.Contains(got, want.(string)) {
+					t.Errorf("message arg %d = %q, want it to name %s", index, got, want)
+				}
+			}
+		})
 	}
 }
 

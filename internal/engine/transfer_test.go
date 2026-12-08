@@ -105,7 +105,7 @@ func TestResolveTransferShortageDoesNotBreakSingleChain(t *testing.T) {
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addChainOrders(t, state, "A1", "N1",
 		models.Order{Type: models.OrderTypeTransfer, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}, Amount: 1},
-		models.Order{Type: models.OrderTypeHold, PositionID: "AAA"},
+		stayAt("AAA"),
 	)
 	validateTestState(t, state)
 
@@ -118,8 +118,8 @@ func TestResolveTransferShortageDoesNotBreakSingleChain(t *testing.T) {
 		t.Errorf("short transfer outcome = %#v, want non-breaking failure", outcome)
 	}
 	chain := chainOf(resolution.State, "A1")
-	if chain == nil || chain.CurrentIndex != 1 || chain.Orders[chain.CurrentIndex].Type != models.OrderTypeHold {
-		t.Fatalf("chain after shortage = %#v, want advanced to hold", chain)
+	if chain == nil || chain.CurrentIndex != 1 || chain.Orders[chain.CurrentIndex].Type != models.OrderTypeManeuver {
+		t.Fatalf("chain after shortage = %#v, want advanced to the maneuver", chain)
 	}
 }
 

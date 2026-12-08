@@ -164,7 +164,7 @@ func TestResolveNobleCommandBonusInSupports(t *testing.T) {
 		addChain(t, state, "A1", "N1", models.Order{
 			Type: models.OrderTypeAttack, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"},
 		})
-		addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeHold, PositionID: "BBB"})
+		addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"BBB"}, Counts: []int{models.ManeuverRest}, PositionID: "BBB"})
 		addChain(t, state, "A3", "N3", models.Order{
 			Type: models.OrderTypeSupport, PositionID: "CCC", TargetIDs: []models.TerritoryID{"BBB"},
 		})
@@ -217,7 +217,7 @@ func TestResolveFamishedNobleCommandHasZeroForce(t *testing.T) {
 	territoryState.Army = &armyID
 	state2.TerritoryStates["BBB"] = territoryState
 	state2.NextArmyID = nextArmyID(state2.Armies)
-	addChain(t, state2, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state2, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state2, "A2", "N2", models.Order{
 		Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"},
 	})

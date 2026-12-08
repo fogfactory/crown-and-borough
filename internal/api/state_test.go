@@ -44,7 +44,7 @@ func TestProjectStateMatchesStateContract(t *testing.T) {
 			CurrentIndex: 1,
 			Orders: []OrderView{
 				{Type: models.OrderTypeAttack, Position: "ROS", Targets: []models.TerritoryID{"BOI"}, Liaison: models.LiaisonModeSingle},
-				{Type: models.OrderTypeDisperse, Position: "BOI", Targets: []models.TerritoryID{"BOI"}, NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BOI": {"HUG"}}, Liaison: models.LiaisonModeLoop},
+				{Type: models.OrderTypeManeuver, Position: "BOI", Targets: []models.TerritoryID{"BOI"}, Counts: []int{1}, NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BOI": {"HUG"}}, Legs: []ManeuverLegView{{Target: "BOI", Troops: 1, Nobles: []models.NobleCode{"HUG"}, CarriesChain: true}}, Liaison: models.LiaisonModeLoop},
 			},
 		}
 		if !reflect.DeepEqual(got.Chain, want) {
@@ -268,7 +268,7 @@ func projectTestState() *models.GameState {
 			ID: "C1", NobleID: "N1", ArmyID: "A1", CurrentIndex: 1,
 			Orders: []models.Order{
 				{ID: "O1", Type: models.OrderTypeAttack, ArmyID: "A1", PositionID: "ROS", TargetIDs: []models.TerritoryID{"BOI"}, Liaison: models.LiaisonModeSingle},
-				{ID: "O2", Type: models.OrderTypeDisperse, ArmyID: "A1", PositionID: "BOI", TargetIDs: []models.TerritoryID{"BOI"}, NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BOI": {"HUG"}}, Liaison: models.LiaisonModeLoop},
+				{ID: "O2", Type: models.OrderTypeManeuver, ArmyID: "A1", PositionID: "BOI", TargetIDs: []models.TerritoryID{"BOI"}, Counts: []int{1}, NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BOI": {"HUG"}}, Liaison: models.LiaisonModeLoop},
 			},
 		}},
 		NextChainID: 2,

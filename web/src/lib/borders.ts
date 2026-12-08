@@ -24,12 +24,10 @@ export function neighborsOf(territory: Territory, reach: BorderReach): string[] 
 const REACH_OF_ORDER: Record<string, BorderReach> = {
   A: 'attack',
   S: 'support',
-  J: 'support',
-  D: 'support',
   M: 'maneuver',
 }
 
-/** The reach of the order whose verb is `verb` (A, S, J, D or M). */
+/** The reach of the order whose verb is `verb` (A, S or M). */
 export function reachOfOrder(verb: string): BorderReach {
   return REACH_OF_ORDER[verb]
 }

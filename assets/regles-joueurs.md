@@ -165,7 +165,7 @@ par ligne, sous la forme `POSITION SYMBOLE [cibles]`.
 - **Les avertissements ne bloquent rien.** L'interface signale aussi un ordre
   accepté qui ne s'exécutera pas comme écrit : armée affamée qui attaque,
   soutient ou transfère, pillage sans cible, transfert sans destinataire,
-  dispersion invalide, attaque d'une de tes armées qui reste en place, soutien qui n'apporte rien à l'une de tes armées, ou
+  manœuvre invalide, attaque d'une de tes armées qui reste en place, soutien qui n'apporte rien à l'une de tes armées, ou
   chaîne qui en remplace une en cours. Une chaîne en cours dont l'ordre ne peut
   plus s'exécuter ce tour-ci est signalée de la même façon : envoie un nouvel
   ordre à l'armée, sinon elle risque de perdre sa chaîne. Un soutien à l'armée
@@ -178,19 +178,16 @@ par ligne, sous la forme `POSITION SYMBOLE [cibles]`.
 | Attaque | `XXX A YYY` | Entre sur `YYY`, de l'autre côté d'une frontière simple, en combattant si besoin. |
 | Soutien défensif | `XXX S YYY` | Renforce l'armée qui reste sur `YYY`. |
 | Soutien offensif | `XXX S YYY - ZZZ` | Renforce l'attaque de `YYY` vers `ZZZ`. |
-| Manœuvre | `XXX M DEST1 DEST2 …` | Répartit l'armée entre des destinations, sans combattre (voir ci-dessous). |
-| Maintien (déprécié, voir `M`) | `H XXX` | Reste sur place. Utile pour patienter : `(H XXX)`. |
-| Jonction (dépréciée, voir `M`) | `XXX J YYY` | Rejoint pacifiquement `YYY` ; dernier ordre de la chaîne. |
+| Manœuvre | `XXX M DEST1 DEST2 …` | Déplace pacifiquement l'armée, la répartit entre des destinations ou la garde sur place, sans combattre (voir ci-dessous). |
 | Pillage | `P XXX` | Dégrade l'infrastructure de la case et rapporte {{pillage_bonus}} R. En boucle, `(P XXX)` pille chaque saison tant que la case porte une infrastructure pillable, puis la chaîne passe à l'ordre suivant. |
-| Dispersion (dépréciée, voir `M`) | `XXX D DEST1 DEST2 …` | Envoie une troupe vers chaque destination, dans l'ordre ; une même destination peut être répétée pour y envoyer plusieurs troupes. |
 | Transfert | `XXX T YYY N` | Envoie `N` R par le réseau de ravitaillement. |
 
 L'essentiel à retenir :
 
 - **Une attaque** vise une case voisine par une frontière simple ; **une
-  jonction** une case voisine par une frontière simple ou un marais. Une
-  jonction ne combat jamais : elle échoue si la case est
-  disputée.
+  manœuvre** une case voisine par une frontière simple, un marais ou un lac.
+  Une manœuvre ne combat jamais : le groupe qui arrive sur une case disputée
+  est renvoyé sur la case de départ.
 - **Un soutien** renforce une armée de n'importe quel joueur. Le soutien
   défensif ne compte que si l'armée soutenue reste sur sa case et n'attaque
   pas. Une attaque contre l'armée qui soutient, venue d'ailleurs que de la
@@ -201,19 +198,20 @@ L'essentiel à retenir :
   soutenue a quitté `YYY` (partie, délogée ou détruite). Un soutien offensif en
   boucle attend l'attaque soutenue jusqu'à ce qu'elle réussisse, ou que l'armée
   soutenue ait quitté `YYY`.
-- **Une manœuvre** répartit une armée en groupes sans combattre : chaque
+- **Une manœuvre** déplace une armée, ou la répartit en groupes, sans combattre : chaque
   destination est écrite `TER/N` (N troupes) ou `TER+` (toutes les troupes
   restantes), `TER` seul valant `TER/1`. Les troupes non affectées restent sur
   place. Ses groupes ne partent qu'à la fin du tour ; l'armée garde pendant ce
   temps la force de ses seules troupes restantes. La chaîne suit le groupe de la
-  dernière destination listée. `M` remplace la jonction, la dispersion et le
-  maintien, qui sont **dépréciés**.
+  dernière destination listée. `BRI M ATL+` envoie toute l'armée à ATL, `BRI M BRI+`
+  la garde sur place. Une chaîne démarre son attaque plus tard en gardant
+  d'abord l'armée sur place : `BRI M BRI+`, `BRI M BRI+`, `BRI A ATL` attaque
+  ATL au troisième tour.
 - **Un transfert** envoie des ressources à un château, un village ou une armée
   d'un autre joueur, à portée de ravitaillement. Une armée adverse sur le
   trajet le bloque. Une armée qui transfère ne fait rien d'autre ce tour-là.
-- **Une jonction ou une dispersion est annulée** si sa case de départ est
-  attaquée. On ne fuit pas un combat. Une manœuvre n'est pas annulée : ses
-  troupes restantes défendent la case, celles qui partent ne comptent pas.
+- **Une manœuvre n'est pas annulée par une attaque** sur sa case de départ :
+  ses troupes restantes défendent la case, celles qui partent ne comptent pas.
 
 Les détails (nobles dans une manœuvre, plafonds de transfert, cas limites)
 sont en annexe C.
@@ -236,7 +234,7 @@ décide ce qui la traverse :
 
 - **L'attaque** (`A`) ne passe que par une frontière simple.
 - **Le soutien** passe aussi par un marais. Il vaut pour les soutiens, mais
-  aussi pour la jonction et la dispersion, la retraite, le ravitaillement, le
+  aussi pour la retraite, le ravitaillement, le
   recrutement d'une troupe, la protection contre la peste, les moulins et les
   fiefs : un fief ne s'étend ni à travers un lac ni à travers des montagnes.
 - **La manœuvre** (`M`) est la seule à traverser un lac.
@@ -370,7 +368,7 @@ elle.
 
 > **Bon à savoir.** Tu as toujours une saison complète pour réagir :
 > rapproche l'armée d'une source, divise-la, ou envoie-lui des vivres. Les
-> groupes nés d'une dispersion ou d'une manœuvre restent affamés jusqu'au ravitaillement
+> groupes nés d'une manœuvre restent affamés jusqu'au ravitaillement
 > suivant, mais chacun, plus petit, se nourrit plus facilement.
 
 ### Infrastructures et pillage
@@ -721,7 +719,7 @@ moins une fois dans le deck, même à petite table.
 | | Calamité | Effet sur sa région |
 |---|---|---|
 | <img src="/icons/reaper-scythe.svg" width="22" alt=""> | Peste | Divise les armées par {{special_orders.effects.plague_army_divisor}} et peut tuer des nobles. |
-| <img src="/icons/raining.svg" width="22" alt=""> | Mauvais temps | Bloque les mouvements qui partent de la région ou y entrent (sauf maintien et soutien défensif) ; les moulins ne produisent rien. |
+| <img src="/icons/raining.svg" width="22" alt=""> | Mauvais temps | Bloque les mouvements qui partent de la région ou y entrent (sauf le soutien défensif) ; les moulins ne produisent rien. |
 | <img src="/icons/desert-skull.svg" width="22" alt=""> | Mauvaise récolte | Supprime les rations de terrain et le revenu territorial. |
 
 Une calamité rencontrée en piochant est mise de côté pour l'année suivante, dans la
@@ -973,10 +971,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 | `XXX S YYY` | Soutien défensif de l'armée sur `YYY` |
 | `XXX S YYY - ZZZ` | Soutien offensif de l'attaque `YYY` → `ZZZ` |
 | `XXX M DEST1 DEST2 …` | Manœuvre : `DEST` = `TER`, `TER/N` ou `TER+`, suivi de `*` ou `*NNN` pour y envoyer des nobles |
-| `H XXX` | Maintien (déprécié, voir `M`) |
-| `XXX J YYY` | Jonction pacifique, dernier ordre (dépréciée, voir `M`) |
 | `P XXX` | Pillage |
-| `XXX D DEST1 DEST2 …` | Dispersion (dépréciée, voir `M`) ; `*` ou `*NNN` après une destination y envoie des nobles |
 | `XXX T YYY N` | Transfert de `N` R |
 | `( … )` | Ligne en boucle : reste sur son ordre jusqu'à ce qu'il soit accompli |
 
@@ -1073,10 +1068,8 @@ ordres dans l'ordre de ta feuille.
 - **Soutien offensif d'une de tes armées.** S'il ouvre la chaîne, ton armée
   soutenue doit avoir pour ordre en cours l'attaque annoncée.
 - **Soutien défensif.** Toute armée qui ne quitte pas sa case le reçoit, y
-  compris une armée en maintien, en soutien, en pillage ou Sans Ordre. Une
+  compris une armée en manœuvre sur place, en soutien, en pillage ou Sans Ordre. Une
   armée qui attaque y renonce, même si son attaque échoue.
-- **Jonction (dépréciée, voir `M`).** Si une de tes attaques gagne sur la case visée, la jonction
-  fusionne avec l'armée victorieuse.
 - **Manœuvre.** `XXX M DEST [DEST …]`, où `DEST` s'écrit `TER`, `TER/N` ou
   `TER+`, puis éventuellement `*NNN` (un noble) ou `*` (tous les nobles
   restants). `TER` est voisin de `XXX` par une frontière simple, un marais ou un lac, ou égal à `XXX`. `TER` seul vaut
@@ -1141,16 +1134,6 @@ ordres dans l'ordre de ta feuille.
     sont retirés ; s'il n'en reste aucun, l'ordre est invalide.
 - **Auto-capture.** Une armée peut attaquer ton propre château vide pour s'y
   installer, sans que la défense du château la repousse.
-- **Dispersion (dépréciée, voir `M`).** Les destinations sont voisines (frontière simple ou marais) ou égales à la case de
-  départ, et peuvent se répéter. Une destination tenue par l'ennemi ou
-  disputée ne consomme pas de troupe. `*` envoie tous les nobles restants avec
-  le groupe, `*NNN` un seul noble. Les nobles non affectés restent sur place
-  tant qu'une troupe y demeure ; si toutes les troupes partent, ils suivent le
-  groupe de la dernière destination listée qui reçoit une troupe. La chaîne continue avec l'armée de la dernière
-  destination listée qui a reçu une troupe : l'ordre suivant part de cette
-  case. Pour la garder sur place, liste la case de départ en dernier :
-  `BRI D ATL NOR BRI`. En boucle, la dispersion retente jusqu'à remplir chaque
-  destination, et la chaîne reste sur le résidu.
 - **Transfert.** Le destinataire est un château, un village, ou une armée
   d'un autre joueur qui contrôle sa propre case. Le montant est plafonné à
   `{{cost_base}}^(N − 1)` pour une armée de `N` troupes. En boucle, un stock

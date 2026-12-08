@@ -119,7 +119,7 @@ var demoScenarios = map[string]struct {
 		apply:       forgePillage,
 	},
 	"chains": {
-		description: "spring, a line of free territories P0..P6 (printed at startup) with P1 armies: P0 (3 troops + noble) next to P1 (2 troops), to try an attack on an own army; and P4 (2 troops + noble): try `P4 D P3 P5` then `P5 A P6` (the chain follows the last destination), and a dispersion with an unassigned noble; the maneuver M does the same with troop counts: `P4 M P3/1 P5+` (the chain follows the last group listed), `P4 M P3/1*<noble> P5+`, or `(P4 M P3/1 P5+)` in a loop",
+		description: "spring, a line of free territories P0..P6 (printed at startup) with P1 armies: P0 (3 troops + noble) next to P1 (2 troops), to try an attack on an own army; and P4 (2 troops + noble): try the maneuver `P4 M P3/1 P5+` then `P5 A P6` (the chain follows the last group listed), `P4 M P3/1*<noble> P5+` with a noble assigned to a destination, or `(P4 M P3/1 P5+)` in a loop",
 		apply:       forgeChains,
 	},
 	"usurpation": {
@@ -1678,8 +1678,8 @@ func forgeArmies(state *models.GameState) error {
 }
 
 // forgeChains lays a line of seven free territories and puts P1 armies on
-// it: an own-army attack (P0 on P1) and a dispersion followed by an attack
-// from its last destination (P4 disperses to P3 and P5, then P5 attacks P6).
+// it: an own-army attack (P0 on P1) and a maneuver followed by an attack
+// from its last destination (P4 splits to P3 and P5, then P5 attacks P6).
 func forgeChains(state *models.GameState) error {
 	p1 := ownedNobles(state, "P1")
 	if len(p1) < 2 {

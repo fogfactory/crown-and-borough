@@ -7,19 +7,18 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
-// The adjudicator resolves every attack, join and dispersion of a turn as a
-// set of boolean decisions, each a pure function of other decisions: whether
-// an attack moves, whether a join or a dispersion empties its origin, and
-// whether an army that stays is dislodged. The move equation and the
+// The adjudicator resolves every attack of a turn as a set of boolean
+// decisions, each a pure function of other decisions: whether an attack moves,
+// and whether an army that stays is dislodged. The move equation and the
 // strengths (attack, hold, defend, prevent) follow Lucas Kruijswijk's "The
 // Math of Adjudication" (Diplomatic Pouch, 2009), the reference behind the
 // Diplomacy Adjudicator Test Cases, with Crown & Borough's own strengths.
+// Maneuvers take no part in it: they are planned beforehand and applied once
+// combats are settled.
 //
 // Kruijswijk resolves cycles of decisions by recursive guessing, which relies
 // on a property of Diplomacy without convoys: a decision belongs to at most
-// one cycle. Joins and dispersions break that property, since a departure
-// depends on every combat around the territories it touches. The adjudicator
-// therefore makes the cycles explicit instead:
+// one cycle. The adjudicator makes the cycles explicit instead:
 //
 //  1. It builds the static graph of which decision may read which other one,
 //     and splits it into strongly connected components (Tarjan), in an order
@@ -27,28 +26,20 @@ import (
 //  2. A component without a cycle is adjudicated directly from settled
 //     decisions.
 //  3. A cycle is searched for a consistent resolution, one where every
-//     decision equals its adjudication: each attack and departure, in a fixed
-//     order, succeeds whenever some consistent resolution allows it. A
-//     circular movement, such as a rotation of attacks or a join crossing an
-//     attack, therefore succeeds, as in Diplomacy.
-//  4. A join or a dispersion whose origin is under attack, by anyone, is
-//     cancelled before the graph is even built: none of its troops leaves.
-//     This removes every cycle a departure's dependency on combat could
-//     create, which leaves only Diplomacy's circular movements; a cycle
-//     still without a consistent resolution is therefore structurally
-//     unreachable, but the attacks then keep the status quo as a
-//     defensive fallback, should one occur regardless.
+//     decision equals its adjudication: each attack, in a fixed order,
+//     succeeds whenever some consistent resolution allows it. A circular
+//     movement, such as a rotation of attacks, therefore succeeds, as in
+//     Diplomacy. A cycle without a consistent resolution keeps the status quo
+//     as a defensive fallback.
 //
 // Components are finite, each is settled once, and the search of a cycle
-// visits each assignment of its attacks and departures at most once, so
-// resolution always terminates.
+// visits each assignment of its attacks at most once, so resolution always
+// terminates.
 type decisionKind uint8
 
 const (
 	// decisionMove: an attack reaches its destination.
 	decisionMove decisionKind = iota
-	// decisionDeparture: a join or a dispersion empties its origin.
-	decisionDeparture
 	// decisionDislodged: an army that stays on its origin is dislodged.
 	decisionDislodged
 )
@@ -67,7 +58,6 @@ type adjudicator struct {
 
 	attacksByTarget map[models.TerritoryID][]models.ArmyID
 	staticCuts      map[models.ArmyID]bool
-	peaceful        map[models.ArmyID]*peacefulGroup
 }
 
 func newAdjudicator(ctx *resolutionContext) *adjudicator {
@@ -77,7 +67,6 @@ func newAdjudicator(ctx *resolutionContext) *adjudicator {
 		assigned:        make(map[decision]bool),
 		attacksByTarget: make(map[models.TerritoryID][]models.ArmyID),
 		staticCuts:      staticSupportCuts(ctx),
-		peaceful:        peacefulGroups(ctx),
 	}
 	for _, armyID := range sortedArmyMap(ctx.attacks) {
 		target := ctx.attacks[armyID].target
@@ -95,12 +84,9 @@ func (adj *adjudicator) resolveAll() {
 
 func (adj *adjudicator) decisions() []decision {
 	ctx := adj.ctx
-	decisions := make([]decision, 0, len(ctx.attacks)+len(adj.peaceful)+len(ctx.startArmiesByID))
+	decisions := make([]decision, 0, len(ctx.attacks)+len(ctx.startArmiesByID))
 	for _, armyID := range sortedArmyMap(ctx.attacks) {
 		decisions = append(decisions, decision{kind: decisionMove, armyID: armyID})
-	}
-	for _, armyID := range sortedArmyMap(adj.peaceful) {
-		decisions = append(decisions, decision{kind: decisionDeparture, armyID: armyID})
 	}
 	for _, armyID := range sortedArmyMap(ctx.startArmiesByID) {
 		decisions = append(decisions, decision{kind: decisionDislodged, armyID: armyID})
@@ -177,8 +163,6 @@ func (adj *adjudicator) dependencies(d decision) []decision {
 	stays := func(armyID models.ArmyID) {
 		if ctx.attacks[armyID] != nil {
 			add(decisionMove, armyID)
-		} else if adj.peaceful[armyID] != nil {
-			add(decisionDeparture, armyID)
 		}
 	}
 	supporters := func(armyID models.ArmyID, offensive bool) {
@@ -189,21 +173,6 @@ func (adj *adjudicator) dependencies(d decision) []decision {
 			}
 		}
 	}
-	peacefulGroup := func(group *peacefulGroup) {
-		for _, armyID := range group.armies(ctx) {
-			add(decisionDislodged, armyID)
-		}
-		for _, territoryID := range group.territories(ctx) {
-			if occupant := ctx.startArmyAt(territoryID); occupant != nil {
-				stays(occupant.ID)
-				add(decisionDislodged, occupant.ID)
-			}
-			for _, armyID := range adj.attacksByTarget[territoryID] {
-				add(decisionMove, armyID)
-			}
-		}
-	}
-
 	switch d.kind {
 	case decisionMove:
 		attack := ctx.attacks[d.armyID]
@@ -214,16 +183,10 @@ func (adj *adjudicator) dependencies(d decision) []decision {
 				supporters(defender.ID, true)
 			}
 			supporters(defender.ID, false)
-			if group := adj.peaceful[defender.ID]; group != nil {
-				add(decisionDislodged, defender.ID)
-				peacefulGroup(group)
-			}
 		}
 		for _, otherID := range adj.attacksByTarget[attack.target] {
 			supporters(otherID, true)
 		}
-	case decisionDeparture:
-		peacefulGroup(adj.peaceful[d.armyID])
 	case decisionDislodged:
 		if army, exists := ctx.startArmiesByID[d.armyID]; exists && len(adj.attacksByTarget[army.TerritoryID]) != 0 {
 			stays(d.armyID)
@@ -236,16 +199,13 @@ func (adj *adjudicator) dependencies(d decision) []decision {
 }
 
 // solve settles a component. A single decision that does not read itself is
-// adjudicated directly. A cycle is searched depth first over its attacks and
-// departures, in a fixed order and trying success before failure, while its
-// dislodgements follow from them; every decision is checked as soon as all
-// the decisions it reads are fixed. The first consistent resolution found is
-// the one that lets each order succeed, in turn, whenever some consistent
-// resolution allows it. Cancelling every join and dispersion whose origin is
-// under attack, before components are even built, removes the only cycles a
-// departure could create, so a cycle without a consistent resolution should
-// no longer occur; should one occur regardless, the attacks keep the status
-// quo, as cheap insurance against a case the rule missed.
+// adjudicated directly. A cycle is searched depth first over its attacks, in a
+// fixed order and trying success before failure, while its dislodgements
+// follow from them; every decision is checked as soon as all the decisions it
+// reads are fixed. The first consistent resolution found is the one that lets
+// each order succeed, in turn, whenever some consistent resolution allows it.
+// Should a cycle have none, the attacks keep the status quo, as cheap
+// insurance against a case the rule missed.
 func (adj *adjudicator) solve(component []decision) {
 	if len(component) == 1 && !adj.readsItself(component[0]) {
 		adj.settled[component[0]] = adj.adjudicate(component[0])
@@ -262,9 +222,9 @@ func (adj *adjudicator) solve(component []decision) {
 	}
 }
 
-// cycleSearch is the depth-first search of a cycle's resolution. Attacks and
-// departures are chosen; a dislodgement only reads attacks and departures, so
-// it is derived once they are fixed.
+// cycleSearch is the depth-first search of a cycle's resolution. Attacks are
+// chosen; a dislodgement only reads attacks, so it is derived once they are
+// fixed.
 type cycleSearch struct {
 	adj    *adjudicator
 	chosen []decision
@@ -398,8 +358,6 @@ func (adj *adjudicator) adjudicate(d decision) bool {
 	switch d.kind {
 	case decisionMove:
 		return adj.adjudicateMove(d.armyID)
-	case decisionDeparture:
-		return adj.peacefulOutcome(d.armyID, false).departs
 	default:
 		return adj.adjudicateDislodged(d.armyID)
 	}
@@ -412,29 +370,13 @@ func (adj *adjudicator) moves(armyID models.ArmyID) bool {
 	return adj.value(decision{kind: decisionMove, armyID: armyID})
 }
 
-func (adj *adjudicator) departs(armyID models.ArmyID) bool {
-	if adj.peaceful[armyID] == nil {
-		return false
-	}
-	return adj.value(decision{kind: decisionDeparture, armyID: armyID})
-}
-
 func (adj *adjudicator) dislodged(armyID models.ArmyID) bool {
 	return adj.value(decision{kind: decisionDislodged, armyID: armyID})
 }
 
-// stays reports whether an army is still on its origin once movements are
-// settled: it neither won its attack nor completed a join or a dispersion.
-func (adj *adjudicator) stays(armyID models.ArmyID) bool {
-	if adj.ctx.attacks[armyID] != nil {
-		return !adj.moves(armyID)
-	}
-	return !adj.departs(armyID)
-}
-
 func (adj *adjudicator) adjudicateDislodged(armyID models.ArmyID) bool {
 	army, exists := adj.ctx.startArmiesByID[armyID]
-	if !exists || len(adj.attacksByTarget[army.TerritoryID]) == 0 || !adj.stays(armyID) {
+	if !exists || len(adj.attacksByTarget[army.TerritoryID]) == 0 || !!adj.moves(armyID) {
 		return false
 	}
 	for _, attackerID := range adj.attacksByTarget[army.TerritoryID] {
@@ -462,7 +404,7 @@ func (adj *adjudicator) adjudicateMove(armyID models.ArmyID) bool {
 	}
 
 	threshold := -1
-	if defender != nil && adj.stays(defender.ID) {
+	if defender != nil && !adj.moves(defender.ID) {
 		threshold = adj.holdStrengthAgainst(*defender, armyID)
 	} else {
 		if bonus := ctx.fortificationBonus(attack.target); bonus > 0 && !ctx.tunneledAttacks[armyID] && !ctx.castleOwnedByAllAttackers(attack.target) {
@@ -549,10 +491,8 @@ func (adj *adjudicator) holdStrengthAgainst(defender models.Army, attackerID mod
 // defenseStrength returns the defense of an army that stays on its origin
 // without defensive supports, and the strength those supports add. Every
 // army that stays receives its defensive supports, except an army ordered to
-// attack, whose supports never apply (calculateSupports). A partial
-// dispersion defends with the troops it leaves behind: measured against the
-// other movements as resolved when it holds its origin, and, when it is
-// dislodged, which cancels it, as if it had left.
+// attack, whose supports never apply (calculateSupports). A maneuvering army
+// defends with the troops it keeps on its origin.
 func (adj *adjudicator) defenseStrength(defender models.Army) (int, int) {
 	ctx := adj.ctx
 	base := ctx.fortificationBonus(defender.TerritoryID)
@@ -561,9 +501,6 @@ func (adj *adjudicator) defenseStrength(defender models.Army) (int, int) {
 	if maneuver != nil {
 		// A maneuvering army defends with the troops it keeps on its origin.
 		size = maneuver.remaining
-	}
-	if outcome := adj.peacefulOutcome(defender.ID, adj.peaceful[defender.ID] != nil && adj.dislodged(defender.ID)); outcome.hasResidual {
-		size = outcome.residual
 	}
 	if ctx.famished[defender.ID] {
 		size = min(size, defender.StarvingStrength)

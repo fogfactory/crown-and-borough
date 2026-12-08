@@ -32,7 +32,7 @@ func TestOrdersPreviewReturnsParsedChainsAndLocalizedErrors(t *testing.T) {
 		t.Fatalf("load state: %v", err)
 	}
 	noble := snapshot.State.Nobles[0]
-	text := strings.ReplaceAll(noble.Code+"\nH "+string(noble.LocationID)+"\nNOT AN ORDER", "\n", `\n`)
+	text := strings.ReplaceAll(noble.Code+"\n"+string(noble.LocationID)+" M "+string(noble.LocationID)+"+"+"\nNOT AN ORDER", "\n", `\n`)
 	path := "/api/games/" + string(game.ID) + "/orders/preview?player=P1&lang=fr"
 
 	response := requestGames(t, handler, http.MethodPost, path, `{"chains":[{"noble":"`+noble.Code+`","text":"`+text+`"}],"winter":[]}`)
@@ -43,8 +43,8 @@ func TestOrdersPreviewReturnsParsedChainsAndLocalizedErrors(t *testing.T) {
 	if err := json.Unmarshal(response.Body.Bytes(), &preview); err != nil {
 		t.Fatalf("decode preview: %v", err)
 	}
-	if len(preview.Chains) != 1 || len(preview.Chains[0].Orders) != 1 || preview.Chains[0].Orders[0].Type != "hold" {
-		t.Fatalf("chains = %#v, want the hold line", preview.Chains)
+	if len(preview.Chains) != 1 || len(preview.Chains[0].Orders) != 1 || preview.Chains[0].Orders[0].Type != "maneuver" {
+		t.Fatalf("chains = %#v, want the maneuver line", preview.Chains)
 	}
 	if len(preview.Errors) != 1 || preview.Errors[0].Line != 3 || preview.Errors[0].Message == "" {
 		t.Fatalf("errors = %#v, want one localized error on line 3", preview.Errors)
@@ -112,7 +112,7 @@ func TestSubmittedOrdersIncludeTheServerPreview(t *testing.T) {
 		t.Fatalf("load state: %v", err)
 	}
 	noble := snapshot.State.Nobles[0]
-	text := strings.ReplaceAll(noble.Code+"\nH "+string(noble.LocationID), "\n", `\n`)
+	text := strings.ReplaceAll(noble.Code+"\n"+string(noble.LocationID)+" M "+string(noble.LocationID)+"+", "\n", `\n`)
 	if submit := requestGames(t, handler, http.MethodPost, "/api/games/"+string(game.ID)+"/orders?player=P1", `{"chains":[{"noble":"`+noble.Code+`","text":"`+text+`"}],"winter":[]}`); submit.Code != http.StatusOK {
 		t.Fatalf("submit = %d: %s", submit.Code, submit.Body.String())
 	}
@@ -129,7 +129,7 @@ func TestSubmittedOrdersIncludeTheServerPreview(t *testing.T) {
 		t.Fatalf("submissions = %#v, want P1 only", submitted.Submissions)
 	}
 	chains := submitted.Submissions[0].Preview.Chains
-	if len(chains) != 1 || len(chains[0].Orders) != 1 || chains[0].Orders[0].Type != "hold" {
-		t.Fatalf("P1 preview chains = %#v, want the submitted hold", chains)
+	if len(chains) != 1 || len(chains[0].Orders) != 1 || chains[0].Orders[0].Type != "maneuver" {
+		t.Fatalf("P1 preview chains = %#v, want the submitted maneuver", chains)
 	}
 }

@@ -65,13 +65,13 @@ func TestThirdPartySnapshotSurvivesReplacementUntilContradiction(t *testing.T) {
 	after := clonePrivacyTestState(t, before)
 	after.Chains = []models.Chain{{
 		ID: "C2", NobleID: "N1", ArmyID: "A1", CurrentIndex: 0,
-		Orders: []models.Order{{ID: "O3", ArmyID: "A1", Type: models.OrderTypeHold, PositionID: "ROS", Liaison: models.LiaisonModeSingle}},
+		Orders: []models.Order{{ID: "O3", ArmyID: "A1", Type: models.OrderTypeManeuver, PositionID: "ROS", TargetIDs: []models.TerritoryID{"ROS"}, Counts: []int{models.ManeuverRest}, Liaison: models.LiaisonModeSingle}},
 	}}
 	newChainID := models.ChainID("C2")
 	after.Armies[0].ChainID = &newChainID
 
 	trackTurnPrivacy(before, after, engine.OrdersInput{
-		Chains: []engine.ChainSubmission{{Player: "P1", Noble: "HUG", Text: "HUG\nH ROS"}},
+		Chains: []engine.ChainSubmission{{Player: "P1", Noble: "HUG", Text: "HUG\nROS M ROS+"}},
 	}, engine.TurnReport{
 		Receptions: []engine.ReceptionReport{{Player: "P1", Noble: "HUG", Received: true}},
 	})
@@ -348,7 +348,7 @@ func TestDevGamesAPITracksPrivateChainProjection(t *testing.T) {
 		t.Fatalf("load game state: %v", err)
 	}
 	noble := snapshot.State.Nobles[0]
-	chainText := strings.ReplaceAll(noble.Code+"\n(H "+string(noble.LocationID)+")", "\n", `\n`)
+	chainText := strings.ReplaceAll(noble.Code+"\n"+string(noble.LocationID)+" M "+string(noble.LocationID)+"+\n"+string(noble.LocationID)+" M "+string(noble.LocationID)+"+", "\n", `\n`)
 	first := requestGames(t, handler, http.MethodPost, base+"/orders?player=P1",
 		`{"chains":[{"noble":"`+noble.Code+`","text":"`+chainText+`"}],"winter":[]}`)
 	if first.Code != http.StatusOK {

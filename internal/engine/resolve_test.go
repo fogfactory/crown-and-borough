@@ -185,7 +185,7 @@ func TestResolveSupportCutAndDefensiveSupport(t *testing.T) {
 		addNoble(state, "N2", "TWO", "P2", "BBB")
 		addNoble(state, "N3", "THR", "P2", "CCC")
 		addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeAttack, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}})
-		addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeHold, PositionID: "BBB"})
+		addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"BBB"}, Counts: []int{models.ManeuverRest}, PositionID: "BBB"})
 		addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeSupport, PositionID: "CCC", TargetIDs: []models.TerritoryID{"BBB"}})
 		validateTestState(t, state)
 
@@ -209,10 +209,8 @@ func TestResolveDefensiveSupportUnlessAttacking(t *testing.T) {
 		order *models.Order
 	}{
 		{name: "no orders"},
-		{name: "hold", order: &models.Order{Type: models.OrderTypeHold, PositionID: "BBB"}},
+		{name: "stay", order: &models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"BBB"}, Counts: []int{models.ManeuverRest}, PositionID: "BBB"}},
 		{name: "transfer", order: &models.Order{Type: models.OrderTypeTransfer, PositionID: "BBB", TargetIDs: []models.TerritoryID{"CCC"}, Amount: 1}},
-		{name: "join cancelled by the attack", order: &models.Order{Type: models.OrderTypeJoin, PositionID: "BBB", TargetIDs: []models.TerritoryID{"EEE"}}},
-		{name: "dispersion cancelled by the attack", order: &models.Order{Type: models.OrderTypeDisperse, PositionID: "BBB", TargetIDs: []models.TerritoryID{"EEE"}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -263,43 +261,6 @@ func TestResolveDefensiveSupportUnlessAttacking(t *testing.T) {
 			}
 		})
 	}
-
-	withoutAttack := []struct {
-		name       string
-		size       int
-		order      models.Order
-		staysOnBBB bool
-	}{
-		{name: "army that joins without any attack", size: 3, order: models.Order{Type: models.OrderTypeJoin, PositionID: "BBB", TargetIDs: []models.TerritoryID{"EEE"}}},
-		{name: "dispersion leaving troops behind without any attack", size: 3, order: models.Order{Type: models.OrderTypeDisperse, PositionID: "BBB", TargetIDs: []models.TerritoryID{"EEE"}}, staysOnBBB: true},
-		{name: "dispersion of every troop without any attack", size: 1, order: models.Order{Type: models.OrderTypeDisperse, PositionID: "BBB", TargetIDs: []models.TerritoryID{"EEE"}, NobleAssignments: map[models.TerritoryID][]models.NobleCode{"EEE": {"TWO"}}}},
-	}
-	for _, tc := range withoutAttack {
-		t.Run(tc.name, func(t *testing.T) {
-			state := defensiveSupportState(t, tc.size, false)
-			addChain(t, state, "A2", "N2", tc.order)
-			validateTestState(t, state)
-
-			resolution, err := Resolve(state, testBalance())
-			if err != nil {
-				t.Fatalf("Resolve: %v", err)
-			}
-			held := false
-			for _, army := range armiesAt(resolution.State, "BBB") {
-				held = held || army.OwnerID == "P2"
-			}
-			if held != tc.staysOnBBB {
-				t.Errorf("P2 army on BBB = %t, want %t", held, tc.staysOnBBB)
-			}
-			want := "support_void"
-			if tc.staysOnBBB {
-				want = "support_applied"
-			}
-			if event, found := findOutcome(resolution.Events, "S1"); !found || event.Reason != want {
-				t.Errorf("S1 reason = %q, found=%t, want %s", event.Reason, found, want)
-			}
-		})
-	}
 }
 
 // defensiveSupportState places A1 (5, P1) on AAA, attacking A2 (a2Size, P2)
@@ -334,7 +295,7 @@ func defensiveSupportState(t *testing.T, a2Size int, attack bool) *models.GameSt
 	return state
 }
 
-func TestResolveJoinPairAndCrossing(t *testing.T) {
+func TestResolveWholeArmyPairAndCrossing(t *testing.T) {
 	t.Run("pair", func(t *testing.T) {
 		state := testState(t,
 			[]models.Territory{
@@ -349,8 +310,8 @@ func TestResolveJoinPairAndCrossing(t *testing.T) {
 		)
 		addNoble(state, "N1", "ONE", "P1", "AAA")
 		addNoble(state, "N2", "TWO", "P1", "BBB")
-		addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeJoin, PositionID: "AAA", TargetIDs: []models.TerritoryID{"CCC"}})
-		addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeJoin, PositionID: "BBB", TargetIDs: []models.TerritoryID{"CCC"}})
+		addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, PositionID: "AAA", TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}})
+		addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeManeuver, PositionID: "BBB", TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}})
 		validateTestState(t, state)
 
 		resolution, err := Resolve(state, testBalance())
@@ -379,8 +340,8 @@ func TestResolveJoinPairAndCrossing(t *testing.T) {
 		)
 		addNoble(state, "N1", "ONE", "P1", "AAA")
 		addNoble(state, "N2", "TWO", "P1", "BBB")
-		addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeJoin, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}})
-		addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeJoin, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
+		addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}, Counts: []int{models.ManeuverRest}})
+		addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeManeuver, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}})
 		validateTestState(t, state)
 
 		resolution, err := Resolve(state, testBalance())
@@ -396,7 +357,7 @@ func TestResolveJoinPairAndCrossing(t *testing.T) {
 	})
 }
 
-func TestResolvePartialDisperseAllocatesStableArmyIDs(t *testing.T) {
+func TestResolvePartialManeuverAllocatesStableArmyIDs(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			territory("AAA", "AAA", "BBB", "CCC"),
@@ -412,9 +373,9 @@ func TestResolvePartialDisperseAllocatesStableArmyIDs(t *testing.T) {
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addNoble(state, "N2", "TWO", "P2", "DDD")
 	addChain(t, state, "A1", "N1", models.Order{
-		Type:       models.OrderTypeDisperse,
+		Type:       models.OrderTypeManeuver,
 		PositionID: "AAA",
-		TargetIDs:  []models.TerritoryID{"BBB", "CCC"},
+		TargetIDs:  []models.TerritoryID{"BBB", "CCC"}, Counts: []int{1, 1},
 		NobleAssignments: map[models.TerritoryID][]models.NobleCode{
 			"BBB": {"ONE"},
 		},
@@ -427,11 +388,11 @@ func TestResolvePartialDisperseAllocatesStableArmyIDs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
-	if army := armyByID(t, resolution.State, "A1"); army.TerritoryID != "BBB" || army.Size != 1 || army.ChainID != nil {
-		t.Errorf("carrier = %+v, want A1 at BBB size 1 with consumed single chain", army)
+	if army := armyByID(t, resolution.State, "A1"); army.TerritoryID != "AAA" || army.Size != 1 || army.ChainID != nil {
+		t.Errorf("residual = %+v, want A1 at AAA size 1 with consumed single chain", army)
 	}
-	if army := armyByID(t, resolution.State, "A3"); army.TerritoryID != "AAA" || army.Size != 1 {
-		t.Errorf("residual = %+v, want A3 at AAA size 1", army)
+	if army := armyByID(t, resolution.State, "A3"); army.TerritoryID != "BBB" || army.Size != 1 {
+		t.Errorf("group = %+v, want A3 at BBB size 1", army)
 	}
 	if got := resolution.State.NextArmyID; got != 4 {
 		t.Errorf("NextArmyID = %d, want 4", got)
@@ -441,7 +402,7 @@ func TestResolvePartialDisperseAllocatesStableArmyIDs(t *testing.T) {
 	}
 }
 
-func TestResolveRejectsConflictingDisperseDestinations(t *testing.T) {
+func TestResolveRejectsConflictingManeuverDestinations(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			territory("AAA", "AAA", "CCC"),
@@ -456,15 +417,15 @@ func TestResolveRejectsConflictingDisperseDestinations(t *testing.T) {
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addNoble(state, "N2", "TWO", "P2", "BBB")
 	addChain(t, state, "A1", "N1", models.Order{
-		Type:             models.OrderTypeDisperse,
-		PositionID:       "AAA",
-		TargetIDs:        []models.TerritoryID{"CCC"},
+		Type:       models.OrderTypeManeuver,
+		PositionID: "AAA",
+		TargetIDs:  []models.TerritoryID{"CCC"}, Counts: []int{1},
 		NobleAssignments: map[models.TerritoryID][]models.NobleCode{"CCC": {"*"}},
 	})
 	addChain(t, state, "A2", "N2", models.Order{
-		Type:             models.OrderTypeDisperse,
-		PositionID:       "BBB",
-		TargetIDs:        []models.TerritoryID{"CCC"},
+		Type:       models.OrderTypeManeuver,
+		PositionID: "BBB",
+		TargetIDs:  []models.TerritoryID{"CCC"}, Counts: []int{1},
 		NobleAssignments: map[models.TerritoryID][]models.NobleCode{"CCC": {"*"}},
 	})
 	validateTestState(t, state)
@@ -474,7 +435,7 @@ func TestResolveRejectsConflictingDisperseDestinations(t *testing.T) {
 		t.Fatalf("Resolve: %v", err)
 	}
 	if resolution.State.TerritoryStates["CCC"].Army != nil {
-		t.Errorf("CCC army = %q, want no army after conflicting D branches", *resolution.State.TerritoryStates["CCC"].Army)
+		t.Errorf("CCC army = %q, want no army after conflicting maneuver groups", *resolution.State.TerritoryStates["CCC"].Army)
 	}
 	if army := armyByID(t, resolution.State, "A1"); army.TerritoryID != "AAA" {
 		t.Errorf("A1 territory = %q, want AAA", army.TerritoryID)
@@ -484,7 +445,7 @@ func TestResolveRejectsConflictingDisperseDestinations(t *testing.T) {
 	}
 }
 
-func TestResolveJoinUsesFailedJoinerAsHost(t *testing.T) {
+func TestResolveManeuverUsesFailedManeuverArmyAsHost(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			territory("AAA", "AAA", "BBB", "CCC"),
@@ -501,8 +462,8 @@ func TestResolveJoinUsesFailedJoinerAsHost(t *testing.T) {
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addNoble(state, "N2", "TWO", "P1", "BBB")
 	addNoble(state, "N3", "THR", "P2", "DDD")
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeJoin, PositionID: "AAA", TargetIDs: []models.TerritoryID{"CCC"}})
-	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeJoin, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, PositionID: "AAA", TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}})
+	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeManeuver, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}})
 	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeAttack, PositionID: "DDD", TargetIDs: []models.TerritoryID{"CCC"}})
 	validateTestState(t, state)
 
@@ -511,57 +472,15 @@ func TestResolveJoinUsesFailedJoinerAsHost(t *testing.T) {
 		t.Fatalf("Resolve: %v", err)
 	}
 	if hasArmy(resolution.State, "A2") {
-		t.Fatal("A2 should fuse into A1 after A1's join fails")
+		t.Fatal("A2 should fuse into A1 after A1's maneuver fails")
 	}
 	if army := armyByID(t, resolution.State, "A1"); army.TerritoryID != "AAA" || army.Size != 2 {
 		t.Errorf("A1 = %+v, want size 2 host at AAA", army)
 	}
 }
 
-func TestResolveJoinAndDisperseDependencies(t *testing.T) {
-	t.Run("D bounce makes source a host", func(t *testing.T) {
-		state := testState(t,
-			[]models.Territory{
-				territory("AAA", "AAA", "BBB", "CCC"),
-				territory("BBB", "BBB", "AAA"),
-				territory("CCC", "CCC", "AAA", "DDD"),
-				territory("DDD", "DDD", "CCC"),
-			},
-			[]models.Army{
-				{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
-				{ID: "A2", OwnerID: "P1", TerritoryID: "BBB", Size: 1},
-				{ID: "A3", OwnerID: "P2", TerritoryID: "DDD", Size: 1},
-			},
-		)
-		addNoble(state, "N1", "ONE", "P1", "AAA")
-		addNoble(state, "N2", "TWO", "P1", "BBB")
-		addNoble(state, "N3", "THR", "P2", "DDD")
-		addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeJoin, PositionID: "AAA", TargetIDs: []models.TerritoryID{"CCC"}})
-		addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeJoin, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
-		addChain(t, state, "A3", "N3", models.Order{
-			Type:             models.OrderTypeDisperse,
-			PositionID:       "DDD",
-			TargetIDs:        []models.TerritoryID{"CCC"},
-			NobleAssignments: map[models.TerritoryID][]models.NobleCode{"CCC": {"*"}},
-		})
-		validateTestState(t, state)
-
-		resolution, err := Resolve(state, testBalance())
-		if err != nil {
-			t.Fatalf("Resolve: %v", err)
-		}
-		if hasArmy(resolution.State, "A2") {
-			t.Fatal("A2 should fuse into stationary A1 after the D bounce")
-		}
-		if army := armyByID(t, resolution.State, "A1"); army.TerritoryID != "AAA" || army.Size != 2 {
-			t.Errorf("A1 = %+v, want A1 host at AAA", army)
-		}
-		if army := armyByID(t, resolution.State, "A3"); army.TerritoryID != "CCC" {
-			t.Errorf("A3 = %+v, want D branch at CCC", army)
-		}
-	})
-
-	t.Run("D enters a successfully vacated J source", func(t *testing.T) {
+func TestResolveManeuverDependencies(t *testing.T) {
+	t.Run("a group enters a source vacated by a whole-army maneuver", func(t *testing.T) {
 		state := testState(t,
 			[]models.Territory{
 				territory("AAA", "AAA", "BBB", "CCC"),
@@ -575,11 +494,11 @@ func TestResolveJoinAndDisperseDependencies(t *testing.T) {
 		)
 		addNoble(state, "N1", "ONE", "P1", "AAA")
 		addNoble(state, "N2", "TWO", "P1", "BBB")
-		addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeJoin, PositionID: "AAA", TargetIDs: []models.TerritoryID{"CCC"}})
+		addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, PositionID: "AAA", TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}})
 		addChain(t, state, "A2", "N2", models.Order{
-			Type:             models.OrderTypeDisperse,
-			PositionID:       "BBB",
-			TargetIDs:        []models.TerritoryID{"AAA"},
+			Type:       models.OrderTypeManeuver,
+			PositionID: "BBB",
+			TargetIDs:  []models.TerritoryID{"AAA"}, Counts: []int{1},
 			NobleAssignments: map[models.TerritoryID][]models.NobleCode{"AAA": {"*"}},
 		})
 		validateTestState(t, state)
@@ -589,14 +508,14 @@ func TestResolveJoinAndDisperseDependencies(t *testing.T) {
 			t.Fatalf("Resolve: %v", err)
 		}
 		if army := armyByID(t, resolution.State, "A1"); army.TerritoryID != "CCC" {
-			t.Errorf("A1 = %+v, want J arrival at CCC", army)
+			t.Errorf("A1 = %+v, want the whole army at CCC", army)
 		}
 		if army := armyByID(t, resolution.State, "A2"); army.TerritoryID != "AAA" {
-			t.Errorf("A2 = %+v, want D arrival at vacated AAA", army)
+			t.Errorf("A2 = %+v, want the group at vacated AAA", army)
 		}
 	})
 
-	t.Run("D enters a completed D source", func(t *testing.T) {
+	t.Run("a group enters a source vacated by a completed group", func(t *testing.T) {
 		state := testState(t,
 			[]models.Territory{
 				territory("AAA", "AAA", "BBB"),
@@ -611,15 +530,15 @@ func TestResolveJoinAndDisperseDependencies(t *testing.T) {
 		addNoble(state, "N1", "ONE", "P1", "AAA")
 		addNoble(state, "N2", "TWO", "P2", "BBB")
 		addChain(t, state, "A1", "N1", models.Order{
-			Type:             models.OrderTypeDisperse,
-			PositionID:       "AAA",
-			TargetIDs:        []models.TerritoryID{"BBB"},
+			Type:       models.OrderTypeManeuver,
+			PositionID: "AAA",
+			TargetIDs:  []models.TerritoryID{"BBB"}, Counts: []int{1},
 			NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BBB": {"*"}},
 		})
 		addChain(t, state, "A2", "N2", models.Order{
-			Type:             models.OrderTypeDisperse,
-			PositionID:       "BBB",
-			TargetIDs:        []models.TerritoryID{"CCC"},
+			Type:       models.OrderTypeManeuver,
+			PositionID: "BBB",
+			TargetIDs:  []models.TerritoryID{"CCC"}, Counts: []int{1},
 			NobleAssignments: map[models.TerritoryID][]models.NobleCode{"CCC": {"*"}},
 		})
 		validateTestState(t, state)
@@ -629,14 +548,14 @@ func TestResolveJoinAndDisperseDependencies(t *testing.T) {
 			t.Fatalf("Resolve: %v", err)
 		}
 		if army := armyByID(t, resolution.State, "A1"); army.TerritoryID != "BBB" {
-			t.Errorf("A1 = %+v, want D arrival at BBB", army)
+			t.Errorf("A1 = %+v, want the group at BBB", army)
 		}
 		if army := armyByID(t, resolution.State, "A2"); army.TerritoryID != "CCC" {
-			t.Errorf("A2 = %+v, want completed D branch at CCC", army)
+			t.Errorf("A2 = %+v, want the completed group at CCC", army)
 		}
 	})
 
-	t.Run("J enters a completed D source", func(t *testing.T) {
+	t.Run("a whole army enters a source vacated by a completed group", func(t *testing.T) {
 		state := testState(t,
 			[]models.Territory{
 				territory("AAA", "AAA", "BBB", "CCC"),
@@ -651,12 +570,12 @@ func TestResolveJoinAndDisperseDependencies(t *testing.T) {
 		addNoble(state, "N1", "ONE", "P1", "AAA")
 		addNoble(state, "N2", "TWO", "P1", "CCC")
 		addChain(t, state, "A1", "N1", models.Order{
-			Type:             models.OrderTypeDisperse,
-			PositionID:       "AAA",
-			TargetIDs:        []models.TerritoryID{"BBB"},
+			Type:       models.OrderTypeManeuver,
+			PositionID: "AAA",
+			TargetIDs:  []models.TerritoryID{"BBB"}, Counts: []int{1},
 			NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BBB": {"*"}},
 		})
-		addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeJoin, PositionID: "CCC", TargetIDs: []models.TerritoryID{"AAA"}})
+		addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeManeuver, PositionID: "CCC", TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}})
 		validateTestState(t, state)
 
 		resolution, err := Resolve(state, testBalance())
@@ -664,204 +583,12 @@ func TestResolveJoinAndDisperseDependencies(t *testing.T) {
 			t.Fatalf("Resolve: %v", err)
 		}
 		if army := armyByID(t, resolution.State, "A1"); army.TerritoryID != "BBB" {
-			t.Errorf("A1 = %+v, want D arrival at BBB", army)
+			t.Errorf("A1 = %+v, want the group at BBB", army)
 		}
 		if army := armyByID(t, resolution.State, "A2"); army.TerritoryID != "AAA" {
-			t.Errorf("A2 = %+v, want J arrival at vacated AAA", army)
+			t.Errorf("A2 = %+v, want the whole army at vacated AAA", army)
 		}
 	})
-}
-
-func TestResolveJoinPairWaitsForOutgoingJoinFailure(t *testing.T) {
-	state := testState(t,
-		[]models.Territory{
-			territory("AAA", "AAA", "BBB", "CCC", "EEE"),
-			territory("BBB", "BBB", "AAA"),
-			territory("CCC", "CCC", "AAA"),
-			territory("DDD", "DDD", "EEE"),
-			territory("EEE", "EEE", "AAA", "DDD", "FFF"),
-			territory("FFF", "FFF", "EEE"),
-		},
-		[]models.Army{
-			{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
-			{ID: "A2", OwnerID: "P1", TerritoryID: "BBB", Size: 1},
-			{ID: "A3", OwnerID: "P1", TerritoryID: "CCC", Size: 1},
-			{ID: "A4", OwnerID: "P1", TerritoryID: "DDD", Size: 1},
-			{ID: "A5", OwnerID: "P1", TerritoryID: "FFF", Size: 1},
-		},
-	)
-	for _, noble := range []struct {
-		id        models.NobleID
-		code      string
-		territory models.TerritoryID
-	}{
-		{"N1", "ONE", "AAA"},
-		{"N2", "TWO", "BBB"},
-		{"N3", "THR", "CCC"},
-		{"N4", "FOU", "DDD"},
-		{"N5", "FIV", "FFF"},
-	} {
-		addNoble(state, noble.id, noble.code, "P1", noble.territory)
-	}
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeJoin, PositionID: "AAA", TargetIDs: []models.TerritoryID{"EEE"}})
-	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeJoin, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
-	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeJoin, PositionID: "CCC", TargetIDs: []models.TerritoryID{"AAA"}})
-	addChain(t, state, "A4", "N4", models.Order{Type: models.OrderTypeJoin, PositionID: "DDD", TargetIDs: []models.TerritoryID{"EEE"}})
-	addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeJoin, PositionID: "FFF", TargetIDs: []models.TerritoryID{"EEE"}})
-	validateTestState(t, state)
-
-	resolution, err := Resolve(state, testBalance())
-	if err != nil {
-		t.Fatalf("Resolve: %v", err)
-	}
-	for _, want := range []struct {
-		armyID      models.ArmyID
-		territoryID models.TerritoryID
-	}{
-		{"A1", "AAA"}, {"A2", "BBB"}, {"A3", "CCC"}, {"A4", "DDD"}, {"A5", "FFF"},
-	} {
-		if army := armyByID(t, resolution.State, want.armyID); army.TerritoryID != want.territoryID {
-			t.Errorf("%s territory = %q, want %q", want.armyID, army.TerritoryID, want.territoryID)
-		}
-	}
-}
-
-func TestResolveLoopDisperseMovesResolvedBranchesAndRetriesResidual(t *testing.T) {
-	state := testState(t,
-		[]models.Territory{
-			territory("AAA", "AAA", "BBB", "CCC", "EEE"),
-			territory("BBB", "BBB", "AAA", "EEE"),
-			territory("CCC", "CCC", "AAA", "DDD"),
-			territory("DDD", "DDD", "CCC"),
-			territory("EEE", "EEE", "AAA", "BBB"),
-		},
-		[]models.Army{
-			{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 2},
-			{ID: "A2", OwnerID: "P2", TerritoryID: "DDD", Size: 1},
-		},
-	)
-	addNoble(state, "N1", "ONE", "P1", "AAA")
-	addNoble(state, "N2", "TWO", "P2", "DDD")
-	addChain(t, state, "A1", "N1", models.Order{
-		Type:       models.OrderTypeDisperse,
-		PositionID: "AAA",
-		TargetIDs:  []models.TerritoryID{"BBB", "CCC"},
-		NobleAssignments: map[models.TerritoryID][]models.NobleCode{
-			"BBB": {"ONE"},
-		},
-		Liaison: models.LiaisonModeLoop,
-	})
-	state.Chains[0].Orders = append(state.Chains[0].Orders, models.Order{
-		ID:         "O2",
-		Type:       models.OrderTypeHold,
-		ArmyID:     "A1",
-		PositionID: "BBB",
-		Liaison:    models.LiaisonModeSingle,
-	})
-	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "DDD", TargetIDs: []models.TerritoryID{"CCC"}})
-	keepTestArmiesSupplied(state)
-	validateTestState(t, state)
-
-	first, err := Resolve(state, testBalance())
-	if err != nil {
-		t.Fatalf("first Resolve: %v", err)
-	}
-	if army := armyByID(t, first.State, "A1"); army.TerritoryID != "BBB" || army.Size != 1 || army.ChainID == nil || *army.ChainID != "C1" {
-		t.Errorf("A1 after partial loop D = %+v, want resolved carrier branch at BBB", army)
-	}
-	residual := armyByID(t, first.State, "A3")
-	if residual.TerritoryID != "AAA" || residual.Size != 1 || residual.ChainID != nil {
-		t.Errorf("residual = %+v, want A3 without the carrier chain at AAA", residual)
-	}
-	if len(first.State.Chains) != 1 || first.State.Chains[0].ArmyID != "A1" || first.State.Chains[0].CurrentIndex != 0 || first.State.Chains[0].PendingDisperse == nil || first.State.Chains[0].PendingDisperse.ArmyID != "A3" || !reflect.DeepEqual(first.State.Chains[0].PendingDisperse.TargetIDs, []models.TerritoryID{"CCC"}) {
-		t.Errorf("pending D chain = %#v, want C1 on A1 with A3 retrying CCC", first.State.Chains)
-	}
-	second, err := Resolve(first.State, testBalance())
-	if err != nil {
-		t.Fatalf("second Resolve: %v", err)
-	}
-	if residual := armyByID(t, second.State, "A3"); residual.TerritoryID != "AAA" || residual.ChainID != nil {
-		t.Errorf("retry residual = %+v, want retry army at AAA", residual)
-	}
-	if chain := second.State.Chains[0]; chain.PendingDisperse == nil || chain.PendingDisperse.ArmyID != "A3" {
-		t.Errorf("second pending D chain = %#v, want A3 retry state", chain)
-	}
-	carrierDefeat := cloneGameState(second.State)
-	attackerID := models.ArmyID("A4")
-	attackerOwner := models.PlayerID("P2")
-	carrierDefeat.Armies = append(carrierDefeat.Armies, models.Army{ID: attackerID, OwnerID: attackerOwner, TerritoryID: "EEE", Size: 2})
-	attackerState := carrierDefeat.TerritoryStates["EEE"]
-	attackerState.Army = &attackerID
-	carrierDefeat.TerritoryStates["EEE"] = attackerState
-	addInfrastructure(carrierDefeat, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "EEE"})
-	carrierDefeat.NextArmyID = 5
-	addNoble(carrierDefeat, "N4", "FOU", "P2", "EEE")
-	addChain(t, carrierDefeat, "A4", "N4", models.Order{Type: models.OrderTypeAttack, PositionID: "EEE", TargetIDs: []models.TerritoryID{"BBB"}})
-	validateTestState(t, carrierDefeat)
-	cancelled, err := Resolve(carrierDefeat, testBalance())
-	if err != nil {
-		t.Fatalf("carrier defeat Resolve: %v", err)
-	}
-	if hasArmy(cancelled.State, "A1") || armyByID(t, cancelled.State, "A3").TerritoryID != "AAA" || len(cancelled.State.Chains) != 0 {
-		t.Errorf("carrier defeat state = armies:%#v chains:%#v, want destroyed carrier, idle residual, no chains", cancelled.State.Armies, cancelled.State.Chains)
-	}
-	residualJoin := cloneGameState(second.State)
-	withoutAttacker := make([]models.Army, 0, len(residualJoin.Armies)-1)
-	for _, army := range residualJoin.Armies {
-		if army.ID != "A2" {
-			withoutAttacker = append(withoutAttacker, army)
-		}
-	}
-	residualJoin.Armies = withoutAttacker
-	openDestination := residualJoin.TerritoryStates["CCC"]
-	openDestination.Army = nil
-	residualJoin.TerritoryStates["CCC"] = openDestination
-	joiningID := models.ArmyID("A4")
-	joiningOwner := models.PlayerID("P1")
-	residualJoin.Armies = append(residualJoin.Armies, models.Army{ID: joiningID, OwnerID: joiningOwner, TerritoryID: "EEE", Size: 1})
-	joiningState := residualJoin.TerritoryStates["EEE"]
-	joiningState.Army = &joiningID
-	residualJoin.TerritoryStates["EEE"] = joiningState
-	residualJoin.NextArmyID = 5
-	addNoble(residualJoin, "N4", "FOU", "P1", "EEE")
-	addChain(t, residualJoin, "A4", "N4", models.Order{Type: models.OrderTypeJoin, PositionID: "EEE", TargetIDs: []models.TerritoryID{"AAA"}})
-	validateTestState(t, residualJoin)
-	joined, err := Resolve(residualJoin, testBalance())
-	if err != nil {
-		t.Fatalf("pending residual J Resolve: %v", err)
-	}
-	if army := armyByID(t, joined.State, "A4"); army.TerritoryID != "AAA" {
-		t.Errorf("A4 = %+v, want J arrival at AAA rather than D destination", army)
-	}
-	if noble := nobleByID(t, joined.State, "N4"); noble.LocationID != "AAA" {
-		t.Errorf("N4 location = %q, want AAA with joining army", noble.LocationID)
-	}
-	retry := cloneGameState(second.State)
-	remainingArmies := make([]models.Army, 0, len(retry.Armies)-1)
-	for _, army := range retry.Armies {
-		if army.ID != "A2" {
-			remainingArmies = append(remainingArmies, army)
-		}
-	}
-	retry.Armies = remainingArmies
-	cleared := retry.TerritoryStates["CCC"]
-	cleared.Army = nil
-	retry.TerritoryStates["CCC"] = cleared
-	validateTestState(t, retry)
-	completed, err := Resolve(retry, testBalance())
-	if err != nil {
-		t.Fatalf("completed pending D Resolve: %v", err)
-	}
-	if chain := completed.State.Chains[0]; chain.ArmyID != "A1" || chain.CurrentIndex != 1 || chain.PendingDisperse != nil {
-		t.Errorf("completed chain = %#v, want original carrier advanced to H", chain)
-	}
-	final, err := Resolve(completed.State, testBalance())
-	if err != nil {
-		t.Fatalf("future H Resolve: %v", err)
-	}
-	if len(final.State.Chains) != 0 || armyByID(t, final.State, "A1").ChainID != nil {
-		t.Errorf("future order state = %#v, want consumed H chain", final.State.Chains)
-	}
 }
 
 func TestResolveInvalidPillageBreaksLoopWhenDislodged(t *testing.T) {
@@ -1036,24 +763,6 @@ func TestResolveNobleCaptureUnmasksChevalierDEon(t *testing.T) {
 }
 
 func TestResolveLoopProgression(t *testing.T) {
-	t.Run("hold", func(t *testing.T) {
-		state := testState(t,
-			[]models.Territory{territory("AAA", "AAA")},
-			[]models.Army{{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1}},
-		)
-		addNoble(state, "N1", "ONE", "P1", "AAA")
-		addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA", Liaison: models.LiaisonModeLoop})
-		validateTestState(t, state)
-
-		resolution, err := Resolve(state, testBalance())
-		if err != nil {
-			t.Fatalf("Resolve: %v", err)
-		}
-		if len(resolution.State.Chains) != 1 || resolution.State.Chains[0].CurrentIndex != 0 {
-			t.Errorf("chains = %#v, want held loop at index 0", resolution.State.Chains)
-		}
-	})
-
 	t.Run("support while attack continues", func(t *testing.T) {
 		state := testState(t,
 			[]models.Territory{
@@ -1110,7 +819,7 @@ func TestResolveLoopSupport(t *testing.T) {
 		addChain(t, state, "A1", "N1", models.Order{ID: "A1O", Type: models.OrderTypeAttack, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}, Liaison: models.LiaisonModeLoop})
 		addChainOrders(t, state, "A3", "N3",
 			models.Order{ID: "S1", Type: models.OrderTypeSupport, PositionID: "CCC", TargetIDs: []models.TerritoryID{"AAA", "BBB"}, Liaison: models.LiaisonModeLoop},
-			models.Order{ID: "S2", Type: models.OrderTypeHold, PositionID: "CCC"},
+			models.Order{ID: "S2", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}, PositionID: "CCC"},
 		)
 		validateTestState(t, state)
 
@@ -1155,10 +864,10 @@ func TestResolveLoopSupport(t *testing.T) {
 		)
 		addNoble(state, "N1", "ONE", "P1", "AAA")
 		addNoble(state, "N3", "THR", "P1", "CCC")
-		addChain(t, state, "A1", "N1", models.Order{ID: "A1O", Type: models.OrderTypeHold, PositionID: "AAA"})
+		addChain(t, state, "A1", "N1", models.Order{ID: "A1O", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 		addChainOrders(t, state, "A3", "N3",
 			models.Order{ID: "S1", Type: models.OrderTypeSupport, PositionID: "CCC", TargetIDs: []models.TerritoryID{"AAA", "BBB"}, Liaison: models.LiaisonModeLoop},
-			models.Order{ID: "S2", Type: models.OrderTypeHold, PositionID: "CCC"},
+			models.Order{ID: "S2", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}, PositionID: "CCC"},
 		)
 		validateTestState(t, state)
 
@@ -1189,7 +898,7 @@ func TestResolveLoopSupport(t *testing.T) {
 		addNoble(state, "N3", "THR", "P1", "CCC")
 		addChainOrders(t, state, "A3", "N3",
 			models.Order{ID: "S1", Type: models.OrderTypeSupport, PositionID: "CCC", TargetIDs: []models.TerritoryID{"AAA", "BBB"}, Liaison: models.LiaisonModeLoop},
-			models.Order{ID: "S2", Type: models.OrderTypeHold, PositionID: "CCC"},
+			models.Order{ID: "S2", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}, PositionID: "CCC"},
 		)
 		validateTestState(t, state)
 
@@ -1223,7 +932,7 @@ func TestResolveLoopSupport(t *testing.T) {
 		addChain(t, state, "A1", "N1", models.Order{ID: "A1O", Type: models.OrderTypeAttack, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}, Liaison: models.LiaisonModeLoop})
 		addChainOrders(t, state, "A3", "N3",
 			models.Order{ID: "S1", Type: models.OrderTypeSupport, PositionID: "CCC", TargetIDs: []models.TerritoryID{"AAA", "BBB"}, Liaison: models.LiaisonModeLoop},
-			models.Order{ID: "S2", Type: models.OrderTypeHold, PositionID: "CCC"},
+			models.Order{ID: "S2", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}, PositionID: "CCC"},
 		)
 		validateTestState(t, state)
 
@@ -1270,7 +979,7 @@ func TestResolveLoopSupport(t *testing.T) {
 		addChain(t, state, "A4", "N4", models.Order{ID: "A4O", Type: models.OrderTypeAttack, PositionID: "DDD", TargetIDs: []models.TerritoryID{"AAA"}})
 		addChainOrders(t, state, "A3", "N3",
 			models.Order{ID: "S1", Type: models.OrderTypeSupport, PositionID: "CCC", TargetIDs: []models.TerritoryID{"AAA", "BBB"}, Liaison: models.LiaisonModeLoop},
-			models.Order{ID: "S2", Type: models.OrderTypeHold, PositionID: "CCC"},
+			models.Order{ID: "S2", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}, PositionID: "CCC"},
 		)
 		validateTestState(t, state)
 
@@ -1309,11 +1018,11 @@ func TestResolveLoopSupport(t *testing.T) {
 			addNoble(state, "N1", "ONE", "P1", "AAA")
 			addNoble(state, "N2", "TWO", "P2", "BBB")
 			addNoble(state, "N3", "THR", "P3", "CCC")
-			addChain(t, state, "A2", "N2", models.Order{ID: "A2O", Type: models.OrderTypeHold, PositionID: "BBB"})
+			addChain(t, state, "A2", "N2", models.Order{ID: "A2O", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"BBB"}, Counts: []int{models.ManeuverRest}, PositionID: "BBB"})
 			addChain(t, state, "A3", "N3", models.Order{ID: "A3O", Type: models.OrderTypeAttack, PositionID: "CCC", TargetIDs: []models.TerritoryID{"BBB"}})
 			addChainOrders(t, state, "A1", "N1",
 				models.Order{ID: "S1", Type: models.OrderTypeSupport, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}, Liaison: models.LiaisonModeLoop},
-				models.Order{ID: "S2", Type: models.OrderTypeHold, PositionID: "AAA"},
+				models.Order{ID: "S2", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"},
 			)
 			validateTestState(t, state)
 
@@ -1342,10 +1051,10 @@ func TestResolveLoopSupport(t *testing.T) {
 			)
 			addNoble(state, "N1", "ONE", "P1", "AAA")
 			addNoble(state, "N2", "TWO", "P2", "BBB")
-			addChain(t, state, "A2", "N2", models.Order{ID: "A2O", Type: models.OrderTypeHold, PositionID: "BBB"})
+			addChain(t, state, "A2", "N2", models.Order{ID: "A2O", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"BBB"}, Counts: []int{models.ManeuverRest}, PositionID: "BBB"})
 			addChainOrders(t, state, "A1", "N1",
 				models.Order{ID: "S1", Type: models.OrderTypeSupport, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}, Liaison: models.LiaisonModeLoop},
-				models.Order{ID: "S2", Type: models.OrderTypeHold, PositionID: "AAA"},
+				models.Order{ID: "S2", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"},
 			)
 			validateTestState(t, state)
 
@@ -1381,7 +1090,7 @@ func TestResolveLoopSupport(t *testing.T) {
 		addNoble(state, "N4", "FOU", "P1", "CCC")
 		addChainOrders(t, state, "A1", "N1",
 			models.Order{ID: "S1", Type: models.OrderTypeSupport, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}, Liaison: models.LiaisonModeLoop},
-			models.Order{ID: "S2", Type: models.OrderTypeHold, PositionID: "AAA"},
+			models.Order{ID: "S2", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"},
 		)
 		addChain(t, state, "A2", "N2", models.Order{ID: "A2O", Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"DDD"}})
 		addChain(t, state, "A4", "N4", models.Order{ID: "A4O", Type: models.OrderTypeAttack, PositionID: "CCC", TargetIDs: []models.TerritoryID{"BBB"}})
@@ -1425,9 +1134,9 @@ func TestResolveLoopSupport(t *testing.T) {
 		addInfrastructure(state, models.Infrastructure{ID: "I4", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "DDD"})
 		addChainOrders(t, state, "A1", "N1",
 			models.Order{ID: "S1", Type: models.OrderTypeSupport, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}, Liaison: models.LiaisonModeLoop},
-			models.Order{ID: "S2", Type: models.OrderTypeHold, PositionID: "AAA"},
+			models.Order{ID: "S2", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"},
 		)
-		addChain(t, state, "A2", "N2", models.Order{ID: "A2O", Type: models.OrderTypeHold, PositionID: "BBB"})
+		addChain(t, state, "A2", "N2", models.Order{ID: "A2O", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"BBB"}, Counts: []int{models.ManeuverRest}, PositionID: "BBB"})
 		addChain(t, state, "A4", "N4", models.Order{ID: "A4O", Type: models.OrderTypeAttack, PositionID: "DDD", TargetIDs: []models.TerritoryID{"BBB"}})
 		addChain(t, state, "A5", "N5", models.Order{ID: "A5O", Type: models.OrderTypeSupport, PositionID: "EEE", TargetIDs: []models.TerritoryID{"DDD", "BBB"}})
 		validateTestState(t, state)
@@ -1523,7 +1232,7 @@ func loopPillageState(t *testing.T, infrastructure *models.Infrastructure) *mode
 	}
 	addChainOrders(t, state, "A1", "N1",
 		models.Order{Type: models.OrderTypePillage, PositionID: "AAA", Liaison: models.LiaisonModeLoop},
-		models.Order{Type: models.OrderTypeHold, PositionID: "AAA", Liaison: models.LiaisonModeLoop},
+		models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA", Liaison: models.LiaisonModeLoop},
 	)
 	validateTestState(t, state)
 	return state

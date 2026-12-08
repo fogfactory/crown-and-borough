@@ -21,14 +21,13 @@ import (
 
 // The adjudication corpus pins the observable result of Resolve on a large
 // set of random action turns: every seed builds a small board with attacks,
-// supports, holds, joins, dispersions and pillages, and the golden file keeps
-// a digest of the full Resolution (state and events) of that turn and of the
-// following one, which replays the surviving chains (loops, pending
-// dispersions). It was recorded before the adjudicator was rewritten as a
-// decision graph; the seeds on which the rewrite intentionally differs are
-// listed with their reason and their current digests in the divergences
-// file. Turns on which the previous adjudicator returned an error are
-// recorded as such and not compared.
+// supports, maneuvers (whole-army, split, staying put) and pillages, and the
+// golden file keeps a digest of the full Resolution (state and events) of that
+// turn and of the following one, which replays the surviving chains (loops).
+// The seeds on which the current adjudicator intentionally differs from the
+// golden file are listed with their reason and their current digests in the
+// divergences file. Turns on which the recording adjudicator returned an
+// error are recorded as such and not compared.
 //
 // After a deliberate rule change, -corpus.update records the current results
 // as the new reference and empties the divergences list.
@@ -274,7 +273,7 @@ func assertControlAnchored(t *testing.T, seed int64, turn int, state *models.Gam
 }
 
 // corpusState builds a valid action-turn state from seed. Every order is
-// statically valid (adjacent targets, terminal joins), so Resolve reaches the
+// statically valid (adjacent targets), so Resolve reaches the
 // adjudicator; supports favour real attacks to exercise the combat table.
 // Besides the state, it returns the control the turn starts from: the
 // controllers derived from the armies, plus the empty castles that stay held
@@ -393,7 +392,7 @@ func corpusState(t *testing.T, seed int64) (*models.GameState, string, map[model
 			attacks[army.TerritoryID] = target
 			orderFor[army.ID] = models.Order{Type: models.OrderTypeAttack, TargetIDs: []models.TerritoryID{target}}
 		case roll < 48:
-			orderFor[army.ID] = models.Order{Type: models.OrderTypeJoin, TargetIDs: []models.TerritoryID{pick(army.TerritoryID)}}
+			orderFor[army.ID] = models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{pick(army.TerritoryID)}, Counts: []int{models.ManeuverRest}}
 		case roll < 62:
 			targetCount := 1 + random.Intn(army.Size+1)
 			targets := make([]models.TerritoryID, 0, targetCount)
@@ -404,7 +403,11 @@ func corpusState(t *testing.T, seed int64) (*models.GameState, string, map[model
 					targets = append(targets, pick(army.TerritoryID))
 				}
 			}
-			order := models.Order{Type: models.OrderTypeDisperse, TargetIDs: targets}
+			counts := make([]int, len(targets))
+			for index := range counts {
+				counts[index] = 1
+			}
+			order := models.Order{Type: models.OrderTypeManeuver, TargetIDs: targets, Counts: counts}
 			if random.Intn(10) < 7 {
 				order.NobleAssignments = map[models.TerritoryID][]models.NobleCode{targets[random.Intn(len(targets))]: {"*"}}
 			}
@@ -412,7 +415,7 @@ func corpusState(t *testing.T, seed int64) (*models.GameState, string, map[model
 		case roll < 66:
 			orderFor[army.ID] = models.Order{Type: models.OrderTypePillage}
 		case roll < 74:
-			orderFor[army.ID] = models.Order{Type: models.OrderTypeHold}
+			orderFor[army.ID] = stayAt(army.TerritoryID)
 		case roll < 94:
 			// Supports are chosen once every attack is known.
 		default:
@@ -447,7 +450,7 @@ func corpusState(t *testing.T, seed int64) (*models.GameState, string, map[model
 				}
 			}
 			if len(destinations) == 0 {
-				orderFor[army.ID] = models.Order{Type: models.OrderTypeHold}
+				orderFor[army.ID] = stayAt(army.TerritoryID)
 				break
 			}
 			orderFor[army.ID] = models.Order{Type: models.OrderTypeSupport, TargetIDs: []models.TerritoryID{supported, destinations[random.Intn(len(destinations))]}}
@@ -464,8 +467,8 @@ func corpusState(t *testing.T, seed int64) (*models.GameState, string, map[model
 			order.Liaison = models.LiaisonModeLoop
 		}
 		orders := []models.Order{order}
-		if order.Type != models.OrderTypeJoin && random.Intn(5) == 0 {
-			orders = append(orders, models.Order{Type: models.OrderTypeHold, PositionID: army.TerritoryID})
+		if random.Intn(5) == 0 {
+			orders = append(orders, stayAt(army.TerritoryID))
 		}
 		addChainOrders(t, state, army.ID, nobleOf[army.ID], orders...)
 		fmt.Fprintf(&description, "  %s(%s,%d)@%s %s %v %v %s\n", army.ID, army.OwnerID, army.Size, army.TerritoryID, order.Type, order.TargetIDs, order.NobleAssignments, order.Liaison)

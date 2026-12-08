@@ -27,12 +27,12 @@ func TestResolveTurnRejectsConcurrentReceptionsFromTwoNobles(t *testing.T) {
 			{
 				Player: p1,
 				Noble:  models.NobleCode(firstNoble.Code),
-				Text:   firstNoble.Code + "\nH " + string(position.ID),
+				Text:   firstNoble.Code + "\n" + string(position.ID) + " M " + string(position.ID) + "+",
 			},
 			{
 				Player: p1,
 				Noble:  "ZZZ",
-				Text:   "ZZZ\nH " + string(position.ID),
+				Text:   "ZZZ\n" + string(position.ID) + " M " + string(position.ID) + "+",
 			},
 		},
 	})
@@ -74,12 +74,12 @@ func TestResolveTurnChecksOwnershipBeforeConcurrentReception(t *testing.T) {
 			{
 				Player: p1,
 				Noble:  models.NobleCode(p1Noble.Code),
-				Text:   p1Noble.Code + "\nH " + string(position.ID),
+				Text:   p1Noble.Code + "\n" + string(position.ID) + " M " + string(position.ID) + "+",
 			},
 			{
 				Player: p2,
 				Noble:  models.NobleCode(p2Noble.Code),
-				Text:   p2Noble.Code + "\nH " + string(position.ID),
+				Text:   p2Noble.Code + "\n" + string(position.ID) + " M " + string(position.ID) + "+",
 			},
 		},
 	})
@@ -135,17 +135,17 @@ func TestResolveTurnKeepsOtherArmyReceptionInSameSubmission(t *testing.T) {
 			{
 				Player: p1,
 				Noble:  models.NobleCode(firstNoble.Code),
-				Text:   firstNoble.Code + "\nH " + string(firstPosition.ID) + "\nH " + string(firstPosition.ID),
+				Text:   firstNoble.Code + "\n" + string(firstPosition.ID) + " M " + string(firstPosition.ID) + "+" + "\n" + string(firstPosition.ID) + " M " + string(firstPosition.ID) + "+",
 			},
 			{
 				Player: p1,
 				Noble:  "ZZZ",
-				Text:   "ZZZ\nH " + string(secondPosition.ID),
+				Text:   "ZZZ\n" + string(secondPosition.ID) + " M " + string(secondPosition.ID) + "+",
 			},
 			{
 				Player: p1,
 				Noble:  "YYY",
-				Text:   "YYY\nH " + string(secondPosition.ID),
+				Text:   "YYY\n" + string(secondPosition.ID) + " M " + string(secondPosition.ID) + "+",
 			},
 		},
 	})
@@ -229,8 +229,7 @@ func TestResolveTurnRejectsEveryStaticChainErrorWithItsLine(t *testing.T) {
 	}
 	noble := gameNobleForPlayer(t, game, "P1")
 	army := gameArmyForPlayer(t, game, "P1")
-	neighbor := territoryByID(game.Territories, army.TerritoryID).Neighbors(models.ReachAttack)[0]
-	text := noble.Code + "\n" + string(army.TerritoryID) + " J " + string(neighbor) + "\nH " + string(neighbor)
+	text := noble.Code + "\n" + string(army.TerritoryID) + " T " + string(army.TerritoryID) + " 1\n" + string(army.TerritoryID) + " M " + string(army.TerritoryID) + "+"
 
 	_, err = ResolveTurn(game, testBalance(), OrdersInput{
 		Chains: []ChainSubmission{{Player: "P1", Noble: models.NobleCode(noble.Code), Text: text}},
@@ -239,7 +238,7 @@ func TestResolveTurnRejectsEveryStaticChainErrorWithItsLine(t *testing.T) {
 	if !errors.As(err, &inputErrors) || len(inputErrors.Errors) != 1 {
 		t.Fatalf("ResolveTurn error = %v, want one input error", err)
 	}
-	if got := inputErrors.Errors[0]; got.Code != "join_not_last" || got.Line != 2 {
-		t.Fatalf("input error = %#v, want join_not_last on line 2", got)
+	if got := inputErrors.Errors[0]; got.Code != "transfer_same_position" || got.Line != 2 {
+		t.Fatalf("input error = %#v, want transfer_same_position on line 2", got)
 	}
 }

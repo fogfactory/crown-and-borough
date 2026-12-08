@@ -45,7 +45,7 @@ func ownChains(state *models.GameState) []engine.ChainSubmission {
 			chains = append(chains, engine.ChainSubmission{
 				Player: "P1",
 				Noble:  models.NobleCode(noble.Code),
-				Text:   noble.Code + "\nH " + string(noble.LocationID),
+				Text:   noble.Code + "\n" + string(noble.LocationID) + " M " + string(noble.LocationID) + "+",
 			})
 		}
 	}
@@ -212,35 +212,35 @@ func TestRemoveInvalid(t *testing.T) {
 		},
 		{
 			name:   "an appeasement error with no matching line drops the special entries",
-			input:  engine.OrdersInput{Special: []engine.DeckSubmission{{Player: "P1", Text: "a\nb"}}, Chains: []engine.ChainSubmission{chain("HUG", "HUG\nH X")}},
+			input:  engine.OrdersInput{Special: []engine.DeckSubmission{{Player: "P1", Text: "a\nb"}}, Chains: []engine.ChainSubmission{chain("HUG", "HUG\nX M X+")}},
 			errs:   []engine.InputError{{Player: "P1", Noble: "BER", Code: "appeasement_out_of_season"}},
-			want:   engine.OrdersInput{Special: []engine.DeckSubmission{}, Chains: []engine.ChainSubmission{chain("HUG", "HUG\nH X")}},
+			want:   engine.OrdersInput{Special: []engine.DeckSubmission{}, Chains: []engine.ChainSubmission{chain("HUG", "HUG\nX M X+")}},
 			wantOK: true,
 		},
 		{
 			name:   "a duplicate emission drops the later chain",
-			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nH A"), chain("HUG", "HUG\nH B")}},
+			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nA M A+"), chain("HUG", "HUG\nB M B+")}},
 			errs:   []engine.InputError{{Player: "P1", Noble: "HUG", Source: engine.InputSourceChain, Code: "duplicate_emission"}},
-			want:   engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nH A")}},
+			want:   engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nA M A+")}},
 			wantOK: true,
 		},
 		{
 			name:   "a chain error only drops that chain",
-			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nH A"), chain("ROS", "ROS\nbad")}},
+			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nA M A+"), chain("ROS", "ROS\nbad")}},
 			errs:   []engine.InputError{{Player: "P1", Noble: "ROS", Source: engine.InputSourceChain, Line: 2}},
-			want:   engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nH A")}},
+			want:   engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nA M A+")}},
 			wantOK: true,
 		},
 		{
 			name:   "a chain submitted without its noble is found by its header",
-			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("", "# my chain\nhug\nH A"), chain("", "ROS\nH B")}},
+			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("", "# my chain\nhug\nA M A+"), chain("", "ROS\nB M B+")}},
 			errs:   []engine.InputError{{Player: "P1", Noble: "HUG", Source: engine.InputSourceChain, Line: 2}},
-			want:   engine.OrdersInput{Chains: []engine.ChainSubmission{chain("", "ROS\nH B")}},
+			want:   engine.OrdersInput{Chains: []engine.ChainSubmission{chain("", "ROS\nB M B+")}},
 			wantOK: true,
 		},
 		{
 			name:   "an unattributable chain error gives up",
-			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nH A")}},
+			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nA M A+")}},
 			errs:   []engine.InputError{{Player: "P1", Noble: "ZZZ", Source: engine.InputSourceChain}},
 			wantOK: false,
 		},

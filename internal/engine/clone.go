@@ -201,14 +201,6 @@ func cloneChain(source models.Chain) models.Chain {
 	for i, order := range source.Orders {
 		clone.Orders[i] = cloneOrder(order)
 	}
-	if source.PendingDisperse != nil {
-		clone.PendingDisperse = &models.PendingDisperse{
-			ArmyID:           source.PendingDisperse.ArmyID,
-			SourceID:         source.PendingDisperse.SourceID,
-			TargetIDs:        cloneSlice(source.PendingDisperse.TargetIDs),
-			NobleAssignments: cloneNobleAssignments(source.PendingDisperse.NobleAssignments),
-		}
-	}
 	return clone
 }
 

@@ -165,7 +165,7 @@ const report: TurnReport = {
       targets: ['BRU'],
       liaison: 'single',
       outcome: 'invalid',
-      reason: 'invalid_offensive_support',
+      reason: 'support_void',
       progression: 'broken',
       indexBefore: 1,
       indexAfter: 1,
@@ -176,11 +176,11 @@ const report: TurnReport = {
       order: 'O3',
       owner: 'P1',
       noble: 'JEA',
-      type: 'hold',
+      type: 'pillage',
       source: 'ROS',
       liaison: 'single',
       outcome: 'failure',
-      reason: 'allied_destination',
+      reason: 'nothing_to_pillage',
       progression: 'broken',
       indexBefore: 1,
       indexAfter: 1,
@@ -1468,7 +1468,7 @@ describe('ReportPanel', () => {
     expect(screen.getByText('Resolution complete')).toBeInTheDocument()
     expect(screen.getAllByText('Success')).not.toHaveLength(0)
     expect(screen.getByText(/Insufficient resources/)).toBeInTheDocument()
-    expect(screen.getByText('The offensive support is invalid.')).toBeInTheDocument()
+    expect(screen.getByText('Support void')).toBeInTheDocument()
   })
 })
 
@@ -1930,7 +1930,7 @@ describe('ReportPanel event cards', () => {
           visibility: 'known',
           army: 'A2',
           owner: 'P2',
-          type: 'hold',
+          type: 'pillage',
           source: 'BRU',
           outcome: 'failure',
         },
@@ -1974,7 +1974,7 @@ describe('ReportPanel event cards', () => {
     expect(houses).toHaveTextContent(
       'The army at Bruyères (BRU) sends troops to Rosemont (ROS).',
     )
-    expect(houses).toHaveTextContent('The army at Bruyères (BRU) holds its position.')
+    expect(houses).toHaveTextContent('The army at Bruyères (BRU) pillages the territory.')
     const last = Array.from(document.querySelectorAll('[data-report-category]')).at(-1)
     expect(last).toBe(houses)
     const rumors = document.querySelector('[data-report-rumors]') as HTMLElement
@@ -2275,7 +2275,7 @@ describe('ReportPanel event cards', () => {
         },
       ],
       orders: [
-        { type: 'hold', source: 'ROS', outcome: 'success', visibility: 'hidden' },
+        { type: 'pillage', source: 'ROS', outcome: 'success', visibility: 'hidden' },
         {
           army: 'A2',
           owner: 'P2',

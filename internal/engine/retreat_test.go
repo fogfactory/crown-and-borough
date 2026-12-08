@@ -94,7 +94,7 @@ func TestResolveRetreatToControlledEmptyCastle_Bucket1(t *testing.T) {
 	// CCC is P1's own castle: its capital, a permanent anchor with no army.
 	setCapital(state, "P1", "I1")
 
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
 	validateTestState(t, state)
 
@@ -133,7 +133,7 @@ func TestResolveRetreatToControlledEmptyCastle_OverridesAttackedTerritory(t *tes
 	// instead of falling through with every other empty cell (#215).
 	setCapital(state, "P1", "I1")
 
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
 	// A3 attacks CCC (force 1 vs castle bonus 1 -> standoff, bounces back to DDD)
 	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeAttack, PositionID: "DDD", TargetIDs: []models.TerritoryID{"CCC"}})
@@ -171,7 +171,7 @@ func TestResolveRetreatNeutralEmptyCastleNowAvailable(t *testing.T) {
 	// CCC is a neutral castle: never owned, no fief, no capital.
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "CCC"})
 
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
 	validateTestState(t, state)
 
@@ -209,7 +209,7 @@ func TestResolveRetreatEnemyCapitalCastleExcluded(t *testing.T) {
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "CCC"})
 	setCapital(state, "P3", "I1")
 
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
 	validateTestState(t, state)
 
@@ -242,9 +242,9 @@ func TestResolveRetreatEmptyOtherBeatsFriendlyArmy(t *testing.T) {
 	addNoble(state, "N2", "TWO", "P2", "BBB")
 	addNoble(state, "N3", "THR", "P1", "DDD")
 
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
-	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeHold, PositionID: "DDD"})
+	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"DDD"}, Counts: []int{models.ManeuverRest}, PositionID: "DDD"})
 	validateTestState(t, state)
 
 	resolution, err := Resolve(state, testBalance())
@@ -297,11 +297,11 @@ func TestResolveRetreatFriendlyArmySequentialMerge(t *testing.T) {
 	// on its exponential cost (#208), which EEE has no other stock to cover.
 	setTerritoryResources(state, "EEE", 10)
 
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
-	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeHold, PositionID: "CCC"})
+	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}, PositionID: "CCC"})
 	addChain(t, state, "A4", "N4", models.Order{Type: models.OrderTypeAttack, PositionID: "DDD", TargetIDs: []models.TerritoryID{"CCC"}})
-	addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeHold, PositionID: "EEE"})
+	addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"EEE"}, Counts: []int{models.ManeuverRest}, PositionID: "EEE"})
 	validateTestState(t, state)
 
 	resolution, err := Resolve(state, testBalance())
@@ -374,11 +374,11 @@ func TestResolveRetreatFriendlyArmyMultipleSize1(t *testing.T) {
 	addNoble(state, "N4", "FOU", "P2", "DDD")
 	addNoble(state, "N5", "FIV", "P1", "EEE")
 
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
-	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeHold, PositionID: "CCC"})
+	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}, PositionID: "CCC"})
 	addChain(t, state, "A4", "N4", models.Order{Type: models.OrderTypeAttack, PositionID: "DDD", TargetIDs: []models.TerritoryID{"CCC"}})
-	addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeHold, PositionID: "EEE"})
+	addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"EEE"}, Counts: []int{models.ManeuverRest}, PositionID: "EEE"})
 	// A1 and A3 both retreat into and fuse with A5 at EEE this same turn,
 	// growing it to size 3: ravitaillement now resolves after that fusion,
 	// on its exponential cost (#208), which EEE has no other stock to cover.
@@ -417,9 +417,9 @@ func TestResolveRetreatFriendlyArmyDislodgedHostExcluded(t *testing.T) {
 	addNoble(state, "N3", "THR", "P1", "CCC")
 	addNoble(state, "N4", "FOU", "P2", "DDD")
 
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
-	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeHold, PositionID: "CCC"})
+	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}, PositionID: "CCC"})
 	addChain(t, state, "A4", "N4", models.Order{Type: models.OrderTypeAttack, PositionID: "DDD", TargetIDs: []models.TerritoryID{"CCC"}})
 	validateTestState(t, state)
 
@@ -471,7 +471,7 @@ func TestResolveRetreatSupplyLineTieBreakWithinBucket(t *testing.T) {
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "SRC"})
 	setCapital(state, "P1", "I1")
 
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
 	validateTestState(t, state)
 
@@ -536,9 +536,9 @@ func TestResolveRetreatProcessingOrderByOriginTerritory(t *testing.T) {
 	addNoble(state, "N1", "ONE", "P1", "ZZZ")
 	addNoble(state, "N3", "THR", "P2", "YYY")
 
-	addChain(t, state, "A10", "N10", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A10", "N10", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "ZZZ"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"ZZZ"}, Counts: []int{models.ManeuverRest}, PositionID: "ZZZ"})
 	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeAttack, PositionID: "YYY", TargetIDs: []models.TerritoryID{"ZZZ"}})
 	validateTestState(t, state)
 
@@ -590,12 +590,12 @@ func TestResolveRetreatFriendlyHostStarvingRankedLast(t *testing.T) {
 			addNoble(state, "N1", "ONE", "P1", "AAA")
 			addNoble(state, "N2", "TWO", "P2", "BBB")
 			addNoble(state, "N5", "FIV", "P1", "EEE")
-			addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+			addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 			addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
-			addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeHold, PositionID: "EEE"})
+			addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"EEE"}, Counts: []int{models.ManeuverRest}, PositionID: "EEE"})
 			if tt.suppliedHost {
 				addNoble(state, "N6", "SIX", "P1", "FFF")
-				addChain(t, state, "A6", "N6", models.Order{Type: models.OrderTypeHold, PositionID: "FFF"})
+				addChain(t, state, "A6", "N6", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"FFF"}, Counts: []int{models.ManeuverRest}, PositionID: "FFF"})
 			}
 			validateTestState(t, state)
 
@@ -651,11 +651,11 @@ func TestResolveRetreatFriendlyArmyMergeAfterEmptyRetreatAppend(t *testing.T) {
 	setTerritoryResources(state, "EEE", 10)
 	setTerritoryResources(state, "FFF", 10)
 
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
-	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeHold, PositionID: "CCC"})
+	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}, PositionID: "CCC"})
 	addChain(t, state, "A4", "N4", models.Order{Type: models.OrderTypeAttack, PositionID: "DDD", TargetIDs: []models.TerritoryID{"CCC"}})
-	addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeHold, PositionID: "EEE"})
+	addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"EEE"}, Counts: []int{models.ManeuverRest}, PositionID: "EEE"})
 	validateTestState(t, state)
 
 	resolution, err := Resolve(state, testBalance())
@@ -694,9 +694,9 @@ func retreatCollisionState(t *testing.T, a3Owner models.PlayerID) *models.GameSt
 	addNoble(state, "N2", "TWO", "P2", "BBB")
 	addNoble(state, "N3", "THR", a3Owner, "CCC")
 	addNoble(state, "N4", "FOU", "P2", "DDD")
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
-	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeHold, PositionID: "CCC"})
+	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}, PositionID: "CCC"})
 	addChain(t, state, "A4", "N4", models.Order{Type: models.OrderTypeAttack, PositionID: "DDD", TargetIDs: []models.TerritoryID{"CCC"}})
 	validateTestState(t, state)
 	return state
@@ -777,11 +777,11 @@ func retreatTripleCollisionState(t *testing.T, a5Owner models.PlayerID) *models.
 	addNoble(state, "N4", "FOU", "P2", "DDD")
 	addNoble(state, "N5", "FIV", a5Owner, "FFF")
 	addNoble(state, "N6", "SIX", "P2", "GGG")
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
-	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeHold, PositionID: "CCC"})
+	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}, PositionID: "CCC"})
 	addChain(t, state, "A4", "N4", models.Order{Type: models.OrderTypeAttack, PositionID: "DDD", TargetIDs: []models.TerritoryID{"CCC"}})
-	addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeHold, PositionID: "FFF"})
+	addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"FFF"}, Counts: []int{models.ManeuverRest}, PositionID: "FFF"})
 	addChain(t, state, "A6", "N6", models.Order{Type: models.OrderTypeAttack, PositionID: "GGG", TargetIDs: []models.TerritoryID{"FFF"}})
 	validateTestState(t, state)
 	return state

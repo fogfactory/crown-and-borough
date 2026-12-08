@@ -1809,7 +1809,7 @@ func TestResolveWinterTruceMultiPlayerAndDeterminism(t *testing.T) {
 			[]models.Army{{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 10}},
 		)
 		addNoble(state, "N1", "ONE", "P1", "AAA")
-		addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+		addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 		validateTestState(t, state)
 
 		resolution, err := ResolveWinter(state, testBalance(), nil)

@@ -63,7 +63,7 @@ type FamineRiskForecast struct {
 // necessarily assumes no order changes anything else before resolution — most
 // of all that every army stays exactly where it is now, since ravitaillement
 // resolves on post-movement, post-combat positions (#208) that this snapshot,
-// taken before any order runs, cannot foresee (no attack, join, dispersal,
+// taken before any order runs, cannot foresee (no attack, maneuver,
 // transfer, or newly built infrastructure) — it is a snapshot of "if nothing
 // moves and orders stay exactly as currently drafted", not a guarantee.
 // Ravitaillement never happens in winter, so a winter state always forecasts
