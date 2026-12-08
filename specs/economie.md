@@ -108,6 +108,9 @@ Issues : [#192](https://github.com/fogfactory/crown-and-borough/issues/192)
 (fiefs), [#927](https://github.com/fogfactory/crown-and-borough/issues/927)
 (noble, bonus, occupation).
 
+**Appliqué** (rente et revenu d'occupation ; la production physique et la grille
+restent à livrer).
+
 L'économie repose sur deux flux distincts :
 
 - les **revenus directs** : la **rente seigneuriale** (territoires d'un
@@ -181,9 +184,9 @@ par le réseau et ne peuvent pas être interceptés.
   ligne par région et par destination (revenu d'occupation). Une ligne de fief
   liste ses territoires et les villages qu'ils portent ; un moulin se compte
   sur la ligne de son fief, ou de sa région hors fief. Le rapport signale en
-  outre les **rentes perdues** (territoire de fief occupé), les **revenus
-  d'occupation** perçus, les occupations sans noble (sans revenu) et les
-  lignes de ravitaillement coupées.
+  outre les **rentes perdues** (territoire de fief occupé, avec le montant
+  perdu et 0 R perçu), les **revenus d'occupation** perçus et les lignes de
+  ravitaillement coupées ; une occupation sans noble n'est pas rapportée.
 
 ### Taxes
 

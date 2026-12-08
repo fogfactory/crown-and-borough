@@ -30,11 +30,15 @@ func creditRoyalTaxSupplements(ctx *resolutionContext) {
 		}
 		amount := 0
 		for _, territoryID := range fief.Territories {
-			if !controlledBy(ctx.controllerNow, fief.OwnerID, territoryID) {
-				continue
+			for _, revenue := range ctx.territoryRevenues(territoryID) {
+				if revenue.kind != IncomeKindRent || revenue.lost {
+					continue
+				}
+				// The supplement equals the rent, harvest included, without
+				// the seigneurial tax (the two never apply together).
+				parts := ctx.revenueAmount(territoryID, revenue.base, false)
+				amount += parts.base + parts.bonus
 			}
-			parts := territoryIncomeParts(ctx, territoryID)
-			amount += parts.base + parts.bonus
 		}
 		creditRoyalFlow(ctx, playerID, amount, incomeSourceRoyalTax, fief.CapitalTerritoryID)
 	}

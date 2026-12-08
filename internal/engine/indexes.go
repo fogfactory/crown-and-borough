@@ -332,14 +332,14 @@ func (ctx *resolutionContext) hasFortifiedVillage(territoryID models.TerritoryID
 }
 
 // villageProduction is the R per action turn the village on territoryID
-// yields before any harvest effect: village_income per level, so nothing for
+// yields before any harvest effect: village_production per level (the stock a village produces, distinct from the flat village_bonus of rent and occupation income), so nothing for
 // a level-0 village or a territory without a village.
 func (ctx *resolutionContext) villageProduction(territoryID models.TerritoryID) int {
 	infrastructure := ctx.infrastructureAt(territoryID)
 	if infrastructure == nil || infrastructure.Type != models.InfraTypeVillage {
 		return 0
 	}
-	return infrastructure.Level * ctx.balance.VillageIncome
+	return infrastructure.Level * ctx.balance.VillageProduction
 }
 
 func (ctx *resolutionContext) rebuildOccupancy() error {

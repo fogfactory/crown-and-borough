@@ -280,6 +280,11 @@ type Event struct {
 	SentRations          map[models.TerritoryID]int `json:"sentRations,omitempty"`
 	TerritoryCount       int                        `json:"territoryCount,omitempty"`
 	VillageCount         int                        `json:"villageCount,omitempty"`
+	// IncomeKind tells a rent line from an occupation income line.
+	IncomeKind IncomeKind `json:"incomeKind,omitempty"`
+	// LostRents are the territories of a fief whose rent was lost to an
+	// occupation, with what each would have paid.
+	LostRents []IncomeLoss `json:"lostRents,omitempty"`
 	// IncomeVillages details the villages of an income line: what each one brings.
 	IncomeVillages []IncomeVillage `json:"incomeVillages,omitempty"`
 	// TerritoryAmount is what the territories of an income line bring, villages apart.
@@ -325,4 +330,10 @@ type Event struct {
 	FiefCapitalID   models.TerritoryID   `json:"fiefCapital,omitempty"`
 	FiefTitle       models.FiefTitle     `json:"fiefTitle,omitempty"`
 	FiefTerritories []models.TerritoryID `json:"fiefTerritories,omitempty"`
+}
+
+// IncomeLoss is the rent one occupied fief territory did not pay.
+type IncomeLoss struct {
+	Territory models.TerritoryID `json:"territory"`
+	Amount    int                `json:"amount"`
 }

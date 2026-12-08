@@ -12,8 +12,11 @@ import (
 
 func testBalance() assetgen.Balance {
 	return assetgen.Balance{
-		TerritoryIncome:    1,
-		VillageIncome:      1,
+		SeigneurialRent:    1,
+		OccupationIncome:   1,
+		VillageBonus:       1,
+		FiefCapitalBonus:   1,
+		VillageProduction:  1,
 		SupplyRange:        3,
 		DepotRangeBonus:    2,
 		CostBase:           2,
@@ -104,7 +107,7 @@ func keepTestArmiesSupplied(state *models.GameState) {
 		})
 		// The village has no capital or closer settlement to compete with, so
 		// it always receives its own territory income (territory + village).
-		stock := armyCost(army.Size, balance.CostBase) - (balance.TerritoryIncome + balance.VillageIncome) - 1
+		stock := armyCost(army.Size, balance.CostBase) - (balance.SeigneurialRent + balance.VillageProduction) - 1
 		if stock < 0 {
 			stock = 0
 		}

@@ -199,7 +199,7 @@ func resolveNeutralFamines(ctx *resolutionContext) {
 
 // produceNeutralStocks credits the local production of every unclaimed
 // territory that carries a village or a mill into its own stock: a village's
-// harvest-adjusted village_income, a mill's level-based production
+// harvest-adjusted village_production, a mill's level-based production
 // (millSelfProductionBreakdown: an uncontrolled mill is its own recipient,
 // #470). The next army to control the territory finds that stock there, as a
 // supply source and for a transfer.

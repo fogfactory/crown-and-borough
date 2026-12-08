@@ -14,8 +14,11 @@ import (
 // Balance contains every editable numerical game rule. FirstNames is loaded
 // alongside balance.yaml so pure engine resolvers can create nobles without I/O.
 type Balance struct {
-	TerritoryIncome         int                    `json:"territory_income" yaml:"territory_income"`
-	VillageIncome           int                    `json:"village_income" yaml:"village_income"`
+	SeigneurialRent         int                    `json:"seigneurial_rent" yaml:"seigneurial_rent"`
+	OccupationIncome        int                    `json:"occupation_income" yaml:"occupation_income"`
+	VillageBonus            int                    `json:"village_bonus" yaml:"village_bonus"`
+	FiefCapitalBonus        int                    `json:"fief_capital_bonus" yaml:"fief_capital_bonus"`
+	VillageProduction       int                    `json:"village_production" yaml:"village_production"`
 	VillageMaxLevel         int                    `json:"village_max_level" yaml:"village_max_level"`
 	SupplyRange             int                    `json:"supply_range" yaml:"supply_range"`
 	DepotRangeBonus         int                    `json:"depot_range_bonus" yaml:"depot_range_bonus"`
@@ -208,8 +211,11 @@ type Costs struct {
 }
 
 type rawBalance struct {
-	TerritoryIncome         *int              `yaml:"territory_income"`
-	VillageIncome           *int              `yaml:"village_income"`
+	SeigneurialRent         *int              `yaml:"seigneurial_rent"`
+	OccupationIncome        *int              `yaml:"occupation_income"`
+	VillageBonus            *int              `yaml:"village_bonus"`
+	FiefCapitalBonus        *int              `yaml:"fief_capital_bonus"`
+	VillageProduction       *int              `yaml:"village_production"`
 	VillageMaxLevel         *int              `yaml:"village_max_level"`
 	SupplyRange             *int              `yaml:"supply_range"`
 	DepotRangeBonus         *int              `yaml:"depot_range_bonus"`
@@ -367,11 +373,23 @@ func LoadBalance(dir string) (Balance, error) {
 }
 
 func (raw rawBalance) balance(path string) (Balance, error) {
-	territoryIncome, err := requiredNonNegativeInt(path, "territory_income", raw.TerritoryIncome)
+	seigneurialRent, err := requiredNonNegativeInt(path, "seigneurial_rent", raw.SeigneurialRent)
 	if err != nil {
 		return Balance{}, err
 	}
-	villageIncome, err := requiredNonNegativeInt(path, "village_income", raw.VillageIncome)
+	occupationIncome, err := requiredNonNegativeInt(path, "occupation_income", raw.OccupationIncome)
+	if err != nil {
+		return Balance{}, err
+	}
+	villageBonus, err := requiredNonNegativeInt(path, "village_bonus", raw.VillageBonus)
+	if err != nil {
+		return Balance{}, err
+	}
+	fiefCapitalBonus, err := requiredNonNegativeInt(path, "fief_capital_bonus", raw.FiefCapitalBonus)
+	if err != nil {
+		return Balance{}, err
+	}
+	villageProduction, err := requiredNonNegativeInt(path, "village_production", raw.VillageProduction)
 	if err != nil {
 		return Balance{}, err
 	}
@@ -492,8 +510,11 @@ func (raw rawBalance) balance(path string) (Balance, error) {
 		return Balance{}, err
 	}
 	return Balance{
-		TerritoryIncome:         territoryIncome,
-		VillageIncome:           villageIncome,
+		SeigneurialRent:         seigneurialRent,
+		OccupationIncome:        occupationIncome,
+		VillageBonus:            villageBonus,
+		FiefCapitalBonus:        fiefCapitalBonus,
+		VillageProduction:       villageProduction,
 		VillageMaxLevel:         villageMaxLevel,
 		SupplyRange:             supplyRange,
 		DepotRangeBonus:         depotRangeBonus,

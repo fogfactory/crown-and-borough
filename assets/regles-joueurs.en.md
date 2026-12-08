@@ -333,14 +333,14 @@ summary shows the projected famine risk.
 ### Income and production
 
 - **Seigneurial rent.** Each action season, a territory of your fief yields
-  {{territory_income}} R, +1 R if it carries a village, +1 R if it is the
+  {{seigneurial_rent}} R, +1 R if it carries a village, +1 R if it is the
   fief's capital. It is paid directly **onto the fief's capital**: it cannot be
   intercepted. A fief territory occupied by the enemy pays no rent while the
   occupation lasts; if an adversary occupies the **fief's capital**, the whole
   fief's rent is lost. It is doubled by the seigneurial tax and by an Abundant
   harvest, and removed by the Bad harvest calamity.
 - **Occupation income.** A territory occupied by one of your armies yields
-  {{territory_income}} R (+1 R if it carries a village) to your capital,
+  {{seigneurial_rent}} R (+1 R if it carries a village) to your capital,
   **if one of your nobles** is present on it. It also applies to an enemy
   fief's territory or an enemy capital you occupy; it does not add to the rent
   of a territory of your own fief. Your capital outside a fief pays without a
@@ -354,7 +354,7 @@ summary shows the projected famine risk.
   owns the territory; it does not move in winter, and the territory's owner
   cannot reach it while the occupation lasts.
   - **Villages.** A village has a level from 0 (ruin) to
-    {{village_max_level}}. It produces {{village_income}} R per level.
+    {{village_max_level}}. It produces {{village_production}} R per level.
   - **Mills.** A level `N` mill produces `N` R. It pours its output into the
     nearest village, otherwise the nearest castle, **ruins excluded**, within
     {{supply_range}} territories, provided it has the same allegiance (yours,
@@ -390,7 +390,7 @@ capital, or held by an army. Otherwise they are **inert**.
 | Infrastructure | Role | If pillaged |
 |---|---|---|
 | Castle | Defense +{{castle_defense_bonus}}, source, receives its fief's rent if it is its capital | Falls into ruin |
-| Village | Produces {{village_income}} R per level into its stock, +1 R to its territory's rent | Loses 1 level (0 = ruin) |
+| Village | Produces {{village_production}} R per level into its stock, +1 R to its territory's rent | Loses 1 level (0 = ruin) |
 | Fortified village | Like a village, plus a castle's defense | Its wall falls |
 | Mill | `N` R per season | Loses 1 level, disappears at level 1 |
 | Supply depot | Grid territory, receives a resource in the winter handout | Disappears |

@@ -51,11 +51,11 @@ func TestSeigneurialTaxDoublesFiefIncome(t *testing.T) {
 		t.Fatalf("ResolveWithDeckOrders: %v", err)
 	}
 	fiefEvent := incomeEventForFief(t, resolution.Events, "P1", "FCP", "F1")
-	if fiefEvent.Production != 8 {
-		t.Fatalf("fief income event = %#v, want 8 R (doubled from 4: 3 territories + 1 village)", fiefEvent)
+	if fiefEvent.Production != 10 {
+		t.Fatalf("fief income event = %#v, want 10 R (doubled from 5: 3 territories + 1 village + the capital bonus)", fiefEvent)
 	}
-	if got := resolution.State.TerritoryStates["FCP"].Resources; got != 8 {
-		t.Errorf("FCP stock = %d, want 8", got)
+	if got := resolution.State.TerritoryStates["FCP"].Resources; got != 10 {
+		t.Errorf("FCP stock = %d, want 10", got)
 	}
 	applied := false
 	for _, event := range resolution.Events {
@@ -115,8 +115,8 @@ func TestSeigneurialTaxNoStackingOnSameFief(t *testing.T) {
 		t.Fatalf("ResolveWithDeckOrders: %v", err)
 	}
 	fiefEvent := incomeEventForFief(t, resolution.Events, "P1", "FCP", "F1")
-	if fiefEvent.Production != 8 {
-		t.Fatalf("fief income event = %#v, want a single doubling (8 R), not stacked", fiefEvent)
+	if fiefEvent.Production != 10 {
+		t.Fatalf("fief income event = %#v, want a single doubling (10 R), not stacked", fiefEvent)
 	}
 	deniedFound := false
 	for _, event := range resolution.Events {
@@ -222,10 +222,10 @@ func TestSeigneurialTaxDoublingCanceledWhenCapitalCapturedSameTurn(t *testing.T)
 		t.Fatalf("fief owner = %q, want P2 after the uncontested capture", resolution.State.Fiefs[0].OwnerID)
 	}
 	// P2, the conqueror, must receive the fief's normal (undoubled) income:
-	// 3 territories plus MEM's village, 4 R, not 8.
+	// 3 territories plus MEM's village and the capital bonus, 5 R, not 10.
 	conquerorEvent := incomeEventForFief(t, resolution.Events, "P2", "FCP", "F1")
-	if conquerorEvent.Production != 4 {
-		t.Fatalf("conqueror income event = %#v, want 4 R, not doubled", conquerorEvent)
+	if conquerorEvent.Production != 5 {
+		t.Fatalf("conqueror income event = %#v, want 5 R, not doubled", conquerorEvent)
 	}
 	for _, event := range resolution.Events {
 		if event.Type == EventTypeIncome && event.OwnerID == "P1" && event.FiefID == "F1" {

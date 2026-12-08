@@ -152,6 +152,11 @@ type IncomeReport struct {
 	// income each brings, harvest and seigneurial tax included. The rest of
 	// Base+Bonus comes from the territories themselves.
 	VillageIncome []IncomeVillage `json:"villageIncome,omitempty"`
+	// Kind is "rent" for a fief's line and "occupation" for an occupation
+	// income line. LostRents are the territories whose rent was lost to an
+	// occupation, with what each would have paid.
+	Kind      IncomeKind   `json:"kind,omitempty"`
+	LostRents []IncomeLoss `json:"lostRents,omitempty"`
 	// TerritoryAmount is what the territories themselves bring: Base+Bonus
 	// minus the villages' income.
 	TerritoryAmount int  `json:"territoryAmount,omitempty"`
@@ -580,6 +585,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 				Base: event.BaseProduction, Bonus: event.BonusProduction,
 				Suppressed: event.SuppressedProduction, Credited: event.Production,
 				StockAfter: event.StockAfter, Lost: event.Lost, Source: event.Reason, Taxed: event.TerritoryID,
+				Kind: event.IncomeKind, LostRents: event.LostRents,
 			}
 			if event.FiefID != "" {
 				income.Fief = event.DestinationID

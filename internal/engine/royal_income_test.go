@@ -113,16 +113,16 @@ func TestRoyalTaxSendsSupplementToKing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveWithDeckOrders: %v", err)
 	}
-	if got := resolution.State.TerritoryStates["FCP"].Resources; got != 4 {
-		t.Errorf("FCP stock = %d, want 4 (base income kept)", got)
+	if got := resolution.State.TerritoryStates["FCP"].Resources; got != 5 {
+		t.Errorf("FCP stock = %d, want 5 (base income kept)", got)
 	}
 	supplement, ok := royalSource(resolution.Events, incomeSourceRoyalTax)
-	if !ok || supplement.OwnerID != "P2" || supplement.DestinationID != "KCP" || supplement.Production != 4 {
-		t.Fatalf("supplement = %#v, want 4 R to KCP for P2", supplement)
+	if !ok || supplement.OwnerID != "P2" || supplement.DestinationID != "KCP" || supplement.Production != 5 {
+		t.Fatalf("supplement = %#v, want 5 R to KCP for P2", supplement)
 	}
-	// 4 R of supplement + 1 R of king's rent + 1 R of KCP's own income.
-	if got := resolution.State.TerritoryStates["KCP"].Resources; got != 6 {
-		t.Errorf("KCP stock = %d, want 6", got)
+	// 5 R of supplement + 1 R of king's rent + 1 R of KCP's own occupation income.
+	if got := resolution.State.TerritoryStates["KCP"].Resources; got != 7 {
+		t.Errorf("KCP stock = %d, want 7", got)
 	}
 }
 
@@ -138,8 +138,8 @@ func TestRoyalTaxYieldsToSeigneurialTax(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveWithDeckOrders: %v", err)
 	}
-	if got := resolution.State.TerritoryStates["FCP"].Resources; got != 8 {
-		t.Errorf("FCP stock = %d, want 8 (doubled by the lord)", got)
+	if got := resolution.State.TerritoryStates["FCP"].Resources; got != 10 {
+		t.Errorf("FCP stock = %d, want 10 (doubled by the lord)", got)
 	}
 	if _, ok := royalSource(resolution.Events, incomeSourceRoyalTax); ok {
 		t.Error("royal supplement paid on a fief taxed by its lord")
@@ -178,8 +178,8 @@ func TestRoyalTaxIncomeLineIsAFlowOfItsOwn(t *testing.T) {
 		if line.Source != incomeSourceRoyalTax {
 			continue
 		}
-		if line.Fief != "" || line.Title != "" || line.Taxed != "FCP" || line.Destination != "KCP" || line.Credited != 4 {
-			t.Fatalf("royal tax line = %#v, want 4 R into KCP naming the taxed fief FCP and no fief of its own", line)
+		if line.Fief != "" || line.Title != "" || line.Taxed != "FCP" || line.Destination != "KCP" || line.Credited != 5 {
+			t.Fatalf("royal tax line = %#v, want 5 R into KCP naming the taxed fief FCP and no fief of its own", line)
 		}
 		return
 	}
@@ -202,8 +202,8 @@ func TestRegentLevysTheRoyalTax(t *testing.T) {
 		t.Fatalf("ResolveWithDeckOrders: %v", err)
 	}
 	supplement, ok := royalSource(resolution.Events, incomeSourceRoyalTax)
-	if !ok || supplement.OwnerID != "P3" || supplement.DestinationID != "QCP" || supplement.Production != 4 {
-		t.Fatalf("supplement = %#v, want 4 R to QCP for the regent's player P3", supplement)
+	if !ok || supplement.OwnerID != "P3" || supplement.DestinationID != "QCP" || supplement.Production != 5 {
+		t.Fatalf("supplement = %#v, want 5 R to QCP for the regent's player P3", supplement)
 	}
 }
 

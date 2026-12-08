@@ -10,10 +10,18 @@
 # add related parameters here without an explicit rules decision.
 
 # Action-turn production and supply.
-territory_income: 1
+# R per territory of a fief and per action turn, paid to the fief's capital.
+seigneurial_rent: 1
+# R per occupied territory and per action turn, paid to the occupier's capital.
+occupation_income: 1
+# Flat R added to the rent or occupation income of a territory with a
+# village of level 1 or more.
+village_bonus: 1
+# Flat R added to the rent of a fief's capital.
+fief_capital_bonus: 1
 # R per village level; a village runs from level 0 (a ruin, produces
 # nothing) to village_max_level.
-village_income: 1
+village_production: 1
 village_max_level: 3
 supply_range: 3
 depot_range_bonus: 2

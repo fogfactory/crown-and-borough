@@ -648,7 +648,7 @@ func TestResolvePillageCreditsNearestControlledSettlement(t *testing.T) {
 	// the pillage credit. The explicit T P order executes before
 	// ravitaillement now resolves (#208), so I1 is already gone by the time
 	// mill production is computed: AAA's mill no longer contributes.
-	wantResources := testBalance().PillageBonus + 2*testBalance().TerritoryIncome
+	wantResources := testBalance().PillageBonus + 2*testBalance().SeigneurialRent
 	if got := resolution.State.TerritoryStates["BBB"].Resources; got != wantResources {
 		t.Errorf("castle resources = %d, want %d", got, wantResources)
 	}

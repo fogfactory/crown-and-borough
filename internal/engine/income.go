@@ -8,27 +8,34 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
-// incomeGroup is the report grouping of territory income inside one
-// destination: one line per fief, and one line per region for the territories
-// held outside any fief (region is empty for a fief line).
+// IncomeKind tells the two direct revenues apart: the seigneurial rent of a
+// fief's territories and the occupation income of an occupied territory
+// (economie.md "Rente seigneuriale et revenu d'occupation").
+type IncomeKind string
+
+const (
+	IncomeKindRent       IncomeKind = "rent"
+	IncomeKindOccupation IncomeKind = "occupation"
+)
+
+// incomeGroup is the report grouping of direct income inside one destination:
+// one line per fief for the rent, and one line per region for the occupation
+// income (region is empty for a fief line).
 type incomeGroup struct {
 	fief   models.FiefID
 	region models.TerritoryID
 }
 
-// territoryIncomeReport aggregates one player's territory income by
-// (destination, incomeGroup) for the turn report: one line per fief, and one
-// per region for the territories held outside any fief. Destinations differ per territory
-// only when the player controls no valid capital: each territory then finds
-// its own closest controlled castle or village (see
-// territoryIncomeDestination), so several destinations can appear for the
-// same player the same turn. group.fief is empty for territory income routed
-// outside any fief; it is otherwise kept as a distinct grouping key from
-// destinationID so a fief whose capital happens to also be the player's own
-// capital still gets its own report line (titres.md, #196).
+// territoryIncomeReport aggregates one player's direct income by
+// (destination, incomeGroup) for the turn report: one line per fief for the
+// rent, and one per region for the occupation income. Occupation destinations
+// differ per territory only when the player controls no valid capital: each
+// territory then finds its own closest controlled castle or village (see
+// territoryIncomeDestination).
 type territoryIncomeReport struct {
 	ownerID       models.PlayerID
 	group         incomeGroup
+	kind          IncomeKind
 	members       []models.TerritoryID
 	destinationID models.TerritoryID
 	fiefTitle     models.FiefTitle
@@ -41,26 +48,144 @@ type territoryIncomeReport struct {
 	bonus           int
 	suppressed      int
 	lost            bool
+	// lostRents are the territories of a fief whose rent is lost to an
+	// occupation, with the amount each would have paid.
+	lostRents []IncomeLoss
 }
 
-// TerritoryIncomeForecast is one controlled territory's projected income and
-// its destination, for the front's per-territory "rapporte X R à YYY" line.
+// TerritoryIncomeForecast is one territory's projected direct income and its
+// destination, for the front's per-territory "rapporte X R à YYY" line.
 // Amount is the harvest-adjusted credited amount (0 when suppressed);
-// Destination is empty when the income would be lost.
+// Destination is empty when the income would be lost. Beneficiary is the
+// player who receives it, which is not the territory's controller when the
+// territory is occupied against it.
 type TerritoryIncomeForecast struct {
 	Amount      int
 	Destination models.TerritoryID
+	Beneficiary models.PlayerID
+	Kind        IncomeKind
 }
 
-// resolveTerritoryIncome credits every controlled territory's income to its
-// destination first within the end-of-turn ravitaillement block resolveSupply
-// runs (#208), before rations and mill production, on the territories'
-// post-combat, post-movement, post-control ownership: a territory captured
-// earlier this same turn already credits its new owner. It is never called in
-// winter (see ResolveWinter, and Resolve's guard against winter states).
-// Income bypasses the supply network entirely, so it cannot be intercepted;
-// the harvest calamity and bonus apply in the income-producing territory's
-// own region, exactly as they do for any other source's base production.
+// territoryRevenue is what one territory brings, or would bring, this turn.
+type territoryRevenue struct {
+	kind        IncomeKind
+	beneficiary models.PlayerID
+	fief        *models.Fief
+	// base is the amount before harvest and tax.
+	base  int
+	taxed bool
+	// lost marks a rent a fief territory does not pay because it, or its
+	// fief's capital, is occupied against the fief's holder.
+	lost bool
+	// unmanned marks an occupation without a noble of the occupier: no income.
+	unmanned bool
+	// villageLevel is the level of the village on the territory, 0 when none
+	// (or a ruin): it earns the village bonus.
+	villageLevel int
+}
+
+// territoryRevenues classifies the direct income of one territory on the
+// current control and occupation: the seigneurial rent of a fief member (lost
+// when the territory or the fief's capital is occupied against the fief's
+// holder), and the occupation income of the army standing on it (a noble of
+// the occupier must be present, except on the occupier's own capital outside a
+// fief; a territory of the occupier's own fief pays rent instead). It is the
+// single seam computeTerritoryIncome, the royal tax supplement and the famine
+// forecast share.
+func (ctx *resolutionContext) territoryRevenues(territoryID models.TerritoryID) []territoryRevenue {
+	army := ctx.currentArmyAt(territoryID)
+	villageLevel := 0
+	if infrastructure := ctx.infrastructureAt(territoryID); infrastructure != nil && infrastructure.Type == models.InfraTypeVillage {
+		villageLevel = infrastructure.Level
+	}
+	villageBonus := 0
+	if villageLevel > 0 {
+		villageBonus = ctx.balance.VillageBonus
+	}
+	var revenues []territoryRevenue
+	fief := ctx.fiefContaining(territoryID)
+	if fief != nil {
+		holder := fief.OwnerID
+		capitalArmy := ctx.currentArmyAt(fief.CapitalTerritoryID)
+		occupied := army != nil && army.OwnerID != holder
+		capitalOccupied := capitalArmy != nil && capitalArmy.OwnerID != holder
+		base := ctx.balance.SeigneurialRent + villageBonus
+		if territoryID == fief.CapitalTerritoryID {
+			base += ctx.balance.FiefCapitalBonus
+		}
+		revenues = append(revenues, territoryRevenue{
+			kind: IncomeKindRent, beneficiary: holder, fief: fief, base: base, villageLevel: villageLevel,
+			taxed: ctx.taxedFiefsThisTurn[fief.ID] && ctx.taxedFiefOwnerAtApply[fief.ID] == holder,
+			lost:  occupied || capitalOccupied,
+		})
+		if occupied && army.OwnerID != models.NeutralPlayerID {
+			revenues = append(revenues, ctx.occupationRevenue(territoryID, army.OwnerID, villageLevel, true))
+		}
+		return revenues
+	}
+	capitalOwner, isCapital := ctx.capitalOwnerAt(territoryID)
+	switch {
+	case army != nil && army.OwnerID == models.NeutralPlayerID:
+	case army != nil:
+		ownCapital := isCapital && capitalOwner == army.OwnerID
+		revenues = append(revenues, ctx.occupationRevenue(territoryID, army.OwnerID, villageLevel, !ownCapital))
+	case isCapital:
+		revenues = append(revenues, ctx.occupationRevenue(territoryID, capitalOwner, villageLevel, false))
+	}
+	return revenues
+}
+
+func (ctx *resolutionContext) occupationRevenue(territoryID models.TerritoryID, playerID models.PlayerID, villageLevel int, nobleRequired bool) territoryRevenue {
+	base := ctx.balance.OccupationIncome
+	if villageLevel > 0 {
+		base += ctx.balance.VillageBonus
+	}
+	return territoryRevenue{
+		kind: IncomeKindOccupation, beneficiary: playerID, villageLevel: villageLevel,
+		base:     base,
+		unmanned: nobleRequired && !ctx.hasFreeNoble(playerID, territoryID),
+	}
+}
+
+// hasFreeNoble reports whether a free noble of playerID stands on territoryID.
+func (ctx *resolutionContext) hasFreeNoble(playerID models.PlayerID, territoryID models.TerritoryID) bool {
+	for _, noble := range ctx.state.Nobles {
+		if noble.OwnerID == playerID && noble.LocationID == territoryID && noble.Status == models.NobleStatusFree {
+			return true
+		}
+	}
+	return false
+}
+
+// revenueAmount is the harvest-adjusted, taxed amount a revenue would credit,
+// whether or not it is actually paid.
+func (ctx *resolutionContext) revenueAmount(territoryID models.TerritoryID, base int, taxed bool) sourceProductionParts {
+	parts := harvestAdjustedParts(ctx, territoryID, base)
+	if taxed {
+		parts.base *= 2
+		parts.bonus *= 2
+	}
+	return parts
+}
+
+// revenueParts is what a revenue credits: zero for a lost rent or an unmanned
+// occupation.
+func (ctx *resolutionContext) revenueParts(territoryID models.TerritoryID, revenue territoryRevenue) sourceProductionParts {
+	if revenue.lost || revenue.unmanned {
+		return sourceProductionParts{}
+	}
+	return ctx.revenueAmount(territoryID, revenue.base, revenue.taxed)
+}
+
+// resolveTerritoryIncome credits every territory's direct income (rent and
+// occupation income) to its destination first within the end-of-turn
+// ravitaillement block resolveSupply runs (#208), before rations and mill
+// production, on the post-combat, post-movement, post-control state: a
+// territory captured earlier this same turn already credits its new holder.
+// It is never called in winter (see ResolveWinter, and Resolve's guard against
+// winter states). Income bypasses the supply network entirely, so it cannot be
+// intercepted; the harvest calamity and bonus apply in the income-producing
+// territory's own region.
 func resolveTerritoryIncome(ctx *resolutionContext) {
 	reports, _ := computeTerritoryIncome(ctx)
 	creditTerritoryIncome(ctx, reports)
@@ -68,44 +193,32 @@ func resolveTerritoryIncome(ctx *resolutionContext) {
 	resolveRoyalIncome(ctx)
 }
 
-// computeTerritoryIncome computes, but does not credit, every controlled
-// territory's harvest-adjusted income, both grouped by (owner, destination,
-// fief) for the turn report and individually per territory for the front's
-// per-territory forecast. It is the seam both ForecastIncome and
-// ForecastTerritoryIncome reuse to project income without touching state.
+// computeTerritoryIncome computes, but does not credit, every territory's
+// harvest-adjusted direct income, both grouped by (beneficiary, destination,
+// group) for the turn report and individually per territory for the front's
+// forecast. It is the seam both ForecastIncome and ForecastTerritoryIncome
+// reuse to project income without touching state.
 func computeTerritoryIncome(ctx *resolutionContext) (map[models.PlayerID]map[models.TerritoryID]map[incomeGroup]*territoryIncomeReport, map[models.TerritoryID]TerritoryIncomeForecast) {
 	reports := make(map[models.PlayerID]map[models.TerritoryID]map[incomeGroup]*territoryIncomeReport)
 	perTerritory := make(map[models.TerritoryID]TerritoryIncomeForecast)
-	for _, ownerID := range sortedPlayerIDs(ctx.state.Players) {
-		for _, territoryID := range sortedStateTerritoryIDs(ctx) {
-			if !controlledBy(ctx.controllerNow, ownerID, territoryID) {
+	for _, territoryID := range sortedStateTerritoryIDs(ctx) {
+		for _, revenue := range ctx.territoryRevenues(territoryID) {
+			if revenue.unmanned {
+				// An occupation without a noble brings nothing and is not reported.
 				continue
 			}
-			village := ctx.infrastructureAt(territoryID)
-			parts := territoryIncomeParts(ctx, territoryID)
-			fief := ctx.territoryFief(ownerID, territoryID)
-			taxed := fief != nil && ctx.taxedFiefsThisTurn[fief.ID] && ctx.taxedFiefOwnerAtApply[fief.ID] == fief.OwnerID
-			if taxed {
-				// Seigneurial tax doubles the fief's territorial income,
-				// village included, for the turn (titres.md "Taxe
-				// seigneuriale"); it never touches mill production, which
-				// this parts value does not carry. Income now credits after
-				// captures (#208): if the fief's capital changed hands this
-				// same turn, fief.OwnerID no longer matches the player who
-				// applied the tax, so the doubling is silently dropped for
-				// this turn rather than crediting the conqueror's income
-				// with a tax it never played.
-				parts.base *= 2
-				parts.bonus *= 2
-			}
-			destinationID := ctx.territoryIncomeDestination(ownerID, territoryID, fief)
-			perTerritory[territoryID] = TerritoryIncomeForecast{Amount: parts.total(), Destination: destinationID}
+			parts := ctx.revenueParts(territoryID, revenue)
+			fief := revenue.fief
+			var destinationID models.TerritoryID
 			group := incomeGroup{}
-			if fief != nil {
+			if revenue.kind == IncomeKindRent {
+				destinationID = fief.CapitalTerritoryID
 				group.fief = fief.ID
 			} else {
+				destinationID = ctx.territoryIncomeDestination(revenue.beneficiary, territoryID)
 				group.region = regionForTerritory(ctx, territoryID)
 			}
+			ownerID := revenue.beneficiary
 			if reports[ownerID] == nil {
 				reports[ownerID] = make(map[models.TerritoryID]map[incomeGroup]*territoryIncomeReport)
 			}
@@ -115,7 +228,8 @@ func computeTerritoryIncome(ctx *resolutionContext) (map[models.PlayerID]map[mod
 			report, exists := reports[ownerID][destinationID][group]
 			if !exists {
 				report = &territoryIncomeReport{
-					ownerID: ownerID, destinationID: destinationID, group: group, lost: destinationID == "",
+					ownerID: ownerID, destinationID: destinationID, group: group, kind: revenue.kind,
+					lost: destinationID == "",
 				}
 				if fief != nil {
 					report.fiefTitle = fief.Title
@@ -124,22 +238,27 @@ func computeTerritoryIncome(ctx *resolutionContext) (map[models.PlayerID]map[mod
 				}
 				reports[ownerID][destinationID][group] = report
 			}
+			if revenue.lost {
+				report.lostRents = append(report.lostRents, IncomeLoss{
+					Territory: territoryID, Amount: ctx.revenueAmount(territoryID, revenue.base, revenue.taxed).total(),
+				})
+				if _, ok := perTerritory[territoryID]; !ok {
+					perTerritory[territoryID] = TerritoryIncomeForecast{Beneficiary: ownerID, Kind: revenue.kind}
+				}
+				continue
+			}
+			perTerritory[territoryID] = TerritoryIncomeForecast{
+				Amount: parts.total(), Destination: destinationID, Beneficiary: ownerID, Kind: revenue.kind,
+			}
 			report.territories++
 			villageAmount := 0
-			if village != nil && village.Type == models.InfraTypeVillage {
+			if revenue.villageLevel > 0 {
 				report.villages++
-				if village.Level > 0 {
-					// The village's own part of parts, adjusted and taxed the same way.
-					share := harvestAdjustedParts(ctx, territoryID, ctx.villageProduction(territoryID))
-					amount := share.base + share.bonus
-					if taxed {
-						amount *= 2
-					}
-					villageAmount = amount
-					report.villageIncome = append(report.villageIncome, IncomeVillage{
-						Territory: territoryID, Level: village.Level, Amount: amount,
-					})
-				}
+				// The village bonus's own part of parts, adjusted and taxed the same way.
+				villageAmount = ctx.revenueAmount(territoryID, ctx.balance.VillageBonus, revenue.taxed).total()
+				report.villageIncome = append(report.villageIncome, IncomeVillage{
+					Territory: territoryID, Level: revenue.villageLevel, Amount: villageAmount,
+				})
 			}
 			report.territoryAmount += parts.base + parts.bonus - villageAmount
 			report.base += parts.base
@@ -177,6 +296,7 @@ func emitTerritoryIncomeEvents(ctx *resolutionContext, reports map[models.Player
 					Phase:                6,
 					OwnerID:              ownerID,
 					DestinationID:        destinationID,
+					IncomeKind:           report.kind,
 					FiefID:               report.group.fief,
 					FiefTitle:            report.fiefTitle,
 					RegionSeed:           report.group.region,
@@ -189,6 +309,7 @@ func emitTerritoryIncomeEvents(ctx *resolutionContext, reports map[models.Player
 					BonusProduction:      report.bonus,
 					SuppressedProduction: report.suppressed,
 					Production:           report.base + report.bonus,
+					LostRents:            report.lostRents,
 					Lost:                 report.lost,
 					StockAfter:           ctx.destinationStock(destinationID),
 					Season:               ctx.state.Season,
@@ -222,16 +343,6 @@ func (ctx *resolutionContext) destinationStock(destinationID models.TerritoryID)
 	return ctx.state.TerritoryStates[destinationID].Resources
 }
 
-// territoryIncomeParts computes the harvest-adjusted income of one controlled
-// territory: territory_income, plus village_income per level of the village
-// it carries (nothing for a level-0 village). Bad harvest suppresses it, good harvest doubles it, in the
-// territory's own region - the same rule harvest cards apply to any other
-// source's base production.
-func territoryIncomeParts(ctx *resolutionContext, territoryID models.TerritoryID) sourceProductionParts {
-	base := ctx.balance.TerritoryIncome + ctx.villageProduction(territoryID)
-	return harvestAdjustedParts(ctx, territoryID, base)
-}
-
 // harvestAdjustedParts splits a base amount produced by territoryID into its
 // harvest-adjusted parts: suppressed entirely under a bad harvest, doubled
 // (as a bonus) under an abundant harvest, unaffected otherwise.
@@ -248,10 +359,7 @@ func harvestAdjustedParts(ctx *resolutionContext, territoryID models.TerritoryID
 }
 
 // territoryFief returns the fief territoryID belongs to when it is owned by
-// ownerID (its capital included), or nil otherwise: a territory transferred
-// to a fief's conqueror this same turn already reports the conqueror as
-// owner (captureFiefCapital), so this stays a simple membership
-// check rather than a positional one.
+// ownerID (its capital included), or nil otherwise.
 func (ctx *resolutionContext) territoryFief(ownerID models.PlayerID, territoryID models.TerritoryID) *models.Fief {
 	fief := ctx.fiefContaining(territoryID)
 	if fief == nil || fief.OwnerID != ownerID {
@@ -260,18 +368,13 @@ func (ctx *resolutionContext) territoryFief(ownerID models.PlayerID, territoryID
 	return fief
 }
 
-// territoryIncomeDestination is the credited target of one controlled
-// territory's income: the fief's capital when territoryID belongs to fief
-// (the caller's own territoryFief(ownerID, territoryID) lookup, passed in
-// rather than redone here, even when that fief capital is itself occupied by
-// another player: income is never intercepted, titres.md), else the player's
-// own capital when it is valid, else the closest controlled castle, else the
-// closest controlled village (BFS over support borders (plain borders and marshes), trigram
-// tie-break), else none when the income is lost.
-func (ctx *resolutionContext) territoryIncomeDestination(ownerID models.PlayerID, territoryID models.TerritoryID, fief *models.Fief) models.TerritoryID {
-	if fief != nil {
-		return fief.CapitalTerritoryID
-	}
+// territoryIncomeDestination is the credited target of one territory's
+// occupation income: the beneficiary's own capital when it is valid, else the
+// closest controlled castle, else the closest controlled village (BFS over
+// support borders (plain borders and marshes), trigram tie-break), else none
+// when the income is lost. A fief's rent never goes through it: it always
+// goes to the fief's capital.
+func (ctx *resolutionContext) territoryIncomeDestination(ownerID models.PlayerID, territoryID models.TerritoryID) models.TerritoryID {
 	if capitalTerritoryID, _, hasCapital := ctx.capitalTerritory(ownerID); hasCapital {
 		return capitalTerritoryID
 	}
@@ -302,8 +405,8 @@ func ForecastIncome(state *models.GameState, balance assetgen.Balance) []Event {
 	return append([]Event(nil), ctx.events...)
 }
 
-// ForecastTerritoryIncome computes each controlled territory's normal
-// projected income and destination, including the scheduled calamity like
+// ForecastTerritoryIncome computes each territory's normal projected
+// direct income (rent or occupation income) and destination, including the scheduled calamity like
 // ForecastIncome, for the territory detail panel's "rapporte X R à
 // YYY" line. It performs no mutation, and like ForecastIncome assumes
 // nothing moves before resolution.

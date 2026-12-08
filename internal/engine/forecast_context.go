@@ -141,15 +141,19 @@ func viewerWeatherDeltas(ctx *resolutionContext, viewer models.PlayerID) map[mod
 		return owner != nil && *owner == viewer
 	}
 	for _, territory := range ctx.state.Territories {
-		if !controlled(territory.ID) {
-			continue
-		}
-		income := territoryIncomeParts(ctx, territory.ID)
-		rations := rationProductionBreakdown(ctx, territory.ID)
 		region := regionForTerritory(ctx, territory.ID)
 		delta := deltas[region]
-		delta.income += income.bonus - income.suppressed
-		delta.rations += rations.bonus - rations.suppressed
+		for _, revenue := range ctx.territoryRevenues(territory.ID) {
+			if revenue.beneficiary != viewer {
+				continue
+			}
+			income := ctx.revenueParts(territory.ID, revenue)
+			delta.income += income.bonus - income.suppressed
+		}
+		if controlled(territory.ID) {
+			rations := rationProductionBreakdown(ctx, territory.ID)
+			delta.rations += rations.bonus - rations.suppressed
+		}
 		deltas[region] = delta
 	}
 	for _, mill := range computeMillProduction(ctx) {
