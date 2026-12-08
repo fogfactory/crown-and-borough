@@ -257,6 +257,8 @@ func TestResolveShortPoolFeedsTheClosestStarvingArmyAtItsSuppliedStrength(t *tes
 			{ID: "A", OwnerID: "P1", TerritoryID: "CCC", Size: 2},
 		},
 	)
+	// SSS is a village, the node of the grid both armies stand in range of.
+	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "SSS"})
 	setTerritoryResources(state, "SSS", 7)
 	validateTestState(t, state)
 

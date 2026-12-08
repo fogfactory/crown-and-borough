@@ -139,14 +139,10 @@ func orderWarnings(ctx *resolutionContext, playerID models.PlayerID, army models
 			return inapplicable("pillage_no_infrastructure", i18n.WarningPillageNoInfra, territory)
 		case "ruined_infrastructure":
 			return inapplicable("pillage_ruin", i18n.WarningPillageRuin, territory)
-		case "invalid_transfer_destination", "transfer_target_occupied":
+		case "invalid_transfer_destination":
 			return inapplicable("transfer_destination", i18n.WarningTransferDestination, territory)
-		case "transfer_path_blocked":
-			if isSubmitted {
-				// Already refused at submission.
-				return nil
-			}
-			return inapplicable("transfer_blocked", i18n.WarningTransferBlocked, territory)
+		case "transfer_out_of_range":
+			return inapplicable("transfer_out_of_range", i18n.WarningTransferOutOfRange, territory)
 		case "invalid_maneuver_noble_assignment":
 			return inapplicable("maneuver_nobles", i18n.WarningManeuverNobles, territory)
 		}

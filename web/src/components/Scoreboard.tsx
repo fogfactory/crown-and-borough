@@ -84,7 +84,10 @@ export function Scoreboard({
               </div>
               <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-xs">
                 {scoreKeys
-                  .filter(([key]) => (key !== 'alliance' && key !== 'hostages') || (score[key] ?? 0) > 0)
+                  .filter(
+                    ([key]) =>
+                      (key !== 'alliance' && key !== 'hostages') || (score[key] ?? 0) > 0,
+                  )
                   .map(([key, labelKey]) => (
                     <div key={key} className="contents">
                       <dt className="text-ink-500">{t(labelKey)}</dt>

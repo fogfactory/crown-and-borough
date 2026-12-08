@@ -211,6 +211,51 @@ func TestProjectStateProjectsMillProductionAndDestination(t *testing.T) {
 	if castle := viewByID["CAS"]; castle.MillProduction != 0 || castle.MillDestination != nil {
 		t.Errorf("castle mill projection = %+v, want zero value (only the mill's own territory carries it)", castle)
 	}
+	if view.SupplyGrid == nil {
+		t.Fatal("supplyGrid = nil, want the layers of an action turn")
+	}
+	if want := []engine.MillDestinationLayer{{Mill: "MIL", Destination: "CAS"}}; !reflect.DeepEqual(view.SupplyGrid.Mills, want) {
+		t.Errorf("supplyGrid mills = %#v, want %#v", view.SupplyGrid.Mills, want)
+	}
+	if len(view.SupplyGrid.Grids) != 1 || view.SupplyGrid.Grids[0].Owner != p1 || !reflect.DeepEqual(view.SupplyGrid.Grids[0].Nodes, []models.TerritoryID{"CAS"}) {
+		t.Errorf("supplyGrid grids = %#v, want P1's grid on its castle", view.SupplyGrid.Grids)
+	}
+	body, err := json.Marshal(view.SupplyGrid)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	for _, key := range []string{`"grids"`, `"cuts"`, `"mills"`, `"lines"`, `"links"`, `"nodes"`} {
+		if !strings.Contains(string(body), key) {
+			t.Errorf("supplyGrid JSON %s lacks %s", body, key)
+		}
+	}
+}
+
+func TestProjectStateSupplyGridIsAbsentInWinter(t *testing.T) {
+	state := &models.GameState{ID: "grid-winter", Seed: "grid-winter", Turn: 4, Season: models.SeasonWinter}
+	view := projectState(state, assetgen.Balance{SupplyRange: 3})
+	if view.SupplyGrid != nil {
+		t.Errorf("winter supplyGrid = %#v, want nil", view.SupplyGrid)
+	}
+	if body, _ := json.Marshal(view); strings.Contains(string(body), "supplyGrid") {
+		t.Error("winter state JSON carries supplyGrid")
+	}
+}
+
+func TestProjectOrderExposesTransferPath(t *testing.T) {
+	order := models.Order{Type: models.OrderTypeTransfer, PositionID: "AAA", Amount: 2}
+	path := []models.TerritoryID{"AAA", "BBB", "CCC"}
+	view := projectOrder(order, nil, path)
+	if !reflect.DeepEqual(view.Path, path) {
+		t.Errorf("path = %v, want %v", view.Path, path)
+	}
+	body, _ := json.Marshal(view)
+	if !strings.Contains(string(body), `"path":["AAA","BBB","CCC"]`) {
+		t.Errorf("order JSON = %s, want the path", body)
+	}
+	if body, _ := json.Marshal(projectOrder(order, nil, nil)); strings.Contains(string(body), "path") {
+		t.Errorf("order JSON = %s, want no path without a route", body)
+	}
 }
 
 func TestProjectStateOmitsUnavailableCapital(t *testing.T) {
@@ -597,4 +642,24 @@ func TestProjectStateExposesTheCandidacyTurnAndTheCandidacies(t *testing.T) {
 	if err != nil || !strings.Contains(string(document), `"candidacies":[{"kind":"king","noble":"HUG","nobleName":"Sieur Hugues de Rosemont","owner":"P1"}]`) {
 		t.Fatalf("JSON = %s, %v", document, err)
 	}
+}
+
+func TestProjectStateExposesTheRouteOfAStoredTransfer(t *testing.T) {
+	state := projectTestState()
+	state.Chains[0].Orders = append(state.Chains[0].Orders, models.Order{
+		ID: "O3", Type: models.OrderTypeTransfer, ArmyID: "A1", PositionID: "ROS",
+		TargetIDs: []models.TerritoryID{"BRU"}, Amount: 1, Liaison: models.LiaisonModeSingle,
+	})
+	view := projectState(state, assetgen.Balance{SupplyRange: 3})
+	for _, territory := range view.Territories {
+		if territory.Army == nil || territory.Army.Chain == nil || territory.ID != "ROS" {
+			continue
+		}
+		orders := territory.Army.Chain.Orders
+		if len(orders) != 3 || orders[0].Path != nil || len(orders[2].Path) < 2 || orders[2].Path[0] != "ROS" || orders[2].Path[len(orders[2].Path)-1] != "BRU" {
+			t.Fatalf("chain orders = %+v, want a route ROS to BRU on the transfer only", orders)
+		}
+		return
+	}
+	t.Fatal("no chain on ROS")
 }

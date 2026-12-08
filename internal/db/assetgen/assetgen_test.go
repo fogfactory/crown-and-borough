@@ -27,7 +27,6 @@ fief_capital_bonus: 1
 village_production: 1
 mill_production: 1
 supply_range: 3
-depot_range_bonus: 2
 cost_base: 2
 pillage_bonus: 2
 noble_command_bonus: 1
@@ -162,7 +161,7 @@ func TestLoadRealBalance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadBalance(real asset) = %v", err)
 	}
-	if balance.SeigneurialRent != 1 || balance.VillageProduction != 1 || balance.DepotRangeBonus != 2 || balance.NobleCommandBonus != 1 || balance.WinterStockDivisor != 2 || balance.VillageStockCap != 1 || balance.CastleStockCap != 1 || balance.Costs.Castle != 10 || len(balance.Costs.MillLevels) != 3 || balance.Costs.MillLevels[0] != 3 || balance.Costs.MillLevels[1] != 5 || balance.Costs.MillLevels[2] != 7 {
+	if balance.SeigneurialRent != 1 || balance.VillageProduction != 1 || balance.NobleCommandBonus != 1 || balance.WinterStockDivisor != 2 || balance.VillageStockCap != 1 || balance.CastleStockCap != 1 || balance.Costs.Castle != 10 || len(balance.Costs.MillLevels) != 3 || balance.Costs.MillLevels[0] != 3 || balance.Costs.MillLevels[1] != 5 || balance.Costs.MillLevels[2] != 7 {
 		t.Errorf("loaded costs = %#v / %#v", balance, balance.Costs)
 	}
 	if len(balance.FirstNames) < 100 {

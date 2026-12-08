@@ -3,6 +3,17 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { MapLegend } from '@/components/MapLegend'
 import { LanguageProvider } from '@/i18n/LanguageContext'
+import type { MessageKey } from '@/i18n/messages'
+import type { DisplayToggle } from '@/lib/use-intention-layers'
+
+function toggle(
+  id: string,
+  label: MessageKey,
+  checked: boolean,
+  onChange: DisplayToggle['onChange'],
+): DisplayToggle {
+  return { id, label, checked, onChange }
+}
 
 describe('MapLegend', () => {
   it('renders the map legend as a standalone panel', () => {
@@ -84,7 +95,16 @@ describe('MapLegend', () => {
     const onToggleIntentions = vi.fn()
     render(
       <LanguageProvider initialLanguage="fr">
-        <MapLegend showIntentions={true} onToggleIntentions={onToggleIntentions} />
+        <MapLegend
+          toggles={[
+            {
+              id: 'intentions',
+              label: 'legend.intentions',
+              checked: true,
+              onChange: onToggleIntentions,
+            },
+          ]}
+        />
       </LanguageProvider>,
     )
 
@@ -100,7 +120,16 @@ describe('MapLegend', () => {
     const onToggleWinterOrders = vi.fn()
     render(
       <LanguageProvider initialLanguage="fr">
-        <MapLegend showWinterOrders={true} onToggleWinterOrders={onToggleWinterOrders} />
+        <MapLegend
+          toggles={[
+            {
+              id: 'winterOrders',
+              label: 'legend.winterOrders',
+              checked: true,
+              onChange: onToggleWinterOrders,
+            },
+          ]}
+        />
       </LanguageProvider>,
     )
 
@@ -114,7 +143,7 @@ describe('MapLegend', () => {
     const onToggle = vi.fn()
     render(
       <LanguageProvider initialLanguage="fr">
-        <MapLegend showRegions={false} onToggleRegions={onToggle} />
+        <MapLegend toggles={[toggle('regions', 'legend.regions', false, onToggle)]} />
       </LanguageProvider>,
     )
     fireEvent.click(screen.getByLabelText('Régions'))
@@ -127,7 +156,9 @@ describe('MapLegend', () => {
     const onToggle = vi.fn()
     render(
       <LanguageProvider initialLanguage="fr">
-        <MapLegend onToggleTerritoryColors={onToggle} />
+        <MapLegend
+          toggles={[toggle('territoryColors', 'legend.territoryColors', false, onToggle)]}
+        />
       </LanguageProvider>,
     )
     const checkbox = screen.getByLabelText('Couleurs des joueurs')
@@ -171,5 +202,26 @@ describe('MapLegend', () => {
     expect(army?.querySelectorAll('[data-army-soldier]')).toHaveLength(1)
     expect(army?.querySelector('text')).toHaveTextContent('3')
     expect(container.querySelector('#legend-occupied-hatch')).not.toBeInTheDocument()
+  })
+
+  it('offers the grid and supply line layers when asked', () => {
+    const onGrid = vi.fn()
+    const onLines = vi.fn()
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <MapLegend
+          section="display"
+          toggles={[
+            toggle('supplyGrid', 'legend.supplyGrid', false, onGrid),
+            toggle('supplyLines', 'legend.supplyLines', false, onLines),
+          ]}
+        />
+      </LanguageProvider>,
+    )
+
+    fireEvent.click(screen.getByLabelText(/^Grille/))
+    fireEvent.click(screen.getByLabelText(/^Lignes de ravitaillement/))
+    expect(onGrid).toHaveBeenCalledWith(true)
+    expect(onLines).toHaveBeenCalledWith(true)
   })
 })

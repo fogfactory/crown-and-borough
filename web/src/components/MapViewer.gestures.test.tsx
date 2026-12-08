@@ -373,7 +373,17 @@ describe('MapViewer zoom controls', () => {
 describe('MapViewer legend overlay', () => {
   it('opens the display legend on its own and forwards intention changes', () => {
     const onToggleIntentions = vi.fn()
-    renderMap(vi.fn(), { showIntentions: true, onToggleIntentions })
+    renderMap(vi.fn(), {
+      showIntentions: true,
+      displayToggles: [
+        {
+          id: 'intentions',
+          label: 'legend.intentions',
+          checked: true,
+          onChange: onToggleIntentions,
+        },
+      ],
+    })
 
     fireEvent.click(screen.getByRole('button', { name: 'Show legend: Display' }))
     expect(screen.getByText('Army movements overlay')).toBeInTheDocument()

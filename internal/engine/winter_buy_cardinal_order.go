@@ -134,7 +134,7 @@ func (ctx *resolutionContext) winCardinalBid(bid cardinalBid) {
 	noble := ctx.noblesByID[bid.noble]
 	// The bid was checked against the stock just before: nothing spends in
 	// between, so the payment cannot fall short.
-	spent, _ := ctx.payWinterCost(bid.playerID, ctx.cardinalPayFrom(bid.playerID, noble), bid.amount)
+	spent, debits, _ := ctx.payWinterCost(bid.playerID, ctx.cardinalPayFrom(bid.playerID, noble), bid.amount)
 	ctx.pendingCardinals = append(ctx.pendingCardinals, pendingCardinal{noble: noble.ID})
 	ctx.events = append(ctx.events, Event{
 		Type:          EventTypeCardinalPurchase,
@@ -145,6 +145,7 @@ func (ctx *resolutionContext) winCardinalBid(bid cardinalBid) {
 		NobleCode:     models.NobleCode(noble.Code),
 		NobleName:     ctx.state.NobleDisplayName(*noble),
 		ResourceSpent: spent,
+		Debits:        debits,
 	})
 }
 

@@ -309,6 +309,8 @@ export interface Order {
   nobleAssignments?: Record<string, string[]>
   liaison: LiaisonMode
   amount?: number
+  /** Cells of a transfer from its position to its destination, set at reception. */
+  path?: string[]
 }
 
 export interface Chain {
@@ -849,6 +851,36 @@ export interface StateData {
    */
   forecastEffects?: ForecastEffect[]
   announcements?: AnnouncementReport[]
+  /** Grid and supply line layers of the next action turn; absent in winter. */
+  supplyGrid?: SupplyGrid
+}
+
+/** Projected supply network, for every player (action turns only). */
+export interface SupplyGrid {
+  grids: Array<{
+    owner: PlayerId
+    nodes: string[]
+    links: Array<{ a: string; b: string }>
+  }>
+  /** Cells that would be nodes of `owner`'s grid but for the army of `by`. */
+  cuts: Array<{ owner: PlayerId; node: string; by: PlayerId }>
+  mills: Array<{ mill: string; destination: string }>
+  lines: ArmySupplyLine[]
+}
+
+/** The supply of the army standing on `army`. */
+export interface ArmySupplyLine {
+  owner: PlayerId
+  army: string
+  draws: Array<PathedStock & { amount: number }>
+  /** Stocks out of reach because an enemy army holds `at`, on `path` from `source`. */
+  cuts: Array<PathedStock & { at: string }>
+}
+
+/** A stock an army reaches along the cells of `path`, from `source`. */
+export interface PathedStock {
+  source: string
+  path: string[]
 }
 
 export interface ActiveRegionEffect {
@@ -902,6 +934,9 @@ export interface TransferLine {
   recipientArmy?: string
   path: string[]
   reachable: boolean
+  reason?: string
+  /** Cells of the path where an army of a third player would take the stock. */
+  interceptions?: string[]
   distance?: number
   reachableTerritories: string[]
 }
@@ -1000,6 +1035,8 @@ export interface WinterLinePreview {
   level?: number
   noble?: string
   cost?: number
+  /** Where `cost` is taken from, in payment order (the `-X (line)` icons). */
+  debits?: Array<{ territory: string; amount: number }>
   reason?: string
   message?: string
 }
@@ -1013,7 +1050,13 @@ export interface OrdersPreview {
   winter: WinterLinePreview[]
   /** Card orders (`R N`, `C N`, `D N`) and malformed lines of the special orders, outside winter. */
   special?: WinterLinePreview[]
-  winterCost?: { spent: number; given?: number; available: number }
+  winterCost?: {
+    spent: number
+    given?: number
+    available: number
+    /** Player stock after the simulated winter's conservation (z of `conservation prévue : z/(Y-X)`). */
+    conserved: number
+  }
 }
 
 export interface SubmittedOrdersResponse {
@@ -1242,7 +1285,13 @@ export interface CombatReport {
   outcome?: string
 }
 
-export interface OrderReport {
+/** Report of a transfer another army may intercept. */
+interface TransferInterception {
+  /** Cell where an intercepted transfer laid its stock. */
+  interceptedAt?: string
+}
+
+export interface OrderReport extends TransferInterception {
   visibility?: 'known' | 'hidden'
   army?: string
   chain?: string
@@ -1282,7 +1331,7 @@ export interface ArmyMovement {
   reason?: string
 }
 
-export interface MoveReport {
+export interface MoveReport extends TransferInterception {
   kind: EventType
   army?: string
   otherArmy?: string
@@ -1450,9 +1499,18 @@ export interface SeasonEffectReport {
   commissionerName?: string
 }
 
+/** One resource a capital handed to an empty node of its grid at the end of the winter. */
+export interface WinterHandoutReport {
+  owner?: PlayerId
+  source: string
+  destination: string
+  amount: number
+}
+
 export interface WinterReport {
   investments: WinterInvestmentReport[]
   stocks: WinterStockReport[]
+  handouts?: WinterHandoutReport[]
   cards?: CardReport[]
   rumors?: RumorReport[]
 }

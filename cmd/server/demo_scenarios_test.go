@@ -1,0 +1,250 @@
+//go:build demo
+
+package main
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
+	"github.com/fogfactory/crown-and-borough/internal/engine"
+	"github.com/fogfactory/crown-and-borough/internal/models"
+)
+
+// forgeDemoState applies a demo scenario to a hotseat game and hands the
+// forged state to check, with the balance of the game.
+func forgeDemoState(t *testing.T, scenario string, check func(*models.GameState, assetgen.Balance)) {
+	t.Helper()
+	_, memory := newTestServerWithStore(t, true)
+	if err := createHotseatGame(context.Background(), memory); err != nil {
+		t.Fatalf("createHotseatGame: %v", err)
+	}
+	balance, err := assetgen.LoadBalance("../../assets")
+	if err != nil {
+		t.Fatalf("load balance: %v", err)
+	}
+	if err := demoRegistered(scenario, memory); err != nil {
+		t.Fatalf("scenario %s: %v", scenario, err)
+	}
+	checked := false
+	if err := memory.Forge(func(state *models.GameState) {
+		checked = true
+		check(state, balance)
+	}); err != nil || !checked {
+		t.Fatalf("forged state of %s: checked=%v err=%v", scenario, checked, err)
+	}
+}
+
+// demoFief is the territories of the fief id of the forged state, capital
+// first: the scenarios pick their cells on the map, the tests read them back.
+func demoFief(t *testing.T, state *models.GameState, id models.FiefID) []models.TerritoryID {
+	t.Helper()
+	for _, fief := range state.Fiefs {
+		if fief.ID == id {
+			return fief.Territories
+		}
+	}
+	t.Fatalf("the forged state has no fief %s", id)
+	return nil
+}
+
+// demoArmyCell is the territory of the army with the given prefix of id and
+// owner.
+func demoArmyCell(t *testing.T, state *models.GameState, prefix string, owner models.PlayerID) models.TerritoryID {
+	t.Helper()
+	for _, army := range state.Armies {
+		if army.OwnerID == owner && strings.HasPrefix(string(army.ID), prefix) {
+			return army.TerritoryID
+		}
+	}
+	t.Fatalf("the forged state has no %s army %s*", owner, prefix)
+	return ""
+}
+
+func TestOccupationScenarioPaysTheOccupantAndLosesTheRent(t *testing.T) {
+	forgeDemoState(t, "occupation", func(state *models.GameState, balance assetgen.Balance) {
+		cells := demoFief(t, state, "ZO1")
+		mid, village := cells[1], cells[2]
+		income := engine.ForecastTerritoryIncome(state, balance)
+		if got := income[village]; got.Kind != engine.IncomeKindOccupation || got.Beneficiary != "P2" || got.Amount == 0 || got.Destination == "" {
+			t.Errorf("%s income = %+v, want a P2 occupation income at its capital", village, got)
+		}
+		if got := income[mid]; got.Kind != engine.IncomeKindRent || got.Beneficiary != "P1" {
+			t.Errorf("%s income = %+v, want P1 rent", mid, got)
+		}
+		_, forecast := engine.ForecastSupplyWith(state, balance, nil, true)
+		eaten := false
+		for _, line := range forecast.Lines {
+			if line.Owner != "P2" || line.Army != village {
+				continue
+			}
+			for _, draw := range line.Draws {
+				eaten = eaten || (draw.Source == village && draw.Amount > 0)
+			}
+		}
+		if !eaten {
+			t.Errorf("the P2 army on %s does not eat its stock: lines %+v", village, forecast.Lines)
+		}
+	})
+}
+
+func TestGridCutScenarioShowsEveryLayer(t *testing.T) {
+	forgeDemoState(t, "grid-cut", func(state *models.GameState, balance assetgen.Balance) {
+		cells := demoFief(t, state, "ZG1")
+		capital, cutCell, mill, village := cells[0], cells[2], cells[3], cells[4]
+		reach := demoArmyCell(t, state, "ZG", "P1")
+		_, forecast := engine.ForecastSupplyWith(state, balance, nil, true)
+
+		p1Grids := 0
+		for _, grid := range forecast.Grids {
+			if grid.Owner == "P1" {
+				p1Grids++
+				if len(grid.Nodes) < 2 || len(grid.Links) == 0 {
+					t.Errorf("P1 grid %+v is not a linked grid of several nodes", grid)
+				}
+			}
+		}
+		if p1Grids != 2 {
+			t.Errorf("P1 grids = %d, want 2 (the P2 army on %s splits the marquisate)", p1Grids, cutCell)
+		}
+		if !slicesContainsCut(forecast.Cuts, cutCell, "P1", "P2") {
+			t.Errorf("cuts = %+v, want %s cut by P2", forecast.Cuts, cutCell)
+		}
+
+		if len(forecast.Mills) != 1 || forecast.Mills[0].Mill != mill || forecast.Mills[0].Destination != village {
+			t.Errorf("mills = %+v, want the %s mill feeding the village %s", forecast.Mills, mill, village)
+		}
+
+		var drawn, cut bool
+		for _, line := range forecast.Lines {
+			if line.Owner != "P1" || line.Army != reach {
+				continue
+			}
+			for _, draw := range line.Draws {
+				drawn = drawn || (draw.Source == village && len(draw.Path) > 2)
+			}
+			for _, cutLine := range line.Cuts {
+				cut = cut || (cutLine.Source == capital && cutLine.At == cutCell)
+			}
+		}
+		if !drawn || !cut {
+			t.Errorf("%s line: draws from %s = %v, cut from %s at %s = %v; lines %+v", reach, village, drawn, capital, cutCell, cut, forecast.Lines)
+		}
+
+		destination := state.Chains[len(state.Chains)-1].Orders[0].TargetIDs[0]
+		transfer, err := engine.FindTransfer(state, balance, capital, destination)
+		if err != nil {
+			t.Fatalf("FindTransfer: %v", err)
+		}
+		wantCross := demoArmyCell(t, state, "ZG", "P3")
+		if !transfer.Reachable || len(transfer.Interceptions) != 1 || transfer.Interceptions[0] != wantCross {
+			t.Errorf("transfer %s -> %s = %+v, want a reachable path intercepted on %s", capital, destination, transfer, wantCross)
+		}
+	})
+}
+
+func slicesContainsCut(cuts []engine.SupplyCutLayer, node models.TerritoryID, owner, by models.PlayerID) bool {
+	for _, cut := range cuts {
+		if cut.Node == node && cut.Owner == owner && cut.By == by {
+			return true
+		}
+	}
+	return false
+}
+
+// TestEveryScenarioForgesAndValidates forges each registered scenario on a
+// fresh hotseat game through a real MemoryStore, whose Forge validates the
+// state, so a scenario hard-coding a stretch of the map cannot rot silently.
+func TestEveryScenarioForgesAndValidates(t *testing.T) {
+	for name := range demoScenarios {
+		t.Run(name, func(t *testing.T) {
+			forgeDemoState(t, name, func(*models.GameState, assetgen.Balance) {})
+		})
+	}
+}
+
+func TestConquestScenarioHasAWinnableTwoStepAttack(t *testing.T) {
+	forgeDemoState(t, "conquest", func(state *models.GameState, _ assetgen.Balance) {
+		origin := demoArmyCell(t, state, "ZC", "P1")
+		sizes := map[models.ArmyID]models.Army{}
+		for _, army := range state.Armies {
+			sizes[army.ID] = army
+		}
+		attacker := sizes[*state.TerritoryStates[origin].Army]
+		if attacker.Size != 4 {
+			t.Errorf("attacker %+v, want 4 troops", attacker)
+		}
+		// Two steps away stands the one-troop P2 army, through a free cell.
+		found := false
+		for _, mid := range demoAdjacency(state, models.ReachAttack)[origin] {
+			if state.TerritoryStates[mid].Army != nil {
+				continue
+			}
+			for _, far := range demoAdjacency(state, models.ReachAttack)[mid] {
+				if army := state.TerritoryStates[far].Army; army != nil && far != origin {
+					target := sizes[*army]
+					found = found || (target.OwnerID == "P2" && target.Size == 1)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("no one-troop P2 army two steps from %s through a free cell", origin)
+		}
+	})
+}
+
+func TestSupportScenarioHasATriangleAndACommander(t *testing.T) {
+	forgeDemoState(t, "support", func(state *models.GameState, _ assetgen.Balance) {
+		base := demoArmyCell(t, state, "ZS", "P1")
+		adjacency := demoAdjacency(state, models.ReachAttack)
+		triangle := false
+		for _, first := range adjacency[base] {
+			for _, second := range adjacency[base] {
+				triangle = triangle || (first < second && state.TerritoryStates[first].Army == nil &&
+					state.TerritoryStates[second].Army == nil && slices.Contains(adjacency[first], second))
+			}
+		}
+		if !triangle {
+			t.Errorf("%s touches no two free cells that touch each other", base)
+		}
+		capital := playerCapitalTerritory(state, "P1")
+		if state.TerritoryStates[capital].Army == nil {
+			t.Error("the P1 capital has no army")
+		}
+		count := 0
+		for _, army := range state.Armies {
+			if army.OwnerID == "P1" {
+				count++
+			}
+		}
+		if count != 3 {
+			t.Errorf("P1 armies = %d, want 3", count)
+		}
+		commander := ownedNobles(state, "P1")[1]
+		if state.Nobles[commander].LocationID != base {
+			t.Errorf("commander on %s, want %s", state.Nobles[commander].LocationID, base)
+		}
+	})
+}
+
+// TestEveryScenarioForgesOnAnotherMap forges each scenario on maps of other
+// seeds (4 players): the scenarios pick their cells on the map, so none may
+// depend on the default one. A scenario that needs a terrain or a shape the map
+// does not have (a lake and a marsh next to one cell, room around a capital...)
+// fails loudly at forge time, naming what is missing; these seeds are known to
+// offer every shape, a new scenario must be forged on them too.
+func TestEveryScenarioForgesOnAnotherMap(t *testing.T) {
+	for _, seed := range []string{"another-seed", "demo-map-2", "kingdom-of-tests"} {
+		t.Run(seed, func(t *testing.T) {
+			t.Setenv("SEED", seed)
+			t.Setenv("PLAYERS", "4")
+			for name := range demoScenarios {
+				t.Run(name, func(t *testing.T) {
+					forgeDemoState(t, name, func(*models.GameState, assetgen.Balance) {})
+				})
+			}
+		})
+	}
+}

@@ -19,7 +19,6 @@ func testBalance() assetgen.Balance {
 		VillageProduction:  1,
 		MillProduction:     1,
 		SupplyRange:        3,
-		DepotRangeBonus:    2,
 		CostBase:           2,
 		PillageBonus:       2,
 		NobleCommandBonus:  1,

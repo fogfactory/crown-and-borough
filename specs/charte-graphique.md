@@ -305,10 +305,22 @@ De bas en haut :
 6. Zone de ravitaillement.
 7. Frontières franchissables, frontières infranchissables, contour extérieur.
 8. Sélection, au-dessus des frontières pour ne jamais être masquée.
-9. Ligne de ravitaillement, calamités et cartes jouées.
+9. Ligne de ravitaillement du tracé de l'armée sélectionnée, puis, quand elles
+   sont activées, les couches « Grille » et « Lignes de ravitaillement »
+   (tours d'action), puis calamités et cartes jouées.
 10. Pièces : bâtiments, blasons, armées, nobles.
 11. Étiquettes : noms, codes, chefs-lieux.
 12. Intentions, ordres d'hiver et événement du rapport sélectionné.
+
+Les couches « Grille » et « Lignes de ravitaillement » se règlent chacune depuis
+la légende et n'existent qu'aux tours d'action. « Grille » montre la grille de
+**tous** les joueurs, à la couleur de leur maison : liens entre nœuds, stock de
+chaque nœud, destination de chaque moulin et coupures dues aux armées adverses.
+« Lignes de ravitaillement » trace, pour chaque armée, un tiret par stock
+entamé, étiqueté de la quantité prise ; une ligne coupée est un tiret **rouge**
+(`SUPPLY_CUT_COLOR`) qui s'arrête sur l'armée adverse qui la bloque. Le chemin
+d'un ordre de transfert (calculé à la saisie) apparaît dans la surcouche
+d'intentions.
 
 ### Terrain gravé
 
@@ -641,8 +653,8 @@ les cinq terrains, les icônes de frontière infranchissable et le pointillé
 franchissable, le blason, le blason grisé, le blason couronné d'un fief,
 l'armée (figurines et fanion), le pion
 de noble (libre, otage, au cachot, excommunié, et ses attributs de titre) et
-les bâtiments. Les boutons des calques (intentions, couleurs des joueurs, évêchés,
-calamités, cartes) accompagnent la légende.
+les bâtiments. Les boutons des calques (intentions, grille, lignes de ravitaillement,
+couleurs des joueurs, évêchés, calamités, cartes) accompagnent la légende.
 
 ## Écrans et composants
 
@@ -996,6 +1008,14 @@ spéciales et cartes de noble dans un seul éventail, en toute saison ; les
 commandes de la carte choisie (« Jouer », « Défausser », ou les ordres d'une
 carte spéciale en saison d'action) s'affichent sous l'éventail. Une carte
 spéciale en plusieurs exemplaires porte un « ×2 » en coin.
+
+**Dépenses d'hiver.** Sur la carte, chaque stock débité par la feuille d'hiver
+porte une étiquette de parchemin `-X (Y)` : `X` R dépensées, `Y` numéro de la
+ligne d'ordre (une étiquette par ligne si plusieurs), et le stock restant du
+village. Le titre de l'étiquette détaille la ligne. La feuille d'ordres écrit,
+pour chaque stock, `X/Y dépensée (conservation prévue : z/(Y-X))` (`Y` le stock
+avant ordres, `z` ce qui sera conservé), avec « dont N donnée » quand un don
+`G` y est prélevé ; elle se met à jour à chaque ordre saisi.
 
 ### Marque-page Royaume
 

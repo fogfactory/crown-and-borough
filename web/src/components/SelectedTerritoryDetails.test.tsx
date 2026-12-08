@@ -347,7 +347,7 @@ describe('SelectedTerritoryDetails', () => {
     )
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'The supply path is blocked by an enemy army.',
+      'The destination is out of range of the supply grid.',
     )
     expect(
       screen.queryByText(withText(/Rosemont \(ROS\) -> Brisecote/)),
@@ -566,6 +566,11 @@ describe('SelectedTerritoryDetails', () => {
     )
 
     expect(screen.getByText(/Occupied by Bob/)).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Only Bob, who occupies it, can consume this stock; Alice cannot.',
+      ),
+    ).toHaveAttribute('data-stock-consumer', 'P2')
   })
 
   it('omits the occupied badge when the controller owns the army present', () => {
@@ -582,6 +587,7 @@ describe('SelectedTerritoryDetails', () => {
     )
 
     expect(screen.queryByText(/Occupied by/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/can consume this stock/)).not.toBeInTheDocument()
   })
 
   it('shows a vacant fief titulaire without a badge on a non-capital territory', () => {

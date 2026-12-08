@@ -16,8 +16,11 @@ import (
 
 // Forged-state scenarios of the hotseat demo (scripts/demo.sh <scenario>).
 // A scenario edits the state of the freshly created game (4 players, seed
-// crown-and-borough-dev); the store validates the result. Add one here when a
-// feature needs a situation that takes many turns to reach.
+// crown-and-borough-dev by default); the store validates the result. Add one
+// here when a feature needs a situation that takes many turns to reach.
+// Scenarios never hard-code a territory trigram: they pick their cells on the
+// map at forge time (demoFindChain and the other demo helpers), by role, and
+// fail with an explicit error when the map has no such shape.
 var demoScenarios = map[string]struct {
 	description string
 	apply       func(*models.GameState) error
@@ -135,11 +138,11 @@ var demoScenarios = map[string]struct {
 		apply:       forgeProduction,
 	},
 	"conquest": {
-		description: "spring, P1's army on PYL has four troops: order `PYL A GRA` then `GRA A FRM` to take FRM from a one-troop P2 army and read a conquest in the Movements section of the turn report",
+		description: "spring, P1's second noble commands a four-troop army two steps from a one-troop P2 army, through a free cell (the start prints the cells): order `A <free cell>` then `A <P2 cell>` to take it and read a conquest in the Movements section of the turn report",
 		apply:       forgeConquest,
 	},
 	"support": {
-		description: "spring; P1's armies on PCT and PYL (noble RAI on PCT, HUO on PYL) and on VAR, commanded by HUO, who leaves PYL. VAR touches MOU and VAG, which touch each other: `VAR S MOU - VAG` draws an offensive support (a tributary joining the MOU to VAG arrow); `PCT S PYL` draws a defensive one (a link ending in a shield on PYL)",
+		description: "spring; P1's armies on its capital (first noble), on a cell next to it, and on a third cell commanded by P1's second noble. The third cell touches two free cells that touch each other (the start prints them): `<third> S <free 1> - <free 2>` draws an offensive support (a tributary joining the first free cell to the second arrow); `<capital> S <neighbour>` draws a defensive one (a link ending in a shield on the neighbour)",
 		apply:       forgeSupport,
 	},
 	"support-colors": {
@@ -153,6 +156,14 @@ var demoScenarios = map[string]struct {
 	"hostage": {
 		description: "spring, a noble of P2 is held hostage by a P1 army: P2 gives the hostage orders, P1 (the holder) reads them in its report next to its own receptions",
 		apply:       forgeHostage,
+	},
+	"occupation": {
+		description: "spring; P1 holds a barony of three cells (its capital, a free cell, then a village) whose village (level 2, 3 R of stock) is occupied by a P2 army with a P2 noble: the occupant eats the stock and earns the occupation income at its capital, the rent of the village is lost to P1 (Economy card, supply lines layer)",
+		apply:       forgeOccupation,
+	},
+	"grid-cut": {
+		description: "spring; a marquisate of P1 laid along five cells from its capital (castle, supply depot, village, a level-2 mill, village; 4 R on the capital and 3 R on the last village) is split in two grids by a P2 army on the middle village. A P1 army two cells beyond the last village reaches only that side (its line to the capital's stock is cut), the mill feeds the last village, and a P1 transfer from the capital to an uncontrolled village three steps away by another route crosses a P3 army: select the capital, then that village as the transfer destination (the start prints both), to see the interception cross; toggle the grid and supply lines layers",
+		apply:       forgeGridCut,
 	},
 	"action": {
 		description: "spring, P1 holds bonus cards; a famine is active, a bad weather is announced (one bent by a ritual)",
@@ -925,8 +936,8 @@ func forgeInquiry(state *models.GameState) error {
 		id, code, name string
 		dignity        models.Dignity
 	}{
-		{"N901", "ZMA", "Mabile", models.DignityWitch},
-		{"N902", "ZIS", "Isabeau", models.DignitySpy},
+		{"N911", "ZMA", "Mabile", models.DignityWitch},
+		{"N912", "ZIS", "Isabeau", models.DignitySpy},
 	} {
 		state.Nobles = append(state.Nobles, models.Noble{
 			ID: models.NobleID(lady.id), Code: lady.code, Name: lady.name, Sex: models.SexFemale, OwnerID: "P2",
@@ -1002,14 +1013,19 @@ func forgeTunnel(state *models.GameState) error {
 			continue
 		}
 		for _, id := range territory.Neighbors(models.ReachAttack) {
-			if _, controlled := state.TerritoryController(id); !controlled && state.TerritoryStates[id].Army == nil {
+			if _, controlled := state.TerritoryController(id); !controlled && state.TerritoryStates[id].Army == nil && state.TerritoryStates[id].Infrastructures == nil {
 				originID = id
 				break
 			}
 		}
+		// Every neighbor of a corner capital may hold an army: vacate the first.
+		if originID == "" && len(territory.Neighbors(models.ReachAttack)) > 0 {
+			originID = territory.Neighbors(models.ReachAttack)[0]
+			demoClearTerritory(state, originID)
+		}
 	}
 	if originID == "" {
-		return fmt.Errorf("no free territory next to %s", capitalID)
+		return fmt.Errorf("no territory next to %s", capitalID)
 	}
 	armyID := models.ArmyID("ZT1")
 	state.Armies = append(state.Armies, models.Army{ID: armyID, OwnerID: "P1", TerritoryID: originID, Size: defense - 1})
@@ -1093,6 +1109,349 @@ func forgeMills(state *models.GameState) error {
 	state.TerritoryStates[armyTerritoryID] = armyState
 	state.Nobles[p1[0]].LocationID = armyTerritoryID
 	fmt.Printf("demo mills: uncontrolled mill on %s (6 R) next to P1's capital %s; P1 army on %s\n", millID, capitalID, armyTerritoryID)
+	return nil
+}
+
+// demoPlaceArmy puts a new army of owner and size on territoryID (no
+// infrastructure or noble is touched) and returns its id. The id is built from
+// prefix and the army counter, so scenarios never collide.
+func demoPlaceArmy(state *models.GameState, prefix string, owner models.PlayerID, territoryID models.TerritoryID, size int) models.ArmyID {
+	armyID := models.ArmyID(fmt.Sprintf("%s%d", prefix, state.NextArmyID))
+	state.NextArmyID++
+	state.Armies = append(state.Armies, models.Army{ID: armyID, OwnerID: owner, TerritoryID: territoryID, Size: size})
+	territoryState := state.TerritoryStates[territoryID]
+	territoryState.Army = &armyID
+	state.TerritoryStates[territoryID] = territoryState
+	return armyID
+}
+
+// demoBuild puts a new infrastructure on a bare territory.
+func demoBuild(state *models.GameState, id models.InfraID, kind models.InfraType, level int, territoryID models.TerritoryID) {
+	state.Infrastructures = append(state.Infrastructures, models.Infrastructure{ID: id, Type: kind, Level: level, TerritoryID: territoryID})
+	territoryState := state.TerritoryStates[territoryID]
+	territoryState.Infrastructures = &id
+	state.TerritoryStates[territoryID] = territoryState
+}
+
+// demoClearTerritory removes the army standing on territoryID, if any.
+func demoClearTerritory(state *models.GameState, territoryID models.TerritoryID) {
+	territoryState := state.TerritoryStates[territoryID]
+	if territoryState.Army == nil {
+		return
+	}
+	armyID := *territoryState.Army
+	state.Armies = slices.DeleteFunc(state.Armies, func(army models.Army) bool { return army.ID == armyID })
+	territoryState.Army = nil
+	state.TerritoryStates[territoryID] = territoryState
+}
+
+// demoMoveNoble sends the noble with the given code to territoryID.
+func demoMoveNoble(state *models.GameState, code string, territoryID models.TerritoryID) error {
+	for index := range state.Nobles {
+		if state.Nobles[index].Code == code {
+			state.Nobles[index].LocationID = territoryID
+			return nil
+		}
+	}
+	return fmt.Errorf("the base game lacks the noble %s", code)
+}
+
+// demoVacant reports whether nobody controls territoryID and no army stands
+// on it.
+func demoVacant(state *models.GameState, territoryID models.TerritoryID) bool {
+	_, controlled := state.TerritoryController(territoryID)
+	return !controlled && state.TerritoryStates[territoryID].Army == nil
+}
+
+// demoSpare reports whether a scenario may take territoryID for itself:
+// no fief or capital covers it and its only occupant, if any, is an army of
+// P1 (the scenario removes it).
+func demoSpare(state *models.GameState, territoryID models.TerritoryID) bool {
+	if _, owned := state.FiefOwnerAt(territoryID); owned {
+		return false
+	}
+	if _, owned := state.CapitalOwnerAt(territoryID); owned {
+		return false
+	}
+	owner, controlled := state.TerritoryController(territoryID)
+	return !controlled || owner == "P1"
+}
+
+// demoSpareBare is demoSpare with no infrastructure on the territory.
+func demoSpareBare(state *models.GameState, territoryID models.TerritoryID) bool {
+	return demoSpare(state, territoryID) && state.TerritoryStates[territoryID].Infrastructures == nil
+}
+
+// demoSpareVillage is demoSpare with a village or nothing on the territory.
+func demoSpareVillage(state *models.GameState, territoryID models.TerritoryID) bool {
+	return demoSpare(state, territoryID) && demoVillageOrBare(state, territoryID)
+}
+
+// demoVillageOrBare reports whether territoryID carries a village or nothing:
+// the cells where a scenario can put a village of a chosen level.
+func demoVillageOrBare(state *models.GameState, territoryID models.TerritoryID) bool {
+	infraID := state.TerritoryStates[territoryID].Infrastructures
+	if infraID == nil {
+		return true
+	}
+	for _, infrastructure := range state.Infrastructures {
+		if infrastructure.ID == *infraID {
+			return infrastructure.Type == models.InfraTypeVillage
+		}
+	}
+	return false
+}
+
+// demoEnsureVillage gives territoryID a village of the given level: the one it
+// carries, or a new one (id) on a bare territory. The caller checked
+// demoVillageOrBare.
+func demoEnsureVillage(state *models.GameState, id models.InfraID, level int, territoryID models.TerritoryID) {
+	if infraID := state.TerritoryStates[territoryID].Infrastructures; infraID != nil {
+		for index := range state.Infrastructures {
+			if state.Infrastructures[index].ID == *infraID {
+				state.Infrastructures[index].Level = level
+			}
+		}
+		return
+	}
+	demoBuild(state, id, models.InfraTypeVillage, level, territoryID)
+}
+
+// demoAdjacency is the adjacency of the map for a reach, neighbours sorted by
+// id.
+func demoAdjacency(state *models.GameState, reach models.BorderReach) map[models.TerritoryID][]models.TerritoryID {
+	adjacency := make(map[models.TerritoryID][]models.TerritoryID, len(state.Territories))
+	for _, territory := range state.Territories {
+		neighbours := slices.Clone(territory.Neighbors(reach))
+		slices.Sort(neighbours)
+		adjacency[territory.ID] = neighbours
+	}
+	return adjacency
+}
+
+// demoFindChain picks, at forge time, the first chain of length adjacent
+// territories (an induced path: no shortcut between two cells that are not
+// consecutive) accepted by fits, so a scenario never hard-codes a stretch of
+// the map. fits is called on every growing prefix (its last cell is the one
+// being tried) and must cut the search as early as it can. The search is
+// deterministic (starts and neighbours in id order) and fails with a clear
+// error, naming the scenario and the shape, when the map has no such chain.
+func demoFindChain(state *models.GameState, reach models.BorderReach, scenario, shape string, length int, fits func(chain []models.TerritoryID) bool) ([]models.TerritoryID, error) {
+	adjacency := demoAdjacency(state, reach)
+	starts := make([]models.TerritoryID, 0, len(adjacency))
+	for id := range adjacency {
+		starts = append(starts, id)
+	}
+	slices.Sort(starts)
+	var extend func(chain []models.TerritoryID) []models.TerritoryID
+	extend = func(chain []models.TerritoryID) []models.TerritoryID {
+		if !fits(chain) {
+			return nil
+		}
+		if len(chain) == length {
+			return slices.Clone(chain)
+		}
+	candidates:
+		for _, next := range adjacency[chain[len(chain)-1]] {
+			for index, earlier := range chain {
+				if earlier == next || (index < len(chain)-1 && slices.Contains(adjacency[next], earlier)) {
+					continue candidates
+				}
+			}
+			if found := extend(append(chain, next)); found != nil {
+				return found
+			}
+		}
+		return nil
+	}
+	for _, start := range starts {
+		if found := extend([]models.TerritoryID{start}); found != nil {
+			return found, nil
+		}
+	}
+	return nil, fmt.Errorf("demo %s: this map has no chain of %d territories shaped as %s", scenario, length, shape)
+}
+
+// demoUniqueShortestPath reports whether the only shortest path from origin
+// to target is distance steps long, so that a route computed by the engine is
+// the chain the scenario picked.
+func demoUniqueShortestPath(adjacency map[models.TerritoryID][]models.TerritoryID, origin, target models.TerritoryID, distance int) bool {
+	depth := map[models.TerritoryID]int{origin: 0}
+	paths := map[models.TerritoryID]int{origin: 1}
+	queue := []models.TerritoryID{origin}
+	for len(queue) > 0 {
+		current := queue[0]
+		queue = queue[1:]
+		for _, next := range adjacency[current] {
+			if _, seen := depth[next]; !seen {
+				depth[next] = depth[current] + 1
+				queue = append(queue, next)
+			}
+			if depth[next] == depth[current]+1 {
+				paths[next] += paths[current]
+			}
+		}
+	}
+	return depth[target] == distance && paths[target] == 1
+}
+
+// demoPlayerNoble is the index of the n-th noble of playerID in state order.
+func demoPlayerNoble(state *models.GameState, playerID models.PlayerID, n int) (int, error) {
+	owned := ownedNobles(state, playerID)
+	if len(owned) <= n {
+		return 0, fmt.Errorf("the base game lacks noble #%d of %s", n+1, playerID)
+	}
+	return owned[n], nil
+}
+
+// forgeOccupation is the spring game with a barony of P1 on a chain
+// capital-vacant cell-village whose village (level 2) holds 3 R of stock and
+// is occupied by a P2 army with a P2 noble: the occupant eats the stock and
+// earns the occupation income, the rent of the village is lost to P1. The
+// cells are picked on the map: the P1 capital, a free cell next to it, then a
+// vacant village (or bare cell) next to that one.
+func forgeOccupation(state *models.GameState) error {
+	capital := playerCapitalTerritory(state, "P1")
+	p1 := ownedNobles(state, "P1")
+	if len(p1) == 0 || capital == "" {
+		return fmt.Errorf("the base game lacks a P1 noble or its capital")
+	}
+	line, err := demoFindChain(state, models.ReachAttack, "occupation", "P1 capital, free cell, vacant village", 3, func(chain []models.TerritoryID) bool {
+		last := chain[len(chain)-1]
+		switch len(chain) {
+		case 1:
+			return last == capital
+		case 2:
+			return demoSpareBare(state, last)
+		}
+		return demoSpareVillage(state, last)
+	})
+	if err != nil {
+		return err
+	}
+	for _, cell := range line[1:] {
+		demoClearTerritory(state, cell)
+	}
+	village := line[2]
+	holder := state.Nobles[p1[0]].ID
+	state.Fiefs = append(state.Fiefs, models.Fief{
+		ID: "ZO1", Title: models.FiefTitleBarony, CapitalTerritoryID: capital,
+		Territories: line, OwnerID: "P1", HolderNobleID: &holder,
+	})
+	demoEnsureVillage(state, "ZO1V", 2, village)
+	occupant, err := demoPlayerNoble(state, "P2", 0)
+	if err != nil {
+		return err
+	}
+	demoPlaceArmy(state, "ZO", "P2", village, 2)
+	state.Nobles[occupant].LocationID = village
+	villageState := state.TerritoryStates[village]
+	villageState.Resources = 3
+	state.TerritoryStates[village] = villageState
+	fmt.Printf("demo occupation: P2 army and noble %s on %s (3 R) in the barony %v of P1\n", state.Nobles[occupant].Code, village, line)
+	return nil
+}
+
+// forgeGridCut is the spring game with a marquisate of P1 laid along five
+// cells of a chain starting at its capital (castle, supply depot, village,
+// mill, village): a P2 army on the third splits its grid in two. A P1 army two
+// cells beyond the last one reaches only that side; the stock on the capital
+// is within the range of the whole grid but cut. The mill feeds the last
+// village, and a pending transfer of the capital army to an uncontrolled
+// village three steps away by another route crosses a P3 army on the way.
+// Every cell is picked on the map.
+func forgeGridCut(state *models.GameState) error {
+	capital := playerCapitalTerritory(state, "P1")
+	p1 := ownedNobles(state, "P1")
+	if len(p1) == 0 || capital == "" {
+		return fmt.Errorf("the base game lacks a P1 noble or its capital")
+	}
+	adjacency := demoAdjacency(state, models.ReachSupport)
+	// The transfer route is the only shortest path from the capital to its
+	// destination and shares no cell with the grid, so that the interception is
+	// the only crossing: it is looked for for each candidate grid.
+	var route []models.TerritoryID
+	findRoute := func(line []models.TerritoryID) bool {
+		found, err := demoFindChain(state, models.ReachSupport, "grid-cut", "route", 4, func(chain []models.TerritoryID) bool {
+			last := chain[len(chain)-1]
+			if len(chain) == 1 {
+				return last == capital
+			}
+			if slices.Contains(line, last) {
+				return false
+			}
+			switch len(chain) {
+			case 2:
+				return demoSpare(state, last)
+			case 3:
+				return demoSpareBare(state, last)
+			}
+			return demoSpareVillage(state, last) && demoUniqueShortestPath(adjacency, capital, last, 3)
+		})
+		route = found
+		return err == nil
+	}
+	line, err := demoFindChain(state, models.ReachSupport, "grid-cut", "P1 capital then six spare cells (villages allowed on the third and fifth), and a transfer route of three steps apart from them to a spare village", 7, func(chain []models.TerritoryID) bool {
+		last := chain[len(chain)-1]
+		switch len(chain) {
+		case 1:
+			return last == capital
+		case 3, 5:
+			return demoSpareVillage(state, last)
+		case 7:
+			return demoSpareBare(state, last) && findRoute(chain)
+		}
+		return demoSpareBare(state, last)
+	})
+	if err != nil {
+		return err
+	}
+	nobleIndex := p1[0]
+	state.Nobles[nobleIndex].LocationID = capital
+	holder := state.Nobles[nobleIndex].ID
+	state.Fiefs = append(state.Fiefs, models.Fief{
+		ID: "ZG1", Title: models.FiefTitleMarquisate, CapitalTerritoryID: capital,
+		Territories: line[:5], OwnerID: "P1", HolderNobleID: &holder,
+	})
+	for _, cell := range append(slices.Clone(line[1:]), route[1:]...) {
+		demoClearTerritory(state, cell)
+	}
+	demoBuild(state, "ZG1D", models.InfraTypeSupplyDepot, 1, line[1])
+	demoEnsureVillage(state, "ZG1A", 1, line[2])
+	demoBuild(state, "ZG1M", models.InfraTypeMill, 2, line[3])
+	demoEnsureVillage(state, "ZG1B", 1, line[4])
+	demoEnsureVillage(state, "ZG1C", 1, route[3])
+
+	demoPlaceArmy(state, "ZG", "P2", line[2], 2)
+	demoPlaceArmy(state, "ZG", "P1", line[6], 4)
+	demoPlaceArmy(state, "ZG", "P3", route[2], 1)
+	for territoryID, stock := range map[models.TerritoryID]int{capital: 4, line[4]: 3} {
+		territoryState := state.TerritoryStates[territoryID]
+		territoryState.Resources = stock
+		state.TerritoryStates[territoryID] = territoryState
+	}
+
+	// The capital army carries a transfer to the village; the stock is on its own cell.
+	senderID := state.TerritoryStates[capital].Army
+	if senderID == nil {
+		return fmt.Errorf("the base game lacks a P1 army on its capital")
+	}
+	chainID := models.ChainID(fmt.Sprintf("ZGC%d", state.NextChainID))
+	state.NextChainID++
+	state.Chains = append(state.Chains, models.Chain{
+		ID: chainID, NobleID: holder, ArmyID: *senderID, EmittedTurn: state.Turn,
+		Orders: []models.Order{{
+			ID: "o1", Type: models.OrderTypeTransfer, ArmyID: *senderID, PositionID: capital,
+			TargetIDs: []models.TerritoryID{route[3]}, Amount: 2,
+			Liaison: models.LiaisonModeSingle,
+		}},
+	})
+	for index := range state.Armies {
+		if state.Armies[index].ID == *senderID {
+			state.Armies[index].ChainID = &chainID
+		}
+	}
+	fmt.Printf("demo grid-cut: P2 army on %s splits the marquisate %v; P1 army on %s; transfer %s -> %s crosses P3 on %s\n", line[2], line[:5], line[6], capital, route[3], route[2])
 	return nil
 }
 
@@ -1521,10 +1880,25 @@ func forgeTithe(state *models.GameState) error {
 	if !found {
 		return fmt.Errorf("the bishop stands outside every region")
 	}
+	// The fief reaches out of the bishopric first, which leaves its territories
+	// to the mills of the other houses; the two free territories of the
+	// bishopric that those mills take are never given to the fief.
+	var reserved []models.TerritoryID
+	for _, id := range region.Territories {
+		if id != region.Seed && len(reserved) < 2 && isFreeTerritory(state, id) {
+			reserved = append(reserved, id)
+		}
+	}
 	territories := []models.TerritoryID{region.Seed}
-	for _, territory := range state.Territories {
-		if territory.ID != region.Seed && len(territories) < models.FiefMinTerritories && containsTerritory(territory.Neighbors(models.ReachAttack), region.Seed) {
-			territories = append(territories, territory.ID)
+	for _, outside := range []bool{true, false} {
+		for index := 0; index < len(territories) && len(territories) < models.FiefMinTerritories; index++ {
+			for _, territory := range state.Territories {
+				if len(territories) < models.FiefMinTerritories && !containsTerritory(territories, territory.ID) &&
+					containsTerritory(territory.Neighbors(models.ReachAttack), territories[index]) &&
+					containsTerritory(region.Territories, territory.ID) != outside && !containsTerritory(reserved, territory.ID) {
+					territories = append(territories, territory.ID)
+				}
+			}
 		}
 	}
 	if len(territories) < models.FiefMinTerritories {
@@ -1552,7 +1926,7 @@ func forgeTitheMill(state *models.GameState, region models.Region) error {
 			territoryID := region.Territories[next]
 			territoryState := state.TerritoryStates[territoryID]
 			_, controlled := state.TerritoryController(territoryID)
-			if territoryID == region.Seed || territoryState.Infrastructures != nil || territoryState.Army != nil || (controlled && owner != "P1") {
+			if territoryID == region.Seed || territoryState.Infrastructures != nil || (territoryState.Army != nil && (!controlled || owner != "P1")) || (controlled && owner != "P1") {
 				continue
 			}
 			millID, held = territoryID, controlled
@@ -1596,6 +1970,7 @@ func forgeRoyalTax(state *models.GameState) error {
 	}
 	state.Season = models.SeasonSpring
 	state.Turn = 1
+	state.CandidacyTurns, state.ElectionCall = 0, nil
 	location := state.Nobles[ownedNobles(state, "P1")[0]].LocationID
 	state.Nobles = append(state.Nobles,
 		models.Noble{ID: "N950", Code: "ZRK", Name: "Robert", Sex: models.SexMale, OwnerID: "P1", LocationID: location, Status: models.NobleStatusFree},
@@ -1724,6 +2099,10 @@ func forgeChains(state *models.GameState) error {
 	}
 	place := func(index, size int, armyID models.ArmyID, villageID models.InfraID) {
 		territoryID := line[index]
+		// A neutral building already standing there gives way to the village.
+		if previous := state.TerritoryStates[territoryID].Infrastructures; previous != nil {
+			state.Infrastructures = slices.DeleteFunc(state.Infrastructures, func(infra models.Infrastructure) bool { return infra.ID == *previous })
+		}
 		state.Armies = append(state.Armies, models.Army{ID: armyID, OwnerID: "P1", TerritoryID: territoryID, Size: size})
 		state.Infrastructures = append(state.Infrastructures, models.Infrastructure{ID: villageID, Type: models.InfraTypeVillage, Level: 1, TerritoryID: territoryID})
 		territoryState := state.TerritoryStates[territoryID]
@@ -1745,24 +2124,29 @@ func forgeChains(state *models.GameState) error {
 	return nil
 }
 
-// baronyMembers picks the members of a barony around capitalID: neighbours
-// controlled by P2 first, then free ones.
+// baronyMembers picks the members of a barony around capitalID, each next to
+// a member already picked: territories controlled by P2 first, then free ones.
 func baronyMembers(state *models.GameState, capitalID models.TerritoryID) ([]models.TerritoryID, error) {
+	neighbors := make(map[models.TerritoryID][]models.TerritoryID, len(state.Territories))
+	for _, territory := range state.Territories {
+		neighbors[territory.ID] = territory.Neighbors(models.ReachAttack)
+	}
 	members := []models.TerritoryID{capitalID}
 	for _, wantFree := range []bool{false, true} {
-		for _, territory := range state.Territories {
-			if territory.ID != capitalID {
-				continue
-			}
-			for _, id := range territory.Neighbors(models.ReachAttack) {
-				owner, controlled := state.TerritoryController(id)
-				if len(members) == models.FiefMinTerritories || containsTerritory(members, id) {
-					continue
+		for grown := true; grown && len(members) < models.FiefMinTerritories; {
+			grown = false
+			for _, member := range slices.Clone(members) {
+				for _, id := range neighbors[member] {
+					owner, controlled := state.TerritoryController(id)
+					if len(members) == models.FiefMinTerritories || containsTerritory(members, id) {
+						continue
+					}
+					if (!wantFree && (!controlled || owner != "P2")) || (wantFree && !isFreeTerritory(state, id)) {
+						continue
+					}
+					members = append(members, id)
+					grown = true
 				}
-				if (!wantFree && (!controlled || owner != "P2")) || (wantFree && !isFreeTerritory(state, id)) {
-					continue
-				}
-				members = append(members, id)
 			}
 		}
 	}
@@ -1798,8 +2182,12 @@ func forgeClaim(state *models.GameState) error {
 		ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: capitalID,
 		Territories: members, OwnerID: "P2", HolderNobleID: &holderID,
 	})
+	spouseName, spouseSex := "Sébastien", models.SexMale
+	if holder.Sex == models.SexMale {
+		spouseName, spouseSex = "Sébastienne", models.SexFemale
+	}
 	state.Nobles = append(state.Nobles, models.Noble{
-		ID: "N970", Code: "ZSP", Name: "Sébastien", Sex: models.SexMale,
+		ID: "N970", Code: "ZSP", Name: spouseName, Sex: spouseSex,
 		OwnerID: "P1", LocationID: heir.LocationID, Status: models.NobleStatusFree,
 	})
 	state.Marriages = append(state.Marriages, models.Marriage{NobleA: "N970", NobleB: holder.ID, Turn: 1})
@@ -1845,17 +2233,40 @@ func forgeUsurpation(state *models.GameState) error {
 	return nil
 }
 
-// forgeConquest strengthens P1's army on PYL (two steps from a one-troop P2
-// army on FRM) so that its attack wins a contested territory.
+// forgeConquest sends a four-troop P1 army with its noble (the second noble of
+// P1) to a free cell two steps from a P2 army, reduced to one troop, along a
+// free cell (cell, free cell, P2 army), so that its attack wins a contested
+// territory. The cells are picked on the map.
 func forgeConquest(state *models.GameState) error {
+	commander, err := demoPlayerNoble(state, "P1", 1)
+	if err != nil {
+		return err
+	}
+	line, err := demoFindChain(state, models.ReachAttack, "conquest", "two free cells then a cell held by a P2 army", 3, func(chain []models.TerritoryID) bool {
+		last := chain[len(chain)-1]
+		if len(chain) < 3 {
+			return isFreeTerritory(state, last)
+		}
+		army := state.TerritoryStates[last].Army
+		return army != nil && slices.ContainsFunc(state.Armies, func(candidate models.Army) bool {
+			return candidate.ID == *army && candidate.OwnerID == "P2"
+		})
+	})
+	if err != nil {
+		return err
+	}
+	// The army that stood with the commander is the one that marches.
+	demoClearTerritory(state, state.Nobles[commander].LocationID)
+	state.Nobles[commander].LocationID = line[0]
+	demoPlaceArmy(state, "ZC", "P1", line[0], 4)
+	target := *state.TerritoryStates[line[2]].Army
 	for index := range state.Armies {
-		army := &state.Armies[index]
-		if army.OwnerID == "P1" && army.TerritoryID == "PYL" {
-			army.Size = 4
-			return nil
+		if state.Armies[index].ID == target {
+			state.Armies[index].Size = 1
 		}
 	}
-	return fmt.Errorf("the base game lacks a P1 army on PYL")
+	fmt.Printf("demo conquest: P1 army of 4 and noble %s on %s, one-troop P2 army on %s (via %s)\n", state.Nobles[commander].Code, line[0], line[2], line[1])
+	return nil
 }
 
 // forgeSupportColors puts a P1 army on a free territory with at least three
@@ -1949,27 +2360,65 @@ func forgeSupportColors(state *models.GameState) error {
 	return nil
 }
 
+// forgeSupport keeps the P1 army of the capital (with the first noble of P1)
+// and another P1 army next to it, and moves a two-troop P1 army, commanded by
+// the second noble of P1, to a vacant cell whose two vacant neighbours touch
+// each other (a triangle). The other P1 armies are removed so that only the
+// three remain.
 func forgeSupport(state *models.GameState) error {
-	// The P1 noble who is not on PCT moves from PYL to VAR.
-	mover := -1
-	for _, index := range ownedNobles(state, "P1") {
-		if state.Nobles[index].LocationID != "PCT" {
-			mover = index
+	capital := playerCapitalTerritory(state, "P1")
+	commander, err := demoPlayerNoble(state, "P1", 1)
+	if err != nil {
+		return err
+	}
+	adjacency := demoAdjacency(state, models.ReachAttack)
+	armyOwner := map[models.TerritoryID]models.PlayerID{}
+	for _, army := range state.Armies {
+		armyOwner[army.TerritoryID] = army.OwnerID
+	}
+	var neighbour models.TerritoryID
+	for _, id := range adjacency[capital] {
+		if armyOwner[id] == "P1" {
+			neighbour = id
 			break
 		}
 	}
-	if mover < 0 {
-		return fmt.Errorf("the base game lacks a P1 noble outside PCT")
+	if capital == "" || armyOwner[capital] != "P1" || neighbour == "" {
+		return fmt.Errorf("demo support: the base game lacks a P1 army on its capital and another next to it")
 	}
-	for index := range state.Armies {
-		army := &state.Armies[index]
-		if army.OwnerID == "P1" && army.TerritoryID == "VAR" {
-			army.Size = 2
-			state.Nobles[mover].LocationID = "VAR"
-			return nil
+	var base models.TerritoryID
+	var pair [2]models.TerritoryID
+	ids := make([]models.TerritoryID, 0, len(adjacency))
+	for id := range adjacency {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+search:
+	for _, id := range ids {
+		if id == capital || id == neighbour || !demoVacant(state, id) {
+			continue
+		}
+		for _, first := range adjacency[id] {
+			for _, second := range adjacency[id] {
+				if first < second && demoVacant(state, first) && demoVacant(state, second) && slices.Contains(adjacency[first], second) {
+					base, pair = id, [2]models.TerritoryID{first, second}
+					break search
+				}
+			}
 		}
 	}
-	return fmt.Errorf("the base game lacks a P1 army on VAR")
+	if base == "" {
+		return fmt.Errorf("demo support: this map has no vacant cell whose two vacant neighbours touch each other")
+	}
+	for _, army := range slices.Clone(state.Armies) {
+		if army.OwnerID == "P1" && army.TerritoryID != capital && army.TerritoryID != neighbour {
+			demoClearTerritory(state, army.TerritoryID)
+		}
+	}
+	state.Nobles[commander].LocationID = base
+	demoPlaceArmy(state, "ZS", "P1", base, 2)
+	fmt.Printf("demo support: P1 armies on %s (capital), %s and %s (%s); %s touches %s and %s\n", capital, neighbour, base, state.Nobles[commander].Code, base, pair[0], pair[1])
+	return nil
 }
 
 // forgeSplit gives P1 a duchy of 8 territories connected through its own
@@ -2007,7 +2456,18 @@ func forgeSplit(state *models.GameState) error {
 		ID: "F1", Title: models.FiefTitleDuchy, CapitalTerritoryID: capitalID,
 		Territories: members, OwnerID: "P1", HolderNobleID: &holder,
 	})
-	castleID := members[len(members)-1]
+	// The second castle goes on the member farthest from the capital that
+	// carries nothing yet.
+	castleID := models.TerritoryID("")
+	for _, id := range slices.Backward(members) {
+		if id != capitalID && state.TerritoryStates[id].Infrastructures == nil {
+			castleID = id
+			break
+		}
+	}
+	if castleID == "" {
+		return fmt.Errorf("the duchy of %s has no bare territory for its second castle", capitalID)
+	}
 	state.Infrastructures = append(state.Infrastructures, models.Infrastructure{ID: "ZSC", Type: models.InfraTypeCastle, Level: 1, TerritoryID: castleID})
 	castleInfra := models.InfraID("ZSC")
 	castleState := state.TerritoryStates[castleID]
@@ -2020,7 +2480,7 @@ func forgeSplit(state *models.GameState) error {
 	// from the duchy, each held by a one-troop P1 army, with a castle on the first.
 	free := func(id models.TerritoryID) bool {
 		_, controlled := state.TerritoryController(id)
-		return !controlled && state.TerritoryStates[id].Army == nil && !containsTerritory(members, id)
+		return !controlled && state.TerritoryStates[id].Army == nil && state.TerritoryStates[id].Infrastructures == nil && !containsTerritory(members, id)
 	}
 	var site []models.TerritoryID
 	for _, territory := range state.Territories {

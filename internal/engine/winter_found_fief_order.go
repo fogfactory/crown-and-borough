@@ -91,18 +91,18 @@ func (order foundFiefOrder) Apply(ctx *ExecutionContext) {
 	if resolution.hasFoundAccord(capitalID) {
 		cost = 0
 	}
-	spent, paid := resolution.payWinterCost(playerID, capitalID, cost)
+	spent, debits, paid := resolution.payWinterCost(playerID, capitalID, cost)
 	if !paid {
 		resolution.rejectWinterOrder(playerID, winterOrder, "insufficient_resources")
 		return
 	}
 
-	resolution.constituteFief(EventTypeFiefFounded, playerID, winterOrder, nobleID, noble, title, territories, spent)
+	resolution.constituteFief(EventTypeFiefFounded, playerID, winterOrder, nobleID, noble, title, territories, spent, debits)
 }
 
 // constituteFief appends the new fief (capital first in territories) held by
 // noble and records its event; shared by a founding and a split.
-func (ctx *resolutionContext) constituteFief(eventType EventType, playerID models.PlayerID, order models.WinterOrder, nobleID models.NobleID, noble *models.Noble, title models.FiefTitle, territories []models.TerritoryID, spent int) {
+func (ctx *resolutionContext) constituteFief(eventType EventType, playerID models.PlayerID, order models.WinterOrder, nobleID models.NobleID, noble *models.Noble, title models.FiefTitle, territories []models.TerritoryID, spent int, debits []StockDebit) {
 	holderNobleID := nobleID
 	fief := models.Fief{
 		ID:                 nextFiefID(ctx.state.Fiefs),
@@ -126,6 +126,7 @@ func (ctx *resolutionContext) constituteFief(eventType EventType, playerID model
 		NobleCode:       models.NobleCode(noble.Code),
 		NobleName:       ctx.state.NobleDisplayName(*noble),
 		ResourceSpent:   spent,
+		Debits:          debits,
 	})
 }
 

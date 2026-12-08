@@ -129,23 +129,28 @@ describe('OrdersPanel seasonal presentation', () => {
       errors: [],
       chains: [],
       winter: [],
-      winterCost: { spent: 21, available: 25 },
+      winterCost: { spent: 21, available: 25, conserved: 2 },
     })
 
     const estimate = screen.getByRole('status')
-    expect(estimate).toHaveTextContent('Coût estimé : 21 / 25 ressources')
+    expect(estimate).toHaveTextContent('21/25 dépensée (conservation prévue : 2/4)')
     expect(estimate).toHaveClass('text-success-700')
   })
 
   it('marks the cost when the sheet exceeds the available stock', () => {
     renderWithPreview(
       'winter',
-      { errors: [], chains: [], winter: [], winterCost: { spent: 26, available: 25 } },
+      {
+        errors: [],
+        chains: [],
+        winter: [],
+        winterCost: { spent: 26, available: 25, conserved: 0 },
+      },
       'en',
     )
 
     const estimate = screen.getByRole('status')
-    expect(estimate).toHaveTextContent('Estimated cost: 26 / 25 resources')
+    expect(estimate).toHaveTextContent('26/25 spent (expected conservation: 0/0)')
     expect(estimate).toHaveClass('text-vermilion-700')
   })
 
@@ -166,7 +171,7 @@ describe('OrdersPanel seasonal presentation', () => {
           },
           { line: 3, status: 'invalid', message: 'Code de territoire inconnu : ZZZ' },
         ],
-        winterCost: { spent: 1, available: 25 },
+        winterCost: { spent: 1, available: 25, conserved: 0 },
       },
       'fr',
       { winterDraft: 'X\nR ROS\nB ZZZ' },
@@ -178,7 +183,9 @@ describe('OrdersPanel seasonal presentation', () => {
     expect(within(errors).getAllByRole('listitem')).toHaveLength(2)
     expect(errors).toHaveTextContent(/Ligne 1 .*Ordre d’hiver inconnu/)
     expect(errors).toHaveTextContent(/Ligne 3 .*ZZZ/)
-    expect(screen.getByText('Coût estimé : 1 / 25 ressources')).toBeInTheDocument()
+    expect(
+      screen.getByText('1/25 dépensée (conservation prévue : 0/24)'),
+    ).toBeInTheDocument()
   })
 
   it('lists refused winter lines and resource warnings with line numbers', () => {
@@ -219,7 +226,7 @@ describe('OrdersPanel seasonal presentation', () => {
             level: 'warning',
           },
         ],
-        winterCost: { spent: 0, available: 0 },
+        winterCost: { spent: 0, available: 0, conserved: 0 },
       },
       'fr',
       { winterDraft: 'R T BRU\nC M BRU' },

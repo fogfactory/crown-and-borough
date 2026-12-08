@@ -272,7 +272,7 @@ describe('App command/report tabs', () => {
           infrastructure: 'castle',
         },
       ],
-      winterCost: { spent: 10, available: 3 },
+      winterCost: { spent: 10, available: 3, conserved: 0 },
     }
     const fetchMock = hotseatFetch((input: RequestInfo | URL) => {
       const url = String(input)

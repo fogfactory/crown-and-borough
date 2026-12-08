@@ -135,4 +135,14 @@ describe('groupWinterReport', () => {
     expect(house.before).toBe(41)
     expect(house.after).toBe(21)
   })
+
+  it('keeps a house that only handed out resources', () => {
+    const [house] = groupWinterReport([], [], players, 'P1', [
+      { owner: 'P2', source: 'AAA', destination: 'BBB', amount: 1 },
+    ])
+    expect(house).toMatchObject({ key: 'P2', orderCount: 0 })
+    expect(house.handouts).toEqual([
+      { owner: 'P2', source: 'AAA', destination: 'BBB', amount: 1 },
+    ])
+  })
 })

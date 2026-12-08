@@ -96,6 +96,11 @@ type StateView struct {
 	// projection response (see engine.ForecastWeatherEffects).
 	ForecastEffects []engine.ForecastEffect     `json:"forecastEffects"`
 	Announcements   []engine.AnnouncementReport `json:"announcements"`
+	// SupplyGrid feeds the grid and supply line map layers with the grids of
+	// every player, the cells an enemy army cuts, the mill destinations and
+	// the supply lines of the armies (see engine.ForecastSupplyWith). It is
+	// absent in winter.
+	SupplyGrid *engine.SupplyGridForecast `json:"supplyGrid,omitempty"`
 }
 
 // PlayerView contains the public player metadata needed by the hotseat
@@ -236,6 +241,9 @@ type OrderView struct {
 	Legs    []ManeuverLegView  `json:"legs,omitempty"`
 	Liaison models.LiaisonMode `json:"liaison"`
 	Amount  int                `json:"amount,omitempty"`
+	// Path is the route of a transfer order, from the sending position to
+	// the destination.
+	Path []models.TerritoryID `json:"path,omitempty"`
 }
 
 // ManeuverLegView is what one destination of a maneuver receives: the troops,
@@ -514,6 +522,13 @@ func ProjectStateForPlayer(state *models.GameState, playerID models.PlayerID, ba
 	return projectStateForPlayer(state, playerID, balance)
 }
 
+// ProjectStateForPlayerWith is ProjectStateForPlayer given the forecast
+// ForecastSupply returned for the same state and balance. Persistence adapters
+// projecting every viewer of one revision compute it once and share it.
+func ProjectStateForPlayerWith(state *models.GameState, playerID models.PlayerID, balance assetgen.Balance, forecast SupplyForecast) StateView {
+	return projectStateWithForecast(state, &playerID, balance, nil, forecast)
+}
+
 func projectStateForViewer(state *models.GameState, viewer *models.PlayerID, balance assetgen.Balance) StateView {
 	return projectStateForViewerWith(state, viewer, balance, nil)
 }
@@ -522,6 +537,21 @@ func projectStateForViewer(state *models.GameState, viewer *models.PlayerID, bal
 // ration projections also reflect the regional bonus cards (fair weather,
 // abundant harvest) the viewer drafted in deckOrders.
 func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder) StateView {
+	var forecast SupplyForecast
+	if len(deckOrders) == 0 {
+		forecast = ForecastSupply(state, balance)
+	} else {
+		forecast = forecastSupplyWith(state, balance, deckOrders)
+	}
+	return projectStateWithForecast(state, viewer, balance, deckOrders, forecast)
+}
+
+// projectStateWithForecast is projectStateForViewerWith given the supply
+// forecast of the state, so that the projections of several viewers share one
+// replay of the supply phase. The forecast must have been computed with the
+// same deckOrders.
+func projectStateWithForecast(state *models.GameState, viewer *models.PlayerID, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder, forecast SupplyForecast) StateView {
+	famineRiskByPlayer, supplyGrid := forecast.famineRisk, forecast.grid
 	view := StateView{
 		Players:             []PlayerView{},
 		Territories:         []TerritoryView{},
@@ -537,6 +567,7 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 		NobleDeckCards:      []NobleDeckEntryView{},
 		ActiveRegionEffects: []models.ActiveRegionEffect{},
 		ForecastEffects:     engine.ForecastWeatherEffects(state, balance, deckOrders, viewer),
+		SupplyGrid:          supplyGrid,
 		Announcements:       []engine.AnnouncementReport{},
 		Scores:              map[models.PlayerID]engine.ScoreBreakdown{},
 		Victory:             engine.VictoryStatus{Players: map[models.PlayerID]engine.PlayerVictory{}},
@@ -570,6 +601,7 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 	for _, noble := range state.Nobles {
 		nobleCodesByID[noble.ID] = models.NobleCode(noble.Code)
 	}
+	transferRouter := engine.NewTransferRouter(state, balance)
 	chainsByArmyID := make(map[models.ArmyID]models.Chain, len(state.Chains))
 	for _, chain := range state.Chains {
 		chainsByArmyID[chain.ArmyID] = chain
@@ -583,7 +615,6 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 	millIncomeByPlayer := engine.ForecastMillIncomeWith(state, balance, deckOrders)
 	royalRentByPlayer := engine.ForecastRoyalRent(state)
 	millProduction := engine.ForecastMillProductionWith(state, balance, deckOrders)
-	famineRiskByPlayer := engine.ForecastFamineRiskWith(state, balance, deckOrders)
 
 	// Control is not stored: the projected owner is derived here from the
 	// fiefs, the capitals and the stationed armies.
@@ -628,7 +659,7 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 					if viewer != nil && !viewerKnowsChain(state, *viewer, chain) {
 						armyView.Chain = &ChainView{Visibility: "hidden"}
 					} else {
-						armyView.Chain = projectChain(chain, nobleCodesByID, engine.PlanChainManeuvers(state, army, chain.Orders, chain.CurrentIndex))
+						armyView.Chain = projectChain(chain, nobleCodesByID, engine.PlanChainManeuvers(state, army, chain.Orders, chain.CurrentIndex), transferRouter.Paths(army.OwnerID, chain.Orders))
 						if viewer != nil {
 							armyView.Chain.Visibility = "known"
 						}
@@ -878,6 +909,7 @@ func projectChain(
 	chain models.Chain,
 	nobleCodesByID map[models.NobleID]models.NobleCode,
 	legs [][]engine.ManeuverLeg,
+	paths [][]models.TerritoryID,
 ) *ChainView {
 	view := &ChainView{
 		Noble:        nobleCodesByID[chain.NobleID],
@@ -885,9 +917,16 @@ func projectChain(
 		Orders:       make([]OrderView, 0, len(chain.Orders)),
 	}
 	for index, order := range chain.Orders {
-		view.Orders = append(view.Orders, projectOrder(order, legsOf(legs, index)))
+		view.Orders = append(view.Orders, projectOrder(order, legsOf(legs, index), pathOf(paths, index)))
 	}
 	return view
+}
+
+func pathOf(paths [][]models.TerritoryID, index int) []models.TerritoryID {
+	if index < len(paths) {
+		return paths[index]
+	}
+	return nil
 }
 
 func legsOf(legs [][]engine.ManeuverLeg, index int) []engine.ManeuverLeg {
@@ -898,7 +937,7 @@ func legsOf(legs [][]engine.ManeuverLeg, index int) []engine.ManeuverLeg {
 }
 
 // projectOrder converts one parsed or installed order to its public shape.
-func projectOrder(order models.Order, legs []engine.ManeuverLeg) OrderView {
+func projectOrder(order models.Order, legs []engine.ManeuverLeg, path []models.TerritoryID) OrderView {
 	orderView := OrderView{
 		Legs:     projectLegs(legs),
 		Type:     order.Type,
@@ -908,6 +947,9 @@ func projectOrder(order models.Order, legs []engine.ManeuverLeg) OrderView {
 	}
 	if len(order.TargetIDs) != 0 {
 		orderView.Targets = append([]models.TerritoryID(nil), order.TargetIDs...)
+	}
+	if len(path) != 0 {
+		orderView.Path = append([]models.TerritoryID(nil), path...)
 	}
 	if len(order.Counts) != 0 {
 		orderView.Counts = append([]int(nil), order.Counts...)

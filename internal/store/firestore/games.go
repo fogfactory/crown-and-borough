@@ -97,7 +97,8 @@ func (s *FirestoreStore) writeInitialGame(ctx context.Context, snapshot store.Ga
 	batch := s.client.Batch()
 	batch.Set(gameRef(s.client, snapshot.ID), game)
 	batch.Set(canonicalRef(s.client, snapshot.ID), canonical)
-	views, err := s.viewProjections(snapshot.ID, game.Players, snapshot.Revision, snapshot.State, createdAt)
+	forecast := api.ForecastSupply(snapshot.State, s.balance)
+	views, err := s.viewProjections(snapshot.ID, game.Players, snapshot.Revision, snapshot.State, forecast, createdAt)
 	if err != nil {
 		return err
 	}
@@ -110,6 +111,7 @@ func (s *FirestoreStore) writeInitialGame(ctx context.Context, snapshot store.Ga
 			snapshot.SpectatorUID,
 			snapshot.Revision,
 			snapshot.State,
+			forecast,
 			createdAt,
 			0,
 		)
@@ -548,8 +550,8 @@ func (s *FirestoreStore) readReports(ctx context.Context, id store.GameID) ([]st
 	}
 }
 
-func (s *FirestoreStore) viewDocument(id store.GameID, uid string, playerID models.PlayerID, revision store.Revision, state *models.GameState, updatedAt time.Time) (viewDocument, error) {
-	view := api.ProjectStateForPlayer(state, playerID, s.balance)
+func (s *FirestoreStore) viewDocument(id store.GameID, uid string, playerID models.PlayerID, revision store.Revision, state *models.GameState, forecast api.SupplyForecast, updatedAt time.Time) (viewDocument, error) {
+	view := api.ProjectStateForPlayerWith(state, playerID, s.balance, forecast)
 	stateMap, err := jsonMap(view)
 	if err != nil {
 		return viewDocument{}, err
@@ -571,10 +573,11 @@ func (s *FirestoreStore) observerDocument(
 	uid string,
 	revision store.Revision,
 	state *models.GameState,
+	forecast api.SupplyForecast,
 	updatedAt time.Time,
 	latestReportTurn int,
 ) (observerDocument, error) {
-	view := api.ProjectStateForPlayer(state, models.SpectatorViewer, s.balance)
+	view := api.ProjectStateForPlayerWith(state, models.SpectatorViewer, s.balance, forecast)
 	stateMap, err := jsonMap(view)
 	if err != nil {
 		return observerDocument{}, err
@@ -600,12 +603,14 @@ type viewProjection struct {
 }
 
 // viewProjections keeps every assigned actor's private view synchronized with
-// one canonical state snapshot while preserving per-player chain visibility.
+// one canonical state snapshot (whose supply forecast is computed once by the
+// caller and shared by every viewer) while preserving per-player chain visibility.
 func (s *FirestoreStore) viewProjections(
 	id store.GameID,
 	players []playerDocument,
 	revision store.Revision,
 	state *models.GameState,
+	forecast api.SupplyForecast,
 	updatedAt time.Time,
 ) ([]viewProjection, error) {
 	views := make([]viewProjection, 0, assignedDocumentPlayerCount(players))
@@ -613,7 +618,7 @@ func (s *FirestoreStore) viewProjections(
 		if !store.IsAssignedActor(player.ActorID) {
 			continue
 		}
-		document, err := s.viewDocument(id, player.ActorID, player.ID, revision, state, updatedAt)
+		document, err := s.viewDocument(id, player.ActorID, player.ID, revision, state, forecast, updatedAt)
 		if err != nil {
 			return nil, err
 		}

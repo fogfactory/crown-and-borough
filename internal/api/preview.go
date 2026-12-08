@@ -53,8 +53,11 @@ type WinterLinePreviewView struct {
 	Level          int                    `json:"level,omitempty"`
 	Noble          models.NobleCode       `json:"noble,omitempty"`
 	Cost           int                    `json:"cost,omitempty"`
-	Reason         string                 `json:"reason,omitempty"`
-	Message        string                 `json:"message,omitempty"`
+	// Debits is where Cost is taken from, in payment order: the stocks the
+	// map tags with `-X (line)`.
+	Debits  []StockDebitView `json:"debits,omitempty"`
+	Reason  string           `json:"reason,omitempty"`
+	Message string           `json:"message,omitempty"`
 }
 
 // WinterCostPreviewView compares what the winter sheet spends with the
@@ -63,6 +66,16 @@ type WinterCostPreviewView struct {
 	Spent     int `json:"spent"`
 	Given     int `json:"given,omitempty"`
 	Available int `json:"available"`
+	// Conserved is the player's stock at the end of the simulated winter,
+	// after conservation (`z` of "conservation prévue : z/(Y-X)", with
+	// Y = available and X = spent).
+	Conserved int `json:"conserved"`
+}
+
+// StockDebitView is the part of a payment taken from one territory's stock.
+type StockDebitView struct {
+	Territory models.TerritoryID `json:"territory"`
+	Amount    int                `json:"amount"`
 }
 
 func (h *GamesHandler) preview(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
@@ -128,7 +141,7 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 	for _, chain := range preview.Chains {
 		orders := make([]OrderView, 0, len(chain.Orders))
 		for index, order := range chain.Orders {
-			orders = append(orders, projectOrder(order, legsOf(chain.Legs, index)))
+			orders = append(orders, projectOrder(order, legsOf(chain.Legs, index), pathOf(chain.Paths, index)))
 		}
 		view.Chains = append(view.Chains, ChainPreviewView{Noble: chain.Noble, Orders: orders})
 	}
@@ -139,7 +152,7 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 		view.Special = append(view.Special, winterLineView(line, language))
 	}
 	if preview.WinterCost != nil {
-		view.WinterCost = &WinterCostPreviewView{Spent: preview.WinterCost.Spent, Given: preview.WinterCost.Given, Available: preview.WinterCost.Available}
+		view.WinterCost = &WinterCostPreviewView{Spent: preview.WinterCost.Spent, Given: preview.WinterCost.Given, Available: preview.WinterCost.Available, Conserved: preview.WinterCost.Conserved}
 	}
 	return view, nil
 }
@@ -174,6 +187,9 @@ func winterLineView(line engine.WinterLinePreview, language i18n.Language) Winte
 		view.Level = line.Level
 		view.Noble = order.NobleCode
 		view.Cost = line.Cost
+		for _, debit := range line.Debits {
+			view.Debits = append(view.Debits, StockDebitView(debit))
+		}
 		view.Reason = line.Reason
 	}
 	return view

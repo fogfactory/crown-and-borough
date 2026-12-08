@@ -15,6 +15,7 @@ import { useLanguage } from '@/i18n/LanguageContext'
 import { GAME_ICON_GLYPHS } from '@/lib/game-icon-glyphs'
 import { type CrownKind, type ResolvedArms } from '@/lib/heraldry'
 import type { ImpassableBorderKind } from '@/lib/map-borders'
+import type { DisplayToggle } from '@/lib/use-intention-layers'
 import type { NobleAttributes } from '@/lib/noble-attributes'
 import { HERALDIC_COLORS } from '@/lib/region-color'
 import type { MessageKey } from '@/i18n/messages'
@@ -355,36 +356,44 @@ export const LEGEND_TOGGLE_ICONS: Record<LegendSectionId, ReactNode> = {
 interface MapLegendProps {
   /** Render a single section as its own compact panel. */
   section?: LegendSectionId
-  showIntentions?: boolean
-  onToggleIntentions?: (show: boolean) => void
-  showWinterOrders?: boolean
-  /** Only provided in winter, the one season with winter orders. */
-  onToggleWinterOrders?: (show: boolean) => void
-  showTerritoryColors?: boolean
-  onToggleTerritoryColors?: (show: boolean) => void
-  showRegions?: boolean
-  onToggleRegions?: (show: boolean) => void
-  showCalamities?: boolean
-  onToggleCalamities?: (show: boolean) => void
-  showCards?: boolean
-  onToggleCards?: (show: boolean) => void
+  /** Checkboxes of the display section, already narrowed to the ones on offer. */
+  toggles?: DisplayToggle[]
 }
 
-export function MapLegend({
-  section,
-  showIntentions = true,
-  onToggleIntentions,
-  showWinterOrders = true,
-  onToggleWinterOrders,
-  showTerritoryColors = false,
-  onToggleTerritoryColors,
-  showRegions = false,
-  onToggleRegions,
-  showCalamities = true,
-  onToggleCalamities,
-  showCards = true,
-  onToggleCards,
-}: MapLegendProps) {
+/** Checkbox row of one display layer: label, then its hints when it has some. */
+function LegendToggle({ toggle }: { toggle: DisplayToggle }) {
+  const { t } = useLanguage()
+  const { id, label, hints, checked, onChange, tone } = toggle
+  return (
+    <label
+      className={`flex items-center gap-2 rounded-md px-2 py-1.5 ${
+        tone === 'winter' ? 'bg-winter-100' : 'bg-paper-100'
+      }`}
+    >
+      <input
+        type="checkbox"
+        data-legend-layer={id}
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="size-3.5 shrink-0 accent-brass-700"
+      />
+      {hints ? (
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="font-semibold">{t(label)}</span>
+          {hints.map((hint) => (
+            <span key={hint} className="text-2xs text-ink-500">
+              {t(hint)}
+            </span>
+          ))}
+        </span>
+      ) : (
+        <span>{t(label)}</span>
+      )}
+    </label>
+  )
+}
+
+export function MapLegend({ section, toggles = [] }: MapLegendProps) {
   const { t } = useLanguage()
 
   return (
@@ -406,110 +415,28 @@ export function MapLegend({
               : 'grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] items-start gap-2'
           }
         >
-          {(!section || section === 'display') &&
-            (onToggleIntentions ||
-              onToggleWinterOrders ||
-              onToggleTerritoryColors ||
-              onToggleRegions ||
-              onToggleCalamities ||
-              onToggleCards) && (
-              <LegendSection title={t('legend.section.display')} bare={!!section}>
-                {onToggleIntentions && (
-                  <label className="flex items-center gap-2 rounded-md bg-paper-100 px-2 py-1.5">
-                    <input
-                      type="checkbox"
-                      checked={showIntentions}
-                      onChange={(event) => onToggleIntentions(event.target.checked)}
-                      className="size-3.5 shrink-0 accent-brass-700"
+          {(!section || section === 'display') && toggles.length > 0 && (
+            <LegendSection title={t('legend.section.display')} bare={!!section}>
+              {toggles.map((toggle) => (
+                <LegendToggle key={toggle.id} toggle={toggle} />
+              ))}
+              {toggles.some((toggle) => toggle.id === 'regions') && (
+                <div
+                  className="flex flex-wrap gap-1.5 rounded-md bg-winter-100 px-2 py-1.5"
+                  data-region-swatches
+                >
+                  {HERALDIC_COLORS.map((color, index) => (
+                    <span
+                      key={`region-color-${index}`}
+                      data-region-color={index}
+                      className="size-4 rounded-sm border border-winter-700/40"
+                      style={{ backgroundColor: color }}
                     />
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="font-semibold">{t('legend.intentions')}</span>
-                      <span className="text-2xs text-ink-500">
-                        {t('legend.intentionsHint')}
-                      </span>
-                      <span className="text-2xs text-ink-500">
-                        {t('legend.intentionsDraft')}
-                      </span>
-                    </span>
-                  </label>
-                )}
-                {onToggleWinterOrders && (
-                  <label className="flex items-center gap-2 rounded-md bg-paper-100 px-2 py-1.5">
-                    <input
-                      type="checkbox"
-                      checked={showWinterOrders}
-                      onChange={(event) => onToggleWinterOrders(event.target.checked)}
-                      className="size-3.5 shrink-0 accent-brass-700"
-                    />
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="font-semibold">{t('legend.winterOrders')}</span>
-                      <span className="text-2xs text-ink-500">
-                        {t('legend.winterOrdersHint')}
-                      </span>
-                      <span className="text-2xs text-ink-500">
-                        {t('legend.intentionsDraft')}
-                      </span>
-                    </span>
-                  </label>
-                )}
-                {onToggleTerritoryColors && (
-                  <label className="flex items-center gap-2 rounded-md bg-paper-100 px-2 py-1.5">
-                    <input
-                      type="checkbox"
-                      checked={showTerritoryColors}
-                      onChange={(event) => onToggleTerritoryColors(event.target.checked)}
-                      className="size-3.5 shrink-0 accent-brass-700"
-                    />
-                    <span>{t('legend.territoryColors')}</span>
-                  </label>
-                )}
-                {onToggleRegions && (
-                  <label className="flex items-center gap-2 rounded-md bg-winter-100 px-2 py-1.5">
-                    <input
-                      type="checkbox"
-                      checked={showRegions}
-                      onChange={(event) => onToggleRegions(event.target.checked)}
-                    />
-                    <span>{t('legend.regions')}</span>
-                  </label>
-                )}
-                {onToggleCalamities && (
-                  <label className="flex items-center gap-2 rounded-md bg-paper-100 px-2 py-1.5">
-                    <input
-                      type="checkbox"
-                      checked={showCalamities}
-                      onChange={(event) => onToggleCalamities(event.target.checked)}
-                    />
-                    <span>{t('legend.calamities')}</span>
-                  </label>
-                )}
-                {onToggleCards && (
-                  <label className="flex items-center gap-2 rounded-md bg-paper-100 px-2 py-1.5">
-                    <input
-                      type="checkbox"
-                      checked={showCards}
-                      onChange={(event) => onToggleCards(event.target.checked)}
-                    />
-                    <span>{t('legend.cards')}</span>
-                  </label>
-                )}
-                {onToggleRegions && (
-                  <div
-                    className="flex flex-wrap gap-1.5 rounded-md bg-winter-100 px-2 py-1.5"
-                    data-region-swatches
-                  >
-                    {HERALDIC_COLORS.map((color, index) => (
-                      <span
-                        key={`region-color-${index}`}
-                        data-region-color={index}
-                        className="size-4 rounded-sm border border-winter-700/40"
-                        style={{ backgroundColor: color }}
-                      />
-                    ))}
-                  </div>
-                )}
-              </LegendSection>
-            )}
+                  ))}
+                </div>
+              )}
+            </LegendSection>
+          )}
           {(!section || section === 'terrain') && (
             <LegendSection title={t('legend.section.terrain')} bare={!!section}>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">

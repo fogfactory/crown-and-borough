@@ -22,7 +22,6 @@ type Balance struct {
 	MillProduction          int                    `json:"mill_production" yaml:"mill_production"`
 	VillageMaxLevel         int                    `json:"village_max_level" yaml:"village_max_level"`
 	SupplyRange             int                    `json:"supply_range" yaml:"supply_range"`
-	DepotRangeBonus         int                    `json:"depot_range_bonus" yaml:"depot_range_bonus"`
 	CostBase                int                    `json:"cost_base" yaml:"cost_base"`
 	PillageBonus            int                    `json:"pillage_bonus" yaml:"pillage_bonus"`
 	NobleCommandBonus       int                    `json:"noble_command_bonus" yaml:"noble_command_bonus"`
@@ -220,7 +219,6 @@ type rawBalance struct {
 	MillProduction          *int              `yaml:"mill_production"`
 	VillageMaxLevel         *int              `yaml:"village_max_level"`
 	SupplyRange             *int              `yaml:"supply_range"`
-	DepotRangeBonus         *int              `yaml:"depot_range_bonus"`
 	CostBase                *int              `yaml:"cost_base"`
 	PillageBonus            *int              `yaml:"pillage_bonus"`
 	NobleCommandBonus       *int              `yaml:"noble_command_bonus"`
@@ -407,10 +405,6 @@ func (raw rawBalance) balance(path string) (Balance, error) {
 	if err != nil {
 		return Balance{}, err
 	}
-	depotRangeBonus, err := requiredNonNegativeInt(path, "depot_range_bonus", raw.DepotRangeBonus)
-	if err != nil {
-		return Balance{}, err
-	}
 	if err != nil {
 		return Balance{}, err
 	}
@@ -524,7 +518,6 @@ func (raw rawBalance) balance(path string) (Balance, error) {
 		MillProduction:          millProduction,
 		VillageMaxLevel:         villageMaxLevel,
 		SupplyRange:             supplyRange,
-		DepotRangeBonus:         depotRangeBonus,
 		CostBase:                costBase,
 		PillageBonus:            pillageBonus,
 		NobleCommandBonus:       nobleCommandBonus,

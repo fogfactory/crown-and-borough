@@ -892,7 +892,7 @@ Les ordres sont :
 | `S` | `XXX S YYY` ou `XXX S YYY - ZZZ` | Soutien défensif de `YYY`, ou soutien offensif de l'attaque `YYY` vers `ZZZ`. |
 | `M` | `XXX M DEST [DEST …]` | Manœuvre : déplace pacifiquement l'armée, la répartit en groupes envoyés vers des destinations voisines (frontière simple, marais ou lac) ou la maintient sur `XXX`, sans combattre (voir ci-dessous). |
 | `P` | `P XXX` | Pille l'infrastructure de la case occupée (la dégrade ou la détruit, voir section 7) et crédite le bonus de pillage à la source alliée la plus proche. En boucle, `(P XXX)` pille à chaque saison tant que la case porte une infrastructure pillable. |
-| `T` | `XXX T YYY N` | Transfert d'action vers un château, un village ou une armée adverse via le réseau de ravitaillement. `N` est plafonné à `2^(taille - 1)`. |
+| `T` | `XXX T YYY N` | Transfert d'action vers un nœud (château ou village actif, dépôt de vivres) ou une armée d'un autre propriétaire, à portée de la grille de ravitaillement (voir [economie.md](economie.md#transfert-de-ressources)). `N` est plafonné à `2^(taille - 1)`. |
 
 **Manœuvre.**
 
@@ -998,8 +998,12 @@ aussi fin sur un ordre invalide à l'exécution (hors mauvais temps), la
 destruction de l'armée qui porte la chaîne, son remplacement par une nouvelle
 chaîne ou son abandon lors d'une fusion de chaînes.
 
-Un transfert qui manque de ressources n'a aucun effet et n'interrompt pas la
-chaîne. En boucle, un transfert vide le reliquat du stock par une livraison
+Un transfert est résolu après les combats et les manœuvres, le long d'un chemin
+calculé à la saisie de l'ordre ; une armée tierce (ni l'émetteur ni le
+receveur) postée sur ce chemin l'intercepte : les ressources sont posées sur la
+première case ainsi tenue. Une destination hors de portée rend l'ordre
+invalide. Un transfert qui manque de ressources n'a aucun effet et n'interrompt
+pas la chaîne. En boucle, un transfert vide le reliquat du stock par une livraison
 partielle avant de progresser. Une armée affamée (section 5) ne peut pas
 émettre de transfert. Les stocks présents sur les cases
 ordinaires sont des sources de ravitaillement pendant les tours d'action ;
@@ -1008,8 +1012,7 @@ l'armée locale les consomme en priorité.
 Une armée sans chaîne est Sans Ordre : elle n'exécute aucune action
 automatique et tient sa case.
 Toute erreur statique d'une chaîne est contrôlée au scellement : syntaxe,
-forme d'un ordre, codes inconnus, non-adjacence, soutien défensif de sa propre case, transfert vers sa propre
-position, manœuvre mal
+forme d'un ordre, codes inconnus, non-adjacence, soutien défensif de sa propre case, transfert vers une armée ou un territoire de l'émetteur, manœuvre mal
 formée (plusieurs `+`, `+` hors de la dernière destination, `N = 0`, noble
 inconnu). Le scellement
 est alors refusé avec la ligne fautive à corriger, et aucune partie de la

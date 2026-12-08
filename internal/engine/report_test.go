@@ -229,6 +229,34 @@ func TestBuildTurnReportMarksWinterInvestmentOutcomes(t *testing.T) {
 	}
 }
 
+func TestBuildTurnReportListsWinterHandouts(t *testing.T) {
+	before := models.NewGameState()
+	before.Season = models.SeasonWinter
+	report := BuildTurnReport(before, nil, []Event{
+		{Type: EventTypeWinterHandout, OwnerID: "P1", SourceID: "AAA", DestinationID: "BBB", TerritoryID: "BBB", ResourceAmount: 1},
+	}, nil)
+	want := []WinterHandoutReport{{Owner: "P1", Source: "AAA", Destination: "BBB", Amount: 1}}
+	if report.Winter == nil || !reflect.DeepEqual(report.Winter.Handouts, want) {
+		t.Fatalf("handouts = %#v, want %#v", report.Winter, want)
+	}
+	if len(report.Winter.Investments) != 0 {
+		t.Errorf("a handout is no investment: %#v", report.Winter.Investments)
+	}
+}
+
+func TestBuildTurnReportTellsWhereATransferWasIntercepted(t *testing.T) {
+	before := models.NewGameState()
+	report := BuildTurnReport(before, nil, []Event{
+		{Type: EventTypeTransfer, ChainID: "C1", OrderID: "O1", ArmyID: "A1", OwnerID: "P1", SourceID: "AAA", TargetID: "CCC",
+			InterceptedAt: "BBB", ResourceAmount: 2, Outcome: OutcomeSuccess, Reason: "transferred_intercepted"},
+		{Type: EventTypeOrderOutcome, ChainID: "C1", OrderID: "O1", ArmyID: "A1", OrderType: models.OrderTypeTransfer,
+			SourceID: "AAA", TargetID: "CCC", Outcome: OutcomeSuccess, Reason: "transferred_intercepted"},
+	}, nil)
+	if len(report.Orders) != 1 || report.Orders[0].InterceptedAt != "BBB" {
+		t.Fatalf("orders = %#v, want the interception cell BBB", report.Orders)
+	}
+}
+
 func TestBuildTurnReportIncludesWinterNobleStatusInvestment(t *testing.T) {
 	before := winterTestState(t,
 		[]models.Territory{

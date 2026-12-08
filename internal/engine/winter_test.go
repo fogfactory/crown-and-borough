@@ -2,6 +2,7 @@ package engine
 
 import (
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -1736,11 +1737,13 @@ func TestResolveWinterStocksAndRepatriation(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ResolveWinter: %v", err)
 		}
-		if got := resolution.State.TerritoryStates["BBB"].Resources; got != 0 {
-			t.Errorf("village stock = %d, want configured cap 0", got)
+		// The village empties to its cap of 0, the capital hands it 1 R back
+		// (ceil(1/3) = 1) and keeps 4, conserved as ceil(4/3) = 2.
+		if got := resolution.State.TerritoryStates["BBB"].Resources; got != 1 {
+			t.Errorf("village stock = %d, want the 1 R handed out by the capital", got)
 		}
 		if got := resolution.State.TerritoryStates["AAA"].Resources; got != 2 {
-			t.Errorf("capital stock = %d, want ceil(5/3)=2 transferred from village", got)
+			t.Errorf("capital stock = %d, want ceil(4/3)=2", got)
 		}
 	})
 }
@@ -2033,4 +2036,147 @@ func TestResolveUsesConfiguredBalance(t *testing.T) {
 	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 7 {
 		t.Errorf("stock = %d, want configured occupation income 7", got)
 	}
+}
+
+// handoutState builds a P1 line AAA(capital)-BBB-CCC-DDD of castles and
+// villages, with the capital holding capitalStock.
+func handoutState(t *testing.T, capitalStock int) *models.GameState {
+	t.Helper()
+	state := winterTestState(t,
+		[]models.Territory{
+			territory("AAA", "AAA", "BBB"),
+			territory("BBB", "BBB", "AAA", "CCC"),
+			territory("CCC", "CCC", "BBB", "DDD"),
+			territory("DDD", "DDD", "CCC"),
+		},
+		nil,
+	)
+	for _, id := range []models.TerritoryID{"BBB", "CCC", "DDD"} {
+		setTerritoryOwner(state, id, "P1")
+	}
+	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
+	addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "BBB"})
+	addInfrastructure(state, models.Infrastructure{ID: "I3", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "CCC"})
+	addInfrastructure(state, models.Infrastructure{ID: "I4", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "DDD"})
+	setCapital(state, "P1", "I1")
+	setTerritoryResources(state, "AAA", capitalStock)
+	return state
+}
+
+func handoutDestinations(events []Event) []models.TerritoryID {
+	destinations := make([]models.TerritoryID, 0)
+	for _, event := range eventsOfType(events, EventTypeWinterHandout) {
+		destinations = append(destinations, event.DestinationID)
+	}
+	return destinations
+}
+
+func TestWinterCapitalHandout(t *testing.T) {
+	t.Run("nearest empty nodes first, capital keeps one", func(t *testing.T) {
+		state := handoutState(t, 3)
+		validateTestState(t, state)
+		resolution, err := ResolveWinter(state, testBalance(), nil)
+		if err != nil {
+			t.Fatalf("ResolveWinter: %v", err)
+		}
+		if got := handoutDestinations(resolution.Events); !slices.Equal(got, []models.TerritoryID{"BBB", "CCC"}) {
+			t.Errorf("handouts = %v, want [BBB CCC]", got)
+		}
+		want := map[models.TerritoryID]int{"AAA": 1, "BBB": 1, "CCC": 1, "DDD": 0}
+		for territoryID, stock := range want {
+			if got := resolution.State.TerritoryStates[territoryID].Resources; got != stock {
+				t.Errorf("%s stock = %d, want %d", territoryID, got, stock)
+			}
+		}
+	})
+
+	t.Run("a node that already holds stock is skipped", func(t *testing.T) {
+		state := handoutState(t, 3)
+		setTerritoryResources(state, "BBB", 1)
+		validateTestState(t, state)
+		resolution, err := ResolveWinter(state, testBalance(), nil)
+		if err != nil {
+			t.Fatalf("ResolveWinter: %v", err)
+		}
+		if got := handoutDestinations(resolution.Events); !slices.Equal(got, []models.TerritoryID{"CCC", "DDD"}) {
+			t.Errorf("handouts = %v, want [CCC DDD]", got)
+		}
+	})
+
+	t.Run("a node cut off by an enemy army receives nothing", func(t *testing.T) {
+		state := handoutState(t, 9)
+		// P2 takes BBB: the line is cut, CCC and DDD are no longer linked.
+		setTerritoryOwner(state, "BBB", "P2")
+		validateTestState(t, state)
+		resolution, err := ResolveWinter(state, testBalance(), nil)
+		if err != nil {
+			t.Fatalf("ResolveWinter: %v", err)
+		}
+		if got := handoutDestinations(resolution.Events); len(got) != 0 {
+			t.Errorf("handouts = %v, want none: BBB is occupied and CCC, DDD are cut off", got)
+		}
+	})
+
+	t.Run("a node occupied against its controller receives nothing", func(t *testing.T) {
+		state := handoutState(t, 9)
+		// BBB, CCC and DDD form a P1 fief but P2 stands on it.
+		state.Fiefs = []models.Fief{{
+			ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "BBB",
+			Territories: []models.TerritoryID{"BBB", "CCC", "DDD"}, OwnerID: "P1",
+		}}
+		setTerritoryOwner(state, "DDD", "P2")
+		validateTestState(t, state)
+		resolution, err := ResolveWinter(state, testBalance(), nil)
+		if err != nil {
+			t.Fatalf("ResolveWinter: %v", err)
+		}
+		if got := handoutDestinations(resolution.Events); !slices.Equal(got, []models.TerritoryID{"BBB", "CCC"}) {
+			t.Errorf("handouts = %v, want [BBB CCC]", got)
+		}
+		if got := resolution.State.TerritoryStates["DDD"].Resources; got != 0 {
+			t.Errorf("occupied village stock = %d, want 0", got)
+		}
+	})
+
+	t.Run("depot stock is halved like any other", func(t *testing.T) {
+		state := handoutState(t, 1)
+		setTerritoryResources(state, "CCC", 5)
+		validateTestState(t, state)
+		resolution, err := ResolveWinter(state, testBalance(), nil)
+		if err != nil {
+			t.Fatalf("ResolveWinter: %v", err)
+		}
+		if got := resolution.State.TerritoryStates["CCC"].Resources; got != 3 {
+			t.Errorf("depot stock = %d, want ceil(5/2) = 3", got)
+		}
+	})
+
+	// Guards the ordering in ResolveWinter: the handout runs before the
+	// snapshot the prosperity loss is measured against. Taking the snapshot
+	// first makes the capital's 3 R look like a 2 R conservation loss and a
+	// village is founded.
+	t.Run("handouts are not counted as conservation loss", func(t *testing.T) {
+		with := handoutState(t, 3)
+		validateTestState(t, with)
+		balance := testBalance()
+		balance.ProsperityLossThreshold = 1
+		resolution, err := ResolveWinter(with, balance, nil)
+		if err != nil {
+			t.Fatalf("ResolveWinter: %v", err)
+		}
+		// Capital 3 -> hands 2, keeps 1; conservation then loses nothing
+		// (ceil(1/2) = 1 each): no prosperity loss is reported.
+		for _, event := range resolution.Events {
+			if event.Type == EventTypeProsperityFounded {
+				t.Errorf("unexpected prosperity event %#v", event)
+			}
+		}
+		total := 0
+		for _, state := range resolution.State.TerritoryStates {
+			total += state.Resources
+		}
+		if total != 3 {
+			t.Errorf("total stock = %d, want 3 after a lossless handout", total)
+		}
+	})
 }

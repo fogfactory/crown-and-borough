@@ -24,7 +24,7 @@ func (order recruitTroopOrder) Apply(ctx *ExecutionContext) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "troop_requires_adjacent_noble")
 		return
 	}
-	spent, paid := resolution.payWinterCost(playerID, winterOrder.TerritoryID, resolution.balance.Costs.Troop)
+	spent, debits, paid := resolution.payWinterCost(playerID, winterOrder.TerritoryID, resolution.balance.Costs.Troop)
 	if !paid {
 		resolution.rejectWinterOrder(playerID, winterOrder, "insufficient_resources")
 		return
@@ -40,6 +40,7 @@ func (order recruitTroopOrder) Apply(ctx *ExecutionContext) {
 			ArmyID:        army.ID,
 			Troops:        1,
 			ResourceSpent: spent,
+			Debits:        debits,
 		})
 		return
 	}
@@ -64,6 +65,7 @@ func (order recruitTroopOrder) Apply(ctx *ExecutionContext) {
 		ArmyID:        newArmy.ID,
 		Troops:        1,
 		ResourceSpent: spent,
+		Debits:        debits,
 	})
 }
 

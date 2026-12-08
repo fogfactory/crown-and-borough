@@ -57,7 +57,7 @@ func (ctx *resolutionContext) resolveInquiries(orders map[models.PlayerID][]mode
 				targetID = dead.ID
 				cost = max(dead.InquiryCost, ctx.balance.Religion.InquiryCost.Untitled)
 			}
-			spent, paid := ctx.payWinterCost(playerID, payFrom, cost)
+			spent, debits, paid := ctx.payWinterCost(playerID, payFrom, cost)
 			if !paid {
 				ctx.rejectWinterOrder(playerID, order, "insufficient_resources")
 				continue
@@ -73,6 +73,7 @@ func (ctx *resolutionContext) resolveInquiries(orders map[models.PlayerID][]mode
 				OrderID:       order.ID,
 				NobleID:       targetID,
 				ResourceSpent: spent,
+				Debits:        debits,
 			}
 			if target == nil {
 				// A dead noble hides no dignity; the inquiry only digs into the

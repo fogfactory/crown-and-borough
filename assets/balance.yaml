@@ -26,7 +26,6 @@ village_production: 1
 mill_production: 1
 village_max_level: 3
 supply_range: 3
-depot_range_bonus: 2
 cost_base: 2
 pillage_bonus: 2
 noble_command_bonus: 1

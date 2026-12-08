@@ -43,6 +43,8 @@ type ChainPreview struct {
 	// Legs holds, per order, the legs of a maneuver (nil for other orders), as
 	// the army of the player on the first order would take them.
 	Legs [][]ManeuverLeg
+	// Paths holds, per order, the route of a transfer (nil for other orders).
+	Paths [][]models.TerritoryID
 }
 
 // WinterLinePreview is one winter line: exactly one of Order, Discard or
@@ -60,6 +62,10 @@ type WinterLinePreview struct {
 	Level       int
 	Territory   models.TerritoryID
 	Territories []models.TerritoryID
+	// Debits is where Cost was taken from, in payment order; line numbers
+	// are those of the sheet, so the map can tag each stock with the line
+	// that spends it.
+	Debits []StockDebit
 }
 
 // WinterCostPreview compares the resources the simulated winter sheet spends
@@ -70,6 +76,11 @@ type WinterCostPreview struct {
 	// leave Available (net of them) to the other orders.
 	Given     int
 	Available int
+	// Conserved is what the player's stocks hold at the end of the simulated
+	// winter, once repatriation, distribution and conservation have run on
+	// the sheet's outcome: the interface shows it as the expected
+	// conservation of what the sheet leaves (Available - Spent).
+	Conserved int
 }
 
 // PreviewOrders dry-runs input, which must already belong to playerID.
@@ -114,12 +125,14 @@ func PreviewOrders(game *models.GameState, balance assetgen.Balance, playerID mo
 	}
 	if game.Phase() == models.TurnPhaseRegular {
 		preview.Warnings = previewChainWarnings(game, balance, playerID, input)
+		router := NewTransferRouter(game, balance)
 		for _, submission := range input.Chains {
 			chain, _ := orders.ParseChain(submission.Text, game)
 			preview.Chains = append(preview.Chains, ChainPreview{
 				Noble:  submission.Noble,
 				Orders: chain.Orders,
 				Legs:   previewManeuverLegs(game, playerID, chain),
+				Paths:  router.Paths(playerID, chain.Orders),
 			})
 		}
 		if err := previewSpecialCards(&preview, game, balance, playerID, input); err != nil {
@@ -239,9 +252,6 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 
 	cost := &WinterCostPreview{Available: winterPaymentReserves(game, playerID, winterOrders)}
 	preview.WinterCost = cost
-	if len(winterOrders) == 0 && len(deckOrders) == 0 {
-		return nil
-	}
 
 	resolution, err := ResolveWinterWithDeckOrders(game, balance,
 		map[models.PlayerID][]models.WinterOrder{playerID: winterOrders},
@@ -252,6 +262,7 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 	}
 	events := resolution.Events
 	outcomes := firstOutcomes(events)
+	cost.Conserved = playerStock(resolution.State, playerID)
 	for index := range preview.Winter {
 		entry := &preview.Winter[index]
 		if entry.Play != nil {
@@ -291,6 +302,7 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 			entry.Reason = "royal_accord_pending"
 		}
 		entry.Cost = event.ResourceSpent
+		entry.Debits = event.Debits
 		entry.Level = event.Level
 		entry.Territory = event.TerritoryID
 		if entry.Territory == "" {
@@ -308,6 +320,17 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 	// other orders.
 	cost.Available -= cost.Given
 	return nil
+}
+
+// playerStock is the sum of the stocks of the territories playerID controls.
+func playerStock(game *models.GameState, playerID models.PlayerID) int {
+	total := 0
+	for territoryID, territoryState := range game.TerritoryStates {
+		if controller, controlled := game.TerritoryController(territoryID); controlled && controller == playerID {
+			total += territoryState.Resources
+		}
+	}
+	return total
 }
 
 // royalAccordOnOtherSheet reports whether the order a royal accord authorizes

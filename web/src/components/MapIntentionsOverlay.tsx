@@ -20,6 +20,10 @@ import {
   NEUTRAL_ARMY_COLOR,
   SHIELD_NUMBER,
 } from '@/lib/map-palette'
+import { polylinePoints } from '@/lib/map-svg-geometry'
+import { polylineMiddle } from '@/lib/supply-layers'
+import { CrossMark } from '@/components/MapSupplyMarks'
+import type { Point } from '@/types'
 
 /** The disc of the order's colour that holds a mark on a leg. */
 function CarrierDisc({
@@ -363,6 +367,24 @@ function affluentPath({ curves, tail }: AffluentPath): string {
   return `M ${from[0]} ${from[1]} C ${a1[0]} ${a1[1]} ${a2[0]} ${a2[1]} ${crossing[0]} ${crossing[1]} C ${b1[0]} ${b1[1]} ${b2[0]} ${b2[1]} ${end[0]} ${end[1]} L ${tail[0]} ${tail[1]}`
 }
 
+/** A cross on a cell of a transfer where another army would take the stock. */
+function InterceptionMark({
+  at,
+  scale,
+  label,
+}: {
+  at: Point
+  scale: number
+  label: string
+}) {
+  return (
+    <g data-transfer-interception>
+      <title>{label}</title>
+      <CrossMark at={at} arm={5 * scale} discRatio={1.8} />
+    </g>
+  )
+}
+
 export function IntentionsOverlay({
   intentions,
   annotationScale,
@@ -544,31 +566,77 @@ export function IntentionsOverlay({
                   ? passableBorderDash
                   : draftDash
               const markerKind = segment.kind === 'support-defensive' ? 'circle' : 'arrow'
+              const badgeAt =
+                (segment.via &&
+                  polylineMiddle([segment.from, ...segment.via, segment.to])) ||
+                midpointOf(segment.from, segment.to)
+              const polyline = {
+                points: polylinePoints([
+                  segment.from,
+                  ...(segment.via ?? []),
+                  segment.to,
+                ]),
+                fill: 'none',
+              }
               const outlineMarkerEnd =
                 markerKind === 'circle' ? 'url(#intent-circle-outline)' : undefined
 
               return (
                 <g key={segmentIndex}>
-                  <line
-                    {...common}
-                    data-intent-outline="true"
-                    stroke={INTENT_OUTLINE_COLOR}
-                    strokeWidth={strokeWidth + 2 * annotationScale}
-                    strokeDasharray={strokeDasharray}
-                    strokeLinecap="round"
-                    markerEnd={outlineMarkerEnd}
-                  />
-                  <line
-                    {...common}
-                    stroke={intentionColor}
-                    strokeWidth={strokeWidth}
-                    strokeDasharray={strokeDasharray}
-                    strokeLinecap="round"
-                    markerEnd={markerEndFor(markerKind)}
-                  />
+                  {segment.via ? (
+                    <>
+                      <polyline
+                        {...polyline}
+                        data-intent-outline="true"
+                        stroke={INTENT_OUTLINE_COLOR}
+                        strokeWidth={strokeWidth + 2 * annotationScale}
+                        strokeDasharray={strokeDasharray}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <polyline
+                        {...polyline}
+                        data-intent-path="true"
+                        stroke={intentionColor}
+                        strokeWidth={strokeWidth}
+                        strokeDasharray={strokeDasharray}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        markerEnd={markerEndFor(markerKind)}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <line
+                        {...common}
+                        data-intent-outline="true"
+                        stroke={INTENT_OUTLINE_COLOR}
+                        strokeWidth={strokeWidth + 2 * annotationScale}
+                        strokeDasharray={strokeDasharray}
+                        strokeLinecap="round"
+                        markerEnd={outlineMarkerEnd}
+                      />
+                      <line
+                        {...common}
+                        stroke={intentionColor}
+                        strokeWidth={strokeWidth}
+                        strokeDasharray={strokeDasharray}
+                        strokeLinecap="round"
+                        markerEnd={markerEndFor(markerKind)}
+                      />
+                    </>
+                  )}
+                  {segment.interceptions?.map((cell) => (
+                    <InterceptionMark
+                      key={cell.id}
+                      at={cell.at}
+                      scale={annotationScale}
+                      label={t('map.transferInterception', { cell: cell.id })}
+                    />
+                  ))}
                   <IntentBadge
-                    x={(segment.from[0] + segment.to[0]) / 2}
-                    y={(segment.from[1] + segment.to[1]) / 2}
+                    x={badgeAt[0]}
+                    y={badgeAt[1]}
                     symbol={intention.symbol}
                     turnLabel={intention.turnLabel}
                     color={intentionColor}

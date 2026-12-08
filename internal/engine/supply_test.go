@@ -554,7 +554,7 @@ func TestResolveSupplyNetworks(t *testing.T) {
 		}
 	})
 
-	t.Run("controlled depots extend and cumulatively relay a source", func(t *testing.T) {
+	t.Run("controlled depots extend the grid that holds the stock", func(t *testing.T) {
 		state := testState(t,
 			[]models.Territory{
 				supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
@@ -562,33 +562,32 @@ func TestResolveSupplyNetworks(t *testing.T) {
 				supplyTerritory("CCC", "CCC", models.TerrainPlain, "BBB", "DDD"),
 				supplyTerritory("DDD", "DDD", models.TerrainPlain, "CCC", "EEE"),
 				supplyTerritory("EEE", "EEE", models.TerrainPlain, "DDD", "FFF"),
-				supplyTerritory("FFF", "FFF", models.TerrainPlain, "EEE", "GGG"),
-				supplyTerritory("GGG", "GGG", models.TerrainPlain, "FFF", "HHH"),
-				supplyTerritory("HHH", "HHH", models.TerrainMountain, "GGG"),
+				supplyTerritory("FFF", "FFF", models.TerrainMountain, "EEE"),
 			},
 			[]models.Army{
-				{ID: "A1", OwnerID: "P1", TerritoryID: "HHH", Size: 2},
-				// A2, A3 and A4 anchor AAA, DDD and FFF against control
+				{ID: "A1", OwnerID: "P1", TerritoryID: "FFF", Size: 2},
+				// A2, A3 and A4 anchor AAA, BBB and CCC against control
 				// resolution's unanchored release, now ahead of
 				// ravitaillement (#208), so the castle and both depots stay
-				// controlled sources for the relay this scenario is about.
-				// All three are fully fed by their own local terrain rations.
+				// connected nodes of one grid, whose range reaches FFF only
+				// through the last depot. All three are fully fed by their own
+				// local terrain rations.
 				{ID: "A2", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
-				{ID: "A3", OwnerID: "P1", TerritoryID: "DDD", Size: 1},
-				{ID: "A4", OwnerID: "P1", TerritoryID: "FFF", Size: 1},
+				{ID: "A3", OwnerID: "P1", TerritoryID: "BBB", Size: 1},
+				{ID: "A4", OwnerID: "P1", TerritoryID: "CCC", Size: 1},
 			},
 		)
-		setTerritoryOwner(state, "DDD", "P1")
-		setTerritoryOwner(state, "FFF", "P1")
+		setTerritoryOwner(state, "BBB", "P1")
+		setTerritoryOwner(state, "CCC", "P1")
 		addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
-		addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "DDD"})
-		addInfrastructure(state, models.Infrastructure{ID: "I3", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "FFF"})
+		addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "BBB"})
+		addInfrastructure(state, models.Infrastructure{ID: "I3", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "CCC"})
 		// Nobles on the army territories make them pay their occupation income
 		// to the castle.
-		addNoble(state, "N1", "HHA", "P1", "HHH")
+		addNoble(state, "N1", "FFA", "P1", "FFF")
 		addNoble(state, "N2", "AAB", "P1", "AAA")
-		addNoble(state, "N3", "DDA", "P1", "DDD")
-		addNoble(state, "N4", "FFA", "P1", "FFF")
+		addNoble(state, "N3", "BBA", "P1", "BBB")
+		addNoble(state, "N4", "CCA", "P1", "CCC")
 		validateTestState(t, state)
 
 		resolution, err := Resolve(state, testBalance())
@@ -596,7 +595,7 @@ func TestResolveSupplyNetworks(t *testing.T) {
 			t.Fatalf("Resolve: %v", err)
 		}
 		if event := supplyEventForSource(t, resolution.Events, "AAA"); event.Demand != 1 {
-			t.Errorf("source demand = %d, want relay network to reach HHH", event.Demand)
+			t.Errorf("source demand = %d, want the grid to reach FFF through the depots", event.Demand)
 		}
 		if hasFamineEvent(resolution.Events, "A1") {
 			t.Errorf("events = %#v, want A1 supplied through both depots", resolution.Events)
@@ -1393,11 +1392,11 @@ func combatContenderForce(t *testing.T, events []Event, territoryID models.Terri
 	return 0
 }
 
-// TestControlledSupplySourcesExcludesOccupiedTerritory verifies that a
+// TestSupplyPlanExcludesOccupiedTerritory verifies that a
 // controlled settlement occupied against its controller is unusable as a
 // supply source by either the controller or the occupant (titres.md,
 // economie.md#portée-de-ravitaillement, #196).
-func TestControlledSupplySourcesExcludesOccupiedTerritory(t *testing.T) {
+func TestSupplyPlanExcludesOccupiedTerritory(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
@@ -1416,12 +1415,10 @@ func TestControlledSupplySourcesExcludesOccupiedTerritory(t *testing.T) {
 	validateTestState(t, state)
 
 	ctx := newResolutionContext(cloneGameState(state), testBalance())
-	for _, source := range controlledSupplySources(ctx, "P1") {
-		if source.territoryID == "AAA" {
-			t.Fatalf("P1 sources = %#v, want AAA excluded: it is occupied against its controller", source)
-		}
+	if _, listed := newSupplyPlan(ctx, "P1").sources["AAA"]; listed {
+		t.Fatalf("P1 sources list AAA, want it excluded: it is occupied against its controller")
 	}
-	if sources := controlledSupplySources(ctx, "P2"); len(sources) != 0 {
+	if sources := newSupplyPlan(ctx, "P2").sources; len(sources) != 0 {
 		t.Fatalf("P2 sources = %#v, want none: P2 only occupies AAA, it does not control it", sources)
 	}
 }
@@ -1476,10 +1473,10 @@ func TestAbandonedVillageKeepsNeutralProduction(t *testing.T) {
 	}
 }
 
-// TestIsControlledDepotUnusableWhenOccupied verifies that a depot on a
-// territory occupied against its controller extends nobody's supply range
+// TestDepotIsNoGridNodeWhenOccupied verifies that a depot on a territory
+// occupied against its controller is a node of nobody's grid
 // (titres.md, economie.md#portée-de-ravitaillement, #196).
-func TestIsControlledDepotUnusableWhenOccupied(t *testing.T) {
+func TestDepotIsNoGridNodeWhenOccupied(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
@@ -1496,19 +1493,18 @@ func TestIsControlledDepotUnusableWhenOccupied(t *testing.T) {
 	validateTestState(t, state)
 
 	ctx := newResolutionContext(cloneGameState(state), testBalance())
-	if ctx.isControlledDepot("AAA", "P1", ctx.controllerNow) {
-		t.Errorf("isControlledDepot(P1) = true, want false: occupied against its controller")
+	if node, _ := ctx.gridNodeState("AAA", "P1", ctx.controllerNow); node {
+		t.Errorf("AAA is a node of P1's grid, want none: occupied against its controller")
 	}
-	if ctx.isControlledDepot("AAA", "P2", ctx.controllerNow) {
-		t.Errorf("isControlledDepot(P2) = true, want false: P2 only occupies, it does not control")
+	if node, _ := ctx.gridNodeState("AAA", "P2", ctx.controllerNow); node {
+		t.Errorf("AAA is a node of P2's grid, want none: P2 only occupies, it does not control")
 	}
 }
 
-// TestIsControlledDepotUnusableWhenUnanchored checks #215: a depot outside
-// every fief and capital, once its owner's army leaves and no anchor keeps
-// it, no longer extends anyone's supply range -- isControlledDepot already
-// requires the player to control the territory, which it no longer does.
-func TestIsControlledDepotUnusableWhenUnanchored(t *testing.T) {
+// TestDepotIsNoGridNodeWhenUnanchored checks #215: a depot outside every fief
+// and capital, once its owner's army leaves and no anchor keeps it, is no
+// longer a node of anyone's grid: nobody controls the territory any more.
+func TestDepotIsNoGridNodeWhenUnanchored(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			territory("AAA", "AAA", "BBB"),
@@ -1530,8 +1526,8 @@ func TestIsControlledDepotUnusableWhenUnanchored(t *testing.T) {
 	}
 
 	ctx := newResolutionContext(cloneGameState(resolution.State), testBalance())
-	if ctx.isControlledDepot("AAA", "P1", ctx.controllerNow) {
-		t.Errorf("isControlledDepot(P1) = true, want false: released, no fief/capital/army anchor left")
+	if node, _ := ctx.gridNodeState("AAA", "P1", ctx.controllerNow); node {
+		t.Errorf("AAA is a node of P1's grid, want none: released, no fief/capital/army anchor left")
 	}
 }
 
@@ -1615,14 +1611,16 @@ func TestResolveTransferFeedsRecipientTheSameTurn(t *testing.T) {
 			supplyTerritory("BBB", "BBB", models.TerrainMountain, "AAA"),
 		},
 		[]models.Army{
-			{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
-			{ID: "A2", OwnerID: "P1", TerritoryID: "BBB", Size: 3},
+			{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 3},
+			{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 3},
 		},
 	)
 	addNoble(state, "N1", "ONE", "P1", "AAA")
+	addSenderGrid(state, "AAA")
 	setTerritoryResources(state, "AAA", 10)
+	// The transfer lands on BBB, where A2 eats it as the stock of its own cell.
 	addChain(t, state, "A1", "N1", models.Order{
-		Type: models.OrderTypeTransfer, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}, Amount: 1,
+		Type: models.OrderTypeTransfer, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}, Amount: 4,
 	})
 	validateTestState(t, state)
 
@@ -1708,13 +1706,14 @@ func TestResolveFamineRecoveryByTransferClearsStarving(t *testing.T) {
 			// turn: a second consecutive deficit would trigger auto-pillage
 			// or troop loss, unless this turn's own ravitaillement covers it.
 			{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 2, Starving: true},
-			{ID: "A2", OwnerID: "P1", TerritoryID: "BBB", Size: 1},
+			{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1},
 		},
 	)
 	setTerritoryOwner(state, "AAA", "P1")
-	setTerritoryOwner(state, "BBB", "P1")
+	setTerritoryOwner(state, "BBB", "P2")
 	setTerritoryResources(state, "BBB", 1)
-	addNoble(state, "N2", "TWO", "P1", "BBB")
+	addNoble(state, "N2", "TWO", "P2", "BBB")
+	addSenderGrid(state, "BBB")
 	// A1's demand (armyCost(2)=2) outstrips AAA's single mountain ration (1)
 	// by exactly 1: A2's transfer of its stocked resource covers that last
 	// point before ravitaillement runs.

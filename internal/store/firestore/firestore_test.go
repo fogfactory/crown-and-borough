@@ -88,11 +88,12 @@ func TestWinterViewsEncodeWithoutNestedArrays(t *testing.T) {
 	// The documents the store writes when a turn enters winter, built by the
 	// store itself: the player views carry the winter aids.
 	s := NewWithClient(balance, assets, Options{})
-	views, err := s.viewProjections("winter-view", players, 1, state, time.Now())
+	forecast := api.ForecastSupply(state, balance)
+	views, err := s.viewProjections("winter-view", players, 1, state, forecast, time.Now())
 	if err != nil {
 		t.Fatalf("encode winter views: %v", err)
 	}
-	if _, err := s.observerDocument("winter-view", "host", 1, state, time.Now(), 0); err != nil {
+	if _, err := s.observerDocument("winter-view", "host", 1, state, forecast, time.Now(), 0); err != nil {
 		t.Fatalf("encode observer winter view: %v", err)
 	}
 	// A starting house holds a connected castle group: its fief site carries

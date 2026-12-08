@@ -1,6 +1,18 @@
 import { clientToMapPoint } from '@/lib/map-gestures'
 import { insetPolygon } from '@/lib/region-geometry'
-import type { MapData, Point } from '@/types'
+import type { MapData, Point, Territory } from '@/types'
+
+/** Centre of each territory: where the supply layers anchor their nodes and lines. */
+export function territoryCenters(territories: Territory[]): Map<string, Point> {
+  return new Map(
+    territories.map((territory) => [territory.id, centroid(territory.points)] as const),
+  )
+}
+
+/** SVG `points` attribute of a polyline. */
+export function polylinePoints(points: Point[]): string {
+  return points.map(([x, y]) => `${x},${y}`).join(' ')
+}
 
 export function pointsToPath(points: Point[]): string {
   if (points.length === 0) {

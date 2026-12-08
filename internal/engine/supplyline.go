@@ -46,9 +46,11 @@ type SupplyLine struct {
 	SelfSupplied      bool                 `json:"selfSupplied"`
 }
 
-// TransferLine projects the route available to an action-turn resource
-// transfer. Reachability is deliberately returned even when the target is
-// blocked so the frontend can render an estimate before submission.
+// TransferLine projects an action-turn resource transfer. The path is
+// returned even when the target is out of range so the frontend can render an
+// estimate before submission; Reason then tells why the order would be
+// invalid. Interceptions lists the cells of the path where an army of a third
+// player would take the stock.
 type TransferLine struct {
 	Kind                 SupplyLineKind       `json:"kind"`
 	Source               models.TerritoryID   `json:"source"`
@@ -57,6 +59,8 @@ type TransferLine struct {
 	RecipientArmy        models.ArmyID        `json:"recipientArmy,omitempty"`
 	Path                 []models.TerritoryID `json:"path"`
 	Reachable            bool                 `json:"reachable"`
+	Reason               string               `json:"reason,omitempty"`
+	Interceptions        []models.TerritoryID `json:"interceptions"`
 	Distance             int                  `json:"distance,omitempty"`
 	ReachableTerritories []models.TerritoryID `json:"reachableTerritories"`
 }
@@ -78,7 +82,7 @@ func FindSupplyLine(game *models.GameState, balance assetgen.Balance, territoryI
 	if army == nil {
 		return SupplyLine{}, fmt.Errorf("%w at %q", ErrSupplyLineNoArmy, territoryID)
 	}
-	return projectSupplyLine(ctx, balance, territoryID, army), nil
+	return projectSupplyLine(ctx, territoryID, army), nil
 }
 
 // FindSupply resolves the display requested for a selected territory: an army
@@ -121,18 +125,16 @@ func FindSupplyWithIntents(
 		return SupplyLine{}, err
 	}
 	if army := ctx.startArmyAt(territoryID); army != nil {
-		return projectSupplyLine(ctx, balance, territoryID, army), nil
+		return projectSupplyLine(ctx, territoryID, army), nil
 	}
 	return projectSupplyZone(ctx, territoryID)
 }
 
 func projectSupplyLine(
 	ctx *resolutionContext,
-	balance assetgen.Balance,
 	territoryID models.TerritoryID,
 	army *models.Army,
 ) SupplyLine {
-
 	receivedRations := resolveRations(ctx)
 	rations := ctx.supplyRations[territoryID]
 	totalDemand := armyDemand(ctx, *army)
@@ -152,26 +154,25 @@ func projectSupplyLine(
 		Path:              []models.TerritoryID{},
 		Reachable:         []models.TerritoryID{},
 	}
-	if ownerID, isSource := controlledSupplyOwner(ctx, territoryID); isSource &&
-		ownerID == army.OwnerID {
-		line.Reachable = sortedSupplyTerritories(supplyNetwork(ctx, territoryID, ownerID))
-	}
+	plan := newSupplyPlan(ctx, army.OwnerID)
+	line.Reachable = sortedSupplyTerritories(plan.reachableFrom(territoryID))
 	if demand <= 0 {
 		line.SelfSupplied = true
 		return line
 	}
 
-	sources := controlledSupplySources(ctx, army.OwnerID)
-	source, distance := closestSupplySource(ctx, territoryID, sources)
-	if source == nil {
+	candidates := plan.candidatesFor(territoryID)
+	if len(candidates) == 0 {
 		return line
 	}
-
-	sourceID := source.territoryID
+	nearest := plan.nearest(candidates)
+	sourceID := nearest.territoryID
 	line.Source = &sourceID
-	line.Distance = distance
-	line.Reachable = sortedSupplyTerritories(source.reachable)
-	line.Path = supplyPath(ctx, source.reachable, sourceID, territoryID)
+	line.Distance = nearest.distance
+	line.Path = ctx.supplyRoute(sourceID, territoryID, army.OwnerID)
+	if line.Path == nil {
+		line.Path = []models.TerritoryID{}
+	}
 	return line
 }
 
@@ -186,9 +187,11 @@ func FindSupplyZone(game *models.GameState, balance assetgen.Balance, territoryI
 	return projectSupplyZone(ctx, territoryID)
 }
 
-// FindTransfer projects an action-turn transfer route from the army at source
-// to target. The target may be occupied by the recipient army; that army is
-// allowed at the endpoint but blocks the route everywhere else.
+// FindTransfer projects an action-turn transfer from the army at source to
+// target: the path from the army to the target over the whole support graph,
+// armies ignored, whether the target is a valid destination in range of the
+// grids, and the cells of the path where an army of a third player would
+// intercept the stock as the board stands now.
 func FindTransfer(game *models.GameState, balance assetgen.Balance, sourceID, targetID models.TerritoryID) (TransferLine, error) {
 	ctx, err := supplyQueryContext(game, balance, sourceID, nil)
 	if err != nil {
@@ -201,25 +204,26 @@ func FindTransfer(game *models.GameState, balance assetgen.Balance, sourceID, ta
 	if army == nil {
 		return TransferLine{}, fmt.Errorf("%w at %q", ErrSupplyLineNoArmy, sourceID)
 	}
-	reachable := transferNetwork(ctx, sourceID, army.OwnerID, targetID)
+	intent, reason, reach := ctx.assessTransfer(army.OwnerID, sourceID, targetID)
 	line := TransferLine{
 		Kind:                 SupplyLineKindTransfer,
 		Source:               sourceID,
 		Target:               targetID,
 		ArmyOwner:            army.OwnerID,
+		RecipientArmy:        intent.recipientArmyID,
 		Path:                 []models.TerritoryID{},
-		ReachableTerritories: sortedSupplyTerritories(reachable),
+		Interceptions:        []models.TerritoryID{},
+		Reason:               reason,
+		ReachableTerritories: sortedSupplyTerritories(reach),
 	}
-	if recipient := ctx.startArmyAt(targetID); recipient != nil && recipient.OwnerID != army.OwnerID {
-		line.RecipientArmy = recipient.ID
-	}
-	distance, ok := reachable[targetID]
-	if !ok {
+	path := ctx.transferRoute(sourceID, targetID, army.OwnerID)
+	if path == nil {
 		return line, nil
 	}
-	line.Reachable = true
-	line.Distance = distance
-	line.Path = supplyPath(ctx, reachable, sourceID, targetID)
+	line.Path = path
+	line.Distance = len(path) - 1
+	line.Reachable = reason == ""
+	line.Interceptions = ctx.interceptionCells(path, army.OwnerID, &intent)
 	return line, nil
 }
 
@@ -235,7 +239,7 @@ func projectSupplyZone(ctx *resolutionContext, territoryID models.TerritoryID) (
 		ArmyOwner:    ownerID,
 		Source:       &sourceID,
 		Path:         []models.TerritoryID{},
-		Reachable:    sortedSupplyTerritories(supplyNetwork(ctx, territoryID, ownerID)),
+		Reachable:    sortedSupplyTerritories(newSupplyPlan(ctx, ownerID).zoneOf(territoryID)),
 		SelfSupplied: false,
 	}, nil
 }
@@ -290,6 +294,9 @@ func controlledSupplyOwner(ctx *resolutionContext, territoryID models.TerritoryI
 		// either side (titres.md, economie.md#portée-de-ravitaillement).
 		return "", false
 	}
+	if node, _ := ctx.gridNodeState(territoryID, controllerID, ctx.controllerAtStart); node {
+		return controllerID, true
+	}
 	infrastructure := ctx.infrastructureAt(territoryID)
 	if infrastructure != nil {
 		switch infrastructure.Type {
@@ -310,38 +317,4 @@ func sortedSupplyTerritories(reachable map[models.TerritoryID]int) []models.Terr
 	}
 	sortTerritoryIDs(territories)
 	return territories
-}
-
-func supplyPath(
-	ctx *resolutionContext,
-	reachable map[models.TerritoryID]int,
-	sourceID models.TerritoryID,
-	targetID models.TerritoryID,
-) []models.TerritoryID {
-	targetDistance, reachableTarget := reachable[targetID]
-	if !reachableTarget {
-		return nil
-	}
-	path := []models.TerritoryID{targetID}
-	currentID := targetID
-	for currentID != sourceID {
-		currentDistance := targetDistance
-		var previousID models.TerritoryID
-		for _, neighborID := range ctx.sortedNeighbors(currentID) {
-			if distance, ok := reachable[neighborID]; ok && distance == currentDistance-1 {
-				previousID = neighborID
-				break
-			}
-		}
-		if previousID == "" {
-			return nil
-		}
-		path = append(path, previousID)
-		currentID = previousID
-		targetDistance = currentDistance - 1
-	}
-	for left, right := 0, len(path)-1; left < right; left, right = left+1, right-1 {
-		path[left], path[right] = path[right], path[left]
-	}
-	return path
 }

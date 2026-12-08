@@ -39,6 +39,7 @@ type GamesHandler struct {
 	notifier         Notifier
 	discord          *notify.DiscordService
 	candidateMaps    *candidateMapCache
+	supplyForecasts  *supplyForecastCache
 	sweeper          *DueSweeper
 	mux              *http.ServeMux
 }
@@ -127,6 +128,7 @@ func NewGamesHandlerWithOptions(gameStore store.GameStore, rules assetgen.Rules,
 		notifier:         options.Notifier,
 		discord:          options.Discord,
 		candidateMaps:    newCandidateMapCache(),
+		supplyForecasts:  newSupplyForecastCache(),
 	}
 	if resolver, ok := gameStore.(store.DueResolver); ok {
 		h.sweeper = NewDueSweeper(resolver, options.Notifier)
@@ -354,7 +356,7 @@ type playerStateView struct {
 
 func (h *GamesHandler) playerStateView(snapshot store.GameSnapshot, viewerID models.PlayerID) playerStateView {
 	return playerStateView{
-		StateView:  projectStateForPlayer(snapshot.State, viewerID, h.balance),
+		StateView:  h.projectForViewer(snapshot, viewerID),
 		Revision:   snapshot.Revision,
 		Required:   requiredPlayerIDs(snapshot.State),
 		rhythmView: newRhythmView(snapshot),
@@ -1000,7 +1002,7 @@ func (h *GamesHandler) writeSubmitResult(w http.ResponseWriter, r *http.Request,
 		Resolved:  result.Resolved,
 		Forced:    result.Forced,
 		Revision:  result.Snapshot.Revision,
-		State:     projectStateForPlayer(result.Snapshot.State, viewerID, h.balance),
+		State:     h.projectForViewer(result.Snapshot, viewerID),
 		Required:  requiredPlayerIDs(result.Snapshot.State),
 
 		rhythmView: newRhythmView(result.Snapshot),

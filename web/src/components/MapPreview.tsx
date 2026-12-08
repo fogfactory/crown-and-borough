@@ -1,7 +1,7 @@
 import { useId, useMemo } from 'react'
 
 import { HERALDIC_COLORS, MAP_INK, MAP_PAPER_FILL } from '@/lib/map-palette'
-import { boundsOf, centroid, pointsToPath } from '@/lib/map-svg-geometry'
+import { boundsOf, pointsToPath, territoryCenters } from '@/lib/map-svg-geometry'
 import { TerrainGlyph } from '@/components/MapDecorations'
 import { MARKER_GLYPHS } from '@/components/MapMarkers'
 import { computeMapBorders } from '@/lib/map-borders'
@@ -100,11 +100,7 @@ export function MapPreview({ map, label }: { map: CandidateMapData; label: strin
       }
     })
     const bounds = boundsOf(map.territories.map((territory) => territory.points))
-    const centers = new Map(
-      map.territories.map(
-        (territory) => [territory.id, centroid(territory.points)] as const,
-      ),
-    )
+    const centers = territoryCenters(map.territories)
     // `starts` is always an array from the server; the guard keeps a bad payload from blanking the lobby.
     const castleSet = new Set((map.starts ?? []).filter((id) => centers.has(id)))
     const villageSet = new Set(

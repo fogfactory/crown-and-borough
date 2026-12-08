@@ -8,7 +8,7 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
-func TestFindSupplyLineUsesDepotRangeAndReconstructsPath(t *testing.T) {
+func TestFindSupplyLineUsesGridRangeAndReconstructsPath(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
@@ -23,7 +23,11 @@ func TestFindSupplyLineUsesDepotRangeAndReconstructsPath(t *testing.T) {
 		setTerritoryOwner(state, territoryID, "P1")
 	}
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
-	addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "CCC"})
+	// The depots join the castle into one grid: EEE is in range of CCC, and
+	// draws on the stock of the castle.
+	addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "BBB"})
+	addInfrastructure(state, models.Infrastructure{ID: "I3", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "CCC"})
+	setTerritoryResources(state, "AAA", 5)
 	validateTestState(t, state)
 	before := cloneGameState(state)
 
@@ -273,7 +277,7 @@ func TestFindSupplyZoneForControlledCastleAndVillage(t *testing.T) {
 		})
 	}
 
-	t.Run("depot is not a source", func(t *testing.T) {
+	t.Run("depot is a grid node", func(t *testing.T) {
 		state := testState(t,
 			[]models.Territory{supplyTerritory("AAA", "AAA", models.TerrainPlain)},
 			nil,
@@ -282,12 +286,16 @@ func TestFindSupplyZoneForControlledCastleAndVillage(t *testing.T) {
 		addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "AAA"})
 		validateTestState(t, state)
 
-		if _, err := FindSupplyZone(state, testBalance(), "AAA"); !errors.Is(err, ErrSupplyLineNoSource) {
-			t.Errorf("depot source error = %v, want ErrSupplyLineNoSource", err)
+		zone, err := FindSupplyZone(state, testBalance(), "AAA")
+		if err != nil {
+			t.Fatalf("FindSupplyZone: %v", err)
+		}
+		if want := []models.TerritoryID{"AAA"}; !reflect.DeepEqual(zone.Reachable, want) {
+			t.Errorf("depot zone = %v, want %v", zone.Reachable, want)
 		}
 	})
 
-	t.Run("depot is not an army source", func(t *testing.T) {
+	t.Run("army on a depot is in range of its grid", func(t *testing.T) {
 		state := testState(t,
 			[]models.Territory{supplyTerritory("AAA", "AAA", models.TerrainMountain)},
 			[]models.Army{{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 2}},
@@ -299,8 +307,8 @@ func TestFindSupplyZoneForControlledCastleAndVillage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("FindSupplyLine: %v", err)
 		}
-		if line.Source != nil || len(line.Reachable) != 0 {
-			t.Errorf("line = %#v, want no army source or reachable source zone", line)
+		if line.Source == nil || *line.Source != "AAA" || line.Distance != 0 || !reflect.DeepEqual(line.Reachable, []models.TerritoryID{"AAA"}) {
+			t.Errorf("line = %#v, want the depot as the army's source node and its zone", line)
 		}
 	})
 }
@@ -369,7 +377,7 @@ func TestFindSupplyLineRejectsUnavailableTargets(t *testing.T) {
 	}
 }
 
-func TestFindTransferProjectsEndpointOccupiedByRecipient(t *testing.T) {
+func TestFindTransferProjectsPathRangeAndInterceptions(t *testing.T) {
 	state := testState(t, []models.Territory{
 		supplyTerritory("AAA", "AAA", models.TerrainPlain, "MID"),
 		supplyTerritory("MID", "MID", models.TerrainPlain, "AAA", "BBB"),
@@ -378,26 +386,35 @@ func TestFindTransferProjectsEndpointOccupiedByRecipient(t *testing.T) {
 		{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
 		{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1},
 	})
+	addSenderGrid(state, "AAA")
 	line, err := FindTransfer(state, testBalance(), "AAA", "BBB")
 	if err != nil {
 		t.Fatalf("FindTransfer: %v", err)
 	}
-	if !line.Reachable || line.RecipientArmy != "A2" || !reflect.DeepEqual(line.Path, []models.TerritoryID{"AAA", "MID", "BBB"}) {
-		t.Errorf("transfer line = %#v, want reachable path to recipient army", line)
+	if !line.Reachable || line.RecipientArmy != "A2" || !reflect.DeepEqual(line.Path, []models.TerritoryID{"AAA", "MID", "BBB"}) || len(line.Interceptions) != 0 {
+		t.Errorf("transfer line = %#v, want reachable path to recipient army without interception", line)
 	}
 
-	blocked := state.TerritoryStates["MID"]
+	third := state.TerritoryStates["MID"]
 	armyID := models.ArmyID("A3")
-	state.Armies = append(state.Armies, models.Army{ID: armyID, OwnerID: "P2", TerritoryID: "MID", Size: 1})
-	blocked.Army = &armyID
-	state.TerritoryStates["MID"] = blocked
+	state.Armies = append(state.Armies, models.Army{ID: armyID, OwnerID: "P3", TerritoryID: "MID", Size: 1})
+	third.Army = &armyID
+	state.TerritoryStates["MID"] = third
 	state.NextArmyID = 4
 	line, err = FindTransfer(state, testBalance(), "AAA", "BBB")
 	if err != nil {
-		t.Fatalf("FindTransfer blocked: %v", err)
+		t.Fatalf("FindTransfer intercepted: %v", err)
 	}
-	if line.Reachable || len(line.Path) != 0 {
-		t.Errorf("blocked transfer line = %#v, want no route", line)
+	if !line.Reachable || !reflect.DeepEqual(line.Path, []models.TerritoryID{"AAA", "MID", "BBB"}) || !reflect.DeepEqual(line.Interceptions, []models.TerritoryID{"MID"}) {
+		t.Errorf("intercepted transfer line = %#v, want the path kept and MID listed", line)
+	}
+
+	line, err = FindTransfer(state, testBalance(), "AAA", "AAA")
+	if err != nil {
+		t.Fatalf("FindTransfer own cell: %v", err)
+	}
+	if line.Reachable || line.Reason != "invalid_transfer_destination" {
+		t.Errorf("own cell transfer line = %#v, want invalid_transfer_destination", line)
 	}
 }
 

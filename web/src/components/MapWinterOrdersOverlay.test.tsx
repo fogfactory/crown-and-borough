@@ -29,7 +29,10 @@ const territories: Territory[] = [
   squareTerritory('CCC', 100),
 ]
 
-function renderOverlay(winterIntentions: WinterIntention[]) {
+function renderOverlay(
+  winterIntentions: WinterIntention[],
+  stocks?: Map<string, number>,
+) {
   return render(
     <LanguageProvider>
       <svg>
@@ -37,6 +40,7 @@ function renderOverlay(winterIntentions: WinterIntention[]) {
           territories={territories}
           winterIntentions={winterIntentions}
           annotationScale={1}
+          stocks={stocks}
         />
       </svg>
     </LanguageProvider>,
@@ -102,5 +106,47 @@ describe('WinterOrdersOverlay found_fief group', () => {
     for (const line of lines) {
       expect(line.getAttribute('stroke')).toBe('#a84632')
     }
+  })
+})
+
+describe('WinterOrdersOverlay spending layer', () => {
+  const recruit = (line: number, debits: WinterIntention['debits']): WinterIntention => ({
+    kind: 'recruit_troop',
+    line,
+    valid: true,
+    source: 'draft',
+    territory: 'AAA',
+    debits,
+    label: `R AAA ${line}`,
+  })
+
+  it('draws -X (line) on each debited stock and the stock left', () => {
+    const { container } = renderOverlay(
+      [
+        recruit(2, [{ territory: 'BBB', amount: 2 }]),
+        recruit(5, [
+          { territory: 'BBB', amount: 1 },
+          { territory: 'CCC', amount: 1 },
+        ]),
+      ],
+      new Map([
+        ['BBB', 5],
+        ['CCC', 1],
+      ]),
+    )
+
+    const debitsOf = (id: string) =>
+      Array.from(
+        container.querySelectorAll(`[data-winter-spending="${id}"] [data-winter-debit]`),
+      ).map((tag) => tag.querySelector('text')?.textContent)
+    expect(debitsOf('BBB')).toEqual(['-2 (2)', '-1 (5)'])
+    expect(debitsOf('CCC')).toEqual(['-1 (5)'])
+    expect(
+      container.querySelector('[data-winter-spending="BBB"] [data-winter-remaining]'),
+    ).toHaveTextContent('2')
+    expect(
+      container.querySelector('[data-winter-spending="CCC"] [data-winter-remaining]'),
+    ).toHaveTextContent('0')
+    expect(container.querySelector('[data-winter-spending="AAA"]')).toBeNull()
   })
 })

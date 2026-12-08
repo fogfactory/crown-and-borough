@@ -1026,6 +1026,108 @@ describe('ReportPanel', () => {
     expect(screen.getByText(withText('Barony of Bruyères (BRU)'))).toBeInTheDocument()
   })
 
+  it('tells the rent an occupation cost and titles an occupation income line', () => {
+    const rentReport: TurnReport = {
+      ...report,
+      income: [
+        {
+          owner: 'P1',
+          destination: 'ROS',
+          fief: 'ROS',
+          title: 'barony',
+          kind: 'rent',
+          territories: 1,
+          villages: 0,
+          base: 2,
+          credited: 2,
+          lostRents: [{ territory: 'BRU', amount: 3 }],
+        },
+        {
+          owner: 'P2',
+          destination: 'CHA',
+          kind: 'occupation',
+          territories: 1,
+          villages: 0,
+          base: 1,
+          credited: 1,
+        },
+      ],
+    }
+
+    render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={rentReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    expect(screen.getByText(/Occupation income/)).toBeInTheDocument()
+    expect(screen.getByText(/−3 R/)).toBeInTheDocument()
+  })
+
+  it('lists the resources a capital handed out at the end of the winter', () => {
+    const handoutReport: TurnReport = {
+      ...report,
+      header: { year: 1, season: 'winter', phase: 'regular', turn: 4 },
+      winter: {
+        investments: [],
+        stocks: [],
+        handouts: [
+          { owner: 'P1', source: 'ROS', destination: 'BRU', amount: 1 },
+          { owner: 'P1', source: 'ROS', destination: 'CHA', amount: 1 },
+        ],
+      },
+    }
+
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={handoutReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    const rows = Array.from(container.querySelectorAll('[data-winter-handout]'))
+    expect(rows.map((row) => row.getAttribute('data-winter-handout'))).toEqual([
+      'BRU',
+      'CHA',
+    ])
+    expect(rows[0].textContent).toContain('Rosemont')
+    expect(rows[0].textContent).toContain('Bruyères')
+    expect(rows[0].textContent).toContain('1 R')
+    expect(screen.getByText('Capital handout')).toBeInTheDocument()
+  })
+
+  it('names the cell where an intercepted transfer laid its stock', () => {
+    const interceptedReport: TurnReport = {
+      ...report,
+      orders: [
+        {
+          army: 'A1',
+          chain: 'C1',
+          order: 'O1',
+          owner: 'P1',
+          noble: 'HUG',
+          type: 'transfer',
+          source: 'ROS',
+          target: 'CHA',
+          amount: 2,
+          outcome: 'success',
+          reason: 'transferred_intercepted',
+          interceptedAt: 'BRU',
+        },
+      ],
+    }
+
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={interceptedReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    expect(container.querySelector('[data-intercepted-at="BRU"]')?.textContent).toContain(
+      'Bruyères',
+    )
+    expect(container.textContent).toContain('Resources intercepted')
+  })
+
   it('reports a fief member occupied by an enemy army', () => {
     const occupiedReport: TurnReport = {
       ...report,
@@ -1185,7 +1287,7 @@ describe('ReportPanel', () => {
           amount: 2,
           liaison: 'single',
           outcome: 'invalid',
-          reason: 'transfer_target_occupied',
+          reason: 'transfer_out_of_range',
           progression: 'broken',
           indexBefore: 0,
           indexAfter: 0,
@@ -1200,9 +1302,7 @@ describe('ReportPanel', () => {
     )
 
     expect(
-      screen.getByText(
-        'The recipient army only occupies this territory: it cannot receive resources through it.',
-      ),
+      screen.getByText('The destination is out of range of the supply grid.'),
     ).toBeInTheDocument()
   })
 

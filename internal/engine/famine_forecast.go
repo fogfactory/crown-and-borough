@@ -69,36 +69,72 @@ type FamineRiskForecast struct {
 // Ravitaillement never happens in winter, so a winter state always forecasts
 // nil.
 //
-// Unlike a simplified per-army estimate, this replays the same allocation
-// resolveSupply performs — assignSupply and allocateSupply — on a disposable
-// clone, so the armies it flags are exactly the ones that would starve,
-// including when two armies share a single supply source that cannot feed
-// both of them.
+// Unlike a simplified per-army estimate, this replays the same production and
+// allocation resolveSupply performs on a disposable clone (see
+// ForecastSupplyWith), so the armies it flags are exactly the ones that would
+// starve, including when two armies share a single supply source that cannot
+// feed both of them.
 func ForecastFamineRisk(state *models.GameState, balance assetgen.Balance) map[models.PlayerID]FamineRiskForecast {
-	return ForecastFamineRiskWith(state, balance, nil)
+	famine, _ := ForecastSupplyWith(state, balance, nil, false)
+	return famine
 }
 
-// ForecastFamineRiskWith is ForecastFamineRisk projected with the regional bonus cards the viewer
-// drafted (see newForecastContext).
-func ForecastFamineRiskWith(state *models.GameState, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder) map[models.PlayerID]FamineRiskForecast {
+// ForecastSupplyWith replays the end-of-turn supply phase once on a disposable
+// clone — territory income, rations, then the production of the mills and
+// villages into the stocks and the allocation of every owner, in the order
+// resolveSupply follows — and returns both forecasts it yields: the famine
+// risk of each player (see ForecastFamineRisk) and the supply layers of the
+// map (see SupplyGridForecast), with the regional bonus cards of deckOrders
+// (see newForecastContext). The layers cost the tracing of every route, so
+// they are computed only when withLayers is set; the grid forecast is nil
+// otherwise. Ravitaillement never happens in winter, so a winter state
+// forecasts nil for both.
+func ForecastSupplyWith(state *models.GameState, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder, withLayers bool) (map[models.PlayerID]FamineRiskForecast, *SupplyGridForecast) {
 	if state == nil || state.Season == models.SeasonWinter {
-		return nil
+		return nil, nil
 	}
 	ctx := newForecastContext(state, balance, deckOrders)
 	resolveTerritoryIncome(ctx)
 	receivedRations := resolveRations(ctx)
+	mills := computeMillProduction(ctx)
+	produceStocks(ctx, mills)
 
-	forecasts := make(map[models.PlayerID]FamineRiskForecast, len(ctx.state.Players))
+	var layers *SupplyGridForecast
+	if withLayers {
+		layers = &SupplyGridForecast{
+			Grids: []SupplyGridLayer{},
+			Cuts:  []SupplyCutLayer{},
+			Mills: make([]MillDestinationLayer, 0, len(mills)),
+			Lines: []SupplyLineLayer{},
+		}
+		for _, mill := range mills {
+			layers.Mills = append(layers.Mills, MillDestinationLayer{Mill: mill.millID, Destination: mill.destinationID})
+		}
+	}
+	famine := make(map[models.PlayerID]FamineRiskForecast, len(ctx.state.Players))
 	for _, ownerID := range sortedPlayerIDs(ctx.state.Players) {
-		sources := controlledSupplySources(ctx, ownerID)
-		assignments, direct := assignSupply(ctx, ownerID, sources, receivedRations)
-		assignedFamine := allocateSupply(ctx, sources, assignments)
+		// Neither armies nor control move while the layers are traced: the
+		// grids of the owner are read once.
+		grids := ctx.playerGrids(ownerID, ctx.controllerNow)
+		plan := newSupplyPlanOnGrids(ctx, ownerID, grids)
+		assignments, direct := assignSupply(ctx, plan, receivedRations)
+		// The cut lines are traced before the allocation takes the stocks,
+		// the draws once it has.
+		var tracer *layerTracer
+		var cuts map[models.TerritoryID][]SupplyCutLine
+		if withLayers {
+			tracer = ctx.newLayerTracer(layers, ownerID, grids)
+			cuts = tracer.cutLines(plan, assignments, direct)
+		}
+		assignedFamine := allocateSupply(ctx, plan, assignments)
+		if withLayers {
+			tracer.addLines(layers, cuts)
+		}
 
 		received := make(map[models.ArmyID]int, len(assignedFamine))
 		for _, candidate := range assignedFamine {
 			received[candidate.army.ID] = candidate.received
 		}
-
 		forecast := FamineRiskForecast{}
 		for _, assignment := range assignments {
 			rations := assignment.demand
@@ -124,9 +160,9 @@ func ForecastFamineRiskWith(state *models.GameState, balance assetgen.Balance, d
 			forecast.ArmiesAtRisk = append(forecast.ArmiesAtRisk, ctx.armyFamineRisk(candidate))
 		}
 		sortArmyFamineRisks(forecast.ArmiesAtRisk)
-		forecasts[ownerID] = forecast
+		famine[ownerID] = forecast
 	}
-	return forecasts
+	return famine, layers
 }
 
 // sortArmyConsumptions orders consumers by rations, largest first, then by

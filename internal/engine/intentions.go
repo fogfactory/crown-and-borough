@@ -37,7 +37,12 @@ type transferIntent struct {
 	sourceID        models.TerritoryID
 	targetID        models.TerritoryID
 	recipientArmyID models.ArmyID
+	// recipientPlayer is empty when nobody receives: a neutral army or an
+	// uncontrolled node.
 	recipientPlayer models.PlayerID
+	// path runs from the sender to the target (inclusive), over the control
+	// of the start of the turn. A destination in range always has a route.
+	path []models.TerritoryID
 }
 
 func enumerateIntentions(ctx *resolutionContext) {
@@ -127,36 +132,14 @@ func (ctx *resolutionContext) enumerateOrder(record *orderRecord, army models.Ar
 			record.pillageNothing("ruined_infrastructure")
 		}
 	case models.OrderTypeTransfer:
-		targetID := order.TargetIDs[0]
-		intent := &transferIntent{armyID: army.ID, sourceID: army.TerritoryID, targetID: targetID}
-		if targetArmy := ctx.startArmyAt(targetID); targetArmy != nil {
-			if targetArmy.OwnerID == army.OwnerID || !PlayerAlive(ctx.state, targetArmy.OwnerID) {
-				record.invalidate("invalid_transfer_destination")
-				return
-			}
-			if ctx.occupiedAgainstStartController(targetID, targetArmy) {
-				// The recipient army only occupies its own territory (e.g. a
-				// fief member it does not own): it cannot be handed resources
-				// through it (titres.md).
-				record.invalidate("transfer_target_occupied")
-				return
-			}
-			intent.recipientArmyID = targetArmy.ID
-			intent.recipientPlayer = targetArmy.OwnerID
-		} else {
-			targetControllerID, targetControlled := ctx.controllerAtStart(targetID)
-			if !targetControlled || targetControllerID == army.OwnerID || !PlayerAlive(ctx.state, targetControllerID) || !ctx.hasActiveSettlement(targetID) {
-				record.invalidate("invalid_transfer_destination")
-				return
-			}
-			intent.recipientPlayer = targetControllerID
-		}
-		reachable := transferNetwork(ctx, army.TerritoryID, army.OwnerID, targetID)
-		if _, reachable := reachable[targetID]; !reachable {
-			record.invalidate("transfer_path_blocked")
+		intent, reason, _ := ctx.assessTransfer(army.OwnerID, army.TerritoryID, order.TargetIDs[0])
+		if reason != "" {
+			record.invalidate(reason)
 			return
 		}
-		ctx.transfers[army.ID] = intent
+		intent.armyID = army.ID
+		intent.path = ctx.transferRoute(intent.sourceID, intent.targetID, army.OwnerID)
+		ctx.transfers[army.ID] = &intent
 	}
 }
 
