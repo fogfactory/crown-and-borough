@@ -69,7 +69,7 @@ const state: StateData = {
           currentIndex: 1,
           orders: [
             { type: 'attack', position: 'ROS', targets: ['BRU'], liaison: 'single' },
-            { type: 'hold', position: 'ROS', liaison: 'loop' },
+            { type: 'pillage', position: 'ROS', liaison: 'loop' },
           ],
         },
       },
@@ -458,7 +458,7 @@ describe('App command/report tabs', () => {
     // The army line names the current order; the details keep the stack.
     expect(
       screen
-        .getAllByText('(H ROS)', { selector: 'span' })
+        .getAllByText('(P ROS)', { selector: 'span' })
         .map((span) => span.closest('li'))
         .find(Boolean),
     ).toHaveAttribute('aria-current', 'step')

@@ -32,7 +32,7 @@ func TestPreviewOrdersKeepsValidChainLinesNextToErrors(t *testing.T) {
 	before := mustJSON(t, game)
 	noble := gameNobleForPlayer(t, game, "P1")
 	army := gameArmyForPlayer(t, game, "P1")
-	text := noble.Code + "\nH " + string(army.TerritoryID) + "\nNOT AN ORDER"
+	text := noble.Code + "\n" + string(army.TerritoryID) + " M " + string(army.TerritoryID) + "+" + "\nNOT AN ORDER"
 
 	preview, err := PreviewOrders(game, testBalance(), "P1", OrdersInput{
 		Chains: []ChainSubmission{{Player: "P1", Noble: models.NobleCode(noble.Code), Text: text}},
@@ -40,8 +40,8 @@ func TestPreviewOrdersKeepsValidChainLinesNextToErrors(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PreviewOrders: %v", err)
 	}
-	if len(preview.Chains) != 1 || len(preview.Chains[0].Orders) != 1 || preview.Chains[0].Orders[0].Type != models.OrderTypeHold {
-		t.Fatalf("chains = %#v, want the hold line", preview.Chains)
+	if len(preview.Chains) != 1 || len(preview.Chains[0].Orders) != 1 || preview.Chains[0].Orders[0].Type != models.OrderTypeManeuver {
+		t.Fatalf("chains = %#v, want the maneuver line", preview.Chains)
 	}
 	if len(preview.Errors) != 1 || preview.Errors[0].Line != 3 {
 		t.Fatalf("errors = %#v, want one error on line 3", preview.Errors)
@@ -61,7 +61,7 @@ func TestPreviewOrdersReportsChainsTheEngineWouldNotReceive(t *testing.T) {
 	game := previewTestGame(t, "preview-reception")
 	noble := gameNobleForPlayer(t, game, "P1")
 	enemy := gameArmyForPlayer(t, game, "P2")
-	text := noble.Code + "\nH " + string(enemy.TerritoryID)
+	text := noble.Code + "\n" + string(enemy.TerritoryID) + " M " + string(enemy.TerritoryID) + "+"
 
 	preview, err := PreviewOrders(game, testBalance(), "P1", OrdersInput{
 		Chains: []ChainSubmission{{Player: "P1", Noble: models.NobleCode(noble.Code), Text: text}},

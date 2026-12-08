@@ -29,7 +29,7 @@ func TestBuildMovementsClassifiesVictoriesMovesAndFailures(t *testing.T) {
 		attackOrder("A3", "VAN", "CHA", OutcomeFailure),
 		attackOrder("A5", "PYL", "VAL", OutcomeSuccess),
 		{Army: "A6", Owner: "P1", Type: models.OrderTypeManeuver, Source: "ROS", Targets: []models.TerritoryID{"BRU", "CHA"}, Outcome: OutcomeFailure, Reason: "dislodged"},
-		{Army: "A7", Owner: "P1", Type: models.OrderTypeHold, Source: "ROS", Outcome: OutcomeSuccess},
+		{Army: "A7", Owner: "P1", Type: models.OrderTypeSupport, Source: "ROS", Outcome: OutcomeSuccess},
 	}
 	got := buildMovements(combats, orders)
 	want := []ArmyMovement{

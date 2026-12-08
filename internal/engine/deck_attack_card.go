@@ -14,7 +14,7 @@ func (ctx *resolutionContext) plannedAttack(playerID models.PlayerID, source, ta
 		return false
 	}
 	chain := ctx.chainsByID[*army.ChainID]
-	if chain == nil || chain.PendingDisperse != nil || chain.CurrentIndex < 0 || chain.CurrentIndex >= len(chain.Orders) {
+	if chain == nil || chain.CurrentIndex < 0 || chain.CurrentIndex >= len(chain.Orders) {
 		return false
 	}
 	order := chain.Orders[chain.CurrentIndex]

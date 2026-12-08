@@ -43,8 +43,7 @@ type maneuverIntent struct {
 func (ctx *resolutionContext) enumerateManeuver(record *orderRecord, army models.Army, sourceAffected bool) {
 	order := record.order
 	if sourceAffected {
-		ctx.emitBadWeatherBlocked(army, order, regionForTerritory(ctx, army.TerritoryID))
-		record.invalidate("bad_weather")
+		ctx.blockForBadWeather(record, army, regionForTerritory(ctx, army.TerritoryID))
 		return
 	}
 	blocked := make([]bool, len(order.TargetIDs))
@@ -61,8 +60,7 @@ func (ctx *resolutionContext) enumerateManeuver(record *orderRecord, army models
 		liveEntries++
 	}
 	if liveEntries == 0 {
-		ctx.emitBadWeatherBlocked(army, order, blockedRegion)
-		record.invalidate("bad_weather")
+		ctx.blockForBadWeather(record, army, blockedRegion)
 		return
 	}
 	plan := PlanManeuver(order, army.Size, blocked, noblesCodesAt(ctx.state.Nobles, army.TerritoryID))
@@ -154,7 +152,7 @@ func applyManeuvers(ctx *resolutionContext) error {
 		}
 	}
 	// Troops that merged into a maneuvering army earlier in the turn (a
-	// join, a dispersion, a retreat) stay on the origin with its remainder.
+	// retreat) stay on the origin with its remainder.
 	arrived := make(map[*maneuverIntent]int, len(active))
 	for _, armyID := range activeIDs {
 		arrived[active[armyID]] = max(0, live[armyID].Size-ctx.startArmiesByID[armyID].Size)
@@ -442,20 +440,15 @@ func applyManeuvers(ctx *resolutionContext) error {
 		}
 		list := candidates[carrierID]
 		// The chain an army already follows competes with the arriving ones,
-		// unless it is itself leaving with a group of its own maneuver. A
-		// chain that waits on a looped dispersion's residual cannot be
-		// replaced.
-		pending := ctx.pendingDisperseChainOf(carrierID)
-		if pending != nil && carrier.ChainID == nil {
-			list = append(list, maneuverChainCandidate{chain: pending, hasRemaining: true, fromHost: true})
-		} else if carrier.ChainID != nil && !leaving[*carrier.ChainID] {
+		// unless it is itself leaving with a group of its own maneuver.
+		if carrier.ChainID != nil && !leaving[*carrier.ChainID] {
 			if hostChain := ctx.chainsByID[*carrier.ChainID]; hostChain != nil {
 				remaining := hostChain.CurrentIndex < len(hostChain.Orders)-1 ||
 					hostChain.CurrentIndex >= 0 && hostChain.CurrentIndex < len(hostChain.Orders) && hostChain.Orders[hostChain.CurrentIndex].Liaison == models.LiaisonModeLoop
 				list = append(list, maneuverChainCandidate{chain: hostChain, hasRemaining: remaining, fromHost: true})
 			}
 		}
-		ctx.resolveManeuverChains(live, carrierID, list, pending != nil)
+		ctx.resolveManeuverChains(live, carrierID, list)
 	}
 
 	// Origin armies that handed their chain over no longer hold it.
@@ -481,7 +474,7 @@ func chainBoundTo(ctx *resolutionContext, chainID models.ChainID, armyID models.
 
 // resolveManeuverChains keeps one chain on the army that maneuver groups
 // arrived on. Only chains with orders left for the next turn matter.
-func (ctx *resolutionContext) resolveManeuverChains(live map[models.ArmyID]models.Army, carrierID models.ArmyID, candidates []maneuverChainCandidate, hostPending bool) {
+func (ctx *resolutionContext) resolveManeuverChains(live map[models.ArmyID]models.Army, carrierID models.ArmyID, candidates []maneuverChainCandidate) {
 	remaining := make([]maneuverChainCandidate, 0, len(candidates))
 	for _, candidate := range candidates {
 		if candidate.hasRemaining {
@@ -491,14 +484,6 @@ func (ctx *resolutionContext) resolveManeuverChains(live map[models.ArmyID]model
 	turn := ctx.state.Turn
 	var winner *maneuverChainCandidate
 	switch {
-	case hostPending:
-		// The pending chain stays; every arriving chain with orders left is
-		// abandoned.
-		for index := range remaining {
-			if remaining[index].fromHost {
-				winner = &remaining[index]
-			}
-		}
 	case len(remaining) == 1:
 		winner = &remaining[0]
 	case len(remaining) > 1:

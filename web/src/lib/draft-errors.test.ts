@@ -29,14 +29,14 @@ const drafts = { chainDrafts: {}, winterDraft: '', specialDraft: '' }
 
 describe('chainDraftLine', () => {
   it('shifts the lines by the header added to a draft that has none', () => {
-    expect(chainDraftLine('ABC', 'H AAA\nNOPE', 3)).toBe(2)
-    expect(chainDraftLine('ABC', 'H AAA', 1)).toBeUndefined()
-    expect(chainDraftLine('ABC', 'H AAA', undefined)).toBeUndefined()
+    expect(chainDraftLine('ABC', 'P AAA\nNOPE', 3)).toBe(2)
+    expect(chainDraftLine('ABC', 'P AAA', 1)).toBeUndefined()
+    expect(chainDraftLine('ABC', 'P AAA', undefined)).toBeUndefined()
   })
 
   it('skips the typed header, even after a comment line', () => {
-    const draft = '# plan\nabc\nH AAA\nNOPE'
-    // Sent as "ABC\n# plan\nH AAA\nNOPE".
+    const draft = '# plan\nabc\nP AAA\nNOPE'
+    // Sent as "ABC\n# plan\nP AAA\nNOPE".
     expect(chainDraftLine('ABC', draft, 1)).toBe(2)
     expect(chainDraftLine('ABC', draft, 2)).toBe(1)
     expect(chainDraftLine('ABC', draft, 3)).toBe(3)
@@ -49,7 +49,7 @@ describe('mapPreviewErrors', () => {
     const result = mapPreviewErrors(
       stateOf('spring'),
       'P1',
-      { ...drafts, chainDrafts: { ABC: '# c\nABC\nH AAA\nX' } },
+      { ...drafts, chainDrafts: { ABC: '# c\nABC\nP AAA\nX' } },
       previewOf([
         { source: 'chain', noble: 'ABC', line: 4, code: 'x', message: 'bad' },
         { source: 'chain', noble: 'ABC', code: 'not_received', message: 'lost' },
@@ -193,7 +193,7 @@ describe('mapPreviewWarnings', () => {
     const result = mapPreviewWarnings(
       stateOf('spring'),
       'P1',
-      { ...drafts, chainDrafts: { ABC: 'H AAA\nH BBB' } },
+      { ...drafts, chainDrafts: { ABC: 'P AAA\nP BBB' } },
       preview([
         warn({ noble: 'ABC', line: 3, level: 'note' }),
         warn({ noble: 'DEF' }),

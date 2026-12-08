@@ -221,7 +221,7 @@ func TestRetreatAnchoringOfRuinedCastles(t *testing.T) {
 					Territories: []models.TerritoryID{"CCC", "DDD", "EEE"}, OwnerID: "P3",
 				}}
 			}
-			addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+			addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 			addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
 			validateTestState(t, state)
 			resolution, err := Resolve(state, testBalance())

@@ -62,7 +62,7 @@ var slidingDay = &rhythm.Rhythm{Mode: rhythm.ModeSliding, MaxHours: 24}
 func hold(snapshot GameSnapshot, player models.PlayerID) []engine.ChainSubmission {
 	for _, noble := range snapshot.State.Nobles {
 		if noble.OwnerID == player {
-			return []engine.ChainSubmission{{Noble: models.NobleCode(noble.Code), Text: noble.Code + "\nH " + string(noble.LocationID)}}
+			return []engine.ChainSubmission{{Noble: models.NobleCode(noble.Code), Text: noble.Code + "\n" + string(noble.LocationID) + " M " + string(noble.LocationID) + "+"}}
 		}
 	}
 	return nil

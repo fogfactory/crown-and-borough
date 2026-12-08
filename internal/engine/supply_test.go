@@ -1501,11 +1501,11 @@ func TestResolveFleeingArmyIsFedBySourceTheSameTurn(t *testing.T) {
 	}
 }
 
-// TestResolveDispersionReducesDemandTheSameTurn covers #208's acceptance
-// case: a dispersion executed this turn already reduces the pooled demand
+// TestResolveManeuverSplitReducesDemandTheSameTurn covers #208's acceptance
+// case: a maneuver split executed this turn already reduces the pooled demand
 // this same turn's ravitaillement resolves, since it runs on post-movement
 // positions.
-func TestResolveDispersionReducesDemandTheSameTurn(t *testing.T) {
+func TestResolveManeuverSplitReducesDemandTheSameTurn(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			supplyTerritory("AAA", "AAA", models.TerrainMountain, "BBB"),
@@ -1515,9 +1515,9 @@ func TestResolveDispersionReducesDemandTheSameTurn(t *testing.T) {
 	)
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addChain(t, state, "A1", "N1", models.Order{
-		Type:             models.OrderTypeDisperse,
-		PositionID:       "AAA",
-		TargetIDs:        []models.TerritoryID{"AAA", "BBB"},
+		Type:       models.OrderTypeManeuver,
+		PositionID: "AAA",
+		TargetIDs:  []models.TerritoryID{"AAA", "BBB"}, Counts: []int{1, 1},
 		NobleAssignments: map[models.TerritoryID][]models.NobleCode{"AAA": {"ONE"}},
 	})
 	validateTestState(t, state)
@@ -1528,15 +1528,15 @@ func TestResolveDispersionReducesDemandTheSameTurn(t *testing.T) {
 	}
 	// Split into two one-troop armies (cost 1 each, not the size-2 army's
 	// cost 2), each fed by its own mountain terrain's single ration: the
-	// dispersion's lower pooled demand already applies this same turn.
+	// split's lower pooled demand already applies this same turn.
 	if hasFamineEvent(resolution.Events, "A1") {
-		t.Errorf("events = %#v, want the carrier fed after dispersing", resolution.Events)
+		t.Errorf("events = %#v, want the carrier fed after splitting", resolution.Events)
 	}
 	if hasFamineEvent(resolution.Events, "A2") {
-		t.Errorf("events = %#v, want the dispersed splinter fed too", resolution.Events)
+		t.Errorf("events = %#v, want the split group fed too", resolution.Events)
 	}
 	if !hasArmy(resolution.State, "A2") {
-		t.Fatal("dispersion should have created a second one-troop army at BBB")
+		t.Fatal("the maneuver should have created a second one-troop army at BBB")
 	}
 }
 

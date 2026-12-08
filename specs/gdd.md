@@ -129,7 +129,7 @@ Au printemps, en été et en automne :
 3. Le moteur consomme et agrège les cartes valides, puis applique leurs effets
    avant l'énumération des intentions d'armée.
 4. Le moteur résout simultanément les intentions, les soutiens, les combats,
-   les déplacements, les retraites, les manœuvres, les jonctions, les dispersions, les
+   les déplacements, les retraites, les manœuvres, les
    transferts de ressources et la progression des chaînes.
 5. Le contrôle territorial et les déplacements de nobles sont mis à jour à
    partir des positions et des résultats de cette résolution.
@@ -536,7 +536,7 @@ un type, fixé par le générateur de carte :
 
 Chaque ordre ou règle qui regarde un voisin utilise l'une de ces trois portées.
 L'attaque (`A`) ne traverse que les frontières simples. Le soutien traverse
-aussi les marais : c'est la portée des soutiens, mais aussi de `J`, `D`, des
+aussi les marais : c'est la portée des soutiens, mais aussi des
 retraites, du ravitaillement, des distances d'hiver, des moulins, de la règle de
 prospérité, du recrutement d'une troupe, de la protection contre la peste, du
 contrôle et des fiefs. Seule la manœuvre (`M`) traverse aussi les lacs.
@@ -737,12 +737,11 @@ Les règles de combat sont les suivantes :
   groupe sur l'origine ; des groupes de propriétaires différents vers une même
   case vide n'arrivent pas, ceux d'un même propriétaire s'empilent. Les arrivées
   s'ajoutent à l'armée présente après ses propres départs ;
-- une jonction et une dispersion (dépréciées, voir `M`) ont une puissance de déplacement pacifique,
-  n'attaquent pas et sont repoussées par une destination contestée. Une jonction
-  ou une troupe dispersée peut toutefois fusionner avec l'attaquant allié qui
-  remporte le combat sur sa destination ; les attaques adverses qui perdent ce
-  combat ne l'empêchent pas d'arriver. Si aucun attaquant n'atteint la case, la
-  destination reste contestée et le mouvement pacifique est repoussé. Une destination est contestée
+- un groupe de manœuvre n'attaque pas et est repoussé par une destination
+  contestée. Il peut toutefois fusionner avec l'attaquant allié qui remporte le
+  combat sur sa destination ; les attaques adverses qui perdent ce combat ne
+  l'empêchent pas d'arriver. Si aucun attaquant n'atteint la case, la
+  destination reste contestée et le groupe est repoussé. Une destination est contestée
   lorsqu'au moins une attaque, quel qu'en soit l'auteur, y participe et qu'aucune armée
   attaquante ne remporte le combat (statu quo ou défense conservée) ;
 - un château, ou un village fortifié ([economie.md](economie.md#village-fortifié)),
@@ -756,10 +755,6 @@ Les règles de combat sont les suivantes :
   supérieur, sans cumul avec le bonus de château (voir
   [titres.md](titres.md#constitution-dun-fief)) — un village fortifié ne peut
   jamais être la capitale d'un fief, qui exige un château ;
-- une jonction ou une dispersion (dépréciées) dont l'origine est visée par une attaque,
-  quel qu'en soit l'auteur (allié, ennemi, ou une attaque à force nulle faute
-  de vivres), est annulée d'emblée : aucune de ses troupes ne part, qu'elle
-  gagne ou perde ce combat ;
 - lorsque des ordres dépendent les uns des autres en cycle, les mouvements
   réussissent dès qu'une résolution cohérente avec ces règles le permet
   (mouvement circulaire).
@@ -864,11 +859,10 @@ BRI A ATL
 BRI S ATL - NOR
 (BRI S ATL)
 (ATL A NOR)
-H BRI
+BRI M BRI+
 BRI M ATL/2 NOR+
-BRI J ROS
 P BRI
-BRI D BRI ATL NOR
+BRI M ROS/2 ATL+
 ```
 
 Une ligne entre parenthèses est une transition `loop`. Une ligne sans
@@ -880,11 +874,8 @@ Les ordres sont :
 |---|---|---|
 | `A` | `XXX A YYY` | Déplacement ou attaque vers `YYY`, de l'autre côté d'une frontière simple. |
 | `S` | `XXX S YYY` ou `XXX S YYY - ZZZ` | Soutien défensif de `YYY`, ou soutien offensif de l'attaque `YYY` vers `ZZZ`. |
-| `M` | `XXX M DEST [DEST …]` | Manœuvre : répartit l'armée en groupes envoyés vers des destinations voisines (frontière simple, marais ou lac) ou vers `XXX` elle-même, sans combattre (voir ci-dessous). |
-| `H` | `H XXX` | **Déprécié, voir `M`.** Maintien sur `XXX`. |
-| `J` | `XXX J YYY` | **Déprécié, voir `M`.** Déplacement pacifique et jonction ; doit être le dernier ordre de la chaîne. Si une attaque alliée remporte le combat sur `YYY`, la jonction fusionne avec son vainqueur. |
+| `M` | `XXX M DEST [DEST …]` | Manœuvre : déplace pacifiquement l'armée, la répartit en groupes envoyés vers des destinations voisines (frontière simple, marais ou lac) ou la maintient sur `XXX`, sans combattre (voir ci-dessous). |
 | `P` | `P XXX` | Pille l'infrastructure de la case occupée (la dégrade ou la détruit, voir section 7) et crédite le bonus de pillage à la source alliée la plus proche. En boucle, `(P XXX)` pille à chaque saison tant que la case porte une infrastructure pillable. |
-| `D` | `XXX D XXX YYY ...` | **Déprécié, voir `M`.** Dispersion pacifique : les destinations sont traitées dans leur ordre d'apparition, peuvent se répéter et reçoivent au plus une unité chacune ; les unités arrivées sur une même case sont empilées dans une seule armée, y compris lorsqu'elles viennent de plusieurs armées alliées. |
 | `T` | `XXX T YYY N` | Transfert d'action vers un château, un village ou une armée adverse via le réseau de ravitaillement. `N` est plafonné à `2^(taille - 1)`. |
 
 **Manœuvre.**
@@ -929,7 +920,9 @@ reste sur l'armée d'origine jusqu'à ce que tous les groupes soient livrés (un
 `+` sans troupe disponible compte pour fait), puis suit le dernier groupe.
 Exemple : `YYY/2` livré, `ZZZ+` non livré, l'ordre de la saison suivante est
 `XXX M ZZZ+`. Une manœuvre en boucle menée à son terme fait avancer la chaîne :
-`(XXX M XXX+)` ne met pas l'armée en veille.
+`(XXX M XXX+)` ne met pas l'armée en veille. Pour attendre plusieurs tours
+sur place avant d'agir, la chaîne enchaîne des maintiens :
+`XXX M XXX+`, `XXX M XXX+`, `XXX A YYY` attaque YYY au troisième tour.
 
 `M` est soumis au mauvais temps comme les autres ordres de mouvement : armée
 source dans une région touchée, ordre invalide (la chaîne attend) ; groupes dont
@@ -956,11 +949,10 @@ Raisons de rapport propres à `M` : `maneuver_complete`, `maneuver_partial`,
 
 Un soutien peut viser toute nationalité. Un soutien défensif renforce l'armée
 présente sur sa case au début du tour tant qu'elle y reste, quel que soit son
-ordre (maintien, soutien, pillage, transfert, jonction ou dispersion, ou Sans
-Ordre), sauf une attaque : comme dans Diplomacy, une armée qui attaque renonce
+ordre (manœuvre, soutien, pillage, transfert, ou Sans Ordre), sauf une attaque : comme dans Diplomacy, une armée qui attaque renonce
 à tout soutien défensif, même si son attaque échoue. Le soutien défensif est
 aussi sans effet si la case est vide au début du tour ou si l'armée la quitte
-par une jonction ou une dispersion complète ; il n'empêche alors pas une armée
+par une manœuvre qui emmène toute l'armée ; il n'empêche alors pas une armée
 adverse d'entrer sur la case libérée. Un soutien offensif renforce une attaque
 précise et ne produit aucun effet si l'armée soutenue n'effectue pas cette
 attaque. Un soutien offensif en boucle attend sur le même ordre tant que cette
@@ -972,7 +964,7 @@ cours n'est pas l'attaque soutenue (`support_no_attack`).
 Un soutien défensif est toujours un succès (`support_applied`, `support_cut` ou
 `support_void`) : en boucle, la chaîne reste sur le même ordre tant que l'armée
 soutenue occupe la case soutenue, et avance dès qu'elle ne l'occupe plus (armée
-partie par une jonction, une dispersion complète, une manœuvre ou une attaque
+partie par une manœuvre complète ou une attaque
 réussie, armée délogée ou détruite, case vide au début du tour), même si une
 autre armée y entre. Si aucun ordre ne suit, la chaîne est consommée. Un soutien
 défensif coupé ou sans effet n'interrompt pas la boucle, et le mauvais temps ne
@@ -988,31 +980,7 @@ quand il n'y a plus rien à piller (ruine ou case sans infrastructure). Une
 chaîne prend
 aussi fin sur un ordre invalide à l'exécution (hors mauvais temps), la
 destruction de l'armée qui porte la chaîne, son remplacement par une nouvelle
-chaîne ou son abandon lors d'une fusion de chaînes. Un maintien en boucle met
-l'armée en veille jusqu'à la réception d'une nouvelle chaîne. Une dispersion traite chaque destination dans
-son ordre d'apparition, sans introduire d'attaque : une destination occupée par
-une armée ennemie, contestée ou sans unité disponible ne consomme pas d'unité et
-les unités restantes demeurent à l'origine. Une destination occupée par une
-armée alliée, ou prise par l'attaquant allié qui y remporte le combat, reçoit
-la troupe et la fusionne avec cette armée. En mode
-`single`, les destinations non traitées font progresser la chaîne avec une
-dispersion partielle. En mode `loop`, le résidu retente jusqu'à l'arrivée d'une
-armée sur toutes les destinations ; une liste qui épuise l'armée avant d'avoir
-traité toutes ses destinations est invalide à l'exécution.
-
-Les nobles d'une dispersion qu'aucune destination ne réclame restent sur la case d'origine tant qu'une troupe y demeure ; si toutes les troupes partent, ils suivent le groupe de la dernière destination qui reçoit une troupe. Un noble affecté à une destination que sa troupe n'atteint pas rend la dispersion invalide (`disperse_noble_left_behind`).
-
-Une fois la dispersion terminée, la chaîne continue avec l'armée présente sur
-la dernière destination de la liste qui a reçu une troupe : le prochain ordre
-part de cette case. Une dispersion en boucle dont le résidu retente garde la
-chaîne sur ce résidu, et une armée qui porte déjà une autre chaîne la conserve, et la chaîne de la dispersion est alors abandonnée (le rapport l'indique, `disperse_chain_discarded`).
-
-Une destination occupée par une armée alliée peut recevoir une dispersion : les
-unités s'y empilent avec l'armée présente. Plusieurs dispersions d'un même joueur
-peuvent donc converger vers une destination vide ou alliée et produisent une
-seule armée. Une dispersion adverse ne peut ni entrer dans cette pile ni partager
-la destination ; si des propriétaires différents la contestent, aucune de ces
-arrivées pacifiques ne s'effectue.
+chaîne ou son abandon lors d'une fusion de chaînes.
 
 Un transfert qui manque de ressources n'a aucun effet et n'interrompt pas la
 chaîne. En boucle, un transfert vide le reliquat du stock par une livraison
@@ -1024,9 +992,8 @@ l'armée locale les consomme en priorité.
 Une armée sans chaîne est Sans Ordre : elle n'exécute aucune action
 automatique et tient sa case.
 Toute erreur statique d'une chaîne est contrôlée au scellement : syntaxe,
-forme d'un ordre, codes inconnus, non-adjacence, jonction qui n'est pas le
-dernier ordre, soutien défensif de sa propre case, transfert vers sa propre
-position, affectation de nobles invalide dans une dispersion ou manœuvre mal
+forme d'un ordre, codes inconnus, non-adjacence, soutien défensif de sa propre case, transfert vers sa propre
+position, manœuvre mal
 formée (plusieurs `+`, `+` hors de la dernière destination, `N = 0`, noble
 inconnu). Le scellement
 est alors refusé avec la ligne fautive à corriger, et aucune partie de la
@@ -1054,7 +1021,7 @@ inversement. `hostage` est l'état par défaut après capture, sauf pour un nobl
 porteur de la dignité de bâtard, qui est placé directement au `dungeon`.
 
 Les nobles chevauchent les armées : ils suivent les déplacements et les
-retraites. Une manœuvre ou une dispersion peut affecter explicitement les nobles présents, avec
+retraites. Une manœuvre peut affecter explicitement les nobles présents, avec
 `*` pour tous les nobles restants ou `*NNN` pour un noble précis.
 
 - Manœuvre : les nobles qu'aucune destination ne réclame suivent le groupe qui
@@ -1064,10 +1031,7 @@ retraites. Une manœuvre ou une dispersion peut affecter explicitement les noble
   troupes de l'origine ; si aucune troupe n'y reste, il suit le groupe qui porte
   la chaîne, ou à défaut le dernier groupe arrivé. La manœuvre n'est jamais
   invalidée pour ce motif.
-- Dispersion : les nobles non mentionnés restent à l'origine tant qu'une troupe
-  y demeure ; si toutes les troupes quittent l'origine et qu'un noble présent
-  n'a pas de groupe produit, l'ordre est invalide à l'exécution.
- Un noble ne compte ni dans le ravitaillement
+Un noble ne compte ni dans le ravitaillement
 ni dans les pertes d'un combat ; un noble libre commandant fournit uniquement le
 bonus fixe de `+1` décrit à la section 5.
 

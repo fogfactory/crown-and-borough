@@ -1001,7 +1001,7 @@ des chaînes de nobles et des investissements d'hiver. Les ordres de cartes sont
 validés et consommés avant les phases militaires ; leurs effets sont agrégés par
 région avant l'énumération des intentions. `Resolve` enchaîne ensuite les
 intentions, les soutiens, les combats, les déplacements, les retraites, les
-manœuvres (appliquées après les retraites), les jonctions, les dispersions, les transferts de ressources et la progression des
+manœuvres (appliquées après les retraites), les transferts de ressources et la progression des
 chaînes, met à jour le contrôle territorial, puis résout le ravitaillement de
 fin de tour (revenu territorial, moulins, rations, famine) sur les positions et
 le contrôle ainsi obtenus, territoires tout juste capturés compris
@@ -1054,7 +1054,7 @@ tour ou de l'hiver.
 
 La réception des chaînes est immédiate et atomique. La validation est en une
 seule couche : `orders.ValidateChain` porte toutes les règles statiques
-(forme, références, adjacence, jonction en dernier, affectations de nobles…)
+(forme, références, adjacence, affectations de nobles…)
 et `ResolveTurn` refuse la soumission sur la moindre de ces erreurs, avec sa
 ligne source. `AssignChain` ne vérifie plus que les conditions de réception
 (noble apte, armée présente et possédée), et l'exécution que les conditions
@@ -1066,25 +1066,14 @@ Plusieurs chaînes ciblant la même armée au même tour constituent une récept
 concurrente : elles sont toutes rejetées avant la résolution et aucune nouvelle
 chaîne n'est attachée à cette armée. Une chaîne déjà portée reste inchangée.
 
-L'adjudication des attaques, jonctions et dispersions (`adjudicator.go`) est
-un graphe de décisions booléennes : une attaque atteint sa destination, une
-jonction ou une dispersion vide son origine, une armée restée en place est
+L'adjudication des attaques (`adjudicator.go`) est un graphe de décisions
+booléennes : une attaque atteint sa destination, une armée restée en place est
 délogée. Chaque décision est une fonction pure des autres ; l'équation de
 mouvement et les forces (attaque, maintien, défense, prévention) suivent
 « The Math of Adjudication » de Lucas Kruijswijk, référence des Diplomacy
-Adjudicator Test Cases, avec les forces de Crown & Borough (§5 du GDD). Avant
-que ce graphe ne soit construit, toute jonction ou dispersion dont l'origine
-est la cible d'une attaque, quel qu'en soit l'auteur et quelle qu'en soit
-l'issue, est annulée (une manœuvre `M` n'est jamais annulée pour ce motif : elle
-est planifiée hors du graphe et appliquée après les retraites) (`cancelAttackedOriginPeaceful`) : son armée reste sur
-place comme si elle tenait, et `applyContestOutcomes` en rapporte la raison
-(`attacked_origin`) une fois les délogements connus, pour ne pas écraser un
-délogement par cette raison. Cette règle générale élimine toute dépendance
-d'un combat envers un départ pacifique, ce qui ne laisse plus que les cycles
-d'attaques (rotation, jonction croisant une attaque) que les jonctions et
-dispersions restantes évaluent par les règles pacifiques existantes, sur le
-groupe d'ordres pacifiques qui partagent leurs territoires, en lisant les
-combats à travers ces décisions. Le graphe statique des dépendances est
+Adjudicator Test Cases, avec les forces de Crown & Borough (§5 du GDD). Une
+manœuvre `M` n'entre pas dans ce graphe : elle est planifiée hors du graphe et
+appliquée après les retraites. Le graphe statique des dépendances est
 découpé en composantes fortement connexes (Tarjan), résolues dans l'ordre
 topologique. Un cycle est résolu par recherche en profondeur : chaque ordre,
 dans un ordre fixe, réussit dès qu'une résolution cohérente le permet, ce qui
@@ -1119,10 +1108,10 @@ BRI A ATL
 BRI S ATL - NOR
 (BRI S ATL)
 (ATL A NOR)
-H BRI
-BRI J ROS
+BRI M BRI+
+BRI M ROS+
 P BRI
-BRI D BRI ATL NOR
+BRI M ATL/2 NOR+
 ```
 
 Les ordres d'hiver v1 comprennent `A N`, `R N CCC XXX [EON]` (jouer la carte de noble `CCC` de la main pour recruter sur `XXX` ; `EON` joue aussi la carte du Chevalier d'Éon, champ `eon` de l'ordre, et émet un événement privé `eon_identity` révélant la dame à son propriétaire, `secretCode`/`secretName`), `C N HHH CCC` (consomme une carte de prétention `CLM` ; prétention de l'héritier `HHH` sur `CCC`, type `claim`, événement `claim`, état `claims`, tour de pose `placedTurn` des nobles), `D N NNN CCC` (jouer la carte de dignité `CCC` sur le noble `NNN`), `D S NNN CAL`, `D E NNN CAL` et `D A NNN CAL` (rituels de la Sorcière, de l'Enchanteresse et de l'Astrologue, validés à la soumission : `ritual_duplicate_noble`), `R T`, `C M`, `C C`, `C D`, `E C`,

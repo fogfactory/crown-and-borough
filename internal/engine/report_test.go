@@ -155,8 +155,8 @@ func TestBuildTurnReportKeepsCompleteOrderSyntaxFromBeforeSnapshot(t *testing.T)
 		ID: "C1", ArmyID: armyID, NobleID: "N1", CurrentIndex: 0,
 		Orders: []models.Order{
 			{
-				ID: "O1", ArmyID: armyID, Type: models.OrderTypeDisperse, PositionID: "ROS",
-				TargetIDs: []models.TerritoryID{"BRU", "CHA"},
+				ID: "O1", ArmyID: armyID, Type: models.OrderTypeManeuver, PositionID: "ROS",
+				TargetIDs: []models.TerritoryID{"BRU", "CHA"}, Counts: []int{1, 1},
 				NobleAssignments: map[models.TerritoryID][]models.NobleCode{
 					"BRU": {"JEA"},
 					"CHA": {"BOB"},

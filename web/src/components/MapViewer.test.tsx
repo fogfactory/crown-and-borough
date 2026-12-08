@@ -1832,13 +1832,23 @@ describe('MapViewer intentions overlay', () => {
     )
   })
 
-  it('renders one arrow per disperse destination and a loop back to the origin', () => {
+  it('renders one arrow per maneuver destination and a loop back to the origin', () => {
+    const order: Order = {
+      type: 'maneuver',
+      position: 'ROS',
+      liaison: 'single',
+      legs: [
+        { target: 'ROS', troops: 1 },
+        { target: 'BRU', troops: 1 },
+        { target: 'CHA', troops: 1 },
+      ],
+    }
     const { svg } = renderMap(
       triangleMap,
       armedState,
       vi.fn(),
       null,
-      intentionsFor('HUG\nROS D BRU CHA ROS'),
+      buildIntentions(triangleMap, armedState, 'P1', { HUG: [order] }),
     )
     const group = svg.querySelector('g[aria-label="Intentions overlay"]')
 
@@ -1850,13 +1860,23 @@ describe('MapViewer intentions overlay', () => {
     )
   })
 
-  it('marks the disperse leg that carries the nobles', () => {
+  it('marks the maneuver leg that carries any nobles', () => {
+    const order: Order = {
+      type: 'maneuver',
+      position: 'ROS',
+      liaison: 'single',
+      legs: [
+        { target: 'BRU', troops: 1 },
+        { target: 'CHA', troops: 1 },
+        { target: 'ROS', troops: 1, anyNobles: true },
+      ],
+    }
     const { svg } = renderMap(
       triangleMap,
       armedState,
       vi.fn(),
       null,
-      intentionsFor('HUG\nROS D BRU CHA ROS*'),
+      buildIntentions(triangleMap, armedState, 'P1', { HUG: [order] }),
     )
     const marks = svg.querySelectorAll(
       'g[aria-label="Intentions overlay"] [data-intent-nobles]',
@@ -1892,13 +1912,22 @@ describe('MapViewer intentions overlay', () => {
     )
   })
 
-  it('labels a named noble on the disperse leg that carries it', () => {
+  it('labels a named noble on the maneuver leg that carries it', () => {
+    const order: Order = {
+      type: 'maneuver',
+      position: 'ROS',
+      liaison: 'single',
+      legs: [
+        { target: 'BRU', troops: 1, nobles: ['JEA'] },
+        { target: 'CHA', troops: 1 },
+      ],
+    }
     const { svg } = renderMap(
       triangleMap,
       armedState,
       vi.fn(),
       null,
-      intentionsFor('HUG\nROS D BRU*JEA CHA'),
+      buildIntentions(triangleMap, armedState, 'P1', { HUG: [order] }),
     )
     const mark = svg.querySelector(
       'g[aria-label="Intentions overlay"] [data-intent-nobles]',
@@ -1908,18 +1937,18 @@ describe('MapViewer intentions overlay', () => {
     expect(mark?.textContent).toContain('JEA')
   })
 
-  it('renders hold as a stationary icon badge without an arrow', () => {
+  it('renders pillage as a stationary icon badge without an arrow', () => {
     const { svg } = renderMap(
       triangleMap,
       armedState,
       vi.fn(),
       null,
-      intentionsFor('HUG\nH ROS'),
+      intentionsFor('HUG\nP ROS'),
     )
     const group = svg.querySelector('g[aria-label="Intentions overlay"]')
 
     expect(group?.querySelectorAll('line')).toHaveLength(0)
-    expect(group?.textContent).toContain('H')
+    expect(group?.textContent).toContain('P')
   })
 
   it('shows uncertain turn badges after a loop order', () => {
@@ -1928,7 +1957,7 @@ describe('MapViewer intentions overlay', () => {
       armedState,
       vi.fn(),
       null,
-      intentionsFor('HUG\nROS A BRU\n(H BRU)\nBRU A CHA'),
+      intentionsFor('HUG\nROS A BRU\n(P BRU)\nBRU A CHA'),
     )
     const group = svg.querySelector('g[aria-label="Intentions overlay"]')
     const badgeTexts = Array.from(group?.querySelectorAll('text') ?? []).map(

@@ -170,7 +170,7 @@ describe('useGameIntentions', () => {
                   currentIndex: 0,
                   orders: [
                     {
-                      type: 'hold',
+                      type: 'pillage',
                       position: 'BRU',
                       targets: [],
                       liaison: 'loop',

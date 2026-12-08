@@ -26,8 +26,7 @@ func calculateSupports(ctx *resolutionContext) {
 		} else {
 			// As in Diplomacy, an army ordered to attack gives up defensive
 			// supports, even when its attack fails. Every other army starting
-			// the turn on the target receives them as long as it stays there
-			// (see supportedArmyLeft).
+			// the turn on the target receives them.
 			support.applies = support.targetArmyID != "" && ctx.attacks[support.targetArmyID] == nil
 		}
 		ctx.supports[armyID] = support

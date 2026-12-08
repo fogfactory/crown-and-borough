@@ -503,7 +503,7 @@ func TestResolveTurnRejectsBadInputWithoutMutation(t *testing.T) {
 	before, _ := json.Marshal(game)
 	noble := game.Nobles[0]
 	_, err = ResolveTurn(game, testBalance(), OrdersInput{
-		Chains: []ChainSubmission{{Player: noble.OwnerID, Noble: models.NobleCode(noble.Code), Text: "BAD\nH AAA"}},
+		Chains: []ChainSubmission{{Player: noble.OwnerID, Noble: models.NobleCode(noble.Code), Text: "BAD\nAAA M AAA+"}},
 	})
 	var inputErrors *InputErrors
 	if !errors.As(err, &inputErrors) {
@@ -544,7 +544,7 @@ func TestResolveTurnReportsLostReception(t *testing.T) {
 		Chains: []ChainSubmission{{
 			Player: noble.OwnerID,
 			Noble:  models.NobleCode(noble.Code),
-			Text:   noble.Code + "\nH " + freeTerritory,
+			Text:   noble.Code + "\n" + freeTerritory + " M " + freeTerritory + "+",
 		}},
 	})
 	if err != nil {
@@ -601,7 +601,7 @@ func TestResolveTurnRejectsNonAdjacentChain(t *testing.T) {
 		Chains: []ChainSubmission{{
 			Player: noble.OwnerID,
 			Noble:  models.NobleCode(noble.Code),
-			Text:   noble.Code + "\n" + string(start.ID) + " A " + string(next.ID) + "\nH " + string(next.ID) + "\n" + string(next.ID) + " A " + string(far.ID),
+			Text:   noble.Code + "\n" + string(start.ID) + " A " + string(next.ID) + "\n" + string(next.ID) + " M " + string(next.ID) + "+" + "\n" + string(next.ID) + " A " + string(far.ID),
 		}},
 	})
 	if err == nil {
@@ -614,7 +614,7 @@ func TestResolveTurnRejectsNonAdjacentChain(t *testing.T) {
 	if len(inputErrors.Errors) != 1 || inputErrors.Errors[0].Code != orders.ValidationCodeNotAdjacent {
 		t.Fatalf("input errors = %#v, want one not_adjacent error", inputErrors.Errors)
 	}
-	if !strings.Contains(inputErrors.Errors[0].Message, "not next to") {
+	if !strings.Contains(inputErrors.Errors[0].Message, "not across a plain border") {
 		t.Fatalf("input error message = %q, want explicit adjacency text", inputErrors.Errors[0].Message)
 	}
 	if after, _ := json.Marshal(game); !reflect.DeepEqual(before, after) {

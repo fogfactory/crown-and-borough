@@ -28,7 +28,6 @@ const (
 	EventTypeCombat             EventType = "combat"
 	EventTypeMovement           EventType = "movement"
 	EventTypeFusion             EventType = "fusion"
-	EventTypeDispersion         EventType = "dispersion"
 	EventTypePillage            EventType = "pillage"
 	EventTypeRetreat            EventType = "retreat"
 	EventTypeArmyDestroyed      EventType = "army_destroyed"
@@ -222,26 +221,24 @@ type Event struct {
 	ExiledNobleID   models.NobleID `json:"exiledNoble,omitempty"`
 	ExiledNobleName string         `json:"exiledNobleName,omitempty"`
 
-	TerritoryID       models.TerritoryID `json:"territory,omitempty"`
-	SourceID          models.TerritoryID `json:"source,omitempty"`
-	TargetID          models.TerritoryID `json:"target,omitempty"`
-	DestinationID     models.TerritoryID `json:"destination,omitempty"`
-	AttackerOriginID  models.TerritoryID `json:"attackerOrigin,omitempty"`
-	BaseDefense       int                `json:"baseDefense,omitempty"`
-	Defense           int                `json:"defense,omitempty"`
-	CastleBonus       int                `json:"castleBonus,omitempty"`
-	Contenders        []CombatContender  `json:"contenders,omitempty"`
-	SupporterIDs      []models.ArmyID    `json:"supporters,omitempty"`
-	WinnerArmyID      models.ArmyID      `json:"winnerArmy,omitempty"`
-	DislodgedArmyID   models.ArmyID      `json:"dislodgedArmy,omitempty"`
-	CutSupporterIDs   []models.ArmyID    `json:"cutSupporters,omitempty"`
-	Resolved          bool               `json:"resolved,omitempty"`
-	RemainingStrength int                `json:"remainingStrength,omitempty"`
-	DestinationKind   string             `json:"destinationKind,omitempty"`
-	HostArmyID        models.ArmyID      `json:"hostArmy,omitempty"`
-	TroopsMerged      int                `json:"troopsMerged,omitempty"`
-	SizeBefore        int                `json:"sizeBefore,omitempty"`
-	SizeAfter         int                `json:"sizeAfter,omitempty"`
+	TerritoryID      models.TerritoryID `json:"territory,omitempty"`
+	SourceID         models.TerritoryID `json:"source,omitempty"`
+	TargetID         models.TerritoryID `json:"target,omitempty"`
+	DestinationID    models.TerritoryID `json:"destination,omitempty"`
+	AttackerOriginID models.TerritoryID `json:"attackerOrigin,omitempty"`
+	BaseDefense      int                `json:"baseDefense,omitempty"`
+	Defense          int                `json:"defense,omitempty"`
+	CastleBonus      int                `json:"castleBonus,omitempty"`
+	Contenders       []CombatContender  `json:"contenders,omitempty"`
+	SupporterIDs     []models.ArmyID    `json:"supporters,omitempty"`
+	WinnerArmyID     models.ArmyID      `json:"winnerArmy,omitempty"`
+	DislodgedArmyID  models.ArmyID      `json:"dislodgedArmy,omitempty"`
+	CutSupporterIDs  []models.ArmyID    `json:"cutSupporters,omitempty"`
+	DestinationKind  string             `json:"destinationKind,omitempty"`
+	HostArmyID       models.ArmyID      `json:"hostArmy,omitempty"`
+	TroopsMerged     int                `json:"troopsMerged,omitempty"`
+	SizeBefore       int                `json:"sizeBefore,omitempty"`
+	SizeAfter        int                `json:"sizeAfter,omitempty"`
 
 	InfrastructureID   models.InfraID   `json:"infrastructure,omitempty"`
 	InfrastructureType models.InfraType `json:"infrastructureType,omitempty"`

@@ -25,15 +25,7 @@ export type CardKind =
   | 'assassination'
   | 'justice'
 
-export type OrderType =
-  | 'attack'
-  | 'support'
-  | 'hold'
-  | 'join'
-  | 'pillage'
-  | 'disperse'
-  | 'maneuver'
-  | 'transfer'
+export type OrderType = 'attack' | 'support' | 'pillage' | 'maneuver' | 'transfer'
 
 /** `counts` value of a maneuver destination written "+": every troop not sent elsewhere. */
 export const MANEUVER_REST = -1
@@ -47,7 +39,6 @@ export type Progression = 'advanced' | 'retried' | 'broken' | 'consumed'
 export type EventType =
   | 'movement'
   | 'fusion'
-  | 'dispersion'
   | 'pillage'
   | 'retreat'
   | 'army_destroyed'

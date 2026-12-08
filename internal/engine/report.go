@@ -286,7 +286,7 @@ type OrderReport struct {
 }
 
 // MoveReport is a discriminated event projection. Kind is one of movement,
-// fusion, dispersion, pillage, retreat, army_destroyed, or control_changed.
+// fusion, pillage, retreat, army_destroyed, or control_changed.
 type MoveReport struct {
 	Kind               EventType          `json:"kind"`
 	Army               models.ArmyID      `json:"army,omitempty"`
@@ -300,7 +300,6 @@ type MoveReport struct {
 	OrderType          models.OrderType   `json:"orderType,omitempty"`
 	Outcome            Outcome            `json:"outcome,omitempty"`
 	Reason             string             `json:"reason,omitempty"`
-	Resolved           bool               `json:"resolved,omitempty"`
 	Infrastructure     models.InfraID     `json:"infrastructure,omitempty"`
 	InfrastructureType models.InfraType   `json:"infrastructureType,omitempty"`
 	ResourceCredit     int                `json:"resourceCredit,omitempty"`
@@ -712,19 +711,19 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 				Armies: append([]models.ArmyID(nil), event.ArmyIDs...), Territory: event.TerritoryID,
 				Source: event.SourceID, Target: event.TargetID, Destination: event.DestinationID,
 				AttackerOrigin: event.AttackerOriginID, OrderType: event.OrderType, Outcome: event.Outcome,
-				Reason: event.Reason, Resolved: event.Resolved, Infrastructure: event.InfrastructureID,
+				Reason: event.Reason, Infrastructure: event.InfrastructureID,
 				InfrastructureType: event.InfrastructureType, ResourceCredit: event.ResourceCredit,
 				ResourceAmount: event.ResourceAmount, Partial: event.Partial, CreditTerritory: event.CreditTerritoryID,
 				PreviousOwner: event.PreviousOwnerID, Owner: event.OwnerID,
 			})
-		case EventTypeMovement, EventTypeFusion, EventTypeDispersion, EventTypePillage,
+		case EventTypeMovement, EventTypeFusion, EventTypePillage,
 			EventTypeRetreat, EventTypeArmyDestroyed, EventTypeControlChanged:
 			report.Moves = append(report.Moves, MoveReport{
 				Kind: event.Type, Army: event.ArmyID, OtherArmy: event.OtherArmyID,
 				Armies: append([]models.ArmyID(nil), event.ArmyIDs...), Territory: event.TerritoryID,
 				Source: event.SourceID, Target: event.TargetID, Destination: event.DestinationID,
 				AttackerOrigin: event.AttackerOriginID, OrderType: event.OrderType, Outcome: event.Outcome,
-				Reason: event.Reason, Resolved: event.Resolved, Infrastructure: event.InfrastructureID,
+				Reason: event.Reason, Infrastructure: event.InfrastructureID,
 				InfrastructureType: event.InfrastructureType, ResourceCredit: event.ResourceCredit,
 				ResourceAmount: event.ResourceAmount, Partial: event.Partial, CreditTerritory: event.CreditTerritoryID,
 				PreviousOwner: event.PreviousOwnerID, Owner: event.OwnerID,
@@ -987,15 +986,4 @@ func playerTerritoryTotals(state *models.GameState, playerID models.PlayerID) (i
 
 func eventKey(chainID models.ChainID, orderID models.OrderID) string {
 	return fmt.Sprintf("%s/%s", chainID, orderID)
-}
-
-func cloneRationMap(source map[models.TerritoryID]int) map[models.TerritoryID]int {
-	if source == nil {
-		return map[models.TerritoryID]int{}
-	}
-	clone := make(map[models.TerritoryID]int, len(source))
-	for territoryID, amount := range source {
-		clone[territoryID] = amount
-	}
-	return clone
 }

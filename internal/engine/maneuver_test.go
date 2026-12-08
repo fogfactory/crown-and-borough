@@ -22,8 +22,9 @@ func maneuverOrder(position models.TerritoryID, loop bool, destinations ...any) 
 	return order
 }
 
-func holdAt(position models.TerritoryID) models.Order {
-	return models.Order{Type: models.OrderTypeHold, PositionID: position, TargetIDs: []models.TerritoryID{}}
+// stayAt is the maneuver that keeps the whole army on its territory.
+func stayAt(position models.TerritoryID) models.Order {
+	return models.Order{Type: models.OrderTypeManeuver, PositionID: position, TargetIDs: []models.TerritoryID{position}, Counts: []int{models.ManeuverRest}}
 }
 
 func attackFrom(source, target models.TerritoryID) models.Order {
@@ -63,7 +64,7 @@ func armyAt(state *models.GameState, territoryID models.TerritoryID) *models.Arm
 func TestManeuverSplitsArmyAndChainFollowsLastGroup(t *testing.T) {
 	state := testState(t, maneuverMap(), []models.Army{{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 3}})
 	addNoble(state, "N1", "ONE", "P1", "AAA")
-	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), 2), holdAt("BBB"))
+	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), 2), stayAt("BBB"))
 	// The last group is BBB: the chain leaves with it.
 	result := resolveManeuverState(t, state)
 	origin, arrived := armyAt(&result, "AAA"), armyAt(&result, "BBB")
@@ -81,7 +82,7 @@ func TestManeuverSplitsArmyAndChainFollowsLastGroup(t *testing.T) {
 func TestManeuverRemainingGroupCarriesChainAndNobles(t *testing.T) {
 	state := testState(t, maneuverMap(), []models.Army{{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 3}})
 	addNoble(state, "N1", "ONE", "P1", "AAA")
-	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), 2, models.TerritoryID("AAA"), rest), holdAt("AAA"))
+	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), 2, models.TerritoryID("AAA"), rest), stayAt("AAA"))
 	result := resolveManeuverState(t, state)
 	origin, arrived := armyAt(&result, "AAA"), armyAt(&result, "BBB")
 	if origin == nil || origin.Size != 1 || origin.ChainID == nil {
@@ -98,7 +99,7 @@ func TestManeuverRemainingGroupCarriesChainAndNobles(t *testing.T) {
 func TestManeuverWholeArmyActsAsJoin(t *testing.T) {
 	state := testState(t, maneuverMap(), []models.Army{{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 3}})
 	addNoble(state, "N1", "ONE", "P1", "AAA")
-	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), rest), holdAt("BBB"))
+	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), rest), stayAt("BBB"))
 	result := resolveManeuverState(t, state)
 	if armyAt(&result, "AAA") != nil {
 		t.Fatal("origin must be empty")
@@ -114,7 +115,7 @@ func TestManeuverToEnemyDestinationStaysAndDiscardsChain(t *testing.T) {
 		{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1},
 	})
 	addNoble(state, "N1", "ONE", "P1", "AAA")
-	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), 2), holdAt("BBB"))
+	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), 2), stayAt("BBB"))
 	result := resolveManeuverState(t, state)
 	if army := armyAt(&result, "AAA"); army == nil || army.Size != 3 || army.ChainID != nil {
 		t.Fatalf("origin = %+v, want the full army without chain", army)
@@ -130,7 +131,7 @@ func TestManeuverFusesWithAlliedArmy(t *testing.T) {
 		{ID: "A2", OwnerID: "P1", TerritoryID: "BBB", Size: 1},
 	})
 	addNoble(state, "N1", "ONE", "P1", "AAA")
-	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), 2), holdAt("BBB"))
+	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), 2), stayAt("BBB"))
 	result := resolveManeuverState(t, state)
 	if army := armyAt(&result, "BBB"); army == nil || army.ID != "A2" || army.Size != 3 || army.ChainID == nil {
 		t.Fatalf("host = %+v, want A2 size 3 carrying the chain", army)
@@ -206,7 +207,7 @@ func TestManeuverOriginAttackedWithoutRemainderIsDislodged(t *testing.T) {
 	})
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addNoble(state, "N2", "TWO", "P2", "CCC")
-	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), rest), holdAt("BBB"))
+	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), rest), stayAt("BBB"))
 	addChain(t, state, "A2", "N2", attackFrom("CCC", "AAA"))
 	result := resolveManeuverState(t, state)
 	if army := armyAt(&result, "AAA"); army == nil || army.OwnerID != "P2" {
@@ -350,8 +351,8 @@ func TestManeuverChainCollisionKeepsMostRecentChain(t *testing.T) {
 		state.Turn = 9
 		addNoble(state, "N1", "ONE", "P1", "AAA")
 		addNoble(state, "N2", "TWO", "P1", "BBB")
-		addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), rest), holdAt("BBB"))
-		addChainOrders(t, state, "A2", "N2", holdAt("BBB"), holdAt("BBB"))
+		addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), rest), stayAt("BBB"))
+		addChainOrders(t, state, "A2", "N2", stayAt("BBB"), stayAt("BBB"))
 		state.Chains[0].EmittedTurn = maneuverEmitted
 		state.Chains[1].EmittedTurn = hostEmitted
 		maneuverChain, hostChain = state.Chains[0].ID, state.Chains[1].ID
@@ -388,7 +389,7 @@ func TestManeuverChainEndingWithManeuverDoesNotCollide(t *testing.T) {
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addNoble(state, "N2", "TWO", "P1", "BBB")
 	addChain(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), rest))
-	addChainOrders(t, state, "A2", "N2", holdAt("BBB"), holdAt("BBB"))
+	addChainOrders(t, state, "A2", "N2", stayAt("BBB"), stayAt("BBB"))
 	result := resolveManeuverState(t, state)
 	if army := armyAt(&result, "BBB"); army == nil || army.Size != 4 || army.ChainID == nil {
 		t.Fatalf("BBB = %+v, want the host chain untouched", army)
@@ -409,21 +410,21 @@ func TestManeuverBadWeather(t *testing.T) {
 
 	// Every destination hit: invalid, the chain pauses.
 	record := &orderRecord{armyID: "A1", order: maneuverOrder("BBB", false, models.TerritoryID("AAA"), 1)}
-	ctx.enumerateOrder(record, state.Armies[0], false)
+	ctx.enumerateOrder(record, state.Armies[0])
 	if record.outcome != OutcomeInvalid || record.reason != "bad_weather" {
 		t.Fatalf("record = %#v, want bad_weather invalidation", record)
 	}
 	// A hit destination is dropped, the others go on.
 	record = &orderRecord{armyID: "A1", order: maneuverOrder("BBB", false, models.TerritoryID("AAA"), 1, models.TerritoryID("BBB"), rest)}
-	ctx.enumerateOrder(record, state.Armies[0], false)
+	ctx.enumerateOrder(record, state.Armies[0])
 	intent := ctx.maneuvers["A1"]
 	if record.outcome != "" || intent == nil || intent.remaining != 3 || len(intent.groups) != 0 {
 		t.Fatalf("record = %#v intent = %#v, want the hit group dropped and 3 troops staying", record, intent)
 	}
 }
 
-func joinFrom(source, target models.TerritoryID) models.Order {
-	return models.Order{Type: models.OrderTypeJoin, PositionID: source, TargetIDs: []models.TerritoryID{target}}
+func moveAllTo(source, target models.TerritoryID) models.Order {
+	return models.Order{Type: models.OrderTypeManeuver, PositionID: source, TargetIDs: []models.TerritoryID{target}, Counts: []int{models.ManeuverRest}}
 }
 
 func troopsOf(state *models.GameState, owner models.PlayerID) int {
@@ -449,13 +450,13 @@ func TestManeuverKeepsReinforcementsThatReachTheOrigin(t *testing.T) {
 			addNoble(state, "N1", "ONE", "P1", "AAA")
 			addNoble(state, "N2", "TWO", "P1", "CCC")
 			addChain(t, state, "A1", "N1", maneuverOrder("AAA", false, destinations...))
-			addChain(t, state, "A2", "N2", joinFrom("CCC", "AAA"))
+			addChain(t, state, "A2", "N2", moveAllTo("CCC", "AAA"))
 			result := resolveManeuverState(t, state)
 			if got := troopsOf(&result, "P1"); got != 5 {
-				t.Fatalf("P1 troops = %d, want 5 (the joining army must not vanish): %+v", got, result.Armies)
+				t.Fatalf("P1 troops = %d, want 5 (the arriving army must not vanish): %+v", got, result.Armies)
 			}
 			if army := armyAt(&result, "AAA"); army == nil || army.Size < 2 {
-				t.Fatalf("AAA = %+v, want the joining troops kept", army)
+				t.Fatalf("AAA = %+v, want the arriving troops kept", army)
 			}
 		})
 	}
@@ -468,8 +469,8 @@ func TestManeuverChainLeavingWithItsOwnGroupIsNotAHostChain(t *testing.T) {
 	})
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addNoble(state, "N2", "TWO", "P1", "BBB")
-	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), rest), holdAt("BBB"))
-	addChainOrders(t, state, "A2", "N2", maneuverOrder("BBB", false, models.TerritoryID("CCC"), 1), holdAt("CCC"))
+	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), rest), stayAt("BBB"))
+	addChainOrders(t, state, "A2", "N2", maneuverOrder("BBB", false, models.TerritoryID("CCC"), 1), stayAt("CCC"))
 	arriving, leaving := state.Chains[0].ID, state.Chains[1].ID
 	result := resolveManeuverState(t, state)
 	if army := armyAt(&result, "BBB"); army == nil || army.Size != 4 || army.ChainID == nil || *army.ChainID != arriving {
@@ -513,11 +514,11 @@ func TestManeuverChainCollisionWithAChainHandedOverThisTurn(t *testing.T) {
 	})
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addNoble(state, "N2", "TWO", "P1", "CCC")
-	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), rest), holdAt("BBB"))
+	addChainOrders(t, state, "A1", "N1", maneuverOrder("AAA", false, models.TerritoryID("BBB"), rest), stayAt("BBB"))
 	addChainOrders(t, state, "A2", "N2", models.Order{
-		Type: models.OrderTypeDisperse, PositionID: "CCC", TargetIDs: []models.TerritoryID{"BBB"},
+		Type: models.OrderTypeManeuver, PositionID: "CCC", TargetIDs: []models.TerritoryID{"BBB"}, Counts: []int{1},
 		NobleAssignments: map[models.TerritoryID][]models.NobleCode{},
-	}, holdAt("BBB"))
+	}, stayAt("BBB"))
 	// Same emission turn: both chains have orders left, so both are cancelled
 	// and the turn must still resolve to a valid state.
 	result := resolveManeuverState(t, state)
@@ -588,7 +589,7 @@ func TestManeuverLeavingEntirelyStillReceivesDefensiveSupport(t *testing.T) {
 	}
 }
 
-func TestManeuverPreciseNobleSplitLikeDispersion(t *testing.T) {
+func TestManeuverPreciseNobleSplit(t *testing.T) {
 	// AAA M BBB/2*HUG CCC* DDD+ : two troops and HUG to BBB, one troop and the
 	// remaining nobles to CCC, the rest of the troops and the chain to DDD.
 	state := testState(t, []models.Territory{
@@ -603,7 +604,7 @@ func TestManeuverPreciseNobleSplitLikeDispersion(t *testing.T) {
 	order := maneuverOrder("AAA", false, models.TerritoryID("BBB"), 2, models.TerritoryID("CCC"), 1, models.TerritoryID("DDD"), rest)
 	order.NobleAssignments["BBB"] = []models.NobleCode{"HUG"}
 	order.NobleAssignments["CCC"] = []models.NobleCode{"*"}
-	addChainOrders(t, state, "A1", "N1", order, holdAt("DDD"))
+	addChainOrders(t, state, "A1", "N1", order, stayAt("DDD"))
 	result := resolveManeuverState(t, state)
 	for territory, size := range map[models.TerritoryID]int{"BBB": 2, "CCC": 1, "DDD": 3} {
 		if army := armyAt(&result, territory); army == nil || army.Size != size {

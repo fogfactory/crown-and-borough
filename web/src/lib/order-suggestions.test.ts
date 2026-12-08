@@ -133,12 +133,12 @@ describe('chain suggestions', () => {
   it('opens a chain on the armies, the player first', () => {
     expect(chainCodes('')).toEqual(['RVE'])
     expect(chainCodes('RAI\n')).toEqual(['RVE'])
-    expect(chainCodes('H ')).toEqual(['RVE'])
+    expect(chainCodes('P ')).toEqual(['RVE'])
   })
 
-  it('offers the neighbours after a move and the position or a neighbour in a dispersion', () => {
+  it('offers the neighbours after a move and the position or a neighbour in a maneuver', () => {
     expect(chainCodes('RVE A ')).toEqual(['ECP', 'RLG'])
-    expect(chainCodes('RVE D ')).toEqual(['RVE', 'ECP', 'RLG'])
+    expect(chainCodes('RVE M ')).toEqual(['RVE', 'ECP', 'RLG'])
     expect(chainCodes('RVE S RLG - ')).toEqual([])
   })
 
@@ -178,8 +178,6 @@ describe('chain suggestions', () => {
     // Then the territory `XXX` supports into and `YYY` attacks.
     expect(suggest('RVE S FAR - ')).toEqual(['PLA', 'MAR'])
     expect(suggest('RVE S PLA - ')).toEqual([])
-    expect(suggest('RVE J ')).toEqual(['PLA', 'MAR'])
-    expect(suggest('RVE D ')).toEqual(['RVE', 'PLA', 'MAR'])
     expect(suggest('RVE M ')).toEqual(['RVE', 'PLA', 'MAR', 'LAC'])
     // The head of a line is always an army of the player.
     expect(suggest('(RVE S PLA)\n')).toEqual(['RVE'])
@@ -190,9 +188,9 @@ describe('chain suggestions', () => {
     expect(chainCodes('(RVE S ECP)\n')).toEqual(['RVE'])
   })
 
-  it('follows the army to the last destination of a dispersion', () => {
-    expect(chainCodes('RVE D ECP RLG\n')).toEqual(['RLG', 'RVE'])
-    expect(chainCodes('RVE D RLG* ECP\n')).toEqual(['ECP', 'RVE'])
+  it('follows the army to the last destination of a maneuver', () => {
+    expect(chainCodes('RVE M ECP RLG\n')).toEqual(['RLG', 'RVE'])
+    expect(chainCodes('RVE M RLG* ECP\n')).toEqual(['ECP', 'RVE'])
   })
 
   it('expects no code at the verb', () => {

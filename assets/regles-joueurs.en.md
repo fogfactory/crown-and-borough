@@ -156,7 +156,7 @@ for you: you only write the order lines, one per line, in the form
 - **Warnings block nothing.** The interface also flags an accepted order that
   will not run as written: a starving army that attacks, supports or
   transfers, a pillage with nothing to pillage, a transfer without a
-  recipient, an invalid dispersion, an attack on one of your own armies that stays in place, a support that brings nothing to one of
+  recipient, an invalid maneuver, an attack on one of your own armies that stays in place, a support that brings nothing to one of
   your armies, or a chain that replaces one under way. A chain under way whose
   order cannot run this season is flagged the same way: send the army a new
   order, or it risks losing its chain. Supporting another player's army is
@@ -170,17 +170,16 @@ for you: you only write the order lines, one per line, in the form
 | Attack | `XXX A YYY` | Enters `YYY` across a plain border, fighting if needed. |
 | Defensive support | `XXX S YYY` | Strengthens the army that stays on `YYY`. |
 | Offensive support | `XXX S YYY - ZZZ` | Strengthens the attack from `YYY` to `ZZZ`. |
-| Maneuver | `XXX M DEST1 DEST2 …` | Splits the army among destinations without fighting (see below). |
-| Hold (deprecated, see `M`) | `H XXX` | Stays put. Useful for waiting: `(H XXX)`. |
-| Join (deprecated, see `M`) | `XXX J YYY` | Peacefully joins `YYY`; last order of the chain. |
+| Maneuver | `XXX M DEST1 DEST2 …` | Peacefully moves the army, splits it among destinations or keeps it in place, without fighting (see below). |
 | Pillage | `P XXX` | Degrades the territory's infrastructure and yields {{pillage_bonus}} R. Looped, `(P XXX)` pillages every season while the territory still carries an infrastructure that can be pillaged, then the chain moves on to the next order. |
-| Dispersal (deprecated, see `M`) | `XXX D DEST1 DEST2 …` | Sends one troop to each destination, in order; repeat a destination to send several troops there. |
 | Transfer | `XXX T YYY N` | Sends `N` R through the supply network. |
 
 What to remember:
 
 - **An attack** targets a neighboring territory across a plain border; **a
-  join** one across a plain border or a marsh. A join never fights: it fails if the territory is contested.
+  maneuver** one across a plain border, a marsh or a lake. A maneuver never
+  fights: a group that arrives on a contested territory is sent back to its
+  starting territory.
 - **A support** strengthens an army of any player. A defensive support only
   counts if the supported army stays on its territory and does not attack.
   An attack on the supporting army, coming from anywhere but the target,
@@ -191,18 +190,18 @@ What to remember:
   left `YYY` (moved away, dislodged or destroyed). A looping offensive support
   waits for the supported attack until it succeeds, or until the supported army
   has left `YYY`.
-- **A maneuver** splits an army into groups without fighting: each
+- **A maneuver** moves an army, or splits it into groups, without fighting: each
   destination is written `TER/N` (N troops) or `TER+` (all remaining troops),
   a bare `TER` meaning `TER/1`. Unassigned troops stay behind. Its groups only
   leave at the end of the turn; meanwhile the army has the strength of its
   remaining troops alone. The chain follows the group of the last listed
-  destination. `M` replaces the join, the dispersal and the hold, which are
-  **deprecated**.
+  destination. `BRI M ATL+` sends the whole army to ATL, `BRI M BRI+` keeps it
+  in place. A chain starts its attack later by keeping the army in place first:
+  `BRI M BRI+`, `BRI M BRI+`, `BRI A ATL` attacks ATL on the third turn.
 - **A transfer** sends resources to a castle, a village or another player's
   army within supply range. An enemy army on the way blocks it. An army that
   transfers does nothing else that turn.
-- **A join or a dispersal is cancelled** if its starting territory is
-  attacked. You cannot flee a combat. A maneuver is not cancelled: its
+- **A maneuver is not cancelled by an attack** on its starting territory: its
   remaining troops defend the territory, the departing ones do not count.
 
 The details (nobles in a maneuver, transfer caps, edge cases) are in
@@ -226,7 +225,7 @@ what crosses it:
 
 - **An attack** (`A`) only crosses a plain border.
 - **Support** also crosses a marsh. It applies to supports, but also to the
-  join and the dispersal, the retreat, supply, troop recruitment, plague
+  the retreat, supply, troop recruitment, plague
   protection, mills and fiefs: a fief does not extend across a lake or across
   mountains.
 - **The maneuver** (`M`) is the only order that crosses a lake.
@@ -357,8 +356,8 @@ until it is back down to `s`. At `s = 0`, it disappears and its nobles die
 with it.
 
 > **Good to know.** You always have one full season to react: move the army
-> closer to a source, split it, or send it food. The groups a dispersal
-> or a maneuver creates stay famished until the next supply, but each one, being smaller,
+> closer to a source, split it, or send it food. The groups a
+> maneuver creates stay famished until the next supply, but each one, being smaller,
 > is easier to feed.
 
 ### Infrastructure and pillage
@@ -701,7 +700,7 @@ least once in the deck, even at a small table.
 | | Calamity | Effect on its region |
 |---|---|---|
 | <img src="/icons/reaper-scythe.svg" width="22" alt=""> | Plague | Divides armies by {{special_orders.effects.plague_army_divisor}} and can kill nobles. |
-| <img src="/icons/raining.svg" width="22" alt=""> | Bad weather | Blocks moves leaving or entering the region (except hold and defensive support); mills produce nothing. |
+| <img src="/icons/raining.svg" width="22" alt=""> | Bad weather | Blocks moves leaving or entering the region (except defensive support); mills produce nothing. |
 | <img src="/icons/desert-skull.svg" width="22" alt=""> | Bad harvest | Removes terrain rations and territory income. |
 
 A calamity met while drawing is set aside for the following year, within the
@@ -941,10 +940,7 @@ card. Army orders are free.
 | `XXX S YYY` | Defensive support of the army on `YYY` |
 | `XXX S YYY - ZZZ` | Offensive support of the attack `YYY` → `ZZZ` |
 | `XXX M DEST1 DEST2 …` | Maneuver: `DEST` = `TER`, `TER/N` or `TER+`, then `*` or `*NNN` to send nobles there |
-| `H XXX` | Hold (deprecated, see `M`) |
-| `XXX J YYY` | Peaceful join, last order (deprecated, see `M`) |
 | `P XXX` | Pillage |
-| `XXX D DEST1 DEST2 …` | Dispersal (deprecated, see `M`); `*` or `*NNN` after a destination sends nobles there |
 | `XXX T YYY N` | Transfer of `N` R |
 | `( … )` | Loop line: stays on its order until it is done |
 
@@ -1042,10 +1038,8 @@ the order of your sheet.
 - **Offensive support of one of your armies.** If it opens the chain, your
   supported army must have the announced attack as its current order.
 - **Defensive support.** Any army that does not leave its territory receives
-  it, including an army holding, supporting, pillaging or with No Orders. An
+  it, including an army maneuvering in place, supporting, pillaging or with No Orders. An
   army that attacks gives it up, even if its attack fails.
-- **Join (deprecated, see `M`).** If one of your attacks wins on the target territory, the join
-  merges with the victorious army.
 - **Maneuver.** `XXX M DEST [DEST …]`, where `DEST` is written `TER`,
   `TER/N` or `TER+`, optionally followed by `*NNN` (one noble) or `*` (all
   remaining nobles). `TER` is across a plain border, a marsh or a lake from `XXX`, or equal to `XXX`. A bare `TER`
@@ -1108,17 +1102,6 @@ the order of your sheet.
     is left, the order is invalid.
 - **Self-capture.** An army can attack your own empty castle to move in,
   without the castle's defense pushing it back.
-- **Dispersal (deprecated, see `M`).** Destinations are neighbors (plain border or marsh) of the starting territory or equal
-  to it, and can repeat. A destination held by the enemy or contested uses up
-  no troop. `*` sends all remaining nobles with the group, `*NNN` a single
-  noble. Unassigned nobles stay behind as long as a troop remains there; if every
-  troop leaves, they follow the group of the last listed destination that
-  receives a troop. The
-  chain continues with the army on the last listed destination that received
-  a troop: the next order starts from that territory. To keep it in place, list
-  the starting territory last: `BRI D ATL NOR BRI`. As a loop, the dispersal
-  retries until every destination is filled, and the chain stays on the
-  residual.
 - **Transfer.** The recipient is a castle, a village, or another player's
   army that controls its own territory. The amount is capped at
   `{{cost_base}}^(N − 1)` for an army of `N` troops. As a loop, a short stock

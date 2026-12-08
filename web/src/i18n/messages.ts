@@ -1091,15 +1091,12 @@ const englishMessages = {
   'reports.movement.failureUnknown': 'An attack on {to} is repelled',
   'reports.movement.from': 'from {from}',
   'reports.receptionsTitle': 'Receptions',
-  'reports.orderMeaning.hold': 'The army at {source} holds its position.',
   'reports.orderMeaning.attack': 'The army at {source} attacks {target}.',
   'reports.orderMeaning.supportAttack':
     'The army at {source} supports the attack of the army at {supported} on {target}.',
   'reports.orderMeaning.supportDefense':
     'The army at {source} supports the defense of {supported}.',
-  'reports.orderMeaning.join': 'The army at {source} joins the army at {target}.',
   'reports.orderMeaning.pillage': 'The army at {source} pillages the territory.',
-  'reports.orderMeaning.disperse': 'The army at {source} disperses to {targets}.',
   'reports.orderMeaning.maneuver': 'The army at {source} sends troops to {targets}.',
   'reports.orderMeaning.maneuverRest': 'all the rest',
   'reports.orderMeaning.transfer': 'The army at {source} sends {amount} R to {target}.',
@@ -1241,8 +1238,6 @@ const englishMessages = {
   'reports.reason.noble_not_free':
     'Both nobles must be free (neither hostage nor imprisoned).',
   'reports.reason.noble_already_married': 'One of the nobles is already married.',
-  'reports.reason.no_capital': 'The noble owner has no capital.',
-  'reports.reason.no_army_at_capital': 'The noble owner has no army at the capital.',
   'reports.reason.structure_present': 'The territory already has an infrastructure.',
   'reports.reason.village_already_fortified': 'This village is already fortified.',
   'reports.reason.mill_requires_productive_neighbor':
@@ -1252,51 +1247,14 @@ const englishMessages = {
   'reports.reason.attack_wins': 'Attack wins',
   'reports.reason.defense_holds': 'Defense holds',
   'reports.reason.standoff': 'Standoff',
-  'reports.reason.allied_destination': 'The destination is occupied by an allied army.',
   'reports.reason.combat_lost': 'Combat lost',
   'reports.reason.dislodged': 'Dislodged',
   'reports.reason.support_cut': 'Support cut',
   'reports.reason.support_void': 'Support void',
-  'reports.reason.join_move': 'Joined',
-  'reports.reason.join_attack_arrival': 'Joined after the attack arrived',
-  'reports.reason.enemy_destination': 'The destination is occupied by an enemy.',
-  'reports.reason.disperse_partial': 'Partial dispersion',
-  'reports.reason.disperse_complete': 'Dispersion complete',
-  'reports.reason.disperse_chain_discarded':
-    'Dispersion complete, but the rest of the chain was discarded: the army on the last destination already follows orders of its own.',
-  'reports.reason.disperse_no_residual': 'No unit remains for the dispersion.',
-  'reports.reason.disperse_noble_left_behind':
-    'The dispersal was not carried out: a noble was assigned to a destination that no troop reaches and would be left alone.',
   'reports.reason.no_retreat_destination': 'No retreat destination',
   'reports.reason.retreat_collision': 'Retreat collision',
   'reports.reason.position_mismatch': 'The army is no longer at the order position.',
-  'reports.reason.missing_pending_disperse': 'The pending dispersal is missing.',
-  'reports.reason.missing_disperse_residual': 'The dispersal remainder is missing.',
-  'reports.reason.join_not_terminal': 'A join must be the last order.',
-  'reports.reason.invalid_hold_shape': 'The hold order has an invalid shape.',
-  'reports.reason.invalid_pillage_shape': 'The pillage order has an invalid shape.',
   'reports.reason.no_infrastructure': 'There is no infrastructure to pillage.',
-  'reports.reason.unknown_order_type': 'Unknown order type.',
-  'reports.reason.invalid_target_shape': 'The order has an invalid target shape.',
-  'reports.reason.invalid_support_shape': 'The support order has an invalid shape.',
-  'reports.reason.unknown_support_target': 'The supported army is unknown.',
-  'reports.reason.invalid_defensive_support': 'The defensive support is invalid.',
-  'reports.reason.invalid_offensive_support': 'The offensive support is invalid.',
-  'reports.reason.invalid_disperse_assignment_destination':
-    'The dispersal assignment destination is invalid.',
-  'reports.reason.duplicate_disperse_wildcard':
-    'The dispersal contains duplicate wildcards.',
-  'reports.reason.invalid_disperse_noble_assignment':
-    'The dispersal noble assignment is invalid.',
-  'reports.reason.join_convergence': 'The join destination has competing joins.',
-  'reports.reason.join_enemy_convergence':
-    'The join destination has an enemy convergence.',
-  'reports.reason.attacked_destination': 'The join destination was attacked.',
-  'reports.reason.attacked_origin':
-    'The join or dispersal origin was under attack: the order was cancelled.',
-  'reports.reason.join_host': 'The army joined its host.',
-  'reports.reason.join_pair': 'The armies joined.',
-  'reports.reason.disperse_friendly_fusion': 'Friendly dispersal arrivals fused.',
   'reports.reason.maneuver_complete': 'Maneuver complete',
   'reports.reason.maneuver_partial': 'Partial maneuver: some groups did not arrive.',
   'reports.reason.maneuver_failed':
@@ -1321,8 +1279,6 @@ const englishMessages = {
   'reports.reason.ruined_fief_capital_rebuild_only':
     "Only C C can be built on a fief capital's ruined castle.",
   'reports.reason.army_destroyed': 'Army destroyed',
-  'reports.reason.held': 'Held',
-  'reports.reason.disperse_summary': 'Dispersal resolved',
   'reports.reason.invalid_winter_order': 'The winter order is invalid.',
   'reports.reason.unknown_territory': 'The territory is unknown.',
   'reports.reason.territory_occupied_by_other_player':
@@ -1331,9 +1287,6 @@ const englishMessages = {
   'reports.reason.unknown_noble': 'The noble is unknown.',
   'reports.reason.mill_max_level_reached': 'The mill has reached its maximum level.',
   'reports.reason.bad_weather': 'Blocked by bad weather.',
-  'reports.reason.disperse_residual_dislodged': 'The dispersal remainder was dislodged.',
-  'reports.reason.invalid_transfer_shape': 'The transfer order has an invalid shape.',
-  'reports.reason.no_available_first_name': 'No first name is available for a new noble.',
   'reports.reason.fief_holder_not_owned':
     'The designated titulaire does not belong to the player.',
   'reports.reason.succession_rank_blocked':
@@ -1463,12 +1416,12 @@ const englishMessages = {
   'faq.title': 'Tactical FAQ',
   'faq.intro':
     'Practical answers to the questions that come up when planning chains, feeding armies and playing for titles.',
-  'faq.q1': 'Why join before attacking?',
+  'faq.q1': 'Why gather armies before attacking?',
   'faq.a1':
-    'A join (`J`) **concentrates** several armies before an attack, and a dispersal (`D`) spreads them out again once the position is taken: stack with `J`, attack with `A`, then disperse with `D`. Concentration has a price: a 3-troop army needs 4 rations, while three 1-troop armies need 1 each. Joining 1+1+1 troops can decide an attack, but it exposes the stack to famine if its sources cannot provide those 4 rations. Since the maneuver `M` (`XXX M YYY+` moves the whole army, `XXX M YYY/2 ZZZ+` splits it) replaces `J` and `D`, you can also split or regroup peacefully with it.',
-  'faq.q2': 'What happens when several chains synchronize through a join?',
+    'A maneuver (`XXX M YYY+` moves the whole army, `XXX M YYY/2 ZZZ+` splits it) **concentrates** several armies before an attack and spreads them out again once the position is taken: gather with `M`, attack with `A`, then split with `M`. Concentration has a price: a 3-troop army needs 4 rations, while three 1-troop armies need 1 each. Gathering 1+1+1 troops can decide an attack, but it exposes the stack to famine if its sources cannot provide those 4 rations.',
+  'faq.q2': 'What are loop lines in a chain?',
   'faq.a2':
-    "When an army joins a host that stays on its territory, the host keeps its chain and the joiner merges into it; the joiner's chain ends there. If one of your attacks wins on the joined territory, the join merges with the winner, even if other attacks (enemy ones included) targeted it and lost. If no attacking army wins and an enemy attack was involved, the territory is contested and the join is repelled.\n\nLoop lines are waiting points: `(H BRI)` keeps the army on standby, `(BRI S ATL)` retries the support every season, and `(BRI A ATL)` retries the attack until it succeeds. A mechanically impossible line, such as a looped pillage on a territory with nothing left to pillage, still breaks the chain.",
+    'Loop lines are waiting points: `(BRI M BRI)` keeps the army on standby, `(BRI S ATL)` retries the support every season, and `(BRI A ATL)` retries the attack until it succeeds. A mechanically impossible line, such as a looped pillage on a territory with nothing left to pillage, still breaks the chain.',
   'faq.q3': 'Can I interrupt or replace a chain?',
   'faq.a3':
     "Yes. A new chain received by an army replaces its previous one at once. Any free or hostage noble of yours can issue it, but each noble issues only one chain per season. If two chains target the same army in the same season, both are refused and the army keeps its old chain. Example: if HUG and JEA both target BRI's army, BRI's old chain stays.",
@@ -1483,10 +1436,10 @@ const englishMessages = {
     "The army standing on a territory eats that territory's own rations, up to its need; any surplus is lost. There is never any sharing between territories: an army never takes food from a neighbor. Neutral armies also eat their own territory's rations, but are never fed by a player's sources.\n\nOnly the terrain produces rations: a castle or village adds none. A bad harvest removes every local ration of its region; an abundant harvest doubles them.\n\nExample: a 2-troop army on a plain (2 rations) feeds itself; a 3-troop army eats those 2 and needs 2 more from your sources. In the mountains (0 rations), an army depends entirely on supply.",
   'faq.q7': 'Must a noble be with the army it commands?',
   'faq.a7':
-    "No. A noble can order any army of their player, from anywhere. But the `+1` command bonus requires a free noble of yours to stand on that army's territory when strength is computed. To move HUG, send them with a group in a dispersal, for example `BRI D ATL*HUG NOR`: writing HUG's chain does not move HUG. A maneuver can also carry them: `XXX M YYY/2 ZZZ+*HUG` sends HUG with the group bound for ZZZ.",
-  'faq.q8': 'How do I complete a dispersal with several nobles?',
+    "No. A noble can order any army of their player, from anywhere. But the `+1` command bonus requires a free noble of yours to stand on that army's territory when strength is computed. To move HUG, send them with a group in a maneuver, for example `BRI M ATL*HUG NOR`: writing HUG's chain does not move HUG. `XXX M YYY/2 ZZZ+*HUG` sends HUG with the group bound for ZZZ.",
+  'faq.q8': 'How do I complete a maneuver with several nobles?',
   'faq.a8':
-    'A dispersal is peaceful strength-0 splitting. Each listed destination receives at most one troop, in written order; repeating a destination stacks troops there. Several of your dispersals can land on the same territory in one season: their troops stack into one army. If the origin is emptied, every noble must go with a group: `*` sends all remaining nobles with a destination, `*NNN` sends NNN. For example, `BRI D ATL*HUG NOR*JEA` sends HUG with ATL and JEA with NOR; without valid assignments, emptying BRI makes the order invalid. If a troop stays at BRI, unmentioned nobles may stay with it.',
+    'A maneuver is peaceful strength-0 movement. Each listed destination receives one troop, `/N` sends N troops and `+` sends all the rest. Several of your maneuvers can land on the same territory in one season: their troops stack into one army. If the origin is emptied, every noble must go with a group: `*` sends all remaining nobles with a destination, `*NNN` sends NNN. For example, `BRI M ATL*HUG NOR*JEA` sends HUG with ATL and JEA with NOR; without valid assignments, emptying BRI makes the order invalid. If a troop stays at BRI, unmentioned nobles may stay with it.',
   'faq.q9': 'How do mills affect production?',
   'faq.a9':
     "A mill of level `N` produces `N` R each action season and pours it into a single infrastructure: your castle next to it, otherwise your village next to it, otherwise its own territory (it then becomes a source of its own, and only a transfer `T` ships that stock elsewhere). A mill never feeds two infrastructures, nor one of another player. A new mill is built on an empty territory next to a castle or village (across a plain border or a marsh, never a lake); an existing mill can always be upgraded, up to level 3. A mill with no controller keeps producing on its own territory: the army that takes it finds that stock, can eat it or ship it. Bad weather stops the region's mills; fair weather doubles them.",
@@ -1504,7 +1457,7 @@ const englishMessages = {
     "Calamities (plague, bad weather, bad harvest) are drawn automatically, scheduled into a season of the following year, announced as soon as they are drawn and applied on their own. Plague strikes armies and nobles that start or end the turn in its region, retreats included: crossing the region does not avoid it. Your bonus cards are played in the `special` field, without a noble, in spring, summer or autumn. Fair weather only cancels bad weather and abundant harvest only cancels a bad harvest; a card that cancels a calamity does not also give its bonus. With several cards of the same kind on one region, the first cancels the calamity, the second applies the bonus, the rest are lost.\n\nRevolt (`P RV TER`) needs a bad harvest in the region, a tax on the territory's fief or bishopric this season or the previous one, or a lady executed by trial in the region last season. It raises a neutral army, which attacks the occupier if there is one, without support, together with the turn's other attacks: it cuts the supports the occupier gives from its territory. Any player may also play it on a famished player army: the rolls of every revolt on it add up, and if they reach its size, it turns neutral and its free nobles die.",
   'faq.q14': 'Why is the projected famine risk only an estimate?',
   'faq.a14':
-    "The command post replays the end-of-turn supply resolution, including how your armies share a source's stock, so it flags exactly the armies that would be famished if nothing changed. It remains an estimate for two reasons: it includes the calamity announced for this season, as well as the bonus cards (fair weather, abundant harvest) in your draft, but not ones you have yet to write; and it assumes your orders stay as currently drafted, so it cannot foresee a last-minute transfer, dispersal or move. It is never shown in winter, when there is no supply.",
+    "The command post replays the end-of-turn supply resolution, including how your armies share a source's stock, so it flags exactly the armies that would be famished if nothing changed. It remains an estimate for two reasons: it includes the calamity announced for this season, as well as the bonus cards (fair weather, abundant harvest) in your draft, but not ones you have yet to write; and it assumes your orders stay as currently drafted, so it cannot foresee a last-minute transfer or maneuver. It is never shown in winter, when there is no supply.",
   'faq.q15': 'How does founding a fief work, and what happens if I lose it?',
   'faq.a15':
     "A `T F` winter order founds a fief for one of your nobles, whatever their status, on at least 3 controlled, contiguous territories, capital first. The capital must carry a castle, which becomes a city; the group must hold no enemy or revolt army and no territory already in a fief. The title (barony, county, marquisate, duchy) follows the size of the group. Inside a fief, control is transitive: an enemy army stopping on a member only occupies it, and the fief keeps producing and scoring for you until its capital falls. If the holder dies, the fief becomes vacant: it still produces and scores. If another player conquers the capital (see the conquest question), the whole fief changes hands. `T A` assigns it during winter; otherwise it is assigned automatically at the end of winter to the first noble of the owner's line of succession, with a warning in the report. If the capital's castle is pillaged, it falls into ruin but stays the capital: the fief holds, without defense, until `C C` rebuilds it.",
@@ -1519,7 +1472,7 @@ const englishMessages = {
     "They come from prosperity: right after winter conservation, the total stock lost that winter across the whole map triggers one foundation per full threshold. Foundations start from the territories that lost the most. Each one first renovates a nearby ruined village, otherwise founds a village on the nearest free territory that is not next to a village or castle, otherwise turns a depot into a village (or a mill), otherwise raises a village one level. The search looks first inside a fief of the origin territory's controller, then in their land, then anywhere. The village belongs to whoever controls its territory, who may not be the player whose loss triggered it.",
   'faq.q19': 'How do I save a famished army?',
   'faq.a19':
-    'A famished army has one full season before it loses troops. Use it: move it toward one of your sources or onto richer terrain (a plain feeds 2 troops alone), split it with a dispersal (two 2-troop armies need 4 rations, one 4-troop army needs 8; the groups stay famished until the next supply, ranked last as retreat hosts, but each is easier to feed), or send it R with a transfer `T` from a neighboring army or source. Meanwhile it cannot attack or support and defends at `s − 1`: avoid leaving it in reach of a stronger enemy, and remember any player can play Revolt on it. Watch the famine forecast in the treasury summary before sealing your orders.',
+    'A famished army has one full season before it loses troops. Use it: move it toward one of your sources or onto richer terrain (a plain feeds 2 troops alone), split it with a maneuver (M) (two 2-troop armies need 4 rations, one 4-troop army needs 8; the groups stay famished until the next supply, ranked last as retreat hosts, but each is easier to feed), or send it R with a transfer `T` from a neighboring army or source. Meanwhile it cannot attack or support and defends at `s − 1`: avoid leaving it in reach of a stronger enemy, and remember any player can play Revolt on it. Watch the famine forecast in the treasury summary before sealing your orders.',
   'faq.q20': 'How do I protect my nobles?',
   'faq.a20':
     'Nobles die with an army that starves to nothing, and are captured when their army is destroyed with nowhere to retreat. Keep your heirs on armies that have a safe fallback: a member of one of your fiefs is always a valid retreat, even when fought over. An Ambush card captures the first noble in line from a beaten army: avoid stacking your heirs on the front line. A married lady cannot be tried unless excommunicated, so marrying protects a lady with a free dignity. Finally, a hostage still commands for you, but their captor reads every chain they write.',
@@ -1536,9 +1489,9 @@ const englishMessages = {
   'faq.a24':
     "If the usurper dies, the exile recovers the title and the fief returns to the exile's owner. If the exile dies, the usurper becomes the official holder, unless a Claim bears on the exile: the heir of the oldest living Claim becomes the new exile, whoever their player is. If both die together, the fief is vacant and keeps its current owner, with no Claim served; deaths settled at different moments apply one after the other. A Claim on the usurper has no effect on that fief. When the holder of an ordinary fief dies and a Claim bears on them, an army with a free noble on the capital, the former owner's garrison included, makes that noble the usurper and the heir only receives the exiled title; with no army, an army without a noble, or an army of the heir's own house, the heir becomes the holder. `T C HHH` (free, winter) renounces the Claim of your heir `HHH`: the card returns to the discard pile and you may claim again with another one. A vacant fief stays with its owner and returns to the crown only when that owner has no noble left.",
   'faq.q25':
-    'How does a dispersal work: where do the troops, the nobles and the chain go?',
+    'How does a maneuver work: where do the troops, the nobles and the chain go?',
   'faq.a25':
-    'A dispersal (`XXX D DEST1 DEST2 …`) sends one troop to each destination listed, in order. Troops that do not leave stay on the starting territory. Two other things move with it:\n\n- **The chain** continues with the army on the **last** destination that received a troop: write the next order from that territory. If that army already follows orders of its own, the rest of your chain is discarded and the report says so.\n- **The nobles**: `*` after a destination sends all the remaining nobles with that group, `*NNN` a single one. A noble you do not assign stays on the starting territory as long as a troop stays there; if every troop leaves, it follows the last destination.\n\nExamples, for an army of 3 troops with a noble on `XXX`, next to `BBB` and `CCC`:\n\n- `XXX D BBB`: 1 troop on `BBB` (the chain continues from `BBB`), 2 troops and the noble stay on `XXX`.\n- `XXX D BBB CCC`: 1 troop on each, 1 troop and the noble stay on `XXX`; the chain continues from `CCC`.\n- `XXX D XXX BBB BBB`: 1 troop and the noble stay on `XXX`, 2 troops on `BBB`; the chain continues from `BBB`, without the noble.\n- `XXX D XXX BBB*`: 2 troops stay on `XXX`, 1 troop on `BBB` with the noble and the chain.\n- `XXX D BBB* CCC`: the noble goes to `BBB`, the chain continues from `CCC`.\n- `XXX D BBB BBB BBB`: every troop leaves: the army of 3 stands on `BBB` with the noble and the chain.\n- To keep the chain at home, list the starting territory last: `XXX D BBB CCC XXX` leaves 1 troop on each of `BBB`, `CCC` and `XXX`, and the chain continues from `XXX`.\n\nThe maneuver `M` (`XXX M DEST1/N DEST2+`) does the same job with troop counts: `/N` sends N troops, `+` sends the rest, and the chain follows the group of the last listed destination.',
+    'A maneuver (`XXX M DEST1/N DEST2+ …`) sends troops to the destinations listed, in order: a bare destination receives one troop, `/N` sends N troops and `+` sends all the rest. Troops that do not leave stay on the starting territory. Two other things move with it:\n\n- **The chain** continues with the army on the **last** destination that received a troop: write the next order from that territory. If that army already follows orders of its own, the rest of your chain is discarded and the report says so.\n- **The nobles**: `*` after a destination sends all the remaining nobles with that group, `*NNN` a single one. A noble you do not assign stays on the starting territory as long as a troop stays there; if every troop leaves, it follows the last destination.\n\nExamples, for an army of 3 troops with a noble on `XXX`, next to `BBB` and `CCC`:\n\n- `XXX M BBB`: 1 troop on `BBB` (the chain continues from `BBB`), 2 troops and the noble stay on `XXX`.\n- `XXX M BBB CCC`: 1 troop on each, 1 troop and the noble stay on `XXX`; the chain continues from `CCC`.\n- `XXX M XXX BBB/2`: 1 troop and the noble stay on `XXX`, 2 troops on `BBB`; the chain continues from `BBB`, without the noble.\n- `XXX M XXX/2 BBB*`: 2 troops stay on `XXX`, 1 troop on `BBB` with the noble and the chain.\n- `XXX M BBB* CCC`: the noble goes to `BBB`, the chain continues from `CCC`.\n- `XXX M BBB+`: every troop leaves: the army of 3 stands on `BBB` with the noble and the chain.\n- To keep the chain at home, list the starting territory last: `XXX M BBB CCC XXX` leaves 1 troop on each of `BBB`, `CCC` and `XXX`, and the chain continues from `XXX`.',
   'faq.q26': 'Can a candidate bishop also marry the same winter?',
   'faq.a26':
     'Marriages resolve before elections. If the matching marriage orders are both written, the man is married first: his candidacy is rejected and the votes backing him are lost. Without the matching order he stays single and can be elected. A bishop, cardinal or pope cannot marry while holding the title.',
@@ -3203,15 +3156,12 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.movement.failureUnknown': 'Une attaque sur {to} est repoussée',
   'reports.movement.from': 'depuis {from}',
   'reports.receptionsTitle': 'Réceptions',
-  'reports.orderMeaning.hold': "L'armée de {source} tient sa position.",
   'reports.orderMeaning.attack': "L'armée de {source} attaque {target}.",
   'reports.orderMeaning.supportAttack':
     "L'armée de {source} soutient l'attaque de l'armée de {supported} sur {target}.",
   'reports.orderMeaning.supportDefense':
     "L'armée de {source} soutient la défense de {supported}.",
-  'reports.orderMeaning.join': "L'armée de {source} rejoint l'armée de {target}.",
   'reports.orderMeaning.pillage': "L'armée de {source} pille le territoire.",
-  'reports.orderMeaning.disperse': "L'armée de {source} se disperse vers {targets}.",
   'reports.orderMeaning.maneuver':
     "L'armée de {source} envoie des troupes vers {targets}.",
   'reports.orderMeaning.maneuverRest': 'tout le reste',
@@ -3365,9 +3315,6 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.noble_not_free':
     'Les deux nobles doivent être libres (ni otage ni au cachot).',
   'reports.reason.noble_already_married': "L'un des nobles est déjà marié.",
-  'reports.reason.no_capital': "Le propriétaire du noble n'a pas de capitale.",
-  'reports.reason.no_army_at_capital':
-    "Le propriétaire du noble n'a pas d'armée dans sa capitale.",
   'reports.reason.structure_present': 'Le territoire possède déjà une infrastructure.',
   'reports.reason.village_already_fortified': 'Ce village est déjà fortifié.',
   'reports.reason.mill_requires_productive_neighbor':
@@ -3377,53 +3324,14 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.attack_wins': "L'attaque gagne",
   'reports.reason.defense_holds': 'La défense tient',
   'reports.reason.standoff': 'Statu quo',
-  'reports.reason.allied_destination': 'La destination est occupée par une armée alliée.',
   'reports.reason.combat_lost': 'Combat perdu',
   'reports.reason.dislodged': 'Délogée',
   'reports.reason.support_cut': 'Soutien coupé',
   'reports.reason.support_void': 'Soutien sans effet',
-  'reports.reason.join_move': 'Jonction réussie',
-  'reports.reason.join_attack_arrival': "Jonction après l'arrivée de l'attaque",
-  'reports.reason.enemy_destination': 'La destination est occupée par un ennemi.',
-  'reports.reason.disperse_partial': 'Dispersion partielle',
-  'reports.reason.disperse_complete': 'Dispersion terminée',
-  'reports.reason.disperse_chain_discarded':
-    "Dispersion terminée, mais la suite de la chaîne est abandonnée : l'armée de la dernière destination suit déjà ses propres ordres.",
-  'reports.reason.disperse_no_residual': 'Aucune unité ne reste pour la dispersion.',
-  'reports.reason.disperse_noble_left_behind':
-    "La dispersion n'a pas eu lieu : un noble était affecté à une destination qu'aucune troupe n'atteint et serait resté seul.",
   'reports.reason.no_retreat_destination': 'Aucune destination de retraite',
   'reports.reason.retreat_collision': 'Collision de retraites',
   'reports.reason.position_mismatch': "L'armée n'est plus sur la position de l'ordre.",
-  'reports.reason.missing_pending_disperse': 'La dispersion en attente est absente.',
-  'reports.reason.missing_disperse_residual': 'Le résidu de dispersion est absent.',
-  'reports.reason.join_not_terminal': 'J doit être le dernier ordre.',
-  'reports.reason.invalid_hold_shape': 'La forme de l’ordre de maintien est invalide.',
-  'reports.reason.invalid_pillage_shape': 'La forme de l’ordre de pillage est invalide.',
   'reports.reason.no_infrastructure': "Il n'y a pas d'infrastructure à piller.",
-  'reports.reason.unknown_order_type': "Type d'ordre inconnu.",
-  'reports.reason.invalid_target_shape': "La forme de la cible de l'ordre est invalide.",
-  'reports.reason.invalid_support_shape': "La forme de l'ordre de soutien est invalide.",
-  'reports.reason.unknown_support_target': "L'armée soutenue est inconnue.",
-  'reports.reason.invalid_defensive_support': 'Le soutien défensif est invalide.',
-  'reports.reason.invalid_offensive_support': 'Le soutien offensif est invalide.',
-  'reports.reason.invalid_disperse_assignment_destination':
-    "La destination d'affectation de dispersion est invalide.",
-  'reports.reason.duplicate_disperse_wildcard':
-    'La dispersion contient des jokers en double.',
-  'reports.reason.invalid_disperse_noble_assignment':
-    "L'affectation de noble dans la dispersion est invalide.",
-  'reports.reason.join_convergence':
-    'La destination de jonction a des jonctions concurrentes.',
-  'reports.reason.join_enemy_convergence':
-    'La destination de jonction a une convergence ennemie.',
-  'reports.reason.attacked_destination': 'La destination de jonction a été attaquée.',
-  'reports.reason.attacked_origin':
-    "L'origine de la jonction ou dispersion était attaquée : l'ordre est annulé.",
-  'reports.reason.join_host': "L'armée a rejoint son hôte.",
-  'reports.reason.join_pair': 'Les armées ont fusionné.',
-  'reports.reason.disperse_friendly_fusion':
-    'Les arrivées de dispersions amies ont fusionné.',
   'reports.reason.maneuver_complete': 'Manœuvre terminée',
   'reports.reason.maneuver_partial':
     'Manœuvre partielle : certains groupes ne sont pas arrivés.',
@@ -3450,8 +3358,6 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.ruined_fief_capital_rebuild_only':
     "Seul C C peut être construit sur le château en ruine d'une capitale de fief.",
   'reports.reason.army_destroyed': 'Armée détruite',
-  'reports.reason.held': 'Maintien',
-  'reports.reason.disperse_summary': 'Dispersion résolue',
   'reports.reason.invalid_winter_order': "L'ordre d'hiver est invalide.",
   'reports.reason.unknown_territory': 'Le territoire est inconnu.',
   'reports.reason.territory_occupied_by_other_player':
@@ -3460,11 +3366,6 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.unknown_noble': 'Le noble est inconnu.',
   'reports.reason.mill_max_level_reached': 'Le moulin a atteint son niveau maximal.',
   'reports.reason.bad_weather': 'Bloqué par le mauvais temps.',
-  'reports.reason.disperse_residual_dislodged': 'Le reliquat de dispersion a été délogé.',
-  'reports.reason.invalid_transfer_shape':
-    "La forme de l'ordre de transfert est invalide.",
-  'reports.reason.no_available_first_name':
-    "Aucun prénom n'est disponible pour un nouveau noble.",
   'reports.reason.fief_holder_not_owned':
     "Le titulaire désigné n'appartient pas au joueur.",
   'reports.reason.succession_rank_blocked':
@@ -3599,13 +3500,12 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'faq.title': 'FAQ tactique',
   'faq.intro':
     'Des réponses pratiques aux questions qui se posent en préparant ses chaînes, en nourrissant ses armées et en jouant pour les titres.',
-  'faq.q1': 'Pourquoi joindre avant d’attaquer ?',
+  'faq.q1': 'Pourquoi regrouper ses armées avant d’attaquer ?',
   'faq.a1':
-    "Une jonction (`J`) **concentre** plusieurs armées avant une attaque, et une dispersion (`D`) les répartit de nouveau une fois la position prise : empiler avec `J`, attaquer avec `A`, puis disperser avec `D`. La concentration a un prix : une armée de 3 troupes demande 4 rations, alors que trois armées d’une troupe en demandent 1 chacune. Joindre 1+1+1 troupes peut décider une attaque, mais expose la pile à la famine si ses sources ne fournissent pas ces 4 rations. La manœuvre `M` (`XXX M YYY+` déplace toute l'armée, `XXX M YYY/2 ZZZ+` la répartit) remplace `J` et `D` : elle permet aussi de se répartir ou de se regrouper pacifiquement.",
-  'faq.q2':
-    'Que se passe-t-il quand plusieurs chaînes se synchronisent par une jonction ?',
+    'Une manœuvre (`XXX M YYY+` déplace toute l’armée, `XXX M YYY/2 ZZZ+` la répartit) **concentre** plusieurs armées avant une attaque et les répartit de nouveau une fois la position prise : regrouper avec `M`, attaquer avec `A`, puis se répartir avec `M`. La concentration a un prix : une armée de 3 troupes demande 4 rations, alors que trois armées d’une troupe en demandent 1 chacune. Regrouper 1+1+1 troupes peut décider une attaque, mais expose la pile à la famine si ses sources ne fournissent pas ces 4 rations.',
+  'faq.q2': 'À quoi servent les lignes en boucle d’une chaîne ?',
   'faq.a2':
-    'Quand une armée rejoint un hôte qui reste sur sa case, l’hôte garde sa chaîne et l’armée qui arrive fusionne avec lui ; sa propre chaîne s’arrête là. Si une de tes attaques gagne sur la case visée, la jonction fusionne avec le vainqueur, même si d’autres attaques (ennemies comprises) visaient la case et ont perdu. Si aucune attaque ne l’emporte et qu’une attaque ennemie y participait, la case est disputée et la jonction est repoussée.\n\nLes lignes en boucle sont des points d’attente : `(H BRI)` met l’armée en veille, `(BRI S ATL)` retente le soutien à chaque saison, et `(BRI A ATL)` retente l’attaque jusqu’à sa réussite. Une ligne mécaniquement impossible, comme un pillage en boucle sur une case qui n’a plus rien à piller, casse toujours la chaîne.',
+    'Les lignes en boucle sont des points d’attente : `(BRI M BRI)` met l’armée en veille, `(BRI S ATL)` retente le soutien à chaque saison, et `(BRI A ATL)` retente l’attaque jusqu’à sa réussite. Une ligne mécaniquement impossible, comme un pillage en boucle sur une case qui n’a plus rien à piller, casse toujours la chaîne.',
   'faq.q3': 'Puis-je interrompre ou remplacer une chaîne ?',
   'faq.a3':
     'Oui. Une nouvelle chaîne reçue par une armée remplace aussitôt la précédente. N’importe lequel de tes nobles libres ou otages peut l’émettre, mais chaque noble n’émet qu’une chaîne par saison. Si deux chaînes visent la même armée la même saison, les deux sont refusées et l’armée garde son ancienne chaîne. Exemple : si HUG et JEA visent tous deux l’armée de BRI, l’ancienne chaîne de BRI reste en place.',
@@ -3620,10 +3520,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'L’armée présente sur une case mange les rations de cette case, jusqu’à hauteur de son besoin ; le surplus est perdu. Il n’y a jamais de partage entre cases : une armée ne prend jamais la nourriture d’une case voisine. Les armées neutres mangent aussi les rations de leur case, mais ne sont jamais nourries par les sources d’un joueur.\n\nSeul le terrain produit des rations : un château ou un village n’en ajoute aucune. Une mauvaise récolte supprime toutes les rations locales de sa région ; une bonne récolte les double.\n\nExemple : une armée de 2 troupes en plaine (2 rations) se nourrit seule ; une armée de 3 troupes mange ces 2 rations et doit en trouver 2 de plus dans tes sources. En montagne (0 ration), une armée dépend entièrement du ravitaillement.',
   'faq.q7': 'Un noble doit-il être avec l’armée qu’il commande ?',
   'faq.a7':
-    'Non. Un noble peut commander n’importe quelle armée de son joueur, d’où qu’il soit. Mais le bonus de commandement `+1` exige qu’un de tes nobles libres soit sur la case de cette armée au moment du calcul. Pour déplacer HUG, envoie-le avec un groupe dans une dispersion, par exemple `BRI D ATL*HUG NOR` : écrire la chaîne de HUG ne déplace pas HUG. Une manœuvre peut aussi les porter : `XXX M YYY/2 ZZZ+*HUG` envoie HUG avec le groupe à destination de ZZZ.',
-  'faq.q8': 'Comment réussir une dispersion complète avec plusieurs nobles ?',
+    'Non. Un noble peut commander n’importe quelle armée de son joueur, d’où qu’il soit. Mais le bonus de commandement `+1` exige qu’un de tes nobles libres soit sur la case de cette armée au moment du calcul. Pour déplacer HUG, envoie-le avec un groupe dans une manœuvre, par exemple `BRI M ATL*HUG NOR` : écrire la chaîne de HUG ne déplace pas HUG. `XXX M YYY/2 ZZZ+*HUG` envoie HUG avec le groupe à destination de ZZZ.',
+  'faq.q8': 'Comment réussir une manœuvre complète avec plusieurs nobles ?',
   'faq.a8':
-    'Une dispersion est un partage pacifique à force 0. Chaque destination listée reçoit au plus une troupe, dans l’ordre écrit ; répéter une destination y empile des troupes. Plusieurs de tes dispersions peuvent arriver sur la même case dans la saison : leurs troupes s’empilent dans une seule armée. Si l’origine est vidée, chaque noble doit partir avec un groupe : `*` envoie tous les nobles restants avec une destination, `*NNN` envoie NNN. Par exemple, `BRI D ATL*HUG NOR*JEA` envoie HUG avec ATL et JEA avec NOR ; sans affectation valide, vider BRI rend l’ordre invalide. Si une troupe reste à BRI, les nobles non mentionnés peuvent y rester avec elle.',
+    'Une manœuvre est un déplacement pacifique à force 0. Chaque destination listée reçoit une troupe, `/N` en envoie N et `+` envoie tout le reste. Plusieurs de tes manœuvres peuvent arriver sur la même case dans la saison : leurs troupes s’empilent dans une seule armée. Si l’origine est vidée, chaque noble doit partir avec un groupe : `*` envoie tous les nobles restants avec une destination, `*NNN` envoie NNN. Par exemple, `BRI M ATL*HUG NOR*JEA` envoie HUG avec ATL et JEA avec NOR ; sans affectation valide, vider BRI rend l’ordre invalide. Si une troupe reste à BRI, les nobles non mentionnés peuvent y rester avec elle.',
   'faq.q9': 'Quel est l’effet des moulins sur la production ?',
   'faq.a9':
     'Un moulin de niveau `N` produit `N` R à chaque saison d’action et les verse à une seule infrastructure : ton château à côté de lui, sinon ton village à côté de lui, sinon sa propre case (il devient alors une source à part entière, et seul un transfert `T` envoie ce stock ailleurs). Un moulin n’alimente jamais deux infrastructures, ni celle d’un autre joueur. Un nouveau moulin se construit sur une case vide voisine d’un château ou d’un village (par une frontière simple ou un marais, jamais un lac) ; un moulin existant peut toujours être amélioré, jusqu’au niveau 3. Un moulin sans contrôleur continue de produire sur sa propre case : l’armée qui le prend trouve ce stock, peut le manger ou l’expédier. Le mauvais temps arrête les moulins de la région ; le beau temps les double.',
@@ -3641,7 +3541,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Les calamités (peste, mauvais temps, mauvaise récolte) sont tirées automatiquement, programmées dans une saison de l’année suivante, annoncées dès leur tirage et appliquées d’elles-mêmes. La peste frappe les armées et les nobles qui commencent ou finissent le tour dans sa région, retraites comprises : traverser la région ne l’évite pas. Tes cartes bonus se jouent dans le champ `special`, sans noble, au printemps, en été ou en automne. Le beau temps n’annule que le mauvais temps et la bonne récolte que la mauvaise récolte ; une carte qui annule une calamité ne donne pas aussi son bonus. Avec plusieurs cartes du même type sur une région, la première annule la calamité, la deuxième applique le bonus, les suivantes sont perdues.\n\nLa Révolte (`P RE TER`) exige une mauvaise récolte dans la région, une taxe sur le fief ou l’évêché du territoire cette saison ou la précédente, ou une dame exécutée par procès dans la région la saison précédente. Elle lève une armée neutre, qui attaque l’occupant s’il y en a un, sans soutien et en même temps que les autres attaques du tour : elle coupe les soutiens que l’occupant apporte depuis son territoire. Tout joueur peut aussi la jouer sur une armée de joueur affamée : les jets de toutes les révoltes jouées sur elle s’additionnent, et s’ils atteignent sa taille, elle devient neutre et ses nobles libres meurent.',
   'faq.q14': 'Pourquoi le risque de famine affiché n’est-il qu’une estimation ?',
   'faq.a14':
-    'Le poste de commandement rejoue la résolution du ravitaillement de fin de tour, y compris le partage du stock d’une source entre tes armées : il signale donc exactement les armées qui seraient affamées si rien ne changeait. Cela reste une estimation pour deux raisons : il tient compte de la calamité annoncée pour cette saison, ainsi que des cartes bonus (beau temps, bonne récolte) de ton brouillon, mais pas de celles que tu n’as pas encore rédigées ; et il suppose que tes ordres restent tels qu’ils sont rédigés, sans prévoir un transfert, une dispersion ou un mouvement de dernière minute. Il n’est jamais affiché en hiver, où il n’y a pas de ravitaillement.',
+    'Le poste de commandement rejoue la résolution du ravitaillement de fin de tour, y compris le partage du stock d’une source entre tes armées : il signale donc exactement les armées qui seraient affamées si rien ne changeait. Cela reste une estimation pour deux raisons : il tient compte de la calamité annoncée pour cette saison, ainsi que des cartes bonus (beau temps, bonne récolte) de ton brouillon, mais pas de celles que tu n’as pas encore rédigées ; et il suppose que tes ordres restent tels qu’ils sont rédigés, sans prévoir un transfert ou une manœuvre de dernière minute. Il n’est jamais affiché en hiver, où il n’y a pas de ravitaillement.',
   'faq.q15': 'Comment constituer un fief, et que se passe-t-il si je le perds ?',
   'faq.a15':
     'Un ordre d’hiver `T F` constitue un fief pour l’un de tes nobles, quel que soit son statut, sur au moins 3 territoires contrôlés et contigus, capitale en tête. La capitale doit porter un château, qui devient une cité ; le groupe ne doit porter aucune armée ennemie ou rebelle, ni aucun territoire déjà en fief. Le titre (baronnie, comté, marquisat, duché) suit la taille du groupe. Dans un fief, le contrôle est transitif : une armée ennemie qui s’arrête sur un membre ne fait que l’occuper, et le fief continue de produire et de compter pour toi jusqu’à la chute de sa capitale. Si le titulaire meurt, le fief devient vacant : il produit et compte toujours. Si un autre joueur conquiert la capitale (voir la question sur la conquête), tout le fief change de mains. `T A` l’attribue pendant l’hiver ; sinon il est attribué automatiquement en fin d’hiver au premier noble de la ligne de succession de son détenteur, avec un avertissement dans le rapport. Si le château de la capitale est pillé, il tombe en ruine mais reste la capitale : le fief tient, sans défense, jusqu’à ce que `C C` le reconstruise.',
@@ -3656,7 +3556,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Ils viennent de la prospérité : juste après la conservation d’hiver, le total du stock perdu cet hiver sur toute la carte déclenche une fondation par seuil complet. Les fondations partent des territoires qui ont le plus perdu. Chacune rénove d’abord un village en ruine proche, sinon fonde un village sur la case libre la plus proche qui ne touche ni village ni château, sinon transforme un dépôt en village (ou en moulin), sinon fait monter un village d’un niveau. La recherche se fait d’abord dans un fief du contrôleur du territoire d’origine, puis sur ses terres, puis n’importe où. Le village appartient au contrôleur de sa case, qui n’est pas forcément le joueur dont la perte l’a fait naître.',
   'faq.q19': 'Comment sauver une armée affamée ?',
   'faq.a19':
-    'Une armée affamée dispose d’une saison complète avant de perdre des troupes. Profites-en : rapproche-la d’une de tes sources ou d’un terrain plus riche (une plaine nourrit seule 2 troupes), divise-la par une dispersion (deux armées de 2 troupes demandent 4 rations, une armée de 4 en demande 8 ; les groupes restent affamés jusqu’au ravitaillement suivant et passent en dernier comme hôtes de retraite, mais chacun se nourrit plus facilement), ou envoie-lui des R par un transfert `T` depuis une armée ou une source voisine. En attendant, elle ne peut ni attaquer ni soutenir et se défend à `s − 1` : ne la laisse pas à portée d’un ennemi plus fort, et souviens-toi que tout joueur peut jouer une Révolte sur elle. Surveille la prévision de famine du résumé du trésor avant de sceller tes ordres.',
+    'Une armée affamée dispose d’une saison complète avant de perdre des troupes. Profites-en : rapproche-la d’une de tes sources ou d’un terrain plus riche (une plaine nourrit seule 2 troupes), divise-la par une manœuvre (M) (deux armées de 2 troupes demandent 4 rations, une armée de 4 en demande 8 ; les groupes restent affamés jusqu’au ravitaillement suivant et passent en dernier comme hôtes de retraite, mais chacun se nourrit plus facilement), ou envoie-lui des R par un transfert `T` depuis une armée ou une source voisine. En attendant, elle ne peut ni attaquer ni soutenir et se défend à `s − 1` : ne la laisse pas à portée d’un ennemi plus fort, et souviens-toi que tout joueur peut jouer une Révolte sur elle. Surveille la prévision de famine du résumé du trésor avant de sceller tes ordres.',
   'faq.q20': 'Comment protéger mes nobles ?',
   'faq.a20':
     'Les nobles meurent avec une armée que la famine réduit à rien, et sont capturés quand leur armée est détruite faute de retraite. Garde tes héritiers sur des armées qui ont un repli sûr : un membre de l’un de tes fiefs est toujours une retraite valide, même combattu. La carte Embuscade capture le premier noble de la lignée d’une armée vaincue : évite d’empiler tes héritiers en première ligne. Une dame mariée ne peut être jugée que si elle est excommuniée : le mariage protège une dame qui porte une dignité libre. Enfin, un otage commande toujours pour toi, mais son geôlier lit chacune de ses chaînes.',
@@ -3673,9 +3573,9 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'faq.a24':
     'Si l’usurpateur meurt, l’exilé retrouve son titre et le fief revient au propriétaire de l’exilé. Si l’exilé meurt, l’usurpateur devient titulaire officiel, sauf si un Claim vise l’exilé : l’héritier du Claim vivant le plus ancien devient alors le nouvel exilé, quel que soit son joueur. Si les deux meurent ensemble, le fief est vacant et garde son propriétaire du moment, sans qu’aucun Claim soit servi ; des morts réglées à des moments différents s’appliquent l’une après l’autre. Un Claim sur l’usurpateur est sans effet sur ce fief. Quand le titulaire d’un fief ordinaire meurt et qu’un Claim le vise, une armée avec un noble libre sur la capitale, garnison de l’ancien propriétaire comprise, fait de ce noble l’usurpateur et l’héritier ne reçoit que le titre exilé ; sans armée, avec une armée sans noble ou avec une armée de la maison de l’héritier, l’héritier devient titulaire. `T C HHH` (gratuit, hiver) renonce au Claim de ton héritier `HHH` : la carte retourne à la défausse et tu peux réclamer à nouveau avec une autre. Un fief vacant reste à son propriétaire et ne retourne à la couronne que si celui-ci n’a plus aucun noble.',
   'faq.q25':
-    'Comment fonctionne une dispersion : où vont les troupes, les nobles et la chaîne ?',
+    'Comment fonctionne une manœuvre : où vont les troupes, les nobles et la chaîne ?',
   'faq.a25':
-    'Une dispersion (`XXX D DEST1 DEST2 …`) envoie une troupe à chaque destination listée, dans l’ordre. Les troupes qui ne partent pas restent sur la case de départ. Deux autres choses suivent :\n\n- **La chaîne** continue avec l’armée de la **dernière** destination qui a reçu une troupe : écris l’ordre suivant depuis cette case. Si cette armée suit déjà ses propres ordres, la suite de ta chaîne est abandonnée et le rapport l’indique.\n- **Les nobles** : `*` après une destination y envoie tous les nobles restants, `*NNN` un seul. Un noble sans affectation reste sur la case de départ tant qu’une troupe y demeure ; si toutes les troupes partent, il suit la dernière destination.\n\nExemples, pour une armée de 3 troupes avec un noble sur `XXX`, à côté de `BBB` et `CCC` :\n\n- `XXX D BBB` : 1 troupe sur `BBB` (la chaîne continue depuis `BBB`), 2 troupes et le noble restent sur `XXX`.\n- `XXX D BBB CCC` : 1 troupe sur chacune, 1 troupe et le noble restent sur `XXX` ; la chaîne continue depuis `CCC`.\n- `XXX D XXX BBB BBB` : 1 troupe et le noble restent sur `XXX`, 2 troupes sur `BBB` ; la chaîne continue depuis `BBB`, sans le noble.\n- `XXX D XXX BBB*` : 2 troupes restent sur `XXX`, 1 troupe sur `BBB` avec le noble et la chaîne.\n- `XXX D BBB* CCC` : le noble va sur `BBB`, la chaîne continue depuis `CCC`.\n- `XXX D BBB BBB BBB` : toutes les troupes partent : l’armée de 3 est sur `BBB` avec le noble et la chaîne.\n- Pour garder la chaîne sur place, liste la case de départ en dernier : `XXX D BBB CCC XXX` laisse 1 troupe sur `BBB`, `CCC` et `XXX`, et la chaîne continue depuis `XXX`.\n\nLa manœuvre `M` (`XXX M DEST1/N DEST2+`) fait le même travail avec des effectifs : `/N` envoie N troupes, `+` envoie le reste, et la chaîne suit le groupe de la dernière destination listée.',
+    'Une manœuvre (`XXX M DEST1/N DEST2+ …`) envoie des troupes aux destinations listées, dans l’ordre : une destination seule reçoit une troupe, `/N` en envoie N et `+` envoie tout le reste. Les troupes qui ne partent pas restent sur la case de départ. Deux autres choses suivent :\n\n- **La chaîne** continue avec l’armée de la **dernière** destination qui a reçu une troupe : écris l’ordre suivant depuis cette case. Si cette armée suit déjà ses propres ordres, la suite de ta chaîne est abandonnée et le rapport l’indique.\n- **Les nobles** : `*` après une destination y envoie tous les nobles restants, `*NNN` un seul. Un noble sans affectation reste sur la case de départ tant qu’une troupe y demeure ; si toutes les troupes partent, il suit la dernière destination.\n\nExemples, pour une armée de 3 troupes avec un noble sur `XXX`, à côté de `BBB` et `CCC` :\n\n- `XXX M BBB` : 1 troupe sur `BBB` (la chaîne continue depuis `BBB`), 2 troupes et le noble restent sur `XXX`.\n- `XXX M BBB CCC` : 1 troupe sur chacune, 1 troupe et le noble restent sur `XXX` ; la chaîne continue depuis `CCC`.\n- `XXX M XXX BBB/2` : 1 troupe et le noble restent sur `XXX`, 2 troupes sur `BBB` ; la chaîne continue depuis `BBB`, sans le noble.\n- `XXX M XXX/2 BBB*` : 2 troupes restent sur `XXX`, 1 troupe sur `BBB` avec le noble et la chaîne.\n- `XXX M BBB* CCC` : le noble va sur `BBB`, la chaîne continue depuis `CCC`.\n- `XXX M BBB+` : toutes les troupes partent : l’armée de 3 est sur `BBB` avec le noble et la chaîne.\n- Pour garder la chaîne sur place, liste la case de départ en dernier : `XXX M BBB CCC XXX` laisse 1 troupe sur `BBB`, `CCC` et `XXX`, et la chaîne continue depuis `XXX`.',
   'faq.q26': 'Un candidat à l’épiscopat peut-il aussi se marier le même hiver ?',
   'faq.a26':
     'Les mariages se résolvent avant les élections. Si les deux ordres de mariage réciproques sont écrits, l’homme est marié d’abord : sa candidature est rejetée et les voix qui le soutenaient sont perdues. Sans ordre réciproque, il reste célibataire et peut être élu. Un évêque, un cardinal ou le pape ne peut pas se marier tant qu’il garde son titre.',

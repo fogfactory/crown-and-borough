@@ -6,7 +6,7 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
-func TestResolveFriendlyDispersesStackOnEmptyDestination(t *testing.T) {
+func TestResolveFriendlyManeuversStackOnEmptyDestination(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			territory("AAA", "AAA", "BBB"),
@@ -21,15 +21,15 @@ func TestResolveFriendlyDispersesStackOnEmptyDestination(t *testing.T) {
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addNoble(state, "N2", "TWO", "P1", "CCC")
 	addChain(t, state, "A1", "N1", models.Order{
-		Type:             models.OrderTypeDisperse,
-		PositionID:       "AAA",
-		TargetIDs:        []models.TerritoryID{"BBB"},
+		Type:       models.OrderTypeManeuver,
+		PositionID: "AAA",
+		TargetIDs:  []models.TerritoryID{"BBB"}, Counts: []int{1},
 		NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BBB": {"ONE"}},
 	})
 	addChain(t, state, "A2", "N2", models.Order{
-		Type:             models.OrderTypeDisperse,
-		PositionID:       "CCC",
-		TargetIDs:        []models.TerritoryID{"BBB"},
+		Type:       models.OrderTypeManeuver,
+		PositionID: "CCC",
+		TargetIDs:  []models.TerritoryID{"BBB"}, Counts: []int{1},
 		NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BBB": {"TWO"}},
 	})
 	keepTestArmiesSupplied(state)
@@ -40,17 +40,14 @@ func TestResolveFriendlyDispersesStackOnEmptyDestination(t *testing.T) {
 		t.Fatalf("Resolve: %v", err)
 	}
 	if hasArmy(resolution.State, "A2") {
-		t.Fatal("second friendly disperse carrier should fuse into the first arrival")
+		t.Fatal("second friendly maneuver carrier should fuse into the first arrival")
 	}
 	if army := armyByID(t, resolution.State, "A1"); army.TerritoryID != "BBB" || army.Size != 2 || army.ChainID != nil {
 		t.Errorf("stacked arrival = %+v, want A1 size 2 at BBB without a chain", army)
 	}
-	if event, found := fusionForArmy(resolution.Events, "A1"); !found || event.OtherArmyID != "A2" || event.TerritoryID != "BBB" {
-		t.Errorf("disperse fusion = %#v, found=%t, want A1/A2 at BBB", event, found)
-	}
 }
 
-func TestResolveFriendlyDisperseFusesWithJoinArrival(t *testing.T) {
+func TestResolveFriendlyManeuverGroupsFuseOnEmptyDestination(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			territory("AAA", "AAA", "BBB"),
@@ -65,15 +62,15 @@ func TestResolveFriendlyDisperseFusesWithJoinArrival(t *testing.T) {
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addNoble(state, "N2", "TWO", "P1", "CCC")
 	addChain(t, state, "A1", "N1", models.Order{
-		Type:             models.OrderTypeDisperse,
-		PositionID:       "AAA",
-		TargetIDs:        []models.TerritoryID{"BBB"},
+		Type:       models.OrderTypeManeuver,
+		PositionID: "AAA",
+		TargetIDs:  []models.TerritoryID{"BBB"}, Counts: []int{1},
 		NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BBB": {"ONE"}},
 	})
 	addChain(t, state, "A2", "N2", models.Order{
-		Type:       models.OrderTypeJoin,
+		Type:       models.OrderTypeManeuver,
 		PositionID: "CCC",
-		TargetIDs:  []models.TerritoryID{"BBB"},
+		TargetIDs:  []models.TerritoryID{"BBB"}, Counts: []int{models.ManeuverRest},
 	})
 	keepTestArmiesSupplied(state)
 	validateTestState(t, state)
@@ -82,15 +79,15 @@ func TestResolveFriendlyDisperseFusesWithJoinArrival(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
-	if army := armyByID(t, resolution.State, "A2"); army.TerritoryID != "BBB" || army.Size != 2 || army.ChainID != nil {
-		t.Errorf("friendly J/D arrival = %+v, want A2 size 2 at BBB without a chain", army)
+	if armies := armiesAt(resolution.State, "BBB"); len(armies) != 1 || armies[0].Size != 2 || armies[0].ChainID != nil {
+		t.Errorf("BBB armies = %+v, want one army of 2 without a chain", armies)
 	}
-	if hasArmy(resolution.State, "A1") {
-		t.Fatal("disperse carrier should fuse into the friendly join arrival")
+	if hasArmy(resolution.State, "A2") {
+		t.Fatal("the split group and the whole-army group should fuse into one army")
 	}
 }
 
-func TestResolveFriendlyDispersesFuseWithStationaryFriendlyArmy(t *testing.T) {
+func TestResolveFriendlyManeuversFuseWithStationaryFriendlyArmy(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			territory("AAA", "AAA", "BBB"),
@@ -107,19 +104,19 @@ func TestResolveFriendlyDispersesFuseWithStationaryFriendlyArmy(t *testing.T) {
 	addNoble(state, "N2", "TWO", "P1", "BBB")
 	addNoble(state, "N3", "THR", "P1", "CCC")
 	addChain(t, state, "A1", "N1", models.Order{
-		Type:             models.OrderTypeDisperse,
-		PositionID:       "AAA",
-		TargetIDs:        []models.TerritoryID{"BBB"},
+		Type:       models.OrderTypeManeuver,
+		PositionID: "AAA",
+		TargetIDs:  []models.TerritoryID{"BBB"}, Counts: []int{1},
 		NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BBB": {"ONE"}},
 	})
 	addChain(t, state, "A3", "N3", models.Order{
-		Type:             models.OrderTypeDisperse,
-		PositionID:       "CCC",
-		TargetIDs:        []models.TerritoryID{"BBB"},
+		Type:       models.OrderTypeManeuver,
+		PositionID: "CCC",
+		TargetIDs:  []models.TerritoryID{"BBB"}, Counts: []int{1},
 		NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BBB": {"THR"}},
 	})
 	keepTestArmiesSupplied(state)
-	// Both dispersions fuse into A2, growing it to size 4 this same turn:
+	// Both maneuver groups fuse into A2, growing it to size 4 this same turn:
 	// ravitaillement now resolves after that fusion, on its exponential cost
 	// (#208), which keepTestArmiesSupplied's per-army preset (sized before
 	// the fusion) does not cover on its own.
@@ -134,15 +131,6 @@ func TestResolveFriendlyDispersesFuseWithStationaryFriendlyArmy(t *testing.T) {
 		t.Errorf("friendly host = %+v, want size 4 at BBB", army)
 	}
 	if hasArmy(resolution.State, "A1") || hasArmy(resolution.State, "A3") {
-		t.Fatal("friendly disperse carriers should fuse into the stationary host")
+		t.Fatal("friendly maneuver groups should fuse into the stationary host")
 	}
-}
-
-func fusionForArmy(events []Event, armyID models.ArmyID) (Event, bool) {
-	for _, event := range events {
-		if event.Type == EventTypeFusion && event.ArmyID == armyID {
-			return event, true
-		}
-	}
-	return Event{}, false
 }

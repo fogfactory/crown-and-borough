@@ -7,10 +7,7 @@ import { MANEUVER_REST, type LiaisonMode, type Order, type OrderType } from '@/t
 
 const SYMBOL_TO_TYPE: Record<string, OrderType> = {
   A: 'attack',
-  J: 'join',
-  D: 'disperse',
   M: 'maneuver',
-  H: 'hold',
   P: 'pillage',
   S: 'support',
   T: 'transfer',
@@ -33,7 +30,7 @@ function splitLiaison(line: string): { content: string; liaison: LiaisonMode } |
   return { content: line.slice(1, -1).trim(), liaison: 'loop' }
 }
 
-function parseDisperseTarget(token: string): {
+function parseNobleTarget(token: string): {
   territory: string
   assignments: string[]
 } | null {
@@ -58,10 +55,9 @@ function parseLine(line: string): Order | null {
   if (tokens.length === 0) return null
 
   const first = tokens[0]
-  if (first === 'H' || first === 'P') {
+  if (first === 'P') {
     if (tokens.length !== 2) return null
-    const type = first === 'H' ? 'hold' : 'pillage'
-    return { type, position: tokens[1], targets: [], liaison }
+    return { type: 'pillage', position: tokens[1], targets: [], liaison }
   }
 
   if (tokens.length < 2) return null
@@ -69,8 +65,7 @@ function parseLine(line: string): Order | null {
   const symbol = tokens[1]
   const type = SYMBOL_TO_TYPE[symbol]
   switch (type) {
-    case 'attack':
-    case 'join': {
+    case 'attack': {
       if (tokens.length !== 3) return null
       return { type, position, targets: [tokens[2]], liaison }
     }
@@ -88,23 +83,6 @@ function parseLine(line: string): Order | null {
       const amount = Number(tokens[3])
       if (!Number.isInteger(amount) || amount < 1) return null
       return { type, position, targets: [tokens[2]], amount, liaison }
-    }
-    case 'disperse': {
-      const targets: string[] = []
-      const nobleAssignments: Record<string, string[]> = {}
-      for (const token of tokens.slice(2)) {
-        const parsed = parseDisperseTarget(token)
-        if (!parsed) return null
-        targets.push(parsed.territory)
-        if (parsed.assignments.length > 0) {
-          nobleAssignments[parsed.territory] = [
-            ...(nobleAssignments[parsed.territory] ?? []),
-            ...parsed.assignments,
-          ]
-        }
-      }
-      if (targets.length === 0) return null
-      return { type, position, targets, nobleAssignments, liaison }
     }
     case 'maneuver': {
       const targets: string[] = []
@@ -126,7 +104,7 @@ function parseLine(line: string): Order | null {
           count = Number(parts[1])
         }
         if (/[+/]/.test(code) || code === '') return null
-        const parsed = parseDisperseTarget(code + tail)
+        const parsed = parseNobleTarget(code + tail)
         if (!parsed) return null
         targets.push(parsed.territory)
         counts.push(count)

@@ -11,11 +11,6 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
 
-func ptrID(id string) *models.PlayerID {
-	p := models.PlayerID(id)
-	return &p
-}
-
 func ptrArmyID(id string) *models.ArmyID {
 	a := models.ArmyID(id)
 	return &a
@@ -393,7 +388,7 @@ func TestValidateAssignedChain(t *testing.T) {
 		CurrentIndex: 0,
 		Orders: []models.Order{
 			{ID: "O1", Type: models.OrderTypeAttack, ArmyID: "A1", PositionID: "ROS", TargetIDs: []models.TerritoryID{"BCL"}, NobleAssignments: nil, Liaison: models.LiaisonModeSingle},
-			{ID: "O2", Type: models.OrderTypeDisperse, ArmyID: "A1", PositionID: "BCL", TargetIDs: []models.TerritoryID{"BCL"}, NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BCL": {"HUG"}}, Liaison: models.LiaisonModeLoop},
+			{ID: "O2", Type: models.OrderTypeManeuver, ArmyID: "A1", PositionID: "BCL", TargetIDs: []models.TerritoryID{"BCL"}, Counts: []int{1}, NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BCL": {"HUG"}}, Liaison: models.LiaisonModeLoop},
 		},
 	}}
 	g.NextChainID = 2
@@ -792,8 +787,9 @@ func TestGameStateJSONRoundTrip(t *testing.T) {
 	g.Chains = []models.Chain{{
 		ID: "C1", NobleID: "N1", ArmyID: "A1", CurrentIndex: 0,
 		Orders: []models.Order{{
-			ID: "O1", Type: models.OrderTypeDisperse, ArmyID: "A1", PositionID: "ROS",
+			ID: "O1", Type: models.OrderTypeManeuver, ArmyID: "A1", PositionID: "ROS",
 			TargetIDs:        []models.TerritoryID{"ROS"},
+			Counts:           []int{1},
 			NobleAssignments: map[models.TerritoryID][]models.NobleCode{"ROS": {"HUG", "*"}},
 			Liaison:          models.LiaisonModeLoop,
 		}},

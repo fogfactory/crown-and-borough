@@ -54,7 +54,7 @@ function CarrierDisc({
   )
 }
 
-/** Marks the leg a dispersion's nobles take: the pawn silhouette in a disc of the order's colour. */
+/** Marks the leg a maneuver's nobles take: the pawn silhouette in a disc of the order's colour. */
 function NobleCarrierMark({
   x,
   y,

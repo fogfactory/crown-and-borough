@@ -8,7 +8,7 @@ type ChainID string
 // in source order.
 type OrderID string
 
-// NobleCode preserves a noble trigram in syntax-derived dispersion assignments.
+// NobleCode preserves a noble trigram in syntax-derived maneuver assignments.
 // The value "*" represents every remaining noble.
 type NobleCode string
 
@@ -19,13 +19,10 @@ type OrderType string
 const (
 	OrderTypeAttack   OrderType = "attack"
 	OrderTypeSupport  OrderType = "support"
-	OrderTypeHold     OrderType = "hold"
-	OrderTypeJoin     OrderType = "join"
 	OrderTypePillage  OrderType = "pillage"
-	OrderTypeDisperse OrderType = "disperse"
 	OrderTypeTransfer OrderType = "transfer"
 	// OrderTypeManeuver is the M order: it splits an army into groups sent to
-	// adjacent (or the same) territories. It replaces J, D and H.
+	// adjacent (or the same) territories.
 	OrderTypeManeuver OrderType = "maneuver"
 )
 
@@ -36,8 +33,7 @@ const ManeuverRest = -1
 // IsValid reports whether the order type is known to the command model.
 func (t OrderType) IsValid() bool {
 	switch t {
-	case OrderTypeAttack, OrderTypeSupport, OrderTypeHold, OrderTypeJoin,
-		OrderTypePillage, OrderTypeDisperse, OrderTypeTransfer, OrderTypeManeuver:
+	case OrderTypeAttack, OrderTypeSupport, OrderTypePillage, OrderTypeTransfer, OrderTypeManeuver:
 		return true
 	}
 	return false
@@ -138,14 +134,14 @@ type Order struct {
 	// PositionID comes from the explicit territory code in the order line and is
 	// required by validation and P1.4 resolution.
 	PositionID TerritoryID `json:"position"`
-	// TargetIDs come from territory codes in A, S, J, and D orders. Validation
+	// TargetIDs come from territory codes in A, S, and M orders. Validation
 	// checks them and P1.4 resolution consumes them.
 	TargetIDs []TerritoryID `json:"targets"`
 	// Counts is parallel to TargetIDs for maneuver orders: the number of
 	// troops of each destination, or ManeuverRest for "+".
 	Counts []int `json:"counts,omitempty"`
-	// NobleAssignments comes from D-order asterisks and is consumed by reception
-	// coverage checks and P1.4 dispersion resolution.
+	// NobleAssignments comes from M-order asterisks and is consumed by P1.4
+	// maneuver resolution.
 	NobleAssignments map[TerritoryID][]NobleCode `json:"nobleAssignments"`
 	// Liaison comes from parentheses around an order line and is consumed by P1.4
 	// progression after the order outcome is known.
@@ -272,16 +268,6 @@ func (t DeckOrderType) IsAppeasement() bool {
 	return t == DeckOrderTypeAppeaseRite || t == DeckOrderTypeAppeasePaid
 }
 
-// PendingDisperse records unresolved branches of a looped dispersion after
-// completed branches have already left the source army. The command chain stays
-// with its original carrier while the residual army retries these branches.
-type PendingDisperse struct {
-	ArmyID           ArmyID                      `json:"army"`
-	SourceID         TerritoryID                 `json:"source"`
-	TargetIDs        []TerritoryID               `json:"targets"`
-	NobleAssignments map[TerritoryID][]NobleCode `json:"nobleAssignments"`
-}
-
 // Chain is a received sequence of orders carried by one army.
 type Chain struct {
 	// ID is allocated by reception and remains stable while the chain exists.
@@ -299,9 +285,6 @@ type Chain struct {
 	// EmittedTurn is the game turn at which the chain was received. Chains
 	// stored before the field existed leave it zero; use EffectiveEmittedTurn.
 	EmittedTurn int `json:"emittedTurn,omitempty"`
-	// PendingDisperse is set only while a looped D retries its unresolved
-	// residual branches. It is internal resolution state, not source syntax.
-	PendingDisperse *PendingDisperse `json:"pendingDisperse,omitempty"`
 }
 
 // EffectiveEmittedTurn returns the turn at which the chain was emitted: the

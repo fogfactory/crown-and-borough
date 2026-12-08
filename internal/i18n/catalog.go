@@ -48,7 +48,6 @@ const (
 	ErrorCandidacyAlreadyFiled   = "error.candidacy.already_filed"
 
 	WarningChainReplaced         = "warning.chain_replaced"
-	WarningDeprecatedOrder       = "warning.deprecated_order"
 	WarningStarvingAttack        = "warning.starving_attack"
 	WarningStarvingSupport       = "warning.starving_support"
 	WarningStarvingTransfer      = "warning.starving_transfer"
@@ -57,8 +56,7 @@ const (
 	WarningTransferSourceLost    = "warning.transfer_source_lost"
 	WarningTransferDestination   = "warning.transfer_destination"
 	WarningTransferBlocked       = "warning.transfer_blocked"
-	WarningDisperseNobles        = "warning.disperse_nobles"
-	WarningDisperseTooMany       = "warning.disperse_too_many"
+	WarningManeuverNobles        = "warning.maneuver_nobles"
 	WarningSupportAttacker       = "warning.support_attacker"
 	WarningSupportNoAttack       = "warning.support_no_attack"
 	WarningSupportOpposing       = "warning.support_opposing"
@@ -82,8 +80,6 @@ const (
 	ParseOffensiveSupportDash        = "error.parse.offensive_support_dash"
 	ParseManeuverDestinationRequired = "error.parse.maneuver_destination_required"
 	ParseManeuverCount               = "error.parse.maneuver_count"
-	ParseDisperseDestinationRequired = "error.parse.disperse_destination_required"
-	ParseAssignmentDestination       = "error.parse.assignment_destination"
 	ParseAssignmentEmptyNoble        = "error.parse.assignment_empty_noble"
 	ParseAssignmentInvalidNoble      = "error.parse.assignment_invalid_noble"
 	ParseAssignmentUnknownNoble      = "error.parse.assignment_unknown_noble"
@@ -156,11 +152,13 @@ const (
 	ValidationUnexpectedNobleAssignments   = "error.validation.unexpected_noble_assignments"
 	ValidationUnknownPosition              = "error.validation.unknown_position"
 	ValidationUnknownTarget                = "error.validation.unknown_target"
-	ValidationJoinNotLast                  = "error.validation.join_not_last"
 	ValidationUnexpectedTarget             = "error.validation.unexpected_target"
 	ValidationMissingTarget                = "error.validation.missing_target"
 	ValidationTooManyTargets               = "error.validation.too_many_targets"
-	ValidationNotAdjacent                  = "error.validation.not_adjacent"
+	ValidationNotAdjacentAttack            = "error.validation.not_adjacent_attack"
+	ValidationNotAdjacentSupport           = "error.validation.not_adjacent_support"
+	ValidationNotAdjacentSupportedAttack   = "error.validation.not_adjacent_supported_attack"
+	ValidationNotAdjacentManeuver          = "error.validation.not_adjacent_maneuver"
 	ValidationSupportSamePosition          = "error.validation.support_same_position"
 	ValidationUnknownAssignmentDestination = "error.validation.unknown_assignment_destination"
 	ValidationAssignmentDestinationMissing = "error.validation.assignment_destination_missing"
@@ -182,7 +180,6 @@ const (
 	AssignmentEmissionCapacity = "error.assignment.emission_capacity"
 	AssignmentNoArmy           = "error.assignment.no_army"
 	AssignmentArmyNotOwned     = "error.assignment.army_not_owned"
-	AssignmentPendingDisperse  = "error.assignment.pending_disperse"
 	AssignmentChainIDInUse     = "error.assignment.chain_id_in_use"
 	ReceptionConcurrent        = "error.reception.concurrent"
 )
@@ -207,7 +204,6 @@ func init() {
 	register(ErrorNobleNotOwned, "noble %q belongs to player %q", "le noble %q appartient au joueur %q")
 	register(ErrorDuplicateEmission, "noble %q appears more than once", "le noble %q apparaît plusieurs fois")
 	register(ErrorTransferPathBlocked, "the transfer route from %q to %q is blocked", "la route de transfert de %q vers %q est bloquée")
-	register(WarningDeprecatedOrder, "%s is deprecated and will be removed: use the maneuver M instead (here: %s)", "%s est déprécié et sera supprimé : utilise la manœuvre M à la place (ici : %s)")
 	register(WarningChainReplaced, "this chain replaces the one under way for the army on %q, which is dropped", "cette chaîne remplace celle en cours de l'armée en %q, qui est abandonnée")
 	register(WarningStarvingAttack, "the army on %q is starving and cannot attack: this order will fail", "l'armée en %q est affamée et ne peut pas attaquer : cet ordre échouera")
 	register(WarningStarvingSupport, "the army on %q is starving and cannot support: this support will count for nothing", "l'armée en %q est affamée et ne peut pas soutenir : ce soutien ne comptera pas")
@@ -217,8 +213,7 @@ func init() {
 	register(WarningTransferSourceLost, "the army on %q is not on a territory you control: it cannot send a transfer", "l'armée en %q n'est pas sur un territoire que tu contrôles : elle ne peut pas envoyer de transfert")
 	register(WarningTransferDestination, "the transfer from %q has no valid recipient: the destination does not accept it", "le transfert depuis %q n'a pas de destinataire valide : la destination ne peut pas le recevoir")
 	register(WarningTransferBlocked, "no supply route lets the transfer from %q reach its destination", "aucune route de ravitaillement ne permet au transfert depuis %q d'atteindre sa destination")
-	register(WarningDisperseNobles, "the noble assignments of the order from %q cannot be honored: the order will be invalid", "les affectations de nobles de l'ordre depuis %q ne peuvent pas être respectées : l'ordre sera invalide")
-	register(WarningDisperseTooMany, "the looped dispersion from %q lists %d destinations for %d troops: it will be invalid", "la dispersion en boucle depuis %q liste %d destinations pour %d troupes : elle sera invalide")
+	register(WarningManeuverNobles, "the noble assignments of the order from %q cannot be honored: the order will be invalid", "les affectations de nobles de l'ordre depuis %q ne peuvent pas être respectées : l'ordre sera invalide")
 	register(WarningSupportAttacker, "the army on %q attacks this turn: it gives up the defensive support of %q", "l'armée en %q attaque ce tour : elle renonce au soutien défensif de %q")
 	register(WarningSupportNoAttack, "the army on %q does not attack %q this turn: the support of %q has nothing to support", "l'armée en %q n'attaque pas %q ce tour : le soutien de %q n'a rien à soutenir")
 	register(WarningSupportOpposing, "this support reinforces the army on %q, which belongs to %q and not to you", "ce soutien renforce l'armée en %q, qui appartient à %q et non à toi")
@@ -243,8 +238,6 @@ func init() {
 	register(ParseOffensiveSupportDash, "offensive S requires - before its attack destination", "un S offensif exige - avant sa destination d'attaque")
 	register(ParseManeuverDestinationRequired, "M requires at least one destination code", "M exige au moins un code de destination")
 	register(ParseManeuverCount, "invalid troop count %q: expected /N with N >= 1 or +", "effectif %q invalide : /N avec N >= 1 ou + attendu")
-	register(ParseDisperseDestinationRequired, "D requires at least one destination code", "D exige au moins un code de destination")
-	register(ParseAssignmentDestination, "a noble assignment requires a destination code before *", "une affectation de nobles exige un code de destination avant *")
 	register(ParseAssignmentEmptyNoble, "a noble assignment contains an empty noble code", "une affectation de nobles contient un code de noble vide")
 	register(ParseAssignmentInvalidNoble, "invalid noble code %q in a noble assignment", "code de noble %q invalide dans une affectation de nobles")
 	register(ParseAssignmentUnknownNoble, "noble code %q does not exist", "le code de noble %q n'existe pas")
@@ -316,11 +309,13 @@ func init() {
 	register(ValidationUnexpectedNobleAssignments, "%s does not accept noble assignments", "%s n'accepte pas d'affectations de nobles")
 	register(ValidationUnknownPosition, "position %q does not exist", "la position %q n'existe pas")
 	register(ValidationUnknownTarget, "territory target %q does not exist", "la cible de territoire %q n'existe pas")
-	register(ValidationJoinNotLast, "J must be the last order in a chain", "J doit être le dernier ordre d'une chaîne")
 	register(ValidationUnexpectedTarget, "%s does not accept territory targets", "%s n'accepte pas de cibles de territoire")
 	register(ValidationMissingTarget, "%s requires one territory target", "%s exige une cible de territoire")
 	register(ValidationTooManyTargets, "%s accepts one territory target", "%s accepte une cible de territoire")
-	register(ValidationNotAdjacent, "%s target %q is not next to %q across a border this order can cross", "la cible %s %q n'est pas voisine de %q par une frontière que cet ordre peut franchir")
+	register(ValidationNotAdjacentAttack, "A target %q is not across a plain border from %q", "la cible A %q n'est pas de l'autre côté d'une frontière simple de %q")
+	register(ValidationNotAdjacentSupport, "S target %q is not next to %q across a plain border or a marsh", "la cible S %q n'est pas voisine de %q par une frontière simple ou un marais")
+	register(ValidationNotAdjacentSupportedAttack, "S: the supported army %q is not across a plain border from the attack destination %q", "S : l'armée soutenue %q n'est pas de l'autre côté d'une frontière simple de la destination d'attaque %q")
+	register(ValidationNotAdjacentManeuver, "M target %q is not next to %q: a maneuver crosses plain borders, marshes and lakes, not mountains", "la cible M %q n'est pas voisine de %q : la manœuvre traverse frontières simples, marais et lacs, pas les montagnes")
 	register(ValidationSupportSamePosition, "defensive S cannot support its own position", "un S défensif ne peut pas soutenir sa propre position")
 	register(ValidationUnknownAssignmentDestination, "assignment destination %q does not exist", "la destination d'affectation %q n'existe pas")
 	register(ValidationAssignmentDestinationMissing, "assignment destination %q is not listed among the order's destinations", "la destination d'affectation %q n'est pas listée parmi les destinations de l'ordre")
@@ -342,7 +337,6 @@ func init() {
 	register(AssignmentEmissionCapacity, "noble %q has already emitted in turn %d", "le noble %q a déjà émis au tour %d")
 	register(AssignmentNoArmy, "no army occupies receiving position %q", "aucune armée n'occupe la position de réception %q")
 	register(AssignmentArmyNotOwned, "army at receiving position %q belongs to %q, not emitting noble owner %q", "l'armée à la position de réception %q appartient à %q, et non au propriétaire du noble émetteur %q")
-	register(AssignmentPendingDisperse, "army at receiving position %q executes pending dispersion for chain %q", "l'armée à la position de réception %q exécute une dispersion en attente pour la chaîne %q")
 	register(AssignmentChainIDInUse, "next chain id %q is already in use", "le prochain identifiant de chaîne %q est déjà utilisé")
 	register(ReceptionConcurrent, "concurrent reception: army at %q was targeted by %d chains in turn %d", "réception concurrente : l'armée en %q a été ciblée par %d chaînes au tour %d")
 }

@@ -14,11 +14,13 @@ describe('FaqPanel', () => {
 
     expect(screen.getByRole('heading', { name: 'FAQ tactique' })).toBeInTheDocument()
     expect(
-      screen.getByText('Pourquoi joindre avant d’attaquer ?', { exact: true }),
+      screen.getByText('Pourquoi regrouper ses armées avant d’attaquer ?', {
+        exact: true,
+      }),
     ).toBeInTheDocument()
     expect(screen.getByText(/Quel est l’effet des moulins/)).toBeInTheDocument()
     expect(
-      screen.getByText(/Une dispersion est un partage pacifique/),
+      screen.getByText(/Une manœuvre est un déplacement pacifique/),
     ).toBeInTheDocument()
     expect(screen.getByText(/Où va mon armée vaincue/)).toBeInTheDocument()
     expect(screen.getByText(/Comment fonctionne un transfert/)).toBeInTheDocument()
@@ -50,11 +52,11 @@ describe('FaqPanel', () => {
 
     expect(screen.getByRole('heading', { name: 'Tactical FAQ' })).toBeInTheDocument()
     expect(
-      screen.getByText('Why join before attacking?', { exact: true }),
+      screen.getByText('Why gather armies before attacking?', { exact: true }),
     ).toBeInTheDocument()
     expect(screen.getByText(/How do mills affect production/)).toBeInTheDocument()
     expect(
-      screen.getByText(/A dispersal is peaceful strength-0 splitting/),
+      screen.getByText(/A maneuver is peaceful strength-0 movement/),
     ).toBeInTheDocument()
     expect(screen.getByText(/Where does my defeated army retreat/)).toBeInTheDocument()
     expect(screen.getByText(/How does a resource transfer/)).toBeInTheDocument()

@@ -241,8 +241,6 @@ function lineWords(line: string): string[] {
   return cleanOrderLine(line).replace(/[()-]/g, ' ').split(/\s+/).filter(Boolean)
 }
 
-const STAYING_VERBS = new Set(['H', 'P'])
-const MOVING_VERBS = new Set(['A', 'J'])
 /** Where the army of a chain stands once `lines` are carried out, as far as their words tell. */
 function chainPosition(lines: string[]): string | undefined {
   let position: string | undefined
@@ -250,11 +248,11 @@ function chainPosition(lines: string[]): string | undefined {
     const words = lineWords(line)
     // A lone word is the header of the noble, not an order.
     if (words.length < 2) continue
-    if (STAYING_VERBS.has(words[0])) position = words[1]
-    // After a dispersal the chain follows the army of its last destination (engine rule, specs/gdd.md).
-    else if ((words[1] === 'D' || words[1] === 'M') && words.length > 2)
+    if (words[0] === 'P') position = words[1]
+    // After a maneuver the chain follows the army of its last destination (engine rule, specs/gdd.md).
+    else if (words[1] === 'M' && words.length > 2)
       position = words[words.length - 1].split(/[*/+]/)[0]
-    else position = MOVING_VERBS.has(words[1]) && words[2] ? words[2] : words[0]
+    else position = words[1] === 'A' && words[2] ? words[2] : words[0]
   }
   return position
 }
@@ -277,7 +275,7 @@ function chainSlotCodes(
   const position = chainPosition(lines)
   const around = (territory: string, reach: BorderReach) =>
     index.neighbours(territory, reach)
-  if (current.length === 0 || (current.length === 1 && STAYING_VERBS.has(current[0]))) {
+  if (current.length === 0 || (current.length === 1 && current[0] === 'P')) {
     // `XXX` is always an army of the player: the one the chain follows first.
     return position
       ? [position, ...index.slots.ownArmy.filter((code) => code !== position)]
@@ -303,9 +301,8 @@ function chainSlotCodes(
     }
     return undefined
   }
-  if (current.length === 2 && MOVING_VERBS.has(verb))
-    return around(origin, reachOfOrder(verb))
-  if (verb === 'D' || verb === 'M') return [origin, ...around(origin, reachOfOrder(verb))]
+  if (current.length === 2 && verb === 'A') return around(origin, reachOfOrder(verb))
+  if (verb === 'M') return [origin, ...around(origin, reachOfOrder(verb))]
   return undefined
 }
 

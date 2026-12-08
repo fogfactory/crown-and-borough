@@ -256,12 +256,12 @@ describe('buildIntentions', () => {
 
   it('renders every order in a draft, including the first order', () => {
     const intentions = buildIntentions(map, stateWith(), 'P1', {
-      HUG: 'HUG\nH ROS\nROS A BRU',
+      HUG: 'HUG\nP ROS\nROS A BRU',
     })
 
     expect(intentions).toHaveLength(2)
     expect(intentions.map(({ symbol, turn }) => ({ symbol, turn }))).toEqual([
-      { symbol: 'H', turn: 1 },
+      { symbol: 'P', turn: 1 },
       { symbol: 'A', turn: 2 },
     ])
     expect(intentions.map(({ turnLabel }) => turnLabel)).toEqual(['1', '2'])
@@ -279,16 +279,6 @@ describe('buildIntentions', () => {
     expect(intentions[1].segments[0].to).toEqual([25, 75])
   })
 
-  it('renders a join toward the destination center', () => {
-    const intentions = buildIntentions(map, stateWith(), 'P1', {
-      HUG: 'HUG\nROS J BRU',
-    })
-
-    expect(intentions[0].turn).toBe(1)
-    expect(intentions[0].segments[0]).toMatchObject({ kind: 'movement' })
-    expect(intentions[0].segments[0].to).toEqual([75, 25])
-  })
-
   it('renders defensive support toward the supported territory center', () => {
     const intentions = buildIntentions(map, stateWith(), 'P1', {
       HUG: 'HUG\nROS S BRU',
@@ -301,29 +291,13 @@ describe('buildIntentions', () => {
 
   it('renders offensive support toward the frontier where the attack happens', () => {
     const intentions = buildIntentions(supportMap, supportState(), 'P1', {
-      HUG: 'HUG\nART H\nART S BOR - CID',
+      HUG: 'HUG\nART S BOR - CID',
     })
 
     expect(intentions).toHaveLength(1)
     expect(intentions[0].turn).toBe(1)
     expect(intentions[0].segments[0]).toMatchObject({ kind: 'support-offensive' })
     expect(intentions[0].segments[0].to).toEqual([75, 50])
-  })
-
-  it('renders one arrow per disperse destination and a loop for the origin', () => {
-    const intentions = buildIntentions(map, stateWith(), 'P1', {
-      HUG: 'HUG\nROS D BRU CHA ROS',
-    })
-
-    expect(intentions).toHaveLength(1)
-    const { segments } = intentions[0]
-    expect(segments.map((segment) => segment.kind)).toEqual([
-      'loop',
-      'movement',
-      'movement',
-    ])
-    expect(segments[0].from).toEqual([...ROS_CENTROID])
-    expect(segments[0].to).toEqual([...ROS_CENTROID])
   })
 
   it('draws the legs the server plans for a maneuver', () => {
@@ -395,13 +369,11 @@ describe('buildIntentions', () => {
       expect(
         buildIntentionsFromOrders(watery, stateWith(), 'P1', { HUG: [leg] }),
       ).toHaveLength(1)
-      expect(draw('ROS J BRU')).toEqual([])
       expect(draw('ROS S BRU')).toEqual([])
       expect(draw('ROS A BRU')).toEqual([])
     })
 
-    it('lets a marsh carry a support and a join but not an attack', () => {
-      expect(draw('ROS J CHA')).toHaveLength(1)
+    it('lets a marsh carry a support but not an attack', () => {
       expect(draw('ROS S CHA')).toHaveLength(1)
       expect(draw('ROS A CHA')).toEqual([])
     })
@@ -420,62 +392,11 @@ describe('buildIntentions', () => {
     )
   })
 
-  it('numbers the following turn for a disperse draft order', () => {
-    const intentions = buildIntentions(map, stateWith(), 'P1', {
-      HUG: 'HUG\nROS D BRU ROS',
-    })
-
-    expect(intentions[0].turn).toBe(1)
-  })
-
-  it('renders the residual loop when a disperse leaves troops at the origin', () => {
-    const implicit = buildIntentions(map, stateWith(), 'P1', {
-      HUG: 'HUG\nROS D BRU',
-    })
-    const explicit = buildIntentions(map, stateWith(), 'P1', {
-      HUG: 'HUG\nROS D ROS BRU',
-    })
-
-    expect(implicit[0].segments.map((segment) => segment.kind)).toEqual([
-      'loop',
-      'movement',
-    ])
-    expect(explicit[0].segments.map((segment) => segment.kind)).toEqual([
-      'loop',
-      'movement',
-    ])
-    expect(implicit[0].segments).toEqual(explicit[0].segments)
-  })
-
-  it('does not render a loop when every troop is assigned to a destination', () => {
-    const emptied = buildIntentions(
-      map,
-      stateWith({
-        territories: baseState.territories.map((territory, index) =>
-          index === 0
-            ? { ...territory, army: { owner: 'P1', size: 2, chain: null } }
-            : territory,
-        ),
-      }),
-      'P1',
-      { HUG: 'HUG\nROS D BRU CHA' },
-    )
-
-    expect(emptied[0].segments.map((segment) => segment.kind)).toEqual([
-      'movement',
-      'movement',
-    ])
-  })
-
-  it('renders hold and pillage as stationary icons without segments', () => {
-    const held = buildIntentions(map, stateWith(), 'P1', {
-      HUG: 'HUG\nH ROS',
-    })
+  it('renders pillage as a stationary icon without segments', () => {
     const pillaged = buildIntentions(map, stateWith(), 'P1', {
       HUG: 'HUG\nP ROS',
     })
 
-    expect(held[0]).toMatchObject({ symbol: 'H', turn: 1, segments: [] })
     expect(pillaged[0]).toMatchObject({ symbol: 'P', turn: 1, segments: [] })
   })
 
@@ -483,19 +404,14 @@ describe('buildIntentions', () => {
     const loopedSupport = buildIntentions(map, stateWith(), 'P1', {
       HUG: 'HUG\n(ROS S BRU)\nBRU A CHA',
     })
-    const loopedHold = buildIntentions(map, stateWith(), 'P1', {
-      HUG: 'HUG\n(H ROS)\nROS A BRU',
-    })
-    const loopedDisperse = buildIntentions(map, stateWith(), 'P1', {
-      HUG: 'HUG\n(ROS D BRU CHA)',
+    const loopedPillage = buildIntentions(map, stateWith(), 'P1', {
+      HUG: 'HUG\n(P ROS)\nROS A BRU',
     })
 
     expect(loopedSupport).toHaveLength(2)
     expect(loopedSupport.map(({ turnLabel }) => turnLabel)).toEqual(['?', '?'])
-    expect(loopedHold).toHaveLength(2)
-    expect(loopedHold.map(({ turnLabel }) => turnLabel)).toEqual(['?', '?'])
-    expect(loopedDisperse).toHaveLength(1)
-    expect(loopedDisperse[0].turnLabel).toBe('?')
+    expect(loopedPillage).toHaveLength(2)
+    expect(loopedPillage.map(({ turnLabel }) => turnLabel)).toEqual(['?', '?'])
   })
 
   it('ignores invalid orders without breaking the rest of the parse', () => {
@@ -523,7 +439,7 @@ describe('buildIntentions', () => {
 
   it('does not render anything during winter', () => {
     const intentions = buildIntentions(map, stateWith({ season: 'winter' }), 'P1', {
-      HUG: 'HUG\nH ROS\nROS A BRU',
+      HUG: 'HUG\nP ROS\nROS A BRU',
     })
 
     expect(intentions).toHaveLength(0)
@@ -590,7 +506,7 @@ describe('buildIntentions', () => {
                       liaison: 'single',
                     },
                     {
-                      type: 'hold',
+                      type: 'pillage',
                       position: 'BRU',
                       targets: [],
                       liaison: 'loop',
@@ -612,7 +528,7 @@ describe('buildIntentions', () => {
     )
 
     expect(intentions.map(({ symbol, turn }) => ({ symbol, turn }))).toEqual([
-      { symbol: 'H', turn: 1 },
+      { symbol: 'P', turn: 1 },
     ])
   })
 
@@ -646,7 +562,7 @@ describe('buildIntentions', () => {
                         liaison: 'single',
                       },
                       {
-                        type: 'hold',
+                        type: 'pillage',
                         position: 'CHA',
                         targets: [],
                         liaison: 'single',
@@ -675,7 +591,7 @@ describe('buildIntentions', () => {
       source: 'chain',
     })
     expect(intentionsWithChain[1].from).toEqual([75, 25])
-    expect(intentionsWithChain[2]).toMatchObject({ symbol: 'H', turn: 3 })
+    expect(intentionsWithChain[2]).toMatchObject({ symbol: 'P', turn: 3 })
   })
 
   it('renders the current order for an installed chain', () => {
@@ -700,7 +616,7 @@ describe('buildIntentions', () => {
                         liaison: 'single',
                       },
                       {
-                        type: 'join',
+                        type: 'support',
                         position: 'BRU',
                         targets: ['CHA'],
                         liaison: 'single',
@@ -718,7 +634,7 @@ describe('buildIntentions', () => {
 
     expect(intentions).toHaveLength(2)
     expect(intentions[0]).toMatchObject({ symbol: 'A', turn: 1, source: 'chain' })
-    expect(intentions[1]).toMatchObject({ symbol: 'J', turn: 2, source: 'chain' })
+    expect(intentions[1]).toMatchObject({ symbol: 'S', turn: 2, source: 'chain' })
     expect(intentions[1].from).toEqual([75, 25])
   })
 
@@ -744,7 +660,7 @@ describe('buildIntentions', () => {
                         liaison: 'single',
                       },
                       {
-                        type: 'hold',
+                        type: 'pillage',
                         position: 'BRU',
                         targets: [],
                         liaison: 'loop',
@@ -790,7 +706,7 @@ describe('buildIntentions', () => {
                         liaison: 'single',
                       },
                       {
-                        type: 'join',
+                        type: 'support',
                         position: 'ROS',
                         targets: ['CHA'],
                         liaison: 'single',
@@ -811,7 +727,7 @@ describe('buildIntentions', () => {
 
   it('ignores drafts from non-owned or dungeon nobles', () => {
     const dungeonNoble = buildIntentions(map, stateWith(), 'P1', {
-      ENN: 'ENN\nH ROS\nROS A BRU',
+      ENN: 'ENN\nP ROS\nROS A BRU',
     })
     const hostageNoble = buildIntentions(
       map,
@@ -829,7 +745,7 @@ describe('buildIntentions', () => {
         ],
       }),
       'P1',
-      { OTG: 'OTG\nH BRU\nBRU S ROS' },
+      { OTG: 'OTG\nP BRU\nBRU S ROS' },
     )
 
     expect(dungeonNoble).toHaveLength(0)
@@ -838,7 +754,7 @@ describe('buildIntentions', () => {
 
   it('drops a draft order when no owned army is at the order position', () => {
     const intentions = buildIntentions(map, stateWith(), 'P1', {
-      HUG: 'HUG\nH BRU\nBRU A ROS',
+      HUG: 'HUG\nP BRU\nBRU A ROS',
     })
 
     expect(intentions).toHaveLength(0)
@@ -847,11 +763,11 @@ describe('buildIntentions', () => {
   describe('support geometry', () => {
     const offensive = () =>
       buildIntentions(supportMap, supportState(), 'P1', {
-        HUG: 'HUG\nART H\nART S BOR - CID',
+        HUG: 'HUG\nART S BOR - CID',
       })[0].segments[0]
     const defensive = () =>
       buildIntentions(supportMap, supportState(), 'P1', {
-        HUG: 'HUG\nART H\nART S BOR',
+        HUG: 'HUG\nART S BOR',
       })[0].segments[0]
 
     it('values a support as the army size plus one for its noble', () => {
@@ -1081,7 +997,7 @@ describe('buildIntentions', () => {
       const [intention] = anchorIntentions(
         supportMap,
         buildIntentions(supportMap, supportState(), 'P1', {
-          HUG: 'HUG\nART H\nART S BOR',
+          HUG: 'HUG\nART S BOR',
         }),
         new Map([['ART', [10, 10]]]),
       )

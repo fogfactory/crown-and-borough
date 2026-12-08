@@ -15,10 +15,7 @@ import type {
 const SYMBOLS: Record<OrderType, string> = {
   attack: 'A',
   support: 'S',
-  hold: 'H',
-  join: 'J',
   pillage: 'P',
-  disperse: 'D',
   maneuver: 'M',
   transfer: 'T',
 }
@@ -77,7 +74,7 @@ export interface IntentSegment {
   kind: IntentSegmentKind
   defensive?: DefensiveSupport
   offensive?: OffensiveSupport
-  /** Nobles riding this leg of a dispersion or maneuver (`*` stands for all the remaining ones). */
+  /** Nobles riding this leg of a maneuver (`*` stands for all the remaining ones). */
   nobles?: string[]
   /** The order sheet (the chain) follows the group of this leg: the last destination of a maneuver. */
   carriesChain?: boolean
@@ -493,42 +490,6 @@ function isInvalidLoop(map: MapData, order: Order): boolean {
   return false
 }
 
-/**
- * The legs of an order that splits an army: a loop for the troops that stay on
- * the origin, then one arrow per distinct destination, in order. `extras`
- * adds what a leg carries. Null when a destination is unknown or not adjacent.
- */
-function splitSegments(
-  map: MapData,
-  position: string,
-  targets: string[],
-  holdsGround: boolean,
-  extras: (target: string) => Partial<IntentSegment>,
-): IntentSegment[] | null {
-  const from = territoryCentroid(map, position)
-  if (!from) return null
-  for (const target of targets) {
-    if (!known(map, target)) return null
-    if (target !== position && !isAdjacent(map, position, target, reachOfOrder('J'))) {
-      return null
-    }
-  }
-  const segments: IntentSegment[] = []
-  const seen = new Set<string>()
-  if (holdsGround) {
-    segments.push({ from, to: from, kind: 'loop', ...extras(position) })
-    seen.add(position)
-  }
-  for (const target of targets) {
-    if (seen.has(target)) continue
-    seen.add(target)
-    const to = territoryCentroid(map, target)
-    if (!to) return null
-    segments.push({ from, to, kind: 'movement', ...extras(target) })
-  }
-  return segments.length > 0 ? segments : null
-}
-
 function makeIntention(
   map: MapData,
   order: Order,
@@ -584,20 +545,6 @@ function makeIntention(
         segments: [{ from, to, kind: 'attack' }],
       }
     }
-    case 'join': {
-      const target = order.targets?.[0]
-      if (
-        !target ||
-        !known(map, target) ||
-        !isAdjacent(map, position, target, reachOfOrder('J'))
-      ) {
-        return null
-      }
-      if (isInvalidLoop(map, order)) return null
-      const to = territoryCentroid(map, target)
-      if (!to) return null
-      return { ...base, type: order.type, segments: [{ from, to, kind: 'movement' }] }
-    }
     case 'support': {
       const supportValue = territoryState.size + (commanded ? 1 : 0)
       const supported = order.targets?.[0]
@@ -650,20 +597,6 @@ function makeIntention(
         ],
       }
     }
-    case 'disperse': {
-      const targets = order.targets ?? []
-      const segments = splitSegments(
-        map,
-        position,
-        targets,
-        targets.includes(position) || territoryState.size > targets.length,
-        (target) => {
-          const nobles = order.nobleAssignments?.[target]
-          return nobles && nobles.length > 0 ? { nobles } : {}
-        },
-      )
-      return segments && { ...base, type: order.type, segments }
-    }
     case 'maneuver': {
       // The server plans where troops, nobles and the order sheet go.
       const segments: IntentSegment[] = []
@@ -696,7 +629,6 @@ function makeIntention(
       if (!to) return null
       return { ...base, type: order.type, segments: [{ from, to, kind: 'transfer' }] }
     }
-    case 'hold':
     case 'pillage': {
       return { ...base, type: order.type, segments: [] }
     }

@@ -169,7 +169,7 @@ func TestGamesHandlerSupportsAFullVisibilitySpectatorCreator(t *testing.T) {
 	if botNoble.Code == "" {
 		t.Fatal("P2 has no free noble for submitted-order test")
 	}
-	chainText := string(botNoble.Code) + "\nH " + string(botNoble.Location)
+	chainText := string(botNoble.Code) + "\n" + string(botNoble.Location) + " M " + string(botNoble.Location) + "+"
 	botOrders := requestGames(t, handler, http.MethodPost, "/api/games/"+string(created.ID)+"/orders?player=P2", `{"chains":[{"noble":"`+string(botNoble.Code)+`","text":"`+strings.ReplaceAll(chainText, "\n", `\n`)+`"}],"winter":[]}`)
 	if botOrders.Code != http.StatusOK || !strings.Contains(botOrders.Body.String(), `"status":"pending"`) {
 		t.Fatalf("bot submission = %d: %s", botOrders.Code, botOrders.Body.String())
@@ -224,7 +224,7 @@ func TestGamesHandlerMySubmission(t *testing.T) {
 		t.Fatalf("decode state: %v", err)
 	}
 	noble := state.Nobles[0]
-	chainText := string(noble.Code) + "\nH " + string(noble.Location)
+	chainText := string(noble.Code) + "\n" + string(noble.Location) + " M " + string(noble.Location) + "+"
 	reqBody, err := json.Marshal(map[string]any{
 		"chains": []map[string]any{
 			{"noble": noble.Code, "text": chainText},
@@ -320,7 +320,7 @@ func TestGamesHandlerUsesServerActorAndPrivateStateProjection(t *testing.T) {
 	if noble.Code == "" {
 		t.Fatal("P1 has no free noble")
 	}
-	chainText := string(noble.Code) + "\nH " + string(noble.Location) + "\nH " + string(noble.Location)
+	chainText := string(noble.Code) + "\n" + string(noble.Location) + " M " + string(noble.Location) + "+" + "\n" + string(noble.Location) + " M " + string(noble.Location) + "+"
 	encodedChain := strings.ReplaceAll(chainText, "\n", `\n`)
 	first := requestGames(t, handler, http.MethodPost, "/api/games/"+string(created.ID)+"/orders?player=P1", `{"chains":[{"noble":"`+string(noble.Code)+`","text":"`+encodedChain+`"}],"winter":[]}`)
 	if first.Code != http.StatusOK || !strings.Contains(first.Body.String(), `"status":"pending"`) {
