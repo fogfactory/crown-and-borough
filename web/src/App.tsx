@@ -41,7 +41,7 @@ import { useGameIntentions } from '@/lib/use-game-intentions'
 import { useDraftedProjection } from '@/lib/use-drafted-projection'
 import { useSupplyAndTransfer } from '@/lib/use-supply-and-transfer'
 import { SEASON_TINT_BG } from '@/lib/season'
-import { useLocalStorageState, useLocalStorageText } from '@/lib/storage'
+import { useLocalStorageText } from '@/lib/storage'
 import { useIntentionLayers } from '@/lib/use-intention-layers'
 import { LanguageProvider, useLanguage } from '@/i18n/LanguageContext'
 import { firebaseConfigured } from '@/lib/firebase'
@@ -147,11 +147,6 @@ function AppContent() {
   const [seed, setSeed] = useState('')
   const [view, setView] = useState<HotseatView>('game')
   const [activePanel, setActivePanel] = useState<Panel>(desktop ? 'orders' : 'map')
-  const [showTerritoryColors, setShowTerritoryColors] = useLocalStorageState(
-    'cb.territoryColorsOverlay',
-    false,
-  )
-  const [showRegions, setShowRegions] = useLocalStorageState('cb.regionsOverlay', true)
   const [viewedReportTurn, setViewedReportTurn] = useState<number | null>(null)
   const [lineageOpen, setLineageOpen] = useState(false)
   const [rulesNavigation, setRulesNavigation] = useState<{
@@ -159,11 +154,6 @@ function AppContent() {
     key: number
   } | null>(null)
   const intentionLayers = useIntentionLayers()
-  const [showCalamities, setShowCalamities] = useLocalStorageState(
-    'cb.calamitiesOverlay',
-    true,
-  )
-  const [showCards, setShowCards] = useLocalStorageState('cb.cardsOverlay', true)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -504,14 +494,7 @@ function AppContent() {
           winterIntentions={winterIntentions}
           intentionsColor={intentionsColor}
           {...intentionLayers.forPhase(state.phase)}
-          showTerritoryColors={showTerritoryColors}
-          onToggleTerritoryColors={setShowTerritoryColors}
-          showRegions={showRegions}
-          onToggleRegions={setShowRegions}
-          showCalamities={showCalamities}
-          onToggleCalamities={setShowCalamities}
-          showCards={showCards}
-          onToggleCards={setShowCards}
+          transferLine={transferLine}
           specialOrders={specialOrders}
         />
       )

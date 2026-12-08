@@ -527,13 +527,14 @@ func (s *FirestoreStore) writeSeedRanking(transaction *cloudfirestore.Transactio
 func (s *FirestoreStore) writeStartedProjections(transaction *cloudfirestore.Transaction, game gameDocument, canonical canonicalDocument, state *models.GameState) error {
 	id := game.ID
 	revision := store.Revision(game.Revision)
-	views, err := s.viewProjections(id, game.Players, revision, state, game.UpdatedAt)
+	forecast := api.ForecastSupply(state, s.balance)
+	views, err := s.viewProjections(id, game.Players, revision, state, forecast, game.UpdatedAt)
 	if err != nil {
 		return err
 	}
 	var observer *observerDocument
 	if game.SpectatorUID != "" {
-		document, err := s.observerDocument(id, game.SpectatorUID, revision, state, game.UpdatedAt, max(0, game.Turn-1))
+		document, err := s.observerDocument(id, game.SpectatorUID, revision, state, forecast, game.UpdatedAt, max(0, game.Turn-1))
 		if err != nil {
 			return err
 		}
@@ -1046,11 +1047,13 @@ func (s *FirestoreStore) commitResolution(ctx context.Context, claim resolutionC
 			Privacy:       privacyMap,
 			CreatedAt:     updatedAt,
 		}
+		forecast := api.ForecastSupply(report.State, s.balance)
 		views, err := s.viewProjections(
 			snapshot.ID,
 			game.Players,
 			store.Revision(canonical.Revision),
 			report.State,
+			forecast,
 			updatedAt,
 		)
 		if err != nil {
@@ -1072,6 +1075,7 @@ func (s *FirestoreStore) commitResolution(ctx context.Context, claim resolutionC
 				game.SpectatorUID,
 				store.Revision(canonical.Revision),
 				report.State,
+				forecast,
 				updatedAt,
 				rawReport.Turn,
 			)

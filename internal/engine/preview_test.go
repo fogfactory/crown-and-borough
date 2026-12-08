@@ -111,7 +111,12 @@ func TestPreviewOrdersSimulatesEachWinterLine(t *testing.T) {
 		preview.Warnings[0].Source != InputSourceWinter || preview.Warnings[0].Level != WarningLevelError {
 		t.Errorf("warnings = %#v, want the structure_present rejection of line 4 as an error", preview.Warnings)
 	}
-	want := &WinterCostPreview{Spent: testBalance().Costs.Troop, Available: testBalance().StartingResources}
+	// Conserved is half (rounded up) of what the sheet leaves in the stock.
+	left := testBalance().StartingResources - testBalance().Costs.Troop
+	want := &WinterCostPreview{Spent: testBalance().Costs.Troop, Available: testBalance().StartingResources, Conserved: (left + 1) / 2}
+	if wantDebits := []StockDebit{{Territory: capital, Amount: testBalance().Costs.Troop}}; !reflect.DeepEqual(troop.Debits, wantDebits) {
+		t.Errorf("troop debits = %#v, want %#v", troop.Debits, wantDebits)
+	}
 	if !reflect.DeepEqual(preview.WinterCost, want) {
 		t.Errorf("winter cost = %#v, want %#v", preview.WinterCost, want)
 	}
@@ -244,7 +249,8 @@ func TestPreviewOrdersWinterCostSubtractsGivenResources(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PreviewOrders: %v", err)
 	}
-	want := &WinterCostPreview{Given: 3, Available: testBalance().StartingResources - 3}
+	available := testBalance().StartingResources - 3
+	want := &WinterCostPreview{Given: 3, Available: available, Conserved: (available + 1) / 2}
 	if !reflect.DeepEqual(preview.WinterCost, want) {
 		t.Errorf("winter cost = %#v (lines %#v, warnings %#v), want %#v", preview.WinterCost, preview.Winter, preview.Warnings, want)
 	}

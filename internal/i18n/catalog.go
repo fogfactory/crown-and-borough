@@ -25,18 +25,17 @@ type Message struct {
 }
 
 const (
-	ErrorChainsInWinter      = "error.chains_in_winter"
-	ErrorWinterOutOfSeason   = "error.winter_out_of_season"
-	ErrorUnknownPlayer       = "error.unknown_player"
-	ErrorPlayerRequired      = "error.player_required"
-	ErrorForeignChain        = "error.foreign_chain"
-	ErrorForeignWinter       = "error.foreign_winter"
-	ErrorNobleUnknown        = "error.unknown_noble"
-	ErrorNobleMismatch       = "error.noble_mismatch"
-	ErrorNobleNotOwned       = "error.noble_not_owned"
-	ErrorDuplicateEmission   = "error.duplicate_emission"
-	ErrorTransferPathBlocked = "error.transfer_path_blocked"
-	ErrorSupportNoAttack     = "error.support_no_attack"
+	ErrorChainsInWinter    = "error.chains_in_winter"
+	ErrorWinterOutOfSeason = "error.winter_out_of_season"
+	ErrorUnknownPlayer     = "error.unknown_player"
+	ErrorPlayerRequired    = "error.player_required"
+	ErrorForeignChain      = "error.foreign_chain"
+	ErrorForeignWinter     = "error.foreign_winter"
+	ErrorNobleUnknown      = "error.unknown_noble"
+	ErrorNobleMismatch     = "error.noble_mismatch"
+	ErrorNobleNotOwned     = "error.noble_not_owned"
+	ErrorDuplicateEmission = "error.duplicate_emission"
+	ErrorSupportNoAttack   = "error.support_no_attack"
 
 	// Candidacy turn (the call to candidacies inserted before a winter in
 	// which an election is open).
@@ -54,7 +53,7 @@ const (
 	WarningPillageNoInfra        = "warning.pillage_no_infrastructure"
 	WarningPillageRuin           = "warning.pillage_ruin"
 	WarningTransferDestination   = "warning.transfer_destination"
-	WarningTransferBlocked       = "warning.transfer_blocked"
+	WarningTransferOutOfRange    = "warning.transfer_out_of_range"
 	WarningManeuverNobles        = "warning.maneuver_nobles"
 	WarningSupportAttacker       = "warning.support_attacker"
 	WarningSupportNoAttack       = "warning.support_no_attack"
@@ -202,7 +201,6 @@ func init() {
 	register(ErrorCandidacyAlreadyFiled, "you already declared a candidacy in this election", "vous avez déjà déclaré une candidature à cette élection")
 	register(ErrorNobleNotOwned, "noble %q belongs to player %q", "le noble %q appartient au joueur %q")
 	register(ErrorDuplicateEmission, "noble %q appears more than once", "le noble %q apparaît plusieurs fois")
-	register(ErrorTransferPathBlocked, "the transfer route from %q to %q is blocked", "la route de transfert de %q vers %q est bloquée")
 	register(WarningChainReplaced, "this chain replaces the one under way for the army on %q, which is dropped", "cette chaîne remplace celle en cours de l'armée en %q, qui est abandonnée")
 	register(WarningStarvingAttack, "the army on %q is starving and cannot attack: this order will fail", "l'armée en %q est affamée et ne peut pas attaquer : cet ordre échouera")
 	register(WarningStarvingSupport, "the army on %q is starving and cannot support: this support will count for nothing", "l'armée en %q est affamée et ne peut pas soutenir : ce soutien ne comptera pas")
@@ -210,7 +208,7 @@ func init() {
 	register(WarningPillageNoInfra, "there is nothing to pillage on %q", "il n'y a rien à piller en %q")
 	register(WarningPillageRuin, "the infrastructure on %q is a ruin and cannot be pillaged", "l'infrastructure de %q est une ruine et ne peut pas être pillée")
 	register(WarningTransferDestination, "the transfer from %q has no valid recipient: the destination does not accept it", "le transfert depuis %q n'a pas de destinataire valide : la destination ne peut pas le recevoir")
-	register(WarningTransferBlocked, "no supply route lets the transfer from %q reach its destination", "aucune route de ravitaillement ne permet au transfert depuis %q d'atteindre sa destination")
+	register(WarningTransferOutOfRange, "the destination of the transfer from %q is out of range of the supply grid: this transfer will fail", "la destination du transfert depuis %q est hors de portée de la grille de ravitaillement : ce transfert échouera")
 	register(WarningManeuverNobles, "the noble assignments of the order from %q cannot be honored: the order will be invalid", "les affectations de nobles de l'ordre depuis %q ne peuvent pas être respectées : l'ordre sera invalide")
 	register(WarningSupportAttacker, "the army on %q attacks this turn: it gives up the defensive support of %q", "l'armée en %q attaque ce tour : elle renonce au soutien défensif de %q")
 	register(WarningSupportNoAttack, "the army on %q does not attack %q this turn: the support of %q has nothing to support", "l'armée en %q n'attaque pas %q ce tour : le soutien de %q n'a rien à soutenir")

@@ -7,16 +7,21 @@ import {
   winterReasonText,
 } from '@/components/MapMarkers'
 import { ControlShield } from '@/components/MapHeraldry'
+import { AmountBadge } from '@/components/MapSupplyMarks'
+import { useMemo } from 'react'
 import { useLanguage } from '@/i18n/LanguageContext'
-import { centroid } from '@/lib/map-svg-geometry'
-import type { WinterIntention } from '@/lib/winter-overlay'
-import { NEUTRAL_PLAYER_ID, type Territory } from '@/types'
+import { territoryCenters } from '@/lib/map-svg-geometry'
+import { winterSpending, type WinterIntention } from '@/lib/winter-overlay'
+import { NEUTRAL_PLAYER_ID, type Point, type Territory } from '@/types'
 import {
   DEFAULT_PLAYER_COLOR,
   DRAFT_INTENTION_OPACITY,
+  MAP_INK,
   WINTER_ERROR_COLOR,
   WINTER_WARNING_COLOR,
 } from '@/lib/map-palette'
+
+const NO_STOCKS = new Map<string, number>()
 
 /** Drafts (sketched or unsaved) are drawn lighter than sealed orders. */
 function draftProps(intention: WinterIntention) {
@@ -25,6 +30,40 @@ function draftProps(intention: WinterIntention) {
     opacity: draft ? DRAFT_INTENTION_OPACITY : 1,
     'data-intent-draft': draft || undefined,
   }
+}
+
+/** A small parchment tag, centred on (x, y): the spending icons and the stock left. */
+function SpendingTag({
+  x,
+  y,
+  text,
+  color,
+  scale,
+  dataAttr,
+  title,
+}: {
+  x: number
+  y: number
+  text: string
+  color: string
+  scale: number
+  dataAttr: Record<string, string | number>
+  title: string
+}) {
+  return (
+    <g {...dataAttr}>
+      <title>{title}</title>
+      <AmountBadge
+        x={x}
+        y={y}
+        text={text}
+        color={color}
+        scale={scale}
+        width={text.length * 6 + 8}
+        fillOpacity="0.95"
+      />
+    </g>
+  )
 }
 
 /**
@@ -36,12 +75,22 @@ export function WinterOrdersOverlay({
   territories,
   winterIntentions,
   annotationScale,
+  stocks,
 }: {
   territories: Territory[]
   winterIntentions: WinterIntention[]
   annotationScale: number
+  /** Stock of each territory before the orders: the spending layer shows what is left. */
+  stocks?: Map<string, number>
 }) {
   const { t } = useLanguage()
+  const spending = useMemo(
+    () => winterSpending(winterIntentions, stocks ?? NO_STOCKS),
+    [winterIntentions, stocks],
+  )
+  const centers = useMemo(() => territoryCenters(territories), [territories])
+  // Every territory of the overlay is one of `territories`, so it has a centre.
+  const centerOf = (territory: Territory) => centers.get(territory.id) as Point
 
   return (
     <g
@@ -50,7 +99,7 @@ export function WinterOrdersOverlay({
       pointerEvents="none"
     >
       {territories.map((territory) => {
-        const [centerX, centerY] = centroid(territory.points)
+        const [centerX, centerY] = centerOf(territory)
         const localIntentions = winterIntentions.filter(
           (intention) => intention.territory === territory.id,
         )
@@ -64,6 +113,7 @@ export function WinterOrdersOverlay({
             intention.kind !== 'transfer',
         )
         const errors = localIntentions.filter((intention) => !intention.valid)
+        const spent = spending.get(territory.id)
 
         return (
           <g key={`winter-${territory.id}`}>
@@ -155,6 +205,34 @@ export function WinterOrdersOverlay({
                 </g>
               )
             })}
+            {spent && (
+              <g data-winter-spending={territory.id}>
+                {spent.debits.map((debit, index) => (
+                  <SpendingTag
+                    key={`debit-${debit.line}-${index}`}
+                    x={centerX + 30 * annotationScale}
+                    y={centerY + (14 + index * 15) * annotationScale}
+                    text={`-${debit.amount} (${debit.line})`}
+                    color={WINTER_ERROR_COLOR}
+                    scale={annotationScale}
+                    dataAttr={{ 'data-winter-debit': debit.line }}
+                    title={t('map.winterDebit', {
+                      amount: debit.amount,
+                      line: debit.line,
+                    })}
+                  />
+                ))}
+                <SpendingTag
+                  x={centerX - 26 * annotationScale}
+                  y={centerY + 14 * annotationScale}
+                  text={String(spent.remaining)}
+                  color={MAP_INK}
+                  scale={annotationScale}
+                  dataAttr={{ 'data-winter-remaining': spent.remaining }}
+                  title={t('map.winterRemaining', { stock: spent.remaining })}
+                />
+              </g>
+            )}
             {errors.map((intention, index) => {
               const reason = winterReasonText(t, intention)
               return (
@@ -193,8 +271,8 @@ export function WinterOrdersOverlay({
           )
           if (!source || !target) return null
           const [midX, midY] = [
-            (centroid(source.points)[0] + centroid(target.points)[0]) / 2,
-            (centroid(source.points)[1] + centroid(target.points)[1]) / 2,
+            (centerOf(source)[0] + centerOf(target)[0]) / 2,
+            (centerOf(source)[1] + centerOf(target)[1]) / 2,
           ]
           return (
             <g
@@ -202,8 +280,8 @@ export function WinterOrdersOverlay({
               {...draftProps(intention)}
             >
               <WinterTransferArrow
-                from={centroid(source.points)}
-                to={centroid(target.points)}
+                from={centerOf(source)}
+                to={centerOf(target)}
                 amount={intention.amount}
                 title={intention.label}
                 color={intention.color ?? DEFAULT_PLAYER_COLOR}
@@ -233,13 +311,13 @@ export function WinterOrdersOverlay({
             (territory) => territory.id === intention.territory,
           )
           if (!capital) return []
-          const capitalCenter = centroid(capital.points)
+          const capitalCenter = centerOf(capital)
           const color = intention.color ?? DEFAULT_PLAYER_COLOR
           const members = (intention.territories ?? []).slice(1)
           return members.flatMap((memberId) => {
             const member = territories.find((territory) => territory.id === memberId)
             if (!member) return []
-            const [x2, y2] = centroid(member.points)
+            const [x2, y2] = centerOf(member)
             return [
               <line
                 key={`fief-group-line-${intention.line}-${memberId}`}

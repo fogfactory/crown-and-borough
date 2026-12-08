@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildWinterIntentions } from '@/lib/winter-overlay'
+import { buildWinterIntentions, winterSpending } from '@/lib/winter-overlay'
 import type { WinterLinePreview } from '@/types'
 
 const draft = [
@@ -248,5 +248,58 @@ describe('buildWinterIntentions', () => {
       valid: false,
       reason: 'royal_fief_not_crown',
     })
+  })
+})
+
+describe('winterSpending', () => {
+  it('sums the debits of the paid lines per stock and leaves the rest', () => {
+    const intentions = buildWinterIntentions(
+      [
+        {
+          line: 1,
+          status: 'applied',
+          type: 'recruit_troop',
+          territory: 'ROS',
+          cost: 3,
+          debits: [
+            { territory: 'ROS', amount: 1 },
+            { territory: 'BRU', amount: 2 },
+          ],
+        },
+        {
+          line: 2,
+          status: 'rejected',
+          type: 'recruit_troop',
+          territory: 'ROS',
+          reason: 'insufficient_resources',
+          debits: [{ territory: 'ROS', amount: 9 }],
+        },
+        {
+          line: 3,
+          status: 'applied',
+          type: 'build',
+          territory: 'ROS',
+          cost: 4,
+          debits: [{ territory: 'ROS', amount: 4 }],
+        },
+      ],
+      'R ROS\nR ROS\nC M ROS',
+    )
+    const spending = winterSpending(
+      intentions,
+      new Map([
+        ['ROS', 4],
+        ['BRU', 2],
+      ]),
+    )
+    expect(spending.get('ROS')).toEqual({
+      debits: [
+        { line: 1, amount: 1 },
+        { line: 3, amount: 4 },
+      ],
+      spent: 5,
+      remaining: 0,
+    })
+    expect(spending.get('BRU')).toMatchObject({ spent: 2, remaining: 0 })
   })
 })

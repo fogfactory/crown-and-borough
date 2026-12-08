@@ -93,7 +93,7 @@ func (order appeaseOrder) Apply(ctx *ExecutionContext) {
 	}
 	if order.order.Type == models.DeckOrderTypeAppeasePaid {
 		cost := appeasementCost(resolution.balance.Religion.AppeasementCostBase, rebels.Size)
-		if _, paid := resolution.payFromSources(resolution.winterPaymentSources(order.playerID, territoryID), cost); !paid {
+		if _, _, paid := resolution.payFromSources(resolution.winterPaymentSources(order.playerID, territoryID), cost); !paid {
 			resolution.rejectDeckOrderReason(order.playerID, order.order, "appeasement_insufficient_resources")
 			return
 		}

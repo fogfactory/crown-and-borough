@@ -20,10 +20,15 @@ type resolutionContext struct {
 	state   *models.GameState
 	balance assetgen.Balance
 
-	armiesByID       map[models.ArmyID]*models.Army
-	armyAtTerritory  map[models.TerritoryID]models.ArmyID
-	chainsByID       map[models.ChainID]*models.Chain
-	territoriesByID  map[models.TerritoryID]*models.Territory
+	armiesByID      map[models.ArmyID]*models.Army
+	armyAtTerritory map[models.TerritoryID]models.ArmyID
+	chainsByID      map[models.ChainID]*models.Chain
+	territoriesByID map[models.TerritoryID]*models.Territory
+	// territoryIDs and neighborsByID memoize sortedStateTerritoryIDs and
+	// sortedNeighbors: the territories and their borders never change while a
+	// context lives.
+	territoryIDs     []models.TerritoryID
+	neighborsByID    map[models.TerritoryID][]models.TerritoryID
 	noblesByID       map[models.NobleID]*models.Noble
 	noblesByCode     map[models.NobleCode]models.NobleID
 	pendingMarriages []pendingMarriage
@@ -160,6 +165,8 @@ type resolutionContext struct {
 	// winterSheets are the winter orders of the sheets being resolved, read by
 	// the royal orders to find the order they authorize (winter_royal_orders.go).
 	winterSheets map[models.PlayerID][]models.WinterOrder
+	// transferRanks caches the node ranks of each owner for transfer routes.
+	transferRanks map[models.PlayerID]map[models.TerritoryID]int
 	// royalOrdersIssued counts the royal orders accepted this winter, by type.
 	royalOrdersIssued map[models.WinterOrderType]int
 }
@@ -285,14 +292,22 @@ func (ctx *resolutionContext) crosses(reach models.BorderReach, sourceID, target
 // sortedNeighbors lists the territories reachable across a plain border or a
 // marsh, in ascending trigram order: the neighbors of every rule except the
 // manoeuvre order (retreats, supply, distances, mills, prosperity, recruitment,
-// fiefs). Only the manoeuvre order crosses a lake.
+// fiefs). Only the manoeuvre order crosses a lake. The slice is shared: callers
+// must not modify it.
 func (ctx *resolutionContext) sortedNeighbors(territoryID models.TerritoryID) []models.TerritoryID {
+	if neighbors, memoized := ctx.neighborsByID[territoryID]; memoized {
+		return neighbors
+	}
 	territory := ctx.territoriesByID[territoryID]
 	if territory == nil {
 		return nil
 	}
 	neighbors := territory.Neighbors(models.ReachSupport)
 	slices.Sort(neighbors)
+	if ctx.neighborsByID == nil {
+		ctx.neighborsByID = make(map[models.TerritoryID][]models.TerritoryID)
+	}
+	ctx.neighborsByID[territoryID] = neighbors
 	return neighbors
 }
 

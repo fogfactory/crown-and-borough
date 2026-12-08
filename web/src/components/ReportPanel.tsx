@@ -74,6 +74,7 @@ import type {
   ArmyMovement,
   OrderReport,
   ReceptionReport,
+  WinterHandoutReport,
   WinterStockReport,
   ProductionReport,
   IncomeReport,
@@ -121,8 +122,8 @@ const REASON_KEYS: Record<string, MessageKey> = {
   famished_attacker: 'reports.reason.famished_attacker',
   host_disappeared: 'reports.reason.host_disappeared',
   transfer_over_capacity: 'reports.reason.transfer_over_capacity',
-  transfer_path_blocked: 'reports.reason.transfer_path_blocked',
-  transfer_target_occupied: 'reports.reason.transfer_target_occupied',
+  transfer_out_of_range: 'reports.reason.transfer_out_of_range',
+  transferred_intercepted: 'reports.reason.transferred_intercepted',
   invalid_transfer_destination: 'reports.reason.invalid_transfer_destination',
   transfer_same_territory: 'reports.reason.transfer_same_territory',
   transfer_source_not_settlement: 'reports.reason.transfer_source_not_settlement',
@@ -1288,6 +1289,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
   const consumption = report.consumption ?? []
   const winterInvestments = report.winter?.investments ?? []
   const winterStocks = report.winter?.stocks ?? []
+  const winterHandouts = report.winter?.handouts ?? []
   const rumors = report.rumors ?? report.winter?.rumors ?? []
   const cards = report.cards ?? report.winter?.cards ?? []
   const seasonEffects = report.seasonEffects ?? []
@@ -1331,7 +1333,8 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
     titheLines.length > 0 ||
     consumption.length > 0
   const hasEconomy = showEconomy
-  const hasWinter = winterInvestments.length > 0 || stockLines.length > 0
+  const hasWinter =
+    winterInvestments.length > 0 || stockLines.length > 0 || winterHandouts.length > 0
   const empty =
     movements.length === 0 &&
     houseLogs.length === 0 &&
@@ -1766,6 +1769,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
           <WinterHouses
             investments={winterInvestments}
             stocks={winterStocks}
+            handouts={winterHandouts}
             map={map}
             players={players}
             viewerId={viewerId}
@@ -2027,6 +2031,16 @@ function HouseLog({
                     {order.reason ? (
                       <span className="block max-w-36 text-2xs leading-tight">
                         {reportReason(order.reason, t)}
+                        {order.interceptedAt && (
+                          <span
+                            data-intercepted-at={order.interceptedAt}
+                            className="block"
+                          >
+                            {richTranslate(t, 'reports.interceptedAt', {
+                              territory: territoryLabel(map, order.interceptedAt, t),
+                            })}
+                          </span>
+                        )}
                       </span>
                     ) : null}
                   </span>
@@ -2689,6 +2703,7 @@ function EconomyCard({
 
     const incomeTitle = (line: IncomeReport): ReactNode => {
       if (line.source || line.fief) return incomeDestinationLabel(line, map, t)
+      if (line.kind === 'occupation') return t('reports.economyOccupation')
       return line.region
         ? richTranslate(t, 'reports.economyOutsideFief', {
             region: regionLabel(map, line.region, t),
@@ -3213,18 +3228,20 @@ function WinterOrderCard({
 function WinterHouses({
   investments,
   stocks,
+  handouts,
   map,
   players,
   viewerId,
 }: {
   investments: WinterInvestmentReport[]
   stocks: WinterStockReport[]
+  handouts: WinterHandoutReport[]
   map: MapData | null
   players: Player[]
   viewerId?: PlayerId
 }) {
   const { t } = useLanguage()
-  const houses = groupWinterReport(investments, stocks, players, viewerId)
+  const houses = groupWinterReport(investments, stocks, players, viewerId, handouts)
   const heading =
     'flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-ink-500 [&_svg]:size-3.5'
 
@@ -3274,6 +3291,29 @@ function WinterHouses({
                 ))}
               </section>
             ))}
+            {house.handouts.length > 0 && (
+              <section data-winter-group="handout" className="space-y-1">
+                <h5 className={heading}>
+                  <IconBuildingWarehouse />
+                  {t('reports.winterGroup.handout')}
+                </h5>
+                <ul className="space-y-0.5">
+                  {house.handouts.map((handout) => (
+                    <li
+                      key={`${handout.source}-${handout.destination}`}
+                      data-winter-handout={handout.destination}
+                      className="text-xs"
+                    >
+                      {richTranslate(t, 'reports.handoutLine', {
+                        source: territoryLabel(map, handout.source, t),
+                        destination: territoryLabel(map, handout.destination, t),
+                        amount: handout.amount,
+                      })}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {house.halved.length > 0 && (
               <section data-winter-group="conservation" className="space-y-1">
                 <h5 className={heading}>

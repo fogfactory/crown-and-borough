@@ -18,7 +18,7 @@ func TestProjectOrderKeepsManeuverCounts(t *testing.T) {
 		Counts:     []int{2, models.ManeuverRest},
 		Liaison:    models.LiaisonModeSingle,
 	}
-	view := projectOrder(order, nil)
+	view := projectOrder(order, nil, nil)
 	if !reflect.DeepEqual(view.Counts, []int{2, models.ManeuverRest}) {
 		t.Fatalf("counts = %v, want [2 -1]", view.Counts)
 	}
@@ -47,7 +47,7 @@ func TestManeuverLegsJSONShapeIsPinned(t *testing.T) {
 	view := projectOrder(models.Order{
 		Type: models.OrderTypeManeuver, PositionID: "ROS", TargetIDs: []models.TerritoryID{"BOI"},
 		Counts: []int{models.ManeuverRest}, Liaison: models.LiaisonModeSingle,
-	}, []engine.ManeuverLeg{{Target: "BOI", Troops: 3, Nobles: []models.NobleCode{"HUG"}, AnyNobles: true, CarriesChain: true}})
+	}, []engine.ManeuverLeg{{Target: "BOI", Troops: 3, Nobles: []models.NobleCode{"HUG"}, AnyNobles: true, CarriesChain: true}}, nil)
 	encoded, err := json.Marshal(view.Legs)
 	if err != nil {
 		t.Fatal(err)

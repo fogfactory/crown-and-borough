@@ -435,6 +435,8 @@ func TestCapturedMillStockCanBeTransferred(t *testing.T) {
 		},
 	)
 	addNoble(state, "N1", "ONE", "P1", "AAA")
+	addInfrastructure(state, models.Infrastructure{ID: "IC", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
+	setCapital(state, "P1", "IC")
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeMill, Level: 1, TerritoryID: "MIL"})
 	setTerritoryResources(state, "MIL", 4)
 	addChainOrders(t, state, "A1", "N1",

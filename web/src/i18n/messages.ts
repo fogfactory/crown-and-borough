@@ -219,6 +219,8 @@ const englishMessages = {
   'app.fiefProjectedIncome': 'Fief projected income',
   'app.fiefProjectedIncomeAmount': '+{amount} R per action turn',
   'app.occupiedBy': 'Occupied by {player}',
+  'app.stockOccupied':
+    'Only {occupier}, who occupies it, can consume this stock; {controller} cannot.',
   'app.terrain': 'Terrain',
   'app.region': 'Region',
   'app.regionSeedLabel': 'regional seat / card target: {seed}',
@@ -340,6 +342,8 @@ const englishMessages = {
   'map.winterVeil': 'Winter veil',
   'map.seasonVeil': 'Season veil',
   'map.winterOverlay': 'Winter orders overlay',
+  'map.winterDebit': 'Line {line}: {amount} R spent from this stock',
+  'map.winterRemaining': 'Stock left after the winter orders: {stock} R',
   'map.winterSnow': 'Winter snow',
   'map.control': 'Territorial control',
   'map.supplyZone': 'Supply zone',
@@ -347,6 +351,17 @@ const englishMessages = {
   'map.outerBorders': 'Outer borders',
   'map.borders': 'Borders',
   'map.supplyLine': 'Supply line',
+  'map.supplyGrid': 'Supply grid',
+  'map.supplyLines': 'Army supply lines',
+  'map.supplyGridNode': 'Node of the grid of {owner}: stock {stock} R',
+  'map.supplyGridCut': 'Node of {owner} cut by the army of {by}',
+  'map.supplyDraw': 'Supply of {army}: {amount} R from {source}',
+  'map.supplyLineCut': 'Supply of {army} cut at {at} (stock of {source} out of reach)',
+  'map.transferInterception': 'Transfer intercepted at {cell}',
+  'legend.supplyGrid': 'Grid',
+  'legend.supplyGridHint': 'Links between nodes, stocks, mill destinations and cuts',
+  'legend.supplyLines': 'Supply lines',
+  'legend.supplyLinesHint': "Where each army's rations come from; cut lines in red",
   'map.liveLayer': 'Live layer',
   'map.intentionsOverlay': 'Intentions overlay',
   'map.chainCarrier': 'The order sheet follows this group',
@@ -376,9 +391,10 @@ const englishMessages = {
   'orders.suggestionsOpen': 'Suggest codes (Ctrl+Space or Alt+↓)',
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': 'Winter order diagnostics',
-  'orders.winterCostEstimate': 'Estimated cost: {spent} / {available} resources',
+  'orders.winterCostEstimate':
+    '{spent}/{available} spent (expected conservation: {conserved}/{left})',
   'orders.winterCostGiven':
-    'Estimated cost: {spent} / {available} resources (given: {given})',
+    '{spent}/{available} spent, of which {given} given (expected conservation: {conserved}/{left})',
   'orders.submittedEditable':
     'Orders sealed. Break the seal to edit them, or reseal your changes.',
   'orders.sketchSaved': 'Sketch saved. Your orders are not sealed yet.',
@@ -837,6 +853,7 @@ const englishMessages = {
   'reports.winterGroup.court': 'Court and family',
   'reports.winterGroup.other': 'Other orders',
   'reports.winterGroup.conservation': 'Winter conservation',
+  'reports.winterGroup.handout': 'Capital handout',
   'reports.winterHouseOrder': '{count} order',
   'reports.winterHouseOrders': '{count} orders',
   'reports.winterHouseFailed': '{count} failed',
@@ -1014,6 +1031,9 @@ const englishMessages = {
   'reports.rumorsMarket': 'Word at the market…',
   'reports.summary.receptions': 'Receptions: {received} of {total} received',
   'reports.conservationLine': '{territory}: {before} → {after} R',
+  'reports.handoutLine': '{source} → {destination}: {amount} R',
+  'reports.economyOccupation': 'Occupation income',
+  'reports.interceptedAt': 'Laid at {territory}',
   'rumor.fair_weather':
     'The land is rich and the skies are kind; astrologers expect a generous harvest.',
   'rumor.abundant_harvest':
@@ -1152,9 +1172,10 @@ const englishMessages = {
   'reports.reason.famished_attacker': 'A famished army cannot attack.',
   'reports.reason.host_disappeared': 'The army was destroyed when its host disappeared.',
   'reports.reason.transfer_over_capacity': 'The army cannot carry that many resources.',
-  'reports.reason.transfer_path_blocked': 'The supply path is blocked by an enemy army.',
-  'reports.reason.transfer_target_occupied':
-    'The recipient army only occupies this territory: it cannot receive resources through it.',
+  'reports.reason.transfer_out_of_range':
+    'The destination is out of range of the supply grid.',
+  'reports.reason.transferred_intercepted':
+    'Resources intercepted: they were laid on the first cell of the route held by another army.',
   'reports.reason.invalid_transfer_destination': 'The transfer destination is invalid.',
   'reports.reason.transfer_same_territory':
     'The transfer source and destination are identical.',
@@ -2272,6 +2293,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'app.fiefProjectedIncome': 'Revenu prévu du fief',
   'app.fiefProjectedIncomeAmount': '+{amount} R par tour d’action',
   'app.occupiedBy': 'Occupé par {player}',
+  'app.stockOccupied':
+    'Seul {occupier}, qui l’occupe, peut consommer ce stock ; {controller} ne le peut pas.',
   'app.terrain': 'Terrain',
   'app.region': 'Région',
   'app.regionSeedLabel': 'chef-lieu / cible des cartes : {seed}',
@@ -2393,6 +2416,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'map.winterVeil': 'Voile hivernal',
   'map.seasonVeil': 'Voile de saison',
   'map.winterOverlay': "Calque des ordres d'hiver",
+  'map.winterDebit': 'Ligne {line} : {amount} R dépensées sur ce stock',
+  'map.winterRemaining': "Stock restant après les ordres d'hiver : {stock} R",
   'map.winterSnow': 'Neige hivernale',
   'map.control': 'Contrôle territorial',
   'map.supplyZone': 'Zone de ravitaillement',
@@ -2400,6 +2425,20 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'map.outerBorders': 'Contours extérieurs',
   'map.borders': 'Frontières',
   'map.supplyLine': 'Ligne de ravitaillement',
+  'map.supplyGrid': 'Grille de ravitaillement',
+  'map.supplyLines': 'Lignes de ravitaillement des armées',
+  'map.supplyGridNode': 'Nœud de la grille de {owner} : stock {stock} R',
+  'map.supplyGridCut': "Nœud de {owner} coupé par l'armée de {by}",
+  'map.supplyDraw': 'Ravitaillement de {army} : {amount} R depuis {source}',
+  'map.supplyLineCut':
+    'Ravitaillement de {army} coupé en {at} (stock de {source} hors de portée)',
+  'map.transferInterception': 'Transfert intercepté en {cell}',
+  'legend.supplyGrid': 'Grille',
+  'legend.supplyGridHint':
+    'Liens entre nœuds, stocks, destination des moulins et coupures',
+  'legend.supplyLines': 'Lignes de ravitaillement',
+  'legend.supplyLinesHint':
+    "D'où vient chaque ration des armées ; lignes coupées en rouge",
   'map.liveLayer': 'Couche vivante',
   'map.intentionsOverlay': "Calque d'intentions",
   'map.chainCarrier': "La feuille d'ordres suit ce groupe",
@@ -2429,9 +2468,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.suggestionsOpen': 'Suggérer des codes (Ctrl+Espace ou Alt+↓)',
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': "Diagnostics des ordres d'hiver",
-  'orders.winterCostEstimate': 'Coût estimé : {spent} / {available} ressources',
+  'orders.winterCostEstimate':
+    '{spent}/{available} dépensée (conservation prévue : {conserved}/{left})',
   'orders.winterCostGiven':
-    'Coût estimé : {spent} / {available} ressources (donné : {given})',
+    '{spent}/{available} dépensée, dont {given} donnée (conservation prévue : {conserved}/{left})',
   'orders.submittedEditable':
     'Ordres scellés. Rompez le sceau pour les modifier, ou scellez à nouveau vos modifications.',
   'orders.sketchSaved': 'Esquisse enregistrée. Vos ordres ne sont pas encore scellés.',
@@ -2898,6 +2938,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.winterGroup.court': 'Cour et famille',
   'reports.winterGroup.other': 'Autres ordres',
   'reports.winterGroup.conservation': "Conservation d'hiver",
+  'reports.winterGroup.handout': 'Répartition de la capitale',
   'reports.winterHouseOrder': '{count} ordre',
   'reports.winterHouseOrders': '{count} ordres',
   'reports.winterHouseFailed': '{count} en échec',
@@ -3074,6 +3115,9 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.rumorsMarket': 'On dit au marché…',
   'reports.summary.receptions': 'Réceptions : {received} sur {total} reçues',
   'reports.conservationLine': '{territory} : {before} → {after} R',
+  'reports.handoutLine': '{source} → {destination} : {amount} R',
+  'reports.economyOccupation': "Revenu d'occupation",
+  'reports.interceptedAt': 'Posées à {territory}',
   'rumor.fair_weather':
     'La terre est grasse et le temps clément ; les astrologues espèrent de bonnes récoltes.',
   'rumor.abundant_harvest':
@@ -3221,10 +3265,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.host_disappeared': 'Armée détruite : son hôte a disparu.',
   'reports.reason.transfer_over_capacity':
     "L'armée ne peut pas transporter autant de ressources.",
-  'reports.reason.transfer_path_blocked':
-    'La route de ravitaillement est bloquée par une armée ennemie.',
-  'reports.reason.transfer_target_occupied':
-    "L'armée destinataire ne fait qu'occuper ce territoire : elle ne peut pas y recevoir de ressources.",
+  'reports.reason.transfer_out_of_range':
+    'La destination est hors de portée de la grille de ravitaillement.',
+  'reports.reason.transferred_intercepted':
+    'Ressources interceptées : elles ont été posées sur la première case de la route tenue par une autre armée.',
   'reports.reason.invalid_transfer_destination':
     'La destination du transfert est invalide.',
   'reports.reason.transfer_same_territory':

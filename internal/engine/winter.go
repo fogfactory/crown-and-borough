@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"sort"
 	"strconv"
 
@@ -110,7 +111,11 @@ func ResolveWinterWithDeckOrders(
 	// Repatriation first: each settlement outside a capital keeps its reserve
 	// and sends the rest to the capital, which then conserves it with its own
 	// stock (economie.md, "Hiver").
+	// Distribution next: the capital shares what it holds with the empty nodes
+	// of its grid, so that conservation leaves each of them a resource. It runs
+	// before the snapshot: a handout is not a conservation loss.
 	ctx.repatriateWinterStocks()
+	ctx.distributeCapitalStocks()
 	stockBeforeConservation := winterStocks(ctx)
 	ctx.conserveWinterStocks()
 	ctx.resolveProsperity(stockBeforeConservation)
@@ -229,7 +234,7 @@ func newWinterRNG(seed string, turn int) *rand.Rand {
 	return rand.New(rand.NewPCG(lo, hi))
 }
 
-func (ctx *resolutionContext) payWinterCost(playerID models.PlayerID, targetID models.TerritoryID, cost int) (int, bool) {
+func (ctx *resolutionContext) payWinterCost(playerID models.PlayerID, targetID models.TerritoryID, cost int) (int, []StockDebit, bool) {
 	return ctx.payFromSources(ctx.winterPaymentSources(playerID, targetID), cost)
 }
 
@@ -237,17 +242,19 @@ func (ctx *resolutionContext) payWinterCost(playerID models.PlayerID, targetID m
 // before moving to the next. The last resource of a castle or village is only
 // spent once every other stock is exhausted. It fails without spending
 // anything when the combined stock of every source falls short.
-func (ctx *resolutionContext) payFromSources(sources []models.TerritoryID, cost int) (int, bool) {
+func (ctx *resolutionContext) payFromSources(sources []models.TerritoryID, cost int) (int, []StockDebit, bool) {
 	if cost == 0 {
-		return 0, true
+		return 0, nil, true
 	}
 	total := 0
 	for _, sourceID := range sources {
 		total += ctx.state.TerritoryStates[sourceID].Resources
 	}
 	if total < cost {
-		return 0, false
+		return 0, nil, false
 	}
+	debits := make([]StockDebit, 0, len(sources))
+	debited := make(map[models.TerritoryID]int, len(sources))
 	remaining := cost
 	for _, lastResort := range []bool{false, true} {
 		for _, sourceID := range sources {
@@ -263,9 +270,16 @@ func (ctx *resolutionContext) payFromSources(sources []models.TerritoryID, cost 
 			state.Resources -= paid
 			ctx.state.TerritoryStates[sourceID] = state
 			remaining -= paid
+			debited[sourceID] += paid
 		}
 	}
-	return cost, true
+	for _, sourceID := range sources {
+		if amount := debited[sourceID]; amount > 0 {
+			debits = append(debits, StockDebit{Territory: sourceID, Amount: amount})
+			delete(debited, sourceID)
+		}
+	}
+	return cost, debits, true
 }
 
 // millUpgradePaymentSources is the payment order for upgrading the mill at
@@ -446,12 +460,10 @@ func winterStocks(ctx *resolutionContext) map[models.TerritoryID]int {
 func (ctx *resolutionContext) conserveWinterStocks() {
 	for _, territoryID := range sortedStateTerritoryIDs(ctx) {
 		state := ctx.state.TerritoryStates[territoryID]
-		if ctx.hasInfrastructure(territoryID, models.InfraTypeSupplyDepot) {
-			continue
-		}
-		// A mill conserves its stock exactly like a castle or village (see
-		// #195) and keeps it on its own case.
-		if !ctx.hasSettlement(territoryID) && !ctx.hasInfrastructure(territoryID, models.InfraTypeMill) {
+		// A mill or a supply depot conserves its stock exactly like a castle or
+		// village (see #195) and keeps it on its own case.
+		if !ctx.hasSettlement(territoryID) && !ctx.hasInfrastructure(territoryID, models.InfraTypeMill) &&
+			!ctx.hasInfrastructure(territoryID, models.InfraTypeSupplyDepot) {
 			state.Resources = 0
 			ctx.state.TerritoryStates[territoryID] = state
 			continue
@@ -513,6 +525,68 @@ func (ctx *resolutionContext) repatriateWinterStocks() {
 		if surplus := ctx.state.TerritoryStates[territoryID].Resources - maximum; surplus > 0 {
 			ctx.moveStock(territoryID, capitalTerritoryID, surplus)
 		}
+	}
+}
+
+// distributeCapitalStocks hands out, one R at a time, what each capital holds
+// above 1 R to the castles, villages and supply depots of its grid that have
+// no stock, nearest first (trigram tie-break). Capitals go player by player:
+// the player's capital, then the capitals of its fiefs by trigram. The grid is
+// read on the start-of-winter control and the current armies: a node occupied
+// against its controller, or cut off from the capital by an enemy army, is not
+// part of it and receives nothing (economie.md, "Hiver").
+func (ctx *resolutionContext) distributeCapitalStocks() {
+	for _, player := range ctx.state.Players {
+		capitals := make([]models.TerritoryID, 0)
+		if capitalID, _, ok := ctx.capitalTerritory(player.ID); ok {
+			capitals = append(capitals, capitalID)
+		}
+		fiefCapitals := make([]models.TerritoryID, 0)
+		for _, fief := range ctx.state.Fiefs {
+			if fief.OwnerID == player.ID {
+				fiefCapitals = append(fiefCapitals, fief.CapitalTerritoryID)
+			}
+		}
+		sortTerritoryIDs(fiefCapitals)
+		for _, capitalID := range fiefCapitals {
+			if !slices.Contains(capitals, capitalID) {
+				capitals = append(capitals, capitalID)
+			}
+		}
+		grids := ctx.playerGrids(player.ID, ctx.controllerAtStart)
+		for _, capitalID := range capitals {
+			ctx.distributeFromCapital(player.ID, capitalID, grids)
+		}
+	}
+}
+
+// distributeFromCapital hands out the stock of capitalID to the nodes of its
+// grid among grids, the grids of ownerID at the start of the winter.
+func (ctx *resolutionContext) distributeFromCapital(ownerID models.PlayerID, capitalID models.TerritoryID, grids []supplyGrid) {
+	for _, grid := range grids {
+		if !slices.Contains(grid.nodes, capitalID) {
+			continue
+		}
+		for _, nodeID := range ctx.gridOrderFrom(grid, capitalID) {
+			if ctx.state.TerritoryStates[capitalID].Resources <= 1 {
+				return
+			}
+			if ctx.state.TerritoryStates[nodeID].Resources != 0 ||
+				!(ctx.hasActiveSettlement(nodeID) || ctx.hasInfrastructure(nodeID, models.InfraTypeSupplyDepot)) {
+				continue
+			}
+			ctx.moveStock(capitalID, nodeID, 1)
+			ctx.events = append(ctx.events, Event{
+				Type:           EventTypeWinterHandout,
+				Phase:          winterPhase,
+				OwnerID:        ownerID,
+				TerritoryID:    nodeID,
+				SourceID:       capitalID,
+				DestinationID:  nodeID,
+				ResourceAmount: 1,
+			})
+		}
+		return
 	}
 }
 

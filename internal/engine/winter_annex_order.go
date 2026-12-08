@@ -66,7 +66,7 @@ func (order annexTerritoryOrder) Apply(ctx *ExecutionContext) {
 		}
 	}
 
-	spent, paid := resolution.payWinterCost(playerID, annexedID, resolution.balance.Costs.AnnexPerTerritory)
+	spent, debits, paid := resolution.payWinterCost(playerID, annexedID, resolution.balance.Costs.AnnexPerTerritory)
 	if !paid {
 		resolution.rejectWinterOrderAt(playerID, winterOrder, "insufficient_resources", annexedID)
 		return
@@ -92,6 +92,7 @@ func (order annexTerritoryOrder) Apply(ctx *ExecutionContext) {
 		NobleCode:       models.NobleCode(noble.Code),
 		NobleName:       resolution.state.NobleDisplayName(*noble),
 		ResourceSpent:   spent,
+		Debits:          debits,
 	})
 }
 

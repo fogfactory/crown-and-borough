@@ -10,6 +10,7 @@ import type {
   Point,
   StateData,
   Territory,
+  TransferLine,
 } from '@/types'
 
 const SYMBOLS: Record<OrderType, string> = {
@@ -78,6 +79,10 @@ export interface IntentSegment {
   nobles?: string[]
   /** The order sheet (the chain) follows the group of this leg: the last destination of a maneuver. */
   carriesChain?: boolean
+  /** A transfer's cells between its two ends, when the server planned its path. */
+  via?: Point[]
+  /** Cells of a transfer where an army of a third player would take the stock. */
+  interceptions?: Array<{ id: string; at: Point }>
 }
 
 export interface Intention {
@@ -627,7 +632,12 @@ function makeIntention(
       if (!target || !known(map, target) || target === position) return null
       const to = territoryCentroid(map, target)
       if (!to) return null
-      return { ...base, type: order.type, segments: [{ from, to, kind: 'transfer' }] }
+      const via = transferVia(map, order.path)
+      return {
+        ...base,
+        type: order.type,
+        segments: [{ from, to, kind: 'transfer', ...(via && { via }) }],
+      }
     }
     case 'pillage': {
       return { ...base, type: order.type, segments: [] }
@@ -635,6 +645,53 @@ function makeIntention(
     default:
       return null
   }
+}
+
+/**
+ * The cells a transfer crosses between its source and its destination, as map
+ * points; null without a planned path or when it leaves the map.
+ */
+function transferVia(map: MapData, path: string[] | undefined): Point[] | null {
+  if (!path || path.length < 3) return null
+  const via: Point[] = []
+  for (const id of path.slice(1, -1)) {
+    const point = territoryCentroid(map, id)
+    if (!point) return null
+    via.push(point)
+  }
+  return via
+}
+
+/**
+ * Marks, on the transfer the server priced (`line`: same source and
+ * destination), the cells where another army would take the stock.
+ */
+export function markTransferInterceptions(
+  map: MapData,
+  intentions: Intention[],
+  line: Pick<TransferLine, 'source' | 'target' | 'interceptions'> | null | undefined,
+): Intention[] {
+  if (!line?.interceptions?.length) return intentions
+  const points = line.interceptions.flatMap((id) => {
+    const point = territoryCentroid(map, id)
+    return point ? [{ id, at: point }] : []
+  })
+  if (points.length === 0) return intentions
+  const destination = territoryCentroid(map, line.target)
+  return intentions.map((intention) => {
+    if (intention.type !== 'transfer' || intention.position !== line.source) {
+      return intention
+    }
+    const segments = intention.segments.map((segment) =>
+      segment.kind === 'transfer' &&
+      destination &&
+      segment.to[0] === destination[0] &&
+      segment.to[1] === destination[1]
+        ? { ...segment, interceptions: points }
+        : segment,
+    )
+    return { ...intention, segments }
+  })
 }
 
 function appendChainIntentions(

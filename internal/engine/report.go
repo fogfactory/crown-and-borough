@@ -285,9 +285,11 @@ type OrderReport struct {
 	Liaison          models.LiaisonMode                        `json:"liaison"`
 	Outcome          Outcome                                   `json:"outcome"`
 	Reason           string                                    `json:"reason,omitempty"`
-	Progression      Progression                               `json:"progression"`
-	IndexBefore      int                                       `json:"indexBefore"`
-	IndexAfter       int                                       `json:"indexAfter"`
+	// InterceptedAt is the cell where an intercepted transfer laid its stock.
+	InterceptedAt models.TerritoryID `json:"interceptedAt,omitempty"`
+	Progression   Progression        `json:"progression"`
+	IndexBefore   int                `json:"indexBefore"`
+	IndexAfter    int                `json:"indexAfter"`
 }
 
 // MoveReport is a discriminated event projection. Kind is one of movement,
@@ -311,6 +313,7 @@ type MoveReport struct {
 	ResourceAmount     int                `json:"resourceAmount,omitempty"`
 	Partial            bool               `json:"partial,omitempty"`
 	CreditTerritory    models.TerritoryID `json:"creditTerritory,omitempty"`
+	InterceptedAt      models.TerritoryID `json:"interceptedAt,omitempty"`
 	PreviousOwner      models.PlayerID    `json:"previousOwner,omitempty"`
 	Owner              models.PlayerID    `json:"owner,omitempty"`
 	DestinationKind    string             `json:"destinationKind,omitempty"`
@@ -335,8 +338,10 @@ type NobleReport struct {
 type WinterReport struct {
 	Investments []WinterInvestmentReport `json:"investments"`
 	Stocks      []WinterStockReport      `json:"stocks"`
-	Cards       []CardReport             `json:"cards"`
-	Rumors      []RumorReport            `json:"rumors"`
+	// Handouts are the resources a capital gave to empty nodes of its grid.
+	Handouts []WinterHandoutReport `json:"handouts,omitempty"`
+	Cards    []CardReport          `json:"cards"`
+	Rumors   []RumorReport         `json:"rumors"`
 }
 
 type CardReport struct {
@@ -478,6 +483,15 @@ type FiefReport struct {
 	Reason     string `json:"reason,omitempty"`
 }
 
+// WinterHandoutReport is one resource a capital handed to an empty node of its
+// grid at the end of the winter.
+type WinterHandoutReport struct {
+	Owner       models.PlayerID    `json:"owner,omitempty"`
+	Source      models.TerritoryID `json:"source"`
+	Destination models.TerritoryID `json:"destination"`
+	Amount      int                `json:"amount"`
+}
+
 type WinterStockReport struct {
 	Territory   models.TerritoryID `json:"territory"`
 	Owner       models.PlayerID    `json:"owner,omitempty"`
@@ -570,6 +584,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 
 	progressions := make(map[string]Event)
 	orderIndexes := make(map[string]int)
+	interceptions := make(map[string]models.TerritoryID)
 	for _, event := range events {
 		if event.Type == EventTypeChainProgression {
 			progressions[eventKey(event.ChainID, event.OrderID)] = event
@@ -712,6 +727,9 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 				})
 				continue
 			}
+			if event.InterceptedAt != "" {
+				interceptions[eventKey(event.ChainID, event.OrderID)] = event.InterceptedAt
+			}
 			report.Moves = append(report.Moves, MoveReport{
 				Kind: event.Type, Army: event.ArmyID, OtherArmy: event.OtherArmyID,
 				Armies: append([]models.ArmyID(nil), event.ArmyIDs...), Territory: event.TerritoryID,
@@ -720,7 +738,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 				Reason: event.Reason, Infrastructure: event.InfrastructureID,
 				InfrastructureType: event.InfrastructureType, ResourceCredit: event.ResourceCredit,
 				ResourceAmount: event.ResourceAmount, Partial: event.Partial, CreditTerritory: event.CreditTerritoryID,
-				PreviousOwner: event.PreviousOwnerID, Owner: event.OwnerID,
+				InterceptedAt: event.InterceptedAt, PreviousOwner: event.PreviousOwnerID, Owner: event.OwnerID,
 			})
 		case EventTypeMovement, EventTypeFusion, EventTypePillage,
 			EventTypeRetreat, EventTypeArmyDestroyed, EventTypeControlChanged:
@@ -790,10 +808,17 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 				// The public rumor tells that a killing took place, never who ordered it.
 				report.Rumors = append(report.Rumors, RumorReport{Kind: models.CardKindAssassination, Key: "rumor.assassination.killing"})
 			}
-		case EventTypeWinterStock, EventTypeRecruit, EventTypeBuild, EventTypeUpgrade, EventTypeFortify,
+		case EventTypeWinterHandout, EventTypeWinterStock, EventTypeRecruit, EventTypeBuild, EventTypeUpgrade, EventTypeFortify,
 			EventTypeRejected, EventTypeRitual, EventTypeEonIdentity, EventTypeCapitalElected, EventTypeNobleDraw, EventTypeNobleDiscard, EventTypeDignity, EventTypeClaim, EventTypeCardinalPurchase, EventTypeInquiry, EventTypeTrialFiled, EventTypeFiefFounded, EventTypeFiefAssigned, EventTypeFiefAnnexed, EventTypeFiefSplit, EventTypeFiefRankChanged, EventTypeFiefAutoAssigned, EventTypeRoyalAccord, EventTypeFiefGranted:
 			if report.Winter == nil {
 				report.Winter = &WinterReport{Investments: []WinterInvestmentReport{}, Stocks: []WinterStockReport{}, Cards: []CardReport{}, Rumors: []RumorReport{}}
+			}
+			if event.Type == EventTypeWinterHandout {
+				report.Winter.Handouts = append(report.Winter.Handouts, WinterHandoutReport{
+					Owner: event.OwnerID, Source: event.SourceID,
+					Destination: event.DestinationID, Amount: event.ResourceAmount,
+				})
+				continue
 			}
 			if event.Type == EventTypeWinterStock {
 				report.Winter.Stocks = append(report.Winter.Stocks, WinterStockReport{
@@ -905,6 +930,10 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 				report.Orders[index].IndexAfter = event.IndexAfter
 			}
 		}
+	}
+	for index := range report.Orders {
+		order := &report.Orders[index]
+		order.InterceptedAt = interceptions[eventKey(order.Chain, order.Order)]
 	}
 	armyIDs := make([]models.ArmyID, 0, len(consumptionByArmy))
 	for armyID := range consumptionByArmy {

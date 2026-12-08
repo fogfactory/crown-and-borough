@@ -116,6 +116,8 @@ export const SEASON_VEILS: Record<Season, { color: string; opacity: number }> = 
 }
 export const SNOW_STROKE = '#f8fbff'
 export const WINTER_ERROR_COLOR = '#c43b2a'
+/** Cut supply line and cut grid node: an enemy army stands in the way. */
+export const SUPPLY_CUT_COLOR = '#b3261e'
 export const WINTER_WARNING_COLOR = '#e07a30'
 
 // Markers

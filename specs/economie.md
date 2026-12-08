@@ -8,11 +8,11 @@
 [Titres](titres.md) pour le modèle de contrôle et les fiefs ; la dîme
 religieuse dépend de [Religieux](religieux.md).
 
-Les règles ci-dessous sont des décisions de conception actées pour la refonte,
-pas encore implémentées sauf mention contraire. Chaque section renvoie à
-l'issue qui la livre ; les points « à trancher » sont tranchés au début de
-cette issue. Aucune compatibilité avec les parties existantes n'est requise
-(version majeure).
+Les règles ci-dessous sont celles du moteur : rations de terrain, rente
+seigneuriale, revenu d'occupation, production physique, grille de
+ravitaillement, transferts, hiver (rapatriement, répartition, conservation) et
+prospérité sont implémentés, ainsi que leurs couches de carte et leur rapport
+de tour. Chaque section renvoie à l'issue qui la porte.
 
 ## Vocabulaire
 
@@ -26,38 +26,36 @@ cette issue. Aucune compatibilité avec les parties existantes n'est requise
 - **Occupé** : une armée est présente sur la case. Information dérivée, jamais
   stockée.
 
-## Objectif de la refonte
+## Objectif
 
-L'économie v1 incite à entourer un unique château de moulins au niveau
-maximal : la production dépend uniquement de l'infrastructure bâtie, jamais du
-territoire lui-même. La refonte inverse cette incitation en faisant du
-territoire contrôlé la source de revenu principale, et en réduisant la
-capacité d'une case isolée à nourrir une grosse armée sur place.
+Le territoire contrôlé est la source de revenu principale, et une case isolée
+ne peut pas nourrir une grosse armée sur place : la rente et le revenu
+d'occupation dépendent du territoire tenu, la production des infrastructures
+reste en stock sur leur case, et les rations de terrain sont faibles.
 
 ## Rations de terrain
 
 Issue : [#191](https://github.com/fogfactory/crown-and-borough/issues/191).
 
-**Appliqué.** Cette table remplace celle de `gdd.md` §3 et §5. Objectif : réduire
-le plafond d'armée soutenable sans logistique, et faire du siège un vrai
-levier d'affamement plutôt qu'un détail négligeable.
+Cette table fait foi, avec `gdd.md` §3 et §5. Objectif : borner le plafond
+d'armée soutenable sans logistique, et faire du siège un vrai levier
+d'affamement.
 
-| Terrain | Rations v1 | Rations retenues |
-|---|---:|---:|
-| Plaine | 3 | 2 |
-| Forêt | 2 | 1 |
-| Colline | 2 | 1 |
-| Montagne | 1 | 0 |
-| Marécage | 1 | 1 |
-| Bonus château/village | +2 | supprimé |
+| Terrain | Rations |
+|---|---:|
+| Plaine | 2 |
+| Forêt | 1 |
+| Colline | 1 |
+| Montagne | 0 |
+| Marécage | 1 |
 
-Un château ou un village ne relève plus la production locale de sa case : un
-siège en montagne (0 ration locale, aucun bonus) affame une armée qui ne
+Un château ou un village n'ajoute aucun bonus à la production locale de sa
+case : un siège en montagne (0 ration locale, aucun bonus) affame une armée qui ne
 dispose d'aucune autre source de ravitaillement.
 
 ### Cartes météo et récolte
 
-Les cartes se répartissent désormais en deux familles, sans effet croisé :
+Les cartes se répartissent en deux familles, sans effet croisé :
 
 | Carte | Effet économique dans sa région |
 |---|---|
@@ -66,8 +64,7 @@ Les cartes se répartissent désormais en deux familles, sans effet croisé :
 | Mauvaise récolte | Rations de terrain, rente seigneuriale et revenu d'occupation supprimés. |
 | Récolte abondante | Annule la mauvaise récolte ; sinon, rations de terrain, rente seigneuriale et revenu d'occupation doublés. |
 
-Les bonus additifs de la v1 (`bonus_mill_production`, `bonus_army_ration`)
-sont retirés de la balance. La récolte s'applique à la rente seigneuriale et au revenu d'occupation
+La balance ne porte aucun bonus additif de météo. La récolte s'applique à la rente seigneuriale et au revenu d'occupation
 (voir ci-dessous) exactement de la même façon, dans la région du territoire qui
 produit ce revenu ; la météo s'applique à la production physique des villages
 et des moulins.
@@ -76,7 +73,7 @@ et des moulins.
 
 Issue : [#203](https://github.com/fogfactory/crown-and-borough/issues/203).
 
-**Appliqué.** Cette section détaille et complète `gdd.md` §2. Objectif :
+Cette section détaille et complète `gdd.md` §2. Objectif :
 garantir que chaque position de départ reste viable sous la table de rations
 ci-dessus, et donner à chaque joueur de quoi étendre son territoire dès le
 premier tour.
@@ -107,9 +104,6 @@ Issues : [#192](https://github.com/fogfactory/crown-and-borough/issues/192)
 (hors fief), [#196](https://github.com/fogfactory/crown-and-borough/issues/196)
 (fiefs), [#927](https://github.com/fogfactory/crown-and-borough/issues/927)
 (noble, bonus, occupation).
-
-**Appliqué** (rente et revenu d'occupation, production physique, accès de
-l'occupant et hiver ; la grille et les couches de carte restent à livrer).
 
 L'économie repose sur deux flux distincts :
 
@@ -353,16 +347,15 @@ fait perdre un niveau, et un village de niveau 0 est en ruine et ne peut pas
 
 Issue : [#202](https://github.com/fogfactory/crown-and-borough/issues/202).
 
-La carte porte `2 x N + 1` villages plutôt que `N + 1` : chaque territoire de
+La carte porte `2 x N + 1` villages : chaque territoire de
 départ reçoit son propre village dédié, en plus des `N + 1` chefs-lieux qui
 seedent le découpage régional (voir [`gdd.md`](gdd.md#3-carte-terrains-et-villages)
 et [`cartographie.md`](cartographie.md#villages-neutres-du-socle) pour les
 contraintes de placement). L'objectif est de rapprocher une source de revenu
-territorial et de ravitaillement de chaque joueur dès le début de partie, sans
-changer la taille de la carte : le nombre de territoires par territoire de
-départ (`TerritoriesPerPlayer = 8`) et par chef-lieu (`TerritoriesPerSeat =
-4`) reste inchangé, seule la densité de villages dans l'enveloppe déjà réservée
-augmente.
+territorial et de ravitaillement de chaque joueur dès le début de partie, avec
+un nombre de territoires fixé par territoire de départ
+(`TerritoriesPerPlayer = 8`) et par chef-lieu (`TerritoriesPerSeat = 4`) : la
+densité de villages se règle dans cette enveloppe.
 
 Un village dédié et un chef-lieu sont des infrastructures identiques en jeu :
 même revenu territorial, même production neutre tant qu'ils ne sont pas tenus,
@@ -415,9 +408,8 @@ La grille et les lignes de ravitaillement sont rendues sur la carte
 
 ## Couches de carte
 
-Ces règles ne sont jouables que si la carte les rend lisibles. Les couches
-suivantes font partie du périmètre ; leur rendu est conçu avec la
-[charte graphique](charte-graphique.md).
+La carte rend ces règles lisibles par les couches suivantes ; leur rendu est
+décrit dans la [charte graphique](charte-graphique.md).
 
 - **Grille** (tours d'action) : liens entre moulins, villages, châteaux et
   territoires de fief contrôlés, stock de chaque nœud, destination de chaque
@@ -445,48 +437,41 @@ l'armée émettrice vers `YYY`.
 
 - `XXX` est la position de l'armée au tour d'exécution ; la chaîne peut contenir
   plusieurs transferts comme n'importe quels autres ordres.
-- `YYY` doit être un château, un village ou la case d'une armée contrôlée par un
-  autre joueur vivant. Un dépôt sans armée n'est pas une destination valide.
-  Lorsque `YYY` porte une armée, celle-ci doit **contrôler** sa propre case :
-  une armée qui ne fait que l'occuper (par exemple un membre de fief non
-  contrôlé par son propriétaire) ne peut pas recevoir le transfert
-  (`transfer_target_occupied`).
+- `YYY` est un **nœud** (château ou village actif, dépôt de vivres) ou la case
+  d'une **armée** d'un autre propriétaire (joueur vivant ou neutre) ; les
+  armées et territoires de l'émetteur sont invalides
+  (`invalid_transfer_destination`). Les positions et le contrôle sont ceux du
+  début du tour.
+- *Portée* : `YYY` doit être à moins de `supply_range` cases d'un nœud de la
+  grille de l'émetteur. Lorsque la destination appartient à un autre joueur
+  (nœud contrôlé ou armée), elle peut aussi être atteinte par la grille du
+  receveur, à condition que les deux grilles aient des nœuds à moins de
+  `supply_range` cases l'un de l'autre. Lorsque la destination est neutre
+  (armée neutre, nœud non contrôlé), seule la grille de l'émetteur compte.
+  Hors de portée, l'ordre est invalide (`transfer_out_of_range`).
 - Le stock source ne nécessite pas de château ni de village. Toute case
   portant une armée émettrice peut conserver un cache pendant un tour
   d'action. Une armée qui occupe un territoire contre son contrôleur peut
   expédier le stock qui s'y trouve, comme elle peut le consommer ; le
   contrôleur, lui, n'y a plus accès.
-- Le transfert suit le réseau de ravitaillement du donneur : portée de base de
-  `supply_range` cases depuis chaque nœud de la grille du donneur et blocage par les armées adverses.
-  L'armée adverse du destinataire bloque également lorsqu'elle se trouve sur
-  une case intermédiaire ; elle est autorisée sur la case destination.
-- Le réseau peut être estimé à la soumission et dans l'overlay, puis est
-  recalculé sur la position de début du tour lorsque l'ordre est exécuté. Une
-  route bloquée rend l'ordre invalide.
+- *Chemin* : à la saisie de l'ordre, avant la résolution des combats, on
+  calcule le plus court chemin entre l'émetteur et la destination dans le
+  graphe de soutien de toute la carte, armées ignorées. À longueur égale, il
+  préfère les villages, puis les châteaux, puis les autres nœuds, puis le plus
+  petit identifiant. Ce chemin apparaît dans l'overlay d'intention dès la
+  saisie.
+- *Interception* : le transfert est résolu **après** les combats, les
+  retraites et les manœuvres : une armée délogée ne peut pas avoir transféré.
+  Si une armée qui n'appartient ni à l'émetteur ni au receveur tient une case
+  du chemin située après la case de départ (la case destination comprise), les
+  ressources sont interceptées : elles sont **posées sur la première de ces
+  cases** rencontrée depuis l'émetteur, où elles forment un stock ordinaire,
+  accessible à qui occupe ou contrôle la case (issue `transferred_intercepted`).
+  Elles ne sont ni perdues ni empochées par l'armée qui intercepte.
 - Une armée affamée ([#208](https://github.com/fogfactory/crown-and-borough/issues/208))
   ne peut pas émettre de transfert. Elle ne transporte pas plus que sa
   consommation brute : `2^(N - 1)` ressources pour une armée
   de `N` troupes, sans déduire les rations locales.
-- **Évolution actée (livrée avec la grille)** :
-  - *Destinataire* : une armée, y compris adverse, ou un territoire valide
-    de la grille de l'émetteur ou du receveur, à moins de `supply_range`
-    cases de l'un de leurs nœuds. Les grilles de l'émetteur et du receveur
-    doivent avoir des points à moins de `supply_range` cases l'un de
-    l'autre.
-  - *Chemin* : à l'émission de l'ordre, avant la résolution des combats, on
-    calcule le plus court chemin valide entre l'émetteur et le receveur dans
-    le graphe de soutien de toute la carte (égalités : trigramme). Ce chemin
-    apparaît dans l'overlay d'intention dès la saisie.
-  - *Interception* : à la résolution, après les combats, si une armée autre
-    que celles de l'émetteur et du receveur tient l'un des territoires du
-    chemin, les ressources sont interceptées : elles sont **posées sur le
-    territoire d'interception** (la première rencontrée depuis l'émetteur),
-    où elles forment un stock ordinaire, accessible à qui occupe ou contrôle
-    la case. Elles ne sont ni perdues ni empochées par l'armée qui
-    intercepte.
-  - Cette règle ne concerne que les transferts des tours d'action ; ceux
-    d'hiver sont automatiques. Le transfert est résolu **après** les
-    combats : une armée délogée ne peut pas avoir transféré.
 - L'ordre est traité pendant la résolution des ordres d'armée, avant le
   ravitaillement de fin de tour. L'armée qui le porte ne réalise aucun autre
   ordre pendant ce tour.
@@ -564,7 +549,7 @@ restée sur sa case y garde son stock.
 
 Issue : [#197](https://github.com/fogfactory/crown-and-borough/issues/197).
 
-**Appliqué.** Objectif : faire apparaître de nouveaux villages sans action directe d'un
+Objectif : faire apparaître de nouveaux villages sans action directe d'un
 joueur, comme la marque d'une prospérité générale que la guerre et la
 politique des nobles n'absorbent pas entièrement. Le déclencheur est donc un
 surplus, mesuré à l'échelle du monde plutôt que d'un seul joueur : plus les
@@ -573,7 +558,7 @@ les avoir dépensés, plus de nouvelles fondations ont des chances de naître,
 chez l'un ou l'autre selon qui a le plus laissé perdre. La règle est évaluée
 en hiver, après la conservation des stocks.
 
-Règle retenue — **fondation par surplus** :
+Règle — **fondation par surplus** :
 
 1. La perte à la conservation hivernale suit la règle de conservation déjà en
    vigueur (voir Hiver ci-dessus) : un château, un village, un moulin ou un
@@ -633,10 +618,3 @@ territoire d'origine a déclenché la fondation.
 Le seuil `N` est le réglage `prosperity_loss_threshold` de `assets/balance.yaml`,
 calibré sur une perte de conservation sommée sur toute la carte plutôt que sur
 un seul lieu-dit.
-
-Piste complémentaire, non retenue pour une première version mais à garder en
-réserve si la carte reste trop statique en pratique : une croissance passive
-et indépendante des joueurs, où un territoire neutre inoccupé et sans conflit
-à proximité depuis plusieurs tours a une chance déterministe (seedée comme le
-deck) de fonder un village chaque année. Contrairement à la fondation par
-surplus, cette piste ne dépend d'aucune décision de joueur.

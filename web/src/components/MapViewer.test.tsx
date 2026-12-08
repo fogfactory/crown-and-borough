@@ -326,8 +326,21 @@ describe('MapViewer winter overlay', () => {
         <MapViewer
           map={map}
           state={{ ...state, season }}
-          onToggleIntentions={vi.fn()}
-          onToggleWinterOrders={vi.fn()}
+          displayToggles={[
+            {
+              id: 'intentions',
+              label: 'legend.intentions',
+              checked: true,
+              onChange: vi.fn(),
+            },
+            {
+              id: 'winterOrders',
+              label: 'legend.winterOrders',
+              checked: true,
+              onChange: vi.fn(),
+              when: (current) => current.season === 'winter',
+            },
+          ]}
         />,
       )
       fireEvent.click(screen.getByRole('button', { name: /Show legend: Display/ }))
@@ -2172,5 +2185,51 @@ describe('MapViewer report events', () => {
 
     expect(container.querySelectorAll('[data-event-territory]')).toHaveLength(2)
     expect(container.querySelector('[data-event-arrow="ROS-BRU"]')).not.toBeNull()
+  })
+})
+
+describe('MapViewer supply layers', () => {
+  const supplyGrid = {
+    grids: [{ owner: 'P1', nodes: ['ROS', 'BRU'], links: [{ a: 'ROS', b: 'BRU' }] }],
+    cuts: [],
+    mills: [],
+    lines: [
+      {
+        owner: 'P1',
+        army: 'BRU',
+        draws: [{ source: 'ROS', amount: 3, path: ['ROS', 'BRU'] }],
+        cuts: [],
+      },
+    ],
+  }
+  function renderSupply(testState: StateData, grid: boolean, lines: boolean) {
+    return render(
+      <MapViewer
+        map={map}
+        state={testState}
+        showSupplyGrid={grid}
+        showSupplyLines={lines}
+      />,
+    )
+  }
+
+  it('draws the layers an action turn asks for', () => {
+    const { container } = renderSupply({ ...state, supplyGrid }, true, true)
+    expect(container.querySelector('[data-supply-grid]')).not.toBeNull()
+    expect(container.querySelector('[data-supply-lines]')).not.toBeNull()
+    cleanup()
+    const off = renderSupply({ ...state, supplyGrid }, false, false)
+    expect(off.container.querySelector('[data-supply-grid]')).toBeNull()
+    expect(off.container.querySelector('[data-supply-lines]')).toBeNull()
+  })
+
+  it('offers no supply layer in winter', () => {
+    const { container } = renderSupply(
+      { ...state, season: 'winter', phase: 'winter', supplyGrid },
+      true,
+      true,
+    )
+    expect(container.querySelector('[data-supply-grid]')).toBeNull()
+    expect(container.querySelector('[data-supply-lines]')).toBeNull()
   })
 })

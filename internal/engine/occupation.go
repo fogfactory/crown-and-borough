@@ -87,8 +87,8 @@ func occupiedAgainst(view controlView, territoryID models.TerritoryID, army *mod
 }
 
 // occupiedAgainstController is occupiedAgainst on the current control. It is
-// the single seam every end-of-turn "occupied cell" rule (supply source, depot
-// range bonus) goes through, so they all agree on what "occupied" means.
+// the single seam every end-of-turn "occupied cell" rule (supply source, grid
+// node) goes through, so they all agree on what "occupied" means.
 // Uncontrolled territory is never occupied against a controller: it has none.
 func (ctx *resolutionContext) occupiedAgainstController(territoryID models.TerritoryID, army *models.Army) bool {
 	return occupiedAgainst(ctx.controllerNow, territoryID, army)

@@ -36,6 +36,8 @@ export interface WinterIntention {
   noble?: string
   infrastructure?: 'mill' | 'castle' | 'supply_depot'
   level?: number
+  /** Where the line's cost is taken from, in payment order. */
+  debits?: Array<{ territory: string; amount: number }>
   /** Engine rejection reason, translated with `reports.reason.*`. */
   reason?: string
   reasonValues?: Record<string, string | number>
@@ -141,6 +143,7 @@ export function buildWinterIntentions(
         kind: refused ? 'error' : kindOf(preview),
         valid: !refused,
         warning: warning || undefined,
+        debits: refused ? undefined : preview.debits,
         reason: preview.reason,
         territory: transfer && !refused ? undefined : preview.territory,
         sourceTerritory: transfer ? preview.source : undefined,
@@ -153,4 +156,40 @@ export function buildWinterIntentions(
       },
     ]
   })
+}
+
+/** What the valid lines of a winter draft spend from one stock. */
+export interface StockSpending {
+  /** The lines that debit the stock, in line order. */
+  debits: Array<{ line: number; amount: number }>
+  spent: number
+  /** The stock once these lines are paid. */
+  remaining: number
+}
+
+/**
+ * The stocks the winter lines debit: for each, the `-X (Y)` icons (X spent by
+ * line Y) and what is left. Several houses may be drawn together (observers):
+ * their stocks are distinct.
+ */
+export function winterSpending(
+  intentions: WinterIntention[],
+  stocks: Map<string, number>,
+): Map<string, StockSpending> {
+  const spending = new Map<string, StockSpending>()
+  for (const intention of [...intentions].sort((a, b) => a.line - b.line)) {
+    if (!intention.valid || intention.warning) continue
+    for (const debit of intention.debits ?? []) {
+      if (debit.amount <= 0) continue
+      let entry = spending.get(debit.territory)
+      if (!entry) {
+        entry = { debits: [], spent: 0, remaining: stocks.get(debit.territory) ?? 0 }
+        spending.set(debit.territory, entry)
+      }
+      entry.debits.push({ line: intention.line, amount: debit.amount })
+      entry.spent += debit.amount
+      entry.remaining = Math.max(0, entry.remaining - debit.amount)
+    }
+  }
+  return spending
 }

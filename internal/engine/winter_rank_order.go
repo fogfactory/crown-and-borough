@@ -47,10 +47,11 @@ func (order changeRankOrder) Apply(ctx *ExecutionContext) {
 	}
 
 	spent := 0
+	var debits []StockDebit
 	if !resolution.hasRankAccord(fief.CapitalTerritoryID) {
 		cost := resolution.balance.Costs.RankPerTerritory * len(fief.Territories)
 		var paid bool
-		spent, paid = resolution.payWinterCost(playerID, fief.CapitalTerritoryID, cost)
+		spent, debits, paid = resolution.payWinterCost(playerID, fief.CapitalTerritoryID, cost)
 		if !paid {
 			resolution.rejectWinterOrder(playerID, winterOrder, "insufficient_resources")
 			return
@@ -72,5 +73,6 @@ func (order changeRankOrder) Apply(ctx *ExecutionContext) {
 		NobleCode:       models.NobleCode(noble.Code),
 		NobleName:       resolution.state.NobleDisplayName(*noble),
 		ResourceSpent:   spent,
+		Debits:          debits,
 	})
 }

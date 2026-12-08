@@ -1562,10 +1562,14 @@ export function OrdersPanel({
                   spent: winterEstimate.spent,
                   available: winterEstimate.available,
                   given: winterEstimate.given,
+                  conserved: winterEstimate.conserved,
+                  left: Math.max(0, winterEstimate.available - winterEstimate.spent),
                 })
               : t('orders.winterCostEstimate', {
                   spent: winterEstimate.spent,
                   available: winterEstimate.available,
+                  conserved: winterEstimate.conserved,
+                  left: Math.max(0, winterEstimate.available - winterEstimate.spent),
                 })}
           </p>
         )}

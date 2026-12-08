@@ -172,7 +172,7 @@ for you: you only write the order lines, one per line, in the form
 | Offensive support | `XXX S YYY - ZZZ` | Strengthens the attack from `YYY` to `ZZZ`. |
 | Maneuver | `XXX M DEST1 DEST2 …` | Peacefully moves the army, splits it among destinations or keeps it in place, without fighting (see below). |
 | Pillage | `P XXX` | Degrades the territory's infrastructure and yields {{pillage_bonus}} R. Looped, `(P XXX)` pillages every season while the territory still carries an infrastructure that can be pillaged, then the chain moves on to the next order. |
-| Transfer | `XXX T YYY N` | Sends `N` R through the supply network. |
+| Transfer | `XXX T YYY N` | Sends `N` R to a node or an army within reach of your grid. |
 
 What to remember:
 
@@ -198,9 +198,15 @@ What to remember:
   destination. `BRI M ATL+` sends the whole army to ATL, `BRI M BRI+` keeps it
   in place. A chain starts its attack later by keeping the army in place first:
   `BRI M BRI+`, `BRI M BRI+`, `BRI A ATL` attacks ATL on the third turn.
-- **A transfer** sends resources to a castle, a village or another player's
-  army within supply range. An enemy army on the way blocks it. An army that
-  transfers does nothing else that turn.
+- **A transfer** sends resources to a castle, a village or a supply depot, or
+  to the army of another owner, within {{supply_range}} territories of your grid
+  (the recipient's grid also counts when it is within {{supply_range}}
+  territories of yours). The shortest path is computed as soon as you enter the
+  order and drawn on the map; the transfer runs after the combats and the
+  maneuvers. An army that is neither yours nor the recipient's and holds a
+  territory of the path intercepts the convoy: the R are laid on the first such
+  territory, where they form an ordinary stock. An army that transfers does
+  nothing else that turn.
 - **A maneuver is not cancelled by an attack** on its starting territory: its
   remaining troops defend the territory, the departing ones do not count.
 
@@ -328,7 +334,9 @@ An army of `N` troops needs `{{cost_base}}^(N − 1)` rations:
 ![A territory card: resources, army, nobles present](/rules/en/territory.webp)
 
 Select an army or a source to see its supply line or zone. The treasury
-summary shows the projected famine risk.
+summary shows the projected famine risk. The "Grid" and "Supply lines" layers of
+the legend show every player's grid and, for each army, where its rations come
+from; a cut line is drawn as red dashes.
 
 ### Income and production
 
@@ -441,6 +449,9 @@ The full list is in appendix B. What you need to know:
   castle, village, mill and depot finally keeps only its stock divided by
   {{winter_stock_divisor}}, rounded up (5 R becomes 3 R). A territory occupied
   by the enemy neither receives nor sends anything back.
+- **The map shows the spending.** Each debited stock carries a `-X (Y)` tag
+  (`X` R spent, `Y` the order line number), and the order sheet writes
+  `X/Y spent (expected conservation: z/(Y-X))` for each stock.
 - **Prosperity is born from losses.** Every {{prosperity_loss_threshold}} R
   lost over the winter, across the whole map, founds or grows a village near
   where the stock was lost.
@@ -1127,8 +1138,9 @@ the order of your sheet.
     is left, the order is invalid.
 - **Self-capture.** An army can attack your own empty castle to move in,
   without the castle's defense pushing it back.
-- **Transfer.** The recipient is a castle, a village, or another player's
-  army that controls its own territory. The amount is capped at
+- **Transfer.** The recipient is an active castle or village, a supply depot,
+  or the army of another owner (player or neutral); your own armies and
+  territories are refused. Out of range, the order is invalid. The amount is capped at
   `{{cost_base}}^(N − 1)` for an army of `N` troops. As a loop, a short stock
   sends what is left and ends the order.
 - **Bad weather.** A move blocked by bad weather does not break the chain:

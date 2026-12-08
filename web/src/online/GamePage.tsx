@@ -73,7 +73,6 @@ import { useDraftedProjection } from '@/lib/use-drafted-projection'
 import { useSupplyAndTransfer } from '@/lib/use-supply-and-transfer'
 import { SEASON_TINT_BG } from '@/lib/season'
 import { useIntentionLayers } from '@/lib/use-intention-layers'
-import { useLocalStorageState } from '@/lib/storage'
 import {
   normalizeGameSummary,
   normalizeStateData,
@@ -293,11 +292,6 @@ export function GamePage() {
   const [chatUnanswered, setChatUnanswered] = useState(0)
   const desktop = useIsDesktop()
   const [activePanel, setActivePanel] = useState<Panel>(desktop ? 'orders' : 'map')
-  const [showTerritoryColors, setShowTerritoryColors] = useLocalStorageState(
-    'cb.territoryColorsOverlay',
-    false,
-  )
-  const [showRegions, setShowRegions] = useLocalStorageState('cb.regionsOverlay', true)
   const [rulesNavigation, setRulesNavigation] = useState<{
     section: RulesSection
     key: number
@@ -312,11 +306,6 @@ export function GamePage() {
   // Bumped to reload the game: once an incognito game starts, after a rename.
   const [reloadKey, setReloadKey] = useState(0)
   const intentionLayers = useIntentionLayers()
-  const [showCalamities, setShowCalamities] = useLocalStorageState(
-    'cb.calamitiesOverlay',
-    true,
-  )
-  const [showCards, setShowCards] = useLocalStorageState('cb.cardsOverlay', true)
   const lastTurn = useRef<number | null>(null)
   const hydratedTurnRef = useRef<number | null>(null)
   const submittedOrdersContextRef = useRef<string | null>(null)
@@ -1573,14 +1562,7 @@ export function GamePage() {
                 winterIntentions={winterIntentions}
                 intentionsColor={intentionsColor}
                 {...intentionLayers.forPhase(state.phase)}
-                showTerritoryColors={showTerritoryColors}
-                onToggleTerritoryColors={setShowTerritoryColors}
-                showRegions={showRegions}
-                onToggleRegions={setShowRegions}
-                showCalamities={showCalamities}
-                onToggleCalamities={setShowCalamities}
-                showCards={showCards}
-                onToggleCards={setShowCards}
+                transferLine={transferLine}
                 specialOrders={
                   specialDraft.trim() !== '' && playerID
                     ? [{ player: playerID, text: specialDraft }]

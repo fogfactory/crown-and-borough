@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
@@ -12,14 +13,29 @@ type supplySource struct {
 	demand        int
 	rations       map[models.TerritoryID]int
 	stockConsumed int
-	reachable     map[models.TerritoryID]int
+}
+
+// supplyDraw is what one army took from one stock. The route the rations
+// followed is only needed by the map layers, which derive it in
+// ForecastSupplyWith.
+type supplyDraw struct {
+	source models.TerritoryID
+	amount int
+}
+
+// supplyCandidate is a cell an army can draw on, with its distance from the
+// army over the support graph.
+type supplyCandidate struct {
+	territoryID models.TerritoryID
+	distance    int
 }
 
 type supplyAssignment struct {
-	army     models.Army
-	demand   int
-	source   *supplySource
-	distance int
+	army       models.Army
+	demand     int
+	source     *supplySource
+	candidates []supplyCandidate
+	distance   int
 }
 
 type famineCandidate struct {
@@ -100,6 +116,7 @@ type consumptionDetail struct {
 	pillageInfrastructure models.InfraType
 	resourceCredit        int
 	creditTerritory       models.TerritoryID
+	draws                 []supplyDraw
 }
 
 // resolveSupply calculates the complete end-of-turn ravitaillement phase,
@@ -134,12 +151,12 @@ func resolveSupply(ctx *resolutionContext) {
 	assignedFamine := make([]famineCandidate, 0)
 
 	for _, ownerID := range sortedPlayerIDs(ctx.state.Players) {
-		sources := controlledSupplySources(ctx, ownerID)
-		allSources = append(allSources, sources...)
-		assignments, direct := assignSupply(ctx, ownerID, sources, receivedRations)
+		plan := newSupplyPlan(ctx, ownerID)
+		assignments, direct := assignSupply(ctx, plan, receivedRations)
 		directFamine = append(directFamine, direct...)
-		assignedFamine = append(assignedFamine, allocateSupply(ctx, sources, assignments)...)
-		for _, source := range sources {
+		assignedFamine = append(assignedFamine, allocateSupply(ctx, plan, assignments)...)
+		for _, source := range plan.sortedSources() {
+			allSources = append(allSources, source)
 			isSource[source.territoryID] = true
 			ctx.supplyStockConsumed[source.territoryID] += source.stockConsumed
 		}
@@ -229,7 +246,7 @@ func resolveNeutralFamines(ctx *resolutionContext) {
 // millRecipient), and the tithe mill production into the capital of the
 // tithing players. Control and occupation play no part: the stock stays on its
 // case, whoever holds it, and the occupant of a territory draws from it
-// (controlledSupplySources). Weather (bad: 0, fair: doubled) touches villages
+// (newSupplyPlan). Weather (bad: 0, fair: doubled) touches villages
 // and mills alike; the harvest touches neither.
 func produceStocks(ctx *resolutionContext, mills []millProduction) {
 	credit := func(territoryID models.TerritoryID, parts sourceProductionParts) {
@@ -375,134 +392,201 @@ func terrainRationProduction(ctx *resolutionContext, territoryID models.Territor
 	return ctx.balance.RationTerrain[territory.Terrain]
 }
 
-// controlledSupplySources lists the stocks ownerID can feed its armies from:
-// the castles and villages it controls (nodes of its supply grid even when
-// empty), any other stock it holds on a controlled territory, and the stock of
-// a territory one of its armies occupies against the controller, which the
-// occupant consumes as its own (economie.md, "Territoire occupé contre son
-// contrôleur"). A controlled territory occupied by someone else is no source
-// for its controller.
-func controlledSupplySources(ctx *resolutionContext, ownerID models.PlayerID) []*supplySource {
-	sources := make([]*supplySource, 0)
+// supplyArea is one area an owner's armies draw rations from: the coverage of
+// a grid, or the range around a stock occupied against its controller. nodes
+// are the cells that anchor it.
+type supplyArea struct {
+	coverage map[models.TerritoryID]int
+	nodes    []models.TerritoryID
+}
+
+// supplyPlan is what ownerID's armies can draw on this turn: every stock cell
+// of the owner (sources) and the areas an army must stand in to reach them
+// (economie.md, "Grille de ravitaillement").
+type supplyPlan struct {
+	ctx     *resolutionContext
+	ownerID models.PlayerID
+	sources map[models.TerritoryID]*supplySource
+	ranges  []supplyArea
+}
+
+// ownStock reports whether the stock on territoryID is one ownerID may eat: a
+// stock on a territory it controls and nobody occupies against it, or the stock
+// of a territory one of its armies occupies against the controller
+// (economie.md, "Territoire occupé contre son contrôleur"). A controlled
+// territory occupied by someone else is no stock for its controller.
+func (ctx *resolutionContext) ownStock(territoryID models.TerritoryID, ownerID models.PlayerID) bool {
+	if ctx.state.TerritoryStates[territoryID].Resources <= 0 {
+		return false
+	}
+	army := ctx.currentArmyAt(territoryID)
+	if controlledBy(ctx.controllerNow, ownerID, territoryID) {
+		return !ctx.occupiedAgainstController(territoryID, army)
+	}
+	return army != nil && army.OwnerID == ownerID && ctx.occupiedAgainstController(territoryID, army)
+}
+
+// newSupplyPlan lists the stocks and the supply areas of ownerID. The sources
+// are the castles and villages it controls (nodes of its grid even when
+// empty), any stock it may eat (see ownStock); the areas are the coverage of
+// each grid and the range around each stock occupied against its controller.
+func newSupplyPlan(ctx *resolutionContext, ownerID models.PlayerID) *supplyPlan {
+	return newSupplyPlanOnGrids(ctx, ownerID, ctx.playerGrids(ownerID, ctx.controllerNow))
+}
+
+// newSupplyPlanOnGrids is newSupplyPlan for a caller that already holds the
+// grids of ownerID on the current control.
+func newSupplyPlanOnGrids(ctx *resolutionContext, ownerID models.PlayerID, grids []supplyGrid) *supplyPlan {
+	plan := &supplyPlan{ctx: ctx, ownerID: ownerID, sources: make(map[models.TerritoryID]*supplySource)}
 	for _, territoryID := range sortedStateTerritoryIDs(ctx) {
 		army := ctx.currentArmyAt(territoryID)
-		stock := ctx.state.TerritoryStates[territoryID].Resources
+		occupied := army != nil && army.OwnerID == ownerID && ctx.occupiedAgainstController(territoryID, army)
 		switch {
-		case controlledBy(ctx.controllerNow, ownerID, territoryID):
-			if ctx.occupiedAgainstController(territoryID, army) {
+		case controlledBy(ctx.controllerNow, ownerID, territoryID) && !ctx.occupiedAgainstController(territoryID, army):
+			if !ctx.hasActiveSettlement(territoryID) && !ctx.ownStock(territoryID, ownerID) {
 				continue
 			}
-			if !ctx.hasActiveSettlement(territoryID) && stock == 0 {
-				continue
-			}
-		case army != nil && army.OwnerID == ownerID && stock > 0 && ctx.occupiedAgainstController(territoryID, army):
+		case occupied && ctx.ownStock(territoryID, ownerID):
+			grid := supplyGrid{ownerID: ownerID, nodes: []models.TerritoryID{territoryID}}
+			plan.ranges = append(plan.ranges, supplyArea{coverage: ctx.gridCoverage(grid, ownerID), nodes: grid.nodes})
 		default:
 			continue
 		}
-		sources = append(sources, &supplySource{
-			territoryID: territoryID,
-			ownerID:     ownerID,
-			rations:     make(map[models.TerritoryID]int),
-			reachable:   supplyNetwork(ctx, territoryID, ownerID),
-		})
+		plan.source(territoryID)
+	}
+	for _, grid := range grids {
+		plan.ranges = append(plan.ranges, supplyArea{coverage: ctx.gridCoverage(grid, ownerID), nodes: grid.nodes})
+	}
+	return plan
+}
+
+// source returns the source of territoryID, creating it on first use.
+func (plan *supplyPlan) source(territoryID models.TerritoryID) *supplySource {
+	source := plan.sources[territoryID]
+	if source == nil {
+		source = &supplySource{territoryID: territoryID, ownerID: plan.ownerID, rations: make(map[models.TerritoryID]int)}
+		plan.sources[territoryID] = source
+	}
+	return source
+}
+
+func (plan *supplyPlan) sortedSources() []*supplySource {
+	sources := make([]*supplySource, 0, len(plan.sources))
+	for _, territoryID := range sortedTerritoryMap(plan.sources) {
+		sources = append(sources, plan.sources[territoryID])
 	}
 	return sources
 }
 
-// supplyNetwork visits each territory once per source. That makes every depot
-// bonus apply once while preserving the shortest BFS distance used for source
-// assignment.
-func supplyNetwork(ctx *resolutionContext, sourceID models.TerritoryID, ownerID models.PlayerID) map[models.TerritoryID]int {
-	type visit struct {
-		territoryID models.TerritoryID
-		distance    int
-		remaining   int
-	}
-
-	reachable := map[models.TerritoryID]int{sourceID: 0}
-	queue := []visit{{territoryID: sourceID, remaining: ctx.balance.SupplyRange}}
-	for len(queue) > 0 {
-		current := queue[0]
-		queue = queue[1:]
-		if current.remaining == 0 {
-			continue
-		}
-		for _, neighborID := range ctx.sortedNeighbors(current.territoryID) {
-			if _, visited := reachable[neighborID]; visited {
-				continue
-			}
-			if army := ctx.currentArmyAt(neighborID); army != nil && army.OwnerID != ownerID {
-				continue
-			}
-			remaining := current.remaining - 1
-			if ctx.isControlledDepot(neighborID, ownerID, ctx.controllerNow) {
-				remaining += ctx.balance.DepotRangeBonus
-			}
-			reachable[neighborID] = current.distance + 1
-			queue = append(queue, visit{
-				territoryID: neighborID,
-				distance:    current.distance + 1,
-				remaining:   remaining,
-			})
+// reachableFrom is the union of the areas territoryID stands in, as distances
+// from their nodes: the zone a supply line projects for an army there.
+func (plan *supplyPlan) reachableFrom(territoryID models.TerritoryID) map[models.TerritoryID]int {
+	zone := make(map[models.TerritoryID]int)
+	for _, area := range plan.ranges {
+		if _, inRange := area.coverage[territoryID]; inRange {
+			mergeCoverage(zone, area.coverage)
 		}
 	}
-	return reachable
+	return zone
 }
 
-// transferNetwork is the supply graph used by a resource transfer. It has the
-// same range and depot rules as ordinary supply, but permits the requested
-// destination to be occupied by an enemy army. Enemy armies on intermediate
-// territories still block the route, including an army belonging to the
-// recipient when it is not the final destination. Transfers are validated
-// before any army moves, so it reads the start-of-resolution control.
-func transferNetwork(ctx *resolutionContext, sourceID models.TerritoryID, ownerID models.PlayerID, targetID models.TerritoryID) map[models.TerritoryID]int {
-	type visit struct {
-		territoryID models.TerritoryID
-		distance    int
-		remaining   int
+// zoneOf is the coverage of the grid territoryID is a node of; a stock cell
+// outside every grid covers its own range.
+func (plan *supplyPlan) zoneOf(territoryID models.TerritoryID) map[models.TerritoryID]int {
+	zone := make(map[models.TerritoryID]int)
+	for _, area := range plan.ranges {
+		if slices.Contains(area.nodes, territoryID) {
+			mergeCoverage(zone, area.coverage)
+		}
 	}
+	if len(zone) == 0 {
+		grid := supplyGrid{ownerID: plan.ownerID, nodes: []models.TerritoryID{territoryID}}
+		return plan.ctx.gridCoverage(grid, plan.ownerID)
+	}
+	return zone
+}
 
-	reachable := map[models.TerritoryID]int{sourceID: 0}
-	queue := []visit{{territoryID: sourceID, remaining: ctx.balance.SupplyRange}}
+func mergeCoverage(into, from map[models.TerritoryID]int) {
+	for territoryID, distance := range from {
+		if known, seen := into[territoryID]; !seen || distance < known {
+			into[territoryID] = distance
+		}
+	}
+}
+
+// nearest is the candidate an army is reported as supplied from: the nearest
+// stocked one, or the nearest node of its grid when every stock in reach is
+// empty. candidates is not empty and sorted by distance.
+func (plan *supplyPlan) nearest(candidates []supplyCandidate) supplyCandidate {
+	for _, candidate := range candidates {
+		if plan.ctx.state.TerritoryStates[candidate.territoryID].Resources > 0 {
+			return candidate
+		}
+	}
+	return candidates[0]
+}
+
+// candidatesFor lists, nearest first (then ascending trigram), the cells an
+// army standing on territoryID draws on: the stock of its own cell, and the
+// stocks and nodes within every area it stands in. Distances are shortest
+// paths over the support graph that enter no cell held by an army of another
+// owner; a cell no such path reaches is left out.
+func (plan *supplyPlan) candidatesFor(territoryID models.TerritoryID) []supplyCandidate {
+	ctx := plan.ctx
+	chosen := make(map[models.TerritoryID]bool)
+	if ctx.ownStock(territoryID, plan.ownerID) {
+		chosen[territoryID] = true
+	}
+	for _, area := range plan.ranges {
+		if _, inRange := area.coverage[territoryID]; !inRange {
+			continue
+		}
+		for _, nodeID := range area.nodes {
+			chosen[nodeID] = true
+		}
+		for cellID := range area.coverage {
+			if ctx.ownStock(cellID, plan.ownerID) {
+				chosen[cellID] = true
+			}
+		}
+	}
+	if len(chosen) == 0 {
+		return nil
+	}
+	distances := map[models.TerritoryID]int{territoryID: 0}
+	queue := []models.TerritoryID{territoryID}
 	for len(queue) > 0 {
 		current := queue[0]
 		queue = queue[1:]
-		if current.remaining == 0 {
-			continue
-		}
-		for _, neighborID := range ctx.sortedNeighbors(current.territoryID) {
-			if _, visited := reachable[neighborID]; visited {
+		for _, neighborID := range ctx.sortedNeighbors(current) {
+			if _, seen := distances[neighborID]; seen {
 				continue
 			}
-			if neighborID != targetID {
-				if army := ctx.currentArmyAt(neighborID); army != nil && army.OwnerID != ownerID {
-					continue
-				}
+			if army := ctx.currentArmyAt(neighborID); army != nil && army.OwnerID != plan.ownerID {
+				continue
 			}
-			remaining := current.remaining - 1
-			if ctx.isControlledDepot(neighborID, ownerID, ctx.controllerAtStart) {
-				remaining += ctx.balance.DepotRangeBonus
-			}
-			reachable[neighborID] = current.distance + 1
-			queue = append(queue, visit{
-				territoryID: neighborID,
-				distance:    current.distance + 1,
-				remaining:   remaining,
-			})
+			distances[neighborID] = distances[current] + 1
+			queue = append(queue, neighborID)
 		}
 	}
-	return reachable
+	candidates := make([]supplyCandidate, 0, len(chosen))
+	for _, cellID := range sortedTerritoryMap(chosen) {
+		if distance, reachable := distances[cellID]; reachable {
+			candidates = append(candidates, supplyCandidate{territoryID: cellID, distance: distance})
+		}
+	}
+	sort.SliceStable(candidates, func(i, j int) bool { return candidates[i].distance < candidates[j].distance })
+	return candidates
 }
 
 func assignSupply(
 	ctx *resolutionContext,
-	ownerID models.PlayerID,
-	sources []*supplySource,
+	plan *supplyPlan,
 	receivedRations map[models.ArmyID]int,
 ) ([]supplyAssignment, []famineCandidate) {
 	assignments := make([]supplyAssignment, 0)
 	direct := make([]famineCandidate, 0)
-	for _, army := range liveArmiesForPlayer(ctx, ownerID) {
+	for _, army := range liveArmiesForPlayer(ctx, plan.ownerID) {
 		detail := ctx.consumptionDetailFor(army)
 		detail.size = army.Size
 		detail.ownerID = army.OwnerID
@@ -514,11 +598,13 @@ func assignSupply(
 		if demand == 0 {
 			continue
 		}
-		source, distance := closestSupplySource(ctx, army.TerritoryID, sources)
-		if source == nil {
+		candidates := plan.candidatesFor(army.TerritoryID)
+		if len(candidates) == 0 {
 			direct = append(direct, famineCandidate{army: army, demand: demand, missing: demand})
 			continue
 		}
+		nearest := plan.nearest(candidates)
+		source := plan.source(nearest.territoryID)
 		detail.receivedTransfer = demand
 		detail.sourceID = source.territoryID
 		source.demand += demand
@@ -526,44 +612,24 @@ func assignSupply(
 			source.rations[army.TerritoryID] += receivedRations[army.ID]
 		}
 		assignments = append(assignments, supplyAssignment{
-			army:     army,
-			demand:   demand,
-			source:   source,
-			distance: distance,
+			army:       army,
+			demand:     demand,
+			source:     source,
+			candidates: candidates,
+			distance:   nearest.distance,
 		})
 	}
 	return assignments, direct
 }
 
-func closestSupplySource(ctx *resolutionContext, territoryID models.TerritoryID, sources []*supplySource) (*supplySource, int) {
-	var closest *supplySource
-	distance := 0
-	for _, source := range sources {
-		candidateDistance, reachable := source.reachable[territoryID]
-		if !reachable {
-			continue
-		}
-		if closest != nil && (candidateDistance > distance || candidateDistance == distance && source.territoryID >= closest.territoryID) {
-			continue
-		}
-		closest = source
-		distance = candidateDistance
-	}
-	return closest, distance
-}
-
-// allocateSupply feeds one player's source-assigned armies from the pool of
-// its sources' production and stocks, and returns the armies it cannot feed.
-// Armies are served in the reverse of the famine order (closest, then
-// smallest, then ascending trigram first): each takes its whole demand while
-// the pool holds it; one that the pool cannot cover starves and takes only
-// what feeds its supplied strength, leaving the rest to the armies served
-// after it. Whatever no army takes stays in stock.
-func allocateSupply(ctx *resolutionContext, sources []*supplySource, assignments []supplyAssignment) []famineCandidate {
-	totalStock := 0
-	for _, source := range sources {
-		totalStock += ctx.state.TerritoryStates[source.territoryID].Resources
-	}
+// allocateSupply feeds one player's armies from the stocks each of them
+// reaches, and returns the armies it cannot feed. Armies are served in the
+// reverse of the famine order (closest, then smallest, then ascending trigram
+// first): each takes its whole demand while the stocks it reaches hold it,
+// drawing nearest stock first (its own cell first); one they cannot cover
+// starves and takes only what feeds its supplied strength, leaving the rest to
+// the armies served after it. Whatever no army takes stays in stock.
+func allocateSupply(ctx *resolutionContext, plan *supplyPlan, assignments []supplyAssignment) []famineCandidate {
 	sort.SliceStable(assignments, func(i, j int) bool {
 		if assignments[i].distance != assignments[j].distance {
 			return assignments[i].distance < assignments[j].distance
@@ -573,53 +639,66 @@ func allocateSupply(ctx *resolutionContext, sources []*supplySource, assignments
 		}
 		return assignments[i].army.TerritoryID < assignments[j].army.TerritoryID
 	})
-	pool := totalStock
-	consumed := 0
 	candidates := make([]famineCandidate, 0)
 	for _, assignment := range assignments {
+		available := 0
+		for _, candidate := range assignment.candidates {
+			available += ctx.state.TerritoryStates[candidate.territoryID].Resources
+		}
 		taken := assignment.demand
-		if taken > pool {
-			missing := assignment.demand - pool
+		sourceID := assignment.source.territoryID
+		famine := taken > available
+		missing := 0
+		if famine {
+			missing = assignment.demand - available
 			taken = starvingIntake(assignment.army.Size, assignment.demand, missing, ctx.balance.CostBase)
+		}
+		draws := ctx.drawSupply(plan, assignment, taken)
+		if len(draws) > 0 {
+			sourceID = draws[0].source
+		}
+		if detail := ctx.supplyConsumption[assignment.army.ID]; detail != nil {
+			detail.draws = draws
+			detail.sourceID = sourceID
+			if famine {
+				detail.receivedTransfer = taken
+			}
+		}
+		if famine {
 			candidates = append(candidates, famineCandidate{
 				army:     assignment.army,
 				demand:   assignment.demand,
 				missing:  missing,
 				received: taken,
-				sourceID: assignment.source.territoryID,
+				sourceID: sourceID,
 				distance: assignment.distance,
 			})
-			if detail := ctx.supplyConsumption[assignment.army.ID]; detail != nil {
-				detail.receivedTransfer = taken
-			}
 		}
-		pool -= taken
-		consumed += taken
-		ctx.recordPoolRations(assignment.source.territoryID, assignment.army.TerritoryID, taken)
-	}
-
-	delta := consumed
-	stocks := append([]*supplySource(nil), sources...)
-	sort.SliceStable(stocks, func(i, j int) bool {
-		left := ctx.state.TerritoryStates[stocks[i].territoryID]
-		right := ctx.state.TerritoryStates[stocks[j].territoryID]
-		if left.Resources != right.Resources {
-			return left.Resources < right.Resources
-		}
-		return stocks[i].territoryID < stocks[j].territoryID
-	})
-	for _, source := range stocks {
-		if delta == 0 {
-			break
-		}
-		state := ctx.state.TerritoryStates[source.territoryID]
-		drawn := min(state.Resources, delta)
-		state.Resources -= drawn
-		ctx.state.TerritoryStates[source.territoryID] = state
-		source.stockConsumed += drawn
-		delta -= drawn
 	}
 	return candidates
+}
+
+// drawSupply takes amount rations for the assigned army from the stocks it
+// reaches, nearest first, and returns what it took from each.
+func (ctx *resolutionContext) drawSupply(plan *supplyPlan, assignment supplyAssignment, amount int) []supplyDraw {
+	draws := make([]supplyDraw, 0)
+	for _, candidate := range assignment.candidates {
+		if amount == 0 {
+			break
+		}
+		state := ctx.state.TerritoryStates[candidate.territoryID]
+		drawn := min(state.Resources, amount)
+		if drawn == 0 {
+			continue
+		}
+		state.Resources -= drawn
+		ctx.state.TerritoryStates[candidate.territoryID] = state
+		plan.source(candidate.territoryID).stockConsumed += drawn
+		amount -= drawn
+		ctx.recordPoolRations(candidate.territoryID, assignment.army.TerritoryID, drawn)
+		draws = append(draws, supplyDraw{source: candidate.territoryID, amount: drawn})
+	}
+	return draws
 }
 
 // starvingIntake is what a starving army takes from the pool: the rations its
@@ -958,21 +1037,6 @@ func (ctx *resolutionContext) hasActiveSettlement(territoryID models.TerritoryID
 	return infrastructure != nil && ctx.state.IsActiveSettlement(*infrastructure)
 }
 
-// isControlledDepot reports whether territoryID carries a supply depot
-// controlled by ownerID and usable by it: a depot on a cell occupied against
-// its controller extends nobody's range, neither the controller's nor the
-// occupant's (economie.md#portée-de-ravitaillement).
-func (ctx *resolutionContext) isControlledDepot(territoryID models.TerritoryID, ownerID models.PlayerID, view controlView) bool {
-	if !controlledBy(view, ownerID, territoryID) {
-		return false
-	}
-	infrastructure := ctx.infrastructureAt(territoryID)
-	if infrastructure == nil || infrastructure.Type != models.InfraTypeSupplyDepot {
-		return false
-	}
-	return !occupiedAgainst(view, territoryID, ctx.currentArmyAt(territoryID))
-}
-
 func (ctx *resolutionContext) infrastructureAt(territoryID models.TerritoryID) *models.Infrastructure {
 	state := ctx.state.TerritoryStates[territoryID]
 	if state.Infrastructures == nil {
@@ -1005,13 +1069,18 @@ func sortedPlayerIDs(players []models.Player) []models.PlayerID {
 	return ids
 }
 
+// sortedStateTerritoryIDs lists the territory ids of the state, sorted. The
+// slice is shared: callers must not modify it.
 func sortedStateTerritoryIDs(ctx *resolutionContext) []models.TerritoryID {
-	ids := make([]models.TerritoryID, 0, len(ctx.state.Territories))
-	for _, territory := range ctx.state.Territories {
-		ids = append(ids, territory.ID)
+	if ctx.territoryIDs == nil {
+		ids := make([]models.TerritoryID, 0, len(ctx.state.Territories))
+		for _, territory := range ctx.state.Territories {
+			ids = append(ids, territory.ID)
+		}
+		sortTerritoryIDs(ids)
+		ctx.territoryIDs = ids
 	}
-	sortTerritoryIDs(ids)
-	return ids
+	return ctx.territoryIDs
 }
 
 func cloneRations(source map[models.TerritoryID]int) map[models.TerritoryID]int {

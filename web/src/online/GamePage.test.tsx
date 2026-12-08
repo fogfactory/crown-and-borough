@@ -853,7 +853,7 @@ describe('GamePage submission rehydration and divergence', () => {
                 infrastructure: 'castle',
               },
             ],
-            winterCost: { spent: 10, available: 3 },
+            winterCost: { spent: 10, available: 3, conserved: 0 },
           }),
         )
       }

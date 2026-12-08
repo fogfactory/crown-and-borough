@@ -180,7 +180,7 @@ par ligne, sous la forme `POSITION SYMBOLE [cibles]`.
 | Soutien offensif | `XXX S YYY - ZZZ` | Renforce l'attaque de `YYY` vers `ZZZ`. |
 | Manœuvre | `XXX M DEST1 DEST2 …` | Déplace pacifiquement l'armée, la répartit entre des destinations ou la garde sur place, sans combattre (voir ci-dessous). |
 | Pillage | `P XXX` | Dégrade l'infrastructure de la case et rapporte {{pillage_bonus}} R. En boucle, `(P XXX)` pille chaque saison tant que la case porte une infrastructure pillable, puis la chaîne passe à l'ordre suivant. |
-| Transfert | `XXX T YYY N` | Envoie `N` R par le réseau de ravitaillement. |
+| Transfert | `XXX T YYY N` | Envoie `N` R à un nœud ou à une armée à portée de ta grille. |
 
 L'essentiel à retenir :
 
@@ -207,9 +207,15 @@ L'essentiel à retenir :
   la garde sur place. Une chaîne démarre son attaque plus tard en gardant
   d'abord l'armée sur place : `BRI M BRI+`, `BRI M BRI+`, `BRI A ATL` attaque
   ATL au troisième tour.
-- **Un transfert** envoie des ressources à un château, un village ou une armée
-  d'un autre joueur, à portée de ravitaillement. Une armée adverse sur le
-  trajet le bloque. Une armée qui transfère ne fait rien d'autre ce tour-là.
+- **Un transfert** envoie des ressources à un château, un village ou un dépôt
+  de vivres, ou à une armée d'un autre propriétaire, à {{supply_range}} cases ou
+  moins de ta grille (la grille du destinataire compte aussi quand elle est à
+  {{supply_range}} cases ou moins de la tienne). Le chemin le plus court est
+  calculé dès la saisie et dessiné sur la carte ; le transfert s'exécute après
+  les combats et les manœuvres. Une armée qui n'est ni la tienne ni celle du
+  destinataire et qui tient une case du chemin intercepte le convoi : les R sont
+  posés sur la première case ainsi tenue, où ils forment un stock ordinaire. Une
+  armée qui transfère ne fait rien d'autre ce tour-là.
 - **Une manœuvre n'est pas annulée par une attaque** sur sa case de départ :
   ses troupes restantes défendent la case, celles qui partent ne comptent pas.
 
@@ -341,7 +347,9 @@ en hiver. Une armée de `N` troupes demande `{{cost_base}}^(N − 1)` rations :
 ![Fiche d'un territoire : ressources, armée, nobles présents](/rules/fr/territory.webp)
 
 Sélectionne une armée ou une source pour voir sa ligne ou sa zone de
-ravitaillement. Le résumé du trésor affiche le risque de famine prévu.
+ravitaillement. Les calques « Grille » et « Lignes de ravitaillement » de la
+légende montrent la grille de chaque joueur et, pour chaque armée, d'où vient sa
+ration ; une ligne coupée est tracée en tirets rouges. Le résumé du trésor affiche le risque de famine prévu.
 
 ### Revenus et production
 
@@ -460,6 +468,10 @@ La liste complète est en annexe B. Ce qu'il faut savoir :
   enfin que son stock divisé par {{winter_stock_divisor}}, arrondi au supérieur
   (5 R deviennent 3 R). Un territoire occupé par l'ennemi ne reçoit ni ne
   rapatrie rien.
+- **La carte montre la dépense.** Chaque stock débité porte une étiquette
+  `-X (Y)` (`X` R dépensées, `Y` numéro de la ligne d'ordre), et la feuille
+  d'ordres écrit `X/Y dépensée (conservation prévue : z/(Y-X))` pour chaque
+  stock.
 - **La prospérité naît des pertes.** Chaque tranche de
   {{prosperity_loss_threshold}} R perdue pendant l'hiver, sur toute la carte,
   fait naître ou grandir un village près de là où le stock a été perdu.
@@ -1166,8 +1178,10 @@ ordres dans l'ordre de ta feuille.
     sont retirés ; s'il n'en reste aucun, l'ordre est invalide.
 - **Auto-capture.** Une armée peut attaquer ton propre château vide pour s'y
   installer, sans que la défense du château la repousse.
-- **Transfert.** Le destinataire est un château, un village, ou une armée
-  d'un autre joueur qui contrôle sa propre case. Le montant est plafonné à
+- **Transfert.** Le destinataire est un château ou un village actif, un dépôt
+  de vivres, ou une armée d'un autre propriétaire (joueur ou neutre) ; tes
+  propres armées et territoires sont refusés. Hors de portée, l'ordre est
+  invalide. Le montant est plafonné à
   `{{cost_base}}^(N − 1)` pour une armée de `N` troupes. En boucle, un stock
   insuffisant envoie ce qui reste et termine l'ordre.
 - **Mauvais temps.** Un mouvement bloqué par le mauvais temps ne casse pas la

@@ -39,6 +39,7 @@ const (
 	EventTypeFamine             EventType = "famine"
 	EventTypeTransfer           EventType = "transfer"
 	EventTypeWinterStock        EventType = "winter_stock"
+	EventTypeWinterHandout      EventType = "winter_handout"
 	EventTypeRecruit            EventType = "recruit"
 	EventTypeBuild              EventType = "build"
 	EventTypeUpgrade            EventType = "upgrade"
@@ -221,10 +222,12 @@ type Event struct {
 	ExiledNobleID   models.NobleID `json:"exiledNoble,omitempty"`
 	ExiledNobleName string         `json:"exiledNobleName,omitempty"`
 
-	TerritoryID      models.TerritoryID `json:"territory,omitempty"`
-	SourceID         models.TerritoryID `json:"source,omitempty"`
-	TargetID         models.TerritoryID `json:"target,omitempty"`
-	DestinationID    models.TerritoryID `json:"destination,omitempty"`
+	TerritoryID   models.TerritoryID `json:"territory,omitempty"`
+	SourceID      models.TerritoryID `json:"source,omitempty"`
+	TargetID      models.TerritoryID `json:"target,omitempty"`
+	DestinationID models.TerritoryID `json:"destination,omitempty"`
+	// InterceptedAt is the cell where an intercepted transfer laid its stock.
+	InterceptedAt    models.TerritoryID `json:"interceptedAt,omitempty"`
 	AttackerOriginID models.TerritoryID `json:"attackerOrigin,omitempty"`
 	BaseDefense      int                `json:"baseDefense,omitempty"`
 	Defense          int                `json:"defense,omitempty"`
@@ -256,12 +259,14 @@ type Event struct {
 	StockBefore       int                        `json:"stockBefore,omitempty"`
 	StockAfter        int                        `json:"stockAfter,omitempty"`
 	ResourceSpent     int                        `json:"resourceSpent,omitempty"`
-	Cost              int                        `json:"cost,omitempty"`
-	Troops            int                        `json:"troops,omitempty"`
-	TroopsLost        int                        `json:"troopsLost,omitempty"`
-	RationsLost       int                        `json:"rationsLost,omitempty"`
-	SavedByPillage    bool                       `json:"savedByPillage,omitempty"`
-	Warned            bool                       `json:"warned,omitempty"`
+	// Debits is where ResourceSpent came from, in payment order.
+	Debits         []StockDebit `json:"debits,omitempty"`
+	Cost           int          `json:"cost,omitempty"`
+	Troops         int          `json:"troops,omitempty"`
+	TroopsLost     int          `json:"troopsLost,omitempty"`
+	RationsLost    int          `json:"rationsLost,omitempty"`
+	SavedByPillage bool         `json:"savedByPillage,omitempty"`
+	Warned         bool         `json:"warned,omitempty"`
 	// SuppliedStrength is the size the rations an army reaches can feed.
 	SuppliedStrength int `json:"suppliedStrength,omitempty"`
 	// Destroyed marks an army that reached no ration and disappeared.
@@ -334,6 +339,12 @@ type Event struct {
 
 // IncomeLoss is the rent one occupied fief territory did not pay.
 type IncomeLoss struct {
+	Territory models.TerritoryID `json:"territory"`
+	Amount    int                `json:"amount"`
+}
+
+// StockDebit is the part of a payment taken from the stock of one territory.
+type StockDebit struct {
 	Territory models.TerritoryID `json:"territory"`
 	Amount    int                `json:"amount"`
 }
