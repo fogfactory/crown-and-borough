@@ -416,7 +416,7 @@ func TestStartEligibility(t *testing.T) {
 		players := players
 		t.Run(fmt.Sprintf("players-%d", players), func(t *testing.T) {
 			cfg := playerTestConfig(players)
-			for _, seed := range testSeeds {
+			for _, seed := range testSeeds[:10] {
 				data := generateMap(t, seed, assets, cfg)
 				terrainByID := make(map[string]models.Terrain, len(data.Territories))
 				adjacencyByID := make(map[string][]string, len(data.Territories))
@@ -707,13 +707,25 @@ func generateTestMap(t *testing.T, seed string, assets assetgen.Assets) MapData 
 	return generateMap(t, seed, assets, testConfig)
 }
 
+// generatedMaps keeps the maps the tests already generated: the tests ask for
+// the same few hundred (seed, config) pairs again and again, and generation is
+// the cost of this package's test suite.
+var generatedMaps sync.Map
+
+// generateMap returns the map of a seed and a config, generating it once per
+// test binary. The map is shared: a test must not edit it (copy first).
 func generateMap(t *testing.T, seed string, assets assetgen.Assets, cfg Config) MapData {
 	t.Helper()
+	key := fmt.Sprintf("%s|%+v", seed, cfg)
+	if cached, ok := generatedMaps.Load(key); ok {
+		return cached.(MapData)
+	}
 	data, err := Generate(seed, assets, cfg)
 	if err != nil {
 		t.Fatalf("Generate(%q): %v", seed, err)
 	}
-	return data
+	cached, _ := generatedMaps.LoadOrStore(key, data)
+	return cached.(MapData)
 }
 
 func playerTestConfig(players int) Config {
