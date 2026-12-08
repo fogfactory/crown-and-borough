@@ -140,20 +140,32 @@ const (
 	ReachManeuver BorderReach = "maneuver"
 )
 
-// crossable is the single table of what each reach crosses, mirrored by the
-// front (web/src/lib/borders.ts, checked by a test). Mountains cross nothing.
-var crossable = map[BorderReach][]BorderKind{
-	ReachAttack:   {BorderNone},
-	ReachSupport:  {BorderNone, BorderMarsh},
-	ReachManeuver: {BorderNone, BorderMarsh, BorderLake},
+// Allows reports whether a border of this kind lets the reach through. It is
+// the single table of what each reach crosses, mirrored by the front
+// (web/src/lib/borders.ts, checked by a test): mountains cross nothing. It is a
+// switch, not a lookup, because the map generator calls it for every arc of
+// the graph on each tentative change.
+func (k BorderKind) Allows(reach BorderReach) bool {
+	switch reach {
+	case ReachAttack:
+		return k == BorderNone
+	case ReachSupport:
+		return k == BorderNone || k == BorderMarsh
+	case ReachManeuver:
+		return k == BorderNone || k == BorderMarsh || k == BorderLake
+	}
+	return false
 }
 
 // CrossableKinds lists the border kinds a reach crosses.
-func CrossableKinds(reach BorderReach) []BorderKind { return crossable[reach] }
-
-// Allows reports whether a border of this kind lets the reach through.
-func (k BorderKind) Allows(reach BorderReach) bool {
-	return slices.Contains(crossable[reach], k)
+func CrossableKinds(reach BorderReach) []BorderKind {
+	var kinds []BorderKind
+	for _, kind := range []BorderKind{BorderNone, BorderMarsh, BorderLake, BorderMountains} {
+		if kind.Allows(reach) {
+			kinds = append(kinds, kind)
+		}
+	}
+	return kinds
 }
 
 // Crosses reports whether the reach goes from t to the territory id.
