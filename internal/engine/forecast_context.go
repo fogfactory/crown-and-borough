@@ -150,6 +150,10 @@ func viewerWeatherDeltas(ctx *resolutionContext, viewer models.PlayerID) map[mod
 			income := ctx.revenueParts(territory.ID, revenue)
 			delta.income += income.bonus - income.suppressed
 		}
+		if controlled(territory.ID) && ctx.hasInfrastructure(territory.ID, models.InfraTypeVillage) {
+			village := villageWeatherParts(ctx, territory.ID)
+			delta.mills += village.bonus - village.suppressed
+		}
 		if controlled(territory.ID) {
 			rations := rationProductionBreakdown(ctx, territory.ID)
 			delta.rations += rations.bonus - rations.suppressed

@@ -118,7 +118,8 @@ func TestCardEffectsOnRationsAndProduction(t *testing.T) {
 			if got := rationProduction(ctx, "AAA"); got != tt.wantRation {
 				t.Fatalf("ration production = %d, want %d", got, tt.wantRation)
 			}
-			if got := sourceProductionBreakdown(ctx, "BBB"); got != tt.wantSource {
+			produceStocks(ctx, computeMillProduction(ctx))
+			if got := ctx.supplySources["BBB"]; got != tt.wantSource {
 				t.Fatalf("castle production = %#v, want %#v", got, tt.wantSource)
 			}
 		})
@@ -578,5 +579,55 @@ func TestPlagueStrikesArmyLeavingRegionOnce(t *testing.T) {
 	applyArrivalPlague(ctx)
 	if got := ctx.state.Armies[0].Size; got != 2 {
 		t.Fatalf("army leaving plague region = %d, want 2", got)
+	}
+}
+
+// TestControlledVillageProducesIntoItsOwnStock checks that a controlled
+// village produces level * village_production into its own stock, doubled by
+// fair weather and stopped by bad weather, while the harvest cards leave it
+// alone.
+func TestControlledVillageProducesIntoItsOwnStock(t *testing.T) {
+	tests := []struct {
+		name       string
+		calamity   models.CardKind
+		bonus      models.CardKind
+		wantSource sourceProductionParts
+		wantStock  int
+	}{
+		{name: "no effect", wantSource: sourceProductionParts{base: 2}, wantStock: 5},
+		{name: "bad harvest does not touch it", calamity: models.CardKindFamine,
+			wantSource: sourceProductionParts{base: 2}, wantStock: 5},
+		{name: "good harvest does not touch it", bonus: models.CardKindAbundantHarvest,
+			wantSource: sourceProductionParts{base: 2}, wantStock: 5},
+		{name: "bad weather stops it", calamity: models.CardKindBadWeather,
+			wantSource: sourceProductionParts{suppressed: 2}, wantStock: 3},
+		{name: "fair weather doubles it", bonus: models.CardKindFairWeather,
+			wantSource: sourceProductionParts{base: 2, bonus: 2}, wantStock: 7},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			state := effectTestState()
+			addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeVillage, Level: 2, TerritoryID: "AAA"})
+			state.Armies = []models.Army{{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1}}
+			aaaState := state.TerritoryStates["AAA"]
+			aaaState.Army = armyPointer("A1")
+			aaaState.Resources = 3
+			state.TerritoryStates["AAA"] = aaaState
+			if tt.calamity != "" {
+				setCurrentCalamity(state, tt.calamity, "AAA")
+			}
+			ctx := newResolutionContext(state, testBalance())
+			if tt.bonus != "" {
+				ctx.deckIntents = []deckOrderIntent{{playerID: "P1", order: models.DeckOrder{ID: "O1", Kind: tt.bonus, RegionSeed: "AAA"}}}
+			}
+			resolveSeasonEffects(ctx)
+			produceStocks(ctx, computeMillProduction(ctx))
+			if got := ctx.supplySources["AAA"]; got != tt.wantSource {
+				t.Errorf("village production = %#v, want %#v", got, tt.wantSource)
+			}
+			if got := ctx.state.TerritoryStates["AAA"].Resources; got != tt.wantStock {
+				t.Errorf("village stock = %d, want %d", got, tt.wantStock)
+			}
+		})
 	}
 }

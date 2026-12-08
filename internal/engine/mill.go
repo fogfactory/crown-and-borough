@@ -33,7 +33,7 @@ func (mill millProduction) total() int {
 // (weather regions, infrastructure, control) and never mutates state. Every
 // mill produces: an uncontrolled one (outside every fief and capital, with no
 // player army on it) stocks its production on its own territory, like a
-// neutral village (#470, see produceNeutralStocks).
+// neutral village (#470).
 func computeMillProduction(ctx *resolutionContext) []millProduction {
 	var mills []millProduction
 	for _, territoryID := range sortedStateTerritoryIDs(ctx) {
@@ -86,62 +86,96 @@ func millWeatherProduction(ctx *resolutionContext, millID models.TerritoryID, le
 func millRawProduction(ctx *resolutionContext, millID models.TerritoryID, level int) (production, bonus, suppressed int) {
 	region := regionForTerritory(ctx, millID)
 	if ctx.badWeatherRegions[region] {
-		return 0, 0, level
+		return 0, 0, level * ctx.balance.MillProduction
 	}
-	production = level
+	production = level * ctx.balance.MillProduction
 	if ctx.fairWeatherRegions[region] {
-		bonus = level
+		bonus = production
 	}
 	return production, bonus, 0
 }
 
 // millRecipient is the single infrastructure credited by one mill's
-// production (see #195): the adjacent castle under the same control as the
-// mill's own territory, else the adjacent village under the same control,
-// else the mill's own territory. An uncontrolled mill is its own recipient
-// (#470). Among several same-type same-control neighbors, sortedNeighbors' ascending trigram order breaks the
-// tie, exactly like #192's territory income destination.
+// production (economie.md, "Moulin"): the nearest village, else the nearest
+// castle, within supply_range steps of the mill and under the same allegiance
+// as the mill (a controlled mill feeds an infrastructure of the same
+// controller, a neutral mill a neutral one), else the mill's own territory.
 func millRecipient(ctx *resolutionContext, millID models.TerritoryID) models.TerritoryID {
 	return millRecipientIn(ctx, millID, ctx.controllerNow)
 }
 
 // millRecipientIn is millRecipient on the control read by view: the winter
 // upgrade payment reads the start-of-winter control, the ravitaillement the
-// current one.
+// current one. A village always beats a castle, however far; ruins are never
+// destinations (except a fief's capital castle, see hasActiveSettlement). The
+// path never crosses a cell held by an army of another allegiance, but may end
+// on such a cell: the stock it receives there belongs to the occupant. Ties
+// break on the ascending trigram.
 func millRecipientIn(ctx *resolutionContext, millID models.TerritoryID, view controlView) models.TerritoryID {
-	millOwner, controlled := view(millID)
-	if !controlled {
-		return millID
+	millOwner, millControlled := view(millID)
+	foreign := func(territoryID models.TerritoryID) bool {
+		army := ctx.currentArmyAt(territoryID)
+		if army == nil {
+			return false
+		}
+		if millControlled {
+			return army.OwnerID != millOwner
+		}
+		return army.OwnerID != models.NeutralPlayerID
 	}
-	neighbors := ctx.sortedNeighbors(millID)
-	for _, infraType := range []models.InfraType{models.InfraTypeCastle, models.InfraTypeVillage} {
-		for _, neighborID := range neighbors {
-			if ctx.hasInfrastructure(neighborID, infraType) && ctx.hasActiveSettlement(neighborID) && controlledBy(view, millOwner, neighborID) {
-				return neighborID
+	sameAllegiance := func(territoryID models.TerritoryID) bool {
+		owner, controlled := view(territoryID)
+		return controlled == millControlled && (!controlled || owner == millOwner)
+	}
+	var best *millCandidate
+	reached := map[models.TerritoryID]int{millID: 0}
+	queue := []models.TerritoryID{millID}
+	for len(queue) > 0 {
+		current := queue[0]
+		queue = queue[1:]
+		distance := reached[current]
+		if distance == ctx.balance.SupplyRange {
+			continue
+		}
+		for _, neighborID := range ctx.sortedNeighbors(current) {
+			if _, visited := reached[neighborID]; visited {
+				continue
+			}
+			reached[neighborID] = distance + 1
+			if infra := ctx.infrastructureAt(neighborID); infra != nil && ctx.hasActiveSettlement(neighborID) && sameAllegiance(neighborID) {
+				candidate := &millCandidate{territoryID: neighborID, village: infra.Type == models.InfraTypeVillage, distance: distance + 1}
+				if best == nil || candidate.beats(best) {
+					best = candidate
+				}
+			}
+			if !foreign(neighborID) {
+				queue = append(queue, neighborID)
 			}
 		}
 	}
-	return millID
-}
-
-// isSelfSuppliedMill reports whether territoryID carries a mill with no
-// eligible adjacent castle or village, so its production stocks itself
-// instead of a neighboring settlement.
-func (ctx *resolutionContext) isSelfSuppliedMill(territoryID models.TerritoryID) bool {
-	infrastructure := ctx.infrastructureAt(territoryID)
-	return infrastructure != nil && infrastructure.Type == models.InfraTypeMill && millRecipient(ctx, territoryID) == territoryID
-}
-
-// millSelfProductionBreakdown is the harvest-and-weather-adjusted production
-// of a self-supplied mill, controlled or not, in the same shape
-// sourceProductionBreakdown uses for a settlement's mill income.
-func millSelfProductionBreakdown(ctx *resolutionContext, millID models.TerritoryID) sourceProductionParts {
-	infrastructure := ctx.infrastructureAt(millID)
-	if infrastructure == nil || infrastructure.Type != models.InfraTypeMill {
-		return sourceProductionParts{}
+	if best == nil {
+		return millID
 	}
-	production, bonus, suppressed := millWeatherProduction(ctx, millID, infrastructure.Level)
-	return sourceProductionParts{mill: production, bonus: bonus, suppressed: suppressed}
+	return best.territoryID
+}
+
+// millCandidate is a village or castle a mill could feed.
+type millCandidate struct {
+	territoryID models.TerritoryID
+	village     bool
+	distance    int
+}
+
+// beats orders candidates: a village over a castle, then the nearer, then the
+// lower trigram.
+func (candidate *millCandidate) beats(other *millCandidate) bool {
+	if candidate.village != other.village {
+		return candidate.village
+	}
+	if candidate.distance != other.distance {
+		return candidate.distance < other.distance
+	}
+	return candidate.territoryID < other.territoryID
 }
 
 // controllerPointer is the controller of territoryID in view, nil when nobody

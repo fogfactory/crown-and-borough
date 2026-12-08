@@ -124,7 +124,6 @@ const REASON_KEYS: Record<string, MessageKey> = {
   transfer_path_blocked: 'reports.reason.transfer_path_blocked',
   transfer_target_occupied: 'reports.reason.transfer_target_occupied',
   invalid_transfer_destination: 'reports.reason.invalid_transfer_destination',
-  transfer_source_not_controlled: 'reports.reason.transfer_source_not_controlled',
   transfer_same_territory: 'reports.reason.transfer_same_territory',
   transfer_source_not_settlement: 'reports.reason.transfer_source_not_settlement',
   transfer_target_not_settlement: 'reports.reason.transfer_target_not_settlement',

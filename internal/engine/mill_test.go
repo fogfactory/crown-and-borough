@@ -6,10 +6,10 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
-// TestMillRecipientPrefersCastleOverVillage checks #195's basic case: a
-// level-2 mill adjacent to both a castle and a village under its own control
-// routes its entire production to the castle.
-func TestMillRecipientPrefersCastleOverVillage(t *testing.T) {
+// TestMillRecipientPrefersVillageOverCastle checks a level-2 mill adjacent to
+// both a castle and a village under its own control: the village wins, the
+// castle being only the fallback.
+func TestMillRecipientPrefersVillageOverCastle(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			supplyTerritory("MIL", "MIL", models.TerrainPlain, "CAS", "VIL"),
@@ -27,8 +27,8 @@ func TestMillRecipientPrefersCastleOverVillage(t *testing.T) {
 	validateTestState(t, state)
 
 	ctx := newResolutionContext(state, testBalance())
-	if got := millRecipient(ctx, "MIL"); got != "CAS" {
-		t.Fatalf("millRecipient = %q, want CAS", got)
+	if got := millRecipient(ctx, "MIL"); got != "VIL" {
+		t.Fatalf("millRecipient = %q, want VIL", got)
 	}
 }
 
@@ -106,27 +106,124 @@ func TestMillRecipientBreaksTiesByTrigram(t *testing.T) {
 	}
 }
 
-// TestMillRecipientUncontrolledMillStocksItself checks #470: an uncontrolled
-// mill always credits its own territory, neither a player's adjacent castle
-// nor an adjacent neutral village.
-func TestMillRecipientUncontrolledMillStocksItself(t *testing.T) {
-	state := testState(t,
-		[]models.Territory{
+// TestMillRecipientUncontrolledMillFeedsNeutralInfrastructure checks that an
+// uncontrolled mill feeds an uncontrolled village (same allegiance) and
+// ignores a player's adjacent castle; with only the player's castle around, it
+// stocks itself (#470).
+func TestMillRecipientUncontrolledMillFeedsNeutralInfrastructure(t *testing.T) {
+	build := func(withNeutralVillage bool) *resolutionContext {
+		territories := []models.Territory{
 			supplyTerritory("MIL", "MIL", models.TerrainPlain, "CAS", "VIL"),
 			supplyTerritory("CAS", "CAS", models.TerrainPlain, "MIL"),
 			supplyTerritory("VIL", "VIL", models.TerrainPlain, "MIL"),
+		}
+		state := testState(t, territories, nil)
+		setTerritoryOwner(state, "CAS", "P1")
+		addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeMill, Level: 1, TerritoryID: "MIL"})
+		addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "CAS"})
+		if withNeutralVillage {
+			addInfrastructure(state, models.Infrastructure{ID: "I3", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "VIL"})
+		}
+		validateTestState(t, state)
+		return newResolutionContext(state, testBalance())
+	}
+	if got := millRecipient(build(true), "MIL"); got != "VIL" {
+		t.Fatalf("millRecipient = %q, want VIL (the neutral village)", got)
+	}
+	if got := millRecipient(build(false), "MIL"); got != "MIL" {
+		t.Fatalf("millRecipient = %q, want MIL (only a player's castle is around)", got)
+	}
+}
+
+// TestMillRecipientReachesBeyondAdjacency checks the supply_range reach: a
+// village two steps away beats a castle one step away, and nothing beyond the
+// range counts (the mill then stocks itself).
+func TestMillRecipientReachesBeyondAdjacency(t *testing.T) {
+	build := func(villageID models.TerritoryID) *resolutionContext {
+		state := testState(t,
+			[]models.Territory{
+				supplyTerritory("MIL", "MIL", models.TerrainPlain, "CAS", "MID"),
+				supplyTerritory("CAS", "CAS", models.TerrainPlain, "MIL"),
+				supplyTerritory("MID", "MID", models.TerrainPlain, "MIL", "VIL"),
+				supplyTerritory("VIL", "VIL", models.TerrainPlain, "MID", "FAR"),
+				supplyTerritory("FAR", "FAR", models.TerrainPlain, "VIL", "END"),
+				supplyTerritory("END", "END", models.TerrainPlain, "FAR", "TOO"),
+				supplyTerritory("TOO", "TOO", models.TerrainPlain, "END"),
+			},
+			nil,
+		)
+		for _, id := range []models.TerritoryID{"MIL", "CAS", "MID", "VIL", "FAR", "END", "TOO"} {
+			setTerritoryOwner(state, id, "P1")
+		}
+		addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeMill, Level: 1, TerritoryID: "MIL"})
+		addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "CAS"})
+		addInfrastructure(state, models.Infrastructure{ID: "I3", Type: models.InfraTypeVillage, Level: 1, TerritoryID: villageID})
+		validateTestState(t, state)
+		return newResolutionContext(state, testBalance())
+	}
+	// supply_range is 3 in testBalance: VIL (2 steps) is in range, the village
+	// at TOO (5 steps) is not and the adjacent castle takes over.
+	if got := millRecipient(build("VIL"), "MIL"); got != "VIL" {
+		t.Errorf("millRecipient = %q, want VIL (two steps away, beats the adjacent castle)", got)
+	}
+	if got := millRecipient(build("TOO"), "MIL"); got != "CAS" {
+		t.Errorf("millRecipient = %q, want CAS (the village is out of range)", got)
+	}
+}
+
+// TestMillRecipientOutOfRangeStocksItself checks that with a single village
+// beyond supply_range the mill produces on its own case.
+func TestMillRecipientOutOfRangeStocksItself(t *testing.T) {
+	state := testState(t,
+		[]models.Territory{
+			supplyTerritory("MIL", "MIL", models.TerrainPlain, "AAA"),
+			supplyTerritory("AAA", "AAA", models.TerrainPlain, "MIL", "BBB"),
+			supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA", "CCC"),
+			supplyTerritory("CCC", "CCC", models.TerrainPlain, "BBB", "VIL"),
+			supplyTerritory("VIL", "VIL", models.TerrainPlain, "CCC"),
 		},
 		nil,
 	)
-	setTerritoryOwner(state, "CAS", "P1")
+	for _, id := range []models.TerritoryID{"MIL", "AAA", "BBB", "CCC", "VIL"} {
+		setTerritoryOwner(state, id, "P1")
+	}
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeMill, Level: 1, TerritoryID: "MIL"})
-	addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "CAS"})
-	addInfrastructure(state, models.Infrastructure{ID: "I3", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "VIL"})
+	addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "VIL"})
 	validateTestState(t, state)
 
 	ctx := newResolutionContext(state, testBalance())
 	if got := millRecipient(ctx, "MIL"); got != "MIL" {
-		t.Fatalf("millRecipient = %q, want MIL (the uncontrolled mill itself)", got)
+		t.Fatalf("millRecipient = %q, want MIL (the village is 4 steps away)", got)
+	}
+}
+
+// TestMillRecipientPathBlockedByAdverseArmy checks that an adverse army on the
+// only path forces the mill to stock itself, while an adverse army on the
+// destination itself does not: the stock then lands there.
+func TestMillRecipientPathBlockedByAdverseArmy(t *testing.T) {
+	build := func(armyAt models.TerritoryID) *resolutionContext {
+		state := testState(t,
+			[]models.Territory{
+				supplyTerritory("MIL", "MIL", models.TerrainPlain, "MID"),
+				supplyTerritory("MID", "MID", models.TerrainPlain, "MIL", "VIL"),
+				supplyTerritory("VIL", "VIL", models.TerrainPlain, "MID"),
+			},
+			[]models.Army{{ID: "A2", OwnerID: "P2", TerritoryID: armyAt, Size: 1}},
+		)
+		setTerritoryOwner(state, "MIL", "P1")
+		addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeMill, Level: 1, TerritoryID: "MIL"})
+		// The castle is P1's capital, so it stays P1's even when an adverse
+		// army stands on it.
+		addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "VIL"})
+		setCapital(state, "P1", "I2")
+		validateTestState(t, state)
+		return newResolutionContext(state, testBalance())
+	}
+	if got := millRecipient(build("MID"), "MIL"); got != "MIL" {
+		t.Errorf("millRecipient = %q, want MIL (the path crosses an adverse army)", got)
+	}
+	if got := millRecipient(build("VIL"), "MIL"); got != "VIL" {
+		t.Errorf("millRecipient = %q, want VIL (the destination may hold an adverse army)", got)
 	}
 }
 
@@ -274,7 +371,7 @@ func TestUncontrolledMillFollowsTheWeather(t *testing.T) {
 			ctx := newResolutionContext(state, testBalance())
 			ctx.badWeatherRegions[""] = test.bad
 			ctx.fairWeatherRegions = map[models.TerritoryID]bool{"": test.fair}
-			produceNeutralStocks(ctx)
+			produceStocks(ctx, computeMillProduction(ctx))
 			parts := ctx.supplySources["MIL"]
 			if parts.total() != test.total || parts.bonus != test.bonus || parts.suppressed != test.suppressed {
 				t.Errorf("neutral mill parts = %#v, want total %d, bonus %d, suppressed %d", parts, test.total, test.bonus, test.suppressed)
@@ -312,13 +409,13 @@ func TestCapturedMillStockFeedsTheCapturingArmy(t *testing.T) {
 	if hasFamineEvent(resolution.Events, "A1") {
 		t.Errorf("events = %#v, want A1 fed by the captured mill's stock", resolution.Events)
 	}
-	// 5 accumulated + 1 produced for P1 this turn - 3 eaten.
+	// 5 accumulated + 1 produced this turn - 3 eaten.
 	if got := resolution.State.TerritoryStates["MIL"].Resources; got != 3 {
 		t.Errorf("MIL stock = %d, want 5 + 1 - 3 = 3", got)
 	}
 	event := supplyEventForSource(t, resolution.Events, "MIL")
-	if event.OwnerID != "P1" || event.Demand != 3 || event.StockConsumed != 2 {
-		t.Errorf("supply event = %#v, want P1's source covering 3 with 2 from the accumulated stock", event)
+	if event.OwnerID != "P1" || event.Demand != 3 || event.StockConsumed != 3 || event.Production != 1 {
+		t.Errorf("supply event = %#v, want P1's source covering 3 from the stock, 1 R produced this turn", event)
 	}
 }
 
@@ -369,7 +466,8 @@ func TestCapturedMillStockCanBeTransferred(t *testing.T) {
 }
 
 // TestForecastMillProductionIncludesUncontrolledMill checks the territory
-// panel forecast shows an uncontrolled mill's production on itself.
+// panel forecast shows an uncontrolled mill's production on the neutral
+// village it feeds.
 func TestForecastMillProductionIncludesUncontrolledMill(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
@@ -383,8 +481,8 @@ func TestForecastMillProductionIncludesUncontrolledMill(t *testing.T) {
 	validateTestState(t, state)
 
 	forecast := ForecastMillProduction(state, testBalance())
-	if got := forecast["MIL"]; got.Production != 3 || got.Destination != "MIL" {
-		t.Errorf("forecast = %#v, want 3 R on the mill itself", got)
+	if got := forecast["MIL"]; got.Production != 3 || got.Destination != "VIL" {
+		t.Errorf("forecast = %#v, want 3 R on the neutral village", got)
 	}
 }
 

@@ -9,7 +9,6 @@ import (
 type supplySource struct {
 	territoryID   models.TerritoryID
 	ownerID       models.PlayerID
-	production    int
 	demand        int
 	rations       map[models.TerritoryID]int
 	stockConsumed int
@@ -68,6 +67,16 @@ type sourceProductionParts struct {
 	suppressed int
 }
 
+// plus is the component-wise sum of two production breakdowns.
+func (parts sourceProductionParts) plus(other sourceProductionParts) sourceProductionParts {
+	return sourceProductionParts{
+		base:       parts.base + other.base,
+		mill:       parts.mill + other.mill,
+		bonus:      parts.bonus + other.bonus,
+		suppressed: parts.suppressed + other.suppressed,
+	}
+}
+
 func (parts sourceProductionParts) total() int {
 	return parts.base + parts.mill + parts.bonus
 }
@@ -114,12 +123,13 @@ func resolveSupply(ctx *resolutionContext) {
 	}
 	resolveTerritoryIncome(ctx)
 	receivedRations := resolveRations(ctx)
-	produceNeutralStocks(ctx)
 	// Mill production is captured now, before any famine auto-pillage can
 	// remove the infrastructure that just produced it (see #195).
 	millProductions := computeMillProduction(ctx)
+	produceStocks(ctx, millProductions)
 	ctx.emitTitheIncomeEvents()
 	allSources := make([]*supplySource, 0)
+	isSource := make(map[models.TerritoryID]bool)
 	directFamine := make([]famineCandidate, 0)
 	assignedFamine := make([]famineCandidate, 0)
 
@@ -130,6 +140,7 @@ func resolveSupply(ctx *resolutionContext) {
 		directFamine = append(directFamine, direct...)
 		assignedFamine = append(assignedFamine, allocateSupply(ctx, sources, assignments)...)
 		for _, source := range sources {
+			isSource[source.territoryID] = true
 			ctx.supplyStockConsumed[source.territoryID] += source.stockConsumed
 		}
 	}
@@ -140,12 +151,27 @@ func resolveSupply(ctx *resolutionContext) {
 			Phase:         6,
 			SourceID:      source.territoryID,
 			OwnerID:       source.ownerID,
-			Production:    source.production,
+			Production:    ctx.supplySources[source.territoryID].total(),
 			Demand:        source.demand,
 			Rations:       cloneRations(source.rations),
 			StockConsumed: source.stockConsumed,
 			StockAfter:    ctx.state.TerritoryStates[source.territoryID].Resources,
 		})
+	}
+
+	// A producer no army draws from (a neutral village, a territory occupied
+	// against its controller where the occupant holds no stock) still reports
+	// what it produced.
+	for _, territoryID := range sortedStateTerritoryIDs(ctx) {
+		if parts, produced := ctx.supplySources[territoryID]; produced && !isSource[territoryID] {
+			ctx.events = append(ctx.events, Event{
+				Type:       EventTypeSupply,
+				Phase:      6,
+				SourceID:   territoryID,
+				Production: parts.total(),
+				StockAfter: ctx.state.TerritoryStates[territoryID].Resources,
+			})
+		}
 	}
 
 	sortFamineOrder(directFamine)
@@ -197,44 +223,56 @@ func resolveNeutralFamines(ctx *resolutionContext) {
 	}
 }
 
-// produceNeutralStocks credits the local production of every unclaimed
-// territory that carries a village or a mill into its own stock: a village's
-// harvest-adjusted village_production, a mill's level-based production
-// (millSelfProductionBreakdown: an uncontrolled mill is its own recipient,
-// #470). The next army to control the territory finds that stock there, as a
-// supply source and for a transfer.
-func produceNeutralStocks(ctx *resolutionContext) {
-	for _, territoryID := range sortedStateTerritoryIDs(ctx) {
-		if _, controlled := ctx.controllerNow(territoryID); controlled {
-			continue
-		}
-		var parts sourceProductionParts
-		switch {
-		case ctx.hasInfrastructure(territoryID, models.InfraTypeVillage):
-			parts = harvestAdjustedParts(ctx, territoryID, ctx.villageProduction(territoryID))
-		case ctx.hasInfrastructure(territoryID, models.InfraTypeMill):
-			parts = millSelfProductionBreakdown(ctx, territoryID)
-		default:
-			continue
-		}
+// produceStocks credits the physical production of the turn into stocks
+// (economie.md, "Production physique"): each village of level 1 or more
+// produces into its own stock, each mill into its single destination (see
+// millRecipient), and the tithe mill production into the capital of the
+// tithing players. Control and occupation play no part: the stock stays on its
+// case, whoever holds it, and the occupant of a territory draws from it
+// (controlledSupplySources). Weather (bad: 0, fair: doubled) touches villages
+// and mills alike; the harvest touches neither.
+func produceStocks(ctx *resolutionContext, mills []millProduction) {
+	credit := func(territoryID models.TerritoryID, parts sourceProductionParts) {
 		if parts.total() == 0 && parts.suppressed == 0 {
-			// Nothing produced and nothing suppressed (a ruined, level-0
-			// village): the territory is no source this turn.
-			continue
+			return
 		}
+		ctx.supplySources[territoryID] = ctx.supplySources[territoryID].plus(parts)
 		state := ctx.state.TerritoryStates[territoryID]
-		ctx.supplySources[territoryID] = parts
-		production := parts.total()
-		state.Resources += production
+		state.Resources += parts.total()
 		ctx.state.TerritoryStates[territoryID] = state
-		ctx.events = append(ctx.events, Event{
-			Type:       EventTypeSupply,
-			Phase:      6,
-			SourceID:   territoryID,
-			Production: production,
-			StockAfter: state.Resources,
-		})
 	}
+	for _, territoryID := range sortedStateTerritoryIDs(ctx) {
+		if ctx.hasInfrastructure(territoryID, models.InfraTypeVillage) {
+			credit(territoryID, villageWeatherParts(ctx, territoryID))
+		}
+	}
+	for _, mill := range mills {
+		credit(mill.destinationID, sourceProductionParts{mill: mill.production, bonus: mill.bonus, suppressed: mill.suppressed})
+	}
+	if len(ctx.tithesThisTurn) == 0 {
+		return
+	}
+	for _, playerID := range sortedPlayerIDs(ctx.state.Players) {
+		if capital, _, ok := ctx.capitalTerritory(playerID); ok {
+			credit(capital, sourceProductionParts{mill: ctx.titheProductionAtCapital(capital)})
+		}
+	}
+}
+
+// villageWeatherParts is a village's production adjusted by the weather of its
+// region: suppressed by bad weather, doubled (as a bonus) by fair weather.
+func villageWeatherParts(ctx *resolutionContext, territoryID models.TerritoryID) sourceProductionParts {
+	base := ctx.villageProduction(territoryID)
+	region := regionForTerritory(ctx, territoryID)
+	switch {
+	case base == 0:
+		return sourceProductionParts{}
+	case ctx.badWeatherRegions[region]:
+		return sourceProductionParts{suppressed: base}
+	case ctx.fairWeatherRegions[region]:
+		return sourceProductionParts{base: base, bonus: base}
+	}
+	return sourceProductionParts{base: base}
 }
 
 func updateSupplyEventStocks(ctx *resolutionContext) {
@@ -337,68 +375,38 @@ func terrainRationProduction(ctx *resolutionContext, territoryID models.Territor
 	return ctx.balance.RationTerrain[territory.Terrain]
 }
 
+// controlledSupplySources lists the stocks ownerID can feed its armies from:
+// the castles and villages it controls (nodes of its supply grid even when
+// empty), any other stock it holds on a controlled territory, and the stock of
+// a territory one of its armies occupies against the controller, which the
+// occupant consumes as its own (economie.md, "Territoire occupé contre son
+// contrôleur"). A controlled territory occupied by someone else is no source
+// for its controller.
 func controlledSupplySources(ctx *resolutionContext, ownerID models.PlayerID) []*supplySource {
 	sources := make([]*supplySource, 0)
 	for _, territoryID := range sortedStateTerritoryIDs(ctx) {
-		if !controlledBy(ctx.controllerNow, ownerID, territoryID) {
-			continue
-		}
-		state := ctx.state.TerritoryStates[territoryID]
-		if ctx.occupiedAgainstController(territoryID, ctx.currentArmyAt(territoryID)) {
-			// A controlled cell occupied by another player's (or a revolt's)
-			// army is no longer a supply source for its controller: neither
-			// side may draw from it (titres.md, economie.md#portée-de-ravitaillement).
-			continue
-		}
-		isSettlement := ctx.hasActiveSettlement(territoryID)
-		selfSuppliedMill := !isSettlement && ctx.isSelfSuppliedMill(territoryID)
-		if !isSettlement && !selfSuppliedMill && state.Resources == 0 {
-			continue
-		}
-		production := 0
+		army := ctx.currentArmyAt(territoryID)
+		stock := ctx.state.TerritoryStates[territoryID].Resources
 		switch {
-		case isSettlement:
-			parts := sourceProductionBreakdown(ctx, territoryID)
-			ctx.supplySources[territoryID] = parts
-			production = parts.total()
-		case selfSuppliedMill:
-			parts := millSelfProductionBreakdown(ctx, territoryID)
-			ctx.supplySources[territoryID] = parts
-			production = parts.total()
+		case controlledBy(ctx.controllerNow, ownerID, territoryID):
+			if ctx.occupiedAgainstController(territoryID, army) {
+				continue
+			}
+			if !ctx.hasActiveSettlement(territoryID) && stock == 0 {
+				continue
+			}
+		case army != nil && army.OwnerID == ownerID && stock > 0 && ctx.occupiedAgainstController(territoryID, army):
+		default:
+			continue
 		}
 		sources = append(sources, &supplySource{
 			territoryID: territoryID,
 			ownerID:     ownerID,
-			production:  production,
 			rations:     make(map[models.TerritoryID]int),
 			reachable:   supplyNetwork(ctx, territoryID, ownerID),
 		})
 	}
 	return sources
-}
-
-// sourceProductionBreakdown splits the stockable production of a controlled
-// source into its mill and regional weather bonus parts. Base production was
-// replaced by territory income (see income.go), credited directly to its
-// destination outside this ledger. A neighboring mill only contributes here
-// when territoryID is its single designated recipient (see #195's
-// millRecipient).
-func sourceProductionBreakdown(ctx *resolutionContext, territoryID models.TerritoryID) sourceProductionParts {
-	parts := sourceProductionParts{mill: ctx.titheProductionAtCapital(territoryID)}
-	for _, neighborID := range ctx.sortedNeighbors(territoryID) {
-		infrastructure := ctx.infrastructureAt(neighborID)
-		if infrastructure == nil || infrastructure.Type != models.InfraTypeMill {
-			continue
-		}
-		if millRecipient(ctx, neighborID) != territoryID {
-			continue
-		}
-		production, bonus, suppressed := millWeatherProduction(ctx, neighborID, infrastructure.Level)
-		parts.mill += production
-		parts.bonus += bonus
-		parts.suppressed += suppressed
-	}
-	return parts
 }
 
 // supplyNetwork visits each territory once per source. That makes every depot
@@ -552,10 +560,8 @@ func closestSupplySource(ctx *resolutionContext, territoryID models.TerritoryID,
 // what feeds its supplied strength, leaving the rest to the armies served
 // after it. Whatever no army takes stays in stock.
 func allocateSupply(ctx *resolutionContext, sources []*supplySource, assignments []supplyAssignment) []famineCandidate {
-	totalProduction := 0
 	totalStock := 0
 	for _, source := range sources {
-		totalProduction += source.production
 		totalStock += ctx.state.TerritoryStates[source.territoryID].Resources
 	}
 	sort.SliceStable(assignments, func(i, j int) bool {
@@ -567,9 +573,8 @@ func allocateSupply(ctx *resolutionContext, sources []*supplySource, assignments
 		}
 		return assignments[i].army.TerritoryID < assignments[j].army.TerritoryID
 	})
-	pool := totalProduction + totalStock
+	pool := totalStock
 	consumed := 0
-	served := make(map[models.TerritoryID]int, len(sources))
 	candidates := make([]famineCandidate, 0)
 	for _, assignment := range assignments {
 		taken := assignment.demand
@@ -590,29 +595,10 @@ func allocateSupply(ctx *resolutionContext, sources []*supplySource, assignments
 		}
 		pool -= taken
 		consumed += taken
-		served[assignment.source.territoryID] += taken
 		ctx.recordPoolRations(assignment.source.territoryID, assignment.army.TerritoryID, taken)
 	}
 
-	if consumed <= totalProduction {
-		// Production alone covered what the armies took: the pool's net
-		// excess is stored where it was produced, each source (in territory
-		// order) keeping at most what it produced beyond what its own armies
-		// took.
-		excess := totalProduction - consumed
-		for _, source := range sources {
-			stored := min(excess, max(0, source.production-served[source.territoryID]))
-			if stored == 0 {
-				continue
-			}
-			state := ctx.state.TerritoryStates[source.territoryID]
-			state.Resources += stored
-			ctx.state.TerritoryStates[source.territoryID] = state
-			excess -= stored
-		}
-		return candidates
-	}
-	delta := consumed - totalProduction
+	delta := consumed
 	stocks := append([]*supplySource(nil), sources...)
 	sort.SliceStable(stocks, func(i, j int) bool {
 		left := ctx.state.TerritoryStates[stocks[i].territoryID]

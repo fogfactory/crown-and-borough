@@ -17,6 +17,7 @@ func testBalance() assetgen.Balance {
 		VillageBonus:       1,
 		FiefCapitalBonus:   1,
 		VillageProduction:  1,
+		MillProduction:     1,
 		SupplyRange:        3,
 		DepotRangeBonus:    2,
 		CostBase:           2,
@@ -33,7 +34,7 @@ func testBalance() assetgen.Balance {
 		},
 		WinterStockDivisor: 2,
 		VillageStockCap:    1,
-		CastleStockCap:     2,
+		CastleStockCap:     1,
 		// High enough that no unrelated winter test accidentally triggers a
 		// prosperity founding: dedicated prosperity tests override this with a
 		// small threshold (prosperity_test.go).

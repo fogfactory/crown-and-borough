@@ -191,9 +191,6 @@ func emitFamineLosses(ctx *resolutionContext) {
 				if infrastructure := ctx.infrastructureAt(territoryID); infrastructure != nil {
 					infrastructureType = infrastructure.Type
 				}
-			} else if _, controlled := ctx.controllerAtStart(territoryID); !controlled && ctx.hasInfrastructure(territoryID, models.InfraTypeVillage) {
-				lost = ctx.villageProduction(territoryID)
-				infrastructureType = models.InfraTypeVillage
 			}
 			if lost == 0 {
 				continue
@@ -219,23 +216,33 @@ func emitFamineLosses(ctx *resolutionContext) {
 	}
 }
 
-// emitBadWeatherLosses reports the mill production the bad weather calamity
-// suppresses: one regional summary followed by one detail line per mill.
+// emitBadWeatherLosses reports the village and mill production the bad weather calamity
+// suppresses: one regional summary followed by one detail line per village or mill.
 func emitBadWeatherLosses(ctx *resolutionContext) {
 	for _, seed := range sortedRegionFlags(ctx.badWeatherRegions) {
 		productionLost := 0
 		details := make([]Event, 0)
 		for _, territoryID := range regionTerritories(ctx, seed) {
 			infrastructure := ctx.infrastructureAt(territoryID)
-			if infrastructure == nil || infrastructure.Type != models.InfraTypeMill {
+			if infrastructure == nil {
 				continue
 			}
-			productionLost += infrastructure.Level
+			var lost int
+			switch infrastructure.Type {
+			case models.InfraTypeMill:
+				lost = infrastructure.Level * ctx.balance.MillProduction
+			case models.InfraTypeVillage:
+				lost = ctx.villageProduction(territoryID)
+			}
+			if lost == 0 {
+				continue
+			}
+			productionLost += lost
 			details = append(details, Event{
 				Type: EventTypeBadWeatherLoss, Phase: phaseForSeason(ctx.state.Season),
 				CardKind: models.CardKindBadWeather, RegionSeed: seed, TerritoryID: territoryID,
-				InfrastructureType: models.InfraTypeMill, Level: infrastructure.Level,
-				Production: infrastructure.Level, Season: ctx.state.Season, Year: ctx.state.Year(),
+				InfrastructureType: infrastructure.Type, Level: infrastructure.Level,
+				Production: lost, Season: ctx.state.Season, Year: ctx.state.Year(),
 			})
 		}
 		if productionLost == 0 {

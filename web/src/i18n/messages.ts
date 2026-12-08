@@ -1156,8 +1156,6 @@ const englishMessages = {
   'reports.reason.transfer_target_occupied':
     'The recipient army only occupies this territory: it cannot receive resources through it.',
   'reports.reason.invalid_transfer_destination': 'The transfer destination is invalid.',
-  'reports.reason.transfer_source_not_controlled':
-    'The source territory is not controlled by the army owner.',
   'reports.reason.transfer_same_territory':
     'The transfer source and destination are identical.',
   'reports.reason.transfer_source_not_settlement':
@@ -3229,8 +3227,6 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     "L'armée destinataire ne fait qu'occuper ce territoire : elle ne peut pas y recevoir de ressources.",
   'reports.reason.invalid_transfer_destination':
     'La destination du transfert est invalide.',
-  'reports.reason.transfer_source_not_controlled':
-    "Le territoire source n'est pas contrôlé par le propriétaire de l'armée.",
   'reports.reason.transfer_same_territory':
     'La source et la destination du transfert sont identiques.',
   'reports.reason.transfer_source_not_settlement':

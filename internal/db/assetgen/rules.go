@@ -96,6 +96,7 @@ func renderRules(document []byte, balance Balance) ([]byte, error) {
 		"village_bonus":                               stringValue(balance.VillageBonus),
 		"fief_capital_bonus":                          stringValue(balance.FiefCapitalBonus),
 		"village_production":                          stringValue(balance.VillageProduction),
+		"mill_production":                             stringValue(balance.MillProduction),
 		"village_max_level":                           stringValue(balance.VillageMaxLevel),
 		"supply_range":                                stringValue(balance.SupplyRange),
 		"depot_range_bonus":                           stringValue(balance.DepotRangeBonus),

@@ -102,9 +102,9 @@ func TestLevelZeroVillageKeepsWinterConservation(t *testing.T) {
 		t.Fatalf("ResolveWinter: %v", err)
 	}
 	if got := resolution.State.TerritoryStates["BBB"].Resources; got != 1 {
-		t.Errorf("level-0 village stock = %d, want 1 (10 halved to 5, capped at 1)", got)
+		t.Errorf("level-0 village stock = %d, want 1 (its reserve; the 9 R surplus go to the capital)", got)
 	}
-	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 4 {
-		t.Errorf("capital stock = %d, want the 4 R surplus", got)
+	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 5 {
+		t.Errorf("capital stock = %d, want the 9 R surplus halved to ceil(9/2) = 5", got)
 	}
 }

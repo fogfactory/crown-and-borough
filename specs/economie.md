@@ -108,8 +108,8 @@ Issues : [#192](https://github.com/fogfactory/crown-and-borough/issues/192)
 (fiefs), [#927](https://github.com/fogfactory/crown-and-borough/issues/927)
 (noble, bonus, occupation).
 
-**Appliqué** (rente et revenu d'occupation ; la production physique et la grille
-restent à livrer).
+**Appliqué** (rente et revenu d'occupation, production physique, accès de
+l'occupant et hiver ; la grille et les couches de carte restent à livrer).
 
 L'économie repose sur deux flux distincts :
 
@@ -452,9 +452,10 @@ l'armée émettrice vers `YYY`.
   contrôlé par son propriétaire) ne peut pas recevoir le transfert
   (`transfer_target_occupied`).
 - Le stock source ne nécessite pas de château ni de village. Toute case
-  contrôlée peut conserver un cache pendant un tour d'action, sauf si elle
-  est occupée contre son contrôleur (`transfer_source_not_controlled`) : ni
-  l'émetteur ni le réseau ne peuvent alors s'appuyer dessus.
+  portant une armée émettrice peut conserver un cache pendant un tour
+  d'action. Une armée qui occupe un territoire contre son contrôleur peut
+  expédier le stock qui s'y trouve, comme elle peut le consommer ; le
+  contrôleur, lui, n'y a plus accès.
 - Le transfert suit le réseau de ravitaillement du donneur : portée de base de
   `supply_range` cases depuis chaque nœud de la grille du donneur et blocage par les armées adverses.
   L'armée adverse du destinataire bloque également lorsqu'elle se trouve sur
@@ -466,6 +467,26 @@ l'armée émettrice vers `YYY`.
   ne peut pas émettre de transfert. Elle ne transporte pas plus que sa
   consommation brute : `2^(N - 1)` ressources pour une armée
   de `N` troupes, sans déduire les rations locales.
+- **Évolution actée (livrée avec la grille)** :
+  - *Destinataire* : une armée, y compris adverse, ou un territoire valide
+    de la grille de l'émetteur ou du receveur, à moins de `supply_range`
+    cases de l'un de leurs nœuds. Les grilles de l'émetteur et du receveur
+    doivent avoir des points à moins de `supply_range` cases l'un de
+    l'autre.
+  - *Chemin* : à l'émission de l'ordre, avant la résolution des combats, on
+    calcule le plus court chemin valide entre l'émetteur et le receveur dans
+    le graphe de soutien de toute la carte (égalités : trigramme). Ce chemin
+    apparaît dans l'overlay d'intention dès la saisie.
+  - *Interception* : à la résolution, après les combats, si une armée autre
+    que celles de l'émetteur et du receveur tient l'un des territoires du
+    chemin, les ressources sont interceptées : elles sont **posées sur le
+    territoire d'interception** (la première rencontrée depuis l'émetteur),
+    où elles forment un stock ordinaire, accessible à qui occupe ou contrôle
+    la case. Elles ne sont ni perdues ni empochées par l'armée qui
+    intercepte.
+  - Cette règle ne concerne que les transferts des tours d'action ; ceux
+    d'hiver sont automatiques. Le transfert est résolu **après** les
+    combats : une armée délogée ne peut pas avoir transféré.
 - L'ordre est traité pendant la résolution des ordres d'armée, avant le
   ravitaillement de fin de tour. L'armée qui le porte ne réalise aucun autre
   ordre pendant ce tour.

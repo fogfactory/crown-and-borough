@@ -489,3 +489,40 @@ func TestResolveWinterTransferCannotBePassedOn(t *testing.T) {
 		}
 	}
 }
+
+// TestResolveTransferFromTerritoryOccupiedAgainstItsController checks the
+// occupant rule (economie.md, "Territoire occupé contre son contrôleur"): an
+// army that occupies a fief member it does not own ships the stock lying there.
+func TestResolveTransferFromTerritoryOccupiedAgainstItsController(t *testing.T) {
+	state := testState(t, []models.Territory{
+		supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
+		supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA", "CCC"),
+		supplyTerritory("CCC", "CCC", models.TerrainPlain, "BBB", "DDD"),
+		supplyTerritory("DDD", "DDD", models.TerrainPlain, "CCC"),
+	}, []models.Army{
+		{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
+		{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1},
+	})
+	// AAA belongs to P3's barony and is only occupied by P1's army.
+	state.Fiefs = []models.Fief{{
+		ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "CCC",
+		Territories: []models.TerritoryID{"CCC", "AAA", "DDD"}, OwnerID: "P3",
+	}}
+	addNoble(state, "N1", "ONE", "P1", "AAA")
+	setTerritoryResources(state, "AAA", 4)
+	addChain(t, state, "A1", "N1", models.Order{
+		Type:       models.OrderTypeTransfer,
+		PositionID: "AAA",
+		TargetIDs:  []models.TerritoryID{"BBB"},
+		Amount:     1,
+	})
+	validateTestState(t, state)
+
+	resolution, err := Resolve(state, testBalance())
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	if event, ok := findEvent(resolution.Events, EventTypeTransfer); !ok || event.ResourceAmount != 1 {
+		t.Fatalf("transfer event = %#v, want a shipment of 1 R from the occupied stock", event)
+	}
+}
