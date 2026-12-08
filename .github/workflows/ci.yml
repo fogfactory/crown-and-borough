@@ -24,7 +24,25 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go vet ./...
-      - run: go test -race ./...
+      # -race slows the tests down 5 to 10 times and only finds concurrent
+      # accesses, so it runs on the packages that start goroutines or share state
+      # between requests; the others (the engine and its map generator, the
+      # models, ...) are pure computation and run without it.
+      #
+      # RACE_PACKAGES is an extended regexp matched against the import paths. A
+      # new package belongs in it if its non-test code uses `go func`, `sync`,
+      # channels or a shared cache, or if it calls code that does (check with
+      # `grep -rlE 'go func|sync\.|chan ' <package>`). When in doubt, add it: a
+      # missing entry only costs CI time, a wrongly omitted one hides data races.
+      # Everything else is picked up automatically by the second command.
+      - name: Test packages with concurrency (-race)
+        env:
+          RACE_PACKAGES: '/(cmd/botleague|internal/(api|auth|notify|rhythm|store(/.*)?))$'
+        run: go test -race $(go list ./... | grep -E "$RACE_PACKAGES")
+      - name: Test the other packages
+        env:
+          RACE_PACKAGES: '/(cmd/botleague|internal/(api|auth|notify|rhythm|store(/.*)?))$'
+        run: go test $(go list ./... | grep -v -E "$RACE_PACKAGES")
       - run: go build ./...
 
   docker:
