@@ -197,6 +197,8 @@ func TestResolveSupplyProductionAndStocks(t *testing.T) {
 		// resolution (now ahead of ravitaillement, #208) does not release it
 		// as unanchored before supply can use it as a source.
 		setCapital(state, "P1", "I1")
+		// A noble of P1 on BBB makes its occupation income flow to AAA.
+		addNoble(state, "N1", "AAB", "P1", "BBB")
 		neutralState := state.TerritoryStates["CCC"]
 		neutralState.Resources = 7
 		state.TerritoryStates["CCC"] = neutralState
@@ -266,6 +268,11 @@ func TestResolveSupplyProductionAndStocks(t *testing.T) {
 		setTerritoryResources(state, "BBB", 1)
 		setTerritoryResources(state, "EEE", 7)
 		setTerritoryResources(state, "FFF", 9)
+		// Occupation income needs a noble of the occupier on each army's territory.
+		addNoble(state, "N1", "AAB", "P1", "AAA")
+		addNoble(state, "N2", "BBA", "P1", "BBB")
+		addNoble(state, "N3", "CCA", "P1", "CCC")
+		addNoble(state, "N4", "DDA", "P1", "DDD")
 		validateTestState(t, state)
 
 		resolution, err := Resolve(state, testBalance())
@@ -533,6 +540,12 @@ func TestResolveSupplyNetworks(t *testing.T) {
 		addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
 		addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "DDD"})
 		addInfrastructure(state, models.Infrastructure{ID: "I3", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "FFF"})
+		// Nobles on the army territories make them pay their occupation income
+		// to the castle.
+		addNoble(state, "N1", "HHA", "P1", "HHH")
+		addNoble(state, "N2", "AAB", "P1", "AAA")
+		addNoble(state, "N3", "DDA", "P1", "DDD")
+		addNoble(state, "N4", "FFA", "P1", "FFF")
 		validateTestState(t, state)
 
 		resolution, err := Resolve(state, testBalance())
@@ -714,8 +727,11 @@ func TestResolveSupplyFamineAndAutoPillage(t *testing.T) {
 		// higher-than-default pillage bonus is still needed to make saving a
 		// size-3 army's full deficit worth a positive credit.
 		balance := testBalance()
-		balance.TerritoryIncome = 0
-		balance.VillageIncome = 0
+		balance.SeigneurialRent = 0
+		balance.OccupationIncome = 0
+		balance.VillageBonus = 0
+		balance.FiefCapitalBonus = 0
+		balance.VillageProduction = 0
 		balance.PillageBonus = 4
 		resolution, err := Resolve(state, balance)
 		if err != nil {
@@ -773,8 +789,11 @@ func TestResolveSupplyFamineAndAutoPillage(t *testing.T) {
 		// This scenario is about the famine deficit order, not territory
 		// income: zeroing it out avoids AAA's, CCC's and DDD's income
 		// cascading into the deficit.
-		balance.TerritoryIncome = 0
-		balance.VillageIncome = 0
+		balance.SeigneurialRent = 0
+		balance.OccupationIncome = 0
+		balance.VillageBonus = 0
+		balance.FiefCapitalBonus = 0
+		balance.VillageProduction = 0
 		resolution, err := Resolve(state, balance)
 		if err != nil {
 			t.Fatalf("Resolve: %v", err)
@@ -920,8 +939,11 @@ func TestResolveAssignedFamineTieBreaks(t *testing.T) {
 	// production instead comes from the adjacent mill at DDD, exactly
 	// matching the old base-production deficit of 1.
 	balance := testBalance()
-	balance.TerritoryIncome = 0
-	balance.VillageIncome = 0
+	balance.SeigneurialRent = 0
+	balance.OccupationIncome = 0
+	balance.VillageBonus = 0
+	balance.FiefCapitalBonus = 0
+	balance.VillageProduction = 0
 	resolution, err := Resolve(state, balance)
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
@@ -1364,7 +1386,7 @@ func TestControlledSupplySourcesExcludesOccupiedTerritory(t *testing.T) {
 
 // TestAbandonedVillageKeepsNeutralProduction checks #215's decision 3: once
 // released for lack of an anchor, a village keeps its status quo neutral
-// production (village_income into its own stock) exactly like one that was
+// production (village_production into its own stock) exactly like one that was
 // never claimed -- unlike a mill (see TestUnanchoredMillProducesNothing),
 // villages are deliberately not made inert.
 func TestAbandonedVillageKeepsNeutralProduction(t *testing.T) {
@@ -1394,7 +1416,7 @@ func TestAbandonedVillageKeepsNeutralProduction(t *testing.T) {
 	// runs: AAA is neutral by then, so it only earns the neutral village's
 	// own base production (VillageIncome), not the owned territory income
 	// (TerritoryIncome plus VillageIncome) it would have kept under A1.
-	stockAfterAbandonment := balance.VillageIncome
+	stockAfterAbandonment := balance.VillageProduction
 	if got := resolution.State.TerritoryStates["AAA"].Resources; got != stockAfterAbandonment {
 		t.Fatalf("AAA stock after turn 1 = %d, want %d (test setup drifted)", got, stockAfterAbandonment)
 	}
@@ -1403,12 +1425,12 @@ func TestAbandonedVillageKeepsNeutralProduction(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve after abandonment: %v", err)
 	}
-	if got, want := next.State.TerritoryStates["AAA"].Resources, stockAfterAbandonment+balance.VillageIncome; got != want {
+	if got, want := next.State.TerritoryStates["AAA"].Resources, stockAfterAbandonment+balance.VillageProduction; got != want {
 		t.Errorf("abandoned village stock = %d, want %d (turn 1's stock plus this turn's neutral production)", got, want)
 	}
 	event := supplyEventForSource(t, next.Events, "AAA")
-	if event.OwnerID != "" || event.Production != balance.VillageIncome {
-		t.Errorf("abandoned village supply event = %#v, want neutral base production %d", event, balance.VillageIncome)
+	if event.OwnerID != "" || event.Production != balance.VillageProduction {
+		t.Errorf("abandoned village supply event = %#v, want neutral base production %d", event, balance.VillageProduction)
 	}
 }
 
@@ -1601,8 +1623,11 @@ func TestResolveFaminePillageRuinsFiefCapitalAndKeepsFief(t *testing.T) {
 	// with a non-negative gain, so CAP's castle is auto-pillaged and saves
 	// A1 from losing a troop.
 	balance := testBalance()
-	balance.TerritoryIncome = 0
-	balance.VillageIncome = 0
+	balance.SeigneurialRent = 0
+	balance.OccupationIncome = 0
+	balance.VillageBonus = 0
+	balance.FiefCapitalBonus = 0
+	balance.VillageProduction = 0
 	resolution, err := Resolve(state, balance)
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)

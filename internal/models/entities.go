@@ -294,7 +294,7 @@ type InquiryRecord struct {
 
 // Infrastructure is a buildable structure. Level is >= 1, except for a
 // village, whose level runs from 0 (a ruin that produces nothing) upwards: a
-// mill yields +1 R per level, a village yields village_income per level and a
+// mill yields +1 R per level, a village yields village_production per level and a
 // castle honours its defensive bonus regardless of its level (GDD §7, §8). An infrastructure belongs to its tile, not to a player: there
 // is no owner, whoever controls the territory benefits from it. A neutral
 // village is simply a village infrastructure on an uncontrolled territory.

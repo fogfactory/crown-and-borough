@@ -346,7 +346,7 @@ ravitaillement. Le résumé du trésor affiche le risque de famine prévu.
 ### Revenus et production
 
 - **Rente seigneuriale.** Chaque saison d'action, un territoire de ton fief
-  rapporte {{territory_income}} R, +1 R s'il porte un village, +1 R s'il est la
+  rapporte {{seigneurial_rent}} R, +1 R s'il porte un village, +1 R s'il est la
   capitale du fief. Elle est versée directement **sur la capitale du fief** :
   on ne peut pas l'intercepter. Un territoire de fief occupé par l'ennemi ne
   verse aucune rente tant que l'occupation dure ; si un adversaire occupe la
@@ -354,7 +354,7 @@ ravitaillement. Le résumé du trésor affiche le risque de famine prévu.
   par la taxe seigneuriale et par une Récolte abondante, supprimée par la
   calamité Mauvaise récolte.
 - **Revenu d'occupation.** Un territoire occupé par une de tes armées rapporte
-  {{territory_income}} R (+1 R s'il porte un village) à ta capitale, **si un de
+  {{seigneurial_rent}} R (+1 R s'il porte un village) à ta capitale, **si un de
   tes nobles** est présent sur la case. Il vaut aussi pour un territoire de
   fief adverse ou une capitale ennemie que tu occupes ; il ne s'ajoute pas à la
   rente d'un territoire de ton propre fief. Ta capitale hors fief rapporte sans
@@ -370,7 +370,7 @@ ravitaillement. Le résumé du trésor affiche le risque de famine prévu.
   propriétaire ; il ne migre pas en hiver, et le propriétaire du territoire n'y
   a plus accès tant que l'occupation dure.
   - **Villages.** Un village a un niveau de 0 (ruine) à {{village_max_level}}.
-    Il produit {{village_income}} R par niveau.
+    Il produit {{village_production}} R par niveau.
   - **Moulins.** Un moulin de niveau `N` produit `N` R. Il verse sa production
     au village le plus proche, sinon au château le plus proche, **hors ruines**,
     à moins de {{supply_range}} cases, à condition qu'il soit de même allégeance
@@ -407,7 +407,7 @@ capitale d'un joueur, ou tenus par une armée. Sinon ils sont **inertes**.
 | Infrastructure | Rôle | Si elle est pillée |
 |---|---|---|
 | Château | Défense +{{castle_defense_bonus}}, source, reçoit la rente de son fief s'il en est la capitale | Il tombe en ruine |
-| Village | Produit {{village_income}} R par niveau dans son stock, +1 R à la rente de son territoire | Il perd 1 niveau (0 = ruine) |
+| Village | Produit {{village_production}} R par niveau dans son stock, +1 R à la rente de son territoire | Il perd 1 niveau (0 = ruine) |
 | Village fortifié | Comme un village, plus la défense d'un château | Sa muraille tombe |
 | Moulin | `N` R par saison | Il perd 1 niveau, et disparaît au niveau 1 |
 | Dépôt de vivres | Case de la grille, reçoit une ressource à la répartition d'hiver | Il disparaît |

@@ -1933,13 +1933,13 @@ func TestResolveUsesConfiguredBalance(t *testing.T) {
 	setCapital(state, "P1", "I1")
 	validateTestState(t, state)
 	balance := testBalance()
-	balance.TerritoryIncome = 7
+	balance.OccupationIncome = 7
 
 	resolution, err := Resolve(state, balance)
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
 	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 7 {
-		t.Errorf("stock = %d, want configured territory income 7", got)
+		t.Errorf("stock = %d, want configured occupation income 7", got)
 	}
 }

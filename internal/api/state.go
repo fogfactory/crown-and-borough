@@ -390,8 +390,8 @@ type ExcommunicationView struct {
 
 // FiefView is a fief addressed by its capital's trigram: no internal fief id
 // is exposed to the client (titres.md, #194). Holder is nil when the fief is
-// vacant. ProjectedIncome sums engine.ForecastTerritoryIncome's amount over
-// every member territory: the fief's own income projection, distinct from
+// vacant. ProjectedIncome sums engine.ForecastTerritoryIncome's rent over
+// every member territory (an occupier's income on a member is not the fief's): the fief's own income projection, distinct from
 // the capital territory's own projected income since it also receives every
 // other member's income (titres.md, #196).
 type FiefView struct {
@@ -606,8 +606,8 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 				destination := forecast.Destination
 				territoryView.IncomeDestination = &destination
 			}
-			if owner != nil {
-				projectedIncomeByPlayer[*owner] += forecast.Amount
+			if forecast.Beneficiary != "" {
+				projectedIncomeByPlayer[forecast.Beneficiary] += forecast.Amount
 			}
 		}
 		if forecast, ok := millProduction[territory.ID]; ok {
@@ -736,7 +736,7 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 			}
 		}
 		for _, territoryID := range fief.Territories {
-			if forecast, ok := territoryIncome[territoryID]; ok {
+			if forecast, ok := territoryIncome[territoryID]; ok && forecast.Kind == engine.IncomeKindRent {
 				fiefView.ProjectedIncome += forecast.Amount
 			}
 		}

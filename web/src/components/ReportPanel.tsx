@@ -1304,7 +1304,11 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
   // Repetitive results fold into one summary card each; lines without
   // effect (nothing credited, a stock unchanged) are left out.
   const incomeLines = income.filter(
-    (line) => line.lost || line.credited > 0 || (line.suppressed ?? 0) > 0,
+    (line) =>
+      line.lost ||
+      line.credited > 0 ||
+      (line.suppressed ?? 0) > 0 ||
+      (line.lostRents?.length ?? 0) > 0,
   )
   const millLines = mills.filter(
     (line) => line.production > 0 || (line.suppressed ?? 0) > 0 || (line.tithed ?? 0) > 0,
@@ -2706,6 +2710,25 @@ function EconomyCard({
           {t('reports.incomeSuppressed', { count: line.suppressed ?? 0 })}
         </p>
       )
+      const rentLost = (line.lostRents?.length ?? 0) > 0 && (
+        <ul className="space-y-0.5">
+          {[...(line.lostRents ?? [])]
+            .sort((a, b) => byName(a.territory, b.territory))
+            .map((loss) =>
+              gainRow(
+                `lost-${loss.territory}`,
+                <IconMapPin />,
+                <>
+                  {territoryLabel(map, loss.territory, t)}{' '}
+                  <span className="text-ink-500">{t('reports.incomeRentLost')}</span>
+                </>,
+                <span className="text-vermilion-700">
+                  0 R <span className="text-ink-500">(−{loss.amount} R)</span>
+                </span>,
+              ),
+            )}
+        </ul>
+      )
       const destination = line.destination && !line.fief && !line.source && (
         <>
           {' '}
@@ -2740,6 +2763,7 @@ function EconomyCard({
             </p>
             {mills.length > 0 && <ul className="space-y-0.5">{mills.map(millRow)}</ul>}
             {suppressed}
+            {rentLost}
           </div>
         )
       }
@@ -2776,6 +2800,7 @@ function EconomyCard({
             {mills.map(millRow)}
           </ul>
           {suppressed}
+          {rentLost}
         </div>
       )
     }

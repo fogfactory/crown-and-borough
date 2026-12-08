@@ -28,9 +28,9 @@ func hasIncomeEventFor(events []Event, ownerID models.PlayerID) bool {
 }
 
 // TestResolveTerritoryIncomeCreditsCapital covers the issue's first hotseat
-// scenario: a player controlling 5 territories, one with a village, receives
-// territory_income (1) per territory plus village_income (1) for the
-// village, all credited to the capital.
+// scenario: a player holding a 5-territory fief with a village, receives the
+// seigneurial rent (1) per territory plus the village bonus (1) and the fief
+// capital bonus (1), all credited to the fief capital.
 func TestResolveTerritoryIncomeCreditsCapital(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
@@ -60,11 +60,11 @@ func TestResolveTerritoryIncomeCreditsCapital(t *testing.T) {
 		t.Fatalf("Resolve: %v", err)
 	}
 	event := incomeEventFor(t, resolution.Events, "P1", "AAA")
-	if event.TerritoryCount != 5 || event.VillageCount != 1 || event.Production != 6 || event.Lost {
-		t.Fatalf("income event = %#v, want 5 territories, 1 village, 6 R credited to the capital", event)
+	if event.TerritoryCount != 5 || event.VillageCount != 1 || event.Production != 7 || event.Lost {
+		t.Fatalf("income event = %#v, want 5 territories, 1 village, 7 R credited to the capital", event)
 	}
-	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 6 {
-		t.Errorf("capital stock = %d, want 6", got)
+	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 7 {
+		t.Errorf("capital stock = %d, want 7", got)
 	}
 }
 
@@ -113,6 +113,11 @@ func TestTerritoryIncomeFallsBackToClosestControlledCastle(t *testing.T) {
 	addAnchorArmy(t, state, "A2", "P1", "NEA")
 	addAnchorArmy(t, state, "A3", "P1", "FAR")
 	addAnchorArmy(t, state, "A4", "P1", "END")
+	// Occupation income needs a free noble of the occupier on each territory.
+	addNoble(state, "N1", "AAA", "P1", "PLN")
+	addNoble(state, "N2", "BBB", "P1", "NEA")
+	addNoble(state, "N3", "CCC", "P1", "FAR")
+	addNoble(state, "N4", "DDD", "P1", "END")
 	validateTestState(t, state)
 
 	resolution, err := Resolve(state, testBalance())
@@ -149,6 +154,9 @@ func TestTerritoryIncomeFallbackTrigramTieBreak(t *testing.T) {
 	addAnchorArmy(t, state, "A1", "P1", "CTR")
 	addAnchorArmy(t, state, "A2", "P1", "ZZZ")
 	addAnchorArmy(t, state, "A3", "P1", "AAA")
+	addNoble(state, "N1", "AAA", "P1", "CTR")
+	addNoble(state, "N2", "BBB", "P1", "ZZZ")
+	addNoble(state, "N3", "CCC", "P1", "AAA")
 	validateTestState(t, state)
 
 	resolution, err := Resolve(state, testBalance())
@@ -184,6 +192,8 @@ func TestTerritoryIncomeFallsBackToVillage(t *testing.T) {
 	// ravitaillement, #208).
 	addAnchorArmy(t, state, "A1", "P1", "PLN")
 	addAnchorArmy(t, state, "A2", "P1", "VIL")
+	addNoble(state, "N1", "AAA", "P1", "PLN")
+	addNoble(state, "N2", "BBB", "P1", "VIL")
 	validateTestState(t, state)
 
 	resolution, err := Resolve(state, testBalance())
@@ -192,7 +202,7 @@ func TestTerritoryIncomeFallsBackToVillage(t *testing.T) {
 	}
 	event := incomeEventFor(t, resolution.Events, "P1", "VIL")
 	if event.TerritoryCount != 2 || event.VillageCount != 1 || event.Production != 3 {
-		t.Fatalf("VIL income event = %#v, want both territories' income (2) plus the village bonus (1)", event)
+		t.Fatalf("VIL income event = %#v, want both territories' occupation income (2) plus the village bonus (1)", event)
 	}
 }
 
@@ -204,6 +214,7 @@ func TestTerritoryIncomeLostWithoutAnySettlement(t *testing.T) {
 	// against control resolution's unanchored release (now ahead of
 	// ravitaillement, #208), without giving it any settlement.
 	addAnchorArmy(t, state, "A1", "P1", "PLN")
+	addNoble(state, "N1", "AAA", "P1", "PLN")
 	validateTestState(t, state)
 
 	resolution, err := Resolve(state, testBalance())
@@ -243,6 +254,7 @@ func TestTerritoryIncomeHarvestEffects(t *testing.T) {
 			state := effectTestState()
 			addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
 			setTerritoryOwner(state, "AAA", "P1")
+			setCapital(state, "P1", "I1")
 			if tt.calamity != "" {
 				setCurrentCalamity(state, tt.calamity, "AAA")
 			}
@@ -261,41 +273,47 @@ func TestTerritoryIncomeHarvestEffects(t *testing.T) {
 	}
 }
 
-// TestTerritoryIncomePaysDespiteEnemyOccupation checks that control, not
-// occupation, decides who is paid: an enemy army sitting on a controlled
-// territory does not interrupt its owner's income.
-// TestTerritoryIncomePaysDespiteEnemyOccupation checks that control, not
-// occupation, decides who is paid: an enemy army sitting on a non-capital
-// fief member does not flip its control (titres.md "Contrôle et
-// occupation") or interrupt its owner's income. AAA must be a fief member
-// (not a bare, unanchored territory, and not the fief's own capital, which
-// pass1 lets a visiting army capture like any other): those are the only
-// territories control resolution -- now ahead of ravitaillement, #208 --
-// still leaves under their controller's ownership despite a same-turn enemy
-// visitor.
-func TestTerritoryIncomePaysDespiteEnemyOccupation(t *testing.T) {
+// enemyOccupiedFief builds a fief of P1 (capital CCC, members AAA and BBB)
+// whose non-capital member AAA is occupied by an army of the occupier. P2 holds
+// the capital DDD, next to AAA. AAA must be a
+// fief member (not a bare, unanchored territory, and not the fief's own
+// capital, which pass1 lets a visiting army capture like any other): those are
+// the only territories control resolution still leaves under their holder's
+// ownership despite a same-turn enemy visitor.
+func enemyOccupiedFief(t *testing.T, occupier models.PlayerID) *models.GameState {
+	t.Helper()
 	state := testState(t,
 		[]models.Territory{
 			territory("CCC", "CCC", "AAA"),
-			territory("AAA", "AAA", "CCC", "BBB"),
+			territory("AAA", "AAA", "CCC", "BBB", "DDD"),
 			territory("BBB", "BBB", "AAA"),
+			territory("DDD", "DDD", "AAA"),
 		},
 		nil,
 	)
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "CCC"})
+	addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "DDD"})
+	setCapital(state, "P2", "I2")
 	state.Fiefs = []models.Fief{{
 		ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "CCC",
 		Territories: []models.TerritoryID{"CCC", "AAA", "BBB"}, OwnerID: "P1",
 	}}
-	// P2's army occupies the fief's non-capital member AAA, but does not own
-	// it.
-	enemyArmy := models.Army{ID: "A1", OwnerID: "P2", TerritoryID: "AAA", Size: 1}
+	enemyArmy := models.Army{ID: "A1", OwnerID: occupier, TerritoryID: "AAA", Size: 1}
 	state.Armies = append(state.Armies, enemyArmy)
 	aaaState := state.TerritoryStates["AAA"]
 	armyID := enemyArmy.ID
 	aaaState.Army = &armyID
 	state.TerritoryStates["AAA"] = aaaState
 	state.NextArmyID = nextArmyID(state.Armies)
+	return state
+}
+
+// TestTerritoryRentLostUnderEnemyOccupation checks that a fief member occupied
+// by an adverse army does not pay its rent: the holder is paid for the two
+// other members (and the capital bonus) only. Without a noble of the occupier
+// on it, the occupation brings nothing to the occupier.
+func TestTerritoryRentLostUnderEnemyOccupation(t *testing.T) {
+	state := enemyOccupiedFief(t, "P2")
 	validateTestState(t, state)
 
 	resolution, err := Resolve(state, testBalance())
@@ -303,8 +321,214 @@ func TestTerritoryIncomePaysDespiteEnemyOccupation(t *testing.T) {
 		t.Fatalf("Resolve: %v", err)
 	}
 	event := incomeEventFor(t, resolution.Events, "P1", "CCC")
-	if event.Lost || event.TerritoryCount != 3 || event.Production != 3 {
-		t.Fatalf("income event = %#v, want P1 paid for all three fief members despite the occupying enemy army", event)
+	if event.Lost || event.TerritoryCount != 2 || event.Production != 3 || len(event.LostRents) != 1 || event.LostRents[0].Territory != "AAA" {
+		t.Fatalf("income event = %#v, want P1 paid 3 R for CCC (with the capital bonus) and BBB, AAA's rent lost", event)
+	}
+	occupation := incomeEventFor(t, resolution.Events, "P2", "DDD")
+	if occupation.Production != 1 {
+		t.Fatalf("occupier income event = %#v, want only the capital DDD paying its occupation income", occupation)
+	}
+}
+
+// TestOccupationOfAdverseFiefEarnsOccupationIncome checks that the occupier of
+// an adverse fief's territory earns the occupation income (plus the village
+// bonus) with a free noble of theirs on it, credited to their own capital.
+func TestOccupationOfAdverseFiefEarnsOccupationIncome(t *testing.T) {
+	state := enemyOccupiedFief(t, "P2")
+	addInfrastructure(state, models.Infrastructure{ID: "V1", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "AAA"})
+	addNoble(state, "N1", "AAA", "P2", "AAA")
+	validateTestState(t, state)
+
+	reports, perTerritory := computeTerritoryIncome(newResolutionContext(cloneGameState(state), testBalance()))
+	if got := reports["P1"]["CCC"][incomeGroup{fief: "F1"}]; got == nil || got.territories != 2 || got.base != 3 {
+		t.Fatalf("holder report = %#v, want the rent of CCC (with the capital bonus) and BBB", got)
+	}
+	occupation := reports["P2"]["DDD"][incomeGroup{region: regionForTerritory(newResolutionContext(cloneGameState(state), testBalance()), "AAA")}]
+	if occupation == nil || occupation.kind != IncomeKindOccupation || occupation.territories != 2 || occupation.villages != 1 || occupation.base != 3 {
+		t.Fatalf("occupier report = %#v, want AAA's 2 R (occupation income + village bonus) and DDD's own 1 R routed to P2's capital", occupation)
+	}
+	if got := perTerritory["AAA"]; got.Beneficiary != "P2" || got.Kind != IncomeKindOccupation || got.Amount != 2 || got.Destination != "DDD" {
+		t.Errorf("AAA forecast = %#v, want 2 R of occupation income to P2 at DDD", got)
+	}
+}
+
+// TestFiefRentLostWhenCapitalOccupied verifies that an adverse army on the
+// fief's capital cuts the rent of the whole fief; with a free noble of theirs
+// there, the occupier earns the occupation income of the capital.
+func TestFiefRentLostWhenCapitalOccupied(t *testing.T) {
+	state := testState(t,
+		[]models.Territory{
+			territory("FCP", "FCP", "MEM"),
+			territory("MEM", "MEM", "FCP", "OTH"),
+			territory("OTH", "OTH", "MEM"),
+		},
+		[]models.Army{{ID: "A1", OwnerID: "P2", TerritoryID: "FCP", Size: 3}},
+	)
+	// testState sets FCP's owner from the P2 army stationed there; restore
+	// P1's transitive fief control (an occupied capital is not conquered).
+	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "FCP"})
+	state.Fiefs = []models.Fief{{
+		ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "FCP",
+		Territories: []models.TerritoryID{"FCP", "MEM", "OTH"}, OwnerID: "P1",
+	}}
+	addNoble(state, "N1", "AAA", "P2", "FCP")
+	validateTestState(t, state)
+
+	reports, perTerritory := computeTerritoryIncome(newResolutionContext(cloneGameState(state), testBalance()))
+	report := reports["P1"]["FCP"][incomeGroup{fief: "F1"}]
+	if report == nil || report.territories != 0 || report.base != 0 || len(report.lostRents) != 3 {
+		t.Fatalf("holder report = %#v, want the rent of the three members lost", report)
+	}
+	for _, id := range []models.TerritoryID{"MEM", "OTH"} {
+		if got := perTerritory[id]; got.Amount != 0 || got.Beneficiary != "P1" || got.Kind != IncomeKindRent {
+			t.Errorf("%s forecast = %#v, want a lost rent of P1", id, got)
+		}
+	}
+	if got := perTerritory["FCP"]; got.Beneficiary != "P2" || got.Kind != IncomeKindOccupation {
+		t.Errorf("FCP forecast = %#v, want the occupation income of P2", got)
+	}
+	occupation := reports["P2"][""][incomeGroup{region: regionForTerritory(newResolutionContext(cloneGameState(state), testBalance()), "FCP")}]
+	if occupation == nil || !occupation.lost || occupation.territories != 1 || occupation.base != 1 {
+		t.Fatalf("occupier report = %#v, want the occupation income of FCP (lost for lack of a capital)", occupation)
+	}
+}
+
+// TestOwnFiefTerritoryNotPaidTwice checks that an army of the holder standing
+// on a territory of their own fief earns no occupation income: the territory
+// pays its rent only, even with a noble there.
+func TestOwnFiefTerritoryNotPaidTwice(t *testing.T) {
+	state := enemyOccupiedFief(t, "P1")
+	addNoble(state, "N1", "AAA", "P1", "AAA")
+	validateTestState(t, state)
+
+	reports, perTerritory := computeTerritoryIncome(newResolutionContext(cloneGameState(state), testBalance()))
+	if got := perTerritory["AAA"]; got.Kind != IncomeKindRent || got.Amount != 1 {
+		t.Fatalf("AAA forecast = %#v, want its rent only", got)
+	}
+	if len(reports["P1"]) != 1 || reports["P1"]["CCC"][incomeGroup{fief: "F1"}].base != 4 {
+		t.Fatalf("reports = %#v, want one rent line of 4 R (3 members and the capital bonus)", reports["P1"])
+	}
+}
+
+// occupationOnly builds P1 with a capital and an army on the plain territory
+// OCC outside any fief.
+func occupationOnly(t *testing.T, occupier models.PlayerID) *models.GameState {
+	t.Helper()
+	state := testState(t,
+		[]models.Territory{territory("CAP", "CAP", "OCC"), territory("OCC", "OCC", "CAP")},
+		nil,
+	)
+	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "CAP"})
+	setCapital(state, "P1", "I1")
+	addAnchorArmy(t, state, "A1", occupier, "OCC")
+	return state
+}
+
+// TestOccupationIncomeNeedsNoble checks that an army outside any fief earns
+// the occupation income only with a free noble of the occupier on the
+// territory; without one it brings nothing and is not reported.
+func TestOccupationIncomeNeedsNoble(t *testing.T) {
+	state := occupationOnly(t, "P1")
+	validateTestState(t, state)
+	_, perTerritory := computeTerritoryIncome(newResolutionContext(cloneGameState(state), testBalance()))
+	if got := perTerritory["OCC"]; got.Amount != 0 {
+		t.Errorf("OCC forecast without noble = %#v, want nothing", got)
+	}
+	reports, _ := computeTerritoryIncome(newResolutionContext(cloneGameState(state), testBalance()))
+	if report := reports["P1"]["CAP"][incomeGroup{region: regionForTerritory(newResolutionContext(cloneGameState(state), testBalance()), "CAP")}]; report == nil || report.territories != 1 {
+		t.Errorf("P1 report = %#v, want only the capital counted, OCC unreported", report)
+	}
+
+	addNoble(state, "N1", "AAA", "P1", "OCC")
+	_, perTerritory = computeTerritoryIncome(newResolutionContext(cloneGameState(state), testBalance()))
+	if got := perTerritory["OCC"]; got.Amount != 1 || got.Destination != "CAP" || got.Beneficiary != "P1" || got.Kind != IncomeKindOccupation {
+		t.Errorf("OCC forecast with a noble = %#v, want 1 R of occupation income to CAP", got)
+	}
+
+	// A noble that is not free (here, a rival's) does not count.
+	state = occupationOnly(t, "P1")
+	addNoble(state, "N2", "BBB", "P2", "OCC")
+	_, perTerritory = computeTerritoryIncome(newResolutionContext(cloneGameState(state), testBalance()))
+	if got := perTerritory["OCC"]; got.Amount != 0 {
+		t.Errorf("OCC forecast with a rival noble = %#v, want nothing", got)
+	}
+}
+
+// TestSeigneurialTaxDoesNotDoubleOccupationIncome checks that the tax of a
+// fief doubles its rent only, not the occupation income.
+func TestSeigneurialTaxDoesNotDoubleOccupationIncome(t *testing.T) {
+	state := testState(t,
+		[]models.Territory{
+			territory("CAP", "CAP", "MEM", "OCC"),
+			territory("MEM", "MEM", "CAP", "OTH"),
+			territory("OTH", "OTH", "MEM"),
+			territory("OCC", "OCC", "CAP"),
+		},
+		nil,
+	)
+	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "CAP"})
+	setCapital(state, "P1", "I1")
+	state.Fiefs = []models.Fief{{
+		ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "CAP",
+		Territories: []models.TerritoryID{"CAP", "MEM", "OTH"}, OwnerID: "P1",
+	}}
+	addAnchorArmy(t, state, "A1", "P1", "OCC")
+	addNoble(state, "N1", "AAA", "P1", "OCC")
+	validateTestState(t, state)
+
+	ctx := newResolutionContext(cloneGameState(state), testBalance())
+	ctx.taxedFiefsThisTurn = map[models.FiefID]bool{"F1": true}
+	ctx.taxedFiefOwnerAtApply = map[models.FiefID]models.PlayerID{"F1": "P1"}
+	_, perTerritory := computeTerritoryIncome(ctx)
+	if got := perTerritory["CAP"]; got.Kind != IncomeKindRent || got.Amount != 4 {
+		t.Errorf("CAP forecast = %#v, want the taxed rent (1 + capital bonus 1, doubled)", got)
+	}
+	if got := perTerritory["MEM"]; got.Kind != IncomeKindRent || got.Amount != 2 {
+		t.Errorf("MEM forecast = %#v, want the taxed rent (1, doubled)", got)
+	}
+	if got := perTerritory["OCC"]; got.Kind != IncomeKindOccupation || got.Amount != 1 {
+		t.Errorf("OCC forecast = %#v, want the occupation income undoubled", got)
+	}
+}
+
+// TestCapitalOutsideFiefPaysItselfWithoutNoble checks that a player's capital
+// outside any fief pays the occupation income to itself without a noble, unless
+// an adverse army occupies it.
+func TestCapitalOutsideFiefPaysItselfWithoutNoble(t *testing.T) {
+	state := occupationOnly(t, "P1")
+	validateTestState(t, state)
+	_, perTerritory := computeTerritoryIncome(newResolutionContext(cloneGameState(state), testBalance()))
+	if got := perTerritory["CAP"]; got.Amount != 1 || got.Destination != "CAP" || got.Kind != IncomeKindOccupation {
+		t.Errorf("CAP forecast = %#v, want 1 R to itself without any noble", got)
+	}
+
+	// P1's own army standing on its capital changes nothing.
+	addAnchorArmy(t, state, "A2", "P1", "CAP")
+	_, perTerritory = computeTerritoryIncome(newResolutionContext(cloneGameState(state), testBalance()))
+	if got := perTerritory["CAP"]; got.Amount != 1 || got.Destination != "CAP" {
+		t.Errorf("CAP forecast with its own army = %#v, want 1 R to itself", got)
+	}
+
+	// An adverse army on it, with no noble of theirs, leaves P1 nothing.
+	removeAnchorArmy(state, "CAP")
+	addAnchorArmy(t, state, "A3", "P2", "CAP")
+	_, perTerritory = computeTerritoryIncome(newResolutionContext(cloneGameState(state), testBalance()))
+	if got := perTerritory["CAP"]; got.Amount != 0 || got.Beneficiary == "P1" {
+		t.Errorf("occupied CAP forecast = %#v, want nothing for P1", got)
+	}
+}
+
+// TestNeutralArmyPaysNobody checks that a neutral army's territory brings
+// income to nobody.
+func TestNeutralArmyPaysNobody(t *testing.T) {
+	state := occupationOnly(t, models.NeutralPlayerID)
+	addNoble(state, "N1", "AAA", "P1", "OCC")
+	reports, perTerritory := computeTerritoryIncome(newResolutionContext(cloneGameState(state), testBalance()))
+	if got, ok := perTerritory["OCC"]; ok {
+		t.Errorf("OCC forecast = %#v, want none under a neutral army", got)
+	}
+	if len(reports) != 1 || reports["P1"]["CAP"] == nil {
+		t.Errorf("reports = %#v, want only P1's capital line", reports)
 	}
 }
 
@@ -342,6 +566,7 @@ func TestForecastIncomeReflectsScheduledCalamities(t *testing.T) {
 	state := effectTestState()
 	setTerritoryOwner(state, "AAA", "P1")
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
+	setCapital(state, "P1", "I1")
 	setCurrentCalamity(state, models.CardKindFamine, "AAA")
 
 	events := ForecastIncome(state, testBalance())
@@ -367,14 +592,18 @@ func TestForecastTerritoryIncomePerTerritory(t *testing.T) {
 	setTerritoryOwner(state, "AAA", "P1")
 	setTerritoryOwner(state, "BBB", "P1")
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
+	state.Fiefs = []models.Fief{{
+		ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "AAA",
+		Territories: []models.TerritoryID{"AAA", "BBB"}, OwnerID: "P1",
+	}}
 
 	forecast := ForecastTerritoryIncome(state, testBalance())
 	aaa, ok := forecast["AAA"]
-	if !ok || aaa.Amount != 1 || aaa.Destination != "AAA" {
-		t.Fatalf("AAA forecast = %#v, want 1 R routed to itself", aaa)
+	if !ok || aaa.Amount != 2 || aaa.Destination != "AAA" || aaa.Beneficiary != "P1" || aaa.Kind != IncomeKindRent {
+		t.Fatalf("AAA forecast = %#v, want 2 R of rent (rent + fief capital bonus) routed to itself", aaa)
 	}
 	bbb, ok := forecast["BBB"]
-	if !ok || bbb.Amount != 1 || bbb.Destination != "AAA" {
+	if !ok || bbb.Amount != 1 || bbb.Destination != "AAA" || bbb.Kind != IncomeKindRent {
 		t.Fatalf("BBB forecast = %#v, want 1 R routed to AAA", bbb)
 	}
 }
@@ -420,15 +649,15 @@ func TestFiefMemberIncomeRoutedToFiefCapital(t *testing.T) {
 		t.Fatalf("Resolve: %v", err)
 	}
 	fiefEvent := incomeEventForFief(t, resolution.Events, "P1", "FCP", "F1")
-	if fiefEvent.TerritoryCount != 3 || fiefEvent.Production != 3 {
-		t.Fatalf("fief income event = %#v, want 3 territories, 3 R credited to the fief capital", fiefEvent)
+	if fiefEvent.TerritoryCount != 3 || fiefEvent.Production != 4 || fiefEvent.IncomeKind != IncomeKindRent {
+		t.Fatalf("fief income event = %#v, want 3 territories, 4 R (rent plus fief capital bonus) credited to the fief capital", fiefEvent)
 	}
 	playerEvent := incomeEventForFief(t, resolution.Events, "P1", "PCP", "")
-	if playerEvent.TerritoryCount != 1 || playerEvent.Production != 1 {
-		t.Fatalf("player income event = %#v, want 1 territory routed to the player's own capital", playerEvent)
+	if playerEvent.TerritoryCount != 1 || playerEvent.Production != 1 || playerEvent.IncomeKind != IncomeKindOccupation {
+		t.Fatalf("player income event = %#v, want the capital's occupation income routed to itself", playerEvent)
 	}
-	if got := resolution.State.TerritoryStates["FCP"].Resources; got != 3 {
-		t.Errorf("FCP stock = %d, want 3 (all three fief members)", got)
+	if got := resolution.State.TerritoryStates["FCP"].Resources; got != 4 {
+		t.Errorf("FCP stock = %d, want 4 (all three fief members and the capital bonus)", got)
 	}
 	if got := resolution.State.TerritoryStates["PCP"].Resources; got != 1 {
 		t.Errorf("PCP stock = %d, want 1 (its own income only)", got)
@@ -450,35 +679,6 @@ func incomeReportFor(t *testing.T, reports []IncomeReport, ownerID models.Player
 	}
 	t.Fatalf("income reports = %#v, want a fief line for %q -> %q", reports, ownerID, destination)
 	return IncomeReport{}
-}
-
-// TestFiefIncomeNotInterceptedWhenCapitalOccupied verifies that an enemy
-// army occupying the fief's capital does not intercept the territory income
-// still routed to it: control (and thus the income destination) stays with
-// the fief's owner until the capital is actually conquered (titres.md).
-func TestFiefIncomeNotInterceptedWhenCapitalOccupied(t *testing.T) {
-	state := testState(t,
-		[]models.Territory{
-			territory("FCP", "FCP", "MEM"),
-			territory("MEM", "MEM", "FCP", "OTH"),
-			territory("OTH", "OTH", "MEM"),
-		},
-		[]models.Army{{ID: "A1", OwnerID: "P2", TerritoryID: "FCP", Size: 3}},
-	)
-	// testState sets FCP's owner from the P2 army stationed there; restore
-	// P1's transitive fief control (an occupied capital is not conquered).
-	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "FCP"})
-	state.Fiefs = []models.Fief{{
-		ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "FCP",
-		Territories: []models.TerritoryID{"FCP", "MEM", "OTH"}, OwnerID: "P1",
-	}}
-	validateTestState(t, state)
-
-	reports, _ := computeTerritoryIncome(newResolutionContext(cloneGameState(state), testBalance()))
-	report, ok := reports["P1"]["FCP"][incomeGroup{fief: "F1"}]
-	if !ok || report.territories != 3 {
-		t.Fatalf("reports = %#v, want the fief income still routed to the occupied capital", reports)
-	}
 }
 
 // TestFiefIncomeSeparateLineWhenCapitalCoincidesWithPlayerCapital verifies
@@ -505,6 +705,7 @@ func TestFiefIncomeSeparateLineWhenCapitalCoincidesWithPlayerCapital(t *testing.
 	// needs its own anchor army against control resolution's unanchored
 	// release (now ahead of ravitaillement, #208).
 	addAnchorArmy(t, state, "A1", "P1", "OUT")
+	addNoble(state, "N1", "AAA", "P1", "OUT")
 	validateTestState(t, state)
 
 	resolution, err := Resolve(state, testBalance())
@@ -519,8 +720,8 @@ func TestFiefIncomeSeparateLineWhenCapitalCoincidesWithPlayerCapital(t *testing.
 	if nonFiefEvent.TerritoryCount != 1 {
 		t.Fatalf("non-fief income event = %#v, want OUT only", nonFiefEvent)
 	}
-	if got := resolution.State.TerritoryStates["CAP"].Resources; got != 4 {
-		t.Errorf("CAP stock = %d, want 4 (both lines credited to the same territory)", got)
+	if got := resolution.State.TerritoryStates["CAP"].Resources; got != 5 {
+		t.Errorf("CAP stock = %d, want 5 (rent 3 + capital bonus 1 + occupation 1, both lines credited to the same territory)", got)
 	}
 }
 
@@ -558,6 +759,8 @@ func TestIncomeReportGroupsByFiefAndRegion(t *testing.T) {
 	}}
 	addAnchorArmy(t, state, "A1", "P1", "OUA")
 	addAnchorArmy(t, state, "A2", "P1", "OUB")
+	addNoble(state, "N1", "AAA", "P1", "OUA")
+	addNoble(state, "N2", "BBB", "P1", "OUB")
 	validateTestState(t, state)
 
 	resolution, err := Resolve(state, testBalance())
@@ -569,12 +772,12 @@ func TestIncomeReportGroupsByFiefAndRegion(t *testing.T) {
 	if want := []models.TerritoryID{"CAP", "MEM", "OTH", "MIL"}; !slices.Equal(fief.FiefTerritories, want) {
 		t.Errorf("fief members = %v, want %v", fief.FiefTerritories, want)
 	}
-	wantVillages := []IncomeVillage{{Territory: "MEM", Level: 3, Amount: 3}, {Territory: "OTH", Level: 1, Amount: 1}}
+	wantVillages := []IncomeVillage{{Territory: "MEM", Level: 3, Amount: 1}, {Territory: "OTH", Level: 1, Amount: 1}}
 	if !slices.Equal(fief.IncomeVillages, wantVillages) {
 		t.Errorf("village income = %v, want %v", fief.IncomeVillages, wantVillages)
 	}
-	if fief.TerritoryAmount != 4 {
-		t.Errorf("fief territory amount = %d, want 4 (the villages' 4 R apart)", fief.TerritoryAmount)
+	if fief.TerritoryAmount != 5 {
+		t.Errorf("fief territory amount = %d, want 5 (4 rents and the capital bonus, the villages' 2 R apart)", fief.TerritoryAmount)
 	}
 	// Mutating the event must not reach the fief held in the state.
 	fief.FiefTerritories[0] = "ZZZ"
@@ -617,6 +820,7 @@ func TestForecastIncomeWithDraftedBonusCards(t *testing.T) {
 	state := effectTestState()
 	setTerritoryOwner(state, "AAA", "P1")
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
+	setCapital(state, "P1", "I1")
 	setCurrentCalamity(state, models.CardKindFamine, "AAA")
 	state.SpecialDeck = &models.SpecialDeck{
 		Cards: []models.SpecialCard{{ID: "C1", Kind: models.CardKindAbundantHarvest}},
@@ -648,6 +852,7 @@ func TestForecastIncomeWithTwoDraftedBonusCards(t *testing.T) {
 	state := effectTestState()
 	setTerritoryOwner(state, "AAA", "P1")
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
+	setCapital(state, "P1", "I1")
 	setCurrentCalamity(state, models.CardKindFamine, "AAA")
 	state.SpecialDeck = &models.SpecialDeck{
 		Cards: []models.SpecialCard{{ID: "C1", Kind: models.CardKindAbundantHarvest}, {ID: "C2", Kind: models.CardKindAbundantHarvest}},
@@ -702,6 +907,7 @@ func TestForecastWeatherEffectsAmounts(t *testing.T) {
 	state := effectTestState()
 	setTerritoryOwner(state, "AAA", "P1")
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
+	setCapital(state, "P1", "I1")
 	setCurrentCalamity(state, models.CardKindFamine, "AAA")
 	state.SpecialDeck = &models.SpecialDeck{
 		Cards: []models.SpecialCard{{ID: "C1", Kind: models.CardKindAbundantHarvest}, {ID: "C2", Kind: models.CardKindAbundantHarvest}},

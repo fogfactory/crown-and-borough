@@ -1118,6 +1118,10 @@ export interface IncomeReport {
   villageIncome?: Array<{ territory: string; level: number; amount: number }>
   /** What the territories bring, villages apart; absent when zero. */
   territoryAmount?: number
+  /** Territories whose rent was lost to an occupation, with what each would have paid. */
+  lostRents?: Array<{ territory: string; amount: number }>
+  /** 'rent' for a fief's line, 'occupation' for an occupation income line. */
+  kind?: 'rent' | 'occupation'
   destination?: string
   fief?: string
   title?: FiefTitle

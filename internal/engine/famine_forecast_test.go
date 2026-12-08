@@ -69,8 +69,11 @@ func TestForecastFamineRiskCountsReachableUncontestedSource(t *testing.T) {
 	balance := testBalance()
 	// Zeroed so territory/village income does not perturb BBB's stock: this
 	// test is about reachable-source coverage, not income.
-	balance.TerritoryIncome = 0
-	balance.VillageIncome = 0
+	balance.SeigneurialRent = 0
+	balance.OccupationIncome = 0
+	balance.VillageBonus = 0
+	balance.FiefCapitalBonus = 0
+	balance.VillageProduction = 0
 
 	forecasts := ForecastFamineRisk(state, balance)
 	forecast := forecasts["P1"]
@@ -109,8 +112,11 @@ func TestForecastFamineRiskFlagsSharedSourceContention(t *testing.T) {
 	validateTestState(t, state)
 
 	balance := testBalance()
-	balance.TerritoryIncome = 0
-	balance.VillageIncome = 0
+	balance.SeigneurialRent = 0
+	balance.OccupationIncome = 0
+	balance.VillageBonus = 0
+	balance.FiefCapitalBonus = 0
+	balance.VillageProduction = 0
 
 	forecasts := ForecastFamineRisk(state, balance)
 	forecast := forecasts["P1"]

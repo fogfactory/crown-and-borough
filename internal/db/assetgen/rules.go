@@ -91,8 +91,11 @@ const ruleArmyCostSizes = 5
 
 func renderRules(document []byte, balance Balance) ([]byte, error) {
 	values := map[string]string{
-		"territory_income":                            stringValue(balance.TerritoryIncome),
-		"village_income":                              stringValue(balance.VillageIncome),
+		"seigneurial_rent":                            stringValue(balance.SeigneurialRent),
+		"occupation_income":                           stringValue(balance.OccupationIncome),
+		"village_bonus":                               stringValue(balance.VillageBonus),
+		"fief_capital_bonus":                          stringValue(balance.FiefCapitalBonus),
+		"village_production":                          stringValue(balance.VillageProduction),
 		"village_max_level":                           stringValue(balance.VillageMaxLevel),
 		"supply_range":                                stringValue(balance.SupplyRange),
 		"depot_range_bonus":                           stringValue(balance.DepotRangeBonus),

@@ -14,7 +14,7 @@ func TestLoadRulesRendersBalanceValues(t *testing.T) {
 	dir := t.TempDir()
 	template := "{{ration_terrain.plain}} {{ration_terrain.forest}} {{ration_terrain.hill}} " +
 		"{{ration_terrain.mountain}} {{ration_terrain.swamp}} {{castle_defense_bonus}} " +
-		"{{territory_income}} {{village_income}} {{costs.mill_levels.0}} {{costs.mill_levels.1}} " +
+		"{{seigneurial_rent}} {{village_production}} {{costs.mill_levels.0}} {{costs.mill_levels.1}} " +
 		"{{costs.mill_levels.2}}\n"
 	for _, name := range []string{playerRulesAsset, englishRulesAsset} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(template), 0o644); err != nil {
@@ -31,8 +31,8 @@ func TestLoadRulesRendersBalanceValues(t *testing.T) {
 			models.TerrainSwamp:    6,
 		},
 		CastleDefenseBonus: 7,
-		TerritoryIncome:    8,
-		VillageIncome:      12,
+		SeigneurialRent:    8,
+		VillageProduction:  12,
 		Costs:              Costs{MillLevels: []int{9, 10, 11}},
 	}
 	rules, err := LoadRules(dir, balance)

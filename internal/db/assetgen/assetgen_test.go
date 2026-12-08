@@ -20,8 +20,11 @@ const (
 		"ADE;Adélaïde;female\n" +
 		"MAH;Mahaut;female\n"
 	validBalance = `# The loader accepts YAML documentation comments.
-territory_income: 1
-village_income: 1
+seigneurial_rent: 1
+occupation_income: 1
+village_bonus: 1
+fief_capital_bonus: 1
+village_production: 1
 supply_range: 3
 depot_range_bonus: 2
 cost_base: 2
@@ -158,7 +161,7 @@ func TestLoadRealBalance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadBalance(real asset) = %v", err)
 	}
-	if balance.TerritoryIncome != 1 || balance.VillageIncome != 1 || balance.DepotRangeBonus != 2 || balance.NobleCommandBonus != 1 || balance.WinterStockDivisor != 2 || balance.VillageStockCap != 1 || balance.CastleStockCap != 2 || balance.Costs.Castle != 10 || len(balance.Costs.MillLevels) != 3 || balance.Costs.MillLevels[0] != 3 || balance.Costs.MillLevels[1] != 5 || balance.Costs.MillLevels[2] != 7 {
+	if balance.SeigneurialRent != 1 || balance.VillageProduction != 1 || balance.DepotRangeBonus != 2 || balance.NobleCommandBonus != 1 || balance.WinterStockDivisor != 2 || balance.VillageStockCap != 1 || balance.CastleStockCap != 2 || balance.Costs.Castle != 10 || len(balance.Costs.MillLevels) != 3 || balance.Costs.MillLevels[0] != 3 || balance.Costs.MillLevels[1] != 5 || balance.Costs.MillLevels[2] != 7 {
 		t.Errorf("loaded costs = %#v / %#v", balance, balance.Costs)
 	}
 	if len(balance.FirstNames) < 100 {
@@ -224,22 +227,22 @@ func TestLoadBalanceInvalid(t *testing.T) {
 		},
 		{
 			name:    "removed infrastructure rations bonus",
-			content: strings.Replace(validBalance, "territory_income: 1\n", "territory_income: 1\ninfra_rations_bonus: 2\n", 1),
+			content: strings.Replace(validBalance, "seigneurial_rent: 1\n", "seigneurial_rent: 1\ninfra_rations_bonus: 2\n", 1),
 			want:    "infra_rations_bonus",
 		},
 		{
 			name:    "removed base production",
-			content: strings.Replace(validBalance, "territory_income: 1\n", "base_production: 1\nterritory_income: 1\n", 1),
+			content: strings.Replace(validBalance, "seigneurial_rent: 1\n", "base_production: 1\nseigneurial_rent: 1\n", 1),
 			want:    "base_production",
 		},
 		{
 			name:    "unknown setting",
-			content: strings.Replace(validBalance, "territory_income: 1\n", "unknown_setting: 1\nterritory_income: 1\n", 1),
+			content: strings.Replace(validBalance, "seigneurial_rent: 1\n", "unknown_setting: 1\nseigneurial_rent: 1\n", 1),
 			want:    "unknown_setting",
 		},
 		{
 			name:    "malformed YAML",
-			content: "territory_income: [\n",
+			content: "seigneurial_rent: [\n",
 			want:    "invalid YAML",
 		},
 	}
