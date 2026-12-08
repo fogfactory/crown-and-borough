@@ -258,10 +258,10 @@ interne de la carte.
   soutiens offensifs provenant de sa région ; une manœuvre dont l'armée source
   est dans une région touchée est invalide, et ses groupes dont la destination
   est touchée sont retirés ; le soutien défensif
-  reste possible. Les moulins de la région ne produisent rien.
+  reste possible. Les moulins et les villages de la région ne produisent rien.
 - La famine supprime les rations de terrain de chaque territoire de sa région
-  et la production de base des châteaux et villages de la région ; les moulins
-  ne sont pas touchés.
+  la rente seigneuriale et le revenu d'occupation de la région ; la production des moulins et des
+  villages n'est pas touchée.
 - La révolte est une carte bonus, jouable sur un territoire si une famine
   active affecte sa région, ou si un impôt (taxe ou dîme) a été joué sur la
   capitale du fief ou l'évêché auquel appartient ce territoire, la saison courante ou la
@@ -281,13 +281,13 @@ interne de la carte.
 
 ## Bonus régionaux
 
-La météo agit sur les moulins, la récolte sur la terre. Une carte bonus annule
+La météo agit sur la production des moulins et des villages, la récolte sur la terre, la rente seigneuriale et le revenu d'occupation. Une carte bonus annule
 d'abord la calamité de même famille ; sinon, ou pour une seconde carte, elle
 applique son bonus, au plus une fois par kind et par région :
 
-- Beau temps **double** la production des moulins de la région ;
+- Beau temps **double** la production des moulins et des villages de la région ;
 - Récolte abondante **double** les rations de terrain de chaque territoire de
-  la région et la production de base de ses châteaux et villages.
+  la région, sa rente seigneuriale et son revenu d'occupation.
 
 Ces effets, tout comme ceux des calamités, sont pris en compte par la
 projection de ravitaillement (`/supply`) avec les cartes du brouillon du

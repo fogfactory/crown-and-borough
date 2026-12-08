@@ -303,8 +303,9 @@ le plus haut). Un noble au cachot ou excommunié ne vote pas et n'exerce pas
 ses titres ; le cachot se lit sur `status`, l'excommunication dans
 `excommunicated`.
 
-`projectedIncome` est le revenu territorial (`territory_income` +
-`village_income` éventuel) que rapporterait ce joueur ou ce territoire au
+`projectedIncome` est la rente seigneuriale ou le revenu d'occupation (bonus de
+village et de capitale de fief éventuels, noble requis pour l'occupation, voir
+[economie.md](economie.md#rente-seigneuriale-et-revenu-doccupation)) que rapporterait ce joueur ou ce territoire au
 prochain tour d'action, calamité déjà annoncée pour la saison comprise
 (famine, mauvais temps) ; les cartes bonus du brouillon du joueur n'y figurent
 que via `GET …/projection` ; il vaut `0` en hiver. Le revenu
@@ -315,15 +316,14 @@ tel qu'il serait **si aucune armée ne bougeait d'ici la résolution**, sans
 anticiper l'effet des ordres en cours de rédaction sur les captures de
 territoire.
 `incomeDestination` est le territoire qui recevra ce revenu (la capitale du
-joueur, à défaut le château contrôlé le plus proche, à défaut le village
+fief ou du joueur, à défaut le château contrôlé le plus proche, à défaut le village
 contrôlé le plus proche) ; il est absent si le revenu est perdu faute de
-destination. `projectedMillIncome` est la somme de la production que
+destination. `projectedMillIncome` est la somme de la production physique que
 recevront les propres installations de ce joueur (ses châteaux, villages et
-moulins isolés) au même tour ; distincte de `projectedIncome` car un moulin ne
-passe pas par la capitale et, depuis
-[#195](https://github.com/fogfactory/crown-and-borough/issues/195), ne
-crédite plus qu'une seule destination (voir la section Moulins) ; il vaut `0`
-en hiver.
+moulins dont la production reste sur place) au même tour ; distincte de
+`projectedIncome` car la production physique ne passe pas par la capitale et
+ne crédite qu'une seule destination (voir « Moulin » dans
+[economie.md](economie.md#moulin)) ; il vaut `0` en hiver.
 
 `forecastEffects` explique les écarts de ces projections : la liste (vide en
 hiver) des effets météo qu'elles appliquent, par région et triée par région —
@@ -331,8 +331,8 @@ hiver) des effets météo qu'elles appliquent, par région et triée par région
 et `bad_weather_canceled` (annulée par une carte Récolte abondante ou Beau
 temps), `abundant_harvest` et `fair_weather` (bonus). `income` et `rations`
 donnent, pour le joueur qui consulte, ce que l'effet lui retire (négatif) ou lui
-ajoute (positif) dans la région : revenu des territoires, villages et moulins
-qu'il contrôle, et rations de terrain ; ils sont absents pour une calamité
+ajoute (positif) dans la région : rente, revenu d'occupation, production des villages et des
+moulins qu'il contrôle, et rations de terrain ; ils sont absents pour une calamité
 annulée. `GET /api/games/{id}/projection?special=…` renvoie le même corps avec
 les cartes bonus du brouillon.
 
@@ -347,10 +347,10 @@ joueur.
 `millProduction` et `millDestination` ne sont présents que sur la case d'un
 moulin : `millProduction` est sa production projetée (harmonisée avec la
 météo, calamité annoncée comprise ; cartes bonus du brouillon via `GET …/projection`), et
-`millDestination` le territoire qui la recevra (le château adjacent du même
-contrôleur, sinon le village adjacent du même contrôleur, sinon le moulin
-lui-même). `millDestination` est donc identique à `id` lorsque le moulin est
-isolé.
+`millDestination` le territoire qui la recevra (le village le plus proche,
+sinon le château le plus proche, de même allégeance, sans traverser une armée
+adverse ; sinon le moulin lui-même). `millDestination` est donc identique à
+`id` lorsque le moulin produit sur sa propre case.
 
 Une entrée d'`infrastructures` ne porte `fortified: true` que sur un village
 fortifié par `C C` (economie.md#village-fortifié) ; le champ est absent
@@ -425,7 +425,7 @@ constitution, capitale en premier. `holder` est le code du noble titulaire, ou
 absent lorsque le fief est vacant. `crown` vaut `true` pour un fief de la
 couronne (vacant, revenu à la couronne, voir [politique.md](politique.md)).
 `projectedIncome` somme le revenu
-territorial prévisionnel (`engine.ForecastTerritoryIncome`) de tous les
+prévisionnel (rente seigneuriale) (`engine.ForecastTerritoryIncome`) de tous les
 membres du fief, capitale comprise : la projection du fief lui-même, distincte
 de celle de la seule case capitale.
 
@@ -1003,7 +1003,7 @@ région avant l'énumération des intentions. `Resolve` enchaîne ensuite les
 intentions, les soutiens, les combats, les déplacements, les retraites, les
 manœuvres (appliquées après les retraites), les transferts de ressources et la progression des
 chaînes, met à jour le contrôle territorial, puis résout le ravitaillement de
-fin de tour (revenu territorial, moulins, rations, famine) sur les positions et
+fin de tour (rente seigneuriale, revenu d'occupation, production des villages et des moulins, rations, famine) sur les positions et
 le contrôle ainsi obtenus, territoires tout juste capturés compris
 ([#208](https://github.com/fogfactory/crown-and-borough/issues/208)). Une
 armée en déficit à cette étape est marquée affamée : elle se défend à une force plafonnée à sa valeur ravitaillée moins un,

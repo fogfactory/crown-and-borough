@@ -287,8 +287,9 @@ by the enemy army there, and become its hostages.
   capital** brings down the whole fief at once, and only an army carrying a
   **free noble** conquers it (see "Fiefs"). An army without a noble occupies
   the capital without taking it.
-- **A territory occupied by the enemy** serves neither as a source nor as a
-  depot, and accepts no winter investment. Its income still comes to you.
+- **A territory occupied by the enemy** cuts your supply grid and accepts no
+  winter investment. Its stocks stay in place: you cannot reach them, and the
+  occupier can consume them. In a fief, it pays no rent.
 - **Your capital** stays yours, even when empty.
 
 ### Nobles in combat
@@ -316,11 +317,13 @@ An army of `N` troops needs `{{cost_base}}^(N − 1)` rations:
    {{ration_terrain.plain}}, forest {{ration_terrain.forest}}, hill
    {{ration_terrain.hill}}, mountain {{ration_terrain.mountain}}, swamp
    {{ration_terrain.swamp}}.
-2. **The rest comes from your sources**: your castles, your villages, your
-   caches (a territory that keeps a stock) and your isolated mills. They feed
-   armies within **{{supply_range}} territories**. Each of your supply depots
-   on the way adds {{depot_range_bonus}} territories. Only an enemy army
-   stops the flow.
+2. **The rest comes from your grid.** Your grid is the set of territories of
+   your fiefs, of the villages and supply depots you control and of your
+   capital outside a fief, linked together. An army within
+   **{{supply_range}} territories** of a territory of the grid draws on **every
+   stock of the grid**, nearest first; the range is the same from every
+   territory of the grid. An enemy army on a territory of the grid cuts it in two and
+   stops the flow. An army first eats the stock of the territory it controls.
 
 ![A territory card: resources, army, nobles present](/rules/en/territory.webp)
 
@@ -329,16 +332,34 @@ summary shows the projected famine risk.
 
 ### Income and production
 
-- **Territory income.** Each controlled territory yields
-  {{territory_income}} R per action season, plus {{village_income}} R per
-  village level. This income goes to its fief's capital, otherwise to your
-  capital. It is never intercepted.
-- **Mill.** A level `N` mill produces `N` R per action season. It pours its
-  output into your neighboring castle, otherwise your neighboring village,
-  otherwise keeps it on its own territory.
-- **Village.** A village has a level from 0 (ruin) to
-  {{village_max_level}}. While neutral, it fills its own stock, which you
-  collect by taking it.
+- **Seigneurial rent.** Each action season, a territory of your fief yields
+  {{territory_income}} R, +1 R if it carries a village, +1 R if it is the
+  fief's capital. It is paid directly **onto the fief's capital**: it cannot be
+  intercepted. A fief territory occupied by the enemy pays no rent while the
+  occupation lasts; if an adversary occupies the **fief's capital**, the whole
+  fief's rent is lost. It is doubled by the seigneurial tax and by an Abundant
+  harvest, and removed by the Bad harvest calamity.
+- **Occupation income.** A territory occupied by one of your armies yields
+  {{territory_income}} R (+1 R if it carries a village) to your capital,
+  **if one of your nobles** is present on it. It also applies to an enemy
+  fief's territory or an enemy capital you occupy; it does not add to the rent
+  of a territory of your own fief. Your capital outside a fief pays without a
+  noble as long as no enemy army occupies it. It is not doubled by the tax; it
+  is doubled by an Abundant harvest and removed by the Bad harvest calamity.
+- **Production.** Villages and mills produce each action season **into their
+  own stock**, without reaching any capital. It is doubled by Fair weather and
+  removed by the Bad weather calamity. Stocks are part of production: they only
+  move to feed an army, through a transfer order (`T`) or in winter. When an
+  army occupies a territory, it can consume or ship the stock there, whoever
+  owns the territory; it does not move in winter, and the territory's owner
+  cannot reach it while the occupation lasts.
+  - **Villages.** A village has a level from 0 (ruin) to
+    {{village_max_level}}. It produces {{village_income}} R per level.
+  - **Mills.** A level `N` mill produces `N` R. It pours its output into the
+    nearest village, otherwise the nearest castle, **ruins excluded**, within
+    {{supply_range}} territories, provided it has the same allegiance (yours,
+    or neutral for a neutral mill). Otherwise it keeps it on its own territory.
+    The tithe diverts it.
 
 ### Famine
 
@@ -368,11 +389,11 @@ capital, or held by an army. Otherwise they are **inert**.
 
 | Infrastructure | Role | If pillaged |
 |---|---|---|
-| Castle | Defense +{{castle_defense_bonus}}, source, receives income | Falls into ruin |
-| Village | Source, income +{{village_income}} R per level | Loses 1 level (0 = ruin) |
+| Castle | Defense +{{castle_defense_bonus}}, source, receives its fief's rent if it is its capital | Falls into ruin |
+| Village | Produces {{village_income}} R per level into its stock, +1 R to its territory's rent | Loses 1 level (0 = ruin) |
 | Fortified village | Like a village, plus a castle's defense | Its wall falls |
 | Mill | `N` R per season | Loses 1 level, disappears at level 1 |
-| Supply depot | Range +{{depot_range_bonus}} | Disappears |
+| Supply depot | Grid territory, receives a resource in the winter handout | Disappears |
 
 A ruin cannot be pillaged and produces nothing. The stock of a pillaged
 infrastructure is added to the pillager's loot.
@@ -403,19 +424,23 @@ investments:
 
 The full list is in appendix B. What you need to know:
 
-- **You pay on the spot, then from the nearest.** The cost is taken from the
-  stock of the target territory, then from your nearest sources. If the total
-  falls short, the order is refused and nothing is taken.
+- **You pay with the stocks nearest to the target.** The cost is taken from the
+  stock of the target territory, then from your sources by increasing distance;
+  the last resource of a village or castle is taken only as a last resort. If
+  the total falls short, the order is refused and nothing is taken.
 - **You only build at home.** The territory must be controlled by you, and
   not occupied by the enemy.
 - **Gifts go first.** All `G` orders are paid before the other management
   orders, and the R given only arrive once every `G` has been paid: a gift
   funds its recipient's spending, but cannot be given on the same winter.
-- **Stocks melt in winter.** Each castle, village and mill keeps only its
-  stock divided by {{winter_stock_divisor}}, rounded up (5 R becomes 3 R).
-  Depots keep everything. What remains is then brought back to your capital,
-  leaving at most {{village_stock_cap}} R in each village and
-  {{castle_stock_cap}} R in each castle.
+- **Stocks go to the capital, then melt.** Each village and each castle other
+  than the capital keeps 1 R; the rest goes to its fief's capital (or to your
+  capital outside a fief). The capital's stock is then handed out, 1 R at a
+  time, to the empty castles, villages and depots of your grid, nearest first,
+  so that each keeps a resource (until the capital has only 1 R left). Each
+  castle, village, mill and depot finally keeps only its stock divided by
+  {{winter_stock_divisor}}, rounded up (5 R becomes 3 R). A territory occupied
+  by the enemy neither receives nor sends anything back.
 - **Prosperity is born from losses.** Every {{prosperity_loss_threshold}} R
   lost over the winter, across the whole map, founds or grows a village near
   where the stock was lost.
@@ -700,8 +725,8 @@ least once in the deck, even at a small table.
 | | Calamity | Effect on its region |
 |---|---|---|
 | <img src="/icons/reaper-scythe.svg" width="22" alt=""> | Plague | Divides armies by {{special_orders.effects.plague_army_divisor}} and can kill nobles. |
-| <img src="/icons/raining.svg" width="22" alt=""> | Bad weather | Blocks moves leaving or entering the region (except defensive support); mills produce nothing. |
-| <img src="/icons/desert-skull.svg" width="22" alt=""> | Bad harvest | Removes terrain rations and territory income. |
+| <img src="/icons/raining.svg" width="22" alt=""> | Bad weather | Blocks moves leaving or entering the region (except defensive support); mills and villages produce nothing. |
+| <img src="/icons/desert-skull.svg" width="22" alt=""> | Bad harvest | Removes terrain rations, seigneurial rent and occupation income. |
 
 A calamity met while drawing is set aside for the following year, within the
 slots of the year (three times the slots of a season, see the table above);
@@ -716,8 +741,8 @@ you can cancel them with your cards.
 
 | | Card | Order | Effect |
 |---|---|---|---|
-| <img src="/icons/sun.svg" width="22" alt=""> | Fair weather | `P FW XXX` | Cancels bad weather; otherwise doubles the region's mill output. |
-| <img src="/icons/wheat.svg" width="22" alt=""> | Abundant harvest | `P AH XXX` | Cancels a bad harvest; otherwise doubles the region's rations and income. |
+| <img src="/icons/sun.svg" width="22" alt=""> | Fair weather | `P FW XXX` | Cancels bad weather; otherwise doubles the region's mill and village output. |
+| <img src="/icons/wheat.svg" width="22" alt=""> | Abundant harvest | `P AH XXX` | Cancels a bad harvest; otherwise doubles the region's rations, seigneurial rent and occupation income. |
 | <img src="/icons/uprising.svg" width="22" alt=""> | Revolt | `P RV TER` | Raises rebels, or turns a famished army (see below). |
 | | Tax | `P TX …` / `P DI …` | Seigneurial tax, royal tax or tithe. |
 | | Tunnel | `P SO …` | Frees a noble, or lets an attack ignore walls. |
@@ -750,9 +775,9 @@ nobles die.
 **Tax.** The same card has three uses:
 
 - **Seigneurial tax** (`P TX XXX`, or `P TX HHH XXX` by the holder): doubles
-  the territory income of one of your fiefs for the season.
+  the seigneurial rent of one of your fiefs for the season.
 - **Royal tax** (`P TX KKK XXX`, by the king): creates for you the same amount
-  as the income of a fief that is not yours.
+  as the rent of a fief that is not yours.
 - **Tithe** (`P DI HHH XXX`, or `P DI HHH` for the pope over every
   bishopric): diverts the bishopric's mill output to your capital. A bishop
   can only tithe their own bishopric; a cardinal can tithe any bishopric,
@@ -1022,8 +1047,8 @@ card. Army orders are free.
 7. elections: the candidacies of the call are checked again, then votes for
    the bishoprics, the conclave and the throne, in that order;
 8. investiture of the elected;
-9. end of winter: hands, vacant fiefs, stock conservation and
-   repatriation, prosperity;
+9. end of winter: hands, vacant fiefs, stock repatriation and
+   conservation, prosperity;
 10. trial judgments, then Assassination and Justice.
 
 Within a step, players go in the order of their number, and your orders in
@@ -1135,14 +1160,18 @@ the order of your sheet.
 - Your sources' reserve serves the nearest armies first, then the smallest.
   An army the reserve cannot cover takes just enough to feed its value `s`,
   and leaves the rest to the next ones.
-- Without a capital, each territory pays its income to the nearest castle,
+- Without a capital, each territory pays its occupation income to the nearest castle,
   otherwise to the nearest village.
-- A mill with no controller produces on its own territory. The army that
-  takes it finds that stock.
-- Upgrading a mill is paid first from its own stock, then from that of the
-  infrastructure it feeds.
-- At the end of winter, a mill's stock joins the infrastructure it feeds.
-  Stocks outside castles, villages, mills and depots are lost.
+- A neutral mill feeds the nearest neutral village, otherwise the nearest
+  neutral castle, otherwise produces on its own territory. The army that takes
+  a mill or a village finds that stock.
+- A mill's "nearest" distance counts steps along passable paths, up to {{supply_range}} territories; an enemy army blocks
+  the way, except on the destination itself. A village always comes before a castle; between two of the
+  same kind, the smallest trigram wins.
+- Upgrading a mill is paid first from its own stock, then from the nearest
+  stocks.
+- Stocks outside castles, villages, mills and depots are lost at the end of
+  winter.
 - **Prosperity**: each foundation renovates a ruined village, otherwise
   founds a village on the nearest free territory, otherwise turns a depot
   into a village, otherwise raises a village one level.

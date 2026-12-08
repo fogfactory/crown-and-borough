@@ -297,8 +297,10 @@ capturés par l'armée ennemie présente, et deviennent ses otages.
   **capitale du fief** fait tomber tout le fief d'un coup, et seule une armée
   qui porte un **noble libre** la conquiert (voir « Les fiefs »). Une armée
   sans noble occupe la capitale sans la prendre.
-- **Une case occupée par l'ennemi** ne sert ni de source ni de dépôt, et
-  n'accepte aucun investissement d'hiver. Son revenu continue de te revenir.
+- **Une case occupée par l'ennemi** coupe ta grille de ravitaillement et
+  n'accepte aucun investissement d'hiver. Ses stocks restent sur place : tu n'y
+  as plus accès, l'occupant peut les consommer. Dans un fief, elle ne verse
+  plus de rente.
 - **Ta capitale** reste à toi, même vide.
 
 ### Les nobles au combat
@@ -327,11 +329,14 @@ en hiver. Une armée de `N` troupes demande `{{cost_base}}^(N − 1)` rations :
    {{ration_terrain.plain}}, forêt {{ration_terrain.forest}}, colline
    {{ration_terrain.hill}}, montagne {{ration_terrain.mountain}}, marécage
    {{ration_terrain.swamp}}.
-2. **Le reste vient de tes sources** : tes châteaux, tes villages, tes caches
-   (une case qui garde du stock) et tes moulins isolés. Elles nourrissent les
-   armées situées à **{{supply_range}} cases** ou moins. Chacun de tes dépôts
-   de vivres sur le trajet ajoute {{depot_range_bonus}} cases. Seule une
-   armée adverse arrête le flux.
+2. **Le reste vient de ta grille.** Ta grille est l'ensemble des territoires de
+   tes fiefs, des villages et des dépôts de vivres que tu contrôles et de ta
+   capitale hors fief, reliés entre eux. Une armée située à **{{supply_range}}
+   cases** ou moins d'une case de la grille puise dans **tous les stocks de la
+   grille**, du plus proche au plus lointain ; la portée est la même depuis
+   chaque case de la grille. Une armée adverse sur une case de la grille la
+   coupe en deux et arrête le flux. Une armée mange d'abord le stock de la case
+   qu'elle contrôle.
 
 ![Fiche d'un territoire : ressources, armée, nobles présents](/rules/fr/territory.webp)
 
@@ -340,15 +345,37 @@ ravitaillement. Le résumé du trésor affiche le risque de famine prévu.
 
 ### Revenus et production
 
-- **Revenu territorial.** Chaque territoire contrôlé rapporte
-  {{territory_income}} R par saison d'action, plus {{village_income}} R par
-  niveau de village. Ce revenu va à la capitale de son fief, sinon à ta
-  capitale. Il n'est jamais intercepté.
-- **Moulin.** Un moulin de niveau `N` produit `N` R par saison d'action. Il
-  verse sa production à ton château voisin, sinon à ton village voisin, sinon
-  la garde sur sa propre case.
-- **Village.** Un village a un niveau de 0 (ruine) à {{village_max_level}}.
-  Neutre, il remplit son propre stock, que tu récupères en le prenant.
+- **Rente seigneuriale.** Chaque saison d'action, un territoire de ton fief
+  rapporte {{territory_income}} R, +1 R s'il porte un village, +1 R s'il est la
+  capitale du fief. Elle est versée directement **sur la capitale du fief** :
+  on ne peut pas l'intercepter. Un territoire de fief occupé par l'ennemi ne
+  verse aucune rente tant que l'occupation dure ; si un adversaire occupe la
+  **capitale du fief**, la rente de tout le fief est perdue. Elle est doublée
+  par la taxe seigneuriale et par une Récolte abondante, supprimée par la
+  calamité Mauvaise récolte.
+- **Revenu d'occupation.** Un territoire occupé par une de tes armées rapporte
+  {{territory_income}} R (+1 R s'il porte un village) à ta capitale, **si un de
+  tes nobles** est présent sur la case. Il vaut aussi pour un territoire de
+  fief adverse ou une capitale ennemie que tu occupes ; il ne s'ajoute pas à la
+  rente d'un territoire de ton propre fief. Ta capitale hors fief rapporte sans
+  noble tant qu'aucune armée adverse ne l'occupe. Il n'est pas doublé par la
+  taxe ; il est doublé par une Récolte abondante et supprimé par la calamité
+  Mauvaise récolte.
+- **Production.** Villages et moulins produisent chaque saison d'action, **dans
+  leur propre stock**, sans rejoindre aucune capitale. Elle est doublée par
+  le Beau temps et supprimée par la calamité Mauvais temps. Les stocks font
+  partie de la production : ils ne se déplacent que pour nourrir une armée, par
+  un ordre de transfert (`T`) ou en hiver. Quand une armée occupe un territoire,
+  elle peut consommer ou expédier le stock qui s'y trouve, quel qu'en soit le
+  propriétaire ; il ne migre pas en hiver, et le propriétaire du territoire n'y
+  a plus accès tant que l'occupation dure.
+  - **Villages.** Un village a un niveau de 0 (ruine) à {{village_max_level}}.
+    Il produit {{village_income}} R par niveau.
+  - **Moulins.** Un moulin de niveau `N` produit `N` R. Il verse sa production
+    au village le plus proche, sinon au château le plus proche, **hors ruines**,
+    à moins de {{supply_range}} cases, à condition qu'il soit de même allégeance
+    (à toi, ou neutre pour un moulin neutre). Sinon il la garde sur sa propre
+    case. La dîme la détourne.
 
 ### La famine
 
@@ -379,11 +406,11 @@ capitale d'un joueur, ou tenus par une armée. Sinon ils sont **inertes**.
 
 | Infrastructure | Rôle | Si elle est pillée |
 |---|---|---|
-| Château | Défense +{{castle_defense_bonus}}, source, reçoit le revenu | Il tombe en ruine |
-| Village | Source, revenu +{{village_income}} R par niveau | Il perd 1 niveau (0 = ruine) |
+| Château | Défense +{{castle_defense_bonus}}, source, reçoit la rente de son fief s'il en est la capitale | Il tombe en ruine |
+| Village | Produit {{village_income}} R par niveau dans son stock, +1 R à la rente de son territoire | Il perd 1 niveau (0 = ruine) |
 | Village fortifié | Comme un village, plus la défense d'un château | Sa muraille tombe |
 | Moulin | `N` R par saison | Il perd 1 niveau, et disparaît au niveau 1 |
-| Dépôt de vivres | Portée +{{depot_range_bonus}} | Il disparaît |
+| Dépôt de vivres | Case de la grille, reçoit une ressource à la répartition d'hiver | Il disparaît |
 
 Une ruine ne peut pas être pillée et ne produit rien. Le stock d'une
 infrastructure pillée s'ajoute au butin du pilleur.
@@ -414,20 +441,25 @@ investissements :
 
 La liste complète est en annexe B. Ce qu'il faut savoir :
 
-- **On paie sur place, puis au plus proche.** Le coût est pris sur le stock de
-  la case visée, puis sur tes sources les plus proches. Si le total ne suffit
-  pas, l'ordre est refusé sans rien prélever.
+- **On paie avec les stocks les plus proches de la cible.** Le coût est pris sur
+  le stock de la case visée, puis sur tes sources par distance croissante ; la
+  dernière ressource d'un village ou d'un château n'est prise qu'en dernier
+  recours. Si le total ne suffit pas, l'ordre est refusé sans rien prélever.
 - **On ne bâtit que chez soi.** Le territoire doit être contrôlé par toi, et
   non occupé par l'ennemi.
 - **Les dons passent en premier.** Tous les ordres `G` sont payés avant les
   autres ordres de gestion, et les R donnés n'arrivent qu'une fois tous les `G`
   payés : un don finance les dépenses de son destinataire, mais ne peut pas
   être redonné le même hiver.
-- **Les stocks fondent en hiver.** Chaque château, village et moulin ne garde
-  que son stock divisé par {{winter_stock_divisor}}, arrondi au supérieur
-  (5 R deviennent 3 R). Les dépôts gardent tout. Ce qui reste est ensuite
-  rapatrié vers ta capitale, en laissant au plus {{village_stock_cap}} R dans
-  chaque village et {{castle_stock_cap}} R dans chaque château.
+- **Les stocks rejoignent la capitale, puis fondent.** Chaque village et chaque
+  château hors capitale garde 1 R ; le reste part vers la capitale de son fief
+  (ou vers ta capitale hors fief). Le stock de la capitale est ensuite distribué,
+  1 R à la fois, aux châteaux, villages et dépôts vides de ta grille, du plus
+  proche au plus éloigné, pour que chacun garde une ressource (jusqu'à ce que la
+  capitale n'ait plus que 1 R). Chaque château, village, moulin et dépôt ne garde
+  enfin que son stock divisé par {{winter_stock_divisor}}, arrondi au supérieur
+  (5 R deviennent 3 R). Un territoire occupé par l'ennemi ne reçoit ni ne
+  rapatrie rien.
 - **La prospérité naît des pertes.** Chaque tranche de
   {{prosperity_loss_threshold}} R perdue pendant l'hiver, sur toute la carte,
   fait naître ou grandir un village près de là où le stock a été perdu.
@@ -719,8 +751,8 @@ moins une fois dans le deck, même à petite table.
 | | Calamité | Effet sur sa région |
 |---|---|---|
 | <img src="/icons/reaper-scythe.svg" width="22" alt=""> | Peste | Divise les armées par {{special_orders.effects.plague_army_divisor}} et peut tuer des nobles. |
-| <img src="/icons/raining.svg" width="22" alt=""> | Mauvais temps | Bloque les mouvements qui partent de la région ou y entrent (sauf le soutien défensif) ; les moulins ne produisent rien. |
-| <img src="/icons/desert-skull.svg" width="22" alt=""> | Mauvaise récolte | Supprime les rations de terrain et le revenu territorial. |
+| <img src="/icons/raining.svg" width="22" alt=""> | Mauvais temps | Bloque les mouvements qui partent de la région ou y entrent (sauf le soutien défensif) ; les moulins et les villages ne produisent rien. |
+| <img src="/icons/desert-skull.svg" width="22" alt=""> | Mauvaise récolte | Supprime les rations de terrain, la rente seigneuriale et le revenu d'occupation. |
 
 Une calamité rencontrée en piochant est mise de côté pour l'année suivante, dans la
 limite des places de l'année (trois fois les places d'une saison, voir le tableau
@@ -735,8 +767,8 @@ annoncées, pour que tu puisses les annuler avec tes cartes.
 
 | | Carte | Ordre | Effet |
 |---|---|---|---|
-| <img src="/icons/sun.svg" width="22" alt=""> | Beau temps | `P BT XXX` | Annule le mauvais temps ; sinon, double la production des moulins de la région. |
-| <img src="/icons/wheat.svg" width="22" alt=""> | Bonne récolte | `P RA XXX` | Annule la mauvaise récolte ; sinon, double les rations et le revenu de la région. |
+| <img src="/icons/sun.svg" width="22" alt=""> | Beau temps | `P BT XXX` | Annule le mauvais temps ; sinon, double la production des moulins et des villages de la région. |
+| <img src="/icons/wheat.svg" width="22" alt=""> | Bonne récolte | `P RA XXX` | Annule la mauvaise récolte ; sinon, double les rations, la rente seigneuriale et le revenu d'occupation de la région. |
 | <img src="/icons/uprising.svg" width="22" alt=""> | Révolte | `P RE TER` | Lève des rebelles, ou retourne une armée affamée (voir ci-dessous). |
 | | Impôts | `P TX …` / `P DI …` | Taxe seigneuriale, taxe royale ou dîme. |
 | | Souterrain | `P SO …` | Fait évader un noble, ou fait ignorer les murailles à une attaque. |
@@ -770,9 +802,9 @@ devient neutre et ses nobles libres meurent.
 **Impôts.** La même carte a trois usages :
 
 - **Taxe seigneuriale** (`P TX XXX`, ou `P TX HHH XXX` par le titulaire) :
-  double le revenu territorial d'un de tes fiefs pendant la saison.
+  double la rente seigneuriale d'un de tes fiefs pendant la saison.
 - **Taxe royale** (`P TX KKK XXX`, par le roi) : crée pour toi le même
-  montant que le revenu d'un fief qui n'est pas le tien.
+  montant que la rente d'un fief qui n'est pas le tien.
 - **Dîme** (`P DI HHH XXX`, ou `P DI HHH` pour le pape sur tous les
   évêchés) : détourne vers ta capitale la production des moulins de
   l'évêché. Un évêque ne la lève que sur son propre évêché ; un cardinal
@@ -1052,7 +1084,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 7. élections : les candidatures de l'appel sont revérifiées, puis votes pour
    les évêchés, le conclave et le trône, dans cet ordre ;
 8. investiture des élus ;
-9. fin d'hiver : mains, fiefs vacants, conservation et rapatriement des
+9. fin d'hiver : mains, fiefs vacants, rapatriement et conservation des
    stocks, prospérité ;
 10. jugement des procès, puis Assassinat et Justice.
 
@@ -1167,14 +1199,20 @@ ordres dans l'ordre de ta feuille.
 - La réserve de tes sources sert d'abord les armées les plus proches, puis
   les plus petites. Une armée que la réserve ne couvre pas prend juste de quoi
   nourrir sa valeur `s`, et laisse le reste aux suivantes.
-- Sans capitale, chaque territoire verse son revenu au château le plus
+- Sans capitale, chaque territoire verse son revenu d'occupation au château le plus
   proche, sinon au village le plus proche.
-- Un moulin sans contrôleur produit sur sa propre case. L'armée qui le prend
-  trouve ce stock.
-- L'amélioration d'un moulin se paie d'abord sur son propre stock, puis sur
-  celui de l'infrastructure qu'il alimente.
-- En fin d'hiver, le stock d'un moulin rejoint l'infrastructure qu'il
-  alimente. Les stocks hors château, village, moulin et dépôt sont perdus.
+- Un moulin neutre alimente le village neutre le plus proche, sinon le château
+  neutre le plus proche, sinon produit sur sa propre case. L'armée qui prend
+  un moulin ou un village trouve ce stock.
+- La distance « la plus proche » d'un moulin se compte en étapes sur les
+  chemins franchissables, jusqu'à {{supply_range}} cases ; une armée adverse bloque le passage, sauf sur la
+  case d'arrivée. Un village passe
+  toujours avant un château ; à égalité de type, le trigramme le plus petit
+  l'emporte.
+- L'amélioration d'un moulin se paie d'abord sur son propre stock, puis avec
+  les stocks les plus proches.
+- Les stocks hors château, village, moulin et dépôt sont perdus en fin
+  d'hiver.
 - **Prospérité** : chaque fondation rénove un village en ruine, sinon fonde
   un village sur la case libre la plus proche, sinon transforme un dépôt,
   sinon fait monter un village d'un niveau.

@@ -134,8 +134,9 @@ Au printemps, en été et en automne :
 5. Le contrôle territorial et les déplacements de nobles sont mis à jour à
    partir des positions et des résultats de cette résolution.
 6. Le moteur résout le ravitaillement de fin de tour sur ces positions et ce
-   contrôle définitifs, territoires tout juste capturés compris : revenu
-   territorial, production des moulins et rations, puis famine (section 5).
+   contrôle définitifs, territoires tout juste capturés compris : rente
+   seigneuriale, revenu d'occupation, production des villages et des moulins, rations, puis famine
+   (section 5).
 7. Le serveur construit un rapport de tour typé à partir des événements de la
    résolution.
 
@@ -260,37 +261,34 @@ sur un moulin déjà au niveau 3 est rejeté avec le motif
 déjà présents dans une partie restent valides et productifs ; cette limite ne
 bloque que les nouvelles améliorations.
 
-Les coûts sont prélevés d'abord sur le stock de la case ciblée, puis sur la
-source contrôlée la plus proche. Si la réserve totale est insuffisante, aucun
-prélèvement partiel n'est effectué.
+Les coûts sont prélevés avec les stocks **les plus proches de la cible** : le
+stock de la case ciblée, puis les sources contrôlées par distance croissante
+(départage par trigramme). La dernière ressource d'un village ou d'un château
+n'est consommée qu'en dernier recours. Si la réserve totale est insuffisante,
+aucun prélèvement partiel n'est effectué.
 
 Seuls les stocks de châteaux et villages contrôlés, **non occupés contre leur
 contrôleur**, sont des réserves de paiement en hiver ; les caches ordinaires
 et les dépôts ne paient pas les investissements. Un moulin fait exception à
 cette règle pour sa propre amélioration (`C M`) : il puise d'abord sur son
-propre stock, puis sur celui de l'infrastructure qui recevrait sa production
-(château en priorité, sinon village), avant de recourir au paiement d'hiver
-habituel (voir [economie.md](economie.md#amélioration-dun-moulin)) — sous la
-même réserve : une infrastructure occupée contre son contrôleur ne fait
-jamais partie de ces sources.
+propre stock, avant de recourir au paiement d'hiver habituel (voir
+[economie.md](economie.md#amélioration-dun-moulin)).
 
-À la fin de l'hiver :
+À la fin de l'hiver, dans cet ordre :
 
-- chaque stock restant d'un château, d'un village ou d'un moulin est conservé à
-  hauteur de `ceil(stock / 2)` ;
-- un stock situé dans un dépôt de vivres est conservé intégralement ;
+- chaque village et chaque château hors capitale conserve 1 R ; le reste est
+  rapatrié vers la capitale de son fief (vers la capitale du joueur pour un
+  village hors fief). Un territoire occupé contre son contrôleur ne rapatrie
+  rien ; une capitale remplacée par `E C` ce même hiver rapatrie encore son
+  surplus en tant qu'ancienne capitale avant de perdre son ancrage (voir
+  [titres.md](titres.md#contrôle-et-occupation)) ;
+- le stock qui reste dans la capitale est ensuite distribué, 1 R à la fois, aux
+  châteaux, villages et dépôts de vivres vides de sa grille, du plus proche au
+  plus éloigné de la capitale, jusqu'à ce qu'aucun ne soit vide ou que la
+  capitale n'ait plus que 1 R (voir [economie.md](economie.md#hiver)) ;
+- chaque stock d'un château, d'un village, d'un moulin ou d'un dépôt de vivres
+  est conservé à hauteur de `ceil(stock / 2)` ;
 - tout stock situé hors château, village, moulin ou dépôt est perdu ;
-- le stock d'un moulin contrôlé est versé en entier à l'infrastructure qui
-  reçoit sa production (château adjacent du même contrôleur, sinon village,
-  voir [economie.md](economie.md#moulins)) ; il reste sur le moulin si
-  celui-ci est isolé, si le moulin ou cette infrastructure est occupé contre
-  son contrôleur, ou si le joueur n'a pas de capitale ;
-- les stocks des châteaux et villages sont ensuite rapatriés vers la
-  capitale, en laissant au maximum 1 R par village et 2 R par château hors
-  capitale ; une colonie occupée contre son contrôleur ne rapatrie pas son
-  stock, qui y reste et suit la conservation normale ; une capitale remplacée par `E C` ce même hiver
-  rapatrie encore son surplus en tant qu'ancienne capitale avant de perdre son
-  ancrage (voir [titres.md](titres.md#contrôle-et-occupation)) ;
 - sans capitale, les stocks restent sur place ;
 - un territoire contrôlé hors fief qui ne porte plus d'ancre (ni la capitale
   du joueur, ni une armée du joueur) redevient neutre à la fin de l'hiver,
@@ -349,7 +347,7 @@ ceux du début de l'hiver pendant toutes les étapes.
 7. **Investiture** — les élus deviennent évêque, pape ou roi ; les achats de cardinal
    prennent effet.
 8. **Fin d'hiver** — saisons et régions des calamités mises de côté, fiefs vacants attribués
-   par défaut, conservation et rapatriement des stocks, prospérité, territoires
+   par défaut, rapatriement et conservation des stocks, prospérité, territoires
    sans ancre redevenus neutres, rapports (voir ci-dessous).
 9. **Jugement des procès** — les procès `J` déposés à l'étape 3 sont jugés dans
     l'ordre croissant du code de la cible. Avec les cartes Assassinat et Justice
@@ -461,9 +459,9 @@ simultanée des ordres d'armée :
   compris par retraite) une fois mouvements et retraites réglés ; une armée ou
   un noble n'est frappé qu'une fois par tour ;
 - le mauvais temps bloque les déplacements provenant de sa région et arrête
-  ses moulins ; le Beau temps double leur production ;
-- la famine supprime les rations de terrain de sa région et son revenu
-  territorial ; la Récolte abondante les double ;
+  ses moulins et ses villages ; le Beau temps double leur production ;
+- la famine supprime les rations de terrain de sa région, sa rente
+  seigneuriale et son revenu d'occupation ; la Récolte abondante les double ;
 - la révolte est une carte bonus conditionnelle qui crée des armées `NEUTRAL`
   sur un territoire, ou qui rend `NEUTRAL` une armée affamée (section 5).
 
@@ -601,31 +599,42 @@ Récolte abondante les double. La table est dans `assets/balance.yaml`
 
 Une case ne porte qu'une seule infrastructure.
 
-C'est le territoire contrôlé, et non l'infrastructure bâtie, qui produit la
-ressource `R` stockable : chaque saison d'action (jamais en hiver), chaque
-territoire contrôlé rapporte `territory_income` R, plus `village_income` R
-par niveau du village qu'il porte (voir `assets/balance.yaml`). Ce revenu est crédité en
-fin de tour, avec le reste du ravitaillement (section 5), sur le contrôle
-final du tour : un territoire capturé pendant le tour verse son revenu à son
-nouveau contrôleur, pas à celui du début de tour. Un territoire membre d'un
-fief le verse à la **capitale du fief** plutôt qu'à la capitale du joueur, y
-compris lorsque le territoire producteur ou la capitale du fief elle-même est
-occupée par une armée adverse : ce revenu n'est jamais intercepté par
-l'occupant (voir [titres.md](titres.md#contrôle-et-occupation)). Hors fief, il
-est versé directement au stock de la capitale du joueur ; sans capitale, le
-revenu de chaque territoire va au château contrôlé le plus proche, sinon au
-village contrôlé le plus proche, sinon il est perdu. La famine supprime ce
-revenu dans la région du territoire qui le produit ; la Récolte abondante le
-double, comme pour les rations.
+Deux flux distincts alimentent la ressource `R`, détaillés dans
+[economie.md](economie.md#rente-seigneuriale-et-revenu-doccupation) :
+
+- **les revenus directs**, versés directement à une capitale à chaque saison
+  d'action (jamais en hiver), en fin de tour (section 5), sans pouvoir être
+  interceptés :
+  - la **rente seigneuriale** : un territoire d'un fief rapporte
+    `seigneurial_rent` R à la **capitale du fief**, plus un bonus à plat de
+    `village_bonus` R s'il porte un village de niveau 1 ou plus et de
+    `fief_capital_bonus` R s'il est la capitale du fief. Un territoire de fief
+    occupé contre son détenteur ne verse aucune rente tant que l'occupation
+    dure, et la rente de tout le fief est perdue tant qu'une armée adverse
+    occupe sa capitale ;
+  - le **revenu d'occupation** : un territoire occupé par une armée rapporte
+    `occupation_income` R, plus le bonus de village, à la capitale du joueur
+    occupant, seulement si un de ses nobles est présent ; il ne s'applique pas
+    aux territoires d'un fief du joueur occupant. La capitale du joueur hors
+    fief rapporte à sa propre capitale sans noble tant qu'aucune armée adverse
+    ne l'occupe. Sans capitale, le revenu de chaque territoire va au château
+    contrôlé le plus proche, sinon au village contrôlé le plus proche, sinon il
+    est perdu.
+  La famine supprime ces revenus dans la région du territoire qui les produit ;
+  la Récolte abondante les double ;
+- **la production physique** : un village de niveau `L` produit `L` R
+  (`village_production` par niveau) dans son propre stock ; un moulin de niveau
+  `N` produit `N` R (`mill_production` par niveau) versés au village le plus
+  proche à portée de ravitaillement, sinon au château le plus proche, hors ruines, de même
+  allégeance, sinon sur sa propre case. Cette production reste en stock sur
+  place : elle ne se déplace que par le ravitaillement des armées, un ordre de
+  transfert ou l'hiver. Le mauvais temps l'arrête, le Beau temps la double.
 
 Un village est une infrastructure rare et neutre à la génération ; il ne
 peut pas être construit. Il a un niveau de 0 à `village_max_level` (3) ; les
 villages générés sont de niveau 1, et un village de niveau 0 est en ruine :
-il ne produit rien. Neutre, un village produit `village_income` R par niveau
-et par tour dans son propre stock, qu'un joueur ne peut utiliser qu'après sa
-capture. Contrôlé,
-il ne produit plus rien localement : son revenu suit la règle ci-dessus. Un
-château construit sur un village le remplace et conserve le stock de la case.
+il ne produit rien. Un château construit sur un village le remplace et
+conserve le stock de la case.
 
 ## 4. Information et divulgation par joueur
 
@@ -763,8 +772,8 @@ Les règles de combat sont les suivantes :
 
 Le ravitaillement est résolu en fin de tour d'action (voir section 2), sur les
 positions et le contrôle territorial définitifs du tour, territoires tout
-juste capturés compris : revenu territorial, production des moulins, rations
-de terrain, puis famine. Une armée de `N` troupes sur une case demande :
+juste capturés compris : rente seigneuriale, revenu d'occupation, production des villages et des
+moulins, rations de terrain, puis famine. Une armée de `N` troupes sur une case demande :
 
 `coût = 2^(N - 1)`
 
@@ -772,16 +781,23 @@ La production vivrière de la case est consommée par l'armée qui l'occupe,
 jusqu'à hauteur de sa demande. Le surplus est perdu ; le reste constitue la
 demande à ravitailler.
 
-Les châteaux, villages et caches contrôlés contenant un stock positif sont les
-sources de ravitaillement. Un château ou un village en ruine (section 7) n'en
-est pas une, sauf le château capitale d'un fief. Une armée consomme en priorité le stock de sa case.
-Le flux traverse les cases alliées, neutres ou contrôlées par un autre joueur et
-ne s'arrête que devant une case occupée par une armée adverse. Un château, un
-village ou un dépôt adverse sans armée ne bloque donc pas le flux. Une case
-**occupée contre son contrôleur** (titres.md) n'est en revanche plus
-elle-même une source ni un dépôt utilisable, ni pour le contrôleur ni pour
-l'occupant. La portée de base est de 3 cases ; chaque dépôt de vivres
-contrôlé, non occupé, rencontré sur le trajet ajoute 2 cases.
+La **grille** d'un joueur est l'ensemble des territoires de ses fiefs, des
+villages et dépôts de vivres qu'il contrôle et de sa capitale hors fief, reliés
+entre eux par l'adjacence de soutien (voir [economie.md](economie.md#grille-de-ravitaillement)).
+Les stocks de ses châteaux, villages et moulins forment les sources de
+ravitaillement ; une armée à portée d'une case de la grille tire sur **tous les
+stocks de la grille**, du plus proche au plus lointain. Un château ou un
+village en ruine (section 7) n'est pas une source, sauf le château capitale
+d'un fief. Une armée consomme en priorité le stock de sa case lorsqu'elle la
+contrôle. Le flux traverse les cases alliées, neutres ou contrôlées par un autre
+joueur et ne s'arrête que devant une case occupée par une armée adverse : une
+armée adverse sur une case de la grille la **coupe** en deux. Un château, un
+village ou un dépôt adverse sans armée ne bloque donc pas le flux. Les stocks
+d'une case **occupée contre son contrôleur** (titres.md) restent sur place :
+le contrôleur n'y a plus accès, et ils servent de source à l'occupant, au plus
+proche. La portée de ravitaillement est de 3 cases (`supply_range`) depuis
+chaque nœud de la grille ; un dépôt de vivres contrôlé, non occupé et relié à la
+grille en est un nœud.
 
 La **valeur ravitaillée** `s` d'une armée est la plus grande taille dont le coût
 `2^(s - 1)` tient dans les rations qu'elle atteint (`s = 0` si elle n'en
@@ -1119,10 +1135,10 @@ détail figure dans [titres.md](titres.md#conquête-dun-fief-par-un-noble).
 
 | Infrastructure | Condition | Effet v1 | Coût |
 |---|---|---|---:|
-| Moulin | Construction sur case vide contrôlée, adjacente à un château ou village (voisinage requis pour la construction seulement, pas pour l'amélioration) | `N` R par niveau, versés à une seule infrastructure : le château adjacent du même contrôleur, sinon le village adjacent du même contrôleur, sinon la case du moulin elle-même ; un moulin sans contrôleur produit toujours sur sa propre case, comme un village neutre (voir [economie.md](economie.md#moulins)) | 3 / 5 / 7 |
-| Dépôt de vivres | Aucune condition structurelle | +2 cases de portée de ravitaillement, seulement lorsqu'il est ancré ou occupé (voir ci-dessus) ; inerte sinon | 3 |
-| Château | Aucune | +1 défense tant qu'il reste ancré ou occupé (voir ci-dessus), sinon inerte ; verse le revenu territorial (§3) lorsqu'il est contrôlé ; devient une cité (+2 défense au lieu de +1) lorsqu'il est la capitale d'un fief ([titres.md](titres.md#constitution-dun-fief)) ; en ruine, il n'apporte plus aucune défense (voir « Pillage et ruines ») | 10 |
-| Village | Généré neutre, non constructible ; niveau de 0 à `village_max_level` (3), niveau 1 à la génération | Verse le revenu territorial, majoré de `village_income` R par niveau, une fois contrôlé ; produit `village_income` R par niveau et par tour dans son propre stock tant qu'il reste neutre, qu'il n'ait jamais été tenu ou qu'il vienne d'être abandonné (comme le moulin, il ne devient jamais inerte) ; un village de niveau 0 est en ruine et ne produit rien | — |
+| Moulin | Construction sur case vide contrôlée, adjacente à un château ou village (voisinage requis pour la construction seulement, pas pour l'amélioration) | `N` R par niveau, versés à une seule infrastructure : le village le plus proche, sinon le château le plus proche, de même allégeance, sinon la case du moulin elle-même (voir [economie.md](economie.md#moulin)) | 3 / 5 / 7 |
+| Dépôt de vivres | Aucune condition structurelle | Nœud de la grille de ravitaillement, seulement lorsqu'il est ancré ou occupé (voir ci-dessus) ; inerte sinon ; reçoit une ressource à la répartition d'hiver | 3 |
+| Château | Aucune | +1 défense tant qu'il reste ancré ou occupé (voir ci-dessus), sinon inerte ; reçoit la rente seigneuriale de son fief lorsqu'il en est la capitale (§3) ; devient une cité (+2 défense au lieu de +1) lorsqu'il est la capitale d'un fief ([titres.md](titres.md#constitution-dun-fief)) ; en ruine, il n'apporte plus aucune défense (voir « Pillage et ruines ») | 10 |
+| Village | Généré neutre, non constructible ; niveau de 0 à `village_max_level` (3), niveau 1 à la génération | Produit `village_production` R par niveau et par tour dans son propre stock (comme le moulin, il ne devient jamais inerte) ; ajoute le bonus de village à la rente ou au revenu d'occupation de son territoire ; un village de niveau 0 est en ruine et ne produit rien | — |
 
 ### Pillage et ruines
 
@@ -1147,7 +1163,7 @@ un château neuf, ce château reconstruit devient la capitale de son joueur
 s'il n'en a pas. Sur le château en ruine capitale d'un fief, seul `C C` est
 accepté : toute autre construction y est refusée. Un
 château ou un village en ruine n'est pas une source de ravitaillement et ne
-reçoit plus ni le revenu territorial ni la production d'un moulin voisin, sauf si c'est le château capitale d'un fief : celui-ci reste capitale,
+reçoit ni rente, ni revenu d'occupation, ni la production d'un moulin, sauf si c'est le château capitale d'un fief : celui-ci reste capitale,
 le fief n'est pas dissous, la capitale du joueur est conservée si c'était
 elle, et il reste source de ravitaillement et point d'ancrage pour les
 retraites, mais sans valeur défensive.
@@ -1158,18 +1174,17 @@ s'ajoute au butin du pillage : il est crédité, avec le bonus de pillage
 fief mis en ruine garde son stock. Un château en ruine qui n'est la capitale
 d'aucun fief cesse d'être la capitale de son joueur.
 
-Un moulin isolé (sans château ni village adjacent du même contrôleur) produit
-sur sa propre case ; cette case devient alors elle-même une source de
-ravitaillement pour son contrôleur. Un moulin sans contrôleur (hors fief et
-hors capitale, sans armée d'un joueur) produit lui aussi sur sa propre case,
-jamais pour un voisin, et y accumule son stock d'un tour à l'autre. L'armée
-qui en prend ensuite le contrôle trouve ce stock sur place : il la ravitaille
-comme toute source, elle peut l'expédier par un ordre de transfert (`T`), et
-il rejoint la capitale en fin d'hiver par le château ou le village qui reçoit
-la production du moulin (§2, « Phase d'hiver »). La contrainte de voisinage
+Un moulin dont l'infrastructure la plus proche est d'une autre allégeance (ou
+qui n'a aucune infrastructure) produit sur sa propre case ; cette case devient
+alors elle-même une source pour l'armée qui la tient. Un moulin sans contrôleur
+(hors fief et hors capitale, sans armée d'un joueur) alimente l'infrastructure
+neutre la plus proche, sinon produit sur sa propre case, et y accumule son
+stock d'un tour à l'autre. L'armée qui en prend ensuite le contrôle trouve ce
+stock sur place : il la ravitaille comme toute source et elle peut l'expédier
+par un ordre de transfert (`T`). La contrainte de voisinage
 productif ne s'applique qu'à la construction d'un nouveau moulin : un moulin déjà bâti peut
 toujours être amélioré, même isolé, en payant sur son propre stock (voir
-[economie.md](economie.md#moulins)). Une construction remplace la structure
+[economie.md](economie.md#moulin)). Une construction remplace la structure
 existante uniquement lorsque la règle de l'ordre le prévoit : un château
 construit sur un village remplace le village et conserve le stock de la case.
 

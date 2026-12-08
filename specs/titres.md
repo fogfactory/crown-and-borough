@@ -66,12 +66,15 @@ pas, pour ne pas noyer le rapport.
 
 Une case d'un fief occupée contre son contrôleur :
 
-- ne rapporte pas son revenu à l'occupant : le revenu continue vers la
-  capitale du fief, jamais intercepté (voir
-  [economie.md](economie.md#revenu-territorial)) ;
-- n'est plus une source de ravitaillement ni un dépôt utilisable, ni pour le
-  contrôleur ni pour l'occupant (voir
-  [economie.md](economie.md#portée-de-ravitaillement)) ;
+- ne verse aucune rente seigneuriale à son détenteur tant que l'occupation
+  dure ; l'occupant touche un revenu d'occupation s'il a un noble sur la case
+  (voir [economie.md](economie.md#rente-seigneuriale-et-revenu-doccupation)) ;
+- garde ses stocks sur place : le contrôleur n'y a plus accès tant que
+  l'occupation dure, l'occupant peut les consommer pour nourrir ses armées ou
+  les expédier par un ordre de transfert, et ils ne migrent pas en hiver (voir
+  [economie.md](economie.md#territoire-occupé-contre-son-contrôleur)) ;
+- est une coupure de la grille de ravitaillement du contrôleur (voir
+  [economie.md](economie.md#grille-de-ravitaillement)) ;
 - rejette tout investissement d'hiver ciblé sur elle, sans prélèvement
   (motif `territory_occupied_by_other_player`) ;
 - ne peut ni payer un investissement d'hiver ni recevoir de rapatriement de
@@ -272,8 +275,8 @@ sans usurpateur ni exilé et reste vacant (`T A` permet de l'attribuer). Cette
 condition de noble libre vaut aussi pour un fief vacant : sans noble libre,
 l'armée occupe seulement. Un noble seul, sans armée, ne conquiert rien. Les armées sans
 noble occupent la capitale avec les conséquences déjà décrites pour un membre
-de fief occupé (revenu du fief inchangé, case ni source de ravitaillement ni
-dépôt, investissements refusés). La capitale d'un joueur hors fief reste
+de fief occupé (revenu du fief inchangé, stocks de la case inaccessibles au
+contrôleur et consommables par l'occupant, investissements refusés). La capitale d'un joueur hors fief reste
 positionnelle.
 
 **Exilé.** Un titre exilé n'a aucun effet de jeu (ni rang, ni vote, ni
@@ -361,7 +364,7 @@ de l'impôt :
 
 - émetteur **seigneur titré** (baron, comte, duc) et cible la capitale d'un de
   ses fiefs, vacant compris : **taxe seigneuriale**. Elle double, pour le tour,
-  le revenu territorial de ce fief, village inclus. L'ordre est rejeté si
+  la rente seigneuriale de ce fief, bonus de village et de capitale inclus. L'ordre est rejeté si
   l'émetteur ne détient pas le fief ;
 - émetteur **roi** et cible la capitale de n'importe quel fief constitué :
   **taxe royale** (voir ci-dessous) ;
@@ -371,7 +374,8 @@ de l'impôt :
 
 `XXX` est donc, par exception à la règle « `TER` est le village seed d'une
 région », la capitale d'un fief ou le village seed d'un évêché. La production
-des moulins n'est jamais touchée par une taxe. Deux cartes de taxe jouées sur
+physique des villages et des moulins n'est jamais touchée par une taxe, et la
+taxe seigneuriale ne double jamais un revenu d'occupation. Deux cartes de taxe jouées sur
 le même fief le même tour ne se cumulent pas : la seconde est consommée sans
 effet, avec un rapport explicite. Dans tous les cas, jouer un impôt autorise la
 Révolte (voir [ordres-speciaux.md](ordres-speciaux.md)) sur **tout territoire
