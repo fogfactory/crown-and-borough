@@ -8,7 +8,6 @@ import (
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/engine"
-	"github.com/fogfactory/crown-and-borough/internal/engine/mapgen"
 	"github.com/fogfactory/crown-and-borough/internal/models"
 	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
@@ -413,30 +412,6 @@ func assertStateJSONTypes(t *testing.T, document map[string]any) {
 			t.Errorf("noble status JSON type = %T, want string", noble["status"])
 		}
 	}
-}
-
-func loadStateTestAssets(t *testing.T) assetgen.Assets {
-	t.Helper()
-	assets, err := assetgen.Load("../../assets")
-	if err != nil {
-		t.Fatalf("load assets: %v", err)
-	}
-	return assets
-}
-
-func generateStateTestMap(t *testing.T, assets assetgen.Assets) mapgen.MapData {
-	t.Helper()
-	mapData, err := mapgen.Generate("state-test-map", assets, mapgen.Config{
-		Width:      1000,
-		Height:     700,
-		SiteCount:  mapgen.TerritoriesPerPlayer*4 + mapgen.TerritoriesPerSeat*5,
-		StartCount: 4,
-		SeatCount:  5,
-	})
-	if err != nil {
-		t.Fatalf("generate map: %v", err)
-	}
-	return mapData
 }
 
 // An active marriage shows on both spouses as their spouse's code, with the

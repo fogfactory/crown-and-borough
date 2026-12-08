@@ -988,14 +988,3 @@ func playerTerritoryTotals(state *models.GameState, playerID models.PlayerID) (i
 func eventKey(chainID models.ChainID, orderID models.OrderID) string {
 	return fmt.Sprintf("%s/%s", chainID, orderID)
 }
-
-func cloneRationMap(source map[models.TerritoryID]int) map[models.TerritoryID]int {
-	if source == nil {
-		return map[models.TerritoryID]int{}
-	}
-	clone := make(map[models.TerritoryID]int, len(source))
-	for territoryID, amount := range source {
-		clone[territoryID] = amount
-	}
-	return clone
-}

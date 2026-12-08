@@ -28,12 +28,6 @@ func (mill millProduction) total() int {
 	return mill.production + mill.bonus
 }
 
-// selfSupplied reports whether the mill has no eligible adjacent castle or
-// village and therefore stocks its own production locally.
-func (mill millProduction) selfSupplied() bool {
-	return mill.destinationID == mill.millID
-}
-
 // computeMillProduction lists every mill's production and single destination
 // this turn, sorted by the mill's own trigram. It is a pure read of ctx
 // (weather regions, infrastructure, control) and never mutates state. Every

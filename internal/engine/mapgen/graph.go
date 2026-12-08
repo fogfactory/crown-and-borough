@@ -24,10 +24,6 @@ func edgeLess(first, second [2]int) bool {
 	return first[0] < second[0] || (first[0] == second[0] && first[1] < second[1])
 }
 
-func components(edges [][2]int, n int) [][]int {
-	return componentsFromMatrix(edgeMatrix(n, edges), n)
-}
-
 func componentsFromMatrix(matrix []bool, n int) [][]int {
 	seen := make([]bool, n)
 	sets := make([][]int, 0)
@@ -52,10 +48,6 @@ func componentsFromMatrix(matrix []bool, n int) [][]int {
 		sets = append(sets, set)
 	}
 	return sets
-}
-
-func degrees(edges [][2]int, n int) []int {
-	return degreesFromMatrix(edgeMatrix(n, edges), n)
 }
 
 func degreesFromMatrix(matrix []bool, n int) []int {
@@ -166,11 +158,6 @@ func matrixHasEdge(matrix []bool, n, first, second int) bool {
 func matrixSetEdge(matrix []bool, n, first, second int) {
 	matrix[first*n+second] = true
 	matrix[second*n+first] = true
-}
-
-func matrixClearEdge(matrix []bool, n, first, second int) {
-	matrix[first*n+second] = false
-	matrix[second*n+first] = false
 }
 
 func edgesFromMatrix(matrix []bool, n int) [][2]int {

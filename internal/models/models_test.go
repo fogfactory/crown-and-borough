@@ -11,11 +11,6 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
 
-func ptrID(id string) *models.PlayerID {
-	p := models.PlayerID(id)
-	return &p
-}
-
 func ptrArmyID(id string) *models.ArmyID {
 	a := models.ArmyID(id)
 	return &a

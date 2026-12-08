@@ -261,14 +261,6 @@ func sortedRegionFlags(flags map[models.TerritoryID]bool) []models.TerritoryID {
 	return seeds
 }
 
-func copyTerritoryFlags(source map[models.TerritoryID]bool) map[models.TerritoryID]bool {
-	copy := make(map[models.TerritoryID]bool, len(source))
-	for territoryID, value := range source {
-		copy[territoryID] = value
-	}
-	return copy
-}
-
 func currentSeasonCalamities(ctx *resolutionContext) []models.Calamity {
 	augury, exists := ctx.state.Auguries[ctx.state.Year()]
 	if !exists {

@@ -24,18 +24,6 @@ func mapReadError(err error, fallback error) error {
 	return err
 }
 
-func mapTransactionError(err error) error {
-	if err == nil {
-		return nil
-	}
-	switch status.Code(err) {
-	case codes.Aborted, codes.FailedPrecondition:
-		return store.ErrRevisionConflict
-	default:
-		return err
-	}
-}
-
 func wrapOperation(operation string, err error) error {
 	if err == nil {
 		return nil
