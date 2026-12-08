@@ -81,7 +81,7 @@ ci-dessus, et donner à chaque joueur de quoi étendre son territoire dès le
 premier tour.
 
 Le territoire de départ n'est jamais une montagne et compte toujours au moins
-deux voisins franchissables eux-mêmes non montagneux ; son terrain naturel
+deux voisins de soutien eux-mêmes non montagneux ; son terrain naturel
 (plaine, forêt, colline ou marécage) n'est en revanche jamais réécrit. Cette
 seule contrainte de filtrage suffit à garantir la viabilité économique du
 premier tour : une garnison de deux troupes (`starting_troops`) coûte 2 R par
@@ -119,7 +119,7 @@ Issue : [#192](https://github.com/fogfactory/crown-and-borough/issues/192)
 - Hors fief, il est versé au stock de la **capitale du joueur**. Sans
   capitale (ou si elle vient de tomber), le revenu de **chaque territoire**
   est calculé indépendamment : il va au château contrôlé le plus proche
-  (distance en frontières franchissables, départage par trigramme), sinon au
+  (distance dans le graphe de soutien, départage par trigramme), sinon au
   village contrôlé le plus proche, sinon il est perdu. Deux territoires du
   même joueur peuvent donc alimenter des destinations différentes le même
   tour tant qu'aucune capitale n'existe.
@@ -475,7 +475,7 @@ Règle retenue — **fondation par surplus** :
       `village_max_level` gagne un niveau.
 
    Chaque issue cible le candidat le plus proche du territoire d'origine
-   (distance par frontières franchissables), selon l'ordre de priorité
+   (distance dans le graphe de soutien), selon l'ordre de priorité
    suivant : dans un fief du joueur qui contrôle le territoire d'origine,
    sinon contrôlé par ce joueur, sinon n'importe quel candidat restant, y
    compris neutre ou contrôlé par un autre joueur. Seule la fondation (2)

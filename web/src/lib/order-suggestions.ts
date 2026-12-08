@@ -1,3 +1,4 @@
+import { neighborsOf, reachOfOrder, type BorderReach } from '@/lib/borders'
 import { shortCode } from '@/lib/card-hand'
 import { isSettlement } from '@/lib/supply'
 import { cleanOrderLine } from '@/lib/winter-draft'
@@ -118,9 +119,9 @@ interface IndexedCode extends CodeSuggestion {
 interface CodeIndex {
   codes: IndexedCode[]
   byCode: Map<string, IndexedCode>
-  neighbours: Map<string, readonly string[]>
-  /** `army`: every territory holding an army, the player's first. */
-  slots: Record<Exclude<SlotKind, 'territory' | 'adjacent'> | 'army', readonly string[]>
+  /** Territories a territory reaches across its borders, by the reach of the order that walks them. */
+  neighbours: (territory: string, reach: BorderReach) => readonly string[]
+  slots: Record<Exclude<SlotKind, 'territory' | 'adjacent'>, readonly string[]>
 }
 
 /** Dignity of the card played together with a lady card at recruitment. */
@@ -136,6 +137,7 @@ export function buildCodeIndex({
   calamities = [],
   aids,
 }: SuggestionSources): CodeIndex {
+  const byTerritory = new Map(territories.map((territory) => [territory.id, territory]))
   const villages = new Set(
     territories.filter((territory) => territory.village).map((t) => t.id),
   )
@@ -183,11 +185,11 @@ export function buildCodeIndex({
     codes,
     // The first entry of a code wins: a territory before a card of the same code.
     byCode: new Map([...codes].reverse().map((code) => [code.code, code])),
-    neighbours: new Map(
-      territories.map((territory) => [territory.id, territory.adjacencies]),
-    ),
+    neighbours: (territory, reach) => {
+      const found = byTerritory.get(territory)
+      return found ? neighborsOf(found, reach) : []
+    },
     slots: {
-      army: ids([...ownArmies, ...foreignArmies]),
       own: ownIds,
       ownSettlement: ids(settled.filter((territory) => territory.owner === player)),
       foreignSettlement: ids(
@@ -241,7 +243,6 @@ function lineWords(line: string): string[] {
 
 const STAYING_VERBS = new Set(['H', 'P'])
 const MOVING_VERBS = new Set(['A', 'J'])
-
 /** Where the army of a chain stands once `lines` are carried out, as far as their words tell. */
 function chainPosition(lines: string[]): string | undefined {
   let position: string | undefined
@@ -260,9 +261,11 @@ function chainPosition(lines: string[]): string | undefined {
 
 /**
  * Territories a chain order expects at the typed word, likeliest first, from
- * the words before it: the army's position at the head of a line (on the first
- * order, every army), a neighbour after a move, an attack or a support, the
- * position or a neighbour in a dispersion. Undefined where the words say
+ * the words before it: an army of the player at the head of a line (the one the
+ * chain follows first), then the neighbours each order can reach: across plain
+ * borders for an attack, plain borders and marshes for a support (the army to
+ * support, or the one that attacks a support neighbour from two steps away, then
+ * the territory both reach), lakes too for a manoeuvre. Undefined where the words say
  * nothing (a verb, a number, a transfer target): any code may come.
  */
 function chainSlotCodes(
@@ -272,17 +275,37 @@ function chainSlotCodes(
   const lines = textBefore.split('\n')
   const current = lineWords(lines.pop() ?? '')
   const position = chainPosition(lines)
-  const around = (territory: string) => index.neighbours.get(territory) ?? []
+  const around = (territory: string, reach: BorderReach) =>
+    index.neighbours(territory, reach)
   if (current.length === 0 || (current.length === 1 && STAYING_VERBS.has(current[0]))) {
-    return position ? [position, ...around(position)] : index.slots.army
+    // `XXX` is always an army of the player: the one the chain follows first.
+    return position
+      ? [position, ...index.slots.ownArmy.filter((code) => code !== position)]
+      : index.slots.ownArmy
   }
   const [origin, verb] = current
-  if (current.length === 2 && (MOVING_VERBS.has(verb) || verb === 'S'))
-    return around(origin)
-  if (verb === 'D' || verb === 'M') return [origin, ...around(origin)]
-  // `XXX S YYY - ZZZ`: the attack of YYY goes to one of its neighbours.
-  if (verb === 'S' && current.length === 3 && /-\s*$/.test(textBefore))
-    return around(current[2])
+  if (verb === 'S') {
+    const supportAround = around(origin, reachOfOrder(verb))
+    if (current.length === 2) {
+      // `XXX S YYY`: the army held by a support neighbour (defensive support), or
+      // one that attacks, from two steps away, a support neighbour of `XXX`.
+      const attackers = supportAround.flatMap((target) =>
+        around(target, reachOfOrder('A')),
+      )
+      return [...new Set([...supportAround, ...attackers])].filter(
+        (code) => code !== origin,
+      )
+    }
+    if (current.length === 3 && /-\s*$/.test(textBefore)) {
+      // `XXX S YYY - ZZZ`: `YYY` attacks `ZZZ`, which `XXX` supports into.
+      const attacked = new Set(around(current[2], reachOfOrder('A')))
+      return supportAround.filter((code) => attacked.has(code))
+    }
+    return undefined
+  }
+  if (current.length === 2 && MOVING_VERBS.has(verb))
+    return around(origin, reachOfOrder(verb))
+  if (verb === 'D' || verb === 'M') return [origin, ...around(origin, reachOfOrder(verb))]
   return undefined
 }
 
@@ -381,7 +404,7 @@ function sheetSlotCodes(
   if (!place || place === 'territory') return undefined
   if (place === 'adjacent') {
     const before = args.at(-1)
-    return before ? index.neighbours.get(before) : undefined
+    return before ? index.neighbours(before, 'support') : undefined
   }
   return index.slots[place]
 }

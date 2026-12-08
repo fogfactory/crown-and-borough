@@ -129,7 +129,7 @@ func TestNeutralArmyOccupiesButNeverControls(t *testing.T) {
 	state.Territories = append(state.Territories, territory("DDD", "DDD", "CCC"))
 	for index := range state.Territories {
 		if state.Territories[index].ID == "CCC" {
-			state.Territories[index].Adjacencies = append(state.Territories[index].Adjacencies, "DDD")
+			state.Territories[index].Borders = append(state.Territories[index].Borders, models.Border{ID: "DDD", Kind: models.BorderNone})
 		}
 	}
 	state.TerritoryStates["DDD"] = models.TerritoryState{}

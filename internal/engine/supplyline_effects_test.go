@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
 
 // effectSupplyState places a player army of the given size alone on a plain
@@ -119,7 +120,7 @@ func TestFindSupplyProjectsCurrentSeasonEffects(t *testing.T) {
 func TestFindSupplyIgnoresPlayedRevolt(t *testing.T) {
 	state := effectSupplyState(t, 1, models.CardKindFamine, models.CardKindRevolt)
 	state.Territories = append(state.Territories, supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA"))
-	state.Territories[0].Adjacencies = []models.TerritoryID{"BBB"}
+	state.Territories[0].Borders = modelstest.PlainBorders("BBB")
 	state.TerritoryStates["BBB"] = models.TerritoryState{}
 	state.Regions[0].Territories = []models.TerritoryID{"AAA", "BBB"}
 	validateTestState(t, state)

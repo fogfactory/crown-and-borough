@@ -6,6 +6,7 @@ import {
   type OrderLauncherProps,
 } from '@/components/OrderDialog'
 import { NoblePawnIcon } from '@/components/NobleHolder'
+import { neighborsOf, reachOfOrder } from '@/lib/borders'
 import { religiousTitlesByHolder } from '@/lib/lineage'
 import { nobleAttributesByCode } from '@/lib/noble-attributes'
 import { NEUTRAL_ARMY_COLOR } from '@/lib/map-palette'
@@ -1596,7 +1597,9 @@ function attackFieldOptions(state: StateData, mapTerritories: Territory[]) {
   const targets = (values: Record<string, string>) => {
     const origin = mapTerritories.find((territory) => territory.id === values.origin)
     return origin
-      ? allTargets.filter((option) => origin.adjacencies.includes(option.value))
+      ? allTargets.filter((option) =>
+          neighborsOf(origin, reachOfOrder('A')).includes(option.value),
+        )
       : allTargets
   }
   return { origins, targets }

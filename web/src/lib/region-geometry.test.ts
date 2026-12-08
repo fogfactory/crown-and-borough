@@ -92,8 +92,7 @@ describe('computeRegionOutlines', () => {
       terrain: 'plain',
       village,
       points,
-      adjacencies: [],
-      impassable: [],
+      borders: [],
     }
   }
 

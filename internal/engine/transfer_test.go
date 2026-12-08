@@ -32,7 +32,7 @@ func TestResolveTransferFailsForArmyStarvingSinceLastTurn(t *testing.T) {
 	state2.TerritoryStates["BBB"] = models.TerritoryState{}
 	for i := range state2.Territories {
 		if state2.Territories[i].ID == "AAA" {
-			state2.Territories[i].Adjacencies = append(state2.Territories[i].Adjacencies, "BBB")
+			state2.Territories[i].Borders = append(state2.Territories[i].Borders, models.Border{ID: "BBB", Kind: models.BorderNone})
 		}
 	}
 	// A recipient army of another player at BBB, so the transfer order

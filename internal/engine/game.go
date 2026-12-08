@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/engine/mapgen"
@@ -207,15 +208,11 @@ func CreateGameFromMap(seed string, mapData mapgen.MapData, players []PlayerInit
 	villageIDs := make([]models.TerritoryID, 0)
 	for _, generated := range mapData.Territories {
 		territoryID := models.TerritoryID(generated.ID)
-		adjacencies := make([]models.TerritoryID, len(generated.Adjacencies))
-		for index, adjacentID := range generated.Adjacencies {
-			adjacencies[index] = models.TerritoryID(adjacentID)
-		}
 		state.Territories = append(state.Territories, models.Territory{
-			ID:          territoryID,
-			Name:        generated.Name,
-			Terrain:     generated.Terrain,
-			Adjacencies: adjacencies,
+			ID:      territoryID,
+			Name:    generated.Name,
+			Terrain: generated.Terrain,
+			Borders: slices.Clone(generated.Borders),
 		})
 		state.TerritoryStates[territoryID] = models.TerritoryState{}
 		if generated.Village {

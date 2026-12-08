@@ -1,3 +1,4 @@
+import { neighborsOf, reachOfOrder, type BorderReach } from '@/lib/borders'
 import { distanceBetween, midpointOf } from '@/lib/map-gestures'
 import { pointInPolygon, polygonEdges } from '@/lib/map-svg-geometry'
 import { formatOrderLabel } from '@/lib/order-label'
@@ -176,14 +177,13 @@ function inwardNormal(from: Point, to: Point, center: Point): Point {
   return normal
 }
 
-/** The passable borders of a territory, each with its inward normal. */
-function passableBorders(map: MapData, id: string): BorderEdge[] {
+/** The borders a support can cross, each with its inward normal. */
+function supportBorders(map: MapData, id: string): BorderEdge[] {
   const territory = map.territories.find((candidate) => candidate.id === id)
   if (!territory) return []
   const center = centroid(territory.points)
   const borders: BorderEdge[] = []
-  for (const neighborId of territory.adjacencies) {
-    if (territory.impassable.includes(neighborId)) continue
+  for (const neighborId of neighborsOf(territory, reachOfOrder('S'))) {
     const neighbor = map.territories.find((candidate) => candidate.id === neighborId)
     if (!neighbor) continue
     for (const [from, to] of sharedEdges(territory, neighbor)) {
@@ -296,7 +296,7 @@ function offensiveSupportGeometry(
   }
 }
 
-/** The link of a defensive support: the passable border of the held territory the supporting army is linked to. */
+/** The link of a defensive support: the border of the held territory the supporting army is linked to. */
 function defensiveSupportGeometry(
   map: MapData,
   position: string,
@@ -305,7 +305,7 @@ function defensiveSupportGeometry(
   origin: Point,
   place: { slot: number; slots: number } = { slot: 0, slots: 1 },
 ): DefensiveSupport | null {
-  const borders = passableBorders(map, supported)
+  const borders = supportBorders(map, supported)
   const supportedArea = map.territories.find((candidate) => candidate.id === supported)
   const supporterArea = map.territories.find((candidate) => candidate.id === position)
   const touching = new Set(
@@ -476,9 +476,10 @@ export function anchorIntentions(
   })
 }
 
-function isAdjacent(map: MapData, from: string, to: string): boolean {
+/** Whether a `reach` (an attack, a support or a manoeuvre) can cross from `from` to `to`. */
+function isAdjacent(map: MapData, from: string, to: string, reach: BorderReach): boolean {
   const territory = map.territories.find((candidate) => candidate.id === from)
-  return territory?.adjacencies.includes(to) ?? false
+  return territory ? neighborsOf(territory, reach).includes(to) : false
 }
 
 function known(map: MapData, id: string): boolean {
@@ -508,7 +509,9 @@ function splitSegments(
   if (!from) return null
   for (const target of targets) {
     if (!known(map, target)) return null
-    if (target !== position && !isAdjacent(map, position, target)) return null
+    if (target !== position && !isAdjacent(map, position, target, reachOfOrder('J'))) {
+      return null
+    }
   }
   const segments: IntentSegment[] = []
   const seen = new Set<string>()
@@ -565,7 +568,11 @@ function makeIntention(
   switch (order.type) {
     case 'attack': {
       const target = order.targets?.[0]
-      if (!target || !known(map, target) || !isAdjacent(map, position, target)) {
+      if (
+        !target ||
+        !known(map, target) ||
+        !isAdjacent(map, position, target, reachOfOrder('A'))
+      ) {
         return null
       }
       if (isInvalidLoop(map, order)) return null
@@ -579,7 +586,11 @@ function makeIntention(
     }
     case 'join': {
       const target = order.targets?.[0]
-      if (!target || !known(map, target) || !isAdjacent(map, position, target)) {
+      if (
+        !target ||
+        !known(map, target) ||
+        !isAdjacent(map, position, target, reachOfOrder('J'))
+      ) {
         return null
       }
       if (isInvalidLoop(map, order)) return null
@@ -597,8 +608,8 @@ function makeIntention(
         // The engine asks the supporter and the supported army to touch the
         // destination, not to touch each other.
         if (!known(map, destination) || destination === position) return null
-        if (!isAdjacent(map, position, destination)) return null
-        if (!isAdjacent(map, supported, destination)) return null
+        if (!isAdjacent(map, position, destination, reachOfOrder('S'))) return null
+        if (!isAdjacent(map, supported, destination, reachOfOrder('A'))) return null
         const to =
           sharedBorderMidpoint(map, supported, destination) ??
           territoryCentroid(map, destination)
@@ -621,7 +632,7 @@ function makeIntention(
           segments: [{ from, to, kind: 'support-offensive', offensive }],
         }
       }
-      if (!isAdjacent(map, position, supported)) return null
+      if (!isAdjacent(map, position, supported, reachOfOrder('S'))) return null
       const to = territoryCentroid(map, supported)
       if (!to) return null
       const defensive = defensiveSupportGeometry(
@@ -660,7 +671,7 @@ function makeIntention(
         const stays = leg.target === position
         if (
           !known(map, leg.target) ||
-          (!stays && !isAdjacent(map, position, leg.target))
+          (!stays && !isAdjacent(map, position, leg.target, reachOfOrder('M')))
         ) {
           return null
         }

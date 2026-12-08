@@ -30,8 +30,7 @@ const map: MapData = {
         [50, 50],
         [0, 50],
       ],
-      adjacencies: ['BRU'],
-      impassable: [],
+      borders: [{ id: 'BRU', kind: 'none' }],
     },
     {
       id: 'BRU',
@@ -44,8 +43,7 @@ const map: MapData = {
         [100, 50],
         [50, 50],
       ],
-      adjacencies: ['ROS'],
-      impassable: [],
+      borders: [{ id: 'ROS', kind: 'none' }],
     },
   ],
 }
@@ -440,7 +438,7 @@ describe('App command/report tabs', () => {
 
     expect(await screen.findByText('Nobles présents')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Afficher la légende: Frontières' }),
+      screen.getByRole('button', { name: 'Afficher la légende: Terrains et frontières' }),
     ).toBeInTheDocument()
     // The pawn's tooltip on the map names the noble too.
     expect(screen.getAllByText('Jean de Rosemont (JEA)')).not.toHaveLength(0)
@@ -828,8 +826,7 @@ describe('App command/report tabs', () => {
             [50, 50],
             [0, 50],
           ],
-          adjacencies: ['BRU'],
-          impassable: [],
+          borders: [{ id: 'BRU', kind: 'none' }],
         },
         {
           id: 'BRU',
@@ -842,8 +839,7 @@ describe('App command/report tabs', () => {
             [100, 50],
             [50, 50],
           ],
-          adjacencies: ['ROS'],
-          impassable: [],
+          borders: [{ id: 'ROS', kind: 'none' }],
         },
         {
           id: 'CHA',
@@ -856,8 +852,7 @@ describe('App command/report tabs', () => {
             [100, 100],
             [50, 100],
           ],
-          adjacencies: ['BRU'],
-          impassable: [],
+          borders: [{ id: 'BRU', kind: 'none' }],
         },
       ],
     }

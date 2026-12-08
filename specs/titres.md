@@ -103,9 +103,9 @@ Un fief se constitue par l'**ordre d'hiver** `T F NNN XXX YYY ZZZ …` : `NNN`
 est le noble titulaire, `XXX` la **capitale du fief** (premier territoire du
 groupe), et `YYY ZZZ …` le reste du groupe. Le groupe doit :
 
-- compter au moins 3 territoires, contigus par des frontières franchissables
-  (BFS restreint au groupe, frontières géométriques non franchissables
-  exclues) ;
+- compter au moins 3 territoires, contigus par adjacence de soutien
+  (BFS restreint au groupe : frontières simples et marais, ni lacs ni
+  montagnes) ;
 - être entièrement contrôlé par le joueur ;
 - avoir un château sur sa capitale (les autres territoires du groupe peuvent
   porter d'autres châteaux, sans effet particulier) ;
@@ -167,7 +167,7 @@ Conditions, toutes vérifiées avant tout paiement :
 - tout le groupe appartient au **même fief** du joueur (`fief_not_owned`,
   `split_not_same_fief`), compte au moins 3 territoires
   (`fief_too_small`) sans doublon (`fief_duplicate_territory`), contigus par
-  des frontières franchissables (`fief_not_contiguous`) ;
+  adjacence de soutien (`fief_not_contiguous`) ;
 - `XXX` porte un château non ruiné (`fief_capital_requires_castle`,
   `fief_capital_ruined`) qui n'est **pas la capitale du fief d'origine** : le
   groupe ne contient jamais cette capitale (`split_origin_capital`) ;

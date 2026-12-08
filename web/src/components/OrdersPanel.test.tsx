@@ -230,7 +230,7 @@ describe('OrdersPanel seasonal presentation', () => {
     })
     expect(within(diagnostics).getAllByRole('listitem')).toHaveLength(2)
     expect(diagnostics).toHaveTextContent(
-      /Ligne 1 .*Un noble libre doit être sur le territoire ou adjacent/,
+      /Ligne 1 .*Un noble libre doit être sur le territoire ou à côté/,
     )
     expect(diagnostics).toHaveTextContent(/Ligne 2 .*Ressources insuffisantes/)
   })
@@ -2005,8 +2005,7 @@ describe('OrdersPanel title and card order dialogs', () => {
       terrain: 'plain' as const,
       village: false,
       points: [],
-      adjacencies,
-      impassable: [],
+      borders: adjacencies.map((neighbor) => ({ id: neighbor, kind: 'none' as const })),
     })
     renderAction(
       {

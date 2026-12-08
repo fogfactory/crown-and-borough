@@ -312,19 +312,38 @@ func (c *gameClient) PostMessage(ctx context.Context, id, channel, body string) 
 	return c.do(ctx, http.MethodPost, "/api/games/"+id+"/messages", map[string]string{"channel": channel, "body": body}, nil)
 }
 
-// MapData is the static map: adjacencies and terrain of every territory.
+// MapData is the static map: borders and terrain of every territory.
 type MapData struct {
 	Territories []MapTerritory `json:"territories"`
 	Regions     []MapRegion    `json:"regions"`
 }
 
 type MapTerritory struct {
-	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Terrain     string   `json:"terrain"`
-	Village     bool     `json:"village"`
-	Adjacencies []string `json:"adjacencies"`
-	Impassable  []string `json:"impassable"`
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Terrain string `json:"terrain"`
+	Village bool   `json:"village"`
+	// Borders lists the neighbors, each tagged with its kind: "none" (attack,
+	// support and manoeuvre), "marsh" (support and manoeuvre), "lake"
+	// (manoeuvre only) or "mountains" (nothing).
+	Borders []MapBorder `json:"borders"`
+}
+
+// MapBorder is the border with a neighbor and what it allows.
+type MapBorder struct {
+	ID   string `json:"id"`
+	Kind string `json:"kind"`
+}
+
+// bordersOf lists the neighbors across borders of the given kind.
+func (t MapTerritory) bordersOf(kind string) []string {
+	var ids []string
+	for _, border := range t.Borders {
+		if border.Kind == kind {
+			ids = append(ids, border.ID)
+		}
+	}
+	return ids
 }
 
 type MapRegion struct {

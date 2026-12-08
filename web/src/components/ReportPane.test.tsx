@@ -13,8 +13,7 @@ const map: MapData = {
       terrain: 'plain',
       village: false,
       points: [],
-      adjacencies: [],
-      impassable: [],
+      borders: [],
     },
   ],
 }

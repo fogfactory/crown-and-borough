@@ -5,7 +5,9 @@ package mapgen
 import (
 	"fmt"
 	"math"
+	"slices"
 	"sort"
+	"strings"
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/models"
@@ -43,13 +45,21 @@ type Config struct {
 // map.json even when a castle replaces the village (the state layer is
 // authoritative for the real situation).
 type Territory struct {
-	ID          string         `json:"id"`
-	Name        string         `json:"name"`
-	Terrain     models.Terrain `json:"terrain"`
-	Village     bool           `json:"village"`
-	Points      [][2]int       `json:"points"`
-	Adjacencies []string       `json:"adjacencies"`
-	Impassable  []string       `json:"impassable"`
+	ID      string          `json:"id"`
+	Name    string          `json:"name"`
+	Terrain models.Terrain  `json:"terrain"`
+	Village bool            `json:"village"`
+	Points  [][2]int        `json:"points"`
+	Borders []models.Border `json:"borders"`
+}
+
+// Neighbors lists the territories the reach goes to across the borders.
+func (t Territory) Neighbors(reach models.BorderReach) []string {
+	neighbors := make([]string, 0, len(t.Borders))
+	for _, border := range (models.Territory{Borders: t.Borders}).Neighbors(reach) {
+		neighbors = append(neighbors, string(border))
+	}
+	return neighbors
 }
 
 // MapData is the complete static map document exposed by the development API.
@@ -133,17 +143,25 @@ func generateAttempt(seed string, assets assetgen.Assets, cfg Config) (MapData, 
 
 	geometricEdges := geometry.edges
 	terrain := assignTerrains(NewRNG(seed, "terrain"), sites[:cfg.SiteCount])
-	passableEdges, impassableEdges := pruneFrontiers(NewRNG(seed, "frontiers"), geometricEdges, terrain)
-	passableEdges, impassableEdges, err = enforceDegreeCaps(passableEdges, impassableEdges, terrain, geometry.centroids)
+	plain := newBorderGraph(cfg.SiteCount, geometricEdges)
+	pruned := plain.clone()
+	pruneFrontiers(NewRNG(seed, "frontiers"), pruned, terrain)
+	graph, err := enforceDegreeCaps(pruned, plain, terrain, geometry.centroids)
 	if err != nil {
 		return MapData{}, err
 	}
-	if err := validateGraph(passableEdges, terrain, cfg.SiteCount); err != nil {
+	softenLakes(NewRNG(seed, "lakes"), graph, terrain)
+	// The corner links add shortcuts for the manoeuvre order only: they leave
+	// the support graph, on which everything else is placed, as it is.
+	cornerKinds := linkCorners(graph, cornerLinks(geometry.polygons), terrain)
+	if err := validateBorderGraph(graph, terrain); err != nil {
 		return MapData{}, err
 	}
 
-	distances := siteDistances(passableEdges, cfg.SiteCount)
-	starts, homeVillages, err := selectStarts(NewRNG(seed, "starts"), distances, passableEdges, terrain, cfg.StartCount)
+	// Starts, villages and seats are placed on the support graph.
+	supportEdges := graph.edges(models.ReachSupport)
+	distances := siteDistances(supportEdges, cfg.SiteCount)
+	starts, homeVillages, err := selectStarts(NewRNG(seed, "starts"), distances, supportEdges, terrain, cfg.StartCount)
 	if err != nil {
 		return MapData{}, err
 	}
@@ -157,8 +175,7 @@ func generateAttempt(seed string, assets assetgen.Assets, cfg Config) (MapData, 
 	for index, name := range names {
 		territoryIDs[index] = name.code
 	}
-	adjacency := adjacencyIDs(passableEdges, territoryIDs)
-	impassable := adjacencyIDs(impassableEdges, territoryIDs)
+	borders := graphBorders(graph, territoryIDs)
 
 	village := make([]bool, cfg.SiteCount)
 	for _, home := range homeVillages {
@@ -168,13 +185,12 @@ func generateAttempt(seed string, assets assetgen.Assets, cfg Config) (MapData, 
 	territories := make([]Territory, cfg.SiteCount)
 	for i := range territories {
 		territories[i] = Territory{
-			ID:          names[i].code,
-			Name:        names[i].name,
-			Terrain:     terrain[i],
-			Village:     village[i],
-			Points:      geometry.polygons[i],
-			Adjacencies: adjacency[i],
-			Impassable:  impassable[i],
+			ID:      names[i].code,
+			Name:    names[i].name,
+			Terrain: terrain[i],
+			Village: village[i],
+			Points:  geometry.polygons[i],
+			Borders: borders[i],
 		}
 	}
 
@@ -213,7 +229,7 @@ func generateAttempt(seed string, assets assetgen.Assets, cfg Config) (MapData, 
 	return MapData{
 		Territories:                territories,
 		Regions:                    regions,
-		CornerContacts:             cornerContacts(territories),
+		CornerContacts:             withKinds(cornerContacts(territories), cornerKinds),
 		ReferenceMeanTerritoryArea: referenceMapArea / referenceMapSites,
 		Starts:                     startIDs,
 	}, nil
@@ -329,22 +345,32 @@ func pointOnSegment(first, second, point [2]int) bool {
 		point[1] >= min(first[1], second[1]) && point[1] <= max(first[1], second[1])
 }
 
-func adjacencyIDs(edges [][2]int, ids []string) [][]string {
-	n := len(ids)
-	matrix := edgeMatrix(n, edges)
-	adjacency := make([][]string, n)
-	for i := 0; i < n; i++ {
-		adjacency[i] = make([]string, 0)
-		for j := 0; j < n; j++ {
-			if matrixHasEdge(matrix, n, i, j) {
-				adjacency[i] = append(adjacency[i], ids[j])
-			}
-		}
-		sort.Strings(adjacency[i])
-	}
-	return adjacency
-}
-
 func siteLabel(index int) string {
 	return fmt.Sprintf("site-%d", index+1)
+}
+
+// graphBorders lists, for each territory, its borders with their kinds, sorted
+// by territory ID.
+func graphBorders(graph *borderGraph, territoryIDs []string) [][]models.Border {
+	borders := make([][]models.Border, len(territoryIDs))
+	for first := range borders {
+		borders[first] = []models.Border{}
+	}
+	for _, arc := range graph.arcs() {
+		kind := graph.kind(arc[0], arc[1])
+		borders[arc[0]] = append(borders[arc[0]], models.Border{ID: models.TerritoryID(territoryIDs[arc[1]]), Kind: kind})
+		borders[arc[1]] = append(borders[arc[1]], models.Border{ID: models.TerritoryID(territoryIDs[arc[0]]), Kind: kind})
+	}
+	for index := range borders {
+		slices.SortFunc(borders[index], func(a, b models.Border) int { return strings.Compare(string(a.ID), string(b.ID)) })
+	}
+	return borders
+}
+
+// withKinds sets the kind of each corner contact from its vertex.
+func withKinds(contacts []CornerContact, kinds map[[2]int]models.BorderKind) []CornerContact {
+	for index := range contacts {
+		contacts[index].Kind = kinds[contacts[index].Point]
+	}
+	return contacts
 }

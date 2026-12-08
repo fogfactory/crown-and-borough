@@ -8,10 +8,10 @@ import (
 
 func TestValidateRegions(t *testing.T) {
 	territories := []Territory{
-		{ID: "AAA", Adjacencies: []string{"BBB"}},
-		{ID: "BBB", Adjacencies: []string{"AAA", "CCC"}},
-		{ID: "CCC", Adjacencies: []string{"BBB", "DDD"}},
-		{ID: "DDD", Adjacencies: []string{"CCC"}},
+		{ID: "AAA", Borders: plainBorders("BBB")},
+		{ID: "BBB", Borders: plainBorders("AAA", "CCC")},
+		{ID: "CCC", Borders: plainBorders("BBB", "DDD")},
+		{ID: "DDD", Borders: plainBorders("CCC")},
 	}
 	valid := []models.Region{
 		{ID: "R-AAA", Seed: "AAA", Territories: []models.TerritoryID{"AAA", "BBB"}},
@@ -40,9 +40,9 @@ func TestValidateRegions(t *testing.T) {
 
 func TestGenerateRegionsUsesStableTieBreakAndSortsOutput(t *testing.T) {
 	territories := []Territory{
-		{ID: "ZZZ", Adjacencies: []string{"AAA", "BBB"}},
-		{ID: "AAA", Village: true, Adjacencies: []string{"ZZZ"}},
-		{ID: "BBB", Village: true, Adjacencies: []string{"ZZZ"}},
+		{ID: "ZZZ", Borders: plainBorders("AAA", "BBB")},
+		{ID: "AAA", Village: true, Borders: plainBorders("ZZZ")},
+		{ID: "BBB", Village: true, Borders: plainBorders("ZZZ")},
 	}
 	regions, err := generateRegions(territories, []models.TerritoryID{"AAA", "BBB"})
 	if err != nil {
@@ -76,8 +76,8 @@ func TestGenerateRegionsRequiresConnectedCoverage(t *testing.T) {
 
 func TestGenerateRegionsRejectsUnknownSeed(t *testing.T) {
 	territories := []Territory{
-		{ID: "AAA", Adjacencies: []string{"BBB"}, Village: true},
-		{ID: "BBB", Adjacencies: []string{"AAA"}},
+		{ID: "AAA", Borders: plainBorders("BBB"), Village: true},
+		{ID: "BBB", Borders: plainBorders("AAA")},
 	}
 	if _, err := generateRegions(territories, []models.TerritoryID{"ZZZ"}); err == nil {
 		t.Fatal("generateRegions = nil error, want unknown seed error")
@@ -106,4 +106,12 @@ func TestGeneratedRegionsAreNamedAfterTheirSeedCommune(t *testing.T) {
 			t.Errorf("region %q name = %q, want seed commune %q", region.ID, region.Name, names[string(region.Seed)])
 		}
 	}
+}
+
+func plainBorders(ids ...string) []models.Border {
+	borders := make([]models.Border, len(ids))
+	for index, id := range ids {
+		borders[index] = models.Border{ID: models.TerritoryID(id), Kind: models.BorderNone}
+	}
+	return borders
 }

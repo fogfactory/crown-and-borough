@@ -14,7 +14,7 @@ func cloneGameState(source *models.GameState) *models.GameState {
 	clone.Territories = make([]models.Territory, len(source.Territories))
 	for i, territory := range source.Territories {
 		clone.Territories[i] = territory
-		clone.Territories[i].Adjacencies = cloneSlice(territory.Adjacencies)
+		clone.Territories[i].Borders = cloneSlice(territory.Borders)
 	}
 	clone.Nobles = cloneSlice(source.Nobles)
 	for i, noble := range source.Nobles {

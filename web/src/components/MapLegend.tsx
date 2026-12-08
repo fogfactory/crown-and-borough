@@ -24,10 +24,12 @@ import {
   MAP_INK,
   MAP_PAPER_FILL,
   MAP_PARCHMENT,
+  LAKE_DEPTHS,
+  LAKE_LINE,
+  LAKE_WATER,
   METAL_COLORS,
   PLAYER_PALETTE,
   PLAYER_RED,
-  RIVER_BLUE,
 } from '@/lib/map-palette'
 
 export const TERRAIN_LABEL_KEYS: Record<Terrain, MessageKey> = {
@@ -95,8 +97,29 @@ function TerrainSwatch({ terrain }: { terrain: Terrain }) {
   )
 }
 
+/** Outline of the lake sample, in the legend swatch box: cornered like the map's lakes. */
+const LAKE_SWATCH_SHORE = 'M-9.5 0 L-6 -4 L1 -5 L7 -4 L9.5 0 L7 4 L0 5 L-6 4 Z'
+
+/** Lake sample: shallow water, a darker inner ring and the ink shore. */
+function LakeSwatch({ shore }: { shore: string }) {
+  return (
+    <g strokeLinejoin="round">
+      <path d={shore} fill={LAKE_WATER} />
+      <path
+        d={shore}
+        transform="scale(0.62)"
+        fill={LAKE_DEPTHS[1]}
+        stroke={LAKE_LINE}
+        strokeOpacity="0.55"
+        strokeWidth="0.9"
+      />
+      <path d={shore} fill="none" stroke={MAP_INK} strokeWidth="0.9" />
+    </g>
+  )
+}
+
 /** Border sample on the map paper: dotted passable line or icon series. */
-function BorderSwatch({ kind }: { kind: 'passable' | 'corner' | ImpassableBorderKind }) {
+function BorderSwatch({ kind }: { kind: 'passable' | ImpassableBorderKind }) {
   return (
     <svg
       className="h-4 w-6 shrink-0"
@@ -117,11 +140,9 @@ function BorderSwatch({ kind }: { kind: 'passable' | 'corner' | ImpassableBorder
           strokeDasharray="0.1 4.5"
           strokeLinecap="round"
         />
-      ) : kind === 'corner' ? (
-        <g transform="scale(0.85)">
-          <BorderGlyph kind="cliff" color={MAP_INK} />
-        </g>
-      ) : kind === 'peaks' ? (
+      ) : kind === 'lake' ? (
+        <LakeSwatch shore={LAKE_SWATCH_SHORE} />
+      ) : kind === 'mountains' ? (
         <GameIconGlyph
           glyph={GAME_ICON_GLYPHS['peaks']}
           x={-7}
@@ -134,7 +155,7 @@ function BorderSwatch({ kind }: { kind: 'passable' | 'corner' | ImpassableBorder
         />
       ) : (
         <g transform="scale(0.85)">
-          <BorderGlyph kind={kind} color={kind === 'river' ? RIVER_BLUE : MAP_INK} />
+          <BorderGlyph kind={kind} />
         </g>
       )}
     </svg>
@@ -142,14 +163,13 @@ function BorderSwatch({ kind }: { kind: 'passable' | 'corner' | ImpassableBorder
 }
 
 const BORDER_LEGEND: Array<{
-  kind: 'passable' | 'corner' | ImpassableBorderKind
+  kind: 'passable' | ImpassableBorderKind
   label: MessageKey
 }> = [
   { kind: 'passable', label: 'legend.borderPassable' },
-  { kind: 'peaks', label: 'legend.borderPeaks' },
+  { kind: 'mountains', label: 'legend.borderPeaks' },
   { kind: 'marsh', label: 'legend.borderMarsh' },
-  { kind: 'cliff', label: 'legend.borderCliff' },
-  { kind: 'corner', label: 'legend.borderCorner' },
+  { kind: 'lake', label: 'legend.borderLake' },
 ]
 
 const LEGEND_ARMS: ResolvedArms = {
@@ -290,9 +310,15 @@ function LegendSection({
   )
 }
 
-export type LegendSectionId = 'display' | 'map' | 'nobles' | 'borders'
+export type LegendSectionId = 'display' | 'terrain' | 'places' | 'players'
 
-export const LEGEND_SECTIONS: LegendSectionId[] = ['display', 'map', 'nobles', 'borders']
+/** What no player influences (terrain, borders, places), then what belongs to players. */
+export const LEGEND_SECTIONS: LegendSectionId[] = [
+  'display',
+  'terrain',
+  'places',
+  'players',
+]
 
 /** Icon of each legend's toggle button, drawn in a 24-unit stroke box. */
 export const LEGEND_TOGGLE_ICONS: Record<LegendSectionId, ReactNode> = {
@@ -306,21 +332,22 @@ export const LEGEND_TOGGLE_ICONS: Record<LegendSectionId, ReactNode> = {
       <circle cx="8" cy="17" r="2" />
     </>
   ),
-  map: (
+  terrain: (
     <>
       <path d="M3 19l6-11 4 7 3-4 5 8z" />
+      <path d="M3 12h2M8 12h2" />
     </>
   ),
-  nobles: (
+  places: (
+    <>
+      <path d="M5 20V9l3-2 4 2 4-2 3 2v11z" />
+      <path d="M10 20v-5h4v5" />
+    </>
+  ),
+  players: (
     <>
       <circle cx="12" cy="7" r="3" />
       <path d="M6 20c0-4 3-6 6-6s6 2 6 6z" />
-    </>
-  ),
-  borders: (
-    <>
-      <path d="M3 12h2M8 12h2M13 12h2M18 12h3" />
-      <path d="M12 4v4M12 16v4" />
     </>
   ),
 }
@@ -483,8 +510,8 @@ export function MapLegend({
                 )}
               </LegendSection>
             )}
-          {(!section || section === 'map') && (
-            <LegendSection title={t('legend.section.map')} bare={!!section}>
+          {(!section || section === 'terrain') && (
+            <LegendSection title={t('legend.section.terrain')} bare={!!section}>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
                 {TERRAIN_ORDER.map((terrain) => (
                   <div key={terrain} className="flex items-center gap-2">
@@ -492,6 +519,18 @@ export function MapLegend({
                     <span>{t(TERRAIN_LABEL_KEYS[terrain])}</span>
                   </div>
                 ))}
+                {BORDER_LEGEND.map(({ kind, label }) => (
+                  <div key={kind} className="flex items-center gap-2">
+                    <BorderSwatch kind={kind} />
+                    <span>{t(label)}</span>
+                  </div>
+                ))}
+              </div>
+            </LegendSection>
+          )}
+          {(!section || section === 'places') && (
+            <LegendSection title={t('legend.section.places')} bare={!!section}>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
                 <div className="flex items-center gap-2">
                   <LegendSettlement type="village" />
                   <span>{t('legend.village')}</span>
@@ -508,6 +547,12 @@ export function MapLegend({
                   <LegendSettlement type="castle" ruined />
                   <span>{t('legend.castleRuin')}</span>
                 </div>
+              </div>
+            </LegendSection>
+          )}
+          {(!section || section === 'players') && (
+            <LegendSection title={t('legend.section.players')} bare={!!section}>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
                 <div className="flex items-center gap-2">
                   <LegendControl />
                   <span>{t('legend.control')}</span>
@@ -535,14 +580,6 @@ export function MapLegend({
                   <span>{t('legend.stock')}</span>
                 </div>
               </div>
-            </LegendSection>
-          )}
-          {(!section || section === 'nobles') && (
-            <LegendSection
-              title={t('legend.section.nobles')}
-              defaultOpen={false}
-              bare={!!section}
-            >
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5" data-legend-nobles>
                 {PAWN_LEGEND.map(({ key, label, status, attributes }) => (
                   <div
@@ -563,18 +600,6 @@ export function MapLegend({
                         captorColor={PLAYER_PALETTE[1]}
                       />
                     </svg>
-                    <span>{t(label)}</span>
-                  </div>
-                ))}
-              </div>
-            </LegendSection>
-          )}
-          {(!section || section === 'borders') && (
-            <LegendSection title={t('legend.section.borders')} bare={!!section}>
-              <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-                {BORDER_LEGEND.map(({ kind, label }) => (
-                  <div key={kind} className="flex items-center gap-2">
-                    <BorderSwatch kind={kind} />
                     <span>{t(label)}</span>
                   </div>
                 ))}

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
 
 func TestParseChainAllOrderForms(t *testing.T) {
@@ -627,11 +628,11 @@ func orderTestState() *models.GameState {
 		{ID: p2, Name: "Adele", Color: "blue"},
 	}
 	game.Territories = []models.Territory{
-		{ID: "ROS", Name: "Rosemont", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"BOI", "FOU"}},
-		{ID: "BOI", Name: "Boisclair", Terrain: models.TerrainForest, Adjacencies: []models.TerritoryID{"ROS", "BRU", "CHA"}},
-		{ID: "BRU", Name: "Bruyeres", Terrain: models.TerrainHill, Adjacencies: []models.TerritoryID{"BOI", "FOU"}},
-		{ID: "FOU", Name: "Fougeres", Terrain: models.TerrainSwamp, Adjacencies: []models.TerritoryID{"BRU", "ROS", "CHA"}},
-		{ID: "CHA", Name: "Chavaux", Terrain: models.TerrainMountain, Adjacencies: []models.TerritoryID{"BOI", "FOU"}},
+		{ID: "ROS", Name: "Rosemont", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("BOI", "FOU")},
+		{ID: "BOI", Name: "Boisclair", Terrain: models.TerrainForest, Borders: modelstest.PlainBorders("ROS", "BRU", "CHA")},
+		{ID: "BRU", Name: "Bruyeres", Terrain: models.TerrainHill, Borders: modelstest.PlainBorders("BOI", "FOU")},
+		{ID: "FOU", Name: "Fougeres", Terrain: models.TerrainSwamp, Borders: modelstest.PlainBorders("BRU", "ROS", "CHA")},
+		{ID: "CHA", Name: "Chavaux", Terrain: models.TerrainMountain, Borders: modelstest.PlainBorders("BOI", "FOU")},
 	}
 	game.Armies = []models.Army{
 		{ID: a1, OwnerID: p1, TerritoryID: "ROS", Size: 2},

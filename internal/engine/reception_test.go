@@ -229,7 +229,7 @@ func TestResolveTurnRejectsEveryStaticChainErrorWithItsLine(t *testing.T) {
 	}
 	noble := gameNobleForPlayer(t, game, "P1")
 	army := gameArmyForPlayer(t, game, "P1")
-	neighbor := territoryByID(game.Territories, army.TerritoryID).Adjacencies[0]
+	neighbor := territoryByID(game.Territories, army.TerritoryID).Neighbors(models.ReachAttack)[0]
 	text := noble.Code + "\n" + string(army.TerritoryID) + " J " + string(neighbor) + "\nH " + string(neighbor)
 
 	_, err = ResolveTurn(game, testBalance(), OrdersInput{

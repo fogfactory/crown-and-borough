@@ -1,12 +1,12 @@
 import { borderIconPlacements, type IconPlacement } from '@/lib/chaotic-icons'
 import {
-  centroid,
   edgeKey,
   meanTerritoryArea,
+  pointKey,
   polygonEdges,
 } from '@/lib/map-svg-geometry'
-import { polygonContains } from '@/lib/region-geometry'
-import type { CornerContact, MapData, Point, Terrain, Territory } from '@/types'
+import type { LakeSegment } from '@/lib/lake-shapes'
+import type { BorderKind, CornerContact, MapData, Point, Territory } from '@/types'
 
 /** Reference of the maps stored before the server published it: 1000x700, 52 territories. */
 const LEGACY_REFERENCE_MEAN_TERRITORY_AREA = (1000 * 700) / 52
@@ -21,7 +21,8 @@ export interface SharedBorder {
   key: string
   from: Point
   to: Point
-  passable: boolean
+  /** What the border allows; `none` is a plain border. */
+  kind: BorderKind
   /** Codes of the two territories the border separates, sorted. */
   between: [string, string]
 }
@@ -35,47 +36,18 @@ export interface MapBorders {
   sharedBorders: SharedBorder[]
 }
 
-/** Icon series drawn along an impassable frontier, by adjacent terrains. */
-export type ImpassableBorderKind = 'river' | 'marsh' | 'peaks' | 'cliff'
+/**
+ * Variant of an impassable frontier, as tagged by the server: mountains and
+ * marsh are strung as icon series, a lake is drawn as a body of water.
+ */
+export type ImpassableBorderKind = Exclude<BorderKind, 'none'>
 
 export interface ImpassableBorderIcon {
   key: string
-  kind: ImpassableBorderKind
-  /** Rotation in radians; a cliff faces +y of its rotated frame. */
+  kind: Exclude<ImpassableBorderKind, 'lake'>
   placement: IconPlacement
-}
-
-/** Relief rank used to turn an escarpment towards the lower territory. */
-const RELIEF_RANK: Record<Terrain, number> = {
-  mountain: 4,
-  hill: 3,
-  forest: 2,
-  plain: 1,
-  swamp: 0,
-}
-
-/**
- * Icon series of an impassable frontier, from the two terrains it separates:
- * marsh if either side is a swamp, peaks if either is a mountain, otherwise
- * an escarpment. Rivers (cartographie.md) are not generated yet.
- */
-export function impassableBorderKind(
-  first: Terrain,
-  second: Terrain,
-): ImpassableBorderKind {
-  if (first === 'swamp' || second === 'swamp') return 'marsh'
-  if (first === 'mountain' || second === 'mountain') return 'peaks'
-  return 'cliff'
-}
-
-/**
- * The territory an escarpment faces: the lower relief, or on a tie the
- * larger territory code.
- */
-export function lowerTerritory(first: Territory, second: Territory): Territory {
-  const difference = RELIEF_RANK[first.terrain] - RELIEF_RANK[second.terrain]
-  if (difference !== 0) return difference < 0 ? first : second
-  return first.id > second.id ? first : second
+  /** Kept even over water: it marks a vertex where a wall meets a softer border. */
+  pinned?: boolean
 }
 
 /**
@@ -100,9 +72,9 @@ export function computeMapBorders(map: MapData): MapBorders {
     map.territories.map((territory) => [territory.id, territory]),
   )
   const edges = new Map<string, { from: Point; to: Point; occurrences: number }>()
-  const pairs = new Map<string, { ids: [string, string]; passable: boolean }>()
+  const pairs = new Map<string, { ids: [string, string]; kind: BorderKind }>()
 
-  const addPair = (firstId: string, secondId: string, passable: boolean) => {
+  const addPair = (firstId: string, secondId: string, kind: BorderKind) => {
     if (firstId === secondId || !territoriesById.has(secondId)) {
       return
     }
@@ -110,13 +82,9 @@ export function computeMapBorders(map: MapData): MapBorders {
     const ids: [string, string] =
       firstId < secondId ? [firstId, secondId] : [secondId, firstId]
     const key = JSON.stringify(ids)
-    const pair = pairs.get(key)
-    if (pair) {
-      pair.passable = pair.passable && passable
-      return
+    if (!pairs.has(key)) {
+      pairs.set(key, { ids, kind })
     }
-
-    pairs.set(key, { ids, passable })
   }
 
   for (const territory of map.territories) {
@@ -137,11 +105,8 @@ export function computeMapBorders(map: MapData): MapBorders {
       }
     }
 
-    for (const adjacentId of territory.adjacencies) {
-      addPair(territory.id, adjacentId, true)
-    }
-    for (const impassableId of territory.impassable) {
-      addPair(territory.id, impassableId, false)
+    for (const border of territory.borders) {
+      addPair(territory.id, border.id, border.kind)
     }
   }
 
@@ -175,7 +140,7 @@ export function computeMapBorders(map: MapData): MapBorders {
         key: `${pairKey}-${key}`,
         from,
         to,
-        passable: pair.passable,
+        kind: pair.kind,
         between: pair.ids,
       })
     }
@@ -189,44 +154,117 @@ export function computeMapBorders(map: MapData): MapBorders {
   }
 }
 
+/** Impassable borders between lake terrains: the ones drawn as bodies of water. */
+function lakeBorderSegments(sharedBorders: SharedBorder[]): LakeSegment[] {
+  return sharedBorders
+    .filter((border) => border.kind === 'lake')
+    .map(({ from, to }) => ({ from, to }))
+}
+
+/** Radius around a wall vertex that no water enters, at scale 1: the mountain stands there. */
+export const WALL_CLEARANCE = 13
+
 /**
- * Impassable frontiers render as a chaotic chain of icons along each shared
- * border segment instead of a plain stroke, the series chosen from the
- * adjacent terrains. Deterministic per segment so the chains never jump
- * between renders.
+ * Vertices where mountains meet a marsh, a lake or a point contact (territories
+ * touching only at the vertex): the most restrictive border is the one to show
+ * there, so nothing softer seems to let an attack through.
+ */
+function wallVertices(
+  sharedBorders: SharedBorder[],
+  cornerContacts: CornerContact[] | null,
+): Map<string, Point> {
+  const contactPoints = new Set(
+    (cornerContacts ?? []).map(({ point }) => pointKey(point)),
+  )
+  const kindsAt = new Map<string, { point: Point; kinds: Set<BorderKind> }>()
+  for (const border of sharedBorders) {
+    for (const vertex of [border.from, border.to]) {
+      const key = pointKey(vertex)
+      const entry = kindsAt.get(key) ?? { point: vertex, kinds: new Set<BorderKind>() }
+      entry.kinds.add(border.kind)
+      kindsAt.set(key, entry)
+    }
+  }
+  return new Map(
+    [...kindsAt]
+      .filter(
+        ([key, { kinds }]) =>
+          kinds.has('mountains') &&
+          (kinds.has('marsh') || kinds.has('lake') || contactPoints.has(key)),
+      )
+      .map(([key, { point }]) => [key, point]),
+  )
+}
+
+/**
+ * The point contacts, one per vertex, by their kind as the server decided it: a
+ * lake is a small body of water (an army can manoeuvre across it), mountains
+ * a wall.
+ */
+function cornerSites(
+  cornerContacts: CornerContact[] | null,
+): Array<{ point: Point; kind: 'mountains' | 'lake' }> {
+  const sites = new Map<string, { point: Point; kind: 'mountains' | 'lake' }>()
+  for (const { point, kind } of cornerContacts ?? []) {
+    const key = pointKey(point)
+    // The most restrictive kind wins where several pairs touch at one vertex.
+    if (kind === 'mountains' || !sites.has(key)) sites.set(key, { point, kind })
+  }
+  return [...sites.values()]
+}
+
+/** What the borders of a map imply together, computed once and shared by the renderers. */
+export interface BorderContext {
+  /** Vertices where mountains meet something softer, by point key: a mountain stands there. */
+  walls: Map<string, Point>
+  /**
+   * The water: the lake borders, and each lake corner as a zero-length segment
+   * (a small lake, merged with the lakes that touch it).
+   */
+  lakeSegments: LakeSegment[]
+  /** Point contacts shown as mountains, apart from the wall vertices. */
+  cornerMountains: Point[]
+}
+
+export function borderContext(
+  sharedBorders: SharedBorder[],
+  cornerContacts: CornerContact[] | null | undefined,
+): BorderContext {
+  const walls = wallVertices(sharedBorders, cornerContacts ?? null)
+  const corners = cornerSites(cornerContacts ?? null)
+  return {
+    walls,
+    lakeSegments: [
+      ...lakeBorderSegments(sharedBorders),
+      ...corners
+        .filter((site) => site.kind === 'lake')
+        .map(({ point }) => ({ from: point, to: point })),
+    ],
+    // A wall vertex already has its mountain.
+    cornerMountains: corners
+      .filter((site) => site.kind === 'mountains' && !walls.has(pointKey(site.point)))
+      .map(({ point }) => point),
+  }
+}
+
+/**
+ * Impassable frontiers other than lakes render as a chaotic chain of icons
+ * along each shared border segment instead of a plain stroke, the series
+ * given by the border's tag. Deterministic per segment so the chains
+ * never jump between renders. A point contact has no frontier to string icons
+ * along: mountains mark it as non-adjacent where a mountain is involved (the other
+ * contacts are lakes).
  */
 export function impassableBorderIcons(
   sharedBorders: SharedBorder[],
-  territories: Territory[],
   annotationScale: number,
-  cornerContacts: CornerContact[] | null = [],
+  context: BorderContext,
 ): ImpassableBorderIcon[] {
-  const territoriesById = new Map(
-    territories.map((territory) => [territory.id, territory]),
-  )
-  const items: ImpassableBorderIcon[] = []
+  const strung: ImpassableBorderIcon[] = []
   for (const border of sharedBorders) {
-    const first = territoriesById.get(border.between[0])
-    const second = territoriesById.get(border.between[1])
-    if (border.passable || !first || !second) {
+    const kind = border.kind
+    if (kind === 'none' || kind === 'lake') {
       continue
-    }
-    const kind = impassableBorderKind(first.terrain, second.terrain)
-    let rotation = 0
-    if (kind === 'cliff') {
-      // Turn the frame so +y points from the border into the lower side:
-      // probe just off the segment's left normal, which stays right even
-      // when the lower territory is concave (its centroid may lie anywhere).
-      const lower = lowerTerritory(first, second)
-      const dx = border.to[0] - border.from[0]
-      const dy = border.to[1] - border.from[1]
-      const length = Math.hypot(dx, dy) || 1
-      const probe: Point = [
-        (border.from[0] + border.to[0]) / 2 + (-dy / length) * 0.5,
-        (border.from[1] + border.to[1]) / 2 + (dx / length) * 0.5,
-      ]
-      const facesLeft = polygonContains(lower.points, probe)
-      rotation = Math.atan2(dy, dx) + (facesLeft ? 0 : Math.PI)
     }
     const placements = borderIconPlacements(
       border.from,
@@ -236,34 +274,45 @@ export function impassableBorderIcons(
       17 * annotationScale,
     )
     placements.forEach((placement, index) => {
-      items.push({
+      strung.push({
         key: `${border.key}-${index}`,
         kind,
-        placement: { ...placement, rotation },
+        placement: { ...placement, rotation: 0 },
       })
     })
   }
-  // A point contact has no frontier to string icons along: one icon marks
-  // it as non-adjacent, in the series of the terrains that meet there.
-  for (const { point, between } of cornerContacts ?? []) {
-    const first = territoriesById.get(between[0])
-    const second = territoriesById.get(between[1])
-    if (!first || !second) continue
-    const kind = impassableBorderKind(first.terrain, second.terrain)
-    let rotation = 0
-    if (kind === 'cliff') {
-      const lower = lowerTerritory(first, second)
-      const center = centroid(lower.points)
-      rotation = Math.atan2(center[1] - point[1], center[0] - point[0]) - Math.PI / 2
-    }
-    const size = 18 * annotationScale
+  // At a vertex where a wall meets something softer, the wall is what shows: a
+  // mountain stands on the vertex and no marsh icon crowds it.
+  const { walls } = context
+  const wallPoints = [...walls.values()]
+  const clearance = WALL_CLEARANCE * annotationScale
+  const items = strung.filter(
+    ({ kind, placement }) =>
+      kind !== 'marsh' ||
+      !wallPoints.some(
+        ([x, y]) => Math.hypot(placement.x - x, placement.y - y) < clearance,
+      ),
+  )
+  for (const [key, [x, y]] of walls) {
     items.push({
-      key: `corner-${point[0]}-${point[1]}`,
-      kind,
-      placement: { x: point[0], y: point[1], size, rotation },
+      key: `wall-${key}`,
+      kind: 'mountains',
+      placement: { x, y, size: 18 * annotationScale, rotation: 0 },
+      pinned: true,
+    })
+  }
+  for (const [x, y] of context.cornerMountains) {
+    items.push({
+      key: `corner-${x}-${y}`,
+      kind: 'mountains',
+      placement: { x, y, size: 18 * annotationScale, rotation: 0 },
     })
   }
   // Depth-sort by canvas position: icons lower on the map paint over the
-  // ones they overlap above them.
-  return items.sort((first, second) => first.placement.y - second.placement.y)
+  // ones they overlap above them. Mountains always paint over marsh icons.
+  const layer = (icon: ImpassableBorderIcon) => (icon.kind === 'mountains' ? 1 : 0)
+  return items.sort(
+    (first, second) =>
+      layer(first) - layer(second) || first.placement.y - second.placement.y,
+  )
 }

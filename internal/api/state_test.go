@@ -10,6 +10,7 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/engine"
 	"github.com/fogfactory/crown-and-borough/internal/engine/mapgen"
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
 
 func TestProjectStateMatchesStateContract(t *testing.T) {
@@ -174,8 +175,8 @@ func TestProjectStateProjectsMillProductionAndDestination(t *testing.T) {
 			{ID: p1, Name: "Hugues", Color: "#a84632", CapitalCastleID: ptrInfraID("I1")},
 		},
 		Territories: []models.Territory{
-			{ID: "CAS", Name: "Castellan", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"MIL"}},
-			{ID: "MIL", Name: "Moulinet", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"CAS"}},
+			{ID: "CAS", Name: "Castellan", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("MIL")},
+			{ID: "MIL", Name: "Moulinet", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("CAS")},
 		},
 		NextChainID: 1,
 		NextArmyID:  2,
@@ -252,10 +253,10 @@ func projectTestState() *models.GameState {
 			{ID: p2, Name: "Aliénor", Color: "#2d5f9e"},
 		},
 		Territories: []models.Territory{
-			{ID: "ROS", Name: "Rosemont", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"BOI", "FOU"}},
-			{ID: "BOI", Name: "Boisclair", Terrain: models.TerrainForest, Adjacencies: []models.TerritoryID{"ROS", "BRU"}},
-			{ID: "BRU", Name: "Bruyères", Terrain: models.TerrainHill, Adjacencies: []models.TerritoryID{"BOI", "FOU"}},
-			{ID: "FOU", Name: "Fougères", Terrain: models.TerrainSwamp, Adjacencies: []models.TerritoryID{"BRU", "ROS"}},
+			{ID: "ROS", Name: "Rosemont", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("BOI", "FOU")},
+			{ID: "BOI", Name: "Boisclair", Terrain: models.TerrainForest, Borders: modelstest.PlainBorders("ROS", "BRU")},
+			{ID: "BRU", Name: "Bruyères", Terrain: models.TerrainHill, Borders: modelstest.PlainBorders("BOI", "FOU")},
+			{ID: "FOU", Name: "Fougères", Terrain: models.TerrainSwamp, Borders: modelstest.PlainBorders("BRU", "ROS")},
 		},
 		Nobles: []models.Noble{
 			{ID: "N1", Sex: models.SexMale, Code: "HUG", Name: "Hugues de Rosemont", OwnerID: p1, LocationID: "ROS", Status: models.NobleStatusFree},

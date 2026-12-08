@@ -76,17 +76,10 @@ func isCode(code string) bool {
 	return true
 }
 
-func adjacent(indexes gameIndexes, from, to models.TerritoryID) bool {
+// crosses reports whether the reach goes from from to to.
+func crosses(indexes gameIndexes, reach models.BorderReach, from, to models.TerritoryID) bool {
 	territory := indexes.territoriesByID[from]
-	if territory == nil {
-		return false
-	}
-	for _, adjacentID := range territory.Adjacencies {
-		if adjacentID == to {
-			return true
-		}
-	}
-	return false
+	return territory != nil && territory.Crosses(reach, to)
 }
 
 // ReceivingArmy resolves the army that a chain targets at reception. The first

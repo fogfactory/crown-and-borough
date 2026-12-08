@@ -285,25 +285,23 @@ func (g *GameState) Validate() error {
 		terrs[t.ID] = t
 	}
 
-	// 4. Adjacencies: existing targets, no self-adjacency, no duplicate edge,
-	// strict symmetry (A -> B implies B -> A).
+	// 4. Borders: existing targets, no self-border, a known kind, strict
+	// symmetry (A -> B implies B -> A with the same kind).
 	for i := range g.Territories {
 		t := &g.Territories[i]
-		seen := make(map[TerritoryID]bool, len(t.Adjacencies))
-		for _, a := range t.Adjacencies {
-			if a == t.ID {
-				return fmt.Errorf("models: territory %q: self-adjacency", t.ID)
+		for _, border := range t.Borders {
+			if border.ID == t.ID {
+				return fmt.Errorf("models: territory %q: border with itself", t.ID)
 			}
-			if seen[a] {
-				return fmt.Errorf("models: territory %q: duplicate adjacency %q", t.ID, a)
+			if !border.Kind.IsValid() {
+				return fmt.Errorf("models: territory %q: border %q has unknown kind %q", t.ID, border.ID, border.Kind)
 			}
-			seen[a] = true
-			at := terrs[a]
-			if at == nil {
-				return fmt.Errorf("models: territory %q: adjacency %q does not exist", t.ID, a)
+			other := terrs[border.ID]
+			if other == nil {
+				return fmt.Errorf("models: territory %q: border %q does not exist", t.ID, border.ID)
 			}
-			if !slices.Contains(at.Adjacencies, t.ID) {
-				return fmt.Errorf("models: territory %q: asymmetric adjacency: %q does not list it back", t.ID, a)
+			if !slices.Contains(other.Borders, Border{ID: t.ID, Kind: border.Kind}) {
+				return fmt.Errorf("models: territory %q: asymmetric border: %q does not list it back as %q", t.ID, border.ID, border.Kind)
 			}
 		}
 	}

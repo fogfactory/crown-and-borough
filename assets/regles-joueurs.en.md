@@ -167,7 +167,7 @@ for you: you only write the order lines, one per line, in the form
 
 | Order | Syntax | Effect |
 |---|---|---|
-| Attack | `XXX A YYY` | Enters adjacent `YYY`, fighting if needed. |
+| Attack | `XXX A YYY` | Enters `YYY` across a plain border, fighting if needed. |
 | Defensive support | `XXX S YYY` | Strengthens the army that stays on `YYY`. |
 | Offensive support | `XXX S YYY - ZZZ` | Strengthens the attack from `YYY` to `ZZZ`. |
 | Maneuver | `XXX M DEST1 DEST2 …` | Splits the army among destinations without fighting (see below). |
@@ -179,8 +179,8 @@ for you: you only write the order lines, one per line, in the form
 
 What to remember:
 
-- **Attack and join** target a neighboring territory across a passable
-  border. A join never fights: it fails if the territory is contested.
+- **An attack** targets a neighboring territory across a plain border; **a
+  join** one across a plain border or a marsh. A join never fights: it fails if the territory is contested.
 - **A support** strengthens an army of any player. A defensive support only
   counts if the supported army stays on its territory and does not attack.
   An attack on the supporting army, coming from anywhere but the target,
@@ -211,6 +211,30 @@ appendix C.
 ---
 
 ## 3. Combat
+
+### Borders
+
+Each border between two territories has a type, visible on the map, that decides
+what crosses it:
+
+| Border | Attack | Support | Maneuver |
+|---|---|---|---|
+| Plain | yes | yes | yes |
+| Marsh | no | yes | yes |
+| Lake | no | no | yes |
+| Mountains | no | no | no |
+
+- **An attack** (`A`) only crosses a plain border.
+- **Support** also crosses a marsh. It applies to supports, but also to the
+  join and the dispersal, the retreat, supply, troop recruitment, plague
+  protection, mills and fiefs: a fief does not extend across a lake or across
+  mountains.
+- **The maneuver** (`M`) is the only order that crosses a lake.
+- Two territories that touch only at a point are linked by a lake (only the
+  maneuver crosses it: a shortcut) or by mountains (nothing crosses).
+
+Below, "neighbor" means a territory reached by support (a plain border or a
+marsh); the attack and the maneuver state their own neighborhood.
 
 ### Who wins
 
@@ -913,7 +937,7 @@ card. Army orders are free.
 
 | Syntax | Order |
 |---|---|
-| `XXX A YYY` | Attack or move to an adjacent territory |
+| `XXX A YYY` | Attack or move to a territory across a plain border |
 | `XXX S YYY` | Defensive support of the army on `YYY` |
 | `XXX S YYY - ZZZ` | Offensive support of the attack `YYY` → `ZZZ` |
 | `XXX M DEST1 DEST2 …` | Maneuver: `DEST` = `TER`, `TER/N` or `TER+`, then `*` or `*NNN` to send nobles there |
@@ -1024,7 +1048,7 @@ the order of your sheet.
   merges with the victorious army.
 - **Maneuver.** `XXX M DEST [DEST …]`, where `DEST` is written `TER`,
   `TER/N` or `TER+`, optionally followed by `*NNN` (one noble) or `*` (all
-  remaining nobles). `TER` is adjacent to `XXX` or equal to `XXX`. A bare `TER`
+  remaining nobles). `TER` is across a plain border, a marsh or a lake from `XXX`, or equal to `XXX`. A bare `TER`
   means `TER/1`, `TER/N` sends `N` troops (`N ≥ 1`), `TER+` sends all the
   troops not assigned to the other destinations. Only one `+` is allowed, on
   the last destination. Unassigned troops stay behind when there is no `+`; a
@@ -1084,7 +1108,7 @@ the order of your sheet.
     is left, the order is invalid.
 - **Self-capture.** An army can attack your own empty castle to move in,
   without the castle's defense pushing it back.
-- **Dispersal (deprecated, see `M`).** Destinations are adjacent to the starting territory or equal
+- **Dispersal (deprecated, see `M`).** Destinations are neighbors (plain border or marsh) of the starting territory or equal
   to it, and can repeat. A destination held by the enemy or contested uses up
   no troop. `*` sends all remaining nobles with the group, `*NNN` a single
   noble. Unassigned nobles stay behind as long as a troop remains there; if every

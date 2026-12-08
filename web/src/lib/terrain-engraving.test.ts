@@ -15,8 +15,7 @@ function square(terrain: Terrain, id = 'ROS'): Territory {
       [200, 200],
       [0, 200],
     ],
-    adjacencies: [],
-    impassable: [],
+    borders: [],
   }
 }
 

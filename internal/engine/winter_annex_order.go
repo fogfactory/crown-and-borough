@@ -96,10 +96,11 @@ func (order annexTerritoryOrder) Apply(ctx *ExecutionContext) {
 }
 
 // fiefAdjacentTo reports whether territoryID borders a territory of fief
-// through a crossable border.
+// across a plain border or a marsh (the support adjacency: a fief does not
+// span a lake).
 func fiefAdjacentTo(ctx *resolutionContext, fief *models.Fief, territoryID models.TerritoryID) bool {
 	for _, member := range fief.Territories {
-		if ctx.isAdjacent(member, territoryID) {
+		if ctx.crosses(models.ReachSupport, member, territoryID) {
 			return true
 		}
 	}

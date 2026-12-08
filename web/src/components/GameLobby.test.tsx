@@ -21,8 +21,7 @@ const candidateMap: CandidateMapData = {
       terrain: 'plain',
       village: false,
       points: square(0, 0),
-      adjacencies: ['BBB'],
-      impassable: [],
+      borders: [{ id: 'BBB', kind: 'none' }],
     },
     {
       id: 'BBB',
@@ -30,8 +29,10 @@ const candidateMap: CandidateMapData = {
       terrain: 'forest',
       village: true,
       points: square(10, 0),
-      adjacencies: ['AAA', 'CCC'],
-      impassable: [],
+      borders: [
+        { id: 'AAA', kind: 'none' },
+        { id: 'CCC', kind: 'none' },
+      ],
     },
     {
       id: 'CCC',
@@ -39,8 +40,7 @@ const candidateMap: CandidateMapData = {
       terrain: 'hill',
       village: false,
       points: square(20, 0),
-      adjacencies: ['BBB'],
-      impassable: [],
+      borders: [{ id: 'BBB', kind: 'none' }],
     },
   ],
   regions: [

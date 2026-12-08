@@ -126,7 +126,7 @@ func TestCreateGameStartingOutposts(t *testing.T) {
 		adjacencyByID := make(map[models.TerritoryID][]models.TerritoryID, len(game.Territories))
 		for _, territory := range game.Territories {
 			terrainByID[territory.ID] = territory.Terrain
-			adjacencyByID[territory.ID] = territory.Adjacencies
+			adjacencyByID[territory.ID] = territory.Neighbors(models.ReachSupport)
 		}
 
 		for _, player := range game.Players {
@@ -323,7 +323,7 @@ func TestCreateGameCountsCastlesVillagesAndStartingTerritories(t *testing.T) {
 		}
 		adjacencies := make(map[models.TerritoryID][]models.TerritoryID, len(game.Territories))
 		for _, territory := range game.Territories {
-			adjacencies[territory.ID] = territory.Adjacencies
+			adjacencies[territory.ID] = territory.Neighbors(models.ReachSupport)
 		}
 
 		infrastructures := make(map[models.InfraID]models.Infrastructure, len(game.Infrastructures))
@@ -565,7 +565,7 @@ func TestResolveTurnRejectsNonAdjacentChain(t *testing.T) {
 	noble := game.Nobles[0]
 	start := territoryByID(game.Territories, noble.LocationID)
 	nextID := models.TerritoryID("")
-	for _, adjacentID := range start.Adjacencies {
+	for _, adjacentID := range start.Neighbors(models.ReachAttack) {
 		if game.TerritoryStates[adjacentID].Army == nil {
 			nextID = adjacentID
 			break
@@ -581,7 +581,7 @@ func TestResolveTurnRejectsNonAdjacentChain(t *testing.T) {
 			continue
 		}
 		adjacentToNext := false
-		for _, adjacentID := range next.Adjacencies {
+		for _, adjacentID := range next.Neighbors(models.ReachAttack) {
 			if adjacentID == territory.ID {
 				adjacentToNext = true
 				break
@@ -614,7 +614,7 @@ func TestResolveTurnRejectsNonAdjacentChain(t *testing.T) {
 	if len(inputErrors.Errors) != 1 || inputErrors.Errors[0].Code != orders.ValidationCodeNotAdjacent {
 		t.Fatalf("input errors = %#v, want one not_adjacent error", inputErrors.Errors)
 	}
-	if !strings.Contains(inputErrors.Errors[0].Message, "not adjacent") {
+	if !strings.Contains(inputErrors.Errors[0].Message, "not next to") {
 		t.Fatalf("input error message = %q, want explicit adjacency text", inputErrors.Errors[0].Message)
 	}
 	if after, _ := json.Marshal(game); !reflect.DeepEqual(before, after) {

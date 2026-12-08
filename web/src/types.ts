@@ -553,8 +553,20 @@ export interface Territory {
   terrain: Terrain
   village: boolean
   points: Point[]
-  adjacencies: string[]
-  impassable: string[]
+  /** The border with each neighbor, tagged with what it allows. */
+  borders: MapBorder[]
+}
+
+/**
+ * What a border allows: `none` is a plain border (attack, support and
+ * manoeuvre), a marsh allows support and manoeuvre, a lake manoeuvre only and
+ * mountains nothing.
+ */
+export type BorderKind = 'none' | 'marsh' | 'lake' | 'mountains'
+
+export interface MapBorder {
+  id: string
+  kind: BorderKind
 }
 
 export interface Region {
@@ -592,12 +604,15 @@ export interface Fief {
 
 /**
  * A vertex shared by two territories that have no frontier in common: they
- * touch only at that point and are not adjacent.
+ * touch only at that point. A lake contact lets an army manoeuvre from one to
+ * the other (a shortcut), a mountains contact allows nothing.
  */
 export interface CornerContact {
   point: Point
   /** Territory codes, sorted. */
   between: [string, string]
+  /** The most restrictive kind among the pairs touching at the vertex. */
+  kind: 'lake' | 'mountains'
 }
 
 export interface MapData {

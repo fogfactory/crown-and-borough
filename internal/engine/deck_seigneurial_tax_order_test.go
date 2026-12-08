@@ -197,7 +197,7 @@ func TestSeigneurialTaxDoublingCanceledWhenCapitalCapturedSameTurn(t *testing.T)
 	state.TerritoryStates["ENY"] = models.TerritoryState{}
 	for i := range state.Territories {
 		if state.Territories[i].ID == "FCP" {
-			state.Territories[i].Adjacencies = append(state.Territories[i].Adjacencies, "ENY")
+			state.Territories[i].Borders = append(state.Territories[i].Borders, models.Border{ID: "ENY", Kind: models.BorderNone})
 		}
 	}
 	state.Armies = []models.Army{{ID: "A1", OwnerID: "P2", TerritoryID: "ENY", Size: 3}}

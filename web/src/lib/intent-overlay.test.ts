@@ -32,8 +32,10 @@ const map: MapData = {
         [50, 50],
         [0, 50],
       ],
-      adjacencies: ['BRU', 'CHA'],
-      impassable: [],
+      borders: [
+        { id: 'BRU', kind: 'none' },
+        { id: 'CHA', kind: 'none' },
+      ],
     },
     {
       id: 'BRU',
@@ -46,8 +48,10 @@ const map: MapData = {
         [100, 50],
         [50, 50],
       ],
-      adjacencies: ['ROS', 'CHA'],
-      impassable: [],
+      borders: [
+        { id: 'ROS', kind: 'none' },
+        { id: 'CHA', kind: 'none' },
+      ],
     },
     {
       id: 'CHA',
@@ -60,8 +64,10 @@ const map: MapData = {
         [50, 100],
         [0, 100],
       ],
-      adjacencies: ['ROS', 'BRU'],
-      impassable: [],
+      borders: [
+        { id: 'ROS', kind: 'none' },
+        { id: 'BRU', kind: 'none' },
+      ],
     },
   ],
 }
@@ -113,8 +119,10 @@ const supportMap: MapData = {
         [50, 50],
         [0, 50],
       ],
-      adjacencies: ['BOR', 'CID'],
-      impassable: [],
+      borders: [
+        { id: 'BOR', kind: 'none' },
+        { id: 'CID', kind: 'none' },
+      ],
     },
     {
       id: 'BOR',
@@ -127,8 +135,10 @@ const supportMap: MapData = {
         [100, 50],
         [50, 50],
       ],
-      adjacencies: ['ART', 'CID'],
-      impassable: [],
+      borders: [
+        { id: 'ART', kind: 'none' },
+        { id: 'CID', kind: 'none' },
+      ],
     },
     {
       id: 'CID',
@@ -141,8 +151,10 @@ const supportMap: MapData = {
         [100, 100],
         [50, 100],
       ],
-      adjacencies: ['ART', 'BOR'],
-      impassable: [],
+      borders: [
+        { id: 'ART', kind: 'none' },
+        { id: 'BOR', kind: 'none' },
+      ],
     },
   ],
 }
@@ -355,6 +367,44 @@ describe('buildIntentions', () => {
     })
 
     expect(intention.segments[0].nobles).toEqual(['*'])
+  })
+
+  describe('across a lake and a marsh', () => {
+    // ROS-BRU is a lake and ROS-CHA a marsh, on both sides.
+    const withKinds = (kinds: Record<string, 'lake' | 'marsh'>) => ({
+      ...map,
+      territories: map.territories.map((territory) => ({
+        ...territory,
+        borders: territory.borders.map((border) => {
+          const key = [territory.id, border.id].sort().join('-')
+          return key in kinds ? { ...border, kind: kinds[key] } : border
+        }),
+      })),
+    })
+    const watery = withKinds({ 'BRU-ROS': 'lake', 'CHA-ROS': 'marsh' })
+    const draw = (line: string) =>
+      buildIntentions(watery, stateWith(), 'P1', { HUG: `HUG\n${line}` })
+
+    it('lets only the manoeuvre order cross the lake', () => {
+      const leg: Order = {
+        type: 'maneuver',
+        position: 'ROS',
+        liaison: 'single',
+        legs: [{ target: 'BRU', troops: 1 }],
+      }
+      expect(
+        buildIntentionsFromOrders(watery, stateWith(), 'P1', { HUG: [leg] }),
+      ).toHaveLength(1)
+      expect(draw('ROS J BRU')).toEqual([])
+      expect(draw('ROS S BRU')).toEqual([])
+      expect(draw('ROS A BRU')).toEqual([])
+    })
+
+    it('lets a marsh carry a support and a join but not an attack', () => {
+      expect(draw('ROS J CHA')).toHaveLength(1)
+      expect(draw('ROS S CHA')).toHaveLength(1)
+      expect(draw('ROS A CHA')).toEqual([])
+    })
   })
 
   it('ignores a maneuver whose legs leave the neighbourhood', () => {
@@ -920,8 +970,7 @@ describe('buildIntentions', () => {
           [x + 50, y + 50],
           [x, y + 50],
         ] as [number, number][],
-        adjacencies,
-        impassable: [],
+        borders: adjacencies.map((neighbor) => ({ id: neighbor, kind: 'none' as const })),
       })
       const apartMap: MapData = {
         territories: [

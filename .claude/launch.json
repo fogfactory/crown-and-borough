@@ -62,6 +62,15 @@
         "--fg"
       ],
       "port": 8080
+    },
+    {
+      "name": "demo-frontiers",
+      "runtimeExecutable": "scripts/demo.sh",
+      "runtimeArgs": [
+        "frontiers",
+        "--fg"
+      ],
+      "port": 8080
     }
   ]
 }

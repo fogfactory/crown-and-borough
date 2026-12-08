@@ -17,7 +17,14 @@ function territory(
   adjacencies: string[] = [],
   village = false,
 ): Territory {
-  return { id, name, terrain: 'plain', village, points: [], adjacencies, impassable: [] }
+  return {
+    id,
+    name,
+    terrain: 'plain',
+    village,
+    points: [],
+    borders: adjacencies.map((id) => ({ id, kind: 'none' as const })),
+  }
 }
 
 const territories = [
@@ -124,20 +131,63 @@ describe('suggestCodes', () => {
 
 describe('chain suggestions', () => {
   it('opens a chain on the armies, the player first', () => {
-    expect(chainCodes('')).toEqual(['RVE', 'REV'])
-    expect(chainCodes('RAI\n')).toEqual(['RVE', 'REV'])
-    expect(chainCodes('H ')).toEqual(['RVE', 'REV'])
+    expect(chainCodes('')).toEqual(['RVE'])
+    expect(chainCodes('RAI\n')).toEqual(['RVE'])
+    expect(chainCodes('H ')).toEqual(['RVE'])
   })
 
   it('offers the neighbours after a move and the position or a neighbour in a dispersion', () => {
     expect(chainCodes('RVE A ')).toEqual(['ECP', 'RLG'])
     expect(chainCodes('RVE D ')).toEqual(['RVE', 'ECP', 'RLG'])
-    expect(chainCodes('RVE S RLG - ')).toEqual(['RVE'])
+    expect(chainCodes('RVE S RLG - ')).toEqual([])
+  })
+
+  it('offers each order the neighbours it can cross: only M crosses a lake', () => {
+    const kinds = ['none', 'marsh', 'lake', 'mountains'] as const
+    const mixed = buildCodeIndex({
+      territories: [
+        {
+          ...territory('RVE', 'Rochevent'),
+          borders: [
+            { id: 'PLA', kind: kinds[0] },
+            { id: 'MAR', kind: kinds[1] },
+            { id: 'LAC', kind: kinds[2] },
+            { id: 'MON', kind: kinds[3] },
+          ],
+        },
+        territory('PLA', 'Plaine', ['FAR']),
+        territory('MAR', 'Marais', ['FAR']),
+        territory('FAR', 'Lointain', ['PLA', 'MAR']),
+        territory('LAC', 'Lac'),
+        territory('MON', 'Monts'),
+      ],
+      state,
+      player: 'P1',
+      regions: [],
+      nobleCards: [],
+      specialCards: [],
+      calamities: [],
+      aids: { excommunicable: [], rituals: [] } as unknown as WinterAids,
+    })
+    const suggest = (textBefore: string) =>
+      chainSuggester(mixed)('', textBefore).map((suggestion) => suggestion.code)
+    expect(suggest('RVE A ')).toEqual(['PLA'])
+    // A support: the army on a support neighbour, or one two steps away that
+    // attacks a support neighbour.
+    expect(suggest('RVE S ')).toEqual(['PLA', 'MAR', 'FAR'])
+    // Then the territory `XXX` supports into and `YYY` attacks.
+    expect(suggest('RVE S FAR - ')).toEqual(['PLA', 'MAR'])
+    expect(suggest('RVE S PLA - ')).toEqual([])
+    expect(suggest('RVE J ')).toEqual(['PLA', 'MAR'])
+    expect(suggest('RVE D ')).toEqual(['RVE', 'PLA', 'MAR'])
+    expect(suggest('RVE M ')).toEqual(['RVE', 'PLA', 'MAR', 'LAC'])
+    // The head of a line is always an army of the player.
+    expect(suggest('(RVE S PLA)\n')).toEqual(['RVE'])
   })
 
   it('follows the army along the chain', () => {
     expect(chainCodes('RVE A ECP\n')).toEqual(['ECP', 'RVE'])
-    expect(chainCodes('(RVE S ECP)\n')).toEqual(['RVE', 'ECP', 'RLG'])
+    expect(chainCodes('(RVE S ECP)\n')).toEqual(['RVE'])
   })
 
   it('follows the army to the last destination of a dispersion', () => {

@@ -212,7 +212,6 @@ const REASON_KEYS: Record<string, MessageKey> = {
   attack_wins: 'reports.reason.attack_wins',
   defense_holds: 'reports.reason.defense_holds',
   standoff: 'reports.reason.standoff',
-  non_adjacent_destination: 'reports.reason.non_adjacent_destination',
   allied_destination: 'reports.reason.allied_destination',
   combat_lost: 'reports.reason.combat_lost',
   dislodged: 'reports.reason.dislodged',
@@ -241,7 +240,6 @@ const REASON_KEYS: Record<string, MessageKey> = {
   unknown_support_target: 'reports.reason.unknown_support_target',
   invalid_defensive_support: 'reports.reason.invalid_defensive_support',
   invalid_offensive_support: 'reports.reason.invalid_offensive_support',
-  non_adjacent_disperse_destination: 'reports.reason.non_adjacent_disperse_destination',
   invalid_disperse_assignment_destination:
     'reports.reason.invalid_disperse_assignment_destination',
   duplicate_disperse_wildcard: 'reports.reason.duplicate_disperse_wildcard',
