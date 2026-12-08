@@ -61,15 +61,16 @@ Les cartes se répartissent désormais en deux familles, sans effet croisé :
 
 | Carte | Effet économique dans sa région |
 |---|---|
-| Mauvais temps | Moulins à l'arrêt (0 R), en plus du blocage des mouvements. |
-| Beau temps | Annule le mauvais temps ; sinon, production des moulins doublée. |
-| Mauvaise récolte | Rations de terrain et revenu territorial supprimés. |
-| Récolte abondante | Annule la mauvaise récolte ; sinon, rations de terrain et revenu territorial doublés. |
+| Mauvais temps | Moulins et villages à l'arrêt (0 R), en plus du blocage des mouvements. |
+| Beau temps | Annule le mauvais temps ; sinon, production des moulins et des villages doublée. |
+| Mauvaise récolte | Rations de terrain, rente seigneuriale et revenu d'occupation supprimés. |
+| Récolte abondante | Annule la mauvaise récolte ; sinon, rations de terrain, rente seigneuriale et revenu d'occupation doublés. |
 
 Les bonus additifs de la v1 (`bonus_mill_production`, `bonus_army_ration`)
-sont retirés de la balance. La récolte s'applique au revenu territorial
-(territoires et villages, voir ci-dessous) exactement de la même façon,
-dans la région du territoire qui produit ce revenu.
+sont retirés de la balance. La récolte s'applique à la rente seigneuriale et au revenu d'occupation
+(voir ci-dessous) exactement de la même façon, dans la région du territoire qui
+produit ce revenu ; la météo s'applique à la production physique des villages
+et des moulins.
 
 ## Position de départ
 
@@ -100,135 +101,198 @@ porte aucune infrastructure ni aucune ressource propre à la création, mais
 étant adjacent à la capitale (un château), il satisfait la condition de
 voisinage productif requise pour y construire un moulin dès le premier hiver.
 
-## Revenu territorial
+## Rente seigneuriale et revenu d'occupation
 
-Issue : [#192](https://github.com/fogfactory/crown-and-borough/issues/192)
-(hors fief), revenu dirigé vers la capitale d'un fief par
-[#196](https://github.com/fogfactory/crown-and-borough/issues/196).
-**Appliqué.**
+Issues : [#192](https://github.com/fogfactory/crown-and-borough/issues/192)
+(hors fief), [#196](https://github.com/fogfactory/crown-and-borough/issues/196)
+(fiefs), [#927](https://github.com/fogfactory/crown-and-borough/issues/927)
+(noble, bonus, occupation).
 
-- À chaque tour d'action (printemps, été, automne ; jamais en hiver), chaque
-  territoire contrôlé rapporte `territory_income` R (1), plus
-  `village_income` R (1) par niveau du village qu'il porte (un village de
-  niveau 0 ne rapporte rien de plus que le territoire).
-- Le revenu est crédité en **fin de tour**, avec le reste du ravitaillement
-  ([#208](https://github.com/fogfactory/crown-and-borough/issues/208)), sur le
-  contrôle territorial définitif du tour : un territoire capturé pendant le
-  tour verse son revenu à son nouveau contrôleur, pas à celui du début de
-  tour. Il n'est pas acheminé par le réseau et ne peut pas être intercepté.
-- Hors fief, il est versé au stock de la **capitale du joueur**. Sans
-  capitale (ou si elle vient de tomber), le revenu de **chaque territoire**
-  est calculé indépendamment : il va au château contrôlé le plus proche
-  (distance dans le graphe de soutien, départage par trigramme), sinon au
-  village contrôlé le plus proche, sinon il est perdu. Deux territoires du
-  même joueur peuvent donc alimenter des destinations différentes le même
-  tour tant qu'aucune capitale n'existe.
-- Dans un fief, il est versé au stock de la **capitale du fief** — y compris
-  lorsque le territoire producteur ou la capitale du fief elle-même est
-  occupée par une armée adverse, le revenu n'étant jamais intercepté par
-  l'occupant. Le rapport de revenu compte une ligne par fief et, hors fief, une
-  ligne par région (et par destination) : un fief dont la capitale coïncide
-  avec la capitale du joueur produit donc une ligne distincte de celle du
-  reste du domaine, même s'ils partagent la même destination. Une ligne de
-  fief liste ses territoires et les niveaux de ses villages ; un moulin se
-  compte sur la ligne de son fief, ou de sa région hors fief. Lorsque la capitale d'un fief taxé
-  ([#189](https://github.com/fogfactory/crown-and-borough/issues/189)) est
-  capturée pendant le tour même où la taxe seigneuriale s'applique, la taxe
-  est annulée pour ce tour de transition : personne ne touche le doublement,
-  ni l'ancien ni le nouveau détenteur du fief.
-- La production de base des châteaux et villages contrôlés
-  (`base_production`) est supprimée : le revenu territorial la remplace. Le
-  revenu territorial et la production des moulins restent deux flux
-  distincts ; la règle de destination unique d'un moulin est précisée par
-  [#195](https://github.com/fogfactory/crown-and-borough/issues/195)
-  ci-dessous.
-- Un village **neutre** continue de produire `village_income` R par niveau et
-  par tour dans son propre stock, récupéré à sa capture, qu'il n'ait jamais été tenu ou qu'il
-  vienne d'être abandonné faute d'ancrage
-  ([#215](https://github.com/fogfactory/crown-and-borough/issues/215)), comme
-  un moulin sans contrôleur (voir « Moulins » ci-dessous).
+L'économie repose sur deux flux distincts :
+
+- les **revenus directs** : la **rente seigneuriale** (territoires d'un
+  fief) et le **revenu d'occupation** (territoires occupés par une armée) sont
+  versés directement à une capitale ; ils sont décrits dans cette section ;
+- la **production physique** : villages et moulins sont des infrastructures
+  dont la production reste en stock sur place et ne se déplace que par le
+  ravitaillement des armées, un ordre de transfert ou l'hiver (voir
+  « Production physique » ci-dessous).
+
+Les deux flux se distinguent par leur destination, par la façon dont ils sont
+comptés et par les cartes qui les touchent : la récolte agit sur les revenus
+directs, la météo sur la production physique.
+
+Hors fief, un territoire n'est tenu que par la présence d'une armée : il n'y a
+donc pas de territoire « contrôlé » distinct de « occupé », seulement des
+territoires occupés.
+
+### Rente seigneuriale
+
+Un territoire membre d'un fief rapporte `seigneurial_rent` R (1) à chaque tour
+d'action (printemps, été, automne ; jamais en hiver), versés à la **capitale du
+fief**. Deux bonus à plat s'y ajoutent, sans dépendre d'un niveau :
+
+- **bonus de village** (`village_bonus`, 1 R) : sur tout territoire portant un
+  village de niveau 1 ou plus ;
+- **bonus de capitale de fief** (`fief_capital_bonus`, 1 R) : sur la capitale
+  d'un fief.
+
+La rente est versée **sur la capitale du fief**. Si une armée adverse occupe la
+capitale du fief, la rente de **tout le fief** est perdue tant que l'occupation
+dure. Un territoire d'un fief **occupé contre son détenteur** ne verse pas non
+plus de rente (bonus compris) tant que l'occupation dure : le détenteur la perd, et
+l'occupant ne la touche pas non plus au titre de la rente (il relève du revenu
+d'occupation ci-dessous). Fonder ou étendre un fief rapporte ainsi une rente
+sans qu'une armée ni un noble ait à tenir chaque case.
+
+La taxe seigneuriale double la rente d'un fief (voir « Taxes »).
+
+### Revenu d'occupation
+
+Un territoire occupé par une armée rapporte à la **capitale du joueur
+occupant** `occupation_income` R (1) plus le bonus de village, **seulement si
+un noble du joueur est présent sur la case**. Ce revenu s'applique :
+
+- à un territoire hors fief tenu par une armée du joueur ;
+- à un territoire d'un fief adverse, ou la capitale d'un joueur, occupé contre
+  son détenteur par une armée du joueur.
+
+Il ne s'applique pas à un territoire membre d'un fief du joueur occupant, dont
+la rente suffit. La capitale du joueur hors fief rapporte `occupation_income` R
+à sa propre capitale sans exiger de noble tant qu'elle n'est pas occupée par
+une armée adverse ; occupée contre son contrôleur, elle ne rapporte rien à
+celui-ci, et l'occupant touche le revenu d'occupation selon la règle ci-dessus.
+La taxe seigneuriale ne double jamais un revenu d'occupation.
+
+### Versement, calamités et rapport
+
+Les revenus directs sont crédités en **fin de tour**, avec le reste du
+ravitaillement ([#208](https://github.com/fogfactory/crown-and-borough/issues/208)),
+sur l'occupation et le contrôle définitifs du tour. Ils ne sont pas acheminés
+par le réseau et ne peuvent pas être interceptés.
+
+- Sans capitale (ou si elle vient de tomber), le revenu d'occupation de
+  **chaque territoire** est calculé indépendamment : il va au château contrôlé
+  le plus proche (distance dans le graphe de soutien, départage par
+  trigramme), sinon au village contrôlé le plus proche, sinon il est perdu.
+- La famine supprime la rente seigneuriale et le revenu d'occupation des
+  territoires de sa région ; la Récolte abondante les double.
+- Le rapport de revenu compte une ligne par fief (rente) et, hors fief, une
+  ligne par région et par destination (revenu d'occupation). Une ligne de fief
+  liste ses territoires et les villages qu'ils portent ; un moulin se compte
+  sur la ligne de son fief, ou de sa région hors fief. Le rapport signale en
+  outre les **rentes perdues** (territoire de fief occupé), les **revenus
+  d'occupation** perçus, les occupations sans noble (sans revenu) et les
+  lignes de ravitaillement coupées.
+
+### Taxes
+
+La taxe seigneuriale ([#189](https://github.com/fogfactory/crown-and-borough/issues/189))
+double la rente seigneuriale d'un fief, bonus compris, pour le tour. Elle ne
+double jamais un revenu d'occupation ni la production physique d'une
+infrastructure. Lorsque la capitale d'un fief taxé est capturée pendant le tour
+même où la taxe s'applique, la taxe est annulée pour ce tour de transition :
+personne ne touche le doublement, ni l'ancien ni le nouveau détenteur du fief.
+
+La taxe royale ([politique.md](politique.md#pouvoirs-royaux)) crée, pour la
+capitale du joueur du roi, un supplément égal à la rente du fief, lorsque le
+seigneur ne taxe pas ce fief le même tour ; le fief garde sa rente.
+
+La dîme ([religieux.md](religieux.md#dîme)) ne touche que les moulins d'un
+évêché, jamais la rente. Les deux mécaniques portent sur des flux disjoints et
+ne peuvent pas entrer en conflit sur le même territoire le même tour.
 
 ## Flux de la ressource R
 
 | Source | Bénéficiaire par défaut | Avec taxe |
 |---|---|---|
-| Territoire d'un fief, sans village | 1 R → capitale du fief | Seigneur : 2 R → capitale du fief. Roi (si le seigneur ne taxe pas ce tour) : +1 R → capitale du roi, 1 R de base reste au fief |
-| Territoire d'un fief, avec village de niveau `L` | `1 + L` R → capitale du fief (1 territoire + `L` pour le village) | Seigneur : `2 × (1 + L)` R → capitale du fief. Roi (si non taxé localement) : +`1 + L` R → capitale du roi, `1 + L` R de base restent au fief |
-| Territoire contrôlé hors fief, sans village | 1 R → capitale du joueur | — (pas de taxe hors fief) |
-| Territoire contrôlé hors fief, avec village de niveau `L` | `1 + L` R → capitale du joueur | — |
-| Village neutre de niveau `L` | `L` R → son propre stock | — |
-| Moulin sans contrôleur (niveau `N`) | `N` R → son propre stock | Dîme : `N` R → capitale du joueur qui a joué la dîme |
+| Territoire d'un fief (rente seigneuriale) | `1` R, plus bonus de village et, pour la capitale, bonus de capitale de fief → capitale du fief. Rien tant que le territoire est occupé contre son détenteur | Seigneur : le total est doublé → capitale du fief. Roi (si le seigneur ne taxe pas ce tour) : supplément égal → capitale du roi, la rente de base reste au fief |
+| Territoire occupé (revenu d'occupation) avec un noble de l'occupant, hors fief de l'occupant | `1` R, plus bonus de village → capitale de l'occupant | — |
+| Capitale du joueur hors fief, non occupée par l'adversaire | `1` R → capitale du joueur, sans noble | — |
+| Village de niveau `L` | `L` R (`village_production` par niveau) → son propre stock | — |
+| Moulin (niveau `N`) | `N` R (`mill_production` par niveau) → stock du village le plus proche à portée, sinon du château le plus proche à portée, de même allégeance ; sinon son propre stock | Dîme (carte Impôts jouée par un évêque ou un cardinal sur l'évêché, par le pape sur tous les évêchés) : `N` R → capitale du joueur qui a joué la dîme, au lieu du village ou château |
 | Rente royale | 1 R par fief constitué, créé (non prélevé), → capitale du joueur du roi ; la reine reçoit la moitié arrondie au supérieur → capitale de son joueur | — ([politique.md](politique.md#rente)) |
-| Moulin (niveau `N`) | `N` R → château adjacent du même contrôleur, sinon village adjacent du même contrôleur, sinon reste sur le moulin | Dîme (carte Impôts jouée par un évêque ou un cardinal sur l'évêché, par le pape sur tous les évêchés) : `N` R → capitale du joueur qui a joué la dîme, au lieu du village/château adjacent |
 
-La taxe du seigneur ([#189](https://github.com/fogfactory/crown-and-borough/issues/189))
-, la taxe royale ([politique.md](politique.md#pouvoirs-royaux)) et la dîme
-([religieux.md](religieux.md#dîme)) sont appliquées par le moteur.
+## Production physique
 
-La taxe seigneuriale double toujours exactement le revenu de territoire,
-village inclus ; elle ne touche jamais la production des moulins. La dîme
-(voir [religieux.md](religieux.md)) fait l'inverse : elle ne touche que les
-moulins d'un évêché, jamais le revenu de territoire. Les deux mécaniques
-portent donc sur des flux disjoints et ne peuvent pas entrer en conflit sur le
-même territoire le même tour.
+Issues : [#195](https://github.com/fogfactory/crown-and-borough/issues/195),
+[#927](https://github.com/fogfactory/crown-and-borough/issues/927).
 
-## Moulins
+Un village et un moulin produisent à chaque tour d'action, en fin de tour, sur
+le contrôle et l'occupation définitifs du tour, avec la météo de leur région
+(Mauvais temps : 0 R ; Beau temps : production doublée). Un moulin pillé par un ordre de pillage (`P`) pendant
+la résolution des mouvements produit dès ce tour-là selon son niveau après
+pillage (rien s'il a disparu).
 
-Issue : [#195](https://github.com/fogfactory/crown-and-borough/issues/195).
-**Appliqué.**
+Cette production est un **stock posé sur une case**. Il ne rejoint une capitale
+que par l'hiver ; pendant les tours d'action, il ne se déplace que pour
+nourrir une armée (voir « Grille de ravitaillement ») ou par un ordre de
+transfert (`T`, voir « Transfert de ressources »).
 
-La production des moulins suit le même timing de fin de tour que le revenu
-territorial et la famine ([#208](https://github.com/fogfactory/crown-and-borough/issues/208)) :
-elle se calcule sur le contrôle et l'occupation définitifs du tour, avec les
-mêmes calamités météo (mauvais temps, Beau temps). L'algorithme de production
-et de destination d'un moulin lui-même n'en est pas modifié. Un moulin pillé
-par un ordre de pillage (`P`) pendant la résolution des mouvements produit
-dès ce tour-là selon son niveau après pillage (rien s'il a disparu) : le
-pillage précède le calcul de fin de tour.
+### Village
 
-Un moulin de niveau `N` produit `N` R (`2N` sous le Beau temps, 0 sous le
-mauvais temps) et verse sa production à **une seule** infrastructure, dans cet
-ordre de préférence :
+Un village de niveau `L` produit `L` R (`village_production` par niveau) dans son
+propre stock. Le Mauvais temps l'arrête et le Beau temps la double, dans la
+région du village. Un village de niveau 0 est en ruine et ne produit rien. Le
+stock d'un village reste sur sa case, qu'il soit neutre, tenu ou occupé : il
+revient à l'armée qui occupe la case (voir « Territoire occupé contre son
+contrôleur » ci-dessous), même après avoir été abandonné faute d'ancrage
+([#215](https://github.com/fogfactory/crown-and-borough/issues/215)).
 
-1. le château adjacent **contrôlé par le même joueur que la case du moulin** ;
-2. sinon le village adjacent, même exigence de contrôle ;
-3. sinon la case du moulin elle-même.
+### Moulin
 
-Un château ou un village adjacent contrôlé par un autre joueur est ignoré : on
-passe au candidat suivant plutôt que de lui verser la production. Entre
-plusieurs candidats du même type et du même contrôleur, le départage se fait
-par trigramme, comme pour le revenu territorial (#192). Un moulin ne compte
-donc que pour une seule infrastructure.
+Un moulin de niveau `N` produit `N` R (`mill_production` par niveau ; `2N` sous le Beau temps, 0 sous le
+mauvais temps). Il verse sa production à **une seule** infrastructure, sans
+exigence d'adjacence, à une distance d'au plus `supply_range` cases (la portée
+de ravitaillement) : le **village le plus proche**, sinon le **château le plus
+proche**, **à condition de même allégeance** :
 
-Un moulin **sans contrôleur** — hors fief et hors capitale, sans armée d'un
+- un moulin contrôlé par un joueur alimente une infrastructure contrôlée par
+  le même joueur ;
+- un moulin neutre alimente une infrastructure neutre.
+
+Si l'infrastructure la plus proche est d'une autre allégeance, ou s'il n'existe
+ni village ni château à portée, le moulin produit sur sa propre case. Une ruine n'est jamais une destination, sauf le château capitale
+d'un fief. Seuls les moulins sont captés par la dîme.
+
+La distance « la plus proche » se mesure en nombre d'étapes dans le graphe de
+soutien (chemin franchissable, voir [frontieres.md](frontieres.md)). Le chemin
+ne traverse aucune case occupée par une armée adverse du moulin (toute armée
+d'un joueur, pour un moulin neutre) ; il peut en revanche s'arrêter sur la case
+de destination, même occupée : le stock y est alors soumis à
+« Territoire occupé contre son contrôleur ». Un moulin qu'aucun chemin
+n'atteint produit sur sa propre case. Les égalités se départagent par
+trigramme croissant. Un village l'emporte toujours sur un château, quelle que
+soit la distance.
+
+Un moulin sans contrôleur — hors fief et hors capitale, sans armée d'un
 joueur dessus, qu'il n'ait jamais été tenu ou qu'il vienne d'être abandonné
 ([#470](https://github.com/fogfactory/crown-and-borough/issues/470)) —
-produit toujours sur sa propre case, jamais pour un voisin (pas même un
-village neutre adjacent), par analogie avec le village neutre qui accumule
-son propre stock. Sa production suit les mêmes cartes météo (mauvais temps,
-Beau temps) et la même dîme que celle de tout moulin de l'évêché : une dîme
-la détourne vers la capitale du joueur qui l'a jouée. Le stock accumulé reste
-inaccessible tant que le moulin n'a pas de contrôleur.
+alimente donc une infrastructure neutre, sinon produit sur sa propre case. Sa
+production suit les mêmes cartes météo et la même dîme que celle de tout moulin
+de l'évêché.
 
-Une production restée sur un moulin isolé ou accumulée par un moulin sans
-contrôleur n'est pas automatiquement acheminée pendant les tours d'action.
-Elle rend la case du moulin éligible comme source de ravitaillement pour son
-contrôleur (au même titre qu'un château ou un village) : l'armée qui prend
-le contrôle d'un moulin neutre s'y ravitaille donc dès la fin de ce tour. Son
-contrôleur peut aussi l'expédier par un ordre de transfert (`T`, voir
-ci-dessous) porté par une armée stationnée sur le moulin.
+Une production restée sur la case d'un moulin rend cette case éligible comme
+source de ravitaillement pour l'armée qui la tient : l'armée qui prend le
+contrôle d'un moulin neutre s'y ravitaille dès la fin de ce tour. Son
+contrôleur peut aussi l'expédier par un ordre de transfert (`T`) porté par une
+armée stationnée sur le moulin.
+
+### Territoire occupé contre son contrôleur
+
+Lorsqu'une armée occupe un territoire contrôlé contre son contrôleur, les
+stocks de la case (village, château, moulin, cache) restent sur place :
+
+- le contrôleur n'y a plus accès tant que l'occupation dure ;
+- l'occupant peut les consommer pour nourrir ses armées (ravitaillement « au
+  plus proche ») ou les expédier par un ordre de transfert ;
+- ils ne migrent pas en hiver et ne servent à aucun paiement d'hiver.
+
+La production d'un village ou d'un moulin de la case continue d'y être versée
+selon les règles ci-dessus, et reste soumise à ces mêmes accès.
 
 En hiver, le stock d'un moulin est conservé à `ceil(stock / 2)`, comme celui
-d'un château ou d'un village. Le stock conservé d'un moulin contrôlé est
-ensuite versé en entier à l'infrastructure qui reçoit sa production (château
-adjacent du même contrôleur, sinon village, sur le contrôle du début de
-l'hiver), qui le rapatrie vers la capitale avec son propre stock, sous ses
-plafonds habituels. Le stock reste sur le moulin lorsque celui-ci est isolé,
-lorsque le moulin ou cette infrastructure est occupé contre son contrôleur,
-lorsque le joueur n'a pas de capitale, ou lorsque le moulin n'a pas de
-contrôleur. Lorsqu'un pillage fait disparaître un moulin de niveau 1, le stock reste sur la
-case comme une cache ordinaire, perdue en fin d'hiver comme tout stock hors
-château, village, moulin ou dépôt.
+d'un château ou d'un village, et reste sur la case du moulin.
 
 ### Construction contre amélioration
 
@@ -236,19 +300,15 @@ La contrainte de voisinage productif (`mill_requires_productive_neighbor` :
 un moulin ne peut être bâti que sur une case contrôlée elle-même porteuse d'un
 château ou d'un village, ou adjacente à une telle case) ne s'applique qu'à la
 **construction** initiale d'un moulin. Elle ne s'applique pas à son
-**amélioration** : un moulin isolé (sans château ni village adjacent du même
-contrôleur) peut toujours être amélioré, en payant sur son propre stock.
+**amélioration** : un moulin dont la production reste sur sa propre case
+peut toujours être amélioré, en payant sur son propre stock.
 
 ### Amélioration d'un moulin
 
 Le paiement d'une amélioration de moulin (`C M` sur un moulin existant) puise
-dans cet ordre :
-
-1. le stock présent sur le moulin lui-même ;
-2. le stock de l'infrastructure qui recevrait sa production (château en
-   priorité, sinon village, selon les mêmes règles de contrôle et de
-   départage que ci-dessus) ;
-3. le paiement d'hiver habituel (réseau des châteaux et villages contrôlés).
+d'abord sur le stock présent sur le moulin lui-même, puis suit le paiement
+d'hiver habituel (stocks les plus proches de la cible, voir « Transfert de
+ressources » ci-dessous).
 
 Le stock d'un moulin fait ainsi exception à la règle selon laquelle seuls les
 châteaux et villages paient les investissements d'hiver.
@@ -256,14 +316,13 @@ châteaux et villages paient les investissements d'hiver.
 ## Niveaux de village
 
 Un village a un niveau de 0 à `village_max_level` (3). Il produit
-`village_income` R par niveau : un village de niveau 3 rapporte trois fois ce
-que rapporte un village de niveau 1, comme un moulin de niveau `N` produit
-`N` R. Les villages générés à la création de la partie, comme ceux fondés par
-la prospérité, sont de niveau 1. Un village de niveau 0 est en ruine : il ne
-produit rien, ni revenu territorial supplémentaire ni stock neutre, mais reste
-un village pour le reste des règles (stock plafonné à `village_stock_cap` R en
-fin d'hiver, ancrage, fortification). Le niveau du village ne change pas ce
-plafond de stock.
+`village_production` R par niveau dans son propre stock : un village de niveau 3
+produit trois fois ce que produit un village de niveau 1, comme un moulin de
+niveau `N` produit `N` R. Les villages générés à la création de la partie,
+comme ceux fondés par la prospérité, sont de niveau 1. Un village de niveau 0
+est en ruine : il ne produit rien, ni stock ni bonus de village, mais reste un
+village pour le reste des règles (stock plafonné en fin d'hiver, ancrage,
+fortification). Le niveau du village ne change pas ce plafond de stock.
 
 ## Village fortifié
 
@@ -316,29 +375,61 @@ villages) sont des constantes de génération de carte
 (`internal/engine/mapgen`), pas des valeurs de `assets/balance.yaml` : elles
 façonnent la topologie de la carte, pas l'équilibrage économique.
 
-## Portée de ravitaillement
+## Grille de ravitaillement
 
-Un château, un village ou un dépôt de vivres contribue au ravitaillement
-(ancre, portée de base, bonus de portée) du joueur qui **contrôle** sa case.
-Une conquête récente hors fief est contrôlée dès qu'une armée s'y arrête et
-garde donc immédiatement sa valeur logistique. Un château ou un dépôt hors
-fief et hors capitale perd cette valeur dès que sa case n'est plus contrôlée
-par personne, ce qui arrive dès que la dernière armée qui l'ancrait
-positionnellement en repart
-([#215](https://github.com/fogfactory/crown-and-borough/issues/215)) ; un
-dépôt inerte de la sorte n'étend alors la portée de personne, exactement
-comme un dépôt occupé contre son contrôleur ci-dessous.
+Issue : [#927](https://github.com/fogfactory/crown-and-borough/issues/927).
 
-Une case contrôlée mais **occupée contre son contrôleur** (titres.md,
-[#196](https://github.com/fogfactory/crown-and-borough/issues/196)) n'est
-plus une source de ravitaillement, ni pour le contrôleur ni pour l'occupant ;
-un dépôt qui s'y trouve n'étend la portée de personne. L'occupant peut
-toujours piller son infrastructure ; le contrôleur, lui, ne peut plus
-consommer le stock local tant que la case reste occupée. Les investissements
-d'hiver ciblés sur une case occupée sont rejetés sans prélèvement
-(`territory_occupied_by_other_player`), et une telle case ne peut ni payer un
-investissement ni recevoir le rapatriement de stock de fin d'hiver (voir
-« Hiver » ci-dessous).
+La **grille** d'un joueur est l'ensemble des territoires de ses fiefs, des
+villages et des dépôts de vivres qu'il contrôle et de sa capitale hors fief,
+reliés entre eux par l'adjacence de soutien ; chaque ensemble de territoires reliés forme une
+grille. Un village isolé forme une grille d'un seul nœud.
+
+- La portée de ravitaillement `supply_range` (3 cases) est la même depuis
+  chaque nœud de la grille. Un dépôt de vivres contrôlé, non occupé et relié à
+  la grille en est un nœud : il étend la zone couverte sans règle de portée
+  particulière, et plusieurs chemins peuvent relier une armée à la grille. Un
+  château ou un dépôt hors fief et hors capitale perd sa valeur dès que sa case
+  n'est contrôlée par personne ([#215](https://github.com/fogfactory/crown-and-borough/issues/215)).
+- Une armée à portée d'une case d'une grille tire sur **tous les stocks de
+  cette grille** (châteaux, villages, moulins et caches), du plus proche au
+  plus lointain. Une armée à portée de plusieurs grilles tire sur toutes.
+- Un village n'est pas une source autonome : ses ressources passent par la
+  grille. L'armée présente sur une case consomme d'abord le stock local de
+  cette case, lorsqu'elle la contrôle.
+- Une armée adverse sur une case de la grille la **coupe** : la grille se
+  divise en autant de grilles que de morceaux reliés, et la case occupée n'en
+  fait plus partie. Le stock de cette case est inaccessible au contrôleur et
+  suit « Territoire occupé contre son contrôleur » (voir « Production
+  physique »). Le flux ne traverse jamais une case occupée par une armée adverse.
+- Un château ou un village en ruine n'est pas une source, sauf le château
+  capitale d'un fief.
+- Un stock situé sur une case occupée contre son contrôleur est une source
+  pour l'occupant : les armées de l'occupant à portée de cette case le
+  consomment « au plus proche », comme un stock de leur propre grille.
+
+La grille et les lignes de ravitaillement sont rendues sur la carte
+(« Couches de carte » ci-dessous).
+
+## Couches de carte
+
+Ces règles ne sont jouables que si la carte les rend lisibles. Les couches
+suivantes font partie du périmètre ; leur rendu est conçu avec la
+[charte graphique](charte-graphique.md).
+
+- **Grille** (tours d'action) : liens entre moulins, villages, châteaux et
+  territoires de fief contrôlés, stock de chaque nœud, destination de chaque
+  moulin et coupures dues aux armées adverses.
+- **Lignes de ravitaillement** (tours d'action) : lignes depuis les capitales
+  et les fiefs jusqu'aux armées, par les villages en priorité ; une armée peut
+  avoir plusieurs lignes. La couche indique d'où vient chaque ration et quelle
+  ligne est coupée.
+- **Dépenses d'hiver** : sur chaque stock, une icône `-X (Y)` (`X` R
+  dépensées, `Y` numéro de la ligne d'ordre) et le stock restant par village.
+- **Feuille d'ordres d'hiver** : estimation de l'optimisation, `X/Y
+  dépensée (conservation prévue : z/(Y-X))`, mise à jour à chaque ordre.
+- **Panneau d'un territoire occupé** : il indique qui peut consommer son stock.
+- **Rapport de tour** : revenus perdus, revenus d'occupation et lignes
+  coupées.
 
 ## Transfert de ressources
 
@@ -362,7 +453,7 @@ l'armée émettrice vers `YYY`.
   est occupée contre son contrôleur (`transfer_source_not_controlled`) : ni
   l'émetteur ni le réseau ne peuvent alors s'appuyer dessus.
 - Le transfert suit le réseau de ravitaillement du donneur : portée de base de
-  trois cases, bonus des dépôts contrôlés et blocage par les armées adverses.
+  `supply_range` cases depuis chaque nœud de la grille du donneur et blocage par les armées adverses.
   L'armée adverse du destinataire bloque également lorsqu'elle se trouve sur
   une case intermédiaire ; elle est autorisée sur la case destination.
 - Le réseau peut être estimé à la soumission et dans l'overlay, puis est
@@ -417,16 +508,33 @@ n'est pas interceptable et n'utilise pas le plafond de transport.
   fois tous les `G` débités. Un donneur ne peut donc pas retransmettre ce qu'il
   reçoit le même hiver (pas de relais A → B → C), et le résultat ne dépend pas
   de l'ordre des `G`.
-- Le transfert est appliqué avant la conservation et le rapatriement des stocks.
-- Les stocks d'un château ou d'un village sont conservés à `ceil(stock / 2)`.
-- Les stocks d'un dépôt de ravitaillement sont conservés intégralement.
-- Tout stock placé sur une autre case est perdu à l'hiver. Les stocks hors
-  château et village ne peuvent pas payer les investissements hivernaux.
-- Le rapatriement de fin d'hiver ne concerne pas une colonie occupée contre
-  son contrôleur : son stock y reste et suit la conservation normale
-  (`ceil(stock / 2)`) plutôt que d'être remonté vers la capitale.
-- Le stock d'un moulin contrôlé rejoint, avant ce rapatriement, le château ou
-  le village qui reçoit sa production (voir « Moulins » ci-dessus).
+
+Les achats se paient avec les stocks **les plus proches de la cible** : le
+stock de la case visée, puis ceux des châteaux et villages contrôlés non
+occupés, par distance croissante (départage par trigramme). La dernière
+ressource d'un village ou d'un château n'est consommée qu'en dernier recours.
+Les stocks hors château et village ne peuvent pas payer les investissements
+hivernaux, à l'exception du stock d'un moulin pour sa propre amélioration.
+
+En fin d'hiver, dans cet ordre :
+
+1. **rapatriement** : chaque village et chaque château hors capitale conserve
+   1 R ; le reste part vers la capitale de son fief (vers la capitale du joueur
+   pour un village hors fief). Un territoire occupé contre son contrôleur ne
+   rapatrie rien ;
+2. **répartition** : le stock qui reste dans la capitale est distribué, 1 R à la
+   fois, aux châteaux, villages et dépôts de vivres de sa grille qui n'ont aucun
+   stock, du plus proche au plus éloigné de la capitale (départage par
+   trigramme), jusqu'à ce qu'aucun ne soit vide ou que la capitale n'ait plus que
+   1 R. Chaque nœud dispose ainsi d'une ressource que la conservation ne
+   réduit pas (`ceil(1 / 2) = 1`). Un territoire occupé contre son contrôleur et
+   les nœuds coupés de la capitale par une armée adverse ne reçoivent rien ;
+3. **conservation** : les stocks de châteaux, villages, moulins et dépôts de
+   vivres sont conservés à `ceil(stock / 2)` ; tout stock hors château,
+   village, moulin et dépôt est perdu.
+
+Sans capitale, les stocks restent sur place. Un moulin dont la production est
+restée sur sa case y garde son stock.
 
 ## Prospérité
 
@@ -444,13 +552,12 @@ en hiver, après la conservation des stocks.
 Règle retenue — **fondation par surplus** :
 
 1. La perte à la conservation hivernale suit la règle de conservation déjà en
-   vigueur (voir Hiver ci-dessus) : un dépôt de ravitaillement conserve son
-   stock intégralement, donc n'engendre jamais de perte ; un château, un
-   village ou un moulin conserve la moitié arrondie vers le haut de son
+   vigueur (voir Hiver ci-dessus) : un château, un village, un moulin ou un
+   dépôt de ravitaillement conserve la moitié arrondie vers le haut de son
    stock et perd l'autre moitié arrondie vers le bas (`floor(stock / 2)`) ;
    toute autre case — une case sans infrastructure, où du stock a pu être
    déposé par un ordre de transfert — perd la totalité de son stock, faute
-   d'être un château, un village ou un moulin, et ce même stock n'est pas
+   d'être un château, un village, un moulin ou un dépôt, et ce même stock n'est pas
    rapatriable à l'hiver.
 2. La perte de toutes les cases de la carte, tous joueurs confondus, est
    sommée en un total unique pour l'hiver. Chaque tranche du seuil
