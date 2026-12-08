@@ -38,11 +38,11 @@ jobs:
       - name: Test packages with concurrency (-race)
         env:
           RACE_PACKAGES: '/(cmd/botleague|internal/(api|auth|notify|rhythm|store(/.*)?))$'
-        run: go test -race $(go list ./... | grep -E "$RACE_PACKAGES")
+        run: go list ./... | grep -E "$RACE_PACKAGES" | xargs go test -race
       - name: Test the other packages
         env:
           RACE_PACKAGES: '/(cmd/botleague|internal/(api|auth|notify|rhythm|store(/.*)?))$'
-        run: go test $(go list ./... | grep -v -E "$RACE_PACKAGES")
+        run: go list ./... | grep -v -E "$RACE_PACKAGES" | xargs go test
       - run: go build ./...
 
   docker:
