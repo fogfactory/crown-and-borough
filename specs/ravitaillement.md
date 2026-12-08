@@ -23,33 +23,23 @@ décrite dans [`architecture.md`](architecture.md).
   les double.
 - La production locale est consommée sur place par l'armée présente jusqu'à
   hauteur de sa demande ; le surplus est perdu.
-- La **grille** d'un joueur est l'ensemble des territoires de ses fiefs, des
-  villages et dépôts de vivres qu'il contrôle et de sa capitale hors fief, reliés entre eux par
-  l'adjacence de soutien (voir
-  [economie.md](economie.md#grille-de-ravitaillement)). Une armée à portée d'une
-  case de la grille tire sur tous les stocks de la grille, du plus proche au
-  plus lointain. Un village n'est pas une source autonome : ses ressources
-  passent par la grille.
-- L'armée présente sur une case qu'elle contrôle consomme d'abord le stock
-  local de cette case.
+- Les armées se ravitaillent sur la **grille** du joueur (fiefs, villages,
+  dépôts, capitale hors fief), à `supply_range` cases (3) depuis chacun de ses
+  nœuds ; les règles complètes sont dans
+  [economie.md](economie.md#grille-de-ravitaillement). Une armée consomme
+  d'abord le stock de la case qu'elle contrôle.
 - Hors fief et hors capitale, un château ou un dépôt sans armée dessus est
   **inerte** ([#215](https://github.com/fogfactory/crown-and-borough/issues/215)) :
   il n'est plus ni source ni dépôt utilisable pour personne, exactement comme
   s'il était occupé contre son contrôleur — sauf qu'il n'a alors même plus de
   contrôleur du tout. Un village ou un moulin garde en revanche sa production
   neutre même abandonné, dans son propre stock (voir
-  [economie.md](economie.md#moulins)).
+  [economie.md](economie.md#moulin)).
 - Le flux traverse les cases alliées, neutres ou contrôlées par un autre joueur
   et ne s'arrête que devant une case occupée par une armée adverse. Un château,
-  un village ou un dépôt adverse sans armée ne bloque pas le flux.
-- Une armée adverse sur une case de la grille la **coupe** en deux. Les stocks
-  d'une case **occupée contre son contrôleur** (titres.md, notamment dans un
-  fief) restent sur place : le contrôleur n'y a plus accès, et l'occupant les
-  consomme « au plus proche » pour ses propres armées ; ils ne migrent pas en
-  hiver.
-- La portée est de trois cases (`supply_range`) depuis chaque nœud de la
-  grille ; un dépôt de vivres contrôlé, non occupé et relié à la grille en est
-  un nœud.
+  un village ou un dépôt adverse sans armée ne bloque pas le flux. Une armée
+  adverse sur une case de la grille la coupe ; les stocks de cette case restent
+  sur place, consommables par l'occupant.
 - La **valeur ravitaillée** `s` d'une armée est la plus grande taille dont le
   coût `2^(s - 1)` tient dans les rations qu'elle atteint (`s = 0` si aucune ne
   l'atteint).

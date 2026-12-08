@@ -1084,8 +1084,8 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 7. élections : les candidatures de l'appel sont revérifiées, puis votes pour
    les évêchés, le conclave et le trône, dans cet ordre ;
 8. investiture des élus ;
-9. fin d'hiver : mains, fiefs vacants, rapatriement et conservation des
-   stocks, prospérité ;
+9. fin d'hiver : mains, fiefs vacants, rapatriement, répartition et conservation
+   des stocks, prospérité ;
 10. jugement des procès, puis Assassinat et Justice.
 
 Dans une étape, les joueurs passent dans l'ordre de leur numéro, et tes

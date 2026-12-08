@@ -1047,7 +1047,7 @@ card. Army orders are free.
 7. elections: the candidacies of the call are checked again, then votes for
    the bishoprics, the conclave and the throne, in that order;
 8. investiture of the elected;
-9. end of winter: hands, vacant fiefs, stock repatriation and
+9. end of winter: hands, vacant fiefs, stock repatriation, handout and
    conservation, prosperity;
 10. trial judgments, then Assassination and Justice.
 

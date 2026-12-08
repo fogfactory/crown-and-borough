@@ -67,7 +67,8 @@ pas, pour ne pas noyer le rapport.
 Une case d'un fief occupée contre son contrôleur :
 
 - ne verse aucune rente seigneuriale à son détenteur tant que l'occupation
-  dure ; l'occupant touche un revenu d'occupation s'il a un noble sur la case
+  dure ; lorsque c'est la capitale du fief, la rente de tout le fief est
+  perdue ; l'occupant touche un revenu d'occupation s'il a un noble sur la case
   (voir [economie.md](economie.md#rente-seigneuriale-et-revenu-doccupation)) ;
 - garde ses stocks sur place : le contrôleur n'y a plus accès tant que
   l'occupation dure, l'occupant peut les consommer pour nourrir ses armées ou
