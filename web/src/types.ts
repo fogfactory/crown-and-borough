@@ -1058,6 +1058,10 @@ export interface WinterLinePreview {
   cost?: number
   /** Where `cost` is taken from, in payment order (the `-X (line)` icons). */
   debits?: Array<{ territory: string; amount: number }>
+  /** Stocks that can pay the line, nearest to its territory first. */
+  payers?: string[]
+  /** Cells of the grid those stocks belong to: what the line can mobilize. */
+  grid?: string[]
   reason?: string
   message?: string
 }
@@ -1077,6 +1081,8 @@ export interface OrdersPreview {
     available: number
     /** Player stock after the simulated winter's conservation (z of `conservation prévue : z/(Y-X)`). */
     conserved: number
+    /** What each stock holds before the winter and at the end of the simulated one. */
+    stocks?: Array<{ territory: string; before: number; after: number }>
   }
 }
 

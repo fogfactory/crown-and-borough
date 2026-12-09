@@ -87,11 +87,18 @@ func ForecastFamineRisk(state *models.GameState, balance assetgen.Balance) map[m
 // map (see SupplyGridForecast), with the regional bonus cards of deckOrders
 // (see newForecastContext). The layers cost the tracing of every route, so
 // they are computed only when withLayers is set; the grid forecast is nil
-// otherwise. Ravitaillement never happens in winter, so a winter state
-// forecasts nil for both.
+// otherwise. Ravitaillement never happens in winter, so a winter state has no
+// famine risk; with withLayers it still has the grids (and what cuts them) the
+// winter repatriation and handout read, without mills or supply lines.
 func ForecastSupplyWith(state *models.GameState, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder, withLayers bool) (map[models.PlayerID]FamineRiskForecast, *SupplyGridForecast) {
-	if state == nil || state.Season == models.SeasonWinter {
+	if state == nil {
 		return nil, nil
+	}
+	if state.Season == models.SeasonWinter {
+		if !withLayers {
+			return nil, nil
+		}
+		return nil, winterGridForecast(state, balance)
 	}
 	ctx := newForecastContext(state, balance, deckOrders)
 	resolveTerritoryIncome(ctx)

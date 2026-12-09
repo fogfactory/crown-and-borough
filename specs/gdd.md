@@ -262,8 +262,10 @@ déjà présents dans une partie restent valides et productifs ; cette limite ne
 bloque que les nouvelles améliorations.
 
 Les coûts sont prélevés avec les stocks **les plus proches de la cible** : le
-stock de la case ciblée, puis les sources contrôlées par distance croissante
-(départage par trigramme). La dernière ressource d'un village ou d'un château
+stock de la case ciblée, puis les sources contrôlées de la grille qui porte ou
+atteint la cible, par distance croissante (départage par trigramme), qu'elle
+contienne ou non une capitale ; un ordre de construction ou de recrutement hors
+de toutes les grilles du joueur est refusé (`target_outside_grids`). La dernière ressource d'un village ou d'un château
 n'est consommée qu'en dernier recours. Si la réserve totale est insuffisante,
 aucun prélèvement partiel n'est effectué.
 

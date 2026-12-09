@@ -80,12 +80,23 @@ func TestForecastSupplyGridListsMillDestinations(t *testing.T) {
 	}
 }
 
-func TestForecastSupplyGridIsNilInWinter(t *testing.T) {
-	state := testState(t, gridLine(2), nil)
+func TestForecastSupplyGridInWinterHasTheGridsOnly(t *testing.T) {
+	state := testState(t, gridLine(3), nil)
+	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "LAX"})
+	setTerritoryOwner(state, "LAX", "P1")
 	state.Turn = 4
 	state.Season = models.SeasonForTurn(state.Turn)
-	if _, got := ForecastSupplyWith(state, testBalance(), nil, true); got != nil {
-		t.Errorf("winter forecast = %#v, want nil", got)
+	validateTestState(t, state)
+
+	famine, forecast := ForecastSupplyWith(state, testBalance(), nil, true)
+	if famine != nil || forecast == nil {
+		t.Fatalf("winter forecast = %v, %#v, want no famine risk and the grids", famine, forecast)
+	}
+	if len(forecast.Grids) != 1 || len(forecast.Lines) != 0 || len(forecast.Mills) != 0 {
+		t.Errorf("winter grids = %#v, want the grid of LAX and no mill or line", forecast)
+	}
+	if _, grid := ForecastSupplyWith(state, testBalance(), nil, false); grid != nil {
+		t.Errorf("winter forecast without layers = %#v, want nil", grid)
 	}
 }
 

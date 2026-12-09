@@ -2233,13 +2233,14 @@ describe('MapViewer supply layers', () => {
     expect(off.container.querySelector('[data-supply-lines]')).toBeNull()
   })
 
-  it('offers no supply layer in winter', () => {
+  it('draws the grid in winter, but no supply line', () => {
     const { container } = renderSupply(
       { ...state, season: 'winter', phase: 'winter', supplyGrid },
       true,
       true,
     )
-    expect(container.querySelector('[data-supply-grid]')).toBeNull()
+    expect(container.querySelector('[data-supply-grid]')).not.toBeNull()
     expect(container.querySelector('[data-supply-lines]')).toBeNull()
+    expect(container.querySelector('[data-supply-pastilles]')).toBeNull()
   })
 })

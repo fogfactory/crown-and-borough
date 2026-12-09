@@ -461,7 +461,10 @@ investissements :
 La liste complète est en annexe B. Ce qu'il faut savoir :
 
 - **On paie avec les stocks les plus proches de la cible.** Le coût est pris sur
-  le stock de la case visée, puis sur tes sources par distance croissante ; la
+  le stock de la case visée, puis sur les sources de la grille qui porte
+  ou atteint la cible (avec ou sans capitale) par distance croissante ; un nœud
+  d'une autre grille ne paie rien, et un ordre de construction ou de recrutement
+  dont la cible est hors de toutes tes grilles est refusé. La
   dernière ressource d'un village ou d'un château n'est prise qu'en dernier
   recours. Si le total ne suffit pas, l'ordre est refusé sans rien prélever.
 - **On ne bâtit que chez soi.** Le territoire doit être contrôlé par toi, et

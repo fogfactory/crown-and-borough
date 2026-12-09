@@ -306,8 +306,9 @@ De bas en haut :
 7. Frontières franchissables, frontières infranchissables, contour extérieur.
 8. Sélection, au-dessus des frontières pour ne jamais être masquée.
 9. Ligne de ravitaillement du tracé de l'armée sélectionnée, puis, quand elles
-   sont activées (tours d'action), les lignes de ravitaillement **secondaires**,
-   la couche « Grille », puis les lignes de ravitaillement **principales** avec
+   sont activées, les lignes de ravitaillement **secondaires** (tours d'action),
+   la couche « Grille » (tours d'action et hiver), puis les lignes de
+   ravitaillement **principales** (tours d'action) avec
    leurs pastilles ; les lignes secondaires sont donc masquées quand la grille
    est affichée, les principales restent visibles au-dessus d'elle. Viennent
    ensuite les calamités et les cartes jouées.
@@ -318,7 +319,12 @@ De bas en haut :
 12. Intentions, ordres d'hiver et événement du rapport sélectionné.
 
 Les couches « Grille » et « Lignes de ravitaillement » se règlent chacune depuis
-la légende et n'existent qu'aux tours d'action. Leur légende (bloc « Grille et
+la légende. « Grille » existe à tous les tours, hiver compris (la grille est
+calculée sur l'état de l'hiver : c'est elle que suivent le rapatriement et la
+répartition) ; « Lignes de ravitaillement » n'existe qu'aux tours d'action, car
+rien n'est ravitaillé en hiver. En hiver la grille se lit sous la couche des
+ordres d'hiver (étiquettes `-X (Y)` et estimations, couche 12), qui reste
+au-dessus ; la grille n'y montre ni destination de moulin ni quantité. Leur légende (bloc « Grille et
 lignes de ravitaillement », dans sa propre section « Ravitaillement », distincte
 d'Affichage) montre une miniature de chaque motif tant que la couche est active.
 
@@ -910,6 +916,14 @@ La saisie reste textuelle, assistée :
 
 - **Coloration :** trigrammes, verbes et quantités ont chacun leur style
   (IBM Plex Mono ; verbe en `brass-700`, trigramme sur fond `paper-100`).
+- **Numéros de ligne :** chaque ligne du texte porte à gauche son numéro, en
+  petit et en `ink-500`, sur la première rangée de la ligne (une ligne
+  repliée ne le montre qu'une fois) ; ce sont les numéros de ligne du texte,
+  à partir de 1, que reprennent les étiquettes `-X (Y)`, l'estimation et le
+  détail « Ligne N » de la feuille d'hiver. Les numéros sont dessinés dans le
+  miroir de coloration, dans une gouttière de même largeur sur le champ et sur
+  le miroir : ils ne décalent jamais le texte, ne se sélectionnent ni ne se
+  copient, et sont masqués aux lecteurs d'écran.
 - **Autocomplétion :** les trigrammes proposés sont ceux que la position
   rend plausibles (territoires adjacents d'abord), avec le nom de la commune.
 - **Lien avec la carte :** cliquer un territoire insère son trigramme à la
@@ -991,6 +1005,14 @@ utilisés par la surcouche d'intentions (`web/src/lib/intent-overlay.ts`).
   actif du tiroir.
 - En hiver s'ajoutent la neige et le panneau d'ordres d'hiver en
   `winter-100` et `winter-700`.
+- Sous la feuille d'ordres d'hiver, un détail « Qui paie chaque ligne » dit pour
+  chaque ligne qui dépense ou demande un stock quelles cases la paient, par
+  ordre de proximité (case, quantité prélevée, ce qui reste et ce qui est
+  conservé en fin d'hiver) ou, quand le moteur la refuse, quelles cases auraient
+  pu la payer et la raison (par exemple « cible hors de toutes vos grilles »). Survoler ou focaliser une ligne du détail allume sur la carte,
+  par le mécanisme de surbrillance des liens, la partie de la grille que la ligne
+  peut mobiliser (ses cases en halo) et une flèche de chaque case qui la paie
+  vers sa cible ; aucune couleur ne porte cet état, seul le halo.
 - La saison, l'année et le tour restent écrits en toutes lettres dans la
   barre du haut, pour ne jamais dépendre de la couleur seule.
 

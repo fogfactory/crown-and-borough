@@ -1218,6 +1218,16 @@ const englishMessages = {
     'The player already owns the maximum number of nobles.',
   'reports.reason.noble_requires_settlement':
     'A castle or village is required on the territory.',
+  'orders.winterPaymentsAria': 'How the winter lines are paid',
+  'orders.winterPaymentsTitle': 'Who pays each line',
+  'orders.winterPaymentLine': 'Line {line}:',
+  'orders.winterPaymentSource':
+    '{territory} -{amount} R (left {left}, {kept} kept at the end of the winter)',
+  'orders.winterPaymentCouldPay': 'Stocks that could pay it: {sources}.',
+  'orders.winterPaymentNone':
+    'No stock of a grid that holds or reaches the target can pay it.',
+  'reports.reason.target_outside_grids':
+    'The target is outside every grid of yours: no stock can pay for it.',
   'reports.reason.troop_requires_adjacent_noble':
     'A free noble must be on the territory or next to it across a plain border or a marsh.',
   'reports.reason.noble_not_prisoner': 'The noble is not a prisoner.',
@@ -3338,6 +3348,16 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Le joueur possède déjà le nombre maximal de nobles.',
   'reports.reason.noble_requires_settlement':
     'Un château ou un village est nécessaire sur le territoire.',
+  'orders.winterPaymentsAria': 'Paiement des lignes d’hiver',
+  'orders.winterPaymentsTitle': 'Qui paie chaque ligne',
+  'orders.winterPaymentLine': 'Ligne {line} :',
+  'orders.winterPaymentSource':
+    '{territory} -{amount} R (reste {left}, {kept} conservées en fin d’hiver)',
+  'orders.winterPaymentCouldPay': 'Stocks qui pourraient la payer : {sources}.',
+  'orders.winterPaymentNone':
+    'Aucun stock d’une grille qui porte ou atteint la cible ne peut la payer.',
+  'reports.reason.target_outside_grids':
+    'La cible est hors de toutes vos grilles : aucun stock ne peut la payer.',
   'reports.reason.troop_requires_adjacent_noble':
     'Un noble libre doit être sur le territoire ou à côté, par une frontière simple ou un marais.',
   'reports.reason.noble_not_prisoner': "Le noble n'est pas prisonnier.",

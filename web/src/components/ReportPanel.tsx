@@ -152,6 +152,7 @@ const REASON_KEYS: Record<string, MessageKey> = {
   claim_against_married_eon: 'reports.reason.claim_against_married_eon',
   claim_lost_married_eon: 'reports.reason.claim_lost_married_eon',
   troop_requires_adjacent_noble: 'reports.reason.troop_requires_adjacent_noble',
+  target_outside_grids: 'reports.reason.target_outside_grids',
   noble_not_prisoner: 'reports.reason.noble_not_prisoner',
   noble_not_held: 'reports.reason.noble_not_held',
   noble_not_controlled: 'reports.reason.noble_not_controlled',

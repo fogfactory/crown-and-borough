@@ -165,6 +165,10 @@ var demoScenarios = map[string]struct {
 		description: "spring; a marquisate of P1 laid along five cells from its capital (castle, supply depot, village, a level-2 mill, village; 4 R on the capital and 3 R on the last village) is split in two grids by a P2 army on the middle village. A P1 army two cells beyond the last village reaches only that side (its line to the capital's stock is cut), the mill feeds the last village, and a P1 transfer from the capital to an uncontrolled village three steps away by another route crosses a P3 army: select the capital, then that village as the transfer destination (the start prints both), to see the interception cross; toggle the grid and supply lines layers",
 		apply:       forgeGridCut,
 	},
+	"winter-grid": {
+		description: "winter (see the winter scenario), plus a marquisate of P1 along five cells from its capital (castle with 12 R, supply depot 5 R, village 6 R, mill 4 R, castle 5 R), a P2 army on the mill that cuts the last castle off the capital's grid, and an isolated P1 village (16 R) out of the supply range, a grid of its own with a free P1 noble next to it: end the winter to see the capital's grid repatriate and hand out its stocks while the cut castle and the isolated village keep theirs; try `C C <village>` (paid by the capital's grid, nearest stocks first), `R T <isolated village>` and `C C <isolated village>` (paid by the isolated village's own stock, never by the capital's grid) to see the `-X (Y)` icons, the estimate and the line detail lit on the map when hovered (the start prints the cells); toggle the grid layer",
+		apply:       forgeWinterGrid,
+	},
 	"grid-wide": {
 		description: "spring; a duchy and a county of P1 laid along ten cells from its capital (three castles, a supply depot, three villages of levels 1 to 3, two mills) face a marquisate of P2 whose grid touches theirs (inactive links between the houses). A P2 army with a noble on a P1 village cuts the grid; a P1 army without a noble holds a village of the marquisate and cuts the grid of P2; an isolated P1 village (a grid of one node) holds a five-troop army short of rations; two more P1 armies show the other supply lines (fed, no need); a bad harvest strikes the region of the hungry one: toggle the grid and supply lines layers and read the legend",
 		apply:       forgeGridWide,
@@ -1654,6 +1658,88 @@ func forgeGridWide(state *models.GameState) error {
 	}
 	engine.SeedRegionEffects(state)
 	fmt.Printf("demo grid-wide: duchy %v, county %v of P1, marquisate %v of P2; P2 army on %s, P1 army on %s; armies fed %s, short %s (isolated village), without need %s; bad harvest on region %s\n", chain[:6], chain[6:10], chain[10:], chain[2], chain[11], fedCell, isolated, freeCell, famine)
+	return nil
+}
+
+// forgeWinterGrid is the winter scenario with a marquisate of P1 along five
+// cells of a chain from its capital (capital castle 12 R, supply depot 5 R,
+// village 6 R, mill 4 R, castle 5 R), a P2 army on the mill, which cuts the last
+// castle off the capital, and an isolated P1 village (16 R) beyond supply_range,
+// a grid of its own, with a free P1 noble on it. Every cell is picked on the map.
+func forgeWinterGrid(state *models.GameState) error {
+	if err := forgeWinter(state); err != nil {
+		return err
+	}
+	capital := playerCapitalTerritory(state, "P1")
+	if capital == "" {
+		return fmt.Errorf("the base game lacks a P1 capital")
+	}
+	holderIndex, err := demoPlayerNoble(state, "P1", 0)
+	if err != nil {
+		return err
+	}
+	chain, err := demoFindChain(state, models.ReachSupport, "winter-grid", "P1 capital then four spare cells", 5, func(chain []models.TerritoryID) bool {
+		return len(chain) == 1 && chain[0] == capital || len(chain) > 1 && demoSpare(state, chain[len(chain)-1])
+	})
+	if err != nil {
+		return err
+	}
+	for _, cell := range chain[1:] {
+		demoClearTerritory(state, cell)
+		demoClearInfrastructure(state, cell)
+	}
+	demoBuild(state, "ZY1D", models.InfraTypeSupplyDepot, 1, chain[1])
+	demoBuild(state, "ZY1A", models.InfraTypeVillage, 2, chain[2])
+	demoBuild(state, "ZY1M", models.InfraTypeMill, 2, chain[3])
+	demoBuild(state, "ZY1C", models.InfraTypeCastle, 1, chain[4])
+	holder := state.Nobles[holderIndex].ID
+	state.Fiefs = append(state.Fiefs, models.Fief{
+		ID: "ZY1", Title: models.FiefTitleMarquisate, CapitalTerritoryID: capital,
+		Territories: chain, OwnerID: "P1", HolderNobleID: &holder,
+	})
+	demoPlaceArmy(state, "ZYC", "P2", chain[3], 2)
+
+	// An isolated village: the first free village (or bare cell) of the map, in
+	// id order, out of the supply range of the chain (four steps or more), held
+	// by a P1 army.
+	adjacency := demoAdjacency(state, models.ReachSupport)
+	depth := map[models.TerritoryID]int{}
+	queue := slices.Clone(chain)
+	for _, cell := range chain {
+		depth[cell] = 0
+	}
+	for len(queue) > 0 {
+		current := queue[0]
+		queue = queue[1:]
+		for _, next := range adjacency[current] {
+			if _, seen := depth[next]; !seen {
+				depth[next] = depth[current] + 1
+				queue = append(queue, next)
+			}
+		}
+	}
+	isolated := models.TerritoryID("")
+	for _, territory := range state.Territories {
+		cell := territory.ID
+		if depth[cell] >= 4 && demoSpareVillage(state, cell) && demoVacant(state, cell) && (isolated == "" || cell < isolated) {
+			isolated = cell
+		}
+	}
+	if isolated == "" {
+		return fmt.Errorf("demo winter-grid: no free village four steps or more from the chain")
+	}
+	demoEnsureVillage(state, "ZY2A", 2, isolated)
+	demoPlaceArmy(state, "ZYI", "P1", isolated, 1)
+	if err := demoMoveNoble(state, "ZAS", isolated); err != nil {
+		return err
+	}
+
+	for cell, stock := range map[models.TerritoryID]int{capital: 12, chain[1]: 5, chain[2]: 6, chain[3]: 4, chain[4]: 5, isolated: 16} {
+		territoryState := state.TerritoryStates[cell]
+		territoryState.Resources = stock
+		state.TerritoryStates[cell] = territoryState
+	}
+	fmt.Printf("demo winter-grid: P1 marquisate %v (capital castle 12 R, depot %s 5 R, village %s 6 R, mill %s 4 R under a P2 army, castle %s 5 R cut off); isolated village %s 16 R with a P1 noble; try `C C %s` (paid by the capital's grid), then `R T %s` and `C C %s` (paid by the stock of %s alone)\n", chain, chain[1], chain[2], chain[3], chain[4], isolated, chain[2], isolated, isolated, isolated)
 	return nil
 }
 

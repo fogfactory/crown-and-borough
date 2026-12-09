@@ -299,3 +299,72 @@ func TestGridWideScenarioShowsEveryPattern(t *testing.T) {
 		}
 	})
 }
+
+func TestWinterGridScenarioSplitsTheGrids(t *testing.T) {
+	forgeDemoState(t, "winter-grid", func(state *models.GameState, balance assetgen.Balance) {
+		fief := demoFief(t, state, "ZY1")
+		capital, depot, village, mill, castle := fief[0], fief[1], fief[2], fief[3], fief[4]
+		isolated := demoArmyCell(t, state, "ZYI", "P1")
+		_, forecast := engine.ForecastSupplyWith(state, balance, nil, true)
+		if forecast == nil || len(forecast.Lines) != 0 {
+			t.Fatalf("winter forecast = %#v, want the grids and no supply line", forecast)
+		}
+		gridOf := func(node models.TerritoryID) int {
+			for index, grid := range forecast.Grids {
+				if grid.Owner == "P1" && slices.Contains(grid.Nodes, node) {
+					return index
+				}
+			}
+			return -1
+		}
+		main := gridOf(capital)
+		if main < 0 || gridOf(depot) != main || gridOf(village) != main {
+			t.Errorf("grids = %+v, want the capital, the depot %s and the village %s in one grid", forecast.Grids, depot, village)
+		}
+		if gridOf(castle) == main || gridOf(isolated) == main || gridOf(castle) == gridOf(isolated) {
+			t.Errorf("grids = %+v, want the castle %s and the isolated village %s apart from the capital's grid and from each other", forecast.Grids, castle, isolated)
+		}
+		if !slicesContainsCut(forecast.Cuts, mill, "P1", "P2") {
+			t.Errorf("cuts = %+v, want the mill %s cut by P2", forecast.Cuts, mill)
+		}
+
+		// The winter: the capital's grid repatriates and hands out, the others keep their stock (halved).
+		resolution, err := engine.ResolveWinter(state, balance, nil)
+		if err != nil {
+			t.Fatalf("ResolveWinter: %v", err)
+		}
+		stocks := resolution.State.TerritoryStates
+		if got := stocks[isolated].Resources; got != 8 {
+			t.Errorf("isolated village %s stock = %d, want ceil(16/2) = 8: nothing repatriated from another grid", isolated, got)
+		}
+		if got := stocks[castle].Resources; got != 3 {
+			t.Errorf("cut castle %s stock = %d, want ceil(5/2) = 3: nothing repatriated from a cut node", castle, got)
+		}
+		if got := stocks[village].Resources; got != 1 {
+			t.Errorf("village %s stock = %d, want its reserve of 1, halved", village, got)
+		}
+
+		// The orders to try: the village of the capital's grid is fortified by the
+		// stocks of that grid; the isolated village is recruited at and fortified by its own stock.
+		preview, err := engine.PreviewOrders(state, balance, "P1", engine.OrdersInput{
+			Winter: []engine.WinterSubmission{{Player: "P1", Lines: "C C " + string(village) + "\nR T " + string(isolated) + "\nC C " + string(isolated)}},
+		})
+		if err != nil {
+			t.Fatalf("PreviewOrders: %v", err)
+		}
+		if len(preview.Winter) != 3 {
+			t.Fatalf("winter lines = %#v, want the three tries", preview.Winter)
+		}
+		for index, line := range preview.Winter {
+			if !line.Applied || line.Cost == 0 {
+				t.Fatalf("line %d = %#v, want it applied and paid", index+1, line)
+			}
+			for _, debit := range line.Debits {
+				ownGrid := debit.Territory == isolated
+				if (index == 0) == ownGrid || debit.Territory == castle {
+					t.Errorf("line %d debits = %v, want the capital's grid for line 1, and the stock of %s alone for the others (never the cut castle %s)", index+1, line.Debits, isolated, castle)
+				}
+			}
+		}
+	})
+}

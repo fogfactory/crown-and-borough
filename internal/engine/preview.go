@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
@@ -66,6 +67,22 @@ type WinterLinePreview struct {
 	// are those of the sheet, so the map can tag each stock with the line
 	// that spends it.
 	Debits []StockDebit
+	// Payers are the stocks that can pay the line, nearest to its territory
+	// first (the castles and villages of the grid that holds or reaches it),
+	// and Grid the cells of that grid: the part of the map the line can mobilize.
+	// Both are read on the start of the winter; empty when the line pays
+	// nothing or its territory is outside every grid.
+	Payers []models.TerritoryID
+	Grid   []models.TerritoryID
+}
+
+// WinterStockPreview is what one stock of the player holds before the winter
+// and at the end of the simulated winter, once the sheet, the repatriation, the
+// handout and the conservation have run.
+type WinterStockPreview struct {
+	Territory models.TerritoryID
+	Before    int
+	After     int
 }
 
 // WinterCostPreview compares the resources the simulated winter sheet spends
@@ -81,6 +98,9 @@ type WinterCostPreview struct {
 	// the sheet's outcome: the interface shows it as the expected
 	// conservation of what the sheet leaves (Available - Spent).
 	Conserved int
+	// Stocks lists the stocks of the player that hold something before or
+	// after the simulated winter, by territory.
+	Stocks []WinterStockPreview
 }
 
 // PreviewOrders dry-runs input, which must already belong to playerID.
@@ -250,7 +270,7 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 		preview.Winter = append(preview.Winter, entry)
 	}
 
-	cost := &WinterCostPreview{Available: winterPaymentReserves(game, playerID, winterOrders)}
+	cost := &WinterCostPreview{Available: winterPaymentReserves(game, balance, playerID, winterOrders)}
 	preview.WinterCost = cost
 
 	resolution, err := ResolveWinterWithDeckOrders(game, balance,
@@ -263,6 +283,8 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 	events := resolution.Events
 	outcomes := firstOutcomes(events)
 	cost.Conserved = playerStock(resolution.State, playerID)
+	cost.Stocks = winterStockOutcomes(game, resolution.State, playerID)
+	startCtx := newResolutionContext(cloneGameState(game), balance)
 	for index := range preview.Winter {
 		entry := &preview.Winter[index]
 		if entry.Play != nil {
@@ -303,6 +325,13 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 		}
 		entry.Cost = event.ResourceSpent
 		entry.Debits = event.Debits
+		if entry.Cost > 0 || event.Reason == "insufficient_resources" || event.Reason == "target_outside_grids" {
+			target := winterOrderTerritory(game, *entry.Order)
+			if grid, found := startCtx.winterGridOf(playerID, target); found {
+				entry.Payers = startCtx.winterPaymentSources(playerID, target, true)
+				entry.Grid = grid.cells
+			}
+		}
 		entry.Level = event.Level
 		entry.Territory = event.TerritoryID
 		if entry.Territory == "" {
@@ -357,7 +386,16 @@ func royalAccordOnOtherSheet(game *models.GameState, playerID models.PlayerID, o
 // pay for itself first (see #195's millUpgradePaymentSources). A settlement
 // or mill occupied against its controller is excluded: it pays for no
 // investment (titres.md).
-func winterPaymentReserves(game *models.GameState, playerID models.PlayerID, winterOrders []models.WinterOrder) int {
+func winterPaymentReserves(game *models.GameState, balance assetgen.Balance, playerID models.PlayerID, winterOrders []models.WinterOrder) int {
+	// With grids only their nodes pay.
+	ctx := newResolutionContext(cloneGameState(game), balance)
+	inGrid := make(map[models.TerritoryID]bool)
+	grids, restricted := ctx.winterGrids(playerID)
+	for _, grid := range grids {
+		for _, nodeID := range grid.nodes {
+			inGrid[nodeID] = true
+		}
+	}
 	settlements := make(map[models.InfraID]bool)
 	for _, infrastructure := range game.Infrastructures {
 		// Like winterPaymentSources: a ruin still pays from whatever stock it holds.
@@ -372,6 +410,9 @@ func winterPaymentReserves(game *models.GameState, playerID models.PlayerID, win
 			continue
 		}
 		if territoryOccupiedAgainstController(game, territoryID) {
+			continue
+		}
+		if restricted && !inGrid[territoryID] {
 			continue
 		}
 		if territoryState.Infrastructures != nil && settlements[*territoryState.Infrastructures] {
@@ -394,6 +435,23 @@ func winterPaymentReserves(game *models.GameState, playerID models.PlayerID, win
 		counted[order.TerritoryID] = true
 	}
 	return total
+}
+
+// winterStockOutcomes lists, by territory, the stocks playerID controls at the
+// start of the winter that hold something before or after the simulated one.
+func winterStockOutcomes(before, after *models.GameState, playerID models.PlayerID) []WinterStockPreview {
+	var outcomes []WinterStockPreview
+	for territoryID, territoryState := range before.TerritoryStates {
+		if controller, controlled := before.TerritoryController(territoryID); !controlled || controller != playerID {
+			continue
+		}
+		left := after.TerritoryStates[territoryID].Resources
+		if territoryState.Resources > 0 || left > 0 {
+			outcomes = append(outcomes, WinterStockPreview{Territory: territoryID, Before: territoryState.Resources, After: left})
+		}
+	}
+	sort.Slice(outcomes, func(i, j int) bool { return outcomes[i].Territory < outcomes[j].Territory })
+	return outcomes
 }
 
 // winterOrderTerritory locates an order that names a noble or a transfer

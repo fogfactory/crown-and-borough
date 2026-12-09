@@ -72,6 +72,8 @@ const TEXT_LAYOUT =
   'block w-full border p-3 font-mono text-xs whitespace-pre-wrap break-words'
 // Right padding that keeps the text clear of the suggestion button.
 const SUGGEST_ROOM = 'pr-12 sm:pr-10'
+// Left padding that leaves room for the line numbers, on the textarea and its mirror alike.
+const NUMBER_ROOM = 'pl-9'
 
 const TONES: Record<
   OrderEditorTone,
@@ -145,6 +147,11 @@ interface OrderEditorProps {
   'aria-label': string
   /** Classes of the textarea sizing (height), for instance `min-h-24`. */
   className?: string
+  /**
+   * Draws the 1-based number of each text line, muted, in a left gutter, on the
+   * first row of the line: the numbers the winter sheet and its reports use.
+   */
+  lineNumbers?: boolean
   /** Codes that complete the typed word, given the text of the zone before it. */
   suggest?: CodeSuggester
   /**
@@ -158,7 +165,8 @@ interface OrderEditorProps {
  * Textarea of orders with lexical coloring: the real textarea, whose text is
  * transparent, lies over an aria-hidden mirror that draws the same text in
  * colors. Both share their font, padding and wrapping so that the characters
- * line up, and the mirror follows the textarea scroll.
+ * line up, and the mirror follows the textarea scroll. With `lineNumbers` both
+ * keep a left gutter and the mirror draws the line numbers in it.
  */
 export const OrderEditor = forwardRef<HTMLTextAreaElement, OrderEditorProps>(
   function OrderEditor(
@@ -173,6 +181,7 @@ export const OrderEditor = forwardRef<HTMLTextAreaElement, OrderEditorProps>(
       placeholder,
       'aria-label': ariaLabel,
       className,
+      lineNumbers,
       suggest,
       onCodeTyped,
     },
@@ -199,6 +208,16 @@ export const OrderEditor = forwardRef<HTMLTextAreaElement, OrderEditorProps>(
       const faulty = new Set(errorLines)
       return value.split('\n').map((line, index, lines) => (
         <span key={index}>
+          {lineNumbers && (
+            // Out of the flow, at the start of the line: never shifts the text.
+            <span
+              aria-hidden="true"
+              data-order-line-number
+              className="absolute left-3 w-5 select-none text-right text-[10px] text-ink-500/70"
+            >
+              {index + 1}
+            </span>
+          )}
           {faulty.has(index + 1) ? (
             <span
               data-order-error-line
@@ -215,7 +234,7 @@ export const OrderEditor = forwardRef<HTMLTextAreaElement, OrderEditorProps>(
       ))
       // `faultyKey` stands for the content of `errorLines`.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [value, faultyKey, styles.trigram])
+    }, [value, faultyKey, styles.trigram, lineNumbers])
 
     const typed = suggest && cursor !== null ? wordAtCursor(value, cursor) : null
     const current = typed && list?.start === typed.start ? list : null
@@ -358,7 +377,7 @@ export const OrderEditor = forwardRef<HTMLTextAreaElement, OrderEditorProps>(
     }
 
     // Shared by the textarea and its mirror, like TEXT_LAYOUT.
-    const layout = cn(TEXT_LAYOUT, suggest && SUGGEST_ROOM)
+    const layout = cn(TEXT_LAYOUT, suggest && SUGGEST_ROOM, lineNumbers && NUMBER_ROOM)
 
     const syncScroll = (event: UIEvent<HTMLTextAreaElement>) => {
       const mirror = mirrorRef.current

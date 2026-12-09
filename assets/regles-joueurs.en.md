@@ -443,7 +443,10 @@ investments:
 The full list is in appendix B. What you need to know:
 
 - **You pay with the stocks nearest to the target.** The cost is taken from the
-  stock of the target territory, then from your sources by increasing distance;
+  stock of the target territory, then from the sources of the grid that holds or
+  reaches the target (with or without a capital) by increasing distance; a node
+  of another grid pays nothing, and a build or recruit order whose target is
+  outside all of your grids is refused;
   the last resource of a village or castle is taken only as a last resort. If
   the total falls short, the order is refused and nothing is taken.
 - **You only build at home.** The territory must be controlled by you, and

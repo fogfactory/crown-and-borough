@@ -231,14 +231,14 @@ func TestProjectStateProjectsMillProductionAndDestination(t *testing.T) {
 	}
 }
 
-func TestProjectStateSupplyGridIsAbsentInWinter(t *testing.T) {
+func TestProjectStateSupplyGridInWinterHasNoMillNorLine(t *testing.T) {
 	state := &models.GameState{ID: "grid-winter", Seed: "grid-winter", Turn: 4, Season: models.SeasonWinter}
 	view := projectState(state, assetgen.Balance{SupplyRange: 3})
-	if view.SupplyGrid != nil {
-		t.Errorf("winter supplyGrid = %#v, want nil", view.SupplyGrid)
+	if view.SupplyGrid == nil {
+		t.Fatal("winter supplyGrid = nil, want the grids of the winter")
 	}
-	if body, _ := json.Marshal(view); strings.Contains(string(body), "supplyGrid") {
-		t.Error("winter state JSON carries supplyGrid")
+	if len(view.SupplyGrid.Mills) != 0 || len(view.SupplyGrid.Lines) != 0 {
+		t.Errorf("winter supplyGrid = %#v, want no mill destination and no supply line", view.SupplyGrid)
 	}
 }
 

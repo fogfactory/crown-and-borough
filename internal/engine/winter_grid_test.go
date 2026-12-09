@@ -84,3 +84,87 @@ func TestWinterHandoutReachesNodesFartherThanAdjacent(t *testing.T) {
 		}
 	}
 }
+
+func fortify(id, territory string) map[models.PlayerID][]models.WinterOrder {
+	return map[models.PlayerID][]models.WinterOrder{"P1": {
+		{ID: models.OrderID(id), Type: models.WinterOrderTypeBuild, InfraType: models.InfraTypeCastle, TerritoryID: models.TerritoryID(territory)},
+	}}
+}
+
+func TestWinterInvestmentIsPaidByTheGridOfItsTargetOnly(t *testing.T) {
+	// LCX is in the capital's grid, LHX (seven steps away) is not. The isolated
+	// village holds plenty, yet it pays nothing; the nearest stock of the grid does.
+	state := winterGridState(t, "LCX", "LHX")
+	setTerritoryResources(state, "LHX", 30)
+	setTerritoryResources(state, "LAX", 6)
+	validateTestState(t, state)
+
+	resolution, err := ResolveWinter(state, testBalance(), fortify("O1", "LCX"))
+	if err != nil {
+		t.Fatalf("ResolveWinter: %v", err)
+	}
+	for _, event := range resolution.Events {
+		if event.OrderID != "O1" {
+			continue
+		}
+		if event.Type != EventTypeFortify {
+			t.Fatalf("event = %s %s, want the village fortified", event.Type, event.Reason)
+		}
+		for _, debit := range event.Debits {
+			if debit.Territory == "LHX" {
+				t.Errorf("debits = %v, want no stock of the isolated village", event.Debits)
+			}
+		}
+	}
+	if got := resolution.State.TerritoryStates["LHX"].Resources; got != 15 {
+		t.Errorf("isolated village stock = %d, want ceil(30/2) = 15: nothing spent, nothing repatriated", got)
+	}
+}
+
+func TestWinterInvestmentInAnotherGridIsPaidByThatGrid(t *testing.T) {
+	// LHX is a grid of its own, seven steps from the capital: an order aimed at
+	// it is paid by its own stock, never by the capital's grid.
+	state := winterGridState(t, "LCX", "LHX")
+	setTerritoryResources(state, "LHX", 30)
+	setTerritoryResources(state, "LAX", 40)
+	validateTestState(t, state)
+
+	resolution, err := ResolveWinter(state, testBalance(), fortify("O1", "LHX"))
+	if err != nil {
+		t.Fatalf("ResolveWinter: %v", err)
+	}
+	for _, event := range resolution.Events {
+		if event.OrderID != "O1" {
+			continue
+		}
+		if event.Type != EventTypeFortify {
+			t.Fatalf("event = %s %s, want the isolated village fortified", event.Type, event.Reason)
+		}
+		if len(event.Debits) != 1 || event.Debits[0].Territory != "LHX" {
+			t.Errorf("debits = %v, want the stock of LHX alone", event.Debits)
+		}
+		return
+	}
+	t.Fatal("no event for the order")
+}
+
+func TestWinterInvestmentInNoGridIsRefused(t *testing.T) {
+	// LGX is held by an army, a bare territory six steps from every node: no grid holds or reaches it.
+	state := winterGridState(t, "LCX")
+	setTerritoryOwner(state, "LGX", "P1")
+	validateTestState(t, state)
+
+	resolution, err := ResolveWinter(state, testBalance(), fortify("O1", "LGX"))
+	if err != nil {
+		t.Fatalf("ResolveWinter: %v", err)
+	}
+	for _, event := range resolution.Events {
+		if event.OrderID == "O1" {
+			if event.Type != EventTypeRejected || event.Reason != "target_outside_grids" {
+				t.Errorf("event = %s %s, want a target_outside_grids rejection", event.Type, event.Reason)
+			}
+			return
+		}
+	}
+	t.Fatal("no event for the order")
+}

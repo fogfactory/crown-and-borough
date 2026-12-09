@@ -4,11 +4,12 @@ import (
 	"slices"
 	"sort"
 
+	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
-// SupplyGridForecast is what the map layers draw for the next action turn
-// (economie.md, "Couches de carte"): every player's grids, the cells an enemy
+// SupplyGridForecast is what the map layers draw for the next action turn, or
+// the grids alone in winter (economie.md, "Couches de carte"): every player's grids, the cells an enemy
 // army cuts out of them, where each mill sends its production and the supply
 // lines of the armies. Like every ravitaillement forecast it assumes nothing
 // moves before the resolution.
@@ -156,6 +157,37 @@ func reduceLinks(all []gridLink, covered map[linkSegment]bool) []SupplyLink {
 	return kept
 }
 
+// addGridLayers adds the grids and the cuts of ownerID to layers.
+func (ctx *resolutionContext) addGridLayers(layers *SupplyGridForecast, ownerID models.PlayerID, grids []supplyGrid) {
+	for _, grid := range grids {
+		layers.Grids = append(layers.Grids, ctx.gridLayer(grid))
+	}
+	for _, cut := range ctx.gridCuts(ownerID) {
+		_, isNode := ctx.gridCellKind(cut.cell, ownerID, ctx.controllerNow)
+		layers.Cuts = append(layers.Cuts, SupplyCutLayer{Owner: ownerID, Node: cut.cell, By: ctx.currentArmyAt(cut.cell).OwnerID, IsNode: isNode, Neighbors: append([]models.TerritoryID{}, cut.neighbors...)})
+	}
+}
+
+// winterGridForecast is the grid layer of a winter state: the grids of every
+// player on the current control and armies, what cuts them and the links that
+// carry nothing, with no mill destination or supply line (the winter
+// repatriation and handout follow these grids).
+func winterGridForecast(state *models.GameState, balance assetgen.Balance) *SupplyGridForecast {
+	ctx := newResolutionContext(cloneGameState(state), balance)
+	layers := &SupplyGridForecast{
+		Grids:    []SupplyGridLayer{},
+		Inactive: []SupplyLink{},
+		Cuts:     []SupplyCutLayer{},
+		Mills:    []MillDestinationLayer{},
+		Lines:    []SupplyLineLayer{},
+	}
+	for _, ownerID := range sortedPlayerIDs(ctx.state.Players) {
+		ctx.addGridLayers(layers, ownerID, ctx.playerGrids(ownerID, ctx.controllerNow))
+	}
+	layers.Inactive = ctx.inactiveLinks(layers.Grids)
+	return layers
+}
+
 // layerTracer holds what the layers of one owner share: its grids on the
 // current control, the preference rank of their nodes and the grids as they
 // would be without enemy armies.
@@ -168,13 +200,7 @@ type layerTracer struct {
 
 // newLayerTracer adds the grids and the cut cells of ownerID to layers.
 func (ctx *resolutionContext) newLayerTracer(layers *SupplyGridForecast, ownerID models.PlayerID, grids []supplyGrid) *layerTracer {
-	for _, grid := range grids {
-		layers.Grids = append(layers.Grids, ctx.gridLayer(grid))
-	}
-	for _, cut := range ctx.gridCuts(ownerID) {
-		_, isNode := ctx.gridCellKind(cut.cell, ownerID, ctx.controllerNow)
-		layers.Cuts = append(layers.Cuts, SupplyCutLayer{Owner: ownerID, Node: cut.cell, By: ctx.currentArmyAt(cut.cell).OwnerID, IsNode: isNode, Neighbors: append([]models.TerritoryID{}, cut.neighbors...)})
-	}
+	ctx.addGridLayers(layers, ownerID, grids)
 	return &layerTracer{ctx: ctx, ownerID: ownerID, ranks: ctx.gridRanks(grids), ghosts: ctx.ghostGrids(ownerID)}
 }
 

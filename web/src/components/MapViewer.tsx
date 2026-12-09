@@ -209,7 +209,7 @@ export function MapViewer({
   const inWinter = state.phase === 'winter'
   const veilSeason = state.phase === 'candidacy' ? 'autumn' : state.season
   // The grid and the supply lines belong to the action turns.
-  const supplyGrid = inWinter ? undefined : state.supplyGrid
+  const supplyGrid = state.supplyGrid
   const offeredToggles = useMemo(
     () => displayToggles.filter((toggle) => toggle.when?.(state) ?? true),
     [displayToggles, state],
@@ -824,7 +824,7 @@ export function MapViewer({
               </g>
             )}
 
-            {supplyGrid && showSupplyLines && (
+            {supplyGrid && showSupplyLines && !inWinter && (
               <SupplyLinesLayer
                 part="secondary"
                 centers={supplyPoints}
@@ -842,7 +842,7 @@ export function MapViewer({
                 annotationScale={annotationScale}
               />
             )}
-            {supplyGrid && showSupplyLines && (
+            {supplyGrid && showSupplyLines && !inWinter && (
               <SupplyLinesLayer
                 part="main"
                 centers={supplyPoints}
@@ -881,7 +881,7 @@ export function MapViewer({
               compactArmies={!showOrdinaryNames}
               labelLayouts={labelLayouts}
             />
-            {supplyGrid && showSupplyLines && (
+            {supplyGrid && showSupplyLines && !inWinter && (
               <SupplyLinesLayer
                 part="pastilles"
                 centers={supplyPoints}

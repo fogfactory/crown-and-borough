@@ -431,12 +431,12 @@ La grille et les lignes de ravitaillement sont rendues sur la carte
 La carte rend ces règles lisibles par les couches suivantes ; leur rendu est
 décrit dans la [charte graphique](charte-graphique.md).
 
-- **Grille** (tours d'action) : liens entre moulins, villages, châteaux et
+- **Grille** (tours d'action et hiver ; l'hiver la lit pour le rapatriement et la répartition, sans destination de moulin) : les
   nœuds (châteaux, villages, dépôts de vivres, capitale hors fief) reliés par
   des liens actifs pleins (à travers les territoires nus du joueur ou neutres),
-  liens inactifs creux entre deux joueurs ou vers une place neutre, stock de
-  chaque nœud, destination de chaque moulin et liens coupés par les armées
-  adverses.
+  liens inactifs creux entre deux joueurs ou vers une place neutre, destination
+  de chaque moulin (tours d'action) et liens coupés par les armées adverses ;
+  la couche n'affiche aucune quantité.
 - **Lignes de ravitaillement** (tours d'action) : lignes depuis les capitales
   et les fiefs jusqu'aux armées, par les villages en priorité ; une armée peut
   avoir plusieurs lignes. La couche trace toujours la ligne de chaque armée, en points ; leur
@@ -572,8 +572,18 @@ n'est pas interceptable et n'utilise pas le plafond de transport.
 
 Les achats se paient avec les stocks **les plus proches de la cible** : le
 stock de la case visée, puis ceux des châteaux et villages contrôlés non
-occupés, par distance croissante (départage par trigramme). La dernière
-ressource d'un village ou d'un château n'est consommée qu'en dernier recours.
+occupés **de la grille qui porte ou atteint la cible**, par distance croissante
+(départage par trigramme), qu'elle contienne ou non une capitale. Le stock d'un
+nœud ne paie jamais un ordre dont la cible est dans une autre grille (au-delà de
+`supply_range`, ou coupée par une armée adverse). Cela vaut pour la
+construction, la fortification, l'amélioration de moulin et le recrutement de
+troupe. Un ordre de ce genre dont la cible n'est portée ni atteinte par aucune
+grille du joueur est refusé (`target_outside_grids`) et rien n'est prélevé. Les
+ordres de fief, de rang et d'annexion, l'enquête et l'achat de cardinal, dont la
+cible peut ne pas encore être un nœud, paient avec tous les châteaux et villages
+contrôlés du joueur. Le rapatriement et la répartition de fin d'hiver, eux,
+suivent la grille de la capitale. La dernière ressource d'un village ou d'un
+château n'est consommée qu'en dernier recours.
 Les stocks hors château et village ne peuvent pas payer les investissements
 hivernaux, à l'exception du stock d'un moulin pour sa propre amélioration.
 
