@@ -485,8 +485,9 @@ La liste complète est en annexe B. Ce qu'il faut savoir :
   rapatrie rien, pas plus qu'un nœud hors de la grille de la capitale.
 - **La carte montre la dépense.** Chaque stock débité porte une étiquette
   `-X (Y)` (`X` R dépensées, `Y` numéro de la ligne d'ordre), et la feuille
-  d'ordres écrit `X/Y dépensée (conservation prévue : z/(Y-X))` pour chaque
-  stock.
+  d'ordres écrit `X/Y R dépensées · reste Y-X R en stock` ; deux sections repliables
+  détaillent qui paie chaque ligne et ce que devient chaque stock en fin d'hiver
+  (rapatriement, répartition, moitié arrondie au supérieur).
 - **La prospérité naît des pertes.** Chaque tranche de
   {{prosperity_loss_threshold}} R perdue pendant l'hiver, sur toute la carte,
   fait naître ou grandir un village près de là où le stock a été perdu.

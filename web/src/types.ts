@@ -1060,10 +1060,23 @@ export interface WinterLinePreview {
   debits?: Array<{ territory: string; amount: number }>
   /** Stocks that can pay the line, nearest to its territory first. */
   payers?: string[]
-  /** Cells of the grid those stocks belong to: what the line can mobilize. */
-  grid?: string[]
   reason?: string
   message?: string
+}
+
+/** One stock through the end of the simulated winter. */
+export interface WinterStockStep {
+  territory: string
+  before: number
+  afterSheet: number
+  /** Moved by the repatriation: negative when sent to the capital, positive when received. */
+  repatriated: number
+  /** Moved by the handout: positive when received, negative when given. */
+  handout: number
+  /** The stock the conservation divides. */
+  beforeConservation: number
+  /** What the conservation keeps. */
+  after: number
 }
 
 /** Server dry run of the current player's draft (`POST .../orders/preview`). */
@@ -1079,10 +1092,12 @@ export interface OrdersPreview {
     spent: number
     given?: number
     available: number
-    /** Player stock after the simulated winter's conservation (z of `conservation prévue : z/(Y-X)`). */
+    /** Player stock after the simulated winter's conservation. */
     conserved: number
-    /** What each stock holds before the winter and at the end of the simulated one. */
-    stocks?: Array<{ territory: string; before: number; after: number }>
+    /** Each stock through the end of the simulated winter. */
+    stocks?: WinterStockStep[]
+    /** The winter stock divisor: a stock keeps its half, rounded up. */
+    divisor?: number
   }
 }
 

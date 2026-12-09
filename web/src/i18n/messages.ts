@@ -409,10 +409,9 @@ const englishMessages = {
   'orders.suggestionsOpen': 'Suggest codes (Ctrl+Space or Alt+↓)',
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': 'Winter order diagnostics',
-  'orders.winterCostEstimate':
-    '{spent}/{available} spent (expected conservation: {conserved}/{left})',
+  'orders.winterCostEstimate': '{spent}/{available} R spent · {left} R left in stock',
   'orders.winterCostGiven':
-    '{spent}/{available} spent, of which {given} given (expected conservation: {conserved}/{left})',
+    '{spent}/{available} R spent, of which {given} given · {left} R left in stock',
   'orders.submittedEditable':
     'Orders sealed. Break the seal to edit them, or reseal your changes.',
   'orders.sketchSaved': 'Sketch saved. Your orders are not sealed yet.',
@@ -1219,13 +1218,23 @@ const englishMessages = {
   'reports.reason.noble_requires_settlement':
     'A castle or village is required on the territory.',
   'orders.winterPaymentsAria': 'How the winter lines are paid',
-  'orders.winterPaymentsTitle': 'Who pays each line',
+  'orders.winterPaymentsSummary': 'Who pays each line ({count})',
   'orders.winterPaymentLine': 'Line {line}:',
-  'orders.winterPaymentSource':
-    '{territory} -{amount} R (left {left}, {kept} kept at the end of the winter)',
+  'orders.winterPaymentSource': '{territory} -{amount} R (left {left})',
   'orders.winterPaymentCouldPay': 'Stocks that could pay it: {sources}.',
   'orders.winterPaymentNone':
     'No stock of a grid that holds or reaches the target can pay it.',
+  'orders.winterConservationSummary': 'End-of-winter conservation · {kept} R kept',
+  'orders.winterConservationRow':
+    '{afterSheet} R after the sheet{moves} → {before} R, keeps ⌈{before}/{divisor}⌉ = {after}',
+  'orders.winterMoveSent': 'sends {amount} to the capital',
+  'orders.winterMoveReceived': 'receives {amount} repatriated',
+  'orders.winterMoveHandout': 'receives {amount} from the handout',
+  'orders.winterMoveHandedOut': 'hands out {amount}',
+  'orders.winterConservationTotal':
+    'Total: {before} R before conservation, {kept} R kept.',
+  'orders.winterConservationWhy':
+    'The total kept can exceed half of what is left ({before}/{divisor} = {half}): each stock rounds up to the next unit and each node keeps at least 1 R.',
   'reports.reason.target_outside_grids':
     'The target is outside every grid of yours: no stock can pay for it.',
   'reports.reason.troop_requires_adjacent_noble':
@@ -2523,9 +2532,9 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': "Diagnostics des ordres d'hiver",
   'orders.winterCostEstimate':
-    '{spent}/{available} dépensée (conservation prévue : {conserved}/{left})',
+    '{spent}/{available} R dépensées · reste {left} R en stock',
   'orders.winterCostGiven':
-    '{spent}/{available} dépensée, dont {given} donnée (conservation prévue : {conserved}/{left})',
+    '{spent}/{available} R dépensées, dont {given} données · reste {left} R en stock',
   'orders.submittedEditable':
     'Ordres scellés. Rompez le sceau pour les modifier, ou scellez à nouveau vos modifications.',
   'orders.sketchSaved': 'Esquisse enregistrée. Vos ordres ne sont pas encore scellés.',
@@ -3349,13 +3358,23 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.noble_requires_settlement':
     'Un château ou un village est nécessaire sur le territoire.',
   'orders.winterPaymentsAria': 'Paiement des lignes d’hiver',
-  'orders.winterPaymentsTitle': 'Qui paie chaque ligne',
+  'orders.winterPaymentsSummary': 'Qui paie chaque ligne ({count})',
   'orders.winterPaymentLine': 'Ligne {line} :',
-  'orders.winterPaymentSource':
-    '{territory} -{amount} R (reste {left}, {kept} conservées en fin d’hiver)',
+  'orders.winterPaymentSource': '{territory} -{amount} R (reste {left})',
   'orders.winterPaymentCouldPay': 'Stocks qui pourraient la payer : {sources}.',
   'orders.winterPaymentNone':
     'Aucun stock d’une grille qui porte ou atteint la cible ne peut la payer.',
+  'orders.winterConservationSummary': 'Conservation de fin d’hiver · {kept} R conservées',
+  'orders.winterConservationRow':
+    '{afterSheet} R après la feuille{moves} → {before} R, conserve ⌈{before}/{divisor}⌉ = {after}',
+  'orders.winterMoveSent': 'envoie {amount} à la capitale',
+  'orders.winterMoveReceived': 'reçoit {amount} rapatriées',
+  'orders.winterMoveHandout': 'reçoit {amount} de la répartition',
+  'orders.winterMoveHandedOut': 'distribue {amount}',
+  'orders.winterConservationTotal':
+    'Total : {before} R avant conservation, {kept} R conservées.',
+  'orders.winterConservationWhy':
+    'Le total conservé peut dépasser la moitié de ce qui reste ({before}/{divisor} = {half}) : chaque stock s’arrondit à l’unité supérieure et chaque nœud garde au moins 1 R.',
   'reports.reason.target_outside_grids':
     'La cible est hors de toutes vos grilles : aucun stock ne peut la payer.',
   'reports.reason.troop_requires_adjacent_noble':

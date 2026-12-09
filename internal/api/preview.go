@@ -56,11 +56,8 @@ type WinterLinePreviewView struct {
 	// Debits is where Cost is taken from, in payment order: the stocks the
 	// map tags with `-X (line)`.
 	Debits []StockDebitView `json:"debits,omitempty"`
-	// Payers are the stocks that can pay the line, nearest first, and Grid the
-	// cells of the grid they belong to: what the map lights when the line is
-	// hovered.
+	// Payers are the stocks that can pay the line, nearest first.
 	Payers  []models.TerritoryID `json:"payers,omitempty"`
-	Grid    []models.TerritoryID `json:"grid,omitempty"`
 	Reason  string               `json:"reason,omitempty"`
 	Message string               `json:"message,omitempty"`
 }
@@ -75,16 +72,23 @@ type WinterCostPreviewView struct {
 	// after conservation (`z` of "conservation prévue : z/(Y-X)", with
 	// Y = available and X = spent).
 	Conserved int `json:"conserved"`
-	// Stocks is what each stock of the player holds before and after the
-	// simulated winter.
+	// Stocks follows each stock of the player through the simulated winter.
 	Stocks []WinterStockView `json:"stocks,omitempty"`
+	// Divisor is the winter stock divisor: a stock keeps its half, rounded up.
+	Divisor int `json:"divisor"`
 }
 
-// WinterStockView is one stock before and after the simulated winter.
+// WinterStockView is one stock through the end of the simulated winter: what it
+// held before, after the sheet, what the repatriation and the handout moved
+// (signed), what the conservation divided and what it kept.
 type WinterStockView struct {
-	Territory models.TerritoryID `json:"territory"`
-	Before    int                `json:"before"`
-	After     int                `json:"after"`
+	Territory          models.TerritoryID `json:"territory"`
+	Before             int                `json:"before"`
+	AfterSheet         int                `json:"afterSheet"`
+	Repatriated        int                `json:"repatriated"`
+	Handout            int                `json:"handout"`
+	BeforeConservation int                `json:"beforeConservation"`
+	After              int                `json:"after"`
 }
 
 // StockDebitView is the part of a payment taken from one territory's stock.
@@ -167,7 +171,7 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 		view.Special = append(view.Special, winterLineView(line, language))
 	}
 	if preview.WinterCost != nil {
-		view.WinterCost = &WinterCostPreviewView{Spent: preview.WinterCost.Spent, Given: preview.WinterCost.Given, Available: preview.WinterCost.Available, Conserved: preview.WinterCost.Conserved}
+		view.WinterCost = &WinterCostPreviewView{Spent: preview.WinterCost.Spent, Given: preview.WinterCost.Given, Available: preview.WinterCost.Available, Conserved: preview.WinterCost.Conserved, Divisor: preview.WinterCost.Divisor}
 		for _, stock := range preview.WinterCost.Stocks {
 			view.WinterCost.Stocks = append(view.WinterCost.Stocks, WinterStockView(stock))
 		}
@@ -209,7 +213,6 @@ func winterLineView(line engine.WinterLinePreview, language i18n.Language) Winte
 			view.Debits = append(view.Debits, StockDebitView(debit))
 		}
 		view.Payers = append([]models.TerritoryID(nil), line.Payers...)
-		view.Grid = append([]models.TerritoryID(nil), line.Grid...)
 		view.Reason = line.Reason
 	}
 	return view

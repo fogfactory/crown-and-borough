@@ -937,6 +937,7 @@ export function MapViewer({
                   winterIntentions={winterIntentions}
                   annotationScale={annotationScale}
                   stocks={stocks}
+                  lightedLine={highlighted.winterLine}
                 />
               )}
           </g>

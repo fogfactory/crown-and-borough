@@ -1005,14 +1005,21 @@ utilisés par la surcouche d'intentions (`web/src/lib/intent-overlay.ts`).
   actif du tiroir.
 - En hiver s'ajoutent la neige et le panneau d'ordres d'hiver en
   `winter-100` et `winter-700`.
-- Sous la feuille d'ordres d'hiver, un détail « Qui paie chaque ligne » dit pour
-  chaque ligne qui dépense ou demande un stock quelles cases la paient, par
-  ordre de proximité (case, quantité prélevée, ce qui reste et ce qui est
-  conservé en fin d'hiver) ou, quand le moteur la refuse, quelles cases auraient
-  pu la payer et la raison (par exemple « cible hors de toutes vos grilles »). Survoler ou focaliser une ligne du détail allume sur la carte,
-  par le mécanisme de surbrillance des liens, la partie de la grille que la ligne
-  peut mobiliser (ses cases en halo) et une flèche de chaque case qui la paie
-  vers sa cible ; aucune couleur ne porte cet état, seul le halo.
+- Sous la feuille d'ordres d'hiver, deux sections repliables, fermées au départ
+  avec un résumé d'une ligne : « Qui paie chaque ligne » dit pour chaque ligne
+  qui dépense ou demande un stock quelles cases la paient, par ordre de
+  proximité (case, quantité prélevée, ce qui reste) ou, quand le moteur la
+  refuse, quelles cases auraient pu la payer et la raison (par exemple « cible
+  hors de toutes vos grilles ») ; « Conservation de fin d'hiver » suit chaque
+  stock à travers le rapatriement, la répartition et la division
+  (`⌈avant/2⌉ = conservé`) et donne les totaux, avec la raison pour laquelle le
+  total conservé peut dépasser la moitié du reste (arrondi à l'unité supérieure
+  par stock, 1 R minimum par nœud). Survoler ou focaliser une ligne de « Qui paie
+  chaque ligne » ne surligne aucune zone de la grille : la couche des ordres
+  d'hiver de la carte (couche 12) dessine seulement, tant que la ligne est
+  survolée, les lignes de paiement (points fins, courbes `ink-900` de chaque case
+  qui paie vers la cible) et agrandit en `ink-900` les étiquettes `-X (Y)` de
+  cette ligne ; aucune couleur ne porte cet état.
 - La saison, l'année et le tour restent écrits en toutes lettres dans la
   barre du haut, pour ne jamais dépendre de la couleur seule.
 
@@ -1113,9 +1120,11 @@ spéciale en plusieurs exemplaires porte un « ×2 » en coin.
 porte une étiquette de parchemin `-X (Y)` : `X` R dépensées, `Y` numéro de la
 ligne d'ordre (une étiquette par ligne si plusieurs), et le stock restant du
 village. Le titre de l'étiquette détaille la ligne. La feuille d'ordres écrit,
-pour chaque stock, `X/Y dépensée (conservation prévue : z/(Y-X))` (`Y` le stock
-avant ordres, `z` ce qui sera conservé), avec « dont N donnée » quand un don
-`G` y est prélevé ; elle se met à jour à chaque ordre saisi.
+une ligne d'estimation `X/Y R dépensées · reste Y-X R en stock` (`Y` le stock
+payeur avant ordres), avec « dont N données » quand un don `G` y est prélevé ;
+elle se met à jour à chaque ordre saisi. Le détail de la conservation (arrondi
+à l'unité supérieure, 1 R minimum par nœud) n'est pas dans cette ligne : il est
+dans la section repliable « Conservation de fin d'hiver ».
 
 ### Marque-page Royaume
 

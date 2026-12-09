@@ -447,8 +447,11 @@ décrit dans la [charte graphique](charte-graphique.md).
   couleur ne distingue que les joueurs.
 - **Dépenses d'hiver** : sur chaque stock, une icône `-X (Y)` (`X` R
   dépensées, `Y` numéro de la ligne d'ordre) et le stock restant par village.
-- **Feuille d'ordres d'hiver** : estimation de l'optimisation, `X/Y
-  dépensée (conservation prévue : z/(Y-X))`, mise à jour à chaque ordre.
+- **Feuille d'ordres d'hiver** : estimation `X/Y R dépensées ·
+  reste Y-X R en stock`, mise à jour à chaque ordre ; deux sections repliables
+  la détaillent : « Qui paie chaque ligne » (quels stocks paient chaque ligne) et
+  « Conservation de fin d'hiver » (chaque stock à travers le rapatriement, la
+  répartition et la division, avec les totaux).
 - **Panneau d'un territoire occupé** : il indique qui peut consommer son stock.
 - **Rapport de tour** : revenus perdus, revenus d'occupation et lignes
   coupées ; section « Transferts » du bloc de chaque maison (voir

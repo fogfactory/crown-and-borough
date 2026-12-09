@@ -114,7 +114,8 @@ func TestPreviewOrdersSimulatesEachWinterLine(t *testing.T) {
 	// Conserved is half (rounded up) of what the sheet leaves in the stock.
 	left := testBalance().StartingResources - testBalance().Costs.Troop
 	want := &WinterCostPreview{Spent: testBalance().Costs.Troop, Available: testBalance().StartingResources, Conserved: (left + 1) / 2,
-		Stocks: []WinterStockPreview{{Territory: capital, Before: testBalance().StartingResources, After: (left + 1) / 2}}}
+		Divisor: testBalance().WinterStockDivisor,
+		Stocks:  []WinterStockPreview{{Territory: capital, Before: testBalance().StartingResources, AfterSheet: left, BeforeConservation: left, After: (left + 1) / 2}}}
 	if wantDebits := []StockDebit{{Territory: capital, Amount: testBalance().Costs.Troop}}; !reflect.DeepEqual(troop.Debits, wantDebits) {
 		t.Errorf("troop debits = %#v, want %#v", troop.Debits, wantDebits)
 	}
@@ -252,7 +253,7 @@ func TestPreviewOrdersWinterCostSubtractsGivenResources(t *testing.T) {
 	}
 	available := testBalance().StartingResources - 3
 	want := &WinterCostPreview{Given: 3, Available: available, Conserved: (available + 1) / 2,
-		Stocks: preview.WinterCost.Stocks}
+		Stocks: preview.WinterCost.Stocks, Divisor: testBalance().WinterStockDivisor}
 	if len(want.Stocks) != 1 || want.Stocks[0].Before != testBalance().StartingResources || want.Stocks[0].After != (available+1)/2 {
 		t.Errorf("stocks = %#v, want the one stock, before and after the winter", want.Stocks)
 	}

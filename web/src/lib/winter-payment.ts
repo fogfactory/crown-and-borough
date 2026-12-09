@@ -1,5 +1,5 @@
 import type { EventMarks } from '@/lib/map-frame'
-import type { OrdersPreview, WinterLinePreview } from '@/types'
+import type { WinterLinePreview, WinterStockStep } from '@/types'
 
 /** What one stock gives to a line, and what is left of it. */
 export interface PaymentSource {
@@ -7,8 +7,6 @@ export interface PaymentSource {
   amount: number
   /** Stock left once this line, and the lines before it, are paid. */
   left: number
-  /** What the stock holds at the end of the simulated winter (conservation included). */
-  kept: number
 }
 
 /** How a line of the winter sheet is paid, for the detail under the sheet. */
@@ -29,10 +27,9 @@ export interface LinePayment {
  */
 export function winterPayments(
   lines: WinterLinePreview[],
-  stocks: NonNullable<NonNullable<OrdersPreview['winterCost']>['stocks']> | undefined,
+  stocks: WinterStockStep[] | undefined,
 ): LinePayment[] {
   const before = new Map(stocks?.map((stock) => [stock.territory, stock.before]))
-  const after = new Map(stocks?.map((stock) => [stock.territory, stock.after]))
   const left = new Map(before)
   const payments: LinePayment[] = []
   for (const line of [...lines].sort((a, b) => a.line - b.line)) {
@@ -46,7 +43,6 @@ export function winterPayments(
           territory: debit.territory,
           amount: debit.amount,
           left: remaining,
-          kept: after.get(debit.territory) ?? 0,
         }
       })
     const refused =
@@ -69,21 +65,42 @@ export function winterPayments(
   return payments
 }
 
+/** What hovering a payment line asks of the map: the order overlay draws that line's payment. */
+export function winterLineMarks(line: number): EventMarks {
+  return { territories: [], winterLine: line }
+}
+
+/** The whole end of the winter: the stocks and the totals that explain the sum. */
+export interface Conservation {
+  rows: WinterStockStep[]
+  divisor: number
+  /** Sum of what the conservation divides, and of what it keeps. */
+  beforeConservation: number
+  kept: number
+  /** The former divided by the divisor, without rounding. */
+  half: number
+}
+
 /**
- * What the map lights while a line is hovered: the cells of the grid that can
- * pay it and an arrow from each stock that pays it to the territory it aims at.
+ * The stocks the end of the winter touches, with their totals: the sum kept can
+ * exceed half of what is left because every stock rounds up to the next unit
+ * and every node keeps at least 1 R.
  */
-export function mobilizableMarks(line: WinterLinePreview): EventMarks {
-  const payers = line.payers ?? []
-  const target = line.territory
-  const territories = Array.from(new Set([...(line.grid ?? []), ...payers]))
-  if (target && !territories.includes(target)) territories.push(target)
+export function winterConservation(
+  stocks: WinterStockStep[] | undefined,
+  divisor: number | undefined,
+): Conservation | null {
+  if (!stocks || stocks.length === 0 || !divisor) return null
+  const beforeConservation = stocks.reduce(
+    (sum, stock) => sum + stock.beforeConservation,
+    0,
+  )
+  const kept = stocks.reduce((sum, stock) => sum + stock.after, 0)
   return {
-    territories,
-    arrows: target
-      ? payers
-          .filter((payer) => payer !== target)
-          .map((payer): [string, string] => [payer, target])
-      : [],
+    rows: stocks,
+    divisor,
+    beforeConservation,
+    kept,
+    half: beforeConservation / divisor,
   }
 }

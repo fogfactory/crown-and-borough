@@ -466,7 +466,9 @@ The full list is in appendix B. What you need to know:
   outside the capital's grid.
 - **The map shows the spending.** Each debited stock carries a `-X (Y)` tag
   (`X` R spent, `Y` the order line number), and the order sheet writes
-  `X/Y spent (expected conservation: z/(Y-X))` for each stock.
+  `X/Y R spent · Y-X R left in stock`; two collapsible sections detail who pays
+  each line and what becomes of each stock at the end of the winter (repatriation,
+  handout, half rounded up).
 - **Prosperity is born from losses.** Every {{prosperity_loss_threshold}} R
   lost over the winter, across the whole map, founds or grows a village near
   where the stock was lost.

@@ -7,6 +7,20 @@ import "github.com/fogfactory/crown-and-borough/internal/models"
 type Resolution struct {
 	State  *models.GameState `json:"state"`
 	Events []Event           `json:"events"`
+	// WinterTrace follows each stock through the end of a winter; empty
+	// otherwise.
+	WinterTrace []WinterStockTrace `json:"-"`
+}
+
+// WinterStockTrace is what one stock held at each step of the end of a
+// winter: after the orders (AfterSheet), after the repatriation, after the
+// handout (BeforeConservation) and after the conservation (After).
+type WinterStockTrace struct {
+	Territory          models.TerritoryID
+	AfterSheet         int
+	AfterRepatriation  int
+	BeforeConservation int
+	After              int
 }
 
 // PillageEffect is what a pillage did to an infrastructure: it degrades it

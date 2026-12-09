@@ -3,7 +3,6 @@ package engine
 import (
 	"errors"
 	"fmt"
-	"sort"
 	"strings"
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
@@ -69,11 +68,9 @@ type WinterLinePreview struct {
 	Debits []StockDebit
 	// Payers are the stocks that can pay the line, nearest to its territory
 	// first (the castles and villages of the grid that holds or reaches it),
-	// and Grid the cells of that grid: the part of the map the line can mobilize.
-	// Both are read on the start of the winter; empty when the line pays
-	// nothing or its territory is outside every grid.
+	// read on the start of the winter; empty when the line pays nothing or its
+	// territory is outside every grid.
 	Payers []models.TerritoryID
-	Grid   []models.TerritoryID
 }
 
 // WinterStockPreview is what one stock of the player holds before the winter
@@ -82,7 +79,16 @@ type WinterLinePreview struct {
 type WinterStockPreview struct {
 	Territory models.TerritoryID
 	Before    int
-	After     int
+	// AfterSheet is the stock once the sheet has paid; Repatriated what the
+	// repatriation moved (negative: sent to the capital, positive: received);
+	// Handout what the handout moved (positive: received, negative: given);
+	// BeforeConservation the stock the conservation divides, and After what
+	// it keeps.
+	AfterSheet         int
+	Repatriated        int
+	Handout            int
+	BeforeConservation int
+	After              int
 }
 
 // WinterCostPreview compares the resources the simulated winter sheet spends
@@ -101,6 +107,8 @@ type WinterCostPreview struct {
 	// Stocks lists the stocks of the player that hold something before or
 	// after the simulated winter, by territory.
 	Stocks []WinterStockPreview
+	// Divisor is the winter stock divisor: a stock keeps its half, rounded up.
+	Divisor int
 }
 
 // PreviewOrders dry-runs input, which must already belong to playerID.
@@ -283,7 +291,8 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 	events := resolution.Events
 	outcomes := firstOutcomes(events)
 	cost.Conserved = playerStock(resolution.State, playerID)
-	cost.Stocks = winterStockOutcomes(game, resolution.State, playerID)
+	cost.Stocks = winterStockOutcomes(game, resolution.WinterTrace, playerID)
+	cost.Divisor = balance.WinterStockDivisor
 	startCtx := newResolutionContext(cloneGameState(game), balance)
 	for index := range preview.Winter {
 		entry := &preview.Winter[index]
@@ -327,9 +336,8 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 		entry.Debits = event.Debits
 		if entry.Cost > 0 || event.Reason == "insufficient_resources" || event.Reason == "target_outside_grids" {
 			target := winterOrderTerritory(game, *entry.Order)
-			if grid, found := startCtx.winterGridOf(playerID, target); found {
+			if _, found := startCtx.winterGridOf(playerID, target); found {
 				entry.Payers = startCtx.winterPaymentSources(playerID, target, true)
-				entry.Grid = grid.cells
 			}
 		}
 		entry.Level = event.Level
@@ -438,19 +446,24 @@ func winterPaymentReserves(game *models.GameState, balance assetgen.Balance, pla
 }
 
 // winterStockOutcomes lists, by territory, the stocks playerID controls at the
-// start of the winter that hold something before or after the simulated one.
-func winterStockOutcomes(before, after *models.GameState, playerID models.PlayerID) []WinterStockPreview {
+// start of the winter that hold something at a step of the simulated one.
+func winterStockOutcomes(before *models.GameState, trace []WinterStockTrace, playerID models.PlayerID) []WinterStockPreview {
 	var outcomes []WinterStockPreview
-	for territoryID, territoryState := range before.TerritoryStates {
-		if controller, controlled := before.TerritoryController(territoryID); !controlled || controller != playerID {
+	for _, step := range trace {
+		controller, controlled := before.TerritoryController(step.Territory)
+		if !controlled || controller != playerID {
 			continue
 		}
-		left := after.TerritoryStates[territoryID].Resources
-		if territoryState.Resources > 0 || left > 0 {
-			outcomes = append(outcomes, WinterStockPreview{Territory: territoryID, Before: territoryState.Resources, After: left})
-		}
+		outcomes = append(outcomes, WinterStockPreview{
+			Territory:          step.Territory,
+			Before:             before.TerritoryStates[step.Territory].Resources,
+			AfterSheet:         step.AfterSheet,
+			Repatriated:        step.AfterRepatriation - step.AfterSheet,
+			Handout:            step.BeforeConservation - step.AfterRepatriation,
+			BeforeConservation: step.BeforeConservation,
+			After:              step.After,
+		})
 	}
-	sort.Slice(outcomes, func(i, j int) bool { return outcomes[i].Territory < outcomes[j].Territory })
 	return outcomes
 }
 

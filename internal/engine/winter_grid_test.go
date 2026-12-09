@@ -168,3 +168,25 @@ func TestWinterInvestmentInNoGridIsRefused(t *testing.T) {
 	}
 	t.Fatal("no event for the order")
 }
+
+func TestWinterTraceFollowsEachStockThroughTheEndOfWinter(t *testing.T) {
+	state := winterGridState(t, "LCX")
+	setTerritoryResources(state, "LAX", 3)
+	validateTestState(t, state)
+
+	resolution, err := ResolveWinter(state, testBalance(), nil)
+	if err != nil {
+		t.Fatalf("ResolveWinter: %v", err)
+	}
+	trace := map[models.TerritoryID]WinterStockTrace{}
+	for _, step := range resolution.WinterTrace {
+		trace[step.Territory] = step
+	}
+	// LCX keeps 1 R and sends 4 to the capital, which conserves its 7 R as ceil(7/2) = 4.
+	if got, want := trace["LCX"], (WinterStockTrace{Territory: "LCX", AfterSheet: 5, AfterRepatriation: 1, BeforeConservation: 1, After: 1}); got != want {
+		t.Errorf("LCX trace = %+v, want %+v", got, want)
+	}
+	if got, want := trace["LAX"], (WinterStockTrace{Territory: "LAX", AfterSheet: 3, AfterRepatriation: 7, BeforeConservation: 7, After: 4}); got != want {
+		t.Errorf("LAX trace = %+v, want %+v", got, want)
+	}
+}

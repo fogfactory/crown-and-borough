@@ -114,10 +114,13 @@ func ResolveWinterWithDeckOrders(
 	// Distribution next: the capital shares what it holds with the empty nodes
 	// of its grid, so that conservation leaves each of them a resource. It runs
 	// before the snapshot: a handout is not a conservation loss.
+	afterSheet := winterStocks(ctx)
 	ctx.repatriateWinterStocks()
+	afterRepatriation := winterStocks(ctx)
 	ctx.distributeCapitalStocks()
 	stockBeforeConservation := winterStocks(ctx)
 	ctx.conserveWinterStocks()
+	trace := winterTrace(afterSheet, afterRepatriation, stockBeforeConservation, winterStocks(ctx))
 	ctx.resolveProsperity(stockBeforeConservation)
 	// Reported after repatriation: a capital replaced this same winter by E C
 	// still rapatriates its surplus above as the old capital before losing its
@@ -136,9 +139,29 @@ func ResolveWinterWithDeckOrders(
 		return Resolution{}, fmt.Errorf("engine: resolve winter: invalid result: %w", err)
 	}
 	return Resolution{
-		State:  state,
-		Events: append([]Event(nil), ctx.events...),
+		State:       state,
+		Events:      append([]Event(nil), ctx.events...),
+		WinterTrace: trace,
 	}, nil
+}
+
+// winterTrace joins the stocks of the four steps of the end of a winter, by
+// territory, for the stocks that held something at one of them.
+func winterTrace(afterSheet, afterRepatriation, beforeConservation, after map[models.TerritoryID]int) []WinterStockTrace {
+	var trace []WinterStockTrace
+	for _, territoryID := range sortedTerritoryMap(after) {
+		step := WinterStockTrace{
+			Territory:          territoryID,
+			AfterSheet:         afterSheet[territoryID],
+			AfterRepatriation:  afterRepatriation[territoryID],
+			BeforeConservation: beforeConservation[territoryID],
+			After:              after[territoryID],
+		}
+		if step.AfterSheet > 0 || step.After > 0 || step.BeforeConservation > 0 {
+			trace = append(trace, step)
+		}
+	}
+	return trace
 }
 
 func validateWinterPlayers(game *models.GameState, orders map[models.PlayerID][]models.WinterOrder) error {
