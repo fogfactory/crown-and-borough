@@ -205,8 +205,13 @@ What to remember:
   order and drawn on the map; the transfer runs after the combats and the
   maneuvers. An army that is neither yours nor the recipient's and holds a
   territory of the path intercepts the convoy: the R are laid on the first such
-  territory, where they form an ordinary stock. An army that transfers does
-  nothing else that turn.
+  territory, where they form an ordinary stock. When you enter the order, a
+  non-blocking warning (the army may move) flags a third army that already
+  holds a territory of the path. The turn report details each transfer: the
+  amount debited and credited, the interception territory and the house that
+  holds it, or the reason it failed. The recipient and the house holding the
+  interception territory see the arrival. An army that transfers does nothing
+  else that turn.
 - **A maneuver is not cancelled by an attack** on its starting territory: its
   remaining troops defend the territory, the departing ones do not count.
 

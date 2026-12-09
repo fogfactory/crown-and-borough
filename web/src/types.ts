@@ -1291,6 +1291,32 @@ interface TransferInterception {
   interceptedAt?: string
 }
 
+/**
+ * One transfer order of the turn, as a ledger entry. A delivered one debits
+ * `source` and credits `target`, or `interceptedAt` when an army of another
+ * house took the stock on the way. A failed one moved nothing (`amount` 0) and
+ * carries its `reason`. A house that only receives (the recipient, the
+ * interceptor) gets the arrival without `source`, `army`, `chain` nor
+ * `requested`.
+ */
+export interface TransferReport extends TransferInterception {
+  chain?: string
+  order?: string
+  army?: string
+  owner: PlayerId
+  source?: string
+  target?: string
+  /** The house the stock was addressed to; absent for a neutral army or an uncontrolled node. */
+  recipient?: PlayerId
+  requested?: number
+  amount: number
+  partial?: boolean
+  outcome: Outcome
+  reason?: string
+  interceptorArmy?: string
+  interceptorOwner?: PlayerId
+}
+
 export interface OrderReport extends TransferInterception {
   visibility?: 'known' | 'hidden'
   army?: string
@@ -1572,6 +1598,7 @@ export interface TurnReport {
   consumption: ConsumptionReport[]
   combats: CombatReport[]
   orders: OrderReport[]
+  transfers?: TransferReport[]
   movements?: ArmyMovement[]
   moves: MoveReport[]
   nobles: ReportNoble[]

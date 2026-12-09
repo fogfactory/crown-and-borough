@@ -214,8 +214,13 @@ L'essentiel à retenir :
   calculé dès la saisie et dessiné sur la carte ; le transfert s'exécute après
   les combats et les manœuvres. Une armée qui n'est ni la tienne ni celle du
   destinataire et qui tient une case du chemin intercepte le convoi : les R sont
-  posés sur la première case ainsi tenue, où ils forment un stock ordinaire. Une
-  armée qui transfère ne fait rien d'autre ce tour-là.
+  posés sur la première case ainsi tenue, où ils forment un stock ordinaire. À
+  la saisie, un avertissement (non bloquant : l'armée peut bouger) signale une
+  armée tierce qui tient déjà une case du chemin. Le rapport de tour détaille
+  chaque transfert : montant débité et crédité, case d'interception et maison
+  qui la tient, ou raison de l'échec. Le destinataire et la maison qui tient la
+  case d'interception en voient l'arrivée. Une armée qui transfère ne fait
+  rien d'autre ce tour-là.
 - **Une manœuvre n'est pas annulée par une attaque** sur sa case de départ :
   ses troupes restantes défendent la case, celles qui partent ne comptent pas.
 

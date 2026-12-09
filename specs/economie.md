@@ -424,7 +424,8 @@ décrit dans la [charte graphique](charte-graphique.md).
   dépensée (conservation prévue : z/(Y-X))`, mise à jour à chaque ordre.
 - **Panneau d'un territoire occupé** : il indique qui peut consommer son stock.
 - **Rapport de tour** : revenus perdus, revenus d'occupation et lignes
-  coupées.
+  coupées ; section « Transferts » du bloc de chaque maison (voir
+  « Rapport des transferts »).
 
 ## Transfert de ressources
 
@@ -468,6 +469,11 @@ l'armée émettrice vers `YYY`.
   cases** rencontrée depuis l'émetteur, où elles forment un stock ordinaire,
   accessible à qui occupe ou contrôle la case (issue `transferred_intercepted`).
   Elles ne sont ni perdues ni empochées par l'armée qui intercepte.
+- *Avertissement à la saisie* : lorsque le chemin d'un transfert saisi traverse,
+  sur les positions du moment, une case tenue par une armée qui n'est ni
+  l'émetteur ni le receveur, l'aperçu des ordres affiche un avertissement non
+  bloquant (`transfer_interceptable`) nommant la case et la maison de l'armée.
+  Cette armée peut avoir bougé à la résolution : l'ordre n'est jamais refusé.
 - Une armée affamée ([#208](https://github.com/fogfactory/crown-and-borough/issues/208))
   ne peut pas émettre de transfert. Elle ne transporte pas plus que sa
   consommation brute : `2^(N - 1)` ressources pour une armée
@@ -494,6 +500,25 @@ YYY A ZZZ
 
 Les stocks sont consommés comme sources de ravitaillement. Une armée mange en
 priorité le stock de sa case, puis le réseau de sources contrôlées.
+
+### Rapport des transferts
+
+Chaque ordre de transfert apparaît dans la liste des ordres du rapport (avec
+son issue et sa raison) et dans la section « Transferts » de l'économie, en
+lignes de grand livre :
+
+- **Livré** : débit de `N` R sur la case d'origine, crédit sur la destination ;
+  une livraison partielle indique le montant demandé.
+- **Intercepté** : débit sur la case d'origine, crédit sur la case
+  d'interception, avec la maison de l'armée qui la tient.
+- **Échec ou ordre invalide** : aucune ressource ne bouge ; la raison est
+  indiquée (`insufficient_resources`, `famished_sender`, `army_destroyed`,
+  `dislodged`, `transfer_out_of_range`, etc.).
+
+L'émetteur lit tout. Le receveur désigné et la maison qui tient la case
+d'interception lisent l'arrivée (montant, case créditée, maison émettrice),
+sans la case d'origine ni le montant ordonné. L'observateur lit tout ; les
+autres maisons ne voient rien.
 
 ### Hiver
 

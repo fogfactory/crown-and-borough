@@ -227,21 +227,28 @@ type Event struct {
 	TargetID      models.TerritoryID `json:"target,omitempty"`
 	DestinationID models.TerritoryID `json:"destination,omitempty"`
 	// InterceptedAt is the cell where an intercepted transfer laid its stock.
-	InterceptedAt    models.TerritoryID `json:"interceptedAt,omitempty"`
-	AttackerOriginID models.TerritoryID `json:"attackerOrigin,omitempty"`
-	BaseDefense      int                `json:"baseDefense,omitempty"`
-	Defense          int                `json:"defense,omitempty"`
-	CastleBonus      int                `json:"castleBonus,omitempty"`
-	Contenders       []CombatContender  `json:"contenders,omitempty"`
-	SupporterIDs     []models.ArmyID    `json:"supporters,omitempty"`
-	WinnerArmyID     models.ArmyID      `json:"winnerArmy,omitempty"`
-	DislodgedArmyID  models.ArmyID      `json:"dislodgedArmy,omitempty"`
-	CutSupporterIDs  []models.ArmyID    `json:"cutSupporters,omitempty"`
-	DestinationKind  string             `json:"destinationKind,omitempty"`
-	HostArmyID       models.ArmyID      `json:"hostArmy,omitempty"`
-	TroopsMerged     int                `json:"troopsMerged,omitempty"`
-	SizeBefore       int                `json:"sizeBefore,omitempty"`
-	SizeAfter        int                `json:"sizeAfter,omitempty"`
+	InterceptedAt models.TerritoryID `json:"interceptedAt,omitempty"`
+	// InterceptorArmyID and InterceptorOwnerID are the army standing on
+	// InterceptedAt and its owner; RecipientPlayerID is the player the
+	// transfer was addressed to (empty for a neutral army or an uncontrolled
+	// node).
+	InterceptorArmyID  models.ArmyID      `json:"interceptorArmy,omitempty"`
+	InterceptorOwnerID models.PlayerID    `json:"interceptorOwner,omitempty"`
+	RecipientPlayerID  models.PlayerID    `json:"recipientPlayer,omitempty"`
+	AttackerOriginID   models.TerritoryID `json:"attackerOrigin,omitempty"`
+	BaseDefense        int                `json:"baseDefense,omitempty"`
+	Defense            int                `json:"defense,omitempty"`
+	CastleBonus        int                `json:"castleBonus,omitempty"`
+	Contenders         []CombatContender  `json:"contenders,omitempty"`
+	SupporterIDs       []models.ArmyID    `json:"supporters,omitempty"`
+	WinnerArmyID       models.ArmyID      `json:"winnerArmy,omitempty"`
+	DislodgedArmyID    models.ArmyID      `json:"dislodgedArmy,omitempty"`
+	CutSupporterIDs    []models.ArmyID    `json:"cutSupporters,omitempty"`
+	DestinationKind    string             `json:"destinationKind,omitempty"`
+	HostArmyID         models.ArmyID      `json:"hostArmy,omitempty"`
+	TroopsMerged       int                `json:"troopsMerged,omitempty"`
+	SizeBefore         int                `json:"sizeBefore,omitempty"`
+	SizeAfter          int                `json:"sizeAfter,omitempty"`
 
 	InfrastructureID   models.InfraID   `json:"infrastructure,omitempty"`
 	InfrastructureType models.InfraType `json:"infrastructureType,omitempty"`

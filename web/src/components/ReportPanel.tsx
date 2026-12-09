@@ -74,6 +74,7 @@ import type {
   ArmyMovement,
   OrderReport,
   ReceptionReport,
+  TransferReport,
   WinterHandoutReport,
   WinterStockReport,
   ProductionReport,
@@ -1327,7 +1328,9 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
     marriages.length > 0 ||
     candidacies.length > 0 ||
     elections.length > 0
+  const transfers = report.transfers ?? []
   const showEconomy =
+    transfers.length > 0 ||
     incomeLines.length > 0 ||
     millLines.length > 0 ||
     titheLines.length > 0 ||
@@ -1791,6 +1794,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
               tithes={titheLines}
               production={production}
               supply={consumption}
+              transfers={transfers}
               map={map}
               players={players}
               viewerId={viewerId}
@@ -2560,6 +2564,7 @@ function EconomyCard({
   tithes,
   production,
   supply,
+  transfers,
   map,
   players,
   viewerId,
@@ -2571,6 +2576,7 @@ function EconomyCard({
   tithes: TitheIncomeReport[]
   production: ProductionReport[]
   supply: ConsumptionReport[]
+  transfers: TransferReport[]
   map: MapData | null
   players: Player[]
   viewerId?: PlayerId
@@ -2589,7 +2595,14 @@ function EconomyCard({
   const rank = (key: string) => houseRank(key, players, viewerId)
   const houses = Array.from(
     new Set(
-      [...income, ...mills, ...tithes, ...supply].map((line) => houseOf(line.owner)),
+      [
+        ...[...income, ...mills, ...tithes, ...supply].map((line) => houseOf(line.owner)),
+        ...transfers.flatMap((line) => [
+          houseOf(line.owner),
+          ...(line.recipient ? [line.recipient] : []),
+          ...(line.interceptorOwner ? [line.interceptorOwner] : []),
+        ]),
+      ],
     ),
   ).sort((a, b) => rank(a) - rank(b))
   const lineTotal = (line: IncomeReport) => (line.lost ? 0 : line.credited)
@@ -2616,6 +2629,13 @@ function EconomyCard({
     const houseMills = mills.filter(own)
     const houseSupply = supply.filter(own)
     const houseTithes = tithes.filter(own)
+    const sent = transfers.filter(own)
+    // A transfer the house did not send: addressed to it, or laid on its army's cell.
+    const received = transfers.filter(
+      (line) =>
+        houseOf(line.owner) !== key &&
+        (line.recipient === key || line.interceptorOwner === key),
+    )
     const { arms, name } = houseIdentity(
       key === NEUTRAL_PLAYER_ID ? 'neutral' : 'player',
       key,
@@ -2897,6 +2917,105 @@ function EconomyCard({
       )
     }
 
+    const houseName = (id?: PlayerId) =>
+      houseIdentity(id ? 'player' : 'neutral', id ?? NEUTRAL_PLAYER_ID, players, t).name
+    const routeOf = (line: TransferReport) => (
+      <>
+        {line.source ? territoryLabel(map, line.source, t) : '—'}{' '}
+        {richTranslate(t, 'reports.economyTo', {
+          destination: territoryLabel(map, line.target, t),
+        })}
+      </>
+    )
+    // A transfer the house sent: the debit on its source, then where the
+    // credit landed, or why nothing moved.
+    const renderSent = (line: TransferReport, index: number) => {
+      const delivered = line.outcome === 'success'
+      const lines: ReactNode[] = []
+      if (delivered && line.interceptedAt) {
+        lines.push(
+          richTranslate(t, 'reports.transferIntercepted', {
+            count: line.amount,
+            territory: territoryLabel(map, line.interceptedAt, t),
+            house: houseName(line.interceptorOwner),
+          }),
+        )
+      } else if (delivered) {
+        lines.push(
+          richTranslate(t, 'reports.transferDelivered', {
+            count: line.amount,
+            territory: territoryLabel(map, line.target, t),
+          }),
+        )
+      } else {
+        lines.push(reportReason(line.reason, t))
+      }
+      if (delivered && line.partial) {
+        lines.push(t('reports.transferPartial', { requested: line.requested ?? 0 }))
+      }
+      return (
+        <li
+          key={`sent-${line.chain ?? 'x'}-${line.order ?? index}-${index}`}
+          data-transfer-sent={line.outcome}
+          className="space-y-0.5 text-xs"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="min-w-0 text-ink-700">{routeOf(line)}</span>
+            <span
+              className={`shrink-0 font-semibold ${delivered ? 'text-vermilion-700' : 'text-brass-700'}`}
+            >
+              {delivered ? cost(line.amount) : cost(0)}
+            </span>
+          </div>
+          <p
+            className={`text-2xs ${delivered ? 'text-ink-500' : 'font-semibold text-vermilion-700'}`}
+          >
+            {joinNodes(lines, ' · ')}
+          </p>
+        </li>
+      )
+    }
+    // A credit the house did not send: the stock addressed to it, or the stock
+    // it took from another house on its route.
+    const renderReceived = (line: TransferReport, index: number) => {
+      const seized = line.interceptorOwner === key && Boolean(line.interceptedAt)
+      const lost = !seized && Boolean(line.interceptedAt)
+      return (
+        <li
+          key={`received-${line.target ?? 'x'}-${index}`}
+          data-transfer-received={seized ? 'seized' : lost ? 'intercepted' : 'delivered'}
+          className="space-y-0.5 text-xs"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="min-w-0 text-ink-700">
+              {territoryLabel(map, seized ? line.interceptedAt : line.target, t)}
+            </span>
+            <span
+              className={`shrink-0 font-semibold ${lost ? 'text-brass-700' : 'text-success-700'}`}
+            >
+              {lost ? gain(0) : gain(line.amount)}
+            </span>
+          </div>
+          <p className="text-2xs text-ink-500">
+            {seized
+              ? richTranslate(t, 'reports.transferSeized', {
+                  house: houseName(line.owner),
+                })
+              : lost
+                ? richTranslate(t, 'reports.transferReceivedIntercepted', {
+                    house: houseName(line.owner),
+                    count: line.amount,
+                    territory: territoryLabel(map, line.interceptedAt, t),
+                    interceptor: houseName(line.interceptorOwner),
+                  })
+                : richTranslate(t, 'reports.transferReceived', {
+                    house: houseName(line.owner),
+                  })}
+          </p>
+        </li>
+      )
+    }
+
     const heading = 'text-2xs font-semibold uppercase tracking-wide text-ink-500'
     return (
       <li key={key} data-report-house={key}>
@@ -2971,6 +3090,15 @@ function EconomyCard({
                   </>
                 )}
               />
+            </section>
+          )}
+          {(sent.length > 0 || received.length > 0) && (
+            <section data-report-transfers className="space-y-1.5">
+              <h4 className={heading}>{t('reports.economyTransfers')}</h4>
+              <ul className="space-y-1.5 rounded-md border border-line-soft bg-paper-50 px-2 py-1.5">
+                {sent.map(renderSent)}
+                {received.map(renderReceived)}
+              </ul>
             </section>
           )}
           <div className="space-y-0.5 border-t border-line pt-1.5">

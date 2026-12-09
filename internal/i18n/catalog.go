@@ -54,6 +54,7 @@ const (
 	WarningPillageRuin           = "warning.pillage_ruin"
 	WarningTransferDestination   = "warning.transfer_destination"
 	WarningTransferOutOfRange    = "warning.transfer_out_of_range"
+	WarningTransferInterceptable = "warning.transfer_interceptable"
 	WarningManeuverNobles        = "warning.maneuver_nobles"
 	WarningSupportAttacker       = "warning.support_attacker"
 	WarningSupportNoAttack       = "warning.support_no_attack"
@@ -209,6 +210,7 @@ func init() {
 	register(WarningPillageRuin, "the infrastructure on %q is a ruin and cannot be pillaged", "l'infrastructure de %q est une ruine et ne peut pas être pillée")
 	register(WarningTransferDestination, "the transfer from %q has no valid recipient: the destination does not accept it", "le transfert depuis %q n'a pas de destinataire valide : la destination ne peut pas le recevoir")
 	register(WarningTransferOutOfRange, "the destination of the transfer from %q is out of range of the supply grid: this transfer will fail", "la destination du transfert depuis %q est hors de portée de la grille de ravitaillement : ce transfert échouera")
+	register(WarningTransferInterceptable, "the transfer from %q crosses %q, held by an army of %q: if that army is still there when the transfer resolves, it takes the stock", "le transfert depuis %q traverse %q, où se tient une armée de %q : si elle y est encore à la résolution, elle prend le stock")
 	register(WarningManeuverNobles, "the noble assignments of the order from %q cannot be honored: the order will be invalid", "les affectations de nobles de l'ordre depuis %q ne peuvent pas être respectées : l'ordre sera invalide")
 	register(WarningSupportAttacker, "the army on %q attacks this turn: it gives up the defensive support of %q", "l'armée en %q attaque ce tour : elle renonce au soutien défensif de %q")
 	register(WarningSupportNoAttack, "the army on %q does not attack %q this turn: the support of %q has nothing to support", "l'armée en %q n'attaque pas %q ce tour : le soutien de %q n'a rien à soutenir")
