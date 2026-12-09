@@ -9,7 +9,7 @@ require (
 	firebase.google.com/go/v4 v4.23.0
 	golang.org/x/text v0.44.0
 	google.golang.org/api v0.317.0
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.85.1
 )
 
 require (
