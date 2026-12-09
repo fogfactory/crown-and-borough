@@ -1107,7 +1107,7 @@ func forgeMills(state *models.GameState) error {
 	millState.Resources = 6
 	state.TerritoryStates[millID] = millState
 	army.TerritoryID = armyTerritoryID
-	army.Size = 2
+	army.Size = 4
 	armyState := state.TerritoryStates[armyTerritoryID]
 	armyState.Army = &army.ID
 	state.TerritoryStates[armyTerritoryID] = armyState

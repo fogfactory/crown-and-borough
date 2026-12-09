@@ -8,6 +8,7 @@ import {
   SECONDARY_LINE_OPACITY,
   SUPPLY_LINE_STYLES,
   crossPath,
+  smoothPath,
   stopBarPath,
   type SupplyLineState,
 } from '@/lib/supply-layers'
@@ -345,14 +346,15 @@ export function PatternLine({
   state,
   scale,
 }: {
-  points: string
+  /** The cells of the route, a smooth curve passes through each of them. */
+  points: Point[]
   color: string
   state: SupplyLineState | 'secondary'
   scale: number
 }) {
   const { width, gap } = SUPPLY_LINE_STYLES[state]
   const dots = {
-    points,
+    d: smoothPath(points),
     fill: 'none',
     strokeDasharray: `0.1 ${gap * scale}`,
     strokeLinecap: 'round' as const,
@@ -363,21 +365,21 @@ export function PatternLine({
   return (
     <>
       {!plain && !hollow && (
-        <polyline
+        <path
           {...dots}
           stroke={MAP_INK}
           strokeOpacity="0.6"
           strokeWidth={(width + 2) * scale}
         />
       )}
-      <polyline
+      <path
         {...dots}
         stroke={state === 'free' ? SUPPLY_NEUTRAL_COLOR : color}
         strokeOpacity={state === 'secondary' ? SECONDARY_LINE_OPACITY : undefined}
         strokeWidth={width * scale}
       />
       {hollow && (
-        <polyline {...dots} stroke={MAP_PARCHMENT} strokeWidth={width * 0.46 * scale} />
+        <path {...dots} stroke={MAP_PARCHMENT} strokeWidth={width * 0.46 * scale} />
       )}
     </>
   )

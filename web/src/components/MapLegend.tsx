@@ -29,7 +29,7 @@ import type { DisplayToggle } from '@/lib/use-intention-layers'
 import type { NobleAttributes } from '@/lib/noble-attributes'
 import { HERALDIC_COLORS } from '@/lib/region-color'
 import type { MessageKey } from '@/i18n/messages'
-import type { NobleStatus, Terrain } from '@/types'
+import type { NobleStatus, Point, Terrain } from '@/types'
 import {
   MAP_HALO,
   MAP_INK,
@@ -326,7 +326,10 @@ function SwatchNode({ at }: { at: [number, number] }) {
 /** The patterns of the grid and of the supply lines, shown while their layers are. */
 function SupplyKey({ grid, lines }: { grid: boolean; lines: boolean }) {
   const { t } = useLanguage()
-  const line = '-24,0 6,0'
+  const line: Point[] = [
+    [-24, 0],
+    [6, 0],
+  ]
   const rows: Array<{ kind: string; label: MessageKey; swatch: ReactNode }> = []
   if (grid) {
     rows.push(
@@ -461,7 +464,10 @@ function SupplyKey({ grid, lines }: { grid: boolean; lines: boolean }) {
         swatch: (
           <>
             <PatternLine
-              points="-30,0 -10,0"
+              points={[
+                [-30, 0],
+                [-10, 0],
+              ]}
               color={LEGEND_SAMPLE_OWNER}
               state="short"
               scale={1}
@@ -497,7 +503,10 @@ function SupplyKey({ grid, lines }: { grid: boolean; lines: boolean }) {
         label: 'legend.lineSecondary',
         swatch: (
           <PatternLine
-            points="-24,0 24,0"
+            points={[
+              [-24, 0],
+              [24, 0],
+            ]}
             color={LEGEND_SAMPLE_OWNER}
             state="secondary"
             scale={1}
@@ -527,7 +536,10 @@ function SupplyKey({ grid, lines }: { grid: boolean; lines: boolean }) {
         swatch: (
           <>
             <PatternLine
-              points="-24,0 2,0"
+              points={[
+                [-24, 0],
+                [2, 0],
+              ]}
               color={LEGEND_SAMPLE_OWNER}
               state="fed"
               scale={1}
@@ -541,7 +553,10 @@ function SupplyKey({ grid, lines }: { grid: boolean; lines: boolean }) {
               color={PLAYER_PALETTE[1]}
             />
             <PatternLine
-              points="12,0 24,0"
+              points={[
+                [12, 0],
+                [24, 0],
+              ]}
               color={LEGEND_SAMPLE_OWNER}
               state="fed"
               scale={1}

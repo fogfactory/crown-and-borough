@@ -359,7 +359,9 @@ d'autre dans les couches de ravitaillement.
   **destination d'un moulin** : flèche en tirets à la teinture du joueur.
 
 « Lignes de ravitaillement » trace **toujours** la ligne de chaque armée, **en
-points** (aucun tiret), à la teinture de son joueur, qu'elle ait besoin de
+points** (aucun tiret) le long d'une **courbe** lisse qui passe par chaque
+territoire de la route (l'icône du nœud à la source, le centre des territoires
+traversés, l'icône de l'armée au bout), comme les liens de la grille, à la teinture de son joueur, qu'elle ait besoin de
 ravitaillement ou non ; le remplissage des points (pleins, creux, fins gris) dit son état,
 d'après `need` et `missing` de la projection. La **ligne principale** va du
 stock le plus proche de ceux où l'armée puise jusqu'à l'**icône de l'armée** (et

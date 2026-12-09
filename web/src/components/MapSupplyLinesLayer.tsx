@@ -12,7 +12,6 @@ import {
   SUPPLY_NEUTRAL_COLOR,
   UNKNOWN_OWNER_COLOR,
 } from '@/lib/map-palette'
-import { polylinePoints } from '@/lib/map-svg-geometry'
 import {
   centersAlongPath,
   cutterColor,
@@ -91,7 +90,7 @@ export const SupplyLinesLayer = memo(function SupplyLinesLayer({
                 data-supply-secondary={`${line.army}<-${draw.source}`}
               >
                 <PatternLine
-                  points={polylinePoints(points)}
+                  points={points}
                   color={colorOf(line.owner)}
                   state="secondary"
                   scale={annotationScale}
@@ -216,7 +215,7 @@ export const SupplyLinesLayer = memo(function SupplyLinesLayer({
                 side ? (
                   <g key={sideIndex}>
                     <PatternLine
-                      points={polylinePoints(side.points)}
+                      points={side.points}
                       color={color}
                       state="fed"
                       scale={annotationScale}
@@ -251,7 +250,7 @@ export const SupplyLinesLayer = memo(function SupplyLinesLayer({
               })}
             </title>
             <PatternLine
-              points={polylinePoints(points)}
+              points={points}
               color={color}
               state={state}
               scale={annotationScale}

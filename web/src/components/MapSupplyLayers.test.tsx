@@ -175,13 +175,17 @@ describe('SupplyLinesLayer', () => {
 
     const draw = container.querySelector('[data-supply-draw="CCC<-AAA"]')
     expect(draw).toHaveAttribute('data-supply-state', 'fed')
-    const line = draw?.querySelectorAll('polyline')[1]
+    const line = draw?.querySelectorAll('path')[1]
     expect(line).toHaveAttribute('stroke', '#aa0000')
     expect(line).toHaveAttribute('stroke-linecap', 'round')
-    // From the node on AAA to the middle of the army icon, not the centre of CCC.
-    expect(line?.getAttribute('points')).toBe('25,25 75,25 140,40')
+    // A curve from the node on AAA through BBB to the middle of the army icon, not the centre of CCC.
+    const d = line?.getAttribute('d') ?? ''
+    expect(d.startsWith('M 25 25 C ')).toBe(true)
+    expect(d.match(/ C /g)).toHaveLength(2)
+    expect(d.includes(' 75 25 C ')).toBe(true)
+    expect(d.endsWith(' 140 40')).toBe(true)
     // Filled dots: no paper centre.
-    expect(draw?.querySelectorAll('polyline[stroke="#fff8e7"]')).toHaveLength(0)
+    expect(draw?.querySelectorAll('path[stroke="#fff8e7"]')).toHaveLength(0)
 
     const pastilles = drawLines([fed], 'pastilles').container
     const receipt = pastilles.querySelector('[data-supply-receipt="5/5"]')
@@ -198,8 +202,8 @@ describe('SupplyLinesLayer', () => {
 
     const draw = container.querySelector('[data-supply-draw="CCC<-AAA"]')
     expect(draw).toHaveAttribute('data-supply-state', 'short')
-    const [outline, centre] = Array.from(draw?.querySelectorAll('polyline') ?? [])
-    const fedDots = drawLines([fed]).container.querySelectorAll('polyline')[1]
+    const [outline, centre] = Array.from(draw?.querySelectorAll('path') ?? [])
+    const fedDots = drawLines([fed]).container.querySelectorAll('path')[1]
     expect(outline).toHaveAttribute('stroke', '#aa0000')
     expect(outline.getAttribute('stroke-width')).toBe(
       fedDots.getAttribute('stroke-width'),
@@ -229,8 +233,8 @@ describe('SupplyLinesLayer', () => {
     const draw = container.querySelector('[data-supply-draw="CCC<-AAA"]')
     expect(draw).toHaveAttribute('data-supply-state', 'free')
     // Neutral grey, whatever the house, with no casing.
-    expect(draw?.querySelectorAll('polyline')).toHaveLength(1)
-    expect(draw?.querySelector('polyline')).toHaveAttribute('stroke', '#74644d')
+    expect(draw?.querySelectorAll('path')).toHaveLength(1)
+    expect(draw?.querySelector('path')).toHaveAttribute('stroke', '#74644d')
     const pastilles = drawLines([free], 'pastilles').container
     expect(pastilles.querySelector('[data-supply-free-mark]')).toHaveAttribute(
       'stroke',
@@ -284,7 +288,7 @@ describe('SupplyLinesLayer', () => {
     expect(main.querySelector('[data-supply-secondary]')).toBeNull()
     expect(main.querySelector('[data-supply-draw="CCC<-BBB"]')).toBeNull()
     const secondary = drawLines([two], 'secondary').container
-    const dots = secondary.querySelector('[data-supply-secondary="CCC<-BBB"] polyline')
+    const dots = secondary.querySelector('[data-supply-secondary="CCC<-BBB"] path')
     expect(dots).toHaveAttribute('stroke', '#aa0000')
     expect(dots).toHaveAttribute('stroke-opacity')
     expect(secondary.querySelector('[data-supply-draw]')).toBeNull()
@@ -300,13 +304,13 @@ describe('SupplyLinesLayer', () => {
     ])
 
     const cut = container.querySelector('[data-supply-line-cut="BBB"]')
-    const sides = Array.from(cut?.querySelectorAll('polyline[stroke-dasharray]') ?? [])
-    // From the stock on AAA (25,25) to short of BBB (75,25), then from the army icon back to short of BBB.
-    const first = sides[1].getAttribute('points') ?? ''
-    expect(first.startsWith('25,25 ')).toBe(true)
-    expect(Number(first.split(' ')[1].split(',')[0])).toBeLessThan(75)
-    const second = sides[3].getAttribute('points') ?? ''
-    expect(second.startsWith('140,40 ')).toBe(true)
+    const sides = Array.from(cut?.querySelectorAll('path[stroke-dasharray]') ?? [])
+    // A curve from the stock on AAA (25,25) to short of BBB (75,25), then from the army icon back to short of BBB.
+    const first = sides[1].getAttribute('d') ?? ''
+    expect(first.startsWith('M 25 25 C ')).toBe(true)
+    expect(Number(first.split(' ').at(-2))).toBeLessThan(75)
+    const second = sides[3].getAttribute('d') ?? ''
+    expect(second.startsWith('M 140 40 C ')).toBe(true)
     const bars = cut?.querySelectorAll('[data-supply-stop-bar]')
     expect(bars).toHaveLength(2)
     expect(bars?.[0]).toHaveAttribute('stroke', '#0000aa')
