@@ -306,21 +306,97 @@ De bas en haut :
 7. Frontières franchissables, frontières infranchissables, contour extérieur.
 8. Sélection, au-dessus des frontières pour ne jamais être masquée.
 9. Ligne de ravitaillement du tracé de l'armée sélectionnée, puis, quand elles
-   sont activées, les couches « Grille » et « Lignes de ravitaillement »
-   (tours d'action), puis calamités et cartes jouées.
-10. Pièces : bâtiments, blasons, armées, nobles.
+   sont activées (tours d'action), les lignes de ravitaillement **secondaires**,
+   la couche « Grille », puis les lignes de ravitaillement **principales** avec
+   leurs pastilles ; les lignes secondaires sont donc masquées quand la grille
+   est affichée, les principales restent visibles au-dessus d'elle. Viennent
+   ensuite les calamités et les cartes jouées.
+10. Pièces : bâtiments, blasons, armées, nobles, puis, au-dessus d'elles pour
+    ne jamais être masquées, les pastilles de la couche « Lignes de
+    ravitaillement » (reçu sous chaque armée, prélevé sous chaque nœud).
 11. Étiquettes : noms, codes, chefs-lieux.
 12. Intentions, ordres d'hiver et événement du rapport sélectionné.
 
 Les couches « Grille » et « Lignes de ravitaillement » se règlent chacune depuis
-la légende et n'existent qu'aux tours d'action. « Grille » montre la grille de
-**tous** les joueurs, à la couleur de leur maison : liens entre nœuds, stock de
-chaque nœud, destination de chaque moulin et coupures dues aux armées adverses.
-« Lignes de ravitaillement » trace, pour chaque armée, un tiret par stock
-entamé, étiqueté de la quantité prise ; une ligne coupée est un tiret **rouge**
-(`SUPPLY_CUT_COLOR`) qui s'arrête sur l'armée adverse qui la bloque. Le chemin
-d'un ordre de transfert (calculé à la saisie) apparaît dans la surcouche
-d'intentions.
+la légende et n'existent qu'aux tours d'action. Leur légende (bloc « Grille et
+lignes de ravitaillement », dans sa propre section « Ravitaillement », distincte
+d'Affichage) montre une miniature de chaque motif tant que la couche est active.
+
+**Règle : la couleur ne distingue que les joueurs.** Sur la carte, la teinture
+dit à quelle maison appartient un tracé ; jamais un état de jeu. Les états se
+lisent au motif (plein, creux, points), à l'épaisseur du trait et à des
+marqueurs (pastilles, icônes) à la teinture du joueur ou en `ink-900` neutre. Ni
+rouge ni ambre ne signale un danger, une coupure ou une famine.
+**Exception explicite, demandée pour ce seul cas : le texte « X/Y » de la
+pastille d'une armée qui reçoit moins qu'elle ne demande (X < Y) et le liseré de
+cette pastille sont en rouge** (`SUPPLY_SHORTAGE_RED`). Ce rouge ne sert à rien
+d'autre dans les couches de ravitaillement.
+
+« Grille » montre la grille de **tous** les joueurs :
+
+- **Lien actif** (deux nœuds du même joueur, joints par une chaîne d'au plus
+  `supply_range` territoires, les siens ou neutres) : **courbe** lisse qui passe
+  par chaque territoire de la chaîne (le centre du territoire, ou l'icône du
+  nœud), trait **plein** à la teinture du
+  joueur, cerné d'`ink-900`.
+- **Lien inactif** (entre le nœud d'un joueur et celui d'un autre, ou une place
+  neutre, à au plus `supply_range` territoires) : courbe **creuse**, double filet `ink-900` ouvert sur `paper-map`, un peu plus
+  large que les frontières, aux extrémités arrondies.
+- **Lien coupé** par un territoire que tient un autre joueur ou une armée
+  neutre : le lien est interrompu de part et d'autre de ce territoire, avec une
+  **barre perpendiculaire** à chaque extrémité, à la teinture du joueur qui coupe
+  (gris `ink-500` pour une armée neutre).
+- **Pas de doublon** : un lien dont les segments sont déjà tracés par des liens
+  plus courts (chaîne qui passe par un autre nœud, tracé qui longe une chaîne
+  plus courte) n'est pas dessiné ; les lignes ne s'empilent pas. Les chaînes de
+  même longueur entre les mêmes nœuds sont toutes dessinées. Un lien
+  inactif vers une place neutre se dessine même s'il est le seul lien entre deux
+  nœuds.
+- **Nœud** (château, village, dépôt de vivres, capitale hors fief ; jamais un
+  territoire nu ni un moulin seul) : point plein à la teinture du joueur sur
+  l'icône du bâtiment, sans quantité (la carte montre déjà les stocks) ; un nœud
+  occupé par une armée adverse garde son point, sans lien qui le traverse ;
+  **destination d'un moulin** : flèche en tirets à la teinture du joueur.
+
+« Lignes de ravitaillement » trace **toujours** la ligne de chaque armée, **en
+points** (aucun tiret), à la teinture de son joueur, qu'elle ait besoin de
+ravitaillement ou non ; le remplissage des points (pleins, creux, fins gris) dit son état,
+d'après `need` et `missing` de la projection. La **ligne principale** va du
+stock le plus proche de ceux où l'armée puise jusqu'à l'**icône de l'armée** (et
+non au centre du territoire) :
+
+- **Ravitaillée** : points **pleins**, cernés d'`ink-900`, pastille « X/Y » en
+  `ink-900` (X rations reçues, Y demandées) sous l'icône de l'armée, liserée à
+  la teinture du joueur.
+- **Rations manquantes** (X < Y, famine possible) : les **mêmes** points, mais
+  **creux** (anneaux à la teinture du joueur, centre `paper-map`), et sous
+  l'icône une pastille « X/Y » **en rouge** (texte et liseré), précédée du pain
+  barré : une miche vue de trois quarts en plongée, ovale, entaillée de
+  quelques coups de lame et montrant un peu de sa tranche, barrée d'un trait.
+- **Sans besoin** (la ration locale suffit) : points très fins, **gris**
+  (`ink-500`, sans cerne) et pastille creuse grise ; c'est la seule ligne
+  principale qui ne porte pas la teinture du joueur, puisque l'armée ne demande
+  rien à la grille.
+- **Lignes secondaires** : quand l'armée puise aussi dans d'autres stocks, une
+  ligne de points plus fins et plus clairs, à la teinture du joueur, va de
+  chacun d'eux à l'armée ; elles se dessinent **sous** la grille.
+- **Prélèvement** : chaque stock où des armées puisent porte, juste **sous**
+  l'icône du nœud (entre l'icône et le nom du territoire), une pastille signée
+  « -N » de ce que les armées prélèvent sur **ce** nœud (la somme de leurs
+  prélèvements sur lui, jamais un total sur plusieurs nœuds) ; c'est la seule
+  pastille de nœud (la couche « Grille » seule n'en montre aucune).
+- **Ligne coupée** : la ligne est interrompue de part et d'autre du territoire
+  que tient l'armée adverse, avec une petite barre perpendiculaire à chaque
+  extrémité, à la teinture du joueur qui coupe (gris `ink-500` pour une armée
+  neutre).
+
+Les liens de la grille et les lignes de ravitaillement relient les **icônes**
+des nœuds (château, village, dépôt, moulin) quand le territoire en porte une, et
+le centre du territoire sinon. Un point de ligne est cerné d'`ink-900` de points
+comme lui : le cerne ne comble pas les vides. Le pain barré (pastille « X/Y » d'une armée en manque, fanion d'une armée
+affamée) est tracé en `ink-900` sur `paper-map`. Le
+chemin d'un ordre de transfert (calculé à la saisie) apparaît dans la surcouche
+d'intentions ; sa croix d'interception est en `ink-900`.
 
 ### Terrain gravé
 
@@ -582,7 +658,7 @@ du bâtiment, et la légende rappelle que R désigne les ressources ; aucun
 - **Sélection :** halo `brass-400` de 8 unités à 30 % et trait `brass-700`
   de 2,5 px.
 - **Ravitaillement :** zone en hachures `ink-900` à 35 % ; ligne en tirets
-  à la teinture du joueur.
+  à la teinture du joueur (motifs ci-dessous, « Ordre des calques »).
 - **Intentions :** flèches à la teinture du joueur, cernées d'`ink-900`. Le
   rendu dit l'état des ordres : des ordres **scellés** sont dessinés en
   opacité pleine ; des ordres **en brouillon** gardent la même flèche à 60 %

@@ -360,16 +360,29 @@ données de **tous** les joueurs, rejoue la production et l'allocation de la
 résolution sur les positions actuelles (comme `projectedConsumption`) et est
 absent en hiver :
 
-- `grids` : `{ owner, nodes, links }`, une entrée par grille connexe ; `nodes`
-  sont des trigrammes triés, `links` des liens `{ a, b }` entre nœuds adjacents
-  (chaque lien une fois, `a < b`). Le stock d'un nœud est `resources` du
+- `grids` : `{ owner, nodes, cells, links }`, une entrée par grille connexe ;
+  `nodes` (châteaux, villages, dépôts, capitale) et `cells` (les nœuds et les
+  territoires nus qui les relient) sont des trigrammes triés, `links` des liens
+  `{ a, b, via? }` entre nœuds (chaque lien une fois, `a < b` ; `via` liste, de
+  `a` à `b`, les territoires de la chaîne d'au plus `supply_range` cases qui les
+  joint ; un lien dont les segments sont déjà couverts par des liens plus courts
+  n'est pas listé ; chaque chaîne de même longueur entre les mêmes nœuds donne un lien) ;
+- `inactive` : les liens `{ a, b, via? }` entre le nœud d'un joueur et celui d'un
+  autre joueur ou une place neutre à au plus `supply_range` cases, sans autre
+  nœud entre eux ; Le stock d'un nœud est `resources` du
   territoire ;
-- `cuts` : `{ owner, node, by }`, une case qui serait un nœud de la grille de
-  `owner` sans l'armée de `by` qui l'occupe ;
+- `cuts` : `{ owner, node, by, isNode, neighbors }`, une case qui appartiendrait
+  à la grille de `owner` sans l'armée de `by` qui l'occupe (`isNode` : elle porte
+  un nœud, qui reste un nœud de `owner` hors de toute grille ; `neighbors` : les
+  territoires voisins sur les chaînes interrompues) ;
 - `mills` : `{ mill, destination }`, un par moulin (même valeur que
   `millDestination`) ;
-- `lines` : `{ owner, army, draws, cuts }`, une entrée par armée qui prélève ou
-  dont une ligne est coupée ; `army` est la case de l'armée. `draws` liste
+- `lines` : `{ owner, army, need, missing, draws, cuts }`, une entrée par armée
+  qui prélève, manque de rations, a une ligne coupée ou a un stock à portée ;
+  `army` est la case de l'armée, `need` les rations qu'elle demande à la grille
+  (0 si la ration locale suffit : `draws` porte alors un prélèvement nul sur le
+  stock le plus proche) et `missing` la part que les stocks à portée ne couvrent
+  pas. `draws` liste
   `{ source, amount, path }` (le stock entamé, les rations prises et la route
   de `source` à l'armée) ; `cuts` liste `{ source, at, path }` : un stock qui
   serait atteint si les armées adverses étaient ignorées mais ne l'est pas, `at`

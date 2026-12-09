@@ -375,10 +375,28 @@ façonnent la topologie de la carte, pas l'équilibrage économique.
 
 Issue : [#927](https://github.com/fogfactory/crown-and-borough/issues/927).
 
-La **grille** d'un joueur est l'ensemble des territoires de ses fiefs, des
-villages et des dépôts de vivres qu'il contrôle et de sa capitale hors fief,
-reliés entre eux par l'adjacence de soutien ; chaque ensemble de territoires reliés forme une
-grille. Un village isolé forme une grille d'un seul nœud.
+Les **nœuds** d'un joueur sont ses châteaux et ses villages actifs, ses dépôts
+de vivres et sa capitale hors fief ; une case de fief nue, ou qui ne porte qu'un
+moulin, n'est pas un nœud. Un nœud occupé par une armée adverse reste un nœud de
+son contrôleur (il se dessine avec son stock) sans appartenir à aucune grille :
+le contrôleur n'a plus accès à son stock, et l'occupant le consomme (voir
+« Territoire occupé contre son contrôleur » dans « Production physique »).
+
+Une armée n'est jamais un nœud : seule l'infrastructure l'est, que l'armée s'y
+tienne ou non.
+
+La **grille** d'un joueur est un ensemble de nœuds reliés entre eux. Deux nœuds
+sont reliés lorsqu'une chaîne de territoires adjacents (adjacence de soutien)
+d'**au plus `supply_range` cases** les joint, dont chaque territoire est
+**contrôlé** par ce joueur (territoires de ses fiefs, sa capitale, les cases
+qu'une de ses armées tient) ou n'est ni contrôlé ni occupé : un territoire
+neutre, sans armée, ne coupe rien (liaison à travers des territoires neutres).
+Les territoires nus du joueur relient donc des nœuds sans en être. Un
+territoire **contrôlé par un autre joueur**, ou **occupé** par une armée qui
+n'est pas celle du joueur (armée d'un autre joueur ou armée neutre), coupe la
+chaîne. Deux nœuds séparés de plus de `supply_range` cases, même par des
+territoires du joueur, appartiennent à deux grilles. Chaque ensemble de nœuds
+reliés forme une grille ; un village isolé forme une grille d'un seul nœud.
 
 - La portée de ravitaillement `supply_range` (3 cases) est la même depuis
   chaque nœud de la grille. Un dépôt de vivres contrôlé, non occupé et relié à
@@ -397,6 +415,8 @@ grille. Un village isolé forme une grille d'un seul nœud.
   fait plus partie. Le stock de cette case est inaccessible au contrôleur et
   suit « Territoire occupé contre son contrôleur » (voir « Production
   physique »). Le flux ne traverse jamais une case occupée par une armée adverse.
+  Les grilles ainsi séparées ne s'échangent rien : une armée tire sur chaque
+  grille dont elle est à portée.
 - Un château ou un village en ruine n'est pas une source, sauf le château
   capitale d'un fief.
 - Un stock situé sur une case occupée contre son contrôleur est une source
@@ -412,12 +432,19 @@ La carte rend ces règles lisibles par les couches suivantes ; leur rendu est
 décrit dans la [charte graphique](charte-graphique.md).
 
 - **Grille** (tours d'action) : liens entre moulins, villages, châteaux et
-  territoires de fief contrôlés, stock de chaque nœud, destination de chaque
-  moulin et coupures dues aux armées adverses.
+  nœuds (châteaux, villages, dépôts de vivres, capitale hors fief) reliés par
+  des liens actifs pleins (à travers les territoires nus du joueur ou neutres),
+  liens inactifs creux entre deux joueurs ou vers une place neutre, stock de
+  chaque nœud, destination de chaque moulin et liens coupés par les armées
+  adverses.
 - **Lignes de ravitaillement** (tours d'action) : lignes depuis les capitales
   et les fiefs jusqu'aux armées, par les villages en priorité ; une armée peut
-  avoir plusieurs lignes. La couche indique d'où vient chaque ration et quelle
-  ligne est coupée.
+  avoir plusieurs lignes. La couche trace toujours la ligne de chaque armée, en points ; leur
+  remplissage (pleins ou creux) dit si l'armée est ravitaillée, manque de rations ou n'a pas besoin du
+  ravitaillement, des lignes secondaires joignent les autres stocks où elle
+  puise, et une ligne coupée est interrompue de part et d'autre de l'armée
+  adverse. La
+  couleur ne distingue que les joueurs.
 - **Dépenses d'hiver** : sur chaque stock, une icône `-X (Y)` (`X` R
   dépensées, `Y` numéro de la ligne d'ordre) et le stock restant par village.
 - **Feuille d'ordres d'hiver** : estimation de l'optimisation, `X/Y
@@ -554,15 +581,19 @@ En fin d'hiver, dans cet ordre :
 
 1. **rapatriement** : chaque village et chaque château hors capitale conserve
    1 R ; le reste part vers la capitale de son fief (vers la capitale du joueur
-   pour un village hors fief). Un territoire occupé contre son contrôleur ne
+   pour un village hors fief), **à condition que cette capitale soit dans la même
+   grille** : un village ou un château que la grille ne relie pas à sa capitale
+   (au-delà de `supply_range`, ou coupé par une armée adverse) ne rapatrie rien et
+   garde son stock sur place, comme un village en ruine (qui n'est pas un nœud). Un territoire occupé contre son contrôleur ne
    rapatrie rien ;
 2. **répartition** : le stock qui reste dans la capitale est distribué, 1 R à la
    fois, aux châteaux, villages et dépôts de vivres de sa grille qui n'ont aucun
-   stock, du plus proche au plus éloigné de la capitale (départage par
-   trigramme), jusqu'à ce qu'aucun ne soit vide ou que la capitale n'ait plus que
+   stock, du plus proche au plus éloigné de la capitale le long des liens de la grille
+   (départage par trigramme), jusqu'à ce qu'aucun ne soit vide ou que la capitale n'ait plus que
    1 R. Chaque nœud dispose ainsi d'une ressource que la conservation ne
    réduit pas (`ceil(1 / 2) = 1`). Un territoire occupé contre son contrôleur et
-   les nœuds coupés de la capitale par une armée adverse ne reçoivent rien ;
+   les nœuds hors de la grille de la capitale (autre grille, ou coupés par une
+   armée adverse) ne reçoivent rien ;
 3. **conservation** : les stocks de châteaux, villages, moulins et dépôts de
    vivres sont conservés à `ceil(stock / 2)` ; tout stock hors château,
    village, moulin et dépôt est perdu.

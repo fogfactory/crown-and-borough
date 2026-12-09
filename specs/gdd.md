@@ -278,13 +278,15 @@ propre stock, avant de recourir au paiement d'hiver habituel (voir
 
 - chaque village et chaque château hors capitale conserve 1 R ; le reste est
   rapatrié vers la capitale de son fief (vers la capitale du joueur pour un
-  village hors fief). Un territoire occupé contre son contrôleur ne rapatrie
-  rien ; une capitale remplacée par `E C` ce même hiver rapatrie encore son
+  village hors fief) lorsque cette capitale est dans la même grille ; un
+  village ou un château que la grille ne relie pas à sa capitale, ou un village en ruine (qui n'est pas
+  un nœud), garde son stock.
+  Un territoire occupé contre son contrôleur ne rapatrie rien ; une capitale remplacée par `E C` ce même hiver rapatrie encore son
   surplus en tant qu'ancienne capitale avant de perdre son ancrage (voir
   [titres.md](titres.md#contrôle-et-occupation)) ;
 - le stock qui reste dans la capitale est ensuite distribué, 1 R à la fois, aux
   châteaux, villages et dépôts de vivres vides de sa grille, du plus proche au
-  plus éloigné de la capitale, jusqu'à ce qu'aucun ne soit vide ou que la
+  plus éloigné de la capitale le long des liens de la grille, jusqu'à ce qu'aucun ne soit vide ou que la
   capitale n'ait plus que 1 R (voir [economie.md](economie.md#hiver)) ;
 - chaque stock d'un château, d'un village, d'un moulin ou d'un dépôt de vivres
   est conservé à hauteur de `ceil(stock / 2)` ;
@@ -781,9 +783,11 @@ La production vivrière de la case est consommée par l'armée qui l'occupe,
 jusqu'à hauteur de sa demande. Le surplus est perdu ; le reste constitue la
 demande à ravitailler.
 
-La **grille** d'un joueur est l'ensemble des territoires de ses fiefs, des
-villages et dépôts de vivres qu'il contrôle et de sa capitale hors fief, reliés
-entre eux par l'adjacence de soutien (voir [economie.md](economie.md#grille-de-ravitaillement)).
+La **grille** d'un joueur est l'ensemble de ses nœuds (châteaux et villages
+actifs, dépôts de vivres, capitale hors fief ; jamais une armée) reliés entre eux
+par des chaînes d'au plus `supply_range` territoires adjacents qu'il contrôle ou
+qui ne sont ni contrôlés ni occupés ; un territoire contrôlé par un autre joueur,
+ou occupé par une armée qui n'est pas la sienne, coupe la chaîne (voir [economie.md](economie.md#grille-de-ravitaillement)).
 Les stocks de ses châteaux, villages et moulins forment les sources de
 ravitaillement ; une armée à portée d'une case de la grille tire sur **tous les
 stocks de la grille**, du plus proche au plus lointain. Un château ou un
@@ -797,7 +801,8 @@ d'une case **occupée contre son contrôleur** (titres.md) restent sur place :
 le contrôleur n'y a plus accès, et ils servent de source à l'occupant, au plus
 proche. La portée de ravitaillement est de 3 cases (`supply_range`) depuis
 chaque nœud de la grille ; un dépôt de vivres contrôlé, non occupé et relié à la
-grille en est un nœud.
+grille en est un nœud, alors qu'un territoire nu ou qui ne porte qu'un moulin
+n'en est pas un.
 
 La **valeur ravitaillée** `s` d'une armée est la plus grande taille dont le coût
 `2^(s - 1)` tient dans les rations qu'elle atteint (`s = 0` si elle n'en

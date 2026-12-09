@@ -97,6 +97,7 @@ func TestSupplyCutGridFeedsOnlyThePartInRange(t *testing.T) {
 		ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "LAX",
 		Territories: []models.TerritoryID{"LAX", "LBX", "LCX", "LDX", "LEX"}, OwnerID: "P1",
 	}}
+	addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "LDX"})
 	setTerritoryResources(state, "LAX", 6)
 	setTerritoryResources(state, "LDX", 1)
 	validateTestState(t, state)

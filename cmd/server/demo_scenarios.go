@@ -165,6 +165,10 @@ var demoScenarios = map[string]struct {
 		description: "spring; a marquisate of P1 laid along five cells from its capital (castle, supply depot, village, a level-2 mill, village; 4 R on the capital and 3 R on the last village) is split in two grids by a P2 army on the middle village. A P1 army two cells beyond the last village reaches only that side (its line to the capital's stock is cut), the mill feeds the last village, and a P1 transfer from the capital to an uncontrolled village three steps away by another route crosses a P3 army: select the capital, then that village as the transfer destination (the start prints both), to see the interception cross; toggle the grid and supply lines layers",
 		apply:       forgeGridCut,
 	},
+	"grid-wide": {
+		description: "spring; a duchy and a county of P1 laid along ten cells from its capital (three castles, a supply depot, three villages of levels 1 to 3, two mills) face a marquisate of P2 whose grid touches theirs (inactive links between the houses). A P2 army with a noble on a P1 village cuts the grid; a P1 army without a noble holds a village of the marquisate and cuts the grid of P2; an isolated P1 village (a grid of one node) holds a five-troop army short of rations; two more P1 armies show the other supply lines (fed, no need); a bad harvest strikes the region of the hungry one: toggle the grid and supply lines layers and read the legend",
+		apply:       forgeGridWide,
+	},
 	"action": {
 		description: "spring, P1 holds bonus cards; a famine is active, a bad weather is announced (one bent by a ritual)",
 		apply:       forgeAction,
@@ -1145,6 +1149,19 @@ func demoClearTerritory(state *models.GameState, territoryID models.TerritoryID)
 	state.TerritoryStates[territoryID] = territoryState
 }
 
+// demoClearInfrastructure removes the infrastructure standing on territoryID,
+// if any.
+func demoClearInfrastructure(state *models.GameState, territoryID models.TerritoryID) {
+	territoryState := state.TerritoryStates[territoryID]
+	if territoryState.Infrastructures == nil {
+		return
+	}
+	id := *territoryState.Infrastructures
+	state.Infrastructures = slices.DeleteFunc(state.Infrastructures, func(infrastructure models.Infrastructure) bool { return infrastructure.ID == id })
+	territoryState.Infrastructures = nil
+	state.TerritoryStates[territoryID] = territoryState
+}
+
 // demoMoveNoble sends the noble with the given code to territoryID.
 func demoMoveNoble(state *models.GameState, code string, territoryID models.TerritoryID) error {
 	for index := range state.Nobles {
@@ -1452,6 +1469,191 @@ func forgeGridCut(state *models.GameState) error {
 		}
 	}
 	fmt.Printf("demo grid-cut: P2 army on %s splits the marquisate %v; P1 army on %s; transfer %s -> %s crosses P3 on %s\n", line[2], line[:5], line[6], capital, route[3], route[2])
+	return nil
+}
+
+// demoSideCell is the first cell next to one of anchors, in the order of
+// anchors then by id, that is off the chain, free (no controller, army or
+// infrastructure) and accepted by fits; "" when there is none.
+func demoSideCell(state *models.GameState, adjacency map[models.TerritoryID][]models.TerritoryID, chain, anchors []models.TerritoryID, fits func(cell models.TerritoryID) bool) models.TerritoryID {
+	for _, anchor := range anchors {
+		for _, cell := range adjacency[anchor] {
+			if !slices.Contains(chain, cell) && isFreeTerritory(state, cell) && fits(cell) {
+				return cell
+			}
+		}
+	}
+	return ""
+}
+
+// forgeGridWide is the spring game with a duchy and a county of P1 along
+// fifteen cells of a chain from its capital, then a marquisate of P2 that
+// continues it: ten cells of P1 (castle, supply depot, village, mill,
+// village, castle; castle, village, mill, bare cell) and five of P2, so that
+// the last node of P1 touches the first of P2. A P2 army with a noble stands
+// on the first village of P1 (it cuts the grid), a P1 army without noble on a
+// village of the marquisate (it cuts the grid of P2). Three P1 armies show
+// the three supply lines: well fed next to the county, short of rations on an
+// isolated village (a grid of one node, out of the range of the others) and
+// without need on plain terrain. A bad harvest strikes the region of the
+// hungry army. Every cell is picked on the map.
+func forgeGridWide(state *models.GameState) error {
+	capital := playerCapitalTerritory(state, "P1")
+	if capital == "" {
+		return fmt.Errorf("the base game lacks a P1 capital")
+	}
+	dukeIndex, err := demoPlayerNoble(state, "P1", 0)
+	if err != nil {
+		return err
+	}
+	countIndex, err := demoPlayerNoble(state, "P1", 1)
+	if err != nil {
+		return err
+	}
+	cutterIndex, err := demoPlayerNoble(state, "P2", 0)
+	if err != nil {
+		return err
+	}
+	marquisIndex, err := demoPlayerNoble(state, "P2", 1)
+	if err != nil {
+		return err
+	}
+	// Cells of the chain: 0 capital; 1 supply depot; 2 village; 3 mill; 4
+	// village; 5 castle (duchy); 6 castle; 7 village; 8 mill; 9 bare (county);
+	// 10 castle; 11 village; 12 to 14 bare (marquisate).
+	chain, err := demoFindChain(state, models.ReachSupport, "grid-wide", "P1 capital then fourteen spare cells", 15, func(chain []models.TerritoryID) bool {
+		return len(chain) == 1 && chain[0] == capital || len(chain) > 1 && demoSpare(state, chain[len(chain)-1])
+	})
+	if err != nil {
+		return err
+	}
+	for _, cell := range chain[1:] {
+		demoClearTerritory(state, cell)
+		demoClearInfrastructure(state, cell)
+	}
+	demoBuild(state, "ZW1D", models.InfraTypeSupplyDepot, 1, chain[1])
+	demoBuild(state, "ZW1A", models.InfraTypeVillage, 1, chain[2])
+	demoBuild(state, "ZW1M", models.InfraTypeMill, 2, chain[3])
+	demoBuild(state, "ZW1B", models.InfraTypeVillage, 2, chain[4])
+	demoBuild(state, "ZW1C", models.InfraTypeCastle, 1, chain[5])
+	demoBuild(state, "ZW2C", models.InfraTypeCastle, 1, chain[6])
+	demoBuild(state, "ZW2A", models.InfraTypeVillage, 3, chain[7])
+	demoBuild(state, "ZW2M", models.InfraTypeMill, 1, chain[8])
+	demoBuild(state, "ZW3C", models.InfraTypeCastle, 1, chain[10])
+	demoBuild(state, "ZW3A", models.InfraTypeVillage, 2, chain[11])
+	duke, count, marquis := state.Nobles[dukeIndex].ID, state.Nobles[countIndex].ID, state.Nobles[marquisIndex].ID
+	state.Fiefs = append(state.Fiefs,
+		models.Fief{ID: "ZW1", Title: models.FiefTitleDuchy, CapitalTerritoryID: capital, Territories: chain[:6], OwnerID: "P1", HolderNobleID: &duke},
+		models.Fief{ID: "ZW2", Title: models.FiefTitleCounty, CapitalTerritoryID: chain[6], Territories: chain[6:10], OwnerID: "P1", HolderNobleID: &count},
+		models.Fief{ID: "ZW3", Title: models.FiefTitleMarquisate, CapitalTerritoryID: chain[10], Territories: chain[10:], OwnerID: "P2", HolderNobleID: &marquis},
+	)
+	state.Nobles[dukeIndex].LocationID = capital
+	state.Nobles[countIndex].LocationID = chain[6]
+	state.Nobles[marquisIndex].LocationID = chain[10]
+	state.Nobles[cutterIndex].LocationID = chain[2]
+	for cell, stock := range map[models.TerritoryID]int{capital: 3, chain[1]: 1, chain[6]: 4, chain[7]: 2, chain[11]: 3} {
+		territoryState := state.TerritoryStates[cell]
+		territoryState.Resources = stock
+		state.TerritoryStates[cell] = territoryState
+	}
+	demoPlaceArmy(state, "ZWC", "P2", chain[2], 2)
+	demoPlaceArmy(state, "ZWO", "P1", chain[11], 2)
+
+	adjacency := demoAdjacency(state, models.ReachSupport)
+	terrains := make(map[models.TerritoryID]models.Terrain, len(state.Territories))
+	for _, territory := range state.Territories {
+		terrains[territory.ID] = territory.Terrain
+	}
+	regionOf := func(cell models.TerritoryID) models.TerritoryID {
+		for _, region := range state.Regions {
+			if containsTerritory(region.Territories, cell) {
+				return region.Seed
+			}
+		}
+		return ""
+	}
+	// An isolated village: the first free village (or bare cell) of the map, in
+	// id order, out of the supply range of the chain (four steps or more). A P1
+	// army holds it and no stock of the grids is in its reach: it is the hungry
+	// one.
+	depth := map[models.TerritoryID]int{}
+	queue := slices.Clone(chain)
+	for _, cell := range chain {
+		depth[cell] = 0
+	}
+	for len(queue) > 0 {
+		current := queue[0]
+		queue = queue[1:]
+		for _, next := range adjacency[current] {
+			if _, seen := depth[next]; !seen {
+				depth[next] = depth[current] + 1
+				queue = append(queue, next)
+			}
+		}
+	}
+	isolated := models.TerritoryID("")
+	for _, territory := range state.Territories {
+		cell := territory.ID
+		if depth[cell] >= 4 && demoSpareVillage(state, cell) && demoVacant(state, cell) && (isolated == "" || cell < isolated) {
+			isolated = cell
+		}
+	}
+	if isolated == "" {
+		return fmt.Errorf("demo grid-wide: no free village four steps or more from the chain")
+	}
+	demoEnsureVillage(state, "ZW4A", 2, isolated)
+
+	var taken []models.TerritoryID
+	side := func(role string, anchors []models.TerritoryID, fits func(cell models.TerritoryID) bool) (models.TerritoryID, error) {
+		cell := demoSideCell(state, adjacency, chain, anchors, func(cell models.TerritoryID) bool { return !slices.Contains(taken, cell) && fits(cell) })
+		if cell == "" {
+			return "", fmt.Errorf("demo grid-wide: no free cell for the %s army next to %v", role, anchors)
+		}
+		taken = append(taken, cell)
+		return cell, nil
+	}
+	fedCell, err := side("fed", chain[7:10], func(models.TerritoryID) bool { return true })
+	if err != nil {
+		return err
+	}
+	// The army without need stands on terrain that feeds one troop (plain
+	// first); the bad harvest strikes the region of the hungry army, or the
+	// first region that holds neither of the two other armies.
+	freeAnchors := slices.Concat(chain[6:10], chain[:6])
+	freeCell, err := side("no-need", freeAnchors, func(cell models.TerritoryID) bool { return terrains[cell] == models.TerrainPlain })
+	if err != nil {
+		if freeCell, err = side("no-need", freeAnchors, func(cell models.TerritoryID) bool { return terrains[cell] != models.TerrainMountain }); err != nil {
+			return err
+		}
+	}
+	famine := regionOf(isolated)
+	if famine == regionOf(fedCell) || famine == regionOf(freeCell) {
+		famine = ""
+		for _, region := range state.Regions {
+			if region.Seed != regionOf(fedCell) && region.Seed != regionOf(freeCell) {
+				famine = region.Seed
+				break
+			}
+		}
+	}
+	if famine == "" {
+		return fmt.Errorf("demo grid-wide: the map has no region for the bad harvest")
+	}
+	demoPlaceArmy(state, "ZWF", "P1", fedCell, 4)
+	demoPlaceArmy(state, "ZWH", "P1", isolated, 5)
+	demoPlaceArmy(state, "ZWN", "P1", freeCell, 1)
+
+	year := state.Year()
+	state.Auguries[year] = models.YearAugury{
+		Year:       year,
+		Capacities: map[models.Season]int{models.SeasonSpring: 1, models.SeasonSummer: 1, models.SeasonAutumn: 1},
+		Calamities: []models.Calamity{{CardID: "ZWF", Kind: models.CardKindFamine, Year: year, Season: state.Season, RegionSeed: famine}},
+	}
+	if state.SpecialDeck != nil {
+		state.SpecialDeck.Cards = append(state.SpecialDeck.Cards, models.SpecialCard{ID: "ZWF", Kind: models.CardKindFamine})
+	}
+	engine.SeedRegionEffects(state)
+	fmt.Printf("demo grid-wide: duchy %v, county %v of P1, marquisate %v of P2; P2 army on %s, P1 army on %s; armies fed %s, short %s (isolated village), without need %s; bad harvest on region %s\n", chain[:6], chain[6:10], chain[10:], chain[2], chain[11], fedCell, isolated, freeCell, famine)
 	return nil
 }
 

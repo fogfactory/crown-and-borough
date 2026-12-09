@@ -328,20 +328,25 @@ An army of `N` troops needs `{{cost_base}}^(N − 1)` rations:
    {{ration_terrain.plain}}, forest {{ration_terrain.forest}}, hill
    {{ration_terrain.hill}}, mountain {{ration_terrain.mountain}}, swamp
    {{ration_terrain.swamp}}.
-2. **The rest comes from your grid.** Your grid is the set of territories of
-   your fiefs, of the villages and supply depots you control and of your
-   capital outside a fief, linked together. An army within
-   **{{supply_range}} territories** of a territory of the grid draws on **every
-   stock of the grid**, nearest first; the range is the same from every
-   territory of the grid. An enemy army on a territory of the grid cuts it in two and
-   stops the flow. An army first eats the stock of the territory it controls.
+2. **The rest comes from your grid.** Your grid is the set of your
+   **nodes** (active castles and villages, supply depots, your capital outside a
+   fief) linked together. A bare territory, or one holding only a mill, is not a
+   node. An army is never a node. Two nodes are linked by a chain of at most
+   **{{supply_range}} adjacent territories** that you control (your fiefs, your
+   capital, the territories one of your armies holds) or that nobody controls or
+   occupies. A territory controlled by another player, or
+   occupied by an army that is not yours (another player's or a neutral army),
+   cuts the chain. An army within **{{supply_range}} territories** of a node
+   draws on **every stock of the grid**, nearest first; the range is the same
+   from every node. A node the enemy occupies stays your node but belongs to no
+   grid. An army first eats the stock of the territory it controls.
 
 ![A territory card: resources, army, nobles present](/rules/en/territory.webp)
 
 Select an army or a source to see its supply line or zone. The treasury
 summary shows the projected famine risk. The "Grid" and "Supply lines" layers of
 the legend show every player's grid and, for each army, where its rations come
-from; a cut line is drawn as red dashes.
+from; the line, made of dots, ends on the army icon: filled dots mean the army is supplied, hollow dots that it is short of rations (a received/demanded pastille in red and a crossed-out loaf), fine grey dots that it needs no supply, and a cut line is interrupted on both sides of the enemy army, with a bar at each end. Colour only tells the house.
 
 ### Income and production
 
@@ -448,12 +453,14 @@ The full list is in appendix B. What you need to know:
   funds its recipient's spending, but cannot be given on the same winter.
 - **Stocks go to the capital, then melt.** Each village and each castle other
   than the capital keeps 1 R; the rest goes to its fief's capital (or to your
-  capital outside a fief). The capital's stock is then handed out, 1 R at a
+  capital outside a fief) if it is in the same grid; a castle or village that
+  your grid does not link to its capital, or a ruined village, keeps its stock. The capital's stock is then handed out, 1 R at a
   time, to the empty castles, villages and depots of your grid, nearest first,
   so that each keeps a resource (until the capital has only 1 R left). Each
   castle, village, mill and depot finally keeps only its stock divided by
   {{winter_stock_divisor}}, rounded up (5 R becomes 3 R). A territory occupied
-  by the enemy neither receives nor sends anything back.
+  by the enemy neither receives nor sends anything back, and neither does a node
+  outside the capital's grid.
 - **The map shows the spending.** Each debited stock carries a `-X (Y)` tag
   (`X` R spent, `Y` the order line number), and the order sheet writes
   `X/Y spent (expected conservation: z/(Y-X))` for each stock.

@@ -859,11 +859,27 @@ export interface StateData {
 export interface SupplyGrid {
   grids: Array<{
     owner: PlayerId
+    /** Castles, villages, supply depots and the capital of the grid. */
     nodes: string[]
-    links: Array<{ a: string; b: string }>
+    /** Nodes and the bare territories of the owner that link them. */
+    cells: string[]
+    /** Links of two cells; `via` lists the uncontrolled territories a link crosses. */
+    links: Array<{ a: string; b: string; via?: string[] }>
   }>
-  /** Cells that would be nodes of `owner`'s grid but for the army of `by`. */
-  cuts: Array<{ owner: PlayerId; node: string; by: PlayerId }>
+  /** Adjacent nodes that carry no supply: two players' nodes, or a node and a neutral settlement. */
+  inactive: Array<{ a: string; b: string; via?: string[] }>
+  /**
+   * Cells that would belong to `owner`'s grid but for the army of `by`;
+   * `neighbors` are the cells of the grid the army separates from it.
+   */
+  cuts: Array<{
+    owner: PlayerId
+    node: string
+    by: PlayerId
+    /** The cell carries a node of `owner`: it stays one, cut off from every grid. */
+    isNode: boolean
+    neighbors: string[]
+  }>
   mills: Array<{ mill: string; destination: string }>
   lines: ArmySupplyLine[]
 }
@@ -872,12 +888,17 @@ export interface SupplyGrid {
 export interface ArmySupplyLine {
   owner: PlayerId
   army: string
+  /** Rations the army asks of the grid, its local rations counted; 0 when they suffice. */
+  need: number
+  /** Part of `need` the stocks in reach cannot cover. */
+  missing: number
+  /** Stocks taken from; a zero amount marks the nearest stock of an army with no need. */
   draws: Array<PathedStock & { amount: number }>
-  /** Stocks out of reach because an enemy army holds `at`, on `path` from `source`. */
-  cuts: Array<PathedStock & { at: string }>
+  /** Stocks out of reach because an army of `by` holds `at`, on the `path` from `source` to the army. */
+  cuts: Array<PathedStock & { at: string; by: PlayerId }>
 }
 
-/** A stock an army reaches along the cells of `path`, from `source`. */
+/** A stock an army reaches along the cells of `path`, from `source` to the army. */
 export interface PathedStock {
   source: string
   path: string[]

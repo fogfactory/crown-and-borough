@@ -102,10 +102,11 @@ func ForecastSupplyWith(state *models.GameState, balance assetgen.Balance, deckO
 	var layers *SupplyGridForecast
 	if withLayers {
 		layers = &SupplyGridForecast{
-			Grids: []SupplyGridLayer{},
-			Cuts:  []SupplyCutLayer{},
-			Mills: make([]MillDestinationLayer, 0, len(mills)),
-			Lines: []SupplyLineLayer{},
+			Grids:    []SupplyGridLayer{},
+			Inactive: []SupplyLink{},
+			Cuts:     []SupplyCutLayer{},
+			Mills:    make([]MillDestinationLayer, 0, len(mills)),
+			Lines:    []SupplyLineLayer{},
 		}
 		for _, mill := range mills {
 			layers.Mills = append(layers.Mills, MillDestinationLayer{Mill: mill.millID, Destination: mill.destinationID})
@@ -128,7 +129,7 @@ func ForecastSupplyWith(state *models.GameState, balance assetgen.Balance, deckO
 		}
 		assignedFamine := allocateSupply(ctx, plan, assignments)
 		if withLayers {
-			tracer.addLines(layers, cuts)
+			tracer.addLines(layers, plan, cuts, armyNeeds(assignments, direct, assignedFamine))
 		}
 
 		received := make(map[models.ArmyID]int, len(assignedFamine))
@@ -161,6 +162,9 @@ func ForecastSupplyWith(state *models.GameState, balance assetgen.Balance, deckO
 		}
 		sortArmyFamineRisks(forecast.ArmiesAtRisk)
 		famine[ownerID] = forecast
+	}
+	if layers != nil {
+		layers.Inactive = ctx.inactiveLinks(layers.Grids)
 	}
 	return famine, layers
 }

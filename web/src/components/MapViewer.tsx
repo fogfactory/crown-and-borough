@@ -69,6 +69,7 @@ import {
 import { useMapBorders } from '@/lib/use-map-borders'
 import { useElementSize } from '@/lib/use-element-size'
 import { isPickModifier } from '@/lib/map-gestures'
+import { armyIconAt, supplyAnchors } from '@/lib/supply-layers'
 import { SupplyGridLayer } from '@/components/MapSupplyGridLayer'
 import { SupplyLinesLayer } from '@/components/MapSupplyLinesLayer'
 import { useMapGestures } from '@/lib/use-map-gestures'
@@ -81,7 +82,14 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import type { MapData, PlayerId, StateData, SupplyLine, TransferLine } from '@/types'
+import type {
+  MapData,
+  PlayerId,
+  Point,
+  StateData,
+  SupplyLine,
+  TransferLine,
+} from '@/types'
 import {
   MAP_BACKGROUND,
   MAP_INK,
@@ -207,6 +215,9 @@ export function MapViewer({
     [displayToggles, state],
   )
   const hasDisplayToggles = offeredToggles.length > 0
+  const hasSupplyLayers = offeredToggles.some(
+    (toggle) => toggle.id === 'supplyGrid' || toggle.id === 'supplyLines',
+  )
 
   const {
     mapWidth,
@@ -356,6 +367,27 @@ export function MapViewer({
     state.territories,
   ])
 
+  // Where the supply lines end: the middle of the icon of each army.
+  const supplyArmyPoints = useMemo(() => {
+    const points = new Map<string, Point>()
+    if (!showSupplyLines) return points
+    const territoriesById = new Map(
+      map.territories.map((territory) => [territory.id, territory]),
+    )
+    for (const territoryState of state.territories) {
+      const territory = territoriesById.get(territoryState.id)
+      if (!territoryState.army || !territory) continue
+      points.set(
+        territory.id,
+        armyIconAt(
+          armyAnchor(territory, labelLayouts.get(territory.id), annotationScale),
+          annotationScale,
+        ),
+      )
+    }
+    return points
+  }, [annotationScale, labelLayouts, map.territories, showSupplyLines, state.territories])
+
   const anchoredIntentions = useMemo(() => {
     if (!showIntentions || intentions.length === 0) return intentions
     const anchors = new Map(
@@ -397,6 +429,10 @@ export function MapViewer({
     )
   }, [state])
   const centers = useMemo(() => territoryCenters(map.territories), [map.territories])
+  const supplyPoints = useMemo(
+    () => supplyAnchors(centers, state.territories, annotationScale),
+    [centers, state.territories, annotationScale],
+  )
   const stocks = useMemo(
     () => new Map(state.territories.map((entry) => [entry.id, entry.resources] as const)),
     [state.territories],
@@ -788,18 +824,29 @@ export function MapViewer({
               </g>
             )}
 
+            {supplyGrid && showSupplyLines && (
+              <SupplyLinesLayer
+                part="secondary"
+                centers={supplyPoints}
+                armyPoints={supplyArmyPoints}
+                lines={supplyGrid.lines}
+                playerColors={playerColors}
+                annotationScale={annotationScale}
+              />
+            )}
             {supplyGrid && showSupplyGrid && (
               <SupplyGridLayer
-                centers={centers}
+                centers={supplyPoints}
                 grid={supplyGrid}
-                stocks={stocks}
                 playerColors={playerColors}
                 annotationScale={annotationScale}
               />
             )}
             {supplyGrid && showSupplyLines && (
               <SupplyLinesLayer
-                centers={centers}
+                part="main"
+                centers={supplyPoints}
+                armyPoints={supplyArmyPoints}
                 lines={supplyGrid.lines}
                 playerColors={playerColors}
                 annotationScale={annotationScale}
@@ -834,6 +881,16 @@ export function MapViewer({
               compactArmies={!showOrdinaryNames}
               labelLayouts={labelLayouts}
             />
+            {supplyGrid && showSupplyLines && (
+              <SupplyLinesLayer
+                part="pastilles"
+                centers={supplyPoints}
+                armyPoints={supplyArmyPoints}
+                lines={supplyGrid.lines}
+                playerColors={playerColors}
+                annotationScale={annotationScale}
+              />
+            )}
 
             <TerritoryLabels
               territories={map.territories}
@@ -892,7 +949,9 @@ export function MapViewer({
         <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-col gap-2">
           <div className="flex gap-1.5">
             {LEGEND_SECTIONS.filter(
-              (section) => section !== 'display' || hasDisplayToggles,
+              (section) =>
+                (section !== 'display' || hasDisplayToggles) &&
+                (section !== 'supply' || hasSupplyLayers),
             ).map((section) => {
               const open = openLegends.includes(section)
               const label = `${t(open ? 'legend.hide' : 'legend.show')}: ${t(

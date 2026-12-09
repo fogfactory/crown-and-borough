@@ -505,8 +505,14 @@ func (ctx *resolutionContext) moveStock(fromID, toID models.TerritoryID, amount 
 
 // repatriateWinterStocks leaves each castle and village outside a capital its
 // reserve (village_stock_cap, castle_stock_cap) and sends the rest to the
-// capital of its fief, or of its controller outside a fief.
+// capital of its fief, or of its controller outside a fief, when that capital
+// is in the same grid: a settlement that is no node (a ruined village), or a
+// node the grid does not link to its capital (beyond supply_range, or cut by an
+// enemy army), keeps its stock. Grids are read like
+// the distribution reads them: on the start-of-winter control and the current
+// armies.
 func (ctx *resolutionContext) repatriateWinterStocks() {
+	grids := make(map[models.PlayerID][]supplyGrid)
 	for _, territoryID := range sortedStateTerritoryIDs(ctx) {
 		if !ctx.hasSettlement(territoryID) {
 			continue
@@ -515,7 +521,16 @@ func (ctx *resolutionContext) repatriateWinterStocks() {
 		if !ok || capitalTerritoryID == territoryID {
 			continue
 		}
-		if controllerID, _ := ctx.controllerAtStart(territoryID); ctx.isCapitalOf(controllerID, territoryID) {
+		controllerID, _ := ctx.controllerAtStart(territoryID)
+		if ctx.isCapitalOf(controllerID, territoryID) {
+			continue
+		}
+		if _, known := grids[controllerID]; !known {
+			grids[controllerID] = ctx.playerGrids(controllerID, ctx.controllerAtStart)
+		}
+		if !slices.ContainsFunc(grids[controllerID], func(grid supplyGrid) bool {
+			return slices.Contains(grid.nodes, territoryID) && slices.Contains(grid.nodes, capitalTerritoryID)
+		}) {
 			continue
 		}
 		maximum := ctx.balance.VillageStockCap

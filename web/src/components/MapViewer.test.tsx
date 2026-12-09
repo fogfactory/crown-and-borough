@@ -2190,13 +2190,23 @@ describe('MapViewer report events', () => {
 
 describe('MapViewer supply layers', () => {
   const supplyGrid = {
-    grids: [{ owner: 'P1', nodes: ['ROS', 'BRU'], links: [{ a: 'ROS', b: 'BRU' }] }],
+    grids: [
+      {
+        owner: 'P1',
+        nodes: ['ROS', 'BRU'],
+        cells: ['ROS', 'BRU'],
+        links: [{ a: 'ROS', b: 'BRU' }],
+      },
+    ],
+    inactive: [],
     cuts: [],
     mills: [],
     lines: [
       {
         owner: 'P1',
         army: 'BRU',
+        need: 3,
+        missing: 0,
         draws: [{ source: 'ROS', amount: 3, path: ['ROS', 'BRU'] }],
         cuts: [],
       },

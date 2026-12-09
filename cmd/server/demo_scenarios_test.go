@@ -101,8 +101,8 @@ func TestGridCutScenarioShowsEveryLayer(t *testing.T) {
 		for _, grid := range forecast.Grids {
 			if grid.Owner == "P1" {
 				p1Grids++
-				if len(grid.Nodes) < 2 || len(grid.Links) == 0 {
-					t.Errorf("P1 grid %+v is not a linked grid of several nodes", grid)
+				if len(grid.Nodes) == 0 {
+					t.Errorf("P1 grid %+v has no node", grid)
 				}
 			}
 		}
@@ -247,4 +247,55 @@ func TestEveryScenarioForgesOnAnotherMap(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestGridWideScenarioShowsEveryPattern(t *testing.T) {
+	forgeDemoState(t, "grid-wide", func(state *models.GameState, balance assetgen.Balance) {
+		duchy, county, marquisate := demoFief(t, state, "ZW1"), demoFief(t, state, "ZW2"), demoFief(t, state, "ZW3")
+		if len(duchy) < 6 || len(county) != 4 || len(marquisate) != 5 {
+			t.Errorf("fiefs of %d, %d and %d territories, want a duchy (6 or more), a county (4) and a marquisate (5)", len(duchy), len(county), len(marquisate))
+		}
+		_, forecast := engine.ForecastSupplyWith(state, balance, nil, true)
+
+		touching := false
+		for _, link := range forecast.Inactive {
+			touching = touching || (link.A == county[1] && link.B == marquisate[0]) || (link.B == county[1] && link.A == marquisate[0])
+		}
+		if !touching {
+			t.Errorf("inactive links = %+v, want one between the village %s (P1) and the castle %s (P2)", forecast.Inactive, county[1], marquisate[0])
+		}
+		if !slicesContainsCut(forecast.Cuts, duchy[2], "P1", "P2") || !slicesContainsCut(forecast.Cuts, marquisate[1], "P2", "P1") {
+			t.Errorf("cuts = %+v, want %s cut by P2 and %s cut by P1", forecast.Cuts, duchy[2], marquisate[1])
+		}
+		hungryCell := demoArmyCell(t, state, "ZWH", "P1")
+		alone := false
+		for _, grid := range forecast.Grids {
+			alone = alone || (grid.Owner == "P1" && len(grid.Nodes) == 1 && grid.Nodes[0] == hungryCell)
+		}
+		if !alone {
+			t.Errorf("grids = %+v, want a P1 grid of the one node %s", forecast.Grids, hungryCell)
+		}
+
+		lineOf := func(territory models.TerritoryID) engine.SupplyLineLayer {
+			for _, line := range forecast.Lines {
+				if line.Owner == "P1" && line.Army == territory {
+					return line
+				}
+			}
+			t.Fatalf("no P1 supply line for the army on %s: %+v", territory, forecast.Lines)
+			return engine.SupplyLineLayer{}
+		}
+		fed := lineOf(demoArmyCell(t, state, "ZWF", "P1"))
+		if fed.Need == 0 || fed.Missing != 0 || len(fed.Draws) == 0 {
+			t.Errorf("fed army line = %+v, want a need fully drawn", fed)
+		}
+		hungry := lineOf(hungryCell)
+		if hungry.Missing == 0 || len(hungry.Draws) == 0 {
+			t.Errorf("hungry army line = %+v, want missing rations after drawing", hungry)
+		}
+		free := lineOf(demoArmyCell(t, state, "ZWN", "P1"))
+		if free.Need != 0 || len(free.Draws) != 1 || free.Draws[0].Amount != 0 {
+			t.Errorf("army without need line = %+v, want no need and a zero draw", free)
+		}
+	})
 }
