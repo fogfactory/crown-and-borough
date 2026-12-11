@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.17.0](https://github.com/fogfactory/crown-and-borough/compare/v1.16.0...v1.17.0) (2026-12-11)
+
+
+### Features
+
+* **online:** let the observer host view the game as a house ([0e3391d](https://github.com/fogfactory/crown-and-borough/commit/0e3391d738820c6bcdd03d737483b800e55143d3))
+* **online:** let the observer host view the game as a house ([073a2bf](https://github.com/fogfactory/crown-and-borough/commit/073a2bf75691c818e0e598316850c294be9e7bce))
+* **orders:** add a turn rhythm with automatic sealing at the deadline ([6192e95](https://github.com/fogfactory/crown-and-borough/commit/6192e950defe6ff7b1a51c3e791e0512ad761be2))
+* **orders:** name the houses without orders and localize the reports ([08f95d1](https://github.com/fogfactory/crown-and-borough/commit/08f95d1b0fd9e545fca473e60b6f0a0250b3e0bc))
+* **orders:** report the orders set aside by an automatic sealing ([b3e7b4a](https://github.com/fogfactory/crown-and-borough/commit/b3e7b4a185c50196e4da6f090f5288aa0f628c7e))
+* **orders:** turn rhythm with automatic sealing at the deadline ([de2e787](https://github.com/fogfactory/crown-and-borough/commit/de2e787d05758ec649f168bc54926d9a5233fc3f))
+* **web:** show defensive supports as a shield on the link and a total shield ([95b80f0](https://github.com/fogfactory/crown-and-borough/commit/95b80f0078a8854592455fdbe7677019d86e4530))
+
+
+### Bug Fixes
+
+* **deps:** update module golang.org/x/text to v0.45.0 ([#984](https://github.com/fogfactory/crown-and-borough/issues/984)) ([cfe3a44](https://github.com/fogfactory/crown-and-borough/commit/cfe3a448ed44ab615f2b357f0a913f4bdf55d0d9))
+* **deps:** update module google.golang.org/api to v0.318.0 ([#993](https://github.com/fogfactory/crown-and-borough/issues/993)) ([739bfbd](https://github.com/fogfactory/crown-and-borough/commit/739bfbd9a6f813a09e7dec6dbe36dc4a65812ef5))
+* **deps:** update module google.golang.org/grpc to v1.85.1 ([#980](https://github.com/fogfactory/crown-and-borough/issues/980)) ([bac7291](https://github.com/fogfactory/crown-and-borough/commit/bac7291335aa9e81ef93ca4b5368720762c0910f))
+* **deps:** update module google.golang.org/grpc to v1.86.0 ([#995](https://github.com/fogfactory/crown-and-borough/issues/995)) ([84b951a](https://github.com/fogfactory/crown-and-borough/commit/84b951ad66db0f1770abf56ddae9e5cb17918741))
+* **engine:** loop pillage repeats until nothing is left to pillage ([7fd61d1](https://github.com/fogfactory/crown-and-borough/commit/7fd61d146df4415867bd6e01b2f8173ed2f102a1))
+* **engine:** loop pillage repeats until nothing is left to pillage ([62ee9dc](https://github.com/fogfactory/crown-and-borough/commit/62ee9dc1a4d8dcecb53cfff43344c6cc34652299))
+* **web:** count the command bonus only when a free noble stands with the army ([62dc694](https://github.com/fogfactory/crown-and-borough/commit/62dc694082a6a6176637b14332fe0059086cbf08)), closes [#911](https://github.com/fogfactory/crown-and-borough/issues/911)
+* **web:** show the real strength of supports and redraw defensive supports ([df8ee98](https://github.com/fogfactory/crown-and-borough/commit/df8ee98254836c1b8218932a5a5371258e082465))
+
+
+### Refactoring
+
+* **web:** simplify defensive support rendering after review ([218e9e8](https://github.com/fogfactory/crown-and-borough/commit/218e9e81887bc23fbf39a326e243031857aab10a))
+
 ## [1.16.0](https://github.com/fogfactory/crown-and-borough/compare/v1.15.0...v1.16.0) (2026-12-02)
 
 
