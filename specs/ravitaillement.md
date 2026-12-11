@@ -23,9 +23,14 @@ décrite dans [`architecture.md`](architecture.md).
   les double.
 - La production locale est consommée sur place par l'armée présente jusqu'à
   hauteur de sa demande ; le surplus est perdu.
-- Les armées se ravitaillent sur la **grille** du joueur (fiefs, villages,
-  dépôts, capitale hors fief), à `supply_range` cases (3) depuis chacun de ses
-  nœuds ; les règles complètes sont dans
+- Les armées se ravitaillent sur la **grille** du joueur, ensemble de ses
+  **nœuds** (châteaux et villages actifs, dépôts de vivres, capitale hors fief ;
+  jamais un territoire de fief nu, un moulin seul ou une armée), à
+  `supply_range` cases (3) depuis chacun d'eux. Deux nœuds sont reliés par une
+  chaîne d'au plus `supply_range` territoires contrôlés par le joueur ou ni
+  contrôlés ni occupés ; un territoire contrôlé par un autre joueur ou occupé par
+  une armée qui n'est pas la sienne (autre joueur ou armée neutre) coupe la
+  chaîne. Les règles complètes sont dans
   [economie.md](economie.md#grille-de-ravitaillement). Une armée consomme
   d'abord le stock de la case qu'elle contrôle.
 - Hors fief et hors capitale, un château ou un dépôt sans armée dessus est

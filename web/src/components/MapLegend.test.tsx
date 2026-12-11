@@ -224,4 +224,68 @@ describe('MapLegend', () => {
     expect(onGrid).toHaveBeenCalledWith(true)
     expect(onLines).toHaveBeenCalledWith(true)
   })
+
+  it('shows the patterns of the layers that are on, and only those, in the supply section', () => {
+    const noop = vi.fn()
+    const { container, rerender } = render(
+      <LanguageProvider initialLanguage="fr">
+        <MapLegend
+          section="supply"
+          toggles={[
+            toggle('supplyGrid', 'legend.supplyGrid', false, noop),
+            toggle('supplyLines', 'legend.supplyLines', false, noop),
+          ]}
+        />
+      </LanguageProvider>,
+    )
+    expect(container.querySelector('[data-legend-supply-key]')).toBeNull()
+
+    rerender(
+      <LanguageProvider initialLanguage="fr">
+        <MapLegend
+          section="supply"
+          toggles={[
+            toggle('supplyGrid', 'legend.supplyGrid', true, noop),
+            toggle('supplyLines', 'legend.supplyLines', false, noop),
+          ]}
+        />
+      </LanguageProvider>,
+    )
+    for (const kind of [
+      'grid-active',
+      'grid-inactive',
+      'grid-cut',
+      'grid-node',
+      'grid-mill',
+    ]) {
+      expect(container.querySelector(`[data-legend-supply="${kind}"]`)).not.toBeNull()
+    }
+    expect(container.querySelector('[data-legend-supply="line-fed"]')).toBeNull()
+
+    rerender(
+      <LanguageProvider initialLanguage="fr">
+        <MapLegend
+          section="supply"
+          toggles={[
+            toggle('supplyGrid', 'legend.supplyGrid', false, noop),
+            toggle('supplyLines', 'legend.supplyLines', true, noop),
+          ]}
+        />
+      </LanguageProvider>,
+    )
+    for (const kind of [
+      'line-fed',
+      'line-short',
+      'line-free',
+      'line-secondary',
+      'line-taken',
+      'line-cut',
+    ]) {
+      expect(container.querySelector(`[data-legend-supply="${kind}"]`)).not.toBeNull()
+    }
+    expect(container.querySelector('[data-legend-supply="grid-active"]')).toBeNull()
+    expect(
+      container.querySelector('[data-legend-supply="line-short"] [data-struck-bread]'),
+    ).not.toBeNull()
+  })
 })

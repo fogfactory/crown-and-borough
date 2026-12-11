@@ -159,10 +159,42 @@ func orderWarnings(ctx *resolutionContext, playerID models.PlayerID, army models
 		if ctx.famished[army.ID] {
 			return inapplicable("starving_transfer", i18n.WarningStarvingTransfer, territory)
 		}
+		return transferInterceptionWarnings(ctx, playerID, army, isSubmitted, noble, line)
 	case models.OrderTypeSupport:
 		return supportWarnings(ctx, playerID, army, record, isSubmitted, noble, line)
 	}
 	return nil
+}
+
+// transferInterceptionWarnings tells, for a transfer that can run, which armies
+// of other houses stand on its route as the positions of the start of the turn
+// stand: the first of them would take the stock (see interceptionCells). The
+// army may move before the transfer resolves, so it only warns.
+func transferInterceptionWarnings(ctx *resolutionContext, playerID models.PlayerID, army models.Army, isSubmitted bool, noble models.NobleCode, line int) []PreviewWarning {
+	intent := ctx.transfers[army.ID]
+	if intent == nil {
+		return nil
+	}
+	cells := ctx.interceptionCells(intent.path, playerID, intent)
+	if len(cells) == 0 {
+		return nil
+	}
+	if !isSubmitted {
+		line = 0
+	}
+	holder := ctx.currentArmyAt(cells[0])
+	return []PreviewWarning{newPreviewWarning(playerID, noble, line, "transfer_interceptable", i18n.WarningTransferInterceptable,
+		string(army.TerritoryID), string(cells[0]), ctx.playerName(holder.OwnerID))}
+}
+
+// playerName is the display name of a player, the identifier when unknown.
+func (ctx *resolutionContext) playerName(playerID models.PlayerID) string {
+	for _, player := range ctx.state.Players {
+		if player.ID == playerID {
+			return player.Name
+		}
+	}
+	return string(playerID)
 }
 
 // inapplicableOrder is the warning of an order that cannot run. On a submitted

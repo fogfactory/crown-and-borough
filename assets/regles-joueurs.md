@@ -214,8 +214,13 @@ L'essentiel à retenir :
   calculé dès la saisie et dessiné sur la carte ; le transfert s'exécute après
   les combats et les manœuvres. Une armée qui n'est ni la tienne ni celle du
   destinataire et qui tient une case du chemin intercepte le convoi : les R sont
-  posés sur la première case ainsi tenue, où ils forment un stock ordinaire. Une
-  armée qui transfère ne fait rien d'autre ce tour-là.
+  posés sur la première case ainsi tenue, où ils forment un stock ordinaire. À
+  la saisie, un avertissement (non bloquant : l'armée peut bouger) signale une
+  armée tierce qui tient déjà une case du chemin. Le rapport de tour détaille
+  chaque transfert : montant débité et crédité, case d'interception et maison
+  qui la tient, ou raison de l'échec. Le destinataire et la maison qui tient la
+  case d'interception en voient l'arrivée. Une armée qui transfère ne fait
+  rien d'autre ce tour-là.
 - **Une manœuvre n'est pas annulée par une attaque** sur sa case de départ :
   ses troupes restantes défendent la case, celles qui partent ne comptent pas.
 
@@ -335,13 +340,19 @@ en hiver. Une armée de `N` troupes demande `{{cost_base}}^(N − 1)` rations :
    {{ration_terrain.plain}}, forêt {{ration_terrain.forest}}, colline
    {{ration_terrain.hill}}, montagne {{ration_terrain.mountain}}, marécage
    {{ration_terrain.swamp}}.
-2. **Le reste vient de ta grille.** Ta grille est l'ensemble des territoires de
-   tes fiefs, des villages et des dépôts de vivres que tu contrôles et de ta
-   capitale hors fief, reliés entre eux. Une armée située à **{{supply_range}}
-   cases** ou moins d'une case de la grille puise dans **tous les stocks de la
-   grille**, du plus proche au plus lointain ; la portée est la même depuis
-   chaque case de la grille. Une armée adverse sur une case de la grille la
-   coupe en deux et arrête le flux. Une armée mange d'abord le stock de la case
+2. **Le reste vient de ta grille.** Ta grille est l'ensemble de tes
+   **nœuds** (châteaux et villages actifs, dépôts de vivres, capitale hors fief)
+   reliés entre eux. Un territoire nu ou qui ne porte qu'un moulin n'est pas un
+   nœud. Une armée n'est jamais un nœud. Deux nœuds sont reliés par une chaîne
+   d'au plus **{{supply_range}} cases** de territoires adjacents que tu contrôles
+   (tes fiefs, ta capitale, les cases que tient une de tes armées) ou que
+   personne ne contrôle ni n'occupe. Un territoire contrôlé par
+   un autre joueur, ou occupé par une armée qui n'est pas la tienne (armée
+   d'un autre joueur ou armée neutre), coupe la chaîne. Une armée située à
+   **{{supply_range}} cases** ou moins d'un nœud puise dans **tous les stocks de
+   la grille**, du plus proche au plus lointain ; la portée est la même depuis
+   chaque nœud. Un nœud que l'ennemi occupe reste ton nœud, mais n'appartient
+   plus à aucune grille. Une armée mange d'abord le stock de la case
    qu'elle contrôle.
 
 ![Fiche d'un territoire : ressources, armée, nobles présents](/rules/fr/territory.webp)
@@ -349,7 +360,7 @@ en hiver. Une armée de `N` troupes demande `{{cost_base}}^(N − 1)` rations :
 Sélectionne une armée ou une source pour voir sa ligne ou sa zone de
 ravitaillement. Les calques « Grille » et « Lignes de ravitaillement » de la
 légende montrent la grille de chaque joueur et, pour chaque armée, d'où vient sa
-ration ; une ligne coupée est tracée en tirets rouges. Le résumé du trésor affiche le risque de famine prévu.
+ration ; la ligne, en points, finit sur l'icône de l'armée : les points pleins disent que l'armée est ravitaillée, les points creux qu'elle manque de rations (pastille « reçu/demandé » en rouge et pain barré), des points gris fins qu'elle n'a pas besoin de ravitaillement, et une ligne coupée est interrompue de part et d'autre de l'armée adverse, avec une barre à chaque bout. La couleur ne désigne que la maison. Le résumé du trésor affiche le risque de famine prévu.
 
 ### Revenus et production
 
@@ -450,7 +461,10 @@ investissements :
 La liste complète est en annexe B. Ce qu'il faut savoir :
 
 - **On paie avec les stocks les plus proches de la cible.** Le coût est pris sur
-  le stock de la case visée, puis sur tes sources par distance croissante ; la
+  le stock de la case visée, puis sur les sources de la grille qui porte
+  ou atteint la cible (avec ou sans capitale) par distance croissante ; un nœud
+  d'une autre grille ne paie rien, et un ordre de construction ou de recrutement
+  dont la cible est hors de toutes tes grilles est refusé. La
   dernière ressource d'un village ou d'un château n'est prise qu'en dernier
   recours. Si le total ne suffit pas, l'ordre est refusé sans rien prélever.
 - **On ne bâtit que chez soi.** Le territoire doit être contrôlé par toi, et
@@ -461,17 +475,19 @@ La liste complète est en annexe B. Ce qu'il faut savoir :
   être redonné le même hiver.
 - **Les stocks rejoignent la capitale, puis fondent.** Chaque village et chaque
   château hors capitale garde 1 R ; le reste part vers la capitale de son fief
-  (ou vers ta capitale hors fief). Le stock de la capitale est ensuite distribué,
+  (ou vers ta capitale hors fief) s'il est dans la même grille ; un château ou un
+  village que ta grille ne relie pas à sa capitale, ou un village en ruine, garde son stock. Le stock de la capitale est ensuite distribué,
   1 R à la fois, aux châteaux, villages et dépôts vides de ta grille, du plus
   proche au plus éloigné, pour que chacun garde une ressource (jusqu'à ce que la
   capitale n'ait plus que 1 R). Chaque château, village, moulin et dépôt ne garde
   enfin que son stock divisé par {{winter_stock_divisor}}, arrondi au supérieur
   (5 R deviennent 3 R). Un territoire occupé par l'ennemi ne reçoit ni ne
-  rapatrie rien.
+  rapatrie rien, pas plus qu'un nœud hors de la grille de la capitale.
 - **La carte montre la dépense.** Chaque stock débité porte une étiquette
   `-X (Y)` (`X` R dépensées, `Y` numéro de la ligne d'ordre), et la feuille
-  d'ordres écrit `X/Y dépensée (conservation prévue : z/(Y-X))` pour chaque
-  stock.
+  d'ordres écrit `X/Y R dépensées · reste Y-X R en stock` ; deux sections repliables
+  détaillent qui paie chaque ligne et ce que devient chaque stock en fin d'hiver
+  (rapatriement, répartition, moitié arrondie au supérieur).
 - **La prospérité naît des pertes.** Chaque tranche de
   {{prosperity_loss_threshold}} R perdue pendant l'hiver, sur toute la carte,
   fait naître ou grandir un village près de là où le stock a été perdu.

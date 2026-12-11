@@ -32,6 +32,7 @@ const territories: Territory[] = [
 function renderOverlay(
   winterIntentions: WinterIntention[],
   stocks?: Map<string, number>,
+  lightedLine?: number,
 ) {
   return render(
     <LanguageProvider>
@@ -41,6 +42,7 @@ function renderOverlay(
           winterIntentions={winterIntentions}
           annotationScale={1}
           stocks={stocks}
+          lightedLine={lightedLine}
         />
       </svg>
     </LanguageProvider>,
@@ -148,5 +150,41 @@ describe('WinterOrdersOverlay spending layer', () => {
       container.querySelector('[data-winter-spending="CCC"] [data-winter-remaining]'),
     ).toHaveTextContent('0')
     expect(container.querySelector('[data-winter-spending="AAA"]')).toBeNull()
+  })
+
+  it('draws the payment lines of the hovered line and emphasizes its -X (line) icons only', () => {
+    const intentions = [
+      recruit(2, [{ territory: 'BBB', amount: 2 }]),
+      recruit(5, [
+        { territory: 'BBB', amount: 1 },
+        { territory: 'CCC', amount: 1 },
+      ]),
+    ]
+    const stocks = new Map([
+      ['BBB', 5],
+      ['CCC', 1],
+    ])
+    expect(
+      renderOverlay(intentions, stocks).container.querySelector(
+        '[data-winter-payment-line]',
+      ),
+    ).toBeNull()
+
+    const { container } = renderOverlay(intentions, stocks, 5)
+    // From each paying stock to the target, in dots along a curve.
+    const lines = Array.from(container.querySelectorAll('[data-winter-payment-line]'))
+    expect(lines.map((line) => line.getAttribute('data-winter-payment-line'))).toEqual([
+      'BBB>AAA',
+      'CCC>AAA',
+    ])
+    expect(lines[0].querySelector('path')?.getAttribute('d')).toMatch(/^M [\d. -]+ C /)
+    expect(lines[0].querySelector('path')).toHaveAttribute('stroke-dasharray')
+    // Only the icons of that line are emphasized.
+    const lit = Array.from(container.querySelectorAll('[data-winter-debit-lit]'))
+    expect(lit.map((tag) => tag.querySelector('text')?.textContent)).toEqual([
+      '-1 (5)',
+      '-1 (5)',
+    ])
+    expect(container.querySelectorAll('[data-winter-debit]')).toHaveLength(3)
   })
 })

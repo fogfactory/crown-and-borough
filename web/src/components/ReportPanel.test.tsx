@@ -1128,6 +1128,64 @@ describe('ReportPanel', () => {
     expect(container.textContent).toContain('Resources intercepted')
   })
 
+  it('lists the transfers of the turn in the ledger of each house concerned', () => {
+    const transferReport: TurnReport = {
+      ...report,
+      transfers: [
+        {
+          chain: 'C1',
+          order: 'O1',
+          army: 'A1',
+          owner: 'P1',
+          source: 'ROS',
+          target: 'CHA',
+          recipient: 'P2',
+          requested: 3,
+          amount: 2,
+          partial: true,
+          outcome: 'success',
+          reason: 'transferred_intercepted',
+          interceptedAt: 'BRU',
+          interceptorArmy: 'A9',
+          interceptorOwner: 'P3',
+        },
+        {
+          chain: 'C2',
+          order: 'O1',
+          army: 'A2',
+          owner: 'P1',
+          source: 'ROS',
+          target: 'CHA',
+          requested: 4,
+          amount: 0,
+          outcome: 'failure',
+          reason: 'insufficient_resources',
+        },
+      ],
+    }
+
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={transferReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    const sent = Array.from(container.querySelectorAll('[data-transfer-sent]'))
+    expect(sent.map((row) => row.getAttribute('data-transfer-sent'))).toEqual([
+      'success',
+      'failure',
+    ])
+    expect(sent[0].textContent).toContain('Rosemont')
+    expect(sent[0].textContent).toContain('−2 R')
+    expect(sent[0].textContent).toContain('2 R taken at Bruyères')
+    expect(sent[0].textContent).toContain('partial, 3 R ordered')
+    expect(sent[1].textContent).toContain('Insufficient resources')
+    const received = Array.from(container.querySelectorAll('[data-transfer-received]'))
+    expect(
+      received.map((row) => row.getAttribute('data-transfer-received')).sort(),
+    ).toEqual(['intercepted', 'seized'])
+  })
+
   it('reports a fief member occupied by an enemy army', () => {
     const occupiedReport: TurnReport = {
       ...report,

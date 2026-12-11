@@ -353,15 +353,33 @@ const englishMessages = {
   'map.supplyLine': 'Supply line',
   'map.supplyGrid': 'Supply grid',
   'map.supplyLines': 'Army supply lines',
-  'map.supplyGridNode': 'Node of the grid of {owner}: stock {stock} R',
+  'map.supplyGridNode': 'Node of the grid of {owner}',
   'map.supplyGridCut': 'Node of {owner} cut by the army of {by}',
   'map.supplyDraw': 'Supply of {army}: {amount} R from {source}',
   'map.supplyLineCut': 'Supply of {army} cut at {at} (stock of {source} out of reach)',
+  'map.supplyReceipt': 'Supply of {army}: {received} R received of {demanded} demanded',
   'map.transferInterception': 'Transfer intercepted at {cell}',
   'legend.supplyGrid': 'Grid',
   'legend.supplyGridHint': 'Links between nodes, stocks, mill destinations and cuts',
   'legend.supplyLines': 'Supply lines',
-  'legend.supplyLinesHint': "Where each army's rations come from; cut lines in red",
+  'legend.supplyLinesHint':
+    "Where each army's rations come from, and whether they suffice",
+  'legend.supplyKey': 'Grid and supply lines',
+  'legend.supplyKeyHint': 'The colour is the house; the pattern is the state',
+  'legend.gridActive': 'Active link: both nodes belong to the same house',
+  'legend.gridInactive':
+    'Inactive link: between two houses, or toward a neutral settlement',
+  'legend.gridCut': 'Link cut by an enemy army',
+  'legend.gridNode': 'Node (castle, village, depot, capital)',
+  'legend.gridMill': 'Mill and its destination',
+  'legend.lineFed': 'Supplied: filled dots, rations received/demanded under the army',
+  'legend.lineShort':
+    'Short of rations: larger, denser dots, struck-out loaf and missing rations',
+  'legend.lineFree': 'No need: fine grey dots, the local ration suffices',
+  'legend.lineSecondary':
+    'Other stocks the army draws on: finer, lighter dots (below the grid)',
+  'legend.lineTaken': 'Rations the armies draw from this node (-N, under its icon)',
+  'legend.lineCut': 'Line cut by an enemy army',
   'map.liveLayer': 'Live layer',
   'map.intentionsOverlay': 'Intentions overlay',
   'map.chainCarrier': 'The order sheet follows this group',
@@ -391,10 +409,9 @@ const englishMessages = {
   'orders.suggestionsOpen': 'Suggest codes (Ctrl+Space or Alt+↓)',
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': 'Winter order diagnostics',
-  'orders.winterCostEstimate':
-    '{spent}/{available} spent (expected conservation: {conserved}/{left})',
+  'orders.winterCostEstimate': '{spent}/{available} R spent · {left} R left in stock',
   'orders.winterCostGiven':
-    '{spent}/{available} spent, of which {given} given (expected conservation: {conserved}/{left})',
+    '{spent}/{available} R spent, of which {given} given · {left} R left in stock',
   'orders.submittedEditable':
     'Orders sealed. Break the seal to edit them, or reseal your changes.',
   'orders.sketchSaved': 'Sketch saved. Your orders are not sealed yet.',
@@ -796,6 +813,14 @@ const englishMessages = {
   'reports.economyTo': '→ {destination}',
   'reports.economyFamine': 'famine: {count} missing, {lost} lost',
   'reports.economyFromSource': 'from {source} {count}',
+  'reports.economyTransfers': 'Transfers',
+  'reports.transferDelivered': '{count} R credited at {territory}',
+  'reports.transferIntercepted': '{count} R taken at {territory} by {house}',
+  'reports.transferPartial': 'partial, {requested} R ordered',
+  'reports.transferReceived': 'sent by {house}',
+  'reports.transferReceivedIntercepted':
+    'sent by {house}: {count} R taken at {territory} by {interceptor}',
+  'reports.transferSeized': 'taken from {house}',
   'reports.economyMissing': '{count} missing, famine looms',
   'reports.supplyArmies': '{count} armies',
   'reports.supplyArmy': '{count} army',
@@ -1192,6 +1217,26 @@ const englishMessages = {
     'The player already owns the maximum number of nobles.',
   'reports.reason.noble_requires_settlement':
     'A castle or village is required on the territory.',
+  'orders.winterPaymentsAria': 'How the winter lines are paid',
+  'orders.winterPaymentsSummary': 'Who pays each line ({count})',
+  'orders.winterPaymentLine': 'Line {line}:',
+  'orders.winterPaymentSource': '{territory} -{amount} R (left {left})',
+  'orders.winterPaymentCouldPay': 'Stocks that could pay it: {sources}.',
+  'orders.winterPaymentNone':
+    'No stock of a grid that holds or reaches the target can pay it.',
+  'orders.winterConservationSummary': 'End-of-winter conservation · {kept} R kept',
+  'orders.winterConservationRow':
+    '{afterSheet} R after the sheet{moves} → {before} R, keeps ⌈{before}/{divisor}⌉ = {after}',
+  'orders.winterMoveSent': 'sends {amount} to the capital',
+  'orders.winterMoveReceived': 'receives {amount} repatriated',
+  'orders.winterMoveHandout': 'receives {amount} from the handout',
+  'orders.winterMoveHandedOut': 'hands out {amount}',
+  'orders.winterConservationTotal':
+    'Total: {before} R before conservation, {kept} R kept.',
+  'orders.winterConservationWhy':
+    'The total kept can exceed half of what is left ({before}/{divisor} = {half}): each stock rounds up to the next unit and each node keeps at least 1 R.',
+  'reports.reason.target_outside_grids':
+    'The target is outside every grid of yours: no stock can pay for it.',
   'reports.reason.troop_requires_adjacent_noble':
     'A free noble must be on the territory or next to it across a plain border or a marsh.',
   'reports.reason.noble_not_prisoner': 'The noble is not a prisoner.',
@@ -1417,12 +1462,14 @@ const englishMessages = {
   'legend.borderMarsh': 'Dense marsh (manoeuvre and support only)',
   'legend.borderLake': 'Lake (manoeuvre only)',
   'legend.section.display': 'Display',
+  'legend.section.supply': 'Supply',
   'legend.section.terrain': 'Terrain and borders',
   'legend.section.places': 'Places',
   'legend.section.players': 'Players',
   'legend.show': 'Show legend',
   'legend.hide': 'Hide legend',
   'legend.tip.display': 'Display options: layers shown on the map',
+  'legend.tip.supply': 'Legend: supply grid and supply lines',
   'legend.tip.terrain': 'Legend: terrains and borders',
   'legend.tip.places': 'Legend: villages and castles',
   'legend.tip.players': 'Legend: control, armies, stock and nobles',
@@ -2427,18 +2474,34 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'map.supplyLine': 'Ligne de ravitaillement',
   'map.supplyGrid': 'Grille de ravitaillement',
   'map.supplyLines': 'Lignes de ravitaillement des armées',
-  'map.supplyGridNode': 'Nœud de la grille de {owner} : stock {stock} R',
+  'map.supplyGridNode': 'Nœud de la grille de {owner}',
   'map.supplyGridCut': "Nœud de {owner} coupé par l'armée de {by}",
   'map.supplyDraw': 'Ravitaillement de {army} : {amount} R depuis {source}',
   'map.supplyLineCut':
     'Ravitaillement de {army} coupé en {at} (stock de {source} hors de portée)',
+  'map.supplyReceipt':
+    'Ravitaillement de {army} : {received} R reçues sur {demanded} demandées',
   'map.transferInterception': 'Transfert intercepté en {cell}',
   'legend.supplyGrid': 'Grille',
   'legend.supplyGridHint':
     'Liens entre nœuds, stocks, destination des moulins et coupures',
   'legend.supplyLines': 'Lignes de ravitaillement',
-  'legend.supplyLinesHint':
-    "D'où vient chaque ration des armées ; lignes coupées en rouge",
+  'legend.supplyLinesHint': "D'où vient chaque ration des armées, et si elles suffisent",
+  'legend.supplyKey': 'Grille et lignes de ravitaillement',
+  'legend.supplyKeyHint': 'La couleur est la maison ; le motif est l’état',
+  'legend.gridActive': 'Lien actif : les deux nœuds sont de la même maison',
+  'legend.gridInactive': 'Lien inactif : entre deux maisons, ou vers une place neutre',
+  'legend.gridCut': 'Lien coupé par une armée adverse',
+  'legend.gridNode': 'Nœud (château, village, dépôt, capitale)',
+  'legend.gridMill': 'Moulin et sa destination',
+  'legend.lineFed': 'Ravitaillée : points pleins, rations reçues/demandées sous l’armée',
+  'legend.lineShort':
+    'Rations manquantes : points plus gros et serrés, pain barré et rations manquantes',
+  'legend.lineFree': 'Aucun besoin : points fins gris, la ration locale suffit',
+  'legend.lineSecondary':
+    'Autres stocks où l’armée puise : points plus fins et clairs (sous la grille)',
+  'legend.lineTaken': 'Rations que les armées prélèvent sur ce nœud (-N, sous son icône)',
+  'legend.lineCut': 'Ligne coupée par une armée adverse',
   'map.liveLayer': 'Couche vivante',
   'map.intentionsOverlay': "Calque d'intentions",
   'map.chainCarrier': "La feuille d'ordres suit ce groupe",
@@ -2469,9 +2532,9 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': "Diagnostics des ordres d'hiver",
   'orders.winterCostEstimate':
-    '{spent}/{available} dépensée (conservation prévue : {conserved}/{left})',
+    '{spent}/{available} R dépensées · reste {left} R en stock',
   'orders.winterCostGiven':
-    '{spent}/{available} dépensée, dont {given} donnée (conservation prévue : {conserved}/{left})',
+    '{spent}/{available} R dépensées, dont {given} données · reste {left} R en stock',
   'orders.submittedEditable':
     'Ordres scellés. Rompez le sceau pour les modifier, ou scellez à nouveau vos modifications.',
   'orders.sketchSaved': 'Esquisse enregistrée. Vos ordres ne sont pas encore scellés.',
@@ -2881,6 +2944,14 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.economyTo': '→ {destination}',
   'reports.economyFamine': 'famine : {count} manquantes, {lost} perdues',
   'reports.economyFromSource': 'reçu de {source} : {count}',
+  'reports.economyTransfers': 'Transferts',
+  'reports.transferDelivered': '{count} R créditées à {territory}',
+  'reports.transferIntercepted': '{count} R prises à {territory} par {house}',
+  'reports.transferPartial': 'partiel, {requested} R ordonnées',
+  'reports.transferReceived': 'envoyées par {house}',
+  'reports.transferReceivedIntercepted':
+    'envoyées par {house} : {count} R prises à {territory} par {interceptor}',
+  'reports.transferSeized': 'prises à {house}',
   'reports.economyMissing': 'manque {count}, famine à craindre',
   'reports.supplyArmies': '{count} armées',
   'reports.supplyArmy': '{count} armée',
@@ -3286,6 +3357,26 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Le joueur possède déjà le nombre maximal de nobles.',
   'reports.reason.noble_requires_settlement':
     'Un château ou un village est nécessaire sur le territoire.',
+  'orders.winterPaymentsAria': 'Paiement des lignes d’hiver',
+  'orders.winterPaymentsSummary': 'Qui paie chaque ligne ({count})',
+  'orders.winterPaymentLine': 'Ligne {line} :',
+  'orders.winterPaymentSource': '{territory} -{amount} R (reste {left})',
+  'orders.winterPaymentCouldPay': 'Stocks qui pourraient la payer : {sources}.',
+  'orders.winterPaymentNone':
+    'Aucun stock d’une grille qui porte ou atteint la cible ne peut la payer.',
+  'orders.winterConservationSummary': 'Conservation de fin d’hiver · {kept} R conservées',
+  'orders.winterConservationRow':
+    '{afterSheet} R après la feuille{moves} → {before} R, conserve ⌈{before}/{divisor}⌉ = {after}',
+  'orders.winterMoveSent': 'envoie {amount} à la capitale',
+  'orders.winterMoveReceived': 'reçoit {amount} rapatriées',
+  'orders.winterMoveHandout': 'reçoit {amount} de la répartition',
+  'orders.winterMoveHandedOut': 'distribue {amount}',
+  'orders.winterConservationTotal':
+    'Total : {before} R avant conservation, {kept} R conservées.',
+  'orders.winterConservationWhy':
+    'Le total conservé peut dépasser la moitié de ce qui reste ({before}/{divisor} = {half}) : chaque stock s’arrondit à l’unité supérieure et chaque nœud garde au moins 1 R.',
+  'reports.reason.target_outside_grids':
+    'La cible est hors de toutes vos grilles : aucun stock ne peut la payer.',
   'reports.reason.troop_requires_adjacent_noble':
     'Un noble libre doit être sur le territoire ou à côté, par une frontière simple ou un marais.',
   'reports.reason.noble_not_prisoner': "Le noble n'est pas prisonnier.",
@@ -3523,12 +3614,14 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'legend.borderMarsh': 'Marais dense (manœuvre et soutien seuls)',
   'legend.borderLake': 'Lac (manœuvre seule)',
   'legend.section.display': 'Affichage',
+  'legend.section.supply': 'Ravitaillement',
   'legend.section.terrain': 'Terrains et frontières',
   'legend.section.places': 'Lieux',
   'legend.section.players': 'Joueurs',
   'legend.show': 'Afficher la légende',
   'legend.hide': 'Masquer la légende',
   'legend.tip.display': 'Affichage : calques visibles sur la carte',
+  'legend.tip.supply': 'Légende : grille et lignes de ravitaillement',
   'legend.tip.terrain': 'Légende : terrains et frontières',
   'legend.tip.places': 'Légende : villages et châteaux',
   'legend.tip.players': 'Légende : contrôle, armées, réserves et nobles',

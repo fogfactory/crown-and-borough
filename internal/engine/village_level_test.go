@@ -85,7 +85,7 @@ func TestLevelZeroVillageProducesNothing(t *testing.T) {
 	})
 }
 
-func TestLevelZeroVillageKeepsWinterConservation(t *testing.T) {
+func TestLevelZeroVillageKeepsItsStockAndWinterConservation(t *testing.T) {
 	state := winterTestState(t,
 		[]models.Territory{territory("AAA", "AAA", "BBB"), territory("BBB", "BBB", "AAA")},
 		nil,
@@ -101,10 +101,11 @@ func TestLevelZeroVillageKeepsWinterConservation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveWinter: %v", err)
 	}
-	if got := resolution.State.TerritoryStates["BBB"].Resources; got != 1 {
-		t.Errorf("level-0 village stock = %d, want 1 (its reserve; the 9 R surplus go to the capital)", got)
+	// A level-0 village is no node: it repatriates nothing and keeps its stock, halved.
+	if got := resolution.State.TerritoryStates["BBB"].Resources; got != 5 {
+		t.Errorf("level-0 village stock = %d, want ceil(10/2) = 5", got)
 	}
-	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 5 {
-		t.Errorf("capital stock = %d, want the 9 R surplus halved to ceil(9/2) = 5", got)
+	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 0 {
+		t.Errorf("capital stock = %d, want nothing repatriated from the level-0 village", got)
 	}
 }

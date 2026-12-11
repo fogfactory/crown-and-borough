@@ -188,9 +188,11 @@ func executeTransfers(ctx *resolutionContext) {
 		ctx.state.TerritoryStates[intent.sourceID] = sourceState
 
 		dropID := intent.targetID
+		var interceptor *models.Army
 		interceptedAt := ctx.interceptionCell(intent, army.OwnerID)
 		if interceptedAt != "" {
 			dropID = interceptedAt
+			interceptor = ctx.currentArmyAt(interceptedAt)
 		}
 		dropState := ctx.state.TerritoryStates[dropID]
 		dropState.Resources += amount
@@ -204,7 +206,7 @@ func executeTransfers(ctx *resolutionContext) {
 		case partial:
 			record.reason = "transferred_partially"
 		}
-		ctx.events = append(ctx.events, Event{
+		event := Event{
 			Type:           EventTypeTransfer,
 			Phase:          4,
 			ArmyID:         army.ID,
@@ -220,6 +222,12 @@ func executeTransfers(ctx *resolutionContext) {
 			Partial:        partial,
 			Outcome:        OutcomeSuccess,
 			Reason:         record.reason,
-		})
+
+			RecipientPlayerID: intent.recipientPlayer,
+		}
+		if interceptor != nil {
+			event.InterceptorArmyID, event.InterceptorOwnerID = interceptor.ID, interceptor.OwnerID
+		}
+		ctx.events = append(ctx.events, event)
 	}
 }
