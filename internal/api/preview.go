@@ -30,6 +30,18 @@ type OrdersPreviewView struct {
 	Winter     []WinterLinePreviewView `json:"winter"`
 	Special    []WinterLinePreviewView `json:"special"`
 	WinterCost *WinterCostPreviewView  `json:"winterCost,omitempty"`
+	// TroopCap is the troop cap after the drafted winter sheet (winter only).
+	TroopCap *TroopCapPreviewView `json:"troopCap,omitempty"`
+}
+
+// TroopCapPreviewView is the cap and the troops of the viewer once the drafted
+// sheet has run: Vanish troops would disappear at the end of winter.
+type TroopCapPreviewView struct {
+	Cap    int `json:"cap"`
+	Total  int `json:"total"`
+	Vanish int `json:"vanish"`
+	// Marked is the troops that would vanish, by territory of their army.
+	Marked map[models.TerritoryID]int `json:"marked,omitempty"`
 }
 
 // ChainPreviewView lists the order lines of one drafted chain that parse.
@@ -175,6 +187,9 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 		for _, stock := range preview.WinterCost.Stocks {
 			view.WinterCost.Stocks = append(view.WinterCost.Stocks, WinterStockView(stock))
 		}
+	}
+	if preview.TroopCap != nil {
+		view.TroopCap = &TroopCapPreviewView{Cap: preview.TroopCap.Cap, Total: preview.TroopCap.Total, Vanish: preview.TroopCap.Vanish, Marked: preview.TroopCap.Marked}
 	}
 	return view, nil
 }

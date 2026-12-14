@@ -833,6 +833,8 @@ export interface StateData {
   appeasementCostBase?: number
   /** Winter only: the possible winter orders of the viewer. */
   winterAids?: WinterAids
+  /** Troop cap, troop total and (winter) troops marked per army, of every house. */
+  troopCaps?: Record<PlayerId, TroopCapStatus>
   nobleHand?: NobleCard[]
   /** Cards left in the shared noble draw pile. */
   nobleDeckSize?: number
@@ -1088,6 +1090,14 @@ export interface OrdersPreview {
   winter: WinterLinePreview[]
   /** Card orders (`R N`, `C N`, `D N`) and malformed lines of the special orders, outside winter. */
   special?: WinterLinePreview[]
+  /** Winter only: the troop cap once the drafted sheet has run; `vanish` troops would disappear. */
+  troopCap?: {
+    cap: number
+    total: number
+    vanish: number
+    /** Troops that would vanish, by army territory. */
+    marked?: Record<string, number>
+  }
   winterCost?: {
     spent: number
     given?: number
@@ -1424,6 +1434,13 @@ export interface MoveReport extends TransferInterception {
   troopsMerged?: number
 }
 
+export interface TroopCapStatus {
+  cap: number
+  total: number
+  /** Winter only: the troops marked for demobilization, by army territory. */
+  marked?: Record<string, number>
+}
+
 export interface WinterInvestmentReport {
   kind: string
   player: PlayerId
@@ -1443,6 +1460,9 @@ export interface WinterInvestmentReport {
   title?: FiefTitle
   territories?: string[]
   reason?: string
+  /** Troops of a `recruit`, `troops_demobilized` or `troops_disbanded` entry. */
+  troops?: number
+  army?: string
   order?: WinterOrder
   /** Present only for `dignity`. */
   dignity?: Dignity
@@ -1457,6 +1477,7 @@ export interface WinterInvestmentReport {
 export type WinterOrderType =
   | 'recruit_noble'
   | 'recruit_troop'
+  | 'demobilize_troop'
   | 'build'
   | 'elect_capital'
   | 'transfer_noble'

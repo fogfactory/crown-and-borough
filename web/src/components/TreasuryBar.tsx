@@ -29,6 +29,7 @@ export function TreasuryBar({ state, playerId, specialDraft }: TreasuryBarProps)
   const treasury = treasuryOf(state, playerId, specialDraft)
   if (!treasury) return null
   const atRisk = treasury.armiesAtRisk
+  const troops = state.troopCaps?.[playerId]
 
   return (
     <section
@@ -53,6 +54,17 @@ export function TreasuryBar({ state, playerId, specialDraft }: TreasuryBarProps)
           <>
             <span aria-hidden="true">·</span>
             <span>{t('treasury.consumption', { amount: treasury.consumption })}</span>
+            {troops && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span
+                  data-troop-cap={troops.total > troops.cap || undefined}
+                  className={cn(troops.total > troops.cap && 'text-warning-700')}
+                >
+                  {t('orders.troopCap', { total: troops.total, cap: troops.cap })}
+                </span>
+              </>
+            )}
             <span aria-hidden="true">·</span>
             <span
               data-famine-risk={atRisk > 0 || undefined}

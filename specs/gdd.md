@@ -156,7 +156,8 @@ liste d'investissements directs, traités dans l'ordre saisi :
 - `D N NNN CCC` — jouer la carte de dignité `CCC` (`BAS` : bâtard ; `ARC`, `CTL`, `ABB`, `HRB`, `AST`, `COR`, `ESP`, `EMP`, `SOR`, `ENC` : dignités des dames ; `D N NNN ABB TER` pour l'Abbesse, voir `specs/dames.md`) de la main sur le noble `NNN` ;
 - `D S NNN CAL` / `D E NNN CAL` / `D A NNN CAL` — rituels de la Sorcière, de l'Enchanteresse et de l'Astrologue `NNN` : fixer sur la région de la Sorcière, écarter de la région de l'Enchanteresse, ou rayer une calamité de kind `CAL` (`PE`, `MT`, `FA`) mise de côté pour l'année suivante ([dames.md](dames.md#rituels-et-calamités)) ;
 - `A N XXX` — annoblir gratuitement une armée sur `XXX` lorsque le joueur n'a plus aucun noble ;
-- `R T XXX` — recruter une troupe sur `XXX` ;
+- `R T XXX` — recruter une troupe sur `XXX` (refusé au plafond de troupes, `troop_cap_reached`) ;
+- `D T XXX` — licencier une troupe de l'armée de `XXX`, sans remboursement (`no_army_to_demobilize` sans armée du joueur ; `noble_army_last_troop` pour la dernière troupe d'une armée commandée par un noble libre) ;
 - `C M XXX` — construire ou améliorer un moulin sur `XXX` ;
 - `C C XXX` — construire un château sur `XXX` vide, ou fortifier le village
   de `XXX` ([economie.md](economie.md#village-fortifié)) ;
@@ -208,6 +209,24 @@ adverse ou une révolte y stationnant rejette l'ordre sans prélèvement
 (`territory_occupied_by_other_player`). Le recrutement d'une troupe exige en
 outre un noble libre du joueur, situé sur la cible ou sur un territoire
 adjacent à celle-ci au sens du soutien (voir « Génération et graphe »).
+**Plafond de troupes.** Un joueur entretient au plus
+`troop_cap.per_noble` troupes par noble (les nobles au cachot ne comptent pas,
+les otages comptent pour leur maison), plus `troop_cap.per_territory` par
+territoire de ses fiefs ou de sa capitale (occupé ou non), plus un bonus par
+fief selon son rang (`troop_cap.fief_rank` : baronnie, comté, marquisat,
+duché), plus la garde du roi, de la reine et du pape quand sa maison
+les possède hors du cachot (`troop_cap.king_guard`, `queen_guard`, `papal_guard` ;
+une régente cumule les gardes de la reine et du roi, une reine douairière sans
+régence n'en a pas). Le plafond est recalculé à chaque lecture, jamais stocké. Au
+début de l'hiver, les troupes en excès sont marquées (état projeté, publiques
+comme les armées) ; les ordres de la feuille d'hiver (`R N`, fief, dignité,
+`D T XXX`) recalculent le plafond à chaque ordre ; à la fin de l'hiver, après les
+procès et les morts, les troupes encore en excès disparaissent sans devenir
+neutres. Ordre de démobilisation : armées sans noble avant armées commandées par
+un noble ; dans chaque groupe, distance décroissante à la grille de
+ravitaillement (`∞` hors de portée), à la capitale du fief, à la capitale de la
+maison, puis trigramme du territoire ; une armée commandée par un noble garde au
+moins une troupe, donc ne disparaît jamais.
 Les nobles se recrutent depuis un deck de nobles partagé par tous les
 joueurs et généré de façon déterministe à partir de la seed de partie : des
 cartes de noble (nom, trigramme et sexe, à parts égales entre hommes et

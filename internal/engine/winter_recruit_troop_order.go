@@ -27,6 +27,10 @@ func (order recruitTroopOrder) Apply(ctx *ExecutionContext) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "troop_requires_adjacent_noble")
 		return
 	}
+	if troopTotal(resolution.state, playerID) >= TroopCap(resolution.state, resolution.balance.TroopCap, playerID) {
+		resolution.rejectWinterOrder(playerID, winterOrder, "troop_cap_reached")
+		return
+	}
 	spent, debits, paid := resolution.payWinterCostOnGrid(playerID, winterOrder.TerritoryID, resolution.balance.Costs.Troop)
 	if !paid {
 		resolution.rejectWinterOrder(playerID, winterOrder, "insufficient_resources")

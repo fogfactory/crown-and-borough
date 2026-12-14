@@ -855,16 +855,18 @@ export function GamePage() {
     ? (map?.territories.find((territory) => territory.id === sourceTerritoryId) ?? null)
     : null
 
-  const { intentions, winterIntentions, intentionsColor } = useGameIntentions({
-    state,
-    map,
-    playerID,
-    preview,
-    winterText: ordersBody?.winter[0]?.lines ?? '',
-    spectator,
-    submittedOrders,
-    ownOrdersSealed: serverStatus === 'submitted' && !hasUnsavedChanges,
-  })
+  const { intentions, winterIntentions, intentionsColor, troopMarks } = useGameIntentions(
+    {
+      state,
+      map,
+      playerID,
+      preview,
+      winterText: ordersBody?.winter[0]?.lines ?? '',
+      spectator,
+      submittedOrders,
+      ownOrdersSealed: serverStatus === 'submitted' && !hasUnsavedChanges,
+    },
+  )
 
   useEffect(() => {
     if (!gameId || !hasSummary || !user) return
@@ -1560,6 +1562,7 @@ export function GamePage() {
                 eventMarks={linkState.eventMarks}
                 intentions={intentions}
                 winterIntentions={winterIntentions}
+                troopMarks={troopMarks}
                 intentionsColor={intentionsColor}
                 {...intentionLayers.forPhase(state.phase)}
                 transferLine={transferLine}

@@ -71,6 +71,15 @@
         "--fg"
       ],
       "port": 8080
+    },
+    {
+      "name": "demo-troop-cap",
+      "runtimeExecutable": "scripts/demo.sh",
+      "runtimeArgs": [
+        "troop-cap",
+        "--fg"
+      ],
+      "port": 8080
     }
   ]
 }

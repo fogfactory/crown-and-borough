@@ -847,3 +847,19 @@ func TestParseBuyCardinalWinterOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestParseDemobilizeTroopWinterOrder(t *testing.T) {
+	game := orderTestState()
+	orders, parseErrors := ParseWinterOrders("D T ROS", game)
+	if len(parseErrors) != 0 {
+		t.Fatalf("ParseWinterOrders errors = %#v", parseErrors)
+	}
+	if len(orders) != 1 || orders[0].Type != models.WinterOrderTypeDemobilizeTroop || orders[0].TerritoryID != "ROS" {
+		t.Fatalf("orders = %#v, want one D T on ROS", orders)
+	}
+	for _, text := range []string{"D T", "D T ZZZ", "D T ROS BOI"} {
+		if _, parseErrors := ParseWinterOrders(text, game); len(parseErrors) == 0 {
+			t.Errorf("ParseWinterOrders(%q) accepted a malformed demobilization", text)
+		}
+	}
+}

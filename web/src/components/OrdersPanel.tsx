@@ -67,6 +67,7 @@ import type {
   Region,
   Territory,
   StateData,
+  TroopCapStatus,
   VoiceSource,
 } from '@/types'
 
@@ -166,6 +167,65 @@ function canReceiveCardinalCard(
         fields[3] === 'CAR')
     )
   })
+}
+
+/**
+ * Troops against the cap of the house (specs/plafond-troupes.md): at rest, then
+ * after the drafted winter sheet, with the troops that would vanish.
+ */
+function TroopCapLine({
+  t,
+  status,
+  after,
+}: {
+  t: Translate
+  status?: TroopCapStatus
+  after?: {
+    cap: number
+    total: number
+    vanish: number
+    marked?: Record<string, number>
+  } | null
+}) {
+  if (!status) return null
+  const marked = Object.values(status.marked ?? {}).reduce((sum, count) => sum + count, 0)
+  const shown = after ? after : { ...status, vanish: marked }
+  const over = shown.vanish > 0
+  const list = Object.entries((after ? after.marked : status.marked) ?? {}).sort(
+    ([a], [b]) => a.localeCompare(b),
+  )
+  return (
+    <div>
+      <p
+        role="status"
+        aria-live="polite"
+        data-testid="troop-cap"
+        className={`text-xs font-semibold ${over ? 'text-vermilion-700' : 'text-success-700'}`}
+      >
+        {over
+          ? t('orders.troopCapOver', {
+              total: shown.total,
+              cap: shown.cap,
+              vanish: shown.vanish,
+            })
+          : t('orders.troopCap', { total: shown.total, cap: shown.cap })}
+      </p>
+      {list.length > 0 && (
+        <details data-testid="troop-cap-marked" className="mt-1 text-xs text-ink-700">
+          <summary className="cursor-pointer font-semibold">
+            {t('orders.troopCapMarked', { count: list.length })}
+          </summary>
+          <ul className="mt-1 list-disc pl-5">
+            {list.map(([territory, count]) => (
+              <li key={territory}>
+                {t('orders.troopCapMarkedArmy', { territory, count })}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
 }
 
 function ownedNobles(state: StateData, player: PlayerId): Noble[] {
@@ -1574,6 +1634,11 @@ export function OrdersPanel({
           </p>
         )}
         <WinterLineDetails preview={preview ?? null} />
+        <TroopCapLine
+          t={t}
+          status={state.troopCaps?.[player]}
+          after={preview?.troopCap}
+        />
         <PreviewWarnings
           warnings={draftWarnings.winter}
           label={t('orders.winterDiagnosticsAria')}

@@ -427,6 +427,7 @@ investments:
 | To… | Order | Cost |
 |---|---|---|
 | Recruit a troop | `R T XXX` | {{costs.troop}} R |
+| Dismiss a troop | `D T XXX` | free |
 | Build or upgrade a mill | `C M XXX` | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} R |
 | Build a castle, or fortify a village | `C C XXX` | {{costs.castle}} R |
 | Build a supply depot | `C D XXX` | {{costs.supply_depot}} R |
@@ -471,6 +472,32 @@ The full list is in appendix B. What you need to know:
 - **Prosperity is born from losses.** Every {{prosperity_loss_threshold}} R
   lost over the winter, across the whole map, founds or grows a village near
   where the stock was lost.
+- **The troop cap bounds your army.** You keep at most {{troop_cap.per_noble}}
+  troops per noble, plus {{troop_cap.per_territory}} per territory of your fiefs
+  or your capital (occupied or not), plus a bonus per fief by rank ({{troop_cap.fief_rank.barony}} for a barony,
+  {{troop_cap.fief_rank.county}} for a county, {{troop_cap.fief_rank.marquisate}}
+  for a marquisate, {{troop_cap.fief_rank.duchy}} for a duchy), plus
+  the guard of the king ({{troop_cap.king_guard}}), of the queen
+  ({{troop_cap.queen_guard}}) and of the pope ({{troop_cap.papal_guard}}) when your
+  house owns them and they are out of the dungeon. Hostages count for their own
+  house, nobles in a dungeon count for nobody; a regent cumulates the queen's and
+  the king's guard. A troop beyond the cap cannot be recruited (`R T` is refused,
+  `troop_cap_reached`). The `troops/cap` counter appears in the treasury bar and
+  on the winter sheet, where it follows what you type.
+- **Troops in excess are marked, then vanish.** If your total exceeds the cap
+  when winter opens (a noble dead or jailed, a fief lost), the troops in excess
+  are marked on the map, visible to everyone. During the winter you can raise the
+  cap (recruit a noble with `R N`, found or annex a territory, play a royal or
+  papal dignity) or dismiss troops yourself with `D T XXX` (one line per troop,
+  no refund; the last troop of an army led by a free noble cannot be dismissed):
+  you can dismiss on one side then recruit on the other, in the order of the
+  sheet. On the map, an army's "−n" badge follows your sheet (what would still be
+  demobilized), a "+X" or "−X" badge sums up the recruitments and dismissals of a
+  territory, and the sheet lists the armies concerned. At the end of winter the troops still in excess vanish, without
+  turning neutral. They are taken in this order: armies without a noble first,
+  the farthest from your supply grid first, then the farthest from the capital of
+  their fief, then from your capital, then by territory trigram; armies led by a
+  noble come last and always keep one troop.
 
 Candidacies for elections are not declared on the winter sheet but during the
 call to candidacies, which comes before it (section 1). Winter takes only the
@@ -1032,7 +1059,8 @@ card. Army orders are free.
 | `C N HHH CCC` | Claim | `CLM` card; `HHH` recruited during a marriage with `CCC` | 0 |
 | `D N NNN CCC` | Grant a dignity | card in hand | 0 |
 | `R T XXX` | Recruit a troop | one of your free nobles on `XXX` or next to it | {{costs.troop}} |
-| `C M XXX` | Mill: build or upgrade | new: empty territory next to a castle or village; level 3 at most | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} |
+| `D T XXX` | Dismiss a troop of the army on `XXX` | one of your armies on `XXX`, which keeps one troop if a free noble leads it | 0 |
+| `C M XXX` | new: empty territory next to a castle or village; level 3 at most | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} |
 | `C C XXX` | Castle, or fortify a village | — | {{costs.castle}} |
 | `C D XXX` | Supply depot | — | {{costs.supply_depot}} |
 | `E C XXX` | Designate your capital | one of your castles | 0 |

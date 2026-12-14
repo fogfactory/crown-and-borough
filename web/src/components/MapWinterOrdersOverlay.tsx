@@ -26,6 +26,16 @@ import {
 const NO_STOCKS = new Map<string, number>()
 
 /** Drafts (sketched or unsaved) are drawn lighter than sealed orders. */
+function isTroopLine(intention: WinterIntention): boolean {
+  return intention.kind === 'recruit_troop' || intention.kind === 'demobilize_troop'
+}
+
+/** `+X` or `−X`: the net troops a territory's winter lines add or remove. */
+function troopVariationLabel(delta: number): string {
+  if (delta === 0) return '±0'
+  return delta > 0 ? `+${delta}` : `−${-delta}`
+}
+
 function draftProps(intention: WinterIntention) {
   const draft = intention.source === 'draft'
   return {
@@ -111,12 +121,37 @@ export function WinterOrdersOverlay({
         const builds = localIntentions.filter(
           (intention) => intention.valid && intention.kind === 'build',
         )
-        const badges = localIntentions.filter(
-          (intention) =>
-            intention.valid &&
-            intention.kind !== 'build' &&
-            intention.kind !== 'transfer',
+        const troopLines = localIntentions.filter(
+          (intention) => intention.valid && isTroopLine(intention),
         )
+        // One badge for all the troop lines of a territory: the net variation.
+        const troopDelta = troopLines.reduce(
+          (sum, intention) =>
+            intention.warning ? sum : sum + (intention.kind === 'recruit_troop' ? 1 : -1),
+          0,
+        )
+        const troopBadge: WinterIntention[] =
+          troopLines.length > 0
+            ? [
+                {
+                  ...troopLines[0],
+                  kind: 'recruit_troop',
+                  amount: troopDelta,
+                  warning: troopLines.some((intention) => intention.warning) || undefined,
+                  label: troopLines.map((intention) => intention.label).join(' · '),
+                },
+              ]
+            : []
+        const badges = [
+          ...localIntentions.filter(
+            (intention) =>
+              intention.valid &&
+              intention.kind !== 'build' &&
+              intention.kind !== 'transfer' &&
+              !isTroopLine(intention),
+          ),
+          ...troopBadge,
+        ]
         const errors = localIntentions.filter((intention) => !intention.valid)
         const spent = spending.get(territory.id)
 
@@ -156,7 +191,7 @@ export function WinterOrdersOverlay({
             {badges.map((intention, index) => {
               const label =
                 intention.kind === 'recruit_troop'
-                  ? '+1'
+                  ? troopVariationLabel(intention.amount ?? 0)
                   : intention.kind === 'recruit_noble'
                     ? 'N'
                     : intention.kind === 'transfer_noble'

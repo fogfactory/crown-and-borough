@@ -445,6 +445,7 @@ investissements :
 | Pour… | Ordre | Coût |
 |---|---|---|
 | Recruter une troupe | `R T XXX` | {{costs.troop}} R |
+| Licencier une troupe | `D T XXX` | gratuit |
 | Construire ou améliorer un moulin | `C M XXX` | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} R |
 | Construire un château, ou fortifier un village | `C C XXX` | {{costs.castle}} R |
 | Construire un dépôt de vivres | `C D XXX` | {{costs.supply_depot}} R |
@@ -490,6 +491,38 @@ La liste complète est en annexe B. Ce qu'il faut savoir :
 - **La prospérité naît des pertes.** Chaque tranche de
   {{prosperity_loss_threshold}} R perdue pendant l'hiver, sur toute la carte,
   fait naître ou grandir un village près de là où le stock a été perdu.
+- **Le plafond de troupes borne ton armée.** Tu entretiens au plus
+  {{troop_cap.per_noble}} troupes par noble, plus {{troop_cap.per_territory}} par
+  territoire de tes fiefs ou de ta capitale (occupé ou non), plus un bonus par
+  fief selon son rang ({{troop_cap.fief_rank.barony}} pour une baronnie,
+  {{troop_cap.fief_rank.county}} pour un comté,
+  {{troop_cap.fief_rank.marquisate}} pour un marquisat,
+  {{troop_cap.fief_rank.duchy}} pour un duché), plus la garde du roi
+  ({{troop_cap.king_guard}}), de la reine ({{troop_cap.queen_guard}}) et du pape
+  ({{troop_cap.papal_guard}}) quand ta maison les possède et qu'ils ne sont pas
+  au cachot. Les otages comptent pour
+  leur maison, les nobles au cachot ne comptent pour personne ; une régente
+  cumule la garde de la reine et celle du roi. Une troupe de plus que le plafond
+  ne se recrute pas (`R T` est refusé, `troop_cap_reached`). Le compteur
+  `troupes/plafond` s'affiche dans la barre de trésorerie et sur la feuille
+  d'hiver, où il se met à jour pendant la saisie.
+- **Les troupes en trop sont marquées, puis disparaissent.** Si ton total
+  dépasse le plafond au début de l'hiver (un noble mort ou emprisonné, un fief
+  perdu), les troupes en excès sont marquées sur la carte, visibles de tous. Tu
+  peux relever le plafond pendant l'hiver (recruter un noble avec `R N`, fonder ou
+  annexer un territoire, jouer une dignité royale ou papale) ou licencier toi-même
+  avec `D T XXX` (une ligne par troupe, sans remboursement ; la dernière troupe
+  d'une armée commandée par un noble libre ne se licencie pas) : tu peux ainsi
+  licencier d'un côté puis recruter de l'autre, dans l'ordre de la feuille. Sur
+  la carte, la pastille « −n » d'une armée suit ta feuille (ce qui serait encore
+  démobilisé), une pastille « +X » ou « −X » résume les recrutements et
+  licenciements d'un territoire, et la feuille liste les armées concernées. À la
+  fin de l'hiver, les troupes encore en excès disparaissent, sans devenir
+  neutres. On les prend dans cet ordre : d'abord les armées sans noble, les plus
+  éloignées de ta grille de ravitaillement d'abord, puis les plus éloignées de la
+  capitale de leur fief, puis de ta capitale, puis par trigramme du territoire ;
+  les armées commandées par un noble ne viennent qu'ensuite et gardent toujours une
+  troupe.
 
 Les candidatures aux élections ne se déclarent pas sur la feuille d'hiver mais
 pendant l'appel aux candidatures, qui la précède (section 1). L'hiver ne reçoit
@@ -1070,6 +1103,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 | `C N HHH CCC` | Prétention | carte `CLM` ; `HHH` né d'un mariage avec `CCC` | 0 |
 | `D N NNN CCC` | Conférer une dignité | carte en main | 0 |
 | `R T XXX` | Recruter une troupe | un de tes nobles libres sur `XXX` ou à côté | {{costs.troop}} |
+| `D T XXX` | Licencier une troupe de l'armée de `XXX` | une de tes armées sur `XXX`, qui garde une troupe si un noble libre la commande | 0 |
 | `C M XXX` | Moulin : construire ou améliorer | nouveau : case vide voisine d'un château ou d'un village ; niveau 3 au plus | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} |
 | `C C XXX` | Château, ou fortifier un village | — | {{costs.castle}} |
 | `C D XXX` | Dépôt de vivres | — | {{costs.supply_depot}} |

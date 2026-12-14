@@ -51,6 +51,10 @@ the free cell next to it, the village beyond...), and fail with an explicit
 error when the map has no such shape: no scenario hard-codes a territory
 trigram.
 
+The `troop-cap` scenario starts a winter with P1 far above its troop cap: the
+marked troops appear on the map, the sheet shows the `troops/cap` counter and
+`D T XXX` dismisses a troop.
+
 `scripts/winter-report-demo.sh` plays the winter of the `winter` scenario up to
 P1's orders, to read the winter turn report (one block per house).
 

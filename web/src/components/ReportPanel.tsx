@@ -153,6 +153,9 @@ const REASON_KEYS: Record<string, MessageKey> = {
   claim_lost_married_eon: 'reports.reason.claim_lost_married_eon',
   troop_requires_adjacent_noble: 'reports.reason.troop_requires_adjacent_noble',
   target_outside_grids: 'reports.reason.target_outside_grids',
+  troop_cap_reached: 'reports.reason.troop_cap_reached',
+  no_army_to_demobilize: 'reports.reason.no_army_to_demobilize',
+  noble_army_last_troop: 'reports.reason.noble_army_last_troop',
   noble_not_prisoner: 'reports.reason.noble_not_prisoner',
   noble_not_held: 'reports.reason.noble_not_held',
   noble_not_controlled: 'reports.reason.noble_not_controlled',
@@ -532,6 +535,8 @@ function winterOrderLabel(order: WinterOrder, map: MapData | null, t: Translate)
       return `D ${RITUAL_LETTERS[order.dignity ?? 'witch']} ${order.nobleCode ?? '—'} ${order.calamity ? shortCode(order.calamity) : '—'}`
     case 'recruit_troop':
       return `R T ${territory}`
+    case 'demobilize_troop':
+      return `D T ${territory}`
     case 'build':
       return `C ${WINTER_INFRA_SYMBOLS[order.infrastructureType ?? 'mill'] ?? '?'} ${territory}`
     case 'elect_capital':
@@ -608,6 +613,10 @@ function investmentLabel(
       return investment.nobleCode
         ? `R N ${investment.nobleCode} ${territory}`
         : `R T ${territory}`
+    case 'troops_demobilized':
+      return `D T ${territory}`
+    case 'troops_disbanded':
+      return t('reports.winterLabel.troopsDisbanded', { count: investment.troops ?? 0 })
     case 'build':
       return `C ${WINTER_INFRA_SYMBOLS[investment.type ?? 'mill'] ?? '?'} ${territory}`
     case 'upgrade':
@@ -2595,16 +2604,14 @@ function EconomyCard({
   )
   const rank = (key: string) => houseRank(key, players, viewerId)
   const houses = Array.from(
-    new Set(
-      [
-        ...[...income, ...mills, ...tithes, ...supply].map((line) => houseOf(line.owner)),
-        ...transfers.flatMap((line) => [
-          houseOf(line.owner),
-          ...(line.recipient ? [line.recipient] : []),
-          ...(line.interceptorOwner ? [line.interceptorOwner] : []),
-        ]),
-      ],
-    ),
+    new Set([
+      ...[...income, ...mills, ...tithes, ...supply].map((line) => houseOf(line.owner)),
+      ...transfers.flatMap((line) => [
+        houseOf(line.owner),
+        ...(line.recipient ? [line.recipient] : []),
+        ...(line.interceptorOwner ? [line.interceptorOwner] : []),
+      ]),
+    ]),
   ).sort((a, b) => rank(a) - rank(b))
   const lineTotal = (line: IncomeReport) => (line.lost ? 0 : line.credited)
   // A fair-weather mill credits its production twice: the bonus is reported apart.
@@ -3164,6 +3171,10 @@ function winterDescription(
       return investment.nobleCode
         ? sentence('recruitNoble', { noble, territory })
         : sentence('recruit', { territory })
+    case 'troops_demobilized':
+      return sentence('demobilize', { territory })
+    case 'troops_disbanded':
+      return sentence('disbanded', { territory, count: investment.troops ?? 0 })
     case 'build':
       return investment.type ? sentence('build', { infra, territory }) : null
     case 'upgrade':

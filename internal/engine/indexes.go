@@ -36,6 +36,10 @@ type resolutionContext struct {
 	// once every G has been debited, so a gift cannot be passed on and the
 	// result does not depend on the order of the orders.
 	pendingGifts []pendingGift
+	// demobilization is the order in which each player's armies are marked for
+	// the troop cap, frozen when the winter opens so that the end of winter
+	// removes the troops the map showed (specs/plafond-troupes.md).
+	demobilization map[models.PlayerID][]models.ArmyID
 	// elections is the registry of the elections open when the winter began;
 	// electionOrders holds the candidacies and votes of the sheets until the
 	// election stage; pendingTitles holds the titles won, conferred at the

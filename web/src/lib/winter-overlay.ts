@@ -3,6 +3,7 @@ import type { PlayerId, WinterLinePreview } from '@/types'
 export type WinterIntentionKind =
   | 'build'
   | 'recruit_troop'
+  | 'demobilize_troop'
   | 'recruit_noble'
   | 'transfer_noble'
   | 'hostage'
@@ -65,6 +66,8 @@ function kindOf(preview: WinterLinePreview): WinterIntentionKind {
       return 'build'
     case 'recruit_troop':
       return 'recruit_troop'
+    case 'demobilize_troop':
+      return 'demobilize_troop'
     case 'recruit_noble':
       return 'recruit_noble'
     case 'transfer_noble':

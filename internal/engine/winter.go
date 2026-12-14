@@ -60,6 +60,7 @@ func ResolveWinterWithDeckOrders(
 	state := cloneGameState(game)
 	ctx := newResolutionContext(state, balance)
 	stockBefore := winterStocks(ctx)
+	ctx.freezeDemobilization()
 	firstNameRNG := newWinterRNG(state.Seed, state.Turn)
 	// The winter resolves in the stages of specs/hiver.md. Stage 0 freezes the
 	// registry of open elections.
@@ -131,6 +132,9 @@ func ResolveWinterWithDeckOrders(
 	ctx.judgeWinterTrials()
 	// Still stage 9: assassinations, then justice, come after the trial verdicts.
 	ctx.resolveWinterEventCards()
+	// The troops still in excess of the cap vanish, once every order, trial
+	// and death of the winter has moved it.
+	ctx.disbandTroopsInExcess()
 	// The elections are settled: the call and the candidacies end with the winter.
 	state.ElectionCall = nil
 	state.Candidacies = nil

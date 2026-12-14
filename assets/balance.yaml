@@ -144,6 +144,27 @@ religion:
 royal:
   orders_per_winter: 1
 
+# Troop cap (specs/plafond-troupes.md): a player keeps at most
+# per_noble x nobles (a noble in a dungeon does not count, a hostage does)
+# + per_territory x territories of its fiefs or its capital + a bonus per fief
+# by rank (fief_rank) + the guard bonuses below. Excess
+# troops are marked at the start of winter and vanish at its end. per_noble
+# must stay at least 1: every free noble keeps one troop in the army it leads.
+# The king, the queen (a regent cumulates both) and the pope add their guard
+# to their house's cap on top of the noble share. To calibrate.
+troop_cap:
+  per_noble: 2
+  per_territory: 1
+  king_guard: 2
+  queen_guard: 1
+  papal_guard: 1
+  # Added per fief of the player, by title, on top of its territories.
+  fief_rank:
+    barony: 0
+    county: 1
+    marquisate: 2
+    duchy: 3
+
 # P1.7 game setup values.
 # Living nobles (free, hostage or in a dungeon) a player may own at once.
 # noble_limit is the base; game effects may raise it, never above

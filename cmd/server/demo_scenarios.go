@@ -37,6 +37,10 @@ var demoScenarios = map[string]struct {
 		description: "winter, P1 is pope with a bishop-astrologer, a Witch, cards in hand; P2 holds a cardinal and an excommunicated noble",
 		apply:       forgeWinter,
 	},
+	"troop-cap": {
+		description: "winter (see the winter scenario) with four troops added to every P1 army, far above the troop cap: the excess is marked on the map at the start of winter (armies far from the supply grid first, the armies led by a noble last, never dissolved) and the order sheet shows troops/cap. Try D T <territory> to dismiss one, R N to raise the cap, and watch the marks vanish at the end of winter",
+		apply:       forgeTroopCap,
+	},
 	"election": {
 		description: "winter (see the winter scenario), plus a vacant bishopric whose every village and castle is held by P1 or P2 (armies; bare territories stay neutral), with a free man of P1 and of P2 to run, while P3 and P4 own women only (nothing to seal for them in the candidacy turn): a bishop election opens, starting on the call to candidacies",
 		apply:       forgeElection,
@@ -1071,6 +1075,27 @@ func forgeAmbush(state *models.GameState) error {
 		}
 	}
 	giveSpecialCards(state, "P1", models.CardKindAmbush)
+	return nil
+}
+
+// forgeTroopCap starts from the winter scenario and fattens every P1 army by
+// four troops, so that P1 stands well above its troop cap
+// (specs/plafond-troupes.md) when the winter opens.
+func forgeTroopCap(state *models.GameState) error {
+	if err := forgeWinter(state); err != nil {
+		return err
+	}
+	fattened := 0
+	for index := range state.Armies {
+		if state.Armies[index].OwnerID == "P1" {
+			state.Armies[index].Size += 4
+			fattened++
+		}
+	}
+	if fattened == 0 {
+		return fmt.Errorf("the base game lacks a P1 army")
+	}
+	fmt.Printf("demo troop-cap: %d P1 armies fattened by four troops each\n", fattened)
 	return nil
 }
 

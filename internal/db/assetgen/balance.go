@@ -47,6 +47,7 @@ type Balance struct {
 	SpecialOrders  SpecialOrdersBalance `json:"special_orders" yaml:"special_orders"`
 	Religion       ReligionBalance      `json:"religion" yaml:"religion"`
 	Royal          RoyalBalance         `json:"royal" yaml:"royal"`
+	TroopCap       TroopCapBalance      `json:"troop_cap" yaml:"troop_cap"`
 	FirstNames     []Asset              `json:"-" yaml:"-"`
 }
 
@@ -98,6 +99,42 @@ type AllianceBalance struct {
 // king or regent issues each winter, for each order type.
 type RoyalBalance struct {
 	OrdersPerWinter int `json:"orders_per_winter" yaml:"orders_per_winter"`
+}
+
+// TroopCapBalance holds the troop cap parameters (specs/plafond-troupes.md): a
+// player may keep at most PerNoble troops per noble (the nobles in a dungeon
+// excepted) plus PerTerritory per controlled territory, plus the guard bonus of
+// the king, the queen and the pope.
+type TroopCapBalance struct {
+	PerNoble     int `json:"per_noble" yaml:"per_noble"`
+	PerTerritory int `json:"per_territory" yaml:"per_territory"`
+	KingGuard    int `json:"king_guard" yaml:"king_guard"`
+	QueenGuard   int `json:"queen_guard" yaml:"queen_guard"`
+	PapalGuard   int `json:"papal_guard" yaml:"papal_guard"`
+	// FiefRank is the bonus each fief adds to its owner's cap, by title.
+	FiefRank FiefRankCapBonus `json:"fief_rank" yaml:"fief_rank"`
+}
+
+// FiefRankCapBonus is the troop cap bonus of a fief by rank, on top of the
+// territories it holds.
+type FiefRankCapBonus struct {
+	Barony     int `json:"barony" yaml:"barony"`
+	County     int `json:"county" yaml:"county"`
+	Marquisate int `json:"marquisate" yaml:"marquisate"`
+	Duchy      int `json:"duchy" yaml:"duchy"`
+}
+
+// ForTitle is the bonus of a fief of that title.
+func (bonus FiefRankCapBonus) ForTitle(title models.FiefTitle) int {
+	switch title {
+	case models.FiefTitleCounty:
+		return bonus.County
+	case models.FiefTitleMarquisate:
+		return bonus.Marquisate
+	case models.FiefTitleDuchy:
+		return bonus.Duchy
+	}
+	return bonus.Barony
 }
 
 // ReligionBalance holds the religious title parameters (specs/religieux.md).
@@ -242,6 +279,21 @@ type rawBalance struct {
 	SpecialOrders           *rawSpecialOrders `yaml:"special_orders"`
 	Religion                *rawReligion      `yaml:"religion"`
 	Royal                   *rawRoyal         `yaml:"royal"`
+	TroopCap                *rawTroopCap      `yaml:"troop_cap"`
+}
+
+type rawTroopCap struct {
+	PerNoble     *int `yaml:"per_noble"`
+	PerTerritory *int `yaml:"per_territory"`
+	KingGuard    *int `yaml:"king_guard"`
+	QueenGuard   *int `yaml:"queen_guard"`
+	PapalGuard   *int `yaml:"papal_guard"`
+	FiefRank     *struct {
+		Barony     *int `yaml:"barony"`
+		County     *int `yaml:"county"`
+		Marquisate *int `yaml:"marquisate"`
+		Duchy      *int `yaml:"duchy"`
+	} `yaml:"fief_rank"`
 }
 
 type rawRoyal struct {
@@ -509,6 +561,10 @@ func (raw rawBalance) balance(path string) (Balance, error) {
 	if err != nil {
 		return Balance{}, err
 	}
+	troopCap, err := raw.troopCap(path)
+	if err != nil {
+		return Balance{}, err
+	}
 	return Balance{
 		SeigneurialRent:         seigneurialRent,
 		OccupationIncome:        occupationIncome,
@@ -541,7 +597,59 @@ func (raw rawBalance) balance(path string) (Balance, error) {
 		SpecialOrders:           specialOrders,
 		Religion:                religion,
 		Royal:                   royal,
+		TroopCap:                troopCap,
 	}, nil
+}
+
+func (raw rawBalance) troopCap(path string) (TroopCapBalance, error) {
+	if raw.TroopCap == nil {
+		return TroopCapBalance{}, missingBalanceValue(path, "troop_cap")
+	}
+	// per_noble stays at least 1: every free noble must be able to keep one
+	// troop in the army it leads (specs/plafond-troupes.md § Choix des troupes
+	// marquées).
+	perNoble, err := requiredPositiveInt(path, "troop_cap.per_noble", raw.TroopCap.PerNoble)
+	if err != nil {
+		return TroopCapBalance{}, err
+	}
+	perTerritory, err := requiredNonNegativeInt(path, "troop_cap.per_territory", raw.TroopCap.PerTerritory)
+	if err != nil {
+		return TroopCapBalance{}, err
+	}
+	kingGuard, err := requiredNonNegativeInt(path, "troop_cap.king_guard", raw.TroopCap.KingGuard)
+	if err != nil {
+		return TroopCapBalance{}, err
+	}
+	queenGuard, err := requiredNonNegativeInt(path, "troop_cap.queen_guard", raw.TroopCap.QueenGuard)
+	if err != nil {
+		return TroopCapBalance{}, err
+	}
+	papalGuard, err := requiredNonNegativeInt(path, "troop_cap.papal_guard", raw.TroopCap.PapalGuard)
+	if err != nil {
+		return TroopCapBalance{}, err
+	}
+	if raw.TroopCap.FiefRank == nil {
+		return TroopCapBalance{}, missingBalanceValue(path, "troop_cap.fief_rank")
+	}
+	rank := raw.TroopCap.FiefRank
+	var bonus FiefRankCapBonus
+	for _, field := range []struct {
+		key    string
+		raw    *int
+		target *int
+	}{
+		{"barony", rank.Barony, &bonus.Barony},
+		{"county", rank.County, &bonus.County},
+		{"marquisate", rank.Marquisate, &bonus.Marquisate},
+		{"duchy", rank.Duchy, &bonus.Duchy},
+	} {
+		value, err := requiredNonNegativeInt(path, "troop_cap.fief_rank."+field.key, field.raw)
+		if err != nil {
+			return TroopCapBalance{}, err
+		}
+		*field.target = value
+	}
+	return TroopCapBalance{PerNoble: perNoble, PerTerritory: perTerritory, KingGuard: kingGuard, QueenGuard: queenGuard, PapalGuard: papalGuard, FiefRank: bonus}, nil
 }
 
 func (raw rawBalance) royal(path string) (RoyalBalance, error) {

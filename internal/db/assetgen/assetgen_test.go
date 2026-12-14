@@ -95,6 +95,17 @@ religion:
     abbess: 1
 royal:
   orders_per_winter: 1
+troop_cap:
+  per_noble: 2
+  per_territory: 1
+  king_guard: 2
+  queen_guard: 1
+  papal_guard: 1
+  fief_rank:
+    barony: 0
+    county: 1
+    marquisate: 2
+    duchy: 3
 noble_limit: 4
 noble_limit_max: 6
 starting_nobles: 1

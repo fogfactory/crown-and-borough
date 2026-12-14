@@ -22,6 +22,7 @@ type winterOrderFactory func(models.WinterOrder) ExecutableOrder
 var winterOrderFactories = map[models.WinterOrderType]winterOrderFactory{
 	models.WinterOrderTypeRecruitNoble:        func(order models.WinterOrder) ExecutableOrder { return recruitNobleOrder{order: order} },
 	models.WinterOrderTypeRecruitTroop:        func(order models.WinterOrder) ExecutableOrder { return recruitTroopOrder{order: order} },
+	models.WinterOrderTypeDemobilizeTroop:     func(order models.WinterOrder) ExecutableOrder { return demobilizeTroopOrder{order: order} },
 	models.WinterOrderTypeBuild:               func(order models.WinterOrder) ExecutableOrder { return buildOrder{order: order} },
 	models.WinterOrderTypeElectCapital:        func(order models.WinterOrder) ExecutableOrder { return electCapitalOrder{order: order} },
 	models.WinterOrderTypeTransferNoble:       func(order models.WinterOrder) ExecutableOrder { return transferNobleOrder{order: order} },

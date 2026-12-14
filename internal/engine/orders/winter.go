@@ -227,6 +227,17 @@ func parseWinterOrderLine(line string, lineNumber int, indexes gameIndexes) (mod
 		}
 		return order, parseError
 	}
+	if fields[0] == "D" && fields[1] == "T" {
+		if len(fields) != 3 {
+			error := parseMessage(lineNumber, ParseCodeTooManyTargets, "error.winter.target_only_one")
+			return models.WinterOrder{}, &error
+		}
+		territoryID, parseError := winterTerritoryID(fields[2], lineNumber, indexes)
+		if parseError != nil {
+			return models.WinterOrder{}, parseError
+		}
+		return models.WinterOrder{Type: models.WinterOrderTypeDemobilizeTroop, TerritoryID: territoryID}, nil
+	}
 	if fields[0] == "D" && fields[1] == "N" {
 		return parseDignityOrderLine(fields, lineNumber, indexes)
 	}

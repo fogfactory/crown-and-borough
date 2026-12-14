@@ -188,3 +188,33 @@ describe('WinterOrdersOverlay spending layer', () => {
     expect(container.querySelectorAll('[data-winter-debit]')).toHaveLength(3)
   })
 })
+
+describe('WinterOrdersOverlay troop variation', () => {
+  const line = (n: number, kind: WinterIntention['kind']): WinterIntention => ({
+    kind,
+    line: n,
+    valid: true,
+    source: 'draft',
+    territory: 'AAA',
+    label: `line ${n}`,
+  })
+
+  it('draws one net badge for all the recruitments and dismissals of a territory', () => {
+    const { container } = renderOverlay([
+      line(1, 'recruit_troop'),
+      line(2, 'demobilize_troop'),
+      line(3, 'demobilize_troop'),
+    ])
+    expect(container.textContent).toContain('−1')
+    expect(container.querySelectorAll('[data-winter-badge]').length).toBeLessThanOrEqual(1)
+  })
+
+  it('writes +X when recruitments outnumber dismissals', () => {
+    const { container } = renderOverlay([
+      line(1, 'recruit_troop'),
+      line(2, 'recruit_troop'),
+      line(3, 'demobilize_troop'),
+    ])
+    expect(container.textContent).toContain('+1')
+  })
+})
