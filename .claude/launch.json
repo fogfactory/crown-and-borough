@@ -80,6 +80,15 @@
         "--fg"
       ],
       "port": 8080
+    },
+    {
+      "name": "demo-sacrifice",
+      "runtimeExecutable": "scripts/demo.sh",
+      "runtimeArgs": [
+        "sacrifice",
+        "--fg"
+      ],
+      "port": 8080
     }
   ]
 }

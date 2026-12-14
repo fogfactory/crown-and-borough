@@ -177,6 +177,10 @@ var demoScenarios = map[string]struct {
 		description: "spring; a duchy and a county of P1 laid along ten cells from its capital (three castles, a supply depot, three villages of levels 1 to 3, two mills) face a marquisate of P2 whose grid touches theirs (inactive links between the houses). A P2 army with a noble on a P1 village cuts the grid; a P1 army without a noble holds a village of the marquisate and cuts the grid of P2; an isolated P1 village (a grid of one node) holds a five-troop army short of rations; two more P1 armies show the other supply lines (fed, no need); a bad harvest strikes the region of the hungry one: toggle the grid and supply lines layers and read the legend",
 		apply:       forgeGridWide,
 	},
+	"sacrifice": {
+		description: "spring; a three-troop P1 army led by a noble faces a four-troop P2 army and a nine-troop P2 army on two free neighbors (the start prints the cells): `X A Y 1` wins at the price of one troop, `X A Y 3` also costs one troop (only what the victory needed), `X A Z 2` fails and costs two troops, `X A Z 3` wipes the army out and captures or kills the noble",
+		apply:       forgeSacrifice,
+	},
 	"action": {
 		description: "spring, P1 holds bonus cards; a famine is active, a bad weather is announced (one bent by a ritual)",
 		apply:       forgeAction,
@@ -2851,4 +2855,45 @@ func forgeHostage(state *models.GameState) error {
 	noble.Status = models.NobleStatusHostage
 	noble.LocationID = holder.TerritoryID
 	return nil
+}
+
+// forgeSacrifice sets up the sacrifice of an attack (specs/sacrifice.md): a
+// P1 army of three troops with its noble, and two P2 armies of four and nine
+// troops on two free neighbors of its territory.
+func forgeSacrifice(state *models.GameState) error {
+	for index, army := range state.Armies {
+		if army.OwnerID != "P1" {
+			continue
+		}
+		led := false
+		for _, noble := range state.Nobles {
+			led = led || (noble.OwnerID == "P1" && noble.LocationID == army.TerritoryID && noble.Status == models.NobleStatusFree)
+		}
+		if !led {
+			continue
+		}
+		var targets []models.TerritoryID
+		for _, territory := range state.Territories {
+			if territory.ID != army.TerritoryID {
+				continue
+			}
+			for _, id := range territory.Neighbors(models.ReachAttack) {
+				if id != playerCapitalTerritory(state, "P1") {
+					targets = append(targets, id)
+				}
+			}
+		}
+		if len(targets) < 2 {
+			continue
+		}
+		weak, strong := targets[0], targets[1]
+		demoClearTerritory(state, weak)
+		demoClearTerritory(state, strong)
+		state.Armies[index].Size = 3
+		demoPlaceArmy(state, "ZS", "P2", weak, 4)
+		demoPlaceArmy(state, "ZS", "P2", strong, 9)
+		fmt.Printf("demo sacrifice: P1 army (3 troops, noble) on %s; P2 armies of 4 troops on %s and 9 on %s\n", army.TerritoryID, weak, strong)
+		return nil
+	}
+	return fmt.Errorf("no P1 army with a noble and two attackable neighbors")
 }

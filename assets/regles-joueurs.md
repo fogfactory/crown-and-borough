@@ -175,7 +175,7 @@ par ligne, sous la forme `POSITION SYMBOLE [cibles]`.
 
 | Ordre | Syntaxe | Effet |
 |---|---|---|
-| Attaque | `XXX A YYY` | Entre sur `YYY`, de l'autre côté d'une frontière simple, en combattant si besoin. |
+| Attaque | `XXX A YYY` ou `XXX A YYY n` | Entre sur `YYY`, de l'autre côté d'une frontière simple, en combattant si besoin. Avec un noble libre à la tête de l'armée, `n` troupes peuvent être sacrifiées pour renforcer l'attaque (voir ci-dessous). |
 | Soutien défensif | `XXX S YYY` | Renforce l'armée qui reste sur `YYY`. |
 | Soutien offensif | `XXX S YYY - ZZZ` | Renforce l'attaque de `YYY` vers `ZZZ`. |
 | Manœuvre | `XXX M DEST1 DEST2 …` | Déplace pacifiquement l'armée, la répartit entre des destinations ou la garde sur place, sans combattre (voir ci-dessous). |
@@ -1060,6 +1060,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 | Syntaxe | Ordre |
 |---|---|
 | `XXX A YYY` | Attaque ou déplacement vers une case voisine par une frontière simple |
+| `XXX A YYY n` | Attaque avec sacrifice de `n` troupes |
 | `XXX S YYY` | Soutien défensif de l'armée sur `YYY` |
 | `XXX S YYY - ZZZ` | Soutien offensif de l'attaque `YYY` → `ZZZ` |
 | `XXX M DEST1 DEST2 …` | Manœuvre : `DEST` = `TER`, `TER/N` ou `TER+`, suivi de `*` ou `*NNN` pour y envoyer des nobles |
@@ -1242,6 +1243,14 @@ ordres dans l'ordre de ta feuille.
 - Une attaque repoussée bloque encore sa destination, sauf si elle a perdu un
   face-à-face.
 - Un château en ruine n'apporte aucune défense, même comme capitale de fief.
+- **Sacrifice** (`XXX A YYY n`) : une armée commandée par un de tes nobles libres
+  peut parier `n` troupes (au plus la taille de l'armée, sinon la mise est
+  ramenée à cette taille avec un avertissement). Elles s'ajoutent à la force de
+  l'attaque, mais pas à celle de ses soutiens. Si l'attaque n'aboutit pas, les
+  `n` troupes sont perdues. Si elle l'emporte, tu ne perds que les troupes qu'il
+  fallait pour vaincre, au plus `n` : rien si l'attaque l'aurait emporté sans
+  mise. Une armée réduite à zéro disparaît ; son noble est capturé par l'armée
+  attaquée si elle tient sa case et porte un noble, il meurt sinon.
 
 ### Retraites
 

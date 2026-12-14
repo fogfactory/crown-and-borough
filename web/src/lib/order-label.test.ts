@@ -14,6 +14,15 @@ describe('formatOrderLabel', () => {
     ).toBe('ROS A BRU')
     expect(
       formatOrderLabel({
+        type: 'attack',
+        position: 'ROS',
+        targets: ['BRU'],
+        stake: 2,
+        liaison: 'loop',
+      }),
+    ).toBe('(ROS A BRU 2)')
+    expect(
+      formatOrderLabel({
         type: 'support',
         position: 'ROS',
         targets: ['BRU', 'CHA'],

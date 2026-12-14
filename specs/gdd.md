@@ -709,6 +709,17 @@ Les règles de combat sont les suivantes :
 
 - la force d'attaque est la taille de l'armée attaquante, augmentée de `+1` si
   elle est commandée par un noble ;
+- une attaque d'une armée commandée par un noble libre de sa couleur peut
+  porter une **mise** (`XXX A YYY n`) : `n` troupes sacrifiées, plafonnées à la
+  taille de l'armée (le rapport le signale), qui
+  s'ajoutent à la force d'attaque de cette armée seule, pas à ses soutiens. Si
+  l'attaque n'aboutit pas, l'armée perd les `n` troupes ; si elle l'emporte,
+  elle ne perd que celles qui étaient nécessaires, soit
+  `min(n, max(0, F + 1 − B))` où `F` est la force du plus fort adversaire et `B`
+  la force d'attaque sans la mise (zéro si la victoire n'en avait pas besoin).
+  Une armée réduite à zéro disparaît : son noble est capturé par l'armée
+  attaquée si elle tient sa case et porte un noble, et meurt sinon. Sans noble
+  libre, la mise est refusée (`sacrifice_no_noble`) ;
 - la force d'un soutien est la taille de l'armée soutenante, augmentée de `+1`
   si elle est commandée par un noble ;
 - la défense d'une armée inclut le même bonus de commandement de `+1`, en plus
@@ -915,7 +926,7 @@ Les ordres sont :
 
 | Symbole | Syntaxe | Effet |
 |---|---|---|
-| `A` | `XXX A YYY` | Déplacement ou attaque vers `YYY`, de l'autre côté d'une frontière simple. |
+| `A` | `XXX A YYY [n]` | Déplacement ou attaque vers `YYY`, de l'autre côté d'une frontière simple ; `n` est la mise de troupes sacrifiées d'une armée commandée par un noble (voir section 5). |
 | `S` | `XXX S YYY` ou `XXX S YYY - ZZZ` | Soutien défensif de `YYY`, ou soutien offensif de l'attaque `YYY` vers `ZZZ`. |
 | `M` | `XXX M DEST [DEST …]` | Manœuvre : déplace pacifiquement l'armée, la répartit en groupes envoyés vers des destinations voisines (frontière simple, marais ou lac) ou la maintient sur `XXX`, sans combattre (voir ci-dessous). |
 | `P` | `P XXX` | Pille l'infrastructure de la case occupée (la dégrade ou la détruit, voir section 7) et crédite le bonus de pillage à la source alliée la plus proche. En boucle, `(P XXX)` pille à chaque saison tant que la case porte une infrastructure pillable. |

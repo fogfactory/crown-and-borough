@@ -20,6 +20,10 @@ type attackIntent struct {
 	source models.TerritoryID
 	target models.TerritoryID
 	size   int
+	// stake is the sacrifice wagered on the attack, already cut to the army
+	// size (specs/sacrifice.md); capped marks a stake that was cut.
+	stake  int
+	capped bool
 }
 
 type supportIntent struct {
@@ -119,8 +123,15 @@ func (ctx *resolutionContext) enumerateOrder(record *orderRecord, army models.Ar
 			record.invalidate("famished_attacker")
 			return
 		}
+		stake := order.Stake
+		if stake > 0 && !ctx.commandedByFreeNoble(army) {
+			record.invalidate("sacrifice_no_noble")
+			return
+		}
+		capped := stake > army.Size
+		stake = min(stake, army.Size)
 		targetID := order.TargetIDs[0]
-		ctx.attacks[army.ID] = &attackIntent{armyID: army.ID, source: army.TerritoryID, target: targetID, size: army.Size}
+		ctx.attacks[army.ID] = &attackIntent{armyID: army.ID, source: army.TerritoryID, target: targetID, size: army.Size, stake: stake, capped: capped}
 		ctx.attackedTerritories[targetID] = true
 	case models.OrderTypeSupport:
 		// Supports are computed from the stored order once every intention

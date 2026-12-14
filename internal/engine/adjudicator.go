@@ -452,7 +452,7 @@ func (adj *adjudicator) retiredGhost(armyID models.ArmyID) bool {
 func (adj *adjudicator) attackForce(armyID models.ArmyID) int {
 	ctx := adj.ctx
 	attacker := ctx.startArmiesByID[armyID]
-	force := ctx.attacks[armyID].size + nobleCommandBonus(ctx, attacker)
+	force := ctx.attacks[armyID].size + ctx.attacks[armyID].stake + nobleCommandBonus(ctx, attacker)
 	for _, supportID := range sortedArmyMap(ctx.supports) {
 		support := ctx.supports[supportID]
 		if !support.offensive || support.targetArmyID != armyID || !adj.supportCounts(supportID) {

@@ -245,6 +245,8 @@ type OrderView struct {
 	Legs    []ManeuverLegView  `json:"legs,omitempty"`
 	Liaison models.LiaisonMode `json:"liaison"`
 	Amount  int                `json:"amount,omitempty"`
+	// Stake is the troops an attack wagers (specs/sacrifice.md).
+	Stake int `json:"stake,omitempty"`
 	// Path is the route of a transfer order, from the sending position to
 	// the destination.
 	Path []models.TerritoryID `json:"path,omitempty"`
@@ -949,6 +951,7 @@ func projectOrder(order models.Order, legs []engine.ManeuverLeg, path []models.T
 		Position: order.PositionID,
 		Liaison:  order.Liaison,
 		Amount:   order.Amount,
+		Stake:    order.Stake,
 	}
 	if len(order.TargetIDs) != 0 {
 		orderView.Targets = append([]models.TerritoryID(nil), order.TargetIDs...)

@@ -167,7 +167,7 @@ for you: you only write the order lines, one per line, in the form
 
 | Order | Syntax | Effect |
 |---|---|---|
-| Attack | `XXX A YYY` | Enters `YYY` across a plain border, fighting if needed. |
+| Attack | `XXX A YYY` or `XXX A YYY n` | Enters `YYY` across a plain border, fighting if needed. With a free noble leading the army, `n` troops can be sacrificed to strengthen the attack (see below). |
 | Defensive support | `XXX S YYY` | Strengthens the army that stays on `YYY`. |
 | Offensive support | `XXX S YYY - ZZZ` | Strengthens the attack from `YYY` to `ZZZ`. |
 | Maneuver | `XXX M DEST1 DEST2 …` | Peacefully moves the army, splits it among destinations or keeps it in place, without fighting (see below). |
@@ -1016,6 +1016,7 @@ card. Army orders are free.
 | Syntax | Order |
 |---|---|
 | `XXX A YYY` | Attack or move to a territory across a plain border |
+| `XXX A YYY n` | Attack with a sacrifice of `n` troops |
 | `XXX S YYY` | Defensive support of the army on `YYY` |
 | `XXX S YYY - ZZZ` | Offensive support of the attack `YYY` → `ZZZ` |
 | `XXX M DEST1 DEST2 …` | Maneuver: `DEST` = `TER`, `TER/N` or `TER+`, then `*` or `*NNN` to send nobles there |
@@ -1196,6 +1197,13 @@ the order of your sheet.
 - A repelled attack still blocks its destination, unless it lost a
   head-to-head.
 - A ruined castle gives no defense, even as a fief capital.
+- **Sacrifice** (`XXX A YYY n`): an army led by one of your free nobles can
+  wager `n` troops (at most the army size, otherwise the stake is cut to that
+  size with a warning). They add to the attack's force, but not to its supports'.
+  If the attack fails, the `n` troops are lost. If it wins, you lose only the
+  troops needed to win, at most `n`: none if the attack would have won without
+  the stake. An army reduced to zero disappears; its noble is captured by the
+  attacked army if it holds its territory and has a noble, and dies otherwise.
 
 ### Retreats
 
