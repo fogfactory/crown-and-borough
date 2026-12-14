@@ -74,4 +74,7 @@ func executeWinterOrder(ctx *resolutionContext, playerID models.PlayerID, order 
 		season:       ctx.state.Season,
 		firstNameRNG: firstNameRNG,
 	})
+	// An order that rebuilds the indexes drops the grids by itself; annexing or
+	// founding a fief does not, and changes them too: the next order rereads them.
+	ctx.winterGridCache = nil
 }

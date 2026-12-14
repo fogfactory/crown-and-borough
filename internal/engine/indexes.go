@@ -167,6 +167,10 @@ type resolutionContext struct {
 	winterSheets map[models.PlayerID][]models.WinterOrder
 	// transferRanks caches the node ranks of each owner for transfer routes.
 	transferRanks map[models.PlayerID]map[models.TerritoryID]int
+	// winterGridCache holds the grids of each player (and the cells each one
+	// reaches) for the winter orders of one sheet line; executeWinterOrder drops
+	// it after every order, which may build, annex or recruit.
+	winterGridCache map[models.PlayerID]*winterGridEntry
 	// royalOrdersIssued counts the royal orders accepted this winter, by type.
 	royalOrdersIssued map[models.WinterOrderType]int
 }
@@ -235,6 +239,8 @@ func newResolutionContext(state *models.GameState, balance assetgen.Balance) *re
 }
 
 func (ctx *resolutionContext) rebuildIndexes() {
+	// The winter grids read the armies and the infrastructures just rebuilt.
+	ctx.winterGridCache = nil
 	ctx.armiesByID = make(map[models.ArmyID]*models.Army, len(ctx.state.Armies))
 	ctx.armyAtTerritory = make(map[models.TerritoryID]models.ArmyID, len(ctx.state.Armies))
 	for i := range ctx.state.Armies {

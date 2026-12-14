@@ -318,11 +318,42 @@ func (ctx *resolutionContext) millUpgradePaymentSources(playerID models.PlayerID
 	return append([]models.TerritoryID{millID}, ctx.winterPaymentSources(playerID, millID, true)...)
 }
 
+// winterGridEntry is the grids of a player and, per grid, the cells within
+// supply_range of it, read once per winter order. The coverage of a grid is
+// filled when a target needs it (nil until then).
+type winterGridEntry struct {
+	grids    []supplyGrid
+	coverage []map[models.TerritoryID]int
+}
+
+// coverageOf is the cells within supply_range of grids[index], computed once.
+func (entry *winterGridEntry) coverageOf(ctx *resolutionContext, index int, playerID models.PlayerID) map[models.TerritoryID]int {
+	if entry.coverage[index] == nil {
+		entry.coverage[index] = ctx.gridCoverage(entry.grids[index], playerID)
+	}
+	return entry.coverage[index]
+}
+
+// winterGridEntryOf builds, or reuses until the next winter order has run, the
+// grids of playerID on the start-of-winter control and the current armies.
+func (ctx *resolutionContext) winterGridEntryOf(playerID models.PlayerID) *winterGridEntry {
+	if entry, cached := ctx.winterGridCache[playerID]; cached {
+		return entry
+	}
+	grids := ctx.playerGrids(playerID, ctx.controllerAtStart)
+	entry := &winterGridEntry{grids: grids, coverage: make([]map[models.TerritoryID]int, len(grids))}
+	if ctx.winterGridCache == nil {
+		ctx.winterGridCache = make(map[models.PlayerID]*winterGridEntry)
+	}
+	ctx.winterGridCache[playerID] = entry
+	return entry
+}
+
 // winterGrids lists the grids of playerID, on the start-of-winter control and
 // the current armies. The second result is false when the player has none (no
 // node at all): the grids then restrict nothing.
 func (ctx *resolutionContext) winterGrids(playerID models.PlayerID) ([]supplyGrid, bool) {
-	grids := ctx.playerGrids(playerID, ctx.controllerAtStart)
+	grids := ctx.winterGridEntryOf(playerID).grids
 	return grids, len(grids) > 0
 }
 
@@ -331,17 +362,14 @@ func (ctx *resolutionContext) winterGrids(playerID models.PlayerID) ([]supplyGri
 // reaches it (a bare territory next to a village, a territory to annex). False
 // when none does: the target is outside every grid of the player.
 func (ctx *resolutionContext) winterGridOf(playerID models.PlayerID, targetID models.TerritoryID) (supplyGrid, bool) {
-	grids, hasGrids := ctx.winterGrids(playerID)
-	if !hasGrids {
-		return supplyGrid{}, false
-	}
-	for _, grid := range grids {
+	entry := ctx.winterGridEntryOf(playerID)
+	for _, grid := range entry.grids {
 		if slices.Contains(grid.nodes, targetID) {
 			return grid, true
 		}
 	}
-	for _, grid := range grids {
-		if _, reached := ctx.gridCoverage(grid, playerID)[targetID]; reached {
+	for index, grid := range entry.grids {
+		if _, reached := entry.coverageOf(ctx, index, playerID)[targetID]; reached {
 			return grid, true
 		}
 	}

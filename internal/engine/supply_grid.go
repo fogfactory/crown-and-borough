@@ -59,13 +59,18 @@ func (ctx *resolutionContext) gridCellKind(territoryID models.TerritoryID, owner
 }
 
 // gridPassable reports whether a supply chain of ownerID crosses territoryID:
-// every territory but one occupied by an army that is not the owner's (another
-// player's or a neutral one). Who controls a territory never cuts a chain. With
-// ghost, armies are ignored: the territory is judged as if no enemy army stood
-// on it.
+// unless an army that is not the owner's occupies it (see occupiedByOther). Who
+// controls a territory never cuts a chain. With ghost, armies are ignored.
 func (ctx *resolutionContext) gridPassable(territoryID models.TerritoryID, ownerID models.PlayerID, ghost bool) bool {
+	return ghost || !ctx.occupiedByOther(territoryID, ownerID)
+}
+
+// occupiedByOther reports whether an army that is not ownerID's (another
+// player's or a neutral one) stands on territoryID: the only thing that cuts a
+// supply chain or stops the flux.
+func (ctx *resolutionContext) occupiedByOther(territoryID models.TerritoryID, ownerID models.PlayerID) bool {
 	army := ctx.currentArmyAt(territoryID)
-	return ghost || army == nil || army.OwnerID == ownerID
+	return army != nil && army.OwnerID != ownerID
 }
 
 // gridNodeState reports whether a territory is a supply node of ownerID in
@@ -73,7 +78,7 @@ func (ctx *resolutionContext) gridPassable(territoryID models.TerritoryID, owner
 // owner, out of every grid).
 func (ctx *resolutionContext) gridNodeState(territoryID models.TerritoryID, ownerID models.PlayerID, view controlView) (node, cut bool) {
 	_, node = ctx.gridCellKind(territoryID, ownerID, view)
-	if army := ctx.currentArmyAt(territoryID); node && army != nil && army.OwnerID != ownerID {
+	if node && ctx.occupiedByOther(territoryID, ownerID) {
 		return false, true
 	}
 	return node, false
@@ -100,13 +105,10 @@ func (ctx *resolutionContext) buildGrids(ownerID models.PlayerID, view controlVi
 	for _, nodeID := range nodes {
 		isNode[nodeID] = true
 	}
-	passable := func(territoryID models.TerritoryID) bool {
-		return isNode[territoryID] || ctx.gridPassable(territoryID, ownerID, ghost)
-	}
 
 	var links []gridLink
 	for _, startID := range nodes {
-		chains := ctx.shortestChains(startID, passable, func(territoryID models.TerritoryID) bool { return true }, func(territoryID models.TerritoryID) bool { return isNode[territoryID] })
+		chains := ctx.shortestChains(startID, func(territoryID models.TerritoryID) bool { return ctx.gridPassable(territoryID, ownerID, ghost) }, func(territoryID models.TerritoryID) bool { return true }, func(territoryID models.TerritoryID) bool { return isNode[territoryID] })
 		for _, endID := range nodes {
 			if startID < endID {
 				for _, path := range chains[endID] {
@@ -237,10 +239,7 @@ type gridCut struct {
 // current control.
 func (ctx *resolutionContext) gridCuts(ownerID models.PlayerID) []gridCut {
 	neighbors := make(map[models.TerritoryID][]models.TerritoryID)
-	blocked := func(cellID models.TerritoryID) bool {
-		army := ctx.currentArmyAt(cellID)
-		return army != nil && army.OwnerID != ownerID
-	}
+	blocked := func(cellID models.TerritoryID) bool { return ctx.occupiedByOther(cellID, ownerID) }
 	for _, grid := range ctx.buildGrids(ownerID, ctx.controllerNow, true) {
 		for _, nodeID := range grid.nodes {
 			if _, known := neighbors[nodeID]; !known && blocked(nodeID) {
@@ -278,8 +277,7 @@ func (ctx *resolutionContext) gridCuts(ownerID models.PlayerID) []gridCut {
 // village of a fief can go on to the next objective.
 func (ctx *resolutionContext) gridCoverage(grid supplyGrid, ownerID models.PlayerID) map[models.TerritoryID]int {
 	return ctx.rangeBFS(grid.nodes, func(territoryID models.TerritoryID) bool {
-		army := ctx.currentArmyAt(territoryID)
-		return army != nil && army.OwnerID != ownerID
+		return ctx.occupiedByOther(territoryID, ownerID)
 	})
 }
 
