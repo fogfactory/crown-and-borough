@@ -834,6 +834,7 @@ annoncées, pour que tu puisses les annuler avec tes cartes.
 | | Souterrain | `P SO …` | Fait évader un noble, ou fait ignorer les murailles à une attaque. |
 | | Embuscade | `P EM AAA BBB` | Si l'attaque gagne, capture un noble de l'armée vaincue. |
 | | Boucherie | `P BO AAA BBB` | Les adversaires de l'attaque perdent des troupes, qu'elle réussisse ou non. |
+| | Renfort | `P RF TER` | Ajoute {{special_orders.effects.reinforcement_troops}} troupe(s) à l'armée de `TER`, la tienne, celle d'un adversaire ou une armée neutre. Gratuit, avant la résolution des ordres ; ignore le plafond de troupes. |
 | | Assassinat | `P AS HHH NNN` | Tue `NNN`, en secret. Jouable aussi en hiver. |
 | | Justice | `P JU HHH` | Exécute `HHH` s'il a commandité un assassinat. Jouable aussi en hiver. |
 
@@ -1104,6 +1105,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 | `P SO NNN` · `P SO AAA - BBB` | Souterrain : évasion · attaque sous les murailles |
 | `P EM AAA BBB` | Embuscade |
 | `P BO AAA BBB` | Boucherie |
+| `P RF TER` | Renfort |
 | `P AS HHH NNN` | Assassinat (aussi en hiver) |
 | `P JU HHH` | Justice (aussi en hiver) |
 
@@ -1356,6 +1358,8 @@ ordres dans l'ordre de ta feuille.
   ton plus petit château.
 - Embuscade : le noble capturé est le premier de la ligne de succession
   parmi ceux de l'armée vaincue.
+- Renfort : refusé, carte conservée, si `TER` n'a pas d'armée. Les
+  troupes au-delà du plafond sont démobilisées au prochain hiver.
 - Ordre de résolution des cartes : Souterrain, puis Assassinat, puis Justice.
 
 ---

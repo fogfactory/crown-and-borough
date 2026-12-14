@@ -714,6 +714,7 @@ const englishMessages = {
   'orders.comment.tunnelAttack': '{card}: attack from {origin} on {target}',
   'orders.comment.ambush': '{card}: ambush on the attack from {origin} on {target}',
   'orders.comment.slaughter': '{card}: slaughter on the attack from {origin} on {target}',
+  'orders.comment.reinforcement': '{card}: reinforce the army on {target}',
   'orders.comment.assassination': '{card}: {commissioner} has {target} killed',
   'orders.comment.justice':
     '{card}: {target} is executed if they commissioned an assassination',
@@ -762,6 +763,7 @@ const englishMessages = {
   'card.tunnel': 'Tunnel',
   'card.ambush': 'Ambush',
   'card.slaughter': 'Slaughter',
+  'card.reinforcement': 'Reinforcement',
   'card.assassination': 'Assassination',
   'card.justice': 'Justice',
   'card.short.fair_weather': 'FW',
@@ -774,6 +776,7 @@ const englishMessages = {
   'card.short.tunnel': 'SO',
   'card.short.ambush': 'EM',
   'card.short.slaughter': 'BO',
+  'card.short.reinforcement': 'RF',
   'card.short.assassination': 'AS',
   'card.short.justice': 'JU',
   'orders.noNobleAvailable': 'No noble is available for this player.',
@@ -1014,6 +1017,8 @@ const englishMessages = {
     'The tunnel played on the attack from {source} on {territory} had no effect: the attack did not take place',
   'reports.ambushCapture':
     'Ambush: {noble} was captured when the army driven from {territory} retreated',
+  'reports.reinforcement':
+    'Reinforcement: the army on {territory} grows from {before} to {after} troops',
   'reports.ambushVoid':
     'The ambush played on the attack from {source} on {territory} had no effect',
   'reports.slaughter':
@@ -2117,6 +2122,8 @@ const englishMessages = {
   'cardHelp.ambush': 'If your attack wins, captures a noble of the beaten army.',
   'cardHelp.slaughter':
     'The adversaries of an attack lose troops, whether it succeeds or not.',
+  'cardHelp.reinforcement':
+    'Adds a troop to any army, yours, an opponent’s or a neutral one, before the orders resolve. Costs nothing.',
   'cardHelp.assassination': 'Kills a noble in secret. Playable in winter too.',
   'cardHelp.justice':
     'Executes a noble who commissioned an assassination. Playable in winter too.',
@@ -2880,6 +2887,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.comment.tunnelAttack': '{card} : attaque de {origin} sur {target}',
   'orders.comment.ambush': '{card} : embuscade sur l’attaque de {origin} sur {target}',
   'orders.comment.slaughter': '{card} : boucherie sur l’attaque de {origin} sur {target}',
+  'orders.comment.reinforcement': '{card} : renforce l’armée de {target}',
   'orders.comment.assassination': '{card} : {commissioner} fait tuer {target}',
   'orders.comment.justice':
     '{card} : {target} est exécuté s’il a commandité un assassinat',
@@ -2928,6 +2936,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'card.tunnel': 'Souterrain',
   'card.ambush': 'Embuscade',
   'card.slaughter': 'Boucherie',
+  'card.reinforcement': 'Renfort',
   'card.assassination': 'Assassinat',
   'card.justice': 'Justice',
   'card.plague': 'Peste',
@@ -2943,6 +2952,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'card.short.tunnel': 'SO',
   'card.short.ambush': 'EM',
   'card.short.slaughter': 'BO',
+  'card.short.reinforcement': 'RF',
   'card.short.assassination': 'AS',
   'card.short.justice': 'JU',
   'orders.noNobleAvailable': 'Aucun noble disponible pour ce joueur.',
@@ -3182,6 +3192,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Le souterrain joué sur l’attaque de {source} sur {territory} est sans effet : l’attaque n’a pas eu lieu',
   'reports.ambushCapture':
     'Embuscade : {noble} est capturé quand l’armée chassée de {territory} bat en retraite',
+  'reports.reinforcement':
+    'Renfort : l’armée de {territory} passe de {before} à {after} troupes',
   'reports.ambushVoid':
     'L’embuscade jouée sur l’attaque de {source} sur {territory} est sans effet',
   'reports.slaughter':
@@ -4323,6 +4335,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'cardHelp.ambush': 'Si ton attaque l’emporte, capture un noble de l’armée battue.',
   'cardHelp.slaughter':
     'Les adversaires d’une attaque perdent des troupes, qu’elle réussisse ou non.',
+  'cardHelp.reinforcement':
+    'Ajoute une troupe à une armée quelconque, la tienne, celle d’un adversaire ou une armée neutre, avant la résolution des ordres. Ne coûte rien.',
   'cardHelp.assassination': 'Tue un noble en secret. Jouable aussi en hiver.',
   'cardHelp.justice':
     'Exécute un noble qui a commandité un assassinat. Jouable aussi en hiver.',

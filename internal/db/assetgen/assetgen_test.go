@@ -131,13 +131,15 @@ special_orders:
     tunnel: 1
     ambush: 1
     slaughter: 1
+    reinforcement: 1
     assassination: 1
     justice: 1
   effects:
     plague_army_divisor: 2
     plague_noble_mortality_percentage: 50
     revolt_army_min_size: 1
-    revolt_army_max_size: 3`
+    revolt_army_max_size: 3
+    reinforcement_troops: 1`
 )
 
 func writeAssets(t *testing.T, dir, communes, prenoms string) {

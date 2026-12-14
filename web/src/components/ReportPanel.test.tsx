@@ -1502,6 +1502,36 @@ describe('ReportPanel', () => {
     ).toBeInTheDocument()
   })
 
+  it('reports the troops a reinforcement added to an army', () => {
+    const reinforcementReport: TurnReport = {
+      ...report,
+      seasonEffects: [
+        {
+          kind: 'reinforcement',
+          cardKind: 'reinforcement',
+          season: 'spring',
+          owner: 'P1',
+          army: 'A1',
+          territory: 'BRU',
+          sizeBefore: 2,
+          sizeAfter: 3,
+        },
+      ],
+    }
+
+    render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={reinforcementReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    expect(
+      screen.getByText(
+        withText(/^Reinforcement: the army on .*BRU.* grows from 2 to 3 troops$/),
+      ),
+    ).toBeInTheDocument()
+  })
+
   it('shows the defense a tunneled attack faced without the fortifications', () => {
     const combatReport: TurnReport = {
       ...report,

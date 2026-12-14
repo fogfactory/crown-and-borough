@@ -186,7 +186,7 @@ var demoScenarios = map[string]struct {
 		apply:       forgeSlaughter,
 	},
 	"action": {
-		description: "spring, P1 holds bonus cards; a famine is active, a bad weather is announced (one bent by a ritual)",
+		description: "spring, P1 holds bonus cards (including a Reinforcement: P RF <territory> on any army); a famine is active, a bad weather is announced (one bent by a ritual)",
 		apply:       forgeAction,
 	},
 }
@@ -2099,7 +2099,7 @@ func forgeAction(state *models.GameState) error {
 			state.SpecialDeck.Cards = append(state.SpecialDeck.Cards, card)
 		}
 	}
-	giveSpecialCards(state, "P1", models.CardKindFairWeather, models.CardKindAbundantHarvest, models.CardKindRevolt)
+	giveSpecialCards(state, "P1", models.CardKindFairWeather, models.CardKindAbundantHarvest, models.CardKindRevolt, models.CardKindReinforcement)
 	engine.SeedRegionEffects(state)
 	return nil
 }

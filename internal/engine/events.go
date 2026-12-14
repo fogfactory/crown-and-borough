@@ -123,7 +123,10 @@ const (
 	// PreviousOwnerID are the adversary and its owner, Troops the loss,
 	// SizeBefore and SizeAfter its size, Cards the number of cards; a card that
 	// hit nobody carries the reason SlaughterVoidReason.
-	EventTypeSlaughter     EventType = "slaughter"
+	EventTypeSlaughter EventType = "slaughter"
+	// EventTypeReinforcement reports the troops a Reinforcement card added to
+	// ArmyID on TerritoryID (SizeBefore, SizeAfter).
+	EventTypeReinforcement EventType = "reinforcement"
 	EventTypeAssassination EventType = "assassination"
 	EventTypeJustice       EventType = "justice"
 	// EventTypeAssassinationRevealed is private to its owner, the inquirer: an

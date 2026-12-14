@@ -209,6 +209,7 @@ special_orders:
     tunnel: 1
     ambush: 1
     slaughter: 1
+    reinforcement: 1
     assassination: 1
     justice: 1
   effects:
@@ -216,3 +217,5 @@ special_orders:
     plague_noble_mortality_percentage: 50
     revolt_army_min_size: 1
     revolt_army_max_size: 3
+    # Troops one Reinforcement card adds to an army (ordres-speciaux.md).
+    reinforcement_troops: 1

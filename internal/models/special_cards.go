@@ -17,6 +17,7 @@ const (
 	CardKindTunnel          CardKind = "tunnel"
 	CardKindAmbush          CardKind = "ambush"
 	CardKindSlaughter       CardKind = "slaughter"
+	CardKindReinforcement   CardKind = "reinforcement"
 	CardKindAssassination   CardKind = "assassination"
 	CardKindJustice         CardKind = "justice"
 )
@@ -24,7 +25,7 @@ const (
 func (k CardKind) IsValid() bool {
 	switch k {
 	case CardKindFairWeather, CardKindAbundantHarvest, CardKindPlague,
-		CardKindBadWeather, CardKindRevolt, CardKindFamine, CardKindSeigneurialTax, CardKindTunnel, CardKindAssassination, CardKindJustice, CardKindAmbush, CardKindSlaughter:
+		CardKindBadWeather, CardKindRevolt, CardKindFamine, CardKindSeigneurialTax, CardKindTunnel, CardKindAssassination, CardKindJustice, CardKindAmbush, CardKindSlaughter, CardKindReinforcement:
 		return true
 	}
 	return false
@@ -32,7 +33,7 @@ func (k CardKind) IsValid() bool {
 
 func (k CardKind) IsBonus() bool {
 	switch k {
-	case CardKindFairWeather, CardKindAbundantHarvest, CardKindRevolt, CardKindSeigneurialTax, CardKindTunnel, CardKindAssassination, CardKindJustice, CardKindAmbush, CardKindSlaughter:
+	case CardKindFairWeather, CardKindAbundantHarvest, CardKindRevolt, CardKindSeigneurialTax, CardKindTunnel, CardKindAssassination, CardKindJustice, CardKindAmbush, CardKindSlaughter, CardKindReinforcement:
 		return true
 	default:
 		return false

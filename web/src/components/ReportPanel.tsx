@@ -1033,6 +1033,15 @@ function seasonEffectLine(
                 noble: nobleLabel(effect.noble, effect.nobleName),
               }),
       }
+    case 'reinforcement':
+      return {
+        key,
+        label: richTranslate(t, 'reports.reinforcement', {
+          territory: territoryLabel(map, effect.territory, t),
+          before: String(effect.sizeBefore ?? 0),
+          after: String(effect.sizeAfter ?? 0),
+        }),
+      }
     case 'ambush':
       return {
         key,
@@ -1302,6 +1311,7 @@ function groupSeasonEffects(
       case 'tunnel':
       case 'ambush':
       case 'slaughter':
+      case 'reinforcement':
       case 'assassination':
       case 'justice':
       case 'assassination_revealed':

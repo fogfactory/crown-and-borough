@@ -7,6 +7,7 @@ import {
   IconScript,
   IconShovel,
   IconSword,
+  IconSwords,
   IconTarget,
   IconUser,
 } from '@tabler/icons-react'
@@ -32,6 +33,7 @@ const ICONS: Partial<Record<CardKind | NobleCardKind, Icon>> = {
   tunnel: IconShovel,
   ambush: IconTarget,
   slaughter: IconAxe,
+  reinforcement: IconSwords,
   assassination: IconSword,
   justice: IconScale,
   noble: IconUser,

@@ -143,6 +143,7 @@ func renderRules(document []byte, balance Balance) ([]byte, error) {
 		"special_orders.effects.plague_army_divisor":  stringValue(balance.SpecialOrders.Effects.PlagueArmyDivisor),
 		"special_orders.effects.revolt_army_min_size": stringValue(balance.SpecialOrders.Effects.RevoltArmyMinSize),
 		"special_orders.effects.revolt_army_max_size": stringValue(balance.SpecialOrders.Effects.RevoltArmyMaxSize),
+		"special_orders.effects.reinforcement_troops": stringValue(balance.SpecialOrders.Effects.ReinforcementTroops),
 		"religion.appeasement_cost_base":              stringValue(balance.Religion.AppeasementCostBase),
 		"religion.cardinal_cost":                      stringValue(balance.Religion.CardinalCost),
 	}

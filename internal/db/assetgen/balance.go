@@ -230,6 +230,7 @@ type SpecialOrderEffects struct {
 	PlagueNobleMortalityPercentage int `json:"plague_noble_mortality_percentage" yaml:"plague_noble_mortality_percentage"`
 	RevoltArmyMinSize              int `json:"revolt_army_min_size" yaml:"revolt_army_min_size"`
 	RevoltArmyMaxSize              int `json:"revolt_army_max_size" yaml:"revolt_army_max_size"`
+	ReinforcementTroops            int `json:"reinforcement_troops" yaml:"reinforcement_troops"`
 }
 
 // Costs groups all resource costs used by winter investments.
@@ -362,6 +363,7 @@ type rawSpecialOrderEffects struct {
 	PlagueNobleMortalityPercentage *int `yaml:"plague_noble_mortality_percentage"`
 	RevoltArmyMinSize              *int `yaml:"revolt_army_min_size"`
 	RevoltArmyMaxSize              *int `yaml:"revolt_army_max_size"`
+	ReinforcementTroops            *int `yaml:"reinforcement_troops"`
 }
 
 type rawCosts struct {

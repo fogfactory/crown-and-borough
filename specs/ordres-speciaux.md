@@ -92,15 +92,16 @@ la carte).
 | bad_weather | 8 | 8 | 13 | 13 | 17 | 17 | 21 |
 | famine | 8 | 8 | 12 | 12 | 16 | 16 | 21 |
 | **Cartes bonus `B`** | 24 | 27 | 39 | 42 | 54 | 57 | 69 |
-| fair_weather | 5 | 6 | 8 | 9 | 11 | 13 | 15 |
-| abundant_harvest | 5 | 5 | 8 | 9 | 11 | 12 | 14 |
+| fair_weather | 5 | 5 | 8 | 8 | 11 | 11 | 14 |
+| abundant_harvest | 5 | 5 | 8 | 8 | 11 | 11 | 14 |
 | revolt | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
-| seigneurial_tax | 3 | 4 | 5 | 6 | 8 | 8 | 10 |
+| seigneurial_tax | 3 | 3 | 5 | 5 | 7 | 7 | 9 |
 | tunnel | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
-| ambush | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
-| slaughter | 1 | 2 | 3 | 3 | 4 | 4 | 5 |
+| ambush | 1 | 2 | 2 | 3 | 3 | 4 | 4 |
+| slaughter | 1 | 2 | 2 | 3 | 3 | 4 | 4 |
 | assassination | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
 | justice | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
+| reinforcement | 1 | 2 | 2 | 3 | 3 | 4 | 4 |
 | **Total de la pioche** | 42 | 45 | 66 | 69 | 90 | 93 | 114 |
 | Part de calamités | 43 % | 40 % | 41 % | 39 % | 40 % | 39 % | 39 % |
 
@@ -299,20 +300,22 @@ joueur.
 
 **Milestone lié :** [Royauté](https://github.com/fogfactory/crown-and-borough/milestone/25).
 
-Quatre cartes tirées du jeu de plateau *Fief*, auxquelles s'ajoute la
-Boucherie, rejoignent le deck d'ordres
-spéciaux, au même titre que Beau temps ou Impôts. Chacune se joue au
+Quatre cartes tirées du jeu de plateau *Fief*, auxquelles s'ajoutent la
+Boucherie puis le Renfort (voir [Renfort](#renfort)), rejoignent le deck
+d'ordres spéciaux, au même titre que Beau temps ou Impôts. Chacune se joue au
 printemps, en été ou en automne par un ordre `P` (l'Assassinat et la Justice se
 jouent en toute saison, hiver compris, voir ci-dessous), est gratuite, est consommée à
 la pose (donc défaussée même si l'effet s'avère nul) et a son effet appliqué
 avant le ravitaillement et la résolution des ordres d'armée, sauf l'Embuscade
 et la Boucherie dont l'effet est appliqué à la résolution du combat visé. Leurs poids de
 tirage sont des entrées de `special_orders.bonus_weights` (`tunnel`,
-`assassination`, `justice`, `ambush`, `slaughter`), à calibrer. Un ordre dont une condition
+`assassination`, `justice`, `ambush`, `slaughter`, `reinforcement`), à calibrer. Un ordre dont une condition
 n'est pas remplie est rejeté avec le motif indiqué et ne consomme pas la
 carte. Les cartes jouées le même tour se résolvent dans l'ordre : Souterrain,
 Assassinat, Justice, puis (pendant la résolution des mouvements) Boucherie, qui se règle avec les
 pertes du sacrifice, et Embuscade, qui se règle avec les retraites.
+Le Renfort, comme les cartes qui ne figurent pas dans cette liste, se résout
+dans l'ordre de soumission, avant tout ordre d'armée.
 
 ### Cartes jouées sur une attaque
 
@@ -484,6 +487,30 @@ capturés comme à la destruction d'une armée et détenus par l'armée attaquan
 (ils meurent si elle a disparu dans la même résolution). Un événement
 `slaughter` par adversaire est public, comme le sacrifice. Les règles complètes
 sont dans [`boucherie.md`](boucherie.md).
+
+### Renfort
+
+**Issue :** [#932](https://github.com/fogfactory/crown-and-borough/issues/932)
+(cible `develop`).
+
+Carte `reinforcement`, code `RF` (alias `RI`). `P RF TER` ajoute
+`special_orders.effects.reinforcement_troops` (1) troupe à l'armée qui se
+trouve sur `TER`, au printemps, en été ou en automne (pas en hiver,
+`deck_order_out_of_season`). La carte est gratuite : aucun stock n'est
+prélevé, sa rareté (poids 1 dans `bonus_weights`) est la seule limite.
+
+- **Cible.** N'importe quelle armée, la sienne, celle d'un adversaire ou une
+  armée neutre, sans condition d'alliance, de distance ni de ravitaillement. Une
+  case sans armée est refusée (`reinforcement_no_army`) ; l'ordre refusé ne
+  consomme pas la carte.
+- **Moment.** L'effet est appliqué avant la résolution des ordres d'armée,
+  comme les cartes bonus : la troupe ajoutée compte dans les combats, les
+  soutiens et les mouvements du tour, et dans les rations du ravitaillement.
+- **Plafond.** Le [plafond de troupes](plafond-troupes.md) est ignoré : si le
+  total du propriétaire de l'armée le dépasse, les troupes en excès sont
+  marquées et démobilisées au prochain hiver.
+- **Rapport.** Un évènement `reinforcement` (armée, case, taille avant et
+  après) est publié dans le rapport du tour.
 
 ## Cartes prévues
 
