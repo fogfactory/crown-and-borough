@@ -11,10 +11,10 @@ import (
 // "Grille de ravitaillement"). nodes are the castles, active villages, supply
 // depots and the capital of the owner, sorted by territory id: the sources of
 // the grid. An army is never a node. Two nodes are linked when a chain of
-// passable territories (the ones the owner controls and the ones nobody
-// controls or occupies) at most supply_range steps long joins them; links
-// holds the shortest such chain of each linked pair. cells are the nodes and the
-// territories of the owner on those chains, sorted.
+// passable territories (every one but those an army that is not the owner's
+// occupies, whoever controls them) at most supply_range steps long joins them;
+// links holds the shortest such chains of each linked pair. cells are the nodes
+// and the territories of the owner on those chains, sorted.
 type supplyGrid struct {
 	ownerID models.PlayerID
 	cells   []models.TerritoryID
@@ -28,12 +28,13 @@ type gridLink struct {
 	path []models.TerritoryID
 }
 
-// gridCellKind classifies a territory for ownerID, armies apart: whether it
-// links a grid (it belongs to the owner's fiefs or is its capital, or the owner
-// controls it in view and nobody occupies it against that control) and whether
-// it is a node of it (it carries the capital, an active castle or village, or a
-// supply depot: a bare territory, one with a mill alone, or one an army stands
-// on links but is no node). supply_range is the same from every node, so the
+// gridCellKind classifies a territory for ownerID, enemy armies apart: whether
+// it links a grid (it belongs to the owner's fiefs or is its capital, or the
+// owner controls it in view and nobody occupies it against that control, or
+// an infrastructure node of another player that an army of the owner occupies)
+// and whether it is a node of it (it carries the capital, an active castle or
+// village, or a supply depot: a bare territory, one with a mill alone, or one an
+// army stands on links but is no node). supply_range is the same from every node, so the
 // kind of node carries no bonus.
 func (ctx *resolutionContext) gridCellKind(territoryID models.TerritoryID, ownerID models.PlayerID, view controlView) (link, node bool) {
 	infrastructure := ctx.infrastructureAt(territoryID)
@@ -44,31 +45,27 @@ func (ctx *resolutionContext) gridCellKind(territoryID models.TerritoryID, owner
 	if capitalOwner, isCapital := ctx.capitalOwnerAt(territoryID); isCapital && capitalOwner == ownerID {
 		return true, true
 	}
-	if controlledBy(view, ownerID, territoryID) && !occupiedAgainst(view, territoryID, ctx.currentArmyAt(territoryID)) {
+	army := ctx.currentArmyAt(territoryID)
+	if controlledBy(view, ownerID, territoryID) && !occupiedAgainst(view, territoryID, army) {
 		return true, carriesNode
+	}
+	// A castle, village or depot an army of the owner occupies against another
+	// player's control is a node of the owner too (economie.md, "Grille de
+	// ravitaillement"); the controller keeps it as a node cut off every grid.
+	if carriesNode && army != nil && army.OwnerID == ownerID && occupiedAgainst(view, territoryID, army) {
+		return true, true
 	}
 	return false, false
 }
 
 // gridPassable reports whether a supply chain of ownerID crosses territoryID:
-// the territories the owner controls, and the ones nobody controls or
-// occupies. A territory controlled by another player, or occupied by an army
-// that is not the owner's (another player's or a neutral one), is not. With
+// every territory but one occupied by an army that is not the owner's (another
+// player's or a neutral one). Who controls a territory never cuts a chain. With
 // ghost, armies are ignored: the territory is judged as if no enemy army stood
 // on it.
-func (ctx *resolutionContext) gridPassable(territoryID models.TerritoryID, ownerID models.PlayerID, view controlView, ghost bool) bool {
+func (ctx *resolutionContext) gridPassable(territoryID models.TerritoryID, ownerID models.PlayerID, ghost bool) bool {
 	army := ctx.currentArmyAt(territoryID)
-	enemy := army != nil && army.OwnerID != ownerID
-	if link, _ := ctx.gridCellKind(territoryID, ownerID, view); link {
-		return ghost || !enemy
-	}
-	if ghost {
-		_, anchored := ctx.anchorOwner(territoryID)
-		_, controlled := view(territoryID)
-		return !anchored && (!controlled || enemy)
-	}
-	_, controlled := view(territoryID)
-	return !controlled && army == nil
+	return ghost || army == nil || army.OwnerID == ownerID
 }
 
 // gridNodeState reports whether a territory is a supply node of ownerID in
@@ -104,7 +101,7 @@ func (ctx *resolutionContext) buildGrids(ownerID models.PlayerID, view controlVi
 		isNode[nodeID] = true
 	}
 	passable := func(territoryID models.TerritoryID) bool {
-		return isNode[territoryID] || ctx.gridPassable(territoryID, ownerID, view, ghost)
+		return isNode[territoryID] || ctx.gridPassable(territoryID, ownerID, ghost)
 	}
 
 	var links []gridLink
@@ -275,45 +272,15 @@ func (ctx *resolutionContext) gridCuts(ownerID models.PlayerID) []gridCut {
 }
 
 // gridCoverage returns the distance from the nearest node of grid to every
-// cell within supply_range of it (multi-source BFS), under the cutting rule of
-// the grid links: see coverageBFS. view is the control the caller reads.
-func (ctx *resolutionContext) gridCoverage(grid supplyGrid, ownerID models.PlayerID, view controlView) map[models.TerritoryID]int {
-	return ctx.coverageBFS(grid.nodes, ownerID, view, false)
-}
-
-// coverageBFS is the multi-source breadth-first search from sources, out to
-// supply_range, of the cells the supply of ownerID reaches. The flux crosses
-// the cells the owner controls in view and the ones nobody controls or
-// occupies (gridPassable); a cell controlled by another player is reached but
-// not crossed, and a cell occupied by an army that is not the owner's is neither
-// reached nor crossed. With ghost the armies are ignored, as in the ghost grids.
-func (ctx *resolutionContext) coverageBFS(sources []models.TerritoryID, ownerID models.PlayerID, view controlView, ghost bool) map[models.TerritoryID]int {
-	distance := make(map[models.TerritoryID]int, len(sources))
-	queue := make([]models.TerritoryID, 0, len(sources))
-	for _, sourceID := range sources {
-		distance[sourceID] = 0
-		queue = append(queue, sourceID)
-	}
-	for len(queue) > 0 {
-		current := queue[0]
-		queue = queue[1:]
-		if distance[current] >= ctx.balance.SupplyRange {
-			continue
-		}
-		for _, neighborID := range ctx.sortedNeighbors(current) {
-			if _, seen := distance[neighborID]; seen {
-				continue
-			}
-			if army := ctx.currentArmyAt(neighborID); !ghost && army != nil && army.OwnerID != ownerID {
-				continue
-			}
-			distance[neighborID] = distance[current] + 1
-			if ctx.gridPassable(neighborID, ownerID, view, ghost) {
-				queue = append(queue, neighborID)
-			}
-		}
-	}
-	return distance
+// cell within supply_range of it (multi-source BFS). The flux crosses the cells
+// whoever controls them and never enters a cell held by an army of another
+// owner: only such an army stops it, so that an army that has taken the first
+// village of a fief can go on to the next objective.
+func (ctx *resolutionContext) gridCoverage(grid supplyGrid, ownerID models.PlayerID) map[models.TerritoryID]int {
+	return ctx.rangeBFS(grid.nodes, func(territoryID models.TerritoryID) bool {
+		army := ctx.currentArmyAt(territoryID)
+		return army != nil && army.OwnerID != ownerID
+	})
 }
 
 // supplyRoute returns a shortest path from from to to over the support graph

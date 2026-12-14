@@ -27,10 +27,9 @@ décrite dans [`architecture.md`](architecture.md).
   **nœuds** (châteaux et villages actifs, dépôts de vivres, capitale hors fief ;
   jamais un territoire de fief nu, un moulin seul ou une armée), à
   `supply_range` cases (3) depuis chacun d'eux. Deux nœuds sont reliés par une
-  chaîne d'au plus `supply_range` territoires contrôlés par le joueur ou ni
-  contrôlés ni occupés ; un territoire contrôlé par un autre joueur ou occupé par
-  une armée qui n'est pas la sienne (autre joueur ou armée neutre) coupe la
-  chaîne. Les règles complètes sont dans
+  chaîne d'au plus `supply_range` territoires adjacents, quel que soit leur
+  contrôleur ; seule une case occupée par une armée qui n'est pas celle du
+  joueur (autre joueur ou armée neutre) coupe la chaîne. Les règles complètes sont dans
   [economie.md](economie.md#grille-de-ravitaillement). Une armée consomme
   d'abord le stock de la case qu'elle contrôle.
 - Hors fief et hors capitale, un château ou un dépôt sans armée dessus est
@@ -40,11 +39,12 @@ décrite dans [`architecture.md`](architecture.md).
   contrôleur du tout. Un village ou un moulin garde en revanche sa production
   neutre même abandonné, dans son propre stock (voir
   [economie.md](economie.md#moulin)).
-- Le flux traverse les cases que le joueur contrôle et celles que personne ne
-  contrôle ni n'occupe ; il atteint sans la traverser une case contrôlée par un
-  autre joueur et n'atteint jamais une case occupée par une armée qui n'est pas
-  la sienne. Une telle armée sur une case de la grille la coupe ; les stocks de
-  cette case restent sur place, consommables par l'occupant.
+- Le flux traverse les cases quel que soit leur contrôleur : seule une armée qui
+  n'est pas celle du joueur l'arrête (la case qu'elle occupe n'est ni atteinte ni
+  traversée) ; une telle armée sur une case de la grille la coupe, et les stocks
+  de cette case restent sur place, consommables par l'occupant. Un château, un
+  village ou un dépôt qu'une armée du joueur occupe contre son contrôleur est un
+  nœud du joueur.
 - La **valeur ravitaillée** `s` d'une armée est la plus grande taille dont le
   coût `2^(s - 1)` tient dans les rations qu'elle atteint (`s = 0` si aucune ne
   l'atteint).

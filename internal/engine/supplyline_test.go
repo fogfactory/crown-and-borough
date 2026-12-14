@@ -52,7 +52,7 @@ func TestFindSupplyLineUsesGridRangeAndReconstructsPath(t *testing.T) {
 	}
 }
 
-func TestFindSupplyDoesNotCrossEnemyTerritoryWithoutArmy(t *testing.T) {
+func TestFindSupplyTraversesEnemyTerritoryWithoutArmy(t *testing.T) {
 	for _, test := range []struct {
 		name string
 		kind models.InfraType
@@ -87,46 +87,28 @@ func TestFindSupplyDoesNotCrossEnemyTerritoryWithoutArmy(t *testing.T) {
 			}}
 			validateTestState(t, state)
 
-			// The territory of another player is reached but not crossed: the army
-			// beyond it is out of the supply of AAA.
 			line, err := FindSupplyLine(state, testBalance(), "DDD")
 			if err != nil {
 				t.Fatalf("FindSupplyLine: %v", err)
 			}
-			if line.Source != nil || len(line.Path) != 0 || len(line.Reachable) != 0 {
-				t.Errorf("line = %#v, want no source, path or reachable cell beyond P2's BBB", line)
+			if line.Source == nil || *line.Source != "AAA" || line.Distance != 3 {
+				t.Errorf("line = %#v, want source AAA at distance 3", line)
+			}
+			if want := []models.TerritoryID{"AAA", "BBB", "CCC", "DDD"}; !reflect.DeepEqual(line.Path, want) {
+				t.Errorf("path = %v, want %v", line.Path, want)
+			}
+			if want := []models.TerritoryID{"AAA", "BBB", "CCC", "DDD"}; !reflect.DeepEqual(line.Reachable, want) {
+				t.Errorf("line reachable = %v, want %v", line.Reachable, want)
 			}
 
 			zone, err := FindSupplyZone(state, testBalance(), "AAA")
 			if err != nil {
 				t.Fatalf("FindSupplyZone: %v", err)
 			}
-			if want := []models.TerritoryID{"AAA", "BBB"}; !reflect.DeepEqual(zone.Reachable, want) {
-				t.Errorf("zone reachable = %v, want %v: BBB is reached, CCC and DDD lie beyond it", zone.Reachable, want)
+			if want := []models.TerritoryID{"AAA", "BBB", "CCC", "DDD"}; !reflect.DeepEqual(zone.Reachable, want) {
+				t.Errorf("zone reachable = %v, want %v", zone.Reachable, want)
 			}
 		})
-	}
-}
-
-func TestFindSupplyCrossesNeutralTerritory(t *testing.T) {
-	state := testState(t,
-		[]models.Territory{
-			supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
-			supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA", "CCC"),
-			supplyTerritory("CCC", "CCC", models.TerrainMountain, "BBB"),
-		},
-		[]models.Army{{ID: "A1", OwnerID: "P1", TerritoryID: "CCC", Size: 2}},
-	)
-	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
-	setCapital(state, "P1", "I1")
-	validateTestState(t, state)
-
-	zone, err := FindSupplyZone(state, testBalance(), "AAA")
-	if err != nil {
-		t.Fatalf("FindSupplyZone: %v", err)
-	}
-	if want := []models.TerritoryID{"AAA", "BBB", "CCC"}; !reflect.DeepEqual(zone.Reachable, want) {
-		t.Errorf("zone reachable = %v, want %v: BBB is nobody's, the flux crosses it", zone.Reachable, want)
 	}
 }
 

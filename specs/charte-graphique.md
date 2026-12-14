@@ -341,15 +341,15 @@ d'autre dans les couches de ravitaillement.
 « Grille » montre la grille de **tous** les joueurs :
 
 - **Lien actif** (deux nœuds du même joueur, joints par une chaîne d'au plus
-  `supply_range` territoires, les siens ou neutres) : **courbe** lisse qui passe
+  `supply_range` territoires, quel que soit leur contrôleur) : **courbe** lisse qui passe
   par chaque territoire de la chaîne (le centre du territoire, ou l'icône du
   nœud), trait **plein** à la teinture du
   joueur, cerné d'`ink-900`.
 - **Lien inactif** (entre le nœud d'un joueur et celui d'un autre, ou une place
   neutre, à au plus `supply_range` territoires) : courbe **creuse**, double filet `ink-900` ouvert sur `paper-map`, un peu plus
   large que les frontières, aux extrémités arrondies.
-- **Lien coupé** par un territoire que tient un autre joueur ou une armée
-  neutre : le lien est interrompu de part et d'autre de ce territoire, avec une
+- **Lien coupé** par un territoire qu'occupe une armée d'un autre joueur ou une
+  armée neutre (le contrôle seul ne coupe jamais) : le lien est interrompu de part et d'autre de ce territoire, avec une
   **barre perpendiculaire** à chaque extrémité, à la teinture du joueur qui coupe
   (gris `ink-500` pour une armée neutre).
 - **Pas de doublon** : un lien dont les segments sont déjà tracés par des liens
@@ -361,7 +361,9 @@ d'autre dans les couches de ravitaillement.
 - **Nœud** (château, village, dépôt de vivres, capitale hors fief ; jamais un
   territoire nu ni un moulin seul) : point plein à la teinture du joueur sur
   l'icône du bâtiment, sans quantité (la carte montre déjà les stocks) ; un nœud
-  occupé par une armée adverse garde son point, sans lien qui le traverse ;
+  occupé par une armée adverse garde son point, sans lien qui le traverse ; le
+  château, village ou dépôt qu'une armée du joueur occupe contre son contrôleur
+  porte aussi le point du joueur (deux points se superposent alors sur la case) ;
   **destination d'un moulin** : flèche en tirets à la teinture du joueur.
 
 « Lignes de ravitaillement » trace **toujours** la ligne de chaque armée, **en

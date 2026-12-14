@@ -190,3 +190,32 @@ func TestWinterTraceFollowsEachStockThroughTheEndOfWinter(t *testing.T) {
 		t.Errorf("LAX trace = %+v, want %+v", got, want)
 	}
 }
+
+func TestWinterNodeOccupiedAgainstItsControllerIsNeitherRepatriatedNorHandedOut(t *testing.T) {
+	for _, stock := range []int{0, 5} {
+		state := winterTestState(t, gridLine(6), []models.Army{{ID: "A1", OwnerID: "P1", TerritoryID: "LBX", Size: 1}})
+		addInfrastructure(state, models.Infrastructure{ID: "I0", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "LAX"})
+		setCapital(state, "P1", "I0")
+		addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "LBX"})
+		addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "LCX"})
+		state.Fiefs = []models.Fief{{
+			ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "LCX",
+			Territories: []models.TerritoryID{"LCX", "LBX", "LDX"}, OwnerID: "P2",
+		}}
+		setTerritoryResources(state, "LAX", 8)
+		setTerritoryResources(state, "LBX", stock)
+		validateTestState(t, state)
+
+		resolution, err := ResolveWinter(state, testBalance(), nil)
+		if err != nil {
+			t.Fatalf("ResolveWinter: %v", err)
+		}
+		// Nothing left, nothing received: the stock only goes through the conservation.
+		if got, want := resolution.State.TerritoryStates["LBX"].Resources, (stock+1)/2; got != want {
+			t.Errorf("occupied village stock = %d, want %d (stock %d: no repatriation, no handout)", got, want, stock)
+		}
+		if got := resolution.State.TerritoryStates["LAX"].Resources; got != 4 {
+			t.Errorf("capital stock = %d, want 4 (stock %d of the village: nothing repatriated or handed out)", got, stock)
+		}
+	}
+}

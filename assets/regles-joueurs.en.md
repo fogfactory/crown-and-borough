@@ -332,15 +332,13 @@ An army of `N` troops needs `{{cost_base}}^(N − 1)` rations:
    **nodes** (active castles and villages, supply depots, your capital outside a
    fief) linked together. A bare territory, or one holding only a mill, is not a
    node. An army is never a node. Two nodes are linked by a chain of at most
-   **{{supply_range}} adjacent territories** that you control (your fiefs, your
-   capital, the territories one of your armies holds) or that nobody controls or
-   occupies. A territory controlled by another player, or
-   occupied by an army that is not yours (another player's or a neutral army),
-   cuts the chain. The range follows the same rule: it does not go through a
-   territory controlled by another player. An army within **{{supply_range}} territories** of a node
+   **{{supply_range}} adjacent territories**, whoever controls them. Only a
+   territory occupied by an army that is not yours (another player's or a
+   neutral army) cuts the chain, and the same army stops the range. An army within **{{supply_range}} territories** of a node
    draws on **every stock of the grid**, nearest first; the range is the same
    from every node. A node the enemy occupies stays your node but belongs to no
-   grid. An army first eats the stock of the territory it controls.
+   grid; a castle, village or depot that one of your armies occupies in enemy land is a
+   node of yours too. An army first eats the stock of the territory it controls.
 
 ![A territory card: resources, army, nobles present](/rules/en/territory.webp)
 

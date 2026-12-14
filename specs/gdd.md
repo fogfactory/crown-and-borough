@@ -787,18 +787,19 @@ demande à ravitailler.
 
 La **grille** d'un joueur est l'ensemble de ses nœuds (châteaux et villages
 actifs, dépôts de vivres, capitale hors fief ; jamais une armée) reliés entre eux
-par des chaînes d'au plus `supply_range` territoires adjacents qu'il contrôle ou
-qui ne sont ni contrôlés ni occupés ; un territoire contrôlé par un autre joueur,
-ou occupé par une armée qui n'est pas la sienne, coupe la chaîne (voir [economie.md](economie.md#grille-de-ravitaillement)).
+par des chaînes d'au plus `supply_range` territoires adjacents, quel que soit
+leur contrôleur ; seule une case occupée par une armée qui n'est pas la sienne
+coupe la chaîne (voir [economie.md](economie.md#grille-de-ravitaillement)).
 Les stocks de ses châteaux, villages et moulins forment les sources de
 ravitaillement ; une armée à portée d'une case de la grille tire sur **tous les
 stocks de la grille**, du plus proche au plus lointain. Un château ou un
 village en ruine (section 7) n'est pas une source, sauf le château capitale
 d'un fief. Une armée consomme en priorité le stock de sa case lorsqu'elle la
-contrôle. Le flux traverse les cases que le joueur contrôle et celles que personne
-ne contrôle ni n'occupe ; il atteint sans la traverser une case contrôlée par un
-autre joueur et n'atteint jamais une case occupée par une armée qui n'est pas la
-sienne : une telle armée sur une case de la grille la **coupe** en deux. Les stocks
+contrôle. Le flux traverse les cases quel que soit leur contrôleur et
+n'est arrêté que par une armée qui n'est pas celle du joueur : la case qu'elle
+occupe n'est ni atteinte ni traversée, et elle **coupe** en deux une grille dont
+elle tient une case. Un château, un village ou un dépôt qu'une armée du joueur
+occupe contre son contrôleur est un nœud du joueur. Les stocks
 d'une case **occupée contre son contrôleur** (titres.md) restent sur place :
 le contrôleur n'y a plus accès, et ils servent de source à l'occupant, au plus
 proche. La portée de ravitaillement est de 3 cases (`supply_range`) depuis

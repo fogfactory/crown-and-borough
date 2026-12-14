@@ -117,7 +117,7 @@ func TestSupplyCutGridFeedsOnlyThePartInRange(t *testing.T) {
 func TestSupplyOccupantEatsOccupiedVillageStock(t *testing.T) {
 	state := testState(t, gridLine(6), []models.Army{
 		{ID: "B1", OwnerID: "P2", TerritoryID: "LBX", Size: 1},
-		{ID: "B2", OwnerID: "P2", TerritoryID: "LCX", Size: 2},
+		{ID: "B2", OwnerID: "P2", TerritoryID: "LEX", Size: 2},
 		{ID: "A1", OwnerID: "P1", TerritoryID: "LAX", Size: 1},
 	})
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "LAX"})
@@ -137,7 +137,7 @@ func TestSupplyOccupantEatsOccupiedVillageStock(t *testing.T) {
 		t.Errorf("B1 draw sources = %v, want %v: its own cell", drawnSources(ctx.supplyConsumption["B1"].draws), want)
 	}
 	if want := []models.TerritoryID{"LBX"}; !slices.Equal(drawnSources(ctx.supplyConsumption["B2"].draws), want) {
-		t.Errorf("B2 draw sources = %v, want %v: LCX is next to the occupied village (the flux of the occupant does not cross P1 territory further)", drawnSources(ctx.supplyConsumption["B2"].draws), want)
+		t.Errorf("B2 draw sources = %v, want %v: LEX is 3 steps from the occupied village", drawnSources(ctx.supplyConsumption["B2"].draws), want)
 	}
 	if stock := ctx.state.TerritoryStates["LBX"].Resources; stock != 0 {
 		t.Errorf("LBX stock = %d, want 0: the occupants ate it", stock)

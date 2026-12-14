@@ -341,7 +341,7 @@ func (ctx *resolutionContext) winterGridOf(playerID models.PlayerID, targetID mo
 		}
 	}
 	for _, grid := range grids {
-		if _, reached := ctx.gridCoverage(grid, playerID, ctx.controllerAtStart)[targetID]; reached {
+		if _, reached := ctx.gridCoverage(grid, playerID)[targetID]; reached {
 			return grid, true
 		}
 	}
@@ -685,6 +685,10 @@ func (ctx *resolutionContext) distributeFromCapital(ownerID models.PlayerID, cap
 		for _, nodeID := range ctx.gridOrderFrom(grid, capitalID) {
 			if ctx.state.TerritoryStates[capitalID].Resources <= 1 {
 				return
+			}
+			if ctx.occupiedAgainstStartController(nodeID, ctx.currentArmyAt(nodeID)) {
+				// A node the player occupies against its controller receives nothing.
+				continue
 			}
 			if ctx.state.TerritoryStates[nodeID].Resources != 0 ||
 				!(ctx.hasActiveSettlement(nodeID) || ctx.hasInfrastructure(nodeID, models.InfraTypeSupplyDepot)) {

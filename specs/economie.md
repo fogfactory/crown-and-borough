@@ -377,26 +377,30 @@ Issue : [#927](https://github.com/fogfactory/crown-and-borough/issues/927).
 
 Les **nœuds** d'un joueur sont ses châteaux et ses villages actifs, ses dépôts
 de vivres et sa capitale hors fief ; une case de fief nue, ou qui ne porte qu'un
-moulin, n'est pas un nœud. Un nœud occupé par une armée adverse reste un nœud de
-son contrôleur (il se dessine avec son stock) sans appartenir à aucune grille :
-le contrôleur n'a plus accès à son stock, et l'occupant le consomme (voir
-« Territoire occupé contre son contrôleur » dans « Production physique »).
+moulin, n'est pas un nœud. Un château, un village actif ou un dépôt de vivres
+qu'une armée du joueur **occupe** contre son contrôleur est aussi un nœud de ce
+joueur (une grille d'un seul nœud, ou reliée à ses grilles par des chaînes de
+territoires, selon la règle ci-dessous) : son stock n'est accessible qu'à l'occupant et n'est
+ni rapatrié ni réparti en hiver. Pour son contrôleur, ce nœud reste un nœud
+sans appartenir à aucune grille (il se dessine avec son point, sans lien qui le
+traverse) : le contrôleur n'a plus accès à son stock (voir « Territoire occupé
+contre son contrôleur » dans « Production physique »).
 
 Une armée n'est jamais un nœud : seule l'infrastructure l'est, que l'armée s'y
 tienne ou non.
 
 La **grille** d'un joueur est un ensemble de nœuds reliés entre eux. Deux nœuds
 sont reliés lorsqu'une chaîne de territoires adjacents (adjacence de soutien)
-d'**au plus `supply_range` cases** les joint, dont chaque territoire est
-**contrôlé** par ce joueur (territoires de ses fiefs, sa capitale, les cases
-qu'une de ses armées tient) ou n'est ni contrôlé ni occupé : un territoire
-neutre, sans armée, ne coupe rien (liaison à travers des territoires neutres).
-Les territoires nus du joueur relient donc des nœuds sans en être. Un
-territoire **contrôlé par un autre joueur**, ou **occupé** par une armée qui
-n'est pas celle du joueur (armée d'un autre joueur ou armée neutre), coupe la
-chaîne. Deux nœuds séparés de plus de `supply_range` cases, même par des
-territoires du joueur, appartiennent à deux grilles. Chaque ensemble de nœuds
-reliés forme une grille ; un village isolé forme une grille d'un seul nœud.
+d'**au plus `supply_range` cases** les joint. Le contrôle d'un territoire ne
+coupe jamais la chaîne : elle traverse les territoires du joueur, les
+territoires neutres (liaison à travers des territoires neutres) et ceux qu'un
+autre joueur contrôle. Seule l'**occupation** la coupe : une case occupée par
+une armée qui n'est pas celle du joueur (armée d'un autre joueur ou armée
+neutre) n'est pas franchie. Deux nœuds séparés de plus de `supply_range` cases,
+même par des territoires du joueur, appartiennent à deux grilles. Chaque
+ensemble de nœuds reliés forme une grille ; un village isolé forme une grille
+d'un seul nœud. Les cases d'une grille que la carte met en avant sont ses
+nœuds et les territoires du joueur sur ses chaînes.
 
 - La portée de ravitaillement `supply_range` (3 cases) est la même depuis
   chaque nœud de la grille. Un dépôt de vivres contrôlé, non occupé et relié à
@@ -405,14 +409,14 @@ reliés forme une grille ; un village isolé forme une grille d'un seul nœud.
   château ou un dépôt hors fief et hors capitale perd sa valeur dès que sa case
   n'est contrôlée par personne ([#215](https://github.com/fogfactory/crown-and-borough/issues/215)).
 - Le **flux** d'une grille, qui mesure la portée depuis chacun de ses nœuds,
-  suit la même règle de coupure que les liens : il traverse les cases que le
-  joueur contrôle et celles que personne ne contrôle ni n'occupe (territoires
-  neutres), atteint sans la traverser une case contrôlée par un autre joueur, et
-  n'atteint jamais une case occupée par une armée qui n'est pas celle du joueur
-  (armée d'un autre joueur ou armée neutre). Une armée au-delà d'un territoire
-  contrôlé par un autre joueur est donc hors de portée par ce chemin. Le
-  transfert de ressources, lui, mesure sa portée sans tenir compte des armées
-  (voir « Transfert de ressources »).
+  traverse les cases quel que soit leur contrôleur : seule une **armée qui n'est
+  pas celle du joueur** (armée d'un autre joueur ou armée neutre) l'arrête, et la
+  case qu'elle occupe n'est ni atteinte ni traversée. Une armée qui a pris le
+  premier village d'un fief peut donc viser l'objectif suivant, à portée au-delà
+  de territoires que l'ennemi contrôle, sans avoir à sécuriser le flux. Les
+  liens entre nœuds, eux, sont coupés par une case contrôlée par un autre
+  joueur. Le transfert de ressources mesure sa portée sans tenir compte des
+  armées (voir « Transfert de ressources »).
 - Une armée à portée d'une case d'une grille tire sur **tous les stocks de
   cette grille** (châteaux, villages, moulins et caches), du plus proche au
   plus lointain. Une armée à portée de plusieurs grilles tire sur toutes.

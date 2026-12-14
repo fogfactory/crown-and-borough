@@ -344,16 +344,14 @@ en hiver. Une armée de `N` troupes demande `{{cost_base}}^(N − 1)` rations :
    **nœuds** (châteaux et villages actifs, dépôts de vivres, capitale hors fief)
    reliés entre eux. Un territoire nu ou qui ne porte qu'un moulin n'est pas un
    nœud. Une armée n'est jamais un nœud. Deux nœuds sont reliés par une chaîne
-   d'au plus **{{supply_range}} cases** de territoires adjacents que tu contrôles
-   (tes fiefs, ta capitale, les cases que tient une de tes armées) ou que
-   personne ne contrôle ni n'occupe. Un territoire contrôlé par
-   un autre joueur, ou occupé par une armée qui n'est pas la tienne (armée
-   d'un autre joueur ou armée neutre), coupe la chaîne ; la portée suit la même règle et ne traverse pas un
-   territoire contrôlé par un autre joueur. Une armée située à
+   d'au plus **{{supply_range}} cases** de territoires adjacents, quel que soit
+   leur contrôleur. Seul un territoire occupé par une armée qui n'est pas la
+   tienne (armée d'un autre joueur ou armée neutre) coupe la chaîne, et la même
+   armée arrête la portée. Une armée située à
    **{{supply_range}} cases** ou moins d'un nœud puise dans **tous les stocks de
    la grille**, du plus proche au plus lointain ; la portée est la même depuis
    chaque nœud. Un nœud que l'ennemi occupe reste ton nœud, mais n'appartient
-   plus à aucune grille. Une armée mange d'abord le stock de la case
+   plus à aucune grille ; un château, un village ou un dépôt que l'une de tes armées occupe en terre ennemie est aussi un nœud à toi. Une armée mange d'abord le stock de la case
    qu'elle contrôle.
 
 ![Fiche d'un territoire : ressources, armée, nobles présents](/rules/fr/territory.webp)

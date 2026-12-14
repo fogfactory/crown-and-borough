@@ -321,7 +321,7 @@ func (ctx *resolutionContext) ghostGrids(ownerID models.PlayerID) []ghostGrid {
 	grids := ctx.buildGrids(ownerID, ctx.controllerNow, true)
 	ghosts := make([]ghostGrid, 0, len(grids))
 	for _, grid := range grids {
-		ghosts = append(ghosts, ghostGrid{cells: grid.cells, reach: ctx.coverageBFS(grid.nodes, ownerID, ctx.controllerNow, true)})
+		ghosts = append(ghosts, ghostGrid{cells: grid.cells, reach: ctx.rangeReach(grid.nodes)})
 	}
 	return ghosts
 }
@@ -343,7 +343,7 @@ func (ctx *resolutionContext) cutLines(plan *supplyPlan, army models.Army, reach
 		if index := slices.IndexFunc(ghosts, func(ghost ghostGrid) bool { return slices.Contains(ghost.cells, sourceID) }); index >= 0 {
 			reach = ghosts[index].reach
 		} else {
-			reach = ctx.coverageBFS([]models.TerritoryID{sourceID}, plan.ownerID, ctx.controllerNow, true)
+			reach = ctx.rangeReach([]models.TerritoryID{sourceID})
 		}
 		if _, inRange := reach[army.TerritoryID]; !inRange {
 			continue
