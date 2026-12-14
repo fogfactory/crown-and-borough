@@ -488,11 +488,15 @@ simultanée des ordres d'armée :
 - la révolte est une carte bonus conditionnelle qui crée des armées `NEUTRAL`
   sur un territoire, ou qui rend `NEUTRAL` une armée affamée (section 5).
 
-La boucherie (`P BO AAA BBB`) est une carte bonus jouée sur une attaque : son
-effet est appliqué à la résolution du combat visé, avec les pertes du sacrifice
-et avant les retraites. Chaque adversaire de l'attaque perd au moins une
-troupe, qu'elle réussisse ou non ; une armée réduite à zéro est détruite sans
-retraite et ses nobles libres sont capturés par l'attaquant.
+La boucherie (`P BO AAA BBB`) est une carte bonus jouée sur une attaque, sans
+mise ni noble exigés : avec les pertes du sacrifice et avant les retraites,
+chaque adversaire de l'attaque (le défenseur et les autres armées qui attaquent
+la case, hors soutiens et armées de l'attaquant) perd au moins une troupe, plus
+une par boucherie supplémentaire sur la même attaque. Les pertes valent celles
+du sacrifice de l'attaquant s'il l'emporte, la moitié arrondie à l'inférieur
+sinon. Une armée réduite à zéro est détruite sans retraite ; ses nobles libres
+sont capturés par l'armée attaquante, ou meurent si elle a disparu dans la même
+résolution. Détail dans [`boucherie.md`](boucherie.md).
 
 Le détail des cartes est suivi dans [`ordres-speciaux.md`](ordres-speciaux.md).
 

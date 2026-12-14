@@ -860,8 +860,8 @@ its sacrifice (0 without a stake): if the attack wins, each adversary loses
 `max(1, ⌊L / 2⌋)`. Each additional Butchery played on the same attack adds one
 troop to the losses, which are capped at the size of the army. An army reduced
 to zero is destroyed with no retreat and its free nobles are captured by the
-attacking army; an Ambush played on the same attack then has nothing to
-capture.
+attacking army, or die if that army has vanished in the same resolution; an
+Ambush played on the same attack then has nothing to capture.
 
 **Assassination and Justice.** An assassination is unsigned: only the
 commissioner and those who investigate the victim or the commissioner know

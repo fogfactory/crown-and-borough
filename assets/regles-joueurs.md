@@ -895,7 +895,8 @@ adversaire perd `max(1, L)` troupes ; si elle échoue, statu quo compris, il en
 perd `max(1, ⌊L / 2⌋)`. Chaque Boucherie jouée en plus sur la même attaque ajoute une troupe
 aux pertes, qui sont bornées à la taille de l'armée. Une armée réduite à zéro est
 détruite sans retraite et ses nobles libres sont capturés par l'armée
-attaquante ; l'Embuscade jouée sur la même attaque n'a alors rien à capturer.
+attaquante, ou meurent si elle a disparu dans la même résolution ;
+l'Embuscade jouée sur la même attaque n'a alors rien à capturer.
 
 **Assassinat et Justice.** L'assassinat n'est pas signé : seuls le
 commanditaire et ceux qui enquêtent sur la victime ou le commanditaire
