@@ -27,6 +27,7 @@ réordonnancement.
 | Frontières infranchissables | [`frontieres.md`](frontieres.md) ([#923](https://github.com/fogfactory/crown-and-borough/issues/923)) | — | Socle actuel ; cassant (`develop`) |
 | Plafond de troupes | [`plafond-troupes.md`](plafond-troupes.md) ([#928](https://github.com/fogfactory/crown-and-borough/issues/928)) | — | Titres, Succession ; cassant (`develop`) |
 | Sacrifice d'armées | [`sacrifice.md`](sacrifice.md) ([#917](https://github.com/fogfactory/crown-and-borough/issues/917)) | — | Socle actuel, Succession ; cassant (`develop`) |
+| Boucherie | [`boucherie.md`](boucherie.md) ([#930](https://github.com/fogfactory/crown-and-borough/issues/930)) | — | Sacrifice, Ordres spéciaux ; validé, cassant (`develop`) |
 | Ordres spéciaux | [`ordres-speciaux.md`](ordres-speciaux.md) | [Ordres spéciaux & Calamités](https://github.com/fogfactory/crown-and-borough/milestone/4) | Socle actuel |
 | Résolution de l'hiver | [`hiver.md`](hiver.md) | [Religieux](https://github.com/fogfactory/crown-and-borough/milestone/5) | Titres, Religieux, Succession, Dames |
 | Religieux | [`religieux.md`](religieux.md) | [Religieux](https://github.com/fogfactory/crown-and-borough/milestone/5) | Titres, Cartographie |
