@@ -166,6 +166,10 @@ const (
 	// EventTypeArmyRevolt is the outcome of the revolt cards played on one
 	// starving army: Troops is their summed roll, SizeBefore the army's size.
 	EventTypeArmyRevolt EventType = "army_revolt"
+	// EventTypeSacrifice is the troops an army loses to the stake of its attack
+	// (specs/sacrifice.md): Troops is the loss, SizeBefore and SizeAfter the
+	// army, Reason "capped" when the stake was cut to the army size.
+	EventTypeSacrifice EventType = "sacrifice"
 )
 
 // Outcome is the execution result of one current order.
@@ -197,9 +201,11 @@ type CombatContender struct {
 	Force   int             `json:"force"`
 	// Supported is the part of Force that comes from the supports the side
 	// received; the rest is the army's own strength, fortification and noble.
-	Supported  int  `json:"supported,omitempty"`
-	NobleBonus int  `json:"nobleBonus,omitempty"`
-	Defender   bool `json:"defender"`
+	Supported  int `json:"supported,omitempty"`
+	NobleBonus int `json:"nobleBonus,omitempty"`
+	// Stake is the part of Force wagered by the attacker (specs/sacrifice.md).
+	Stake    int  `json:"stake,omitempty"`
+	Defender bool `json:"defender"`
 	// Tunnel marks an attack carried by a tunnel card: it ignored the
 	// fortifications of its target.
 	Tunnel bool `json:"tunnel,omitempty"`

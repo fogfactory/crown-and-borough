@@ -5,16 +5,16 @@
 donc changement cassant pour les parties en cours). Extrait de
 [#787](https://github.com/fogfactory/crown-and-borough/issues/787) (idée n° 2).
 
-**Statut :** spécification proposée, non implémentée. Ce fichier propose un
-changement : la comparaison avec `gdd.md` (section 5) y est attendue et
-disparaît à l'implémentation, où seule la règle finale est reportée dans
-`gdd.md` et les règles joueurs (FR/EN).
+**Statut :** implémenté (`internal/engine/sacrifice.go`). Ce fichier décrit la
+règle telle qu'elle est implémentée ; `gdd.md` et les règles joueurs (FR/EN) en
+donnent la version destinée aux joueurs.
 
 ## Principe
 
-Aujourd'hui un combat ne détruit aucune troupe : le perdant recule. Une armée
-commandée par un noble libre de sa couleur peut parier des troupes sur une
-attaque pour la renforcer, au risque de les perdre.
+Un combat ne détruit aucune troupe par lui-même : le perdant recule. Le
+sacrifice est la seule attrition de combat : une armée commandée par un noble
+libre de sa couleur peut parier des troupes sur une attaque pour la renforcer,
+au risque de les perdre.
 
 ## Syntaxe
 
@@ -24,14 +24,18 @@ XXX A YYY n
 
 `n` est un entier optionnel (≥ 1, absent = 0) : la **mise**. Si elle dépasse la
 taille de l'armée au moment de l'exécution, elle est ramenée à cette taille et
-le rapport porte un avertissement (`sacrifice_capped`) : l'ordre reste valide,
+l'événement `sacrifice` du rapport porte la raison `capped` : l'ordre reste valide,
 ce qui simplifie les ordres en boucle dont l'armée rétrécit.
 
 Rejets :
 
 - `sacrifice_no_noble` : l'armée n'est pas commandée par un noble libre de sa
   couleur présent sur `XXX` ;
-- la mise ne s'applique qu'à l'ordre `A` (ni manœuvre, ni soutien, ni pillage).
+- `invalid_stake` : mise négative, possible seulement par une chaîne envoyée
+  telle quelle à l'API ; la syntaxe texte refuse déjà `0` et les valeurs non
+  numériques (`invalid_amount`) ;
+- la mise ne s'applique qu'à l'ordre `A` (ni manœuvre, ni soutien, ni pillage) ;
+  une armée affamée ne peut pas attaquer, donc ne mise pas.
 
 ## Résolution
 
@@ -48,6 +52,9 @@ Rejets :
   jour du contrôle ; une armée qui se retire (délogée en cours de tour) a déjà
   payé sa mise.
 - Un noble ne compte pas dans les pertes.
+- Le rapport porte un événement `sacrifice` (pertes, taille avant et après),
+  absent quand la victoire n'a rien coûté ; une armée anéantie ajoute un
+  événement `army_destroyed` de raison `sacrifice`.
 
 Exemple : armée de 3 avec noble, `xxx A YYY 2` → force `3 + 1 + 2 = 6`.
 Échec : l'armée est réduite à 1. Victoire contre une force de 5 : réduite à 1.

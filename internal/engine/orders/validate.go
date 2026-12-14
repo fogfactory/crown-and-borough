@@ -106,6 +106,9 @@ func validateAttack(indexes gameIndexes, order models.Order, positionExists bool
 	if len(order.TargetIDs) > 1 {
 		errors = append(errors, orderValidationError(order, "too_many_targets", "error.validation.too_many_targets", "A"))
 	}
+	if order.Stake < 0 {
+		errors = append(errors, orderValidationError(order, "invalid_stake", i18n.ValidationSacrificeStake))
+	}
 	targetID := order.TargetIDs[0]
 	if positionExists && indexes.territoriesByID[targetID] != nil && !crosses(indexes, models.ReachAttack, order.PositionID, targetID) {
 		errors = append(errors, orderValidationError(order, ValidationCodeNotAdjacent, i18n.ValidationNotAdjacentAttack, territoryReference(indexes, targetID), territoryReference(indexes, order.PositionID)))

@@ -72,6 +72,7 @@ func resolveContests(ctx *resolutionContext) (err error) {
 	ctx.dislodgeBeatenRebels()
 	ctx.emitCombatEvents()
 	ctx.applyContestOutcomes()
+	ctx.settleSacrifices(adj)
 	return nil
 }
 
@@ -144,7 +145,8 @@ func (adj *adjudicator) contestResults() map[models.TerritoryID]contestResult {
 			attacker := ctx.startArmiesByID[armyID]
 			result.contenders = append(result.contenders, CombatContender{
 				ArmyID: armyID, OwnerID: attacker.OwnerID, Force: force, NobleBonus: nobleCommandBonus(ctx, attacker),
-				Supported: force - ctx.attacks[armyID].size - nobleCommandBonus(ctx, attacker),
+				Stake:     ctx.attacks[armyID].stake,
+				Supported: force - ctx.attacks[armyID].size - ctx.attacks[armyID].stake - nobleCommandBonus(ctx, attacker),
 				Tunnel:    ctx.tunneledAttacks[armyID],
 			})
 			if adj.moves(armyID) {

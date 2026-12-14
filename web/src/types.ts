@@ -69,6 +69,7 @@ export type EventType =
   | 'bad_weather_blocked'
   | 'famine_loss'
   | 'bad_weather_loss'
+  | 'sacrifice'
   | 'famine'
   | 'card_canceled'
   | 'rumor'
@@ -1314,6 +1315,8 @@ export interface CombatContender {
   /** Part of the force that comes from the supports received. */
   supported?: number
   nobleBonus?: number
+  /** Part of the force wagered by the attacker (sacrifice). */
+  stake?: number
   defender?: boolean
   /** The attack was carried by a tunnel card: it ignored the target's fortifications. */
   tunnel?: boolean

@@ -1328,6 +1328,10 @@ const englishMessages = {
   'reports.reason.defense_holds': 'Defense holds',
   'reports.reason.standoff': 'Standoff',
   'reports.reason.combat_lost': 'Combat lost',
+  'reports.reason.sacrifice_no_noble': 'A sacrifice needs a free noble commanding the army.',
+  'reports.reason.sacrifice': 'Army wiped out by its sacrifice',
+  'reports.sacrifice':
+    'Sacrifice at {territory}: {troops} troops lost ({before} → {after})',
   'reports.reason.dislodged': 'Dislodged',
   'reports.reason.support_cut': 'Support cut',
   'reports.reason.support_void': 'Support void',
@@ -3489,6 +3493,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.defense_holds': 'La défense tient',
   'reports.reason.standoff': 'Statu quo',
   'reports.reason.combat_lost': 'Combat perdu',
+  'reports.reason.sacrifice_no_noble': 'Un sacrifice exige un noble libre à la tête de l’armée.',
+  'reports.reason.sacrifice': 'Armée anéantie par son sacrifice',
+  'reports.sacrifice':
+    'Sacrifice à {territory} : {troops} troupes perdues ({before} → {after})',
   'reports.reason.dislodged': 'Délogée',
   'reports.reason.support_cut': 'Soutien coupé',
   'reports.reason.support_void': 'Soutien sans effet',

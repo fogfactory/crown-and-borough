@@ -51,6 +51,10 @@ the free cell next to it, the village beyond...), and fail with an explicit
 error when the map has no such shape: no scenario hard-codes a territory
 trigram.
 
+The `sacrifice` scenario faces a three-troop P1 army led by a noble with two
+P2 armies (four and nine troops): `X A Y n` tries the stake of an attack (the
+start prints the cells).
+
 The `troop-cap` scenario starts a winter with P1 far above its troop cap: the
 marked troops appear on the map, the sheet shows the `troops/cap` counter and
 `D T XXX` dismisses a troop.

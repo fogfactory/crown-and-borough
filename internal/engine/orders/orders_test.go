@@ -176,7 +176,7 @@ ZZZ
 ROS X BOI
 BAD A BOI
 ROS A
-ROS A BOI FOU
+ROS A BOI 1 2
 ROS M
 (ROS A BOI
 `, game)
@@ -861,5 +861,37 @@ func TestParseDemobilizeTroopWinterOrder(t *testing.T) {
 		if _, parseErrors := ParseWinterOrders(text, game); len(parseErrors) == 0 {
 			t.Errorf("ParseWinterOrders(%q) accepted a malformed demobilization", text)
 		}
+	}
+}
+
+func TestParseAttackStake(t *testing.T) {
+	game := orderTestState()
+	chain, parseErrors := ParseChain("JEA\nROS A BOI 2\nROS A BOI\n", game)
+	if len(parseErrors) != 0 {
+		t.Fatalf("ParseChain() errors = %#v", parseErrors)
+	}
+	if got := chain.Orders[0].Stake; got != 2 {
+		t.Errorf("stake = %d, want 2", got)
+	}
+	if got := chain.Orders[1].Stake; got != 0 {
+		t.Errorf("stake without value = %d, want 0", got)
+	}
+	for _, bad := range []string{"0", "-1", "FOU"} {
+		_, parseErrors := ParseChain("JEA\nROS A BOI "+bad+"\n", game)
+		if len(parseErrors) != 1 || parseErrors[0].Code != ParseCodeInvalidAmount {
+			t.Errorf("stake %q: errors = %#v, want one invalid_amount", bad, parseErrors)
+		}
+	}
+}
+
+func TestValidateAttackRejectsNegativeStake(t *testing.T) {
+	game := orderTestState()
+	order := models.Order{Type: models.OrderTypeAttack, PositionID: "ROS", TargetIDs: []models.TerritoryID{"BOI"}, Stake: -1}
+	found := false
+	for _, validationError := range ValidateChain(game, models.Chain{NobleID: "N1", Orders: []models.Order{order}}) {
+		found = found || validationError.Code == "invalid_stake"
+	}
+	if !found {
+		t.Errorf("a negative stake must be rejected")
 	}
 }

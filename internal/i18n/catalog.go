@@ -79,6 +79,7 @@ const (
 	ParseOffensiveSupportDash        = "error.parse.offensive_support_dash"
 	ParseManeuverDestinationRequired = "error.parse.maneuver_destination_required"
 	ParseManeuverCount               = "error.parse.maneuver_count"
+	ParseSacrificeStake              = "error.parse.sacrifice_stake"
 	ParseAssignmentEmptyNoble        = "error.parse.assignment_empty_noble"
 	ParseAssignmentInvalidNoble      = "error.parse.assignment_invalid_noble"
 	ParseAssignmentUnknownNoble      = "error.parse.assignment_unknown_noble"
@@ -165,6 +166,7 @@ const (
 	ValidationDuplicateAssignmentNoble     = "error.validation.duplicate_assignment_noble"
 	ValidationManeuverRestMisplaced        = "error.validation.maneuver_rest_misplaced"
 	ValidationManeuverCounts               = "error.validation.maneuver_counts"
+	ValidationSacrificeStake               = "error.validation.sacrifice_stake"
 	ValidationMultipleWildcards            = "error.validation.multiple_wildcards"
 	ValidationTransferAmount               = "error.validation.transfer_amount"
 	ValidationTransferShape                = "error.validation.transfer_shape"
@@ -235,6 +237,7 @@ func init() {
 	register(ParseSupportShape, "S accepts either one supported position or one position and attack destination", "S accepte une position soutenue, ou une position et une destination d'attaque")
 	register(ParseOffensiveSupportDash, "offensive S requires - before its attack destination", "un S offensif exige - avant sa destination d'attaque")
 	register(ParseManeuverDestinationRequired, "M requires at least one destination code", "M exige au moins un code de destination")
+	register(ParseSacrificeStake, "invalid sacrifice %q: a positive troop count is expected", "sacrifice %q invalide : un nombre de troupes positif est attendu")
 	register(ParseManeuverCount, "invalid troop count %q: expected /N with N >= 1 or +", "effectif %q invalide : /N avec N >= 1 ou + attendu")
 	register(ParseAssignmentEmptyNoble, "a noble assignment contains an empty noble code", "une affectation de nobles contient un code de noble vide")
 	register(ParseAssignmentInvalidNoble, "invalid noble code %q in a noble assignment", "code de noble %q invalide dans une affectation de nobles")
@@ -320,6 +323,7 @@ func init() {
 	register(ValidationUnknownAssignmentNoble, "assigned noble %q does not exist", "le noble affecté %q n'existe pas")
 	register(ValidationDuplicateAssignmentNoble, "noble %q is assigned more than once", "le noble %q est affecté plusieurs fois")
 	register(ValidationManeuverRestMisplaced, "M accepts a single + and only on its last destination", "M accepte un seul + et seulement sur sa dernière destination")
+	register(ValidationSacrificeStake, "the sacrifice of an attack cannot be negative", "le sacrifice d'une attaque ne peut pas être négatif")
 	register(ValidationManeuverCounts, "M destinations need one valid troop count each", "chaque destination de M exige un effectif valide")
 	register(ValidationMultipleWildcards, "D and M accept at most one remaining-nobles wildcard", "D et M acceptent au plus un joker pour les nobles restants")
 	register(ValidationTransferAmount, "T requires a positive amount", "T exige un montant positif")

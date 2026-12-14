@@ -216,6 +216,8 @@ const REASON_KEYS: Record<string, MessageKey> = {
   defense_holds: 'reports.reason.defense_holds',
   standoff: 'reports.reason.standoff',
   combat_lost: 'reports.reason.combat_lost',
+  sacrifice_no_noble: 'reports.reason.sacrifice_no_noble',
+  sacrifice: 'reports.reason.sacrifice',
   dislodged: 'reports.reason.dislodged',
   support_cut: 'reports.reason.support_cut',
   support_void: 'reports.reason.support_void',
@@ -1174,6 +1176,17 @@ function seasonEffectLine(
         ),
       }
     }
+    case 'sacrifice':
+      return {
+        key,
+        owner: effect.owner,
+        label: richTranslate(t, 'reports.sacrifice', {
+          territory: territoryLabel(map, effect.territory, t),
+          troops: effect.troops ?? 0,
+          before: effect.sizeBefore ?? 0,
+          after: effect.sizeAfter ?? 0,
+        }),
+      }
     case 'army_revolt':
       return {
         key,
@@ -1282,6 +1295,7 @@ function groupSeasonEffects(
       case 'famine':
       case 'neutral_army_created':
       case 'army_revolt':
+      case 'sacrifice':
         flat.push(line)
         break
       default:

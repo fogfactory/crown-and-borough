@@ -183,17 +183,26 @@ func parseAttack(
 	if len(fields) == 2 {
 		return models.Order{}, []ParseError{parseMessage(lineNumber, ParseCodeMissingTarget, "error.parse.destination_required", fields[1])}
 	}
-	if len(fields) > 3 {
+	if len(fields) > 4 {
 		return models.Order{}, []ParseError{parseMessage(lineNumber, ParseCodeTooManyTargets, "error.parse.destination_only_one", fields[1])}
 	}
 	targetID, codeErrors := parseTerritory(fields[2], lineNumber, "target", indexes)
 	if len(codeErrors) != 0 {
 		return models.Order{}, codeErrors
 	}
+	stake := 0
+	if len(fields) == 4 {
+		parsed, stakeError := parsePositiveAmount(fields[3], lineNumber, "error.parse.sacrifice_stake")
+		if stakeError != nil {
+			return models.Order{}, []ParseError{*stakeError}
+		}
+		stake = parsed
+	}
 	return models.Order{
 		Type:       models.OrderTypeAttack,
 		PositionID: positionID,
 		TargetIDs:  []models.TerritoryID{targetID},
+		Stake:      stake,
 		Liaison:    liaison,
 	}, nil
 }
