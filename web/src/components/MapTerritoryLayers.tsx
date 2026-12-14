@@ -4,7 +4,12 @@ import { groupBlobs, type GroupBlob } from '@/lib/territory-blob'
 import { playerDisplayName } from '@/lib/player-label'
 import { ArmyGlyph, CONTROL_REACH, ControlShield } from '@/components/MapHeraldry'
 import { infrastructureIconAt } from '@/lib/supply-layers'
-import { FamineMarker, InfrastructureMarker, NobleMarker } from '@/components/MapMarkers'
+import {
+  DemobilizedMarker,
+  FamineMarker,
+  InfrastructureMarker,
+  NobleMarker,
+} from '@/components/MapMarkers'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey } from '@/i18n/messages'
 import { armyDrawingOwner, type ResolvedArms } from '@/lib/heraldry'
@@ -477,6 +482,14 @@ export function LiveLayer({
                 compact={compactArmies}
               />
             </g>
+            {(state.troopCaps?.[army.owner]?.marked?.[territory.id] ?? 0) > 0 && (
+              <DemobilizedMarker
+                x={armyX - 14 * annotationScale}
+                y={armyFeet - 8 * annotationScale}
+                count={state.troopCaps?.[army.owner]?.marked?.[territory.id] ?? 0}
+                scale={annotationScale}
+              />
+            )}
             {army.starving && (
               <FamineMarker
                 x={armyX + 14 * annotationScale}

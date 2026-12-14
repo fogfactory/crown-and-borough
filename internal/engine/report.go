@@ -435,6 +435,10 @@ type RumorReport struct {
 }
 
 type WinterInvestmentReport struct {
+	// Troops and Army tell the troops a recruitment, a D T order or the end of
+	// winter added to or took out of an army.
+	Troops         int                  `json:"troops,omitempty"`
+	Army           models.ArmyID        `json:"army,omitempty"`
 	Kind           EventType            `json:"kind"`
 	Player         models.PlayerID      `json:"player"`
 	Outcome        Outcome              `json:"outcome"`
@@ -830,7 +834,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 				// The public rumor tells that a killing took place, never who ordered it.
 				report.Rumors = append(report.Rumors, RumorReport{Kind: models.CardKindAssassination, Key: "rumor.assassination.killing"})
 			}
-		case EventTypeWinterHandout, EventTypeWinterStock, EventTypeRecruit, EventTypeBuild, EventTypeUpgrade, EventTypeFortify,
+		case EventTypeWinterHandout, EventTypeWinterStock, EventTypeRecruit, EventTypeTroopsDemobilized, EventTypeTroopsDisbanded, EventTypeBuild, EventTypeUpgrade, EventTypeFortify,
 			EventTypeRejected, EventTypeRitual, EventTypeEonIdentity, EventTypeCapitalElected, EventTypeNobleDraw, EventTypeNobleDiscard, EventTypeDignity, EventTypeClaim, EventTypeCardinalPurchase, EventTypeInquiry, EventTypeTrialFiled, EventTypeFiefFounded, EventTypeFiefAssigned, EventTypeFiefAnnexed, EventTypeFiefSplit, EventTypeFiefRankChanged, EventTypeFiefAutoAssigned, EventTypeRoyalAccord, EventTypeFiefGranted:
 			if report.Winter == nil {
 				report.Winter = &WinterReport{Investments: []WinterInvestmentReport{}, Stocks: []WinterStockReport{}, Cards: []CardReport{}, Rumors: []RumorReport{}}
@@ -863,6 +867,8 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 				Territories: append([]models.TerritoryID(nil), event.FiefTerritories...),
 				Reason:      event.Reason,
 				Dignity:     event.Dignity,
+				Troops:      event.Troops,
+				Army:        event.ArmyID,
 			}
 			if event.Type == EventTypeEonIdentity {
 				investment.SecretCode = event.SecretCode

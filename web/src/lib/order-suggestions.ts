@@ -320,6 +320,7 @@ export const WINTER_SLOTS: Record<string, SlotKind[]> = {
   'D A': ['astrologer', 'calamity'],
   'A N': ['ownArmy'],
   'R T': ['own'],
+  'D T': ['ownArmy'],
   'C M': ['own'],
   'C C': ['own'],
   'C D': ['own'],

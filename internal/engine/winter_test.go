@@ -960,6 +960,10 @@ func TestResolveWinterRecruitTroop(t *testing.T) {
 		setTerritoryOwner(state, "BBB", "P1")
 		addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "AAA"})
 		setTerritoryResources(state, "AAA", 1)
+		// A hostage is no free noble to back the recruitment, but it counts
+		// for the troop cap: the two army-held cells keep their troop.
+		addNoble(state, "N1", "ONE", "P1", "AAA")
+		state.Nobles[0].Status = models.NobleStatusHostage
 		validateTestState(t, state)
 
 		resolution, err := ResolveWinter(state, testBalance(), map[models.PlayerID][]models.WinterOrder{

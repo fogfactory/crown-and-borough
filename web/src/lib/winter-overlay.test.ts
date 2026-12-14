@@ -303,3 +303,17 @@ describe('winterSpending', () => {
     expect(spending.get('BRU')).toMatchObject({ spent: 2, remaining: 0 })
   })
 })
+
+describe('demobilization lines', () => {
+  it('draws a valid D T line as a demobilize_troop intention', () => {
+    const [intention] = buildWinterIntentions(
+      [{ line: 1, status: 'applied', type: 'demobilize_troop', territory: 'ROS' }],
+      'D T ROS',
+    )
+    expect(intention).toMatchObject({
+      kind: 'demobilize_troop',
+      valid: true,
+      territory: 'ROS',
+    })
+  })
+})

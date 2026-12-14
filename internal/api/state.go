@@ -83,6 +83,10 @@ type StateView struct {
 	// WinterAids lists, in winter, the possible winter orders of the viewer
 	// (papal sanctions, cardinal purchase, fief sites) with their prices.
 	WinterAids *engine.WinterAids `json:"winterAids,omitempty"`
+	// TroopCaps gives every house its troop cap, its troop total and, in winter,
+	// the troops marked for demobilization per army (specs/plafond-troupes.md).
+	// Armies being public, so are the marks.
+	TroopCaps map[models.PlayerID]engine.TroopCapStatus `json:"troopCaps"`
 	// RevoltTargets lists, outside winter, the territories a Révolte card can
 	// be played on (a public rule: famine, recent tax or trial in the region,
 	// or a player army that starved last turn).
@@ -872,6 +876,7 @@ func projectStateWithForecast(state *models.GameState, viewer *models.PlayerID, 
 		view.OpenElections = engine.ForecastWinterElections(state, balance, *viewer)
 		view.WinterAids = engine.ForecastWinterAids(state, balance, *viewer)
 	}
+	view.TroopCaps = engine.TroopCapStatuses(state, balance)
 	view.RevoltTargets = engine.ForecastRevoltTargets(state, balance)
 	view.AppeasementCostBase = balance.Religion.AppeasementCostBase
 	view.ActiveRegionEffects = append([]models.ActiveRegionEffect(nil), state.ActiveRegionEffects...)

@@ -34,6 +34,20 @@ type OrdersPreview struct {
 	Special []WinterLinePreview
 	// WinterCost is set during winter only.
 	WinterCost *WinterCostPreview
+	// TroopCap is the troop cap of the player once the winter sheet has run,
+	// set during winter only.
+	TroopCap *TroopCapPreview
+}
+
+// TroopCapPreview is the troop cap of the player after the simulated winter
+// sheet: Total is the troops before the end of winter drops the excess, Vanish
+// the troops that would vanish with it.
+type TroopCapPreview struct {
+	Cap    int
+	Total  int
+	Vanish int
+	// Marked is the troops that would vanish, by territory of their army.
+	Marked map[models.TerritoryID]int
 }
 
 // ChainPreview is the parsed content of one submitted chain.
@@ -289,6 +303,20 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 		return fmt.Errorf("engine: preview winter: %w", err)
 	}
 	events := resolution.Events
+	vanish := 0
+	marked := map[models.TerritoryID]int{}
+	for _, event := range events {
+		if event.Type == EventTypeTroopsDisbanded && event.OwnerID == playerID {
+			vanish += event.Troops
+			marked[event.TerritoryID] += event.Troops
+		}
+	}
+	preview.TroopCap = &TroopCapPreview{
+		Cap:    TroopCap(resolution.State, balance.TroopCap, playerID),
+		Total:  troopTotal(resolution.State, playerID) + vanish,
+		Vanish: vanish,
+		Marked: marked,
+	}
 	outcomes := firstOutcomes(events)
 	cost.Conserved = playerStock(resolution.State, playerID)
 	cost.Stocks = winterStockOutcomes(game, resolution.WinterTrace, playerID)

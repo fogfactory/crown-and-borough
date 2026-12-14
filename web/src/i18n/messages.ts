@@ -390,6 +390,7 @@ const englishMessages = {
   'map.rebelArmyMarker': 'Rebel army, size {size}',
   'map.armyMarkerStarving':
     'Army of {owner}, size {size} — starving: defends at reduced strength, cannot attack or support this turn',
+  'map.armyDemobilizedBadge': '{count} troops marked: they vanish at the end of winter',
   'map.armyStarvingBadge':
     'Starving: defends at reduced strength, cannot attack or support this turn',
   'orders.winterTitle': 'Winter orders',
@@ -409,6 +410,11 @@ const englishMessages = {
   'orders.suggestionsOpen': 'Suggest codes (Ctrl+Space or Alt+↓)',
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': 'Winter order diagnostics',
+  'orders.troopCap': 'Troops: {total}/{cap}',
+  'orders.troopCapMarked': 'Armies that would be demobilized ({count})',
+  'orders.troopCapMarkedArmy': '{territory}: {count} troops',
+  'orders.troopCapOver':
+    'Troops: {total}/{cap}, {vanish} would vanish at the end of winter (D T to dismiss them, or raise the cap)',
   'orders.winterCostEstimate': '{spent}/{available} R spent · {left} R left in stock',
   'orders.winterCostGiven':
     '{spent}/{available} R spent, of which {given} given · {left} R left in stock',
@@ -842,6 +848,10 @@ const englishMessages = {
   'reports.winterInfra.supply_depot': 'supply depot',
   'reports.winterInfra.village': 'village',
   'reports.winterDesc.recruit': 'Recruits a troop at {territory}.',
+  'reports.winterDesc.demobilize': 'Dismisses a troop at {territory}.',
+  'reports.winterDesc.disbanded':
+    '{count} troops in excess of the cap vanish at {territory}.',
+  'reports.winterLabel.troopsDisbanded': 'Troop cap: {count} vanish',
   'reports.winterDesc.recruitNoble': 'Recruits {noble} at {territory}.',
   'reports.winterDesc.build': 'Builds a {infra} at {territory}.',
   'reports.winterDesc.upgrade': 'Upgrades the {infra} at {territory}.',
@@ -1237,6 +1247,9 @@ const englishMessages = {
     'The total kept can exceed half of what is left ({before}/{divisor} = {half}): each stock rounds up to the next unit and each node keeps at least 1 R.',
   'reports.reason.target_outside_grids':
     'The target is outside every grid of yours: no stock can pay for it.',
+  'reports.reason.troop_cap_reached':
+    'The troop cap is reached: dismiss troops (D T), recruit a noble or hold more territories first.',
+  'reports.reason.no_army_to_demobilize': 'You have no army on this territory.',
   'reports.reason.troop_requires_adjacent_noble':
     'A free noble must be on the territory or next to it across a plain border or a marsh.',
   'reports.reason.noble_not_prisoner': 'The noble is not a prisoner.',
@@ -2512,6 +2525,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'map.rebelArmyMarker': 'Armée rebelle, taille {size}',
   'map.armyMarkerStarving':
     'Armée de {owner}, taille {size} — affamée : défend à force réduite, ne peut ni attaquer ni soutenir ce tour-ci',
+  'map.armyDemobilizedBadge':
+    '{count} troupes marquées : elles disparaissent à la fin de l’hiver',
   'map.armyStarvingBadge':
     'Affamée : défend à force réduite, ne peut ni attaquer ni soutenir ce tour-ci',
   'orders.winterTitle': "Ordres d'hiver",
@@ -2531,6 +2546,11 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.suggestionsOpen': 'Suggérer des codes (Ctrl+Espace ou Alt+↓)',
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': "Diagnostics des ordres d'hiver",
+  'orders.troopCap': 'Troupes : {total}/{cap}',
+  'orders.troopCapMarked': 'Armées qui seraient démobilisées ({count})',
+  'orders.troopCapMarkedArmy': '{territory} : {count} troupes',
+  'orders.troopCapOver':
+    'Troupes : {total}/{cap}, {vanish} disparaîtraient à la fin de l’hiver (D T pour les licencier, ou relevez le plafond)',
   'orders.winterCostEstimate':
     '{spent}/{available} R dépensées · reste {left} R en stock',
   'orders.winterCostGiven':
@@ -2973,6 +2993,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.winterInfra.supply_depot': 'dépôt de ravitaillement',
   'reports.winterInfra.village': 'village',
   'reports.winterDesc.recruit': 'Recrute une troupe à {territory}.',
+  'reports.winterDesc.demobilize': 'Licencie une troupe à {territory}.',
+  'reports.winterDesc.disbanded':
+    '{count} troupes au-delà du plafond disparaissent à {territory}.',
+  'reports.winterLabel.troopsDisbanded': 'Plafond de troupes : {count} disparaissent',
   'reports.winterDesc.recruitNoble': 'Recrute {noble} à {territory}.',
   'reports.winterDesc.build': 'Construit un {infra} à {territory}.',
   'reports.winterDesc.upgrade': 'Améliore le {infra} de {territory}.',
@@ -3377,6 +3401,9 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Le total conservé peut dépasser la moitié de ce qui reste ({before}/{divisor} = {half}) : chaque stock s’arrondit à l’unité supérieure et chaque nœud garde au moins 1 R.',
   'reports.reason.target_outside_grids':
     'La cible est hors de toutes vos grilles : aucun stock ne peut la payer.',
+  'reports.reason.troop_cap_reached':
+    'Le plafond de troupes est atteint : licenciez des troupes (D T), recrutez un noble ou tenez plus de territoires.',
+  'reports.reason.no_army_to_demobilize': "Vous n'avez pas d'armée sur ce territoire.",
   'reports.reason.troop_requires_adjacent_noble':
     'Un noble libre doit être sur le territoire ou à côté, par une frontière simple ou un marais.',
   'reports.reason.noble_not_prisoner': "Le noble n'est pas prisonnier.",

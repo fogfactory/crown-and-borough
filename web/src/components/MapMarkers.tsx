@@ -364,6 +364,48 @@ export function FamineMarker({ x, y, scale }: { x: number; y: number; scale: num
   )
 }
 
+/**
+ * Troops of an army marked for demobilization (specs/plafond-troupes.md): they
+ * vanish at the end of winter unless the cap rises or the owner dismisses troops.
+ */
+export function DemobilizedMarker({
+  x,
+  y,
+  count,
+  scale,
+}: {
+  x: number
+  y: number
+  count: number
+  scale: number
+}) {
+  const { t } = useLanguage()
+  const radius = 8 * scale
+  return (
+    <g data-demobilized-marker="true" data-count={count} pointerEvents="none">
+      <title>{t('map.armyDemobilizedBadge', { count })}</title>
+      <circle
+        cx={x}
+        cy={y}
+        r={radius}
+        fill={FAMINE_MARKER_COLOR}
+        stroke={MAP_PARCHMENT}
+        strokeWidth={1.5 * scale}
+      />
+      <text
+        x={x}
+        y={y + 3.5 * scale}
+        textAnchor="middle"
+        fontSize={10 * scale}
+        fontWeight={700}
+        fill={MAP_PARCHMENT}
+      >
+        {`−${count}`}
+      </text>
+    </g>
+  )
+}
+
 export function IntentBadge({
   x,
   y,

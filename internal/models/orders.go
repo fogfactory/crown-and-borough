@@ -45,6 +45,7 @@ type WinterOrderType string
 const (
 	WinterOrderTypeRecruitNoble        WinterOrderType = "recruit_noble"
 	WinterOrderTypeRecruitTroop        WinterOrderType = "recruit_troop"
+	WinterOrderTypeDemobilizeTroop     WinterOrderType = "demobilize_troop"
 	WinterOrderTypeBuild               WinterOrderType = "build"
 	WinterOrderTypeElectCapital        WinterOrderType = "elect_capital"
 	WinterOrderTypeTransferNoble       WinterOrderType = "transfer_noble"
@@ -92,7 +93,7 @@ func (t WinterOrderType) IsRoyal() bool {
 // IsValid reports whether a winter order type is known to the winter resolver.
 func (t WinterOrderType) IsValid() bool {
 	switch t {
-	case WinterOrderTypeRecruitNoble, WinterOrderTypeRecruitTroop, WinterOrderTypeBuild,
+	case WinterOrderTypeRecruitNoble, WinterOrderTypeRecruitTroop, WinterOrderTypeDemobilizeTroop, WinterOrderTypeBuild,
 		WinterOrderTypeElectCapital, WinterOrderTypeTransferNoble,
 		WinterOrderTypeHostage, WinterOrderTypeDungeon, WinterOrderTypeTransfer,
 		WinterOrderTypeFoundFief, WinterOrderTypeAssignFief, WinterOrderTypeAnnexTerritory, WinterOrderTypeChangeRank, WinterOrderTypeMarriage,
