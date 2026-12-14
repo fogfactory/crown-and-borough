@@ -65,27 +65,24 @@ func (ctx *resolutionContext) settleSacrifices(adj *adjudicator) {
 		}
 	}
 	var wiped []models.ArmyID
-	for _, armyID := range sortedArmyMap(ctx.attacks) {
-		attack := ctx.attacks[armyID]
-		if attack.stake == 0 {
-			continue
-		}
+	for _, armyID := range sortedArmyMap(losses) {
+		attack, loss := ctx.attacks[armyID], losses[armyID]
 		army := ctx.armiesByID[armyID]
 		before := army.Size
-		army.Size -= losses[armyID]
+		army.Size -= loss
 		if displaced := ctx.dislodged[armyID]; displaced != nil {
 			displaced.army.Size = army.Size
+		}
+		if loss == 0 && !attack.capped {
+			continue
 		}
 		reason := ""
 		if attack.capped {
 			reason = "capped"
 		}
-		if losses[armyID] == 0 && !attack.capped {
-			continue
-		}
 		ctx.events = append(ctx.events, Event{
 			Type: EventTypeSacrifice, Phase: 4, ArmyID: armyID, OwnerID: army.OwnerID,
-			TerritoryID: attack.source, TargetID: attack.target, Troops: losses[armyID],
+			TerritoryID: attack.source, TargetID: attack.target, Troops: loss,
 			SizeBefore: before, SizeAfter: army.Size, Reason: reason,
 		})
 		if army.Size == 0 {
@@ -99,9 +96,9 @@ func (ctx *resolutionContext) settleSacrifices(adj *adjudicator) {
 
 func (ctx *resolutionContext) wipeOutSacrificedArmy(adj *adjudicator, armyID models.ArmyID) {
 	attack := ctx.attacks[armyID]
-	army := *ctx.armiesByID[armyID]
+	ownerID := ctx.armiesByID[armyID].OwnerID
 	var captorID models.ArmyID
-	if held := ctx.startArmyAt(attack.target); held != nil && !adj.dislodged(held.ID) && ctx.commandedByFreeNoble(*held) {
+	if held := ctx.startArmyAt(attack.target); held != nil && !adj.dislodged(held.ID) && !adj.moves(held.ID) && ctx.commandedByFreeNoble(*held) {
 		captorID = held.ID
 	}
 	if record := ctx.records[armyID]; record != nil {
@@ -116,12 +113,12 @@ func (ctx *resolutionContext) wipeOutSacrificedArmy(adj *adjudicator, armyID mod
 	nobles := ctx.noblesAt(attack.source)
 	ctx.removeArmy(armyID)
 	if captorID == "" {
-		ctx.killFreeNobles(army.OwnerID, attack.source, models.DeathCauseSacrifice)
+		ctx.killFreeNobles(ownerID, attack.source, models.DeathCauseSacrifice)
 		return
 	}
 	captor := ctx.armiesByID[captorID]
 	for _, nobleID := range nobles {
-		if noble := ctx.noblesByID[nobleID]; noble != nil && noble.OwnerID == army.OwnerID && noble.Status == models.NobleStatusFree {
+		if noble := ctx.noblesByID[nobleID]; noble != nil && noble.OwnerID == ownerID && noble.Status == models.NobleStatusFree {
 			ctx.captureAmbushed(noble, captor, attack.target)
 		}
 	}

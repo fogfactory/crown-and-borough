@@ -13,6 +13,7 @@ export interface OrderLabelData {
   nobleAssignments?: Record<string, string[]>
   liaison?: LiaisonMode
   amount?: number
+  stake?: number
 }
 
 const ORDER_SYMBOLS: Record<OrderType, string> = {
@@ -71,6 +72,7 @@ export function formatOrderLabel(order: OrderLabelData): string {
       break
     default:
       parts = [order.position, symbol, targets[0] ?? '—']
+      if (order.type === 'attack' && order.stake) parts.push(String(order.stake))
       break
   }
 

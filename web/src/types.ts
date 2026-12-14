@@ -310,6 +310,8 @@ export interface Order {
   nobleAssignments?: Record<string, string[]>
   liaison: LiaisonMode
   amount?: number
+  /** Troops an attack wagers (sacrifice). */
+  stake?: number
   /** Cells of a transfer from its position to its destination, set at reception. */
   path?: string[]
 }

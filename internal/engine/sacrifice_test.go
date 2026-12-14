@@ -119,3 +119,17 @@ func TestSacrificeNeedsAFreeNoble(t *testing.T) {
 		t.Errorf("A1 = %+v, want its 3 troops untouched: the stake needs a free noble", army)
 	}
 }
+
+func TestSacrificeWipeOutIgnoresADefenderThatLeft(t *testing.T) {
+	// A2 (with a noble) attacks away and wins, so it cannot capture the noble
+	// of the army whose stake wipes it out on the cell it left.
+	state := sacrificeLine(t, 2, 9, 2, true)
+	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "TYY", TargetIDs: []models.TerritoryID{"TZZ"}})
+	validateTestState(t, state)
+	after := resolveSacrifice(t, state)
+	for _, noble := range after.Nobles {
+		if noble.ID == "N1" && noble.Status == models.NobleStatusHostage {
+			t.Errorf("N1 = %+v: a defender that left holds nobody", noble)
+		}
+	}
+}
