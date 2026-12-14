@@ -153,7 +153,11 @@ Une armée sans noble dont toutes les troupes disparaissent est supprimée.
   relèvements du plafond) et indique les troupes qui disparaîtraient.
 - Bloc repliable de la feuille d'hiver listant les armées qui seraient
   démobilisées (territoire et nombre de troupes).
-- Badge « −n » sur les armées marquées, sur la carte.
+- Badge « −n » sur les armées marquées, sur la carte : pendant la saisie il
+  reflète ce que la feuille en cours démobiliserait encore (un `D T` ailleurs ou
+  un relèvement du plafond le fait baisser). Les recrutements et licenciements
+  d'un même territoire se résument en une seule pastille « +X » ou « −X » : la
+  variation nette de troupes.
 - Rapport d'hiver : les licenciements `D T` et les troupes disparues en fin
   d'hiver, avec leur armée et leur territoire.
 - Rejets `troop_cap_reached`, `no_army_to_demobilize` et `noble_army_last_troop` expliqués dans les
