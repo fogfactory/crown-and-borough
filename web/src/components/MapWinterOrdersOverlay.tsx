@@ -26,6 +26,10 @@ import {
 const NO_STOCKS = new Map<string, number>()
 
 /** Drafts (sketched or unsaved) are drawn lighter than sealed orders. */
+function isTroopLine(intention: WinterIntention): boolean {
+  return intention.kind === 'recruit_troop' || intention.kind === 'demobilize_troop'
+}
+
 /** `+X` or `−X`: the net troops a territory's winter lines add or remove. */
 function troopVariationLabel(delta: number): string {
   if (delta === 0) return '±0'
@@ -117,8 +121,6 @@ export function WinterOrdersOverlay({
         const builds = localIntentions.filter(
           (intention) => intention.valid && intention.kind === 'build',
         )
-        const isTroopLine = (intention: WinterIntention) =>
-          intention.kind === 'recruit_troop' || intention.kind === 'demobilize_troop'
         const troopLines = localIntentions.filter(
           (intention) => intention.valid && isTroopLine(intention),
         )
