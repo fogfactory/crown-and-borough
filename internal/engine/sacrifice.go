@@ -54,9 +54,11 @@ func (adj *adjudicator) sacrificeLoss(armyID models.ArmyID) int {
 	return min(stake, max(0, needed))
 }
 
-// settleSacrifices deducts the losses of every stake, then removes the armies
-// they wiped out. A noble of a wiped-out army is captured by the army it
-// attacked when that one holds and has a noble, and dies otherwise.
+// settleSacrifices deducts the losses of every stake, then the losses of the
+// slaughter cards (specs/boucherie.md, settled with the sacrifices, before the
+// retreats), then removes the armies they wiped out. A noble of a sacrificed
+// army is captured by the army it attacked when that one holds and has a
+// noble, and dies otherwise.
 func (ctx *resolutionContext) settleSacrifices(adj *adjudicator) {
 	losses := make(map[models.ArmyID]int)
 	for _, armyID := range sortedArmyMap(ctx.attacks) {
@@ -89,9 +91,11 @@ func (ctx *resolutionContext) settleSacrifices(adj *adjudicator) {
 			wiped = append(wiped, armyID)
 		}
 	}
+	ruins := ctx.applySlaughters(losses)
 	for _, armyID := range wiped {
 		ctx.wipeOutSacrificedArmy(adj, armyID)
 	}
+	ctx.destroySlaughtered(ruins)
 }
 
 func (ctx *resolutionContext) wipeOutSacrificedArmy(adj *adjudicator, armyID models.ArmyID) {

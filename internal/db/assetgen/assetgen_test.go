@@ -130,6 +130,7 @@ special_orders:
     seigneurial_tax: 2
     tunnel: 1
     ambush: 1
+    slaughter: 1
     assassination: 1
     justice: 1
   effects:

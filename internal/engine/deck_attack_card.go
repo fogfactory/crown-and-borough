@@ -3,7 +3,7 @@ package engine
 import "github.com/fogfactory/crown-and-borough/internal/models"
 
 // Helpers shared by the cards played on an attack (Tunnel "P SO AAA - BBB",
-// Ambush "P EM AAA BBB"): the validation of the designated attack, its match
+// Ambush "P EM AAA BBB", Slaughter "P BO AAA BBB"): the validation of the designated attack, its match
 // with the attack intents of the turn, and the report event.
 
 // plannedAttack reports whether the player has an army on source whose current

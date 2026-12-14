@@ -1458,6 +1458,50 @@ describe('ReportPanel', () => {
     ).toBeInTheDocument()
   })
 
+  it('reports the troops a slaughter cost an adversary', () => {
+    const slaughterReport: TurnReport = {
+      ...report,
+      seasonEffects: [
+        {
+          kind: 'slaughter',
+          cardKind: 'slaughter',
+          season: 'spring',
+          owner: 'P1',
+          victimOwner: 'P2',
+          army: 'A2',
+          target: 'ROS',
+          territory: 'BRU',
+          troops: 2,
+          sizeBefore: 5,
+          sizeAfter: 3,
+          cards: 1,
+        },
+        {
+          kind: 'slaughter',
+          cardKind: 'slaughter',
+          season: 'spring',
+          owner: 'P1',
+          target: 'ROS',
+          territory: 'BRU',
+          reason: 'slaughter_void',
+        },
+      ],
+    }
+
+    render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={slaughterReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    expect(
+      screen.getByText(/^Slaughter at .*: Two loses 2 troops \(5 → 3\)$/),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/^The slaughter played on the attack from .* had no effect$/),
+    ).toBeInTheDocument()
+  })
+
   it('shows the defense a tunneled attack faced without the fortifications', () => {
     const combatReport: TurnReport = {
       ...report,

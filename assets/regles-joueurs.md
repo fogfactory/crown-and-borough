@@ -833,6 +833,7 @@ annoncées, pour que tu puisses les annuler avec tes cartes.
 | | Impôts | `P TX …` / `P DI …` | Taxe seigneuriale, taxe royale ou dîme. |
 | | Souterrain | `P SO …` | Fait évader un noble, ou fait ignorer les murailles à une attaque. |
 | | Embuscade | `P EM AAA BBB` | Si l'attaque gagne, capture un noble de l'armée vaincue. |
+| | Boucherie | `P BO AAA BBB` | Les adversaires de l'attaque perdent des troupes, qu'elle réussisse ou non. |
 | | Assassinat | `P AS HHH NNN` | Tue `NNN`, en secret. Jouable aussi en hiver. |
 | | Justice | `P JU HHH` | Exécute `HHH` s'il a commandité un assassinat. Jouable aussi en hiver. |
 
@@ -883,6 +884,19 @@ fois par saison :
   échoue sur 4 ou 5, et tue l'ecclésiastique sur 6 ;
 - `P AP HHH TER`, l'apaisement payant et sans risque :
   {{religion.appeasement_cost_base}}^taille R.
+
+**Boucherie.** `P BO AAA BBB` désigne l'attaque de `AAA` vers `BBB`, la tienne
+ou celle d'une armée d'un autre joueur ; elle ne demande ni mise ni noble.
+Chaque adversaire de l'attaque, c'est-à-dire le défenseur et les autres armées
+qui attaquent `BBB` (soutiens et armées de la maison de l'attaquant exclus),
+perd des troupes avant sa retraite éventuelle. Soit `L` les troupes que
+l'armée attaquante perd par son sacrifice (0 sans mise) : si l'attaque l'emporte, chaque
+adversaire perd `max(1, L)` troupes ; si elle échoue, statu quo compris, il en
+perd `max(1, ⌊L / 2⌋)`. Chaque Boucherie jouée en plus sur la même attaque ajoute une troupe
+aux pertes, qui sont bornées à la taille de l'armée. Une armée réduite à zéro est
+détruite sans retraite et ses nobles libres sont capturés par l'armée
+attaquante, ou meurent si elle a disparu dans la même résolution ;
+l'Embuscade jouée sur la même attaque n'a alors rien à capturer.
 
 **Assassinat et Justice.** L'assassinat n'est pas signé : seuls le
 commanditaire et ceux qui enquêtent sur la victime ou le commanditaire
@@ -1089,6 +1103,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 | `P AG HHH TER` · `P AP HHH TER` | Apaisement : rite gratuit · payant |
 | `P SO NNN` · `P SO AAA - BBB` | Souterrain : évasion · attaque sous les murailles |
 | `P EM AAA BBB` | Embuscade |
+| `P BO AAA BBB` | Boucherie |
 | `P AS HHH NNN` | Assassinat (aussi en hiver) |
 | `P JU HHH` | Justice (aussi en hiver) |
 

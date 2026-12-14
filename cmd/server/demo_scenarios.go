@@ -181,6 +181,10 @@ var demoScenarios = map[string]struct {
 		description: "spring; a three-troop P1 army led by a noble faces a four-troop P2 army and a nine-troop P2 army on two free neighbors (the start prints the cells): `X A Y 1` wins at the price of one troop, `X A Y 3` also costs one troop (only what the victory needed), `X A Z 2` fails and costs two troops, `X A Z 3` wipes the army out and captures or kills the noble",
 		apply:       forgeSacrifice,
 	},
+	"slaughter": {
+		description: "spring; the sacrifice situation (a three-troop P1 army led by a noble, a four-troop Y and a nine-troop Z P2 army on two free neighbors, the start prints the cells) and P1 holds Slaughter cards (two when the deck has them): `X A Y 1` wins at the price of one troop, and with `P BO X Y` the army of Y also loses one troop before it retreats; `X A Z` fails, and each `P BO X Z` costs the army of Z one troop more (one, then two); `X A Z 3` with `P BO X Z` wipes the attacker out, and the slaughter still strikes",
+		apply:       forgeSlaughter,
+	},
 	"action": {
 		description: "spring, P1 holds bonus cards; a famine is active, a bad weather is announced (one bent by a ritual)",
 		apply:       forgeAction,
@@ -1079,6 +1083,20 @@ func forgeAmbush(state *models.GameState) error {
 		}
 	}
 	giveSpecialCards(state, "P1", models.CardKindAmbush)
+	return nil
+}
+
+// forgeSlaughter builds the sacrifice situation and gives P1 two Slaughter
+// cards (specs/boucherie.md). The orders to try:
+//
+//	X A Y 1 / P BO X Y           the winning attack, with the slaughter
+//	X A Z   / P BO X Z (twice)   the failing attack, with one or two cards
+//	X A Z 3 / P BO X Z           the attacker wiped out by its sacrifice
+func forgeSlaughter(state *models.GameState) error {
+	if err := forgeSacrifice(state); err != nil {
+		return err
+	}
+	giveSpecialCards(state, "P1", models.CardKindSlaughter, models.CardKindSlaughter)
 	return nil
 }
 

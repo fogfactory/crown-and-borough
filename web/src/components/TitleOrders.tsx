@@ -68,6 +68,7 @@ const PLAYABLE_KINDS: CardKind[] = [
   'seigneurial_tax',
   'tunnel',
   'ambush',
+  'slaughter',
   'assassination',
   'justice',
 ]
@@ -1329,10 +1330,11 @@ export function SpecialCardOrders({
         </span>
       )
     }
-    if (kind === 'ambush') {
+    if (kind === 'ambush' || kind === 'slaughter') {
       return (
         <span key={kind} className="contents">
-          {ambushLauncher({
+          {attackCardLauncher({
+            kind,
             state,
             mapTerritories,
             t,
@@ -1807,13 +1809,25 @@ export function justiceLauncher({
   )
 }
 
+const PLAY_ATTACK_CARD_KEYS = {
+  ambush: 'orders.playAmbush',
+  slaughter: 'orders.playSlaughter',
+} as const
+
+const COMMENT_ATTACK_CARD_KEYS = {
+  ambush: 'orders.comment.ambush',
+  slaughter: 'orders.comment.slaughter',
+} as const
+
 /**
- * The Ambush card, `P EM AAA BBB`, designates the attack from AAA to BBB (the
- * player's own, or another player's as advice): if it wins and the defending
- * army retreats with a noble, the first noble of its owner's line of
- * succession is captured.
+ * The Ambush card, `P EM AAA BBB`, and the Slaughter card, `P BO AAA BBB`,
+ * designate the attack from AAA to BBB (the player's own, or another player's
+ * as advice). Ambush: if it wins and the defending army retreats with a noble,
+ * the first noble of its owner's line of succession is captured. Slaughter: the
+ * adversaries of the attack lose troops.
  */
-function ambushLauncher({
+function attackCardLauncher({
+  kind,
   state,
   mapTerritories,
   t,
@@ -1821,6 +1835,7 @@ function ambushLauncher({
   copies,
   add,
 }: {
+  kind: 'ambush' | 'slaughter'
   state: StateData
   mapTerritories: Territory[]
   t: Translate
@@ -1828,14 +1843,14 @@ function ambushLauncher({
   copies: number
   add: (line: string) => void
 }) {
-  const card = formatCardLabel('ambush', t)
-  const prefix = `P ${shortCode('ambush')}`
+  const card = formatCardLabel(kind, t)
+  const prefix = `P ${shortCode(kind)}`
   const { origins, targets } = attackFieldOptions(state, mapTerritories)
   if (origins.length === 0) return null
   return (
     <OrderLauncher
-      label={t('orders.playAmbush', { card })}
-      title={t('orders.playAmbush', { card })}
+      label={t(PLAY_ATTACK_CARD_KEYS[kind], { card })}
+      title={t(PLAY_ATTACK_CARD_KEYS[kind], { card })}
       disabled={lines.filter((line) => line.startsWith(prefix)).length >= copies}
       fields={[
         { key: 'origin', label: t('orders.field.tunnelOrigin'), options: origins },
@@ -1845,7 +1860,7 @@ function ambushLauncher({
         values.origin && values.target
           ? {
               line: `${prefix} ${values.origin} ${values.target}`,
-              comment: t('orders.comment.ambush', {
+              comment: t(COMMENT_ATTACK_CARD_KEYS[kind], {
                 card,
                 origin: values.origin,
                 target: values.target,
