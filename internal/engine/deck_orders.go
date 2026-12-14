@@ -22,6 +22,7 @@ var cardDefinitions = map[models.CardKind]CardDefinition{
 	models.CardKindSeigneurialTax:  seigneurialTaxCardDefinition{},
 	models.CardKindTunnel:          tunnelCardDefinition{},
 	models.CardKindAmbush:          ambushCardDefinition{},
+	models.CardKindButchery:        butcheryCardDefinition{},
 	models.CardKindAssassination:   assassinationCardDefinition{},
 	models.CardKindJustice:         justiceCardDefinition{},
 }

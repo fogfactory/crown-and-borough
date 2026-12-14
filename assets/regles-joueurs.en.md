@@ -801,6 +801,7 @@ you can cancel them with your cards.
 | | Tax | `P TX …` / `P DI …` | Seigneurial tax, royal tax or tithe. |
 | | Tunnel | `P SO …` | Frees a noble, or lets an attack ignore walls. |
 | | Ambush | `P EM AAA BBB` | If the attack wins, captures a noble of the beaten army. |
+| | Butchery | `P BO AAA BBB` | The adversaries of the attack lose troops, whether it succeeds or not. |
 | | Assassination | `P AS HHH NNN` | Kills `NNN`, in secret. Also playable in winter. |
 | | Justice | `P JU HHH` | Executes `HHH` if they commissioned an assassination. Also playable in winter. |
 
@@ -848,6 +849,19 @@ season:
   fails on 4 or 5, and kills the cleric on 6;
 - `P PQ HHH TER`, the paid, risk-free appeasement:
   {{religion.appeasement_cost_base}}^size R.
+
+**Butchery.** `P BO AAA BBB` designates the attack from `AAA` to `BBB`, yours
+or that of another player's army; it needs no stake and no noble. Every
+adversary of the attack, that is the defender and the other armies attacking
+`BBB` (supporters and armies of the attacker's own house excluded), loses
+troops before any retreat. Let `L` be the troops the attacking army loses to
+its sacrifice (0 without a stake): if the attack wins, each adversary loses
+`max(1, L)` troops; if it fails, status quo included, it loses
+`max(1, ⌊L / 2⌋)`. Each additional Butchery played on the same attack adds one
+troop to the losses, which are capped at the size of the army. An army reduced
+to zero is destroyed with no retreat and its free nobles are captured by the
+attacking army; an Ambush played on the same attack then has nothing to
+capture.
 
 **Assassination and Justice.** An assassination is unsigned: only the
 commissioner and those who investigate the victim or the commissioner know
@@ -1045,6 +1059,7 @@ card. Army orders are free.
 | `P FQ HHH TER` · `P PQ HHH TER` | Appeasement: free rite · paid |
 | `P SO NNN` · `P SO AAA - BBB` | Tunnel: escape · attack under the walls |
 | `P EM AAA BBB` | Ambush |
+| `P BO AAA BBB` | Butchery |
 | `P AS HHH NNN` | Assassination (also in winter) |
 | `P JU HHH` | Justice (also in winter) |
 

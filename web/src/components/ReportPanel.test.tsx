@@ -1458,6 +1458,50 @@ describe('ReportPanel', () => {
     ).toBeInTheDocument()
   })
 
+  it('reports the troops a butchery cost an adversary', () => {
+    const butcheryReport: TurnReport = {
+      ...report,
+      seasonEffects: [
+        {
+          kind: 'butchery',
+          cardKind: 'butchery',
+          season: 'spring',
+          owner: 'P1',
+          victimOwner: 'P2',
+          army: 'A2',
+          target: 'ROS',
+          territory: 'BRU',
+          troops: 2,
+          sizeBefore: 5,
+          sizeAfter: 3,
+          cards: 1,
+        },
+        {
+          kind: 'butchery',
+          cardKind: 'butchery',
+          season: 'spring',
+          owner: 'P1',
+          target: 'ROS',
+          territory: 'BRU',
+          reason: 'butchery_void',
+        },
+      ],
+    }
+
+    render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={butcheryReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    expect(
+      screen.getByText(/^Butchery at .*: Two loses 2 troops \(5 → 3\)$/),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/^The butchery played on the attack from .* had no effect$/),
+    ).toBeInTheDocument()
+  })
+
   it('shows the defense a tunneled attack faced without the fortifications', () => {
     const combatReport: TurnReport = {
       ...report,

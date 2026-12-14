@@ -92,12 +92,13 @@ la carte).
 | bad_weather | 8 | 8 | 13 | 13 | 17 | 17 | 21 |
 | famine | 8 | 8 | 12 | 12 | 16 | 16 | 21 |
 | **Cartes bonus `B`** | 24 | 27 | 39 | 42 | 54 | 57 | 69 |
-| fair_weather | 5 | 7 | 9 | 10 | 13 | 13 | 16 |
-| abundant_harvest | 5 | 6 | 9 | 10 | 13 | 13 | 16 |
-| revolt | 2 | 2 | 3 | 3 | 4 | 5 | 6 |
-| seigneurial_tax | 4 | 4 | 6 | 7 | 8 | 9 | 11 |
-| tunnel | 2 | 2 | 3 | 3 | 4 | 5 | 5 |
+| fair_weather | 5 | 6 | 8 | 9 | 11 | 13 | 15 |
+| abundant_harvest | 5 | 5 | 8 | 9 | 11 | 12 | 14 |
+| revolt | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
+| seigneurial_tax | 3 | 4 | 5 | 6 | 8 | 8 | 10 |
+| tunnel | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
 | ambush | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
+| butchery | 1 | 2 | 3 | 3 | 4 | 4 | 5 |
 | assassination | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
 | justice | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
 | **Total de la pioche** | 42 | 45 | 66 | 69 | 90 | 93 | 114 |
@@ -198,8 +199,9 @@ Aucun noble n'est requis :
   l'évêché. Deux cartes jouées sur le même fief le même tour ne se cumulent pas,
   la seconde est consommée sans effet.
 
-- `P SO NNN`, `P SO XXX`, `P AS HHH NNN`, `P JU HHH` et `P EM AAA BBB` jouent
-  les cartes d'événement Souterrain, Assassinat, Justice et Embuscade, par
+- `P SO NNN`, `P SO XXX`, `P AS HHH NNN`, `P JU HHH`, `P EM AAA BBB` et
+  `P BO AAA BBB` jouent les cartes d'événement Souterrain, Assassinat,
+  Justice, Embuscade et Boucherie, par
   exception à la règle « `TER` est le village seed d'une région » : voir
   [Cartes d'événement](#cartes-dévénement).
 
@@ -297,23 +299,25 @@ joueur.
 
 **Milestone lié :** [Royauté](https://github.com/fogfactory/crown-and-borough/milestone/25).
 
-Quatre cartes tirées du jeu de plateau *Fief* rejoignent le deck d'ordres
+Quatre cartes tirées du jeu de plateau *Fief*, auxquelles s'ajoute la
+Boucherie, rejoignent le deck d'ordres
 spéciaux, au même titre que Beau temps ou Impôts. Chacune se joue au
 printemps, en été ou en automne par un ordre `P` (l'Assassinat et la Justice se
 jouent en toute saison, hiver compris, voir ci-dessous), est gratuite, est consommée à
 la pose (donc défaussée même si l'effet s'avère nul) et a son effet appliqué
 avant le ravitaillement et la résolution des ordres d'armée, sauf l'Embuscade
-dont l'effet est appliqué à la résolution du combat visé. Leurs poids de
+et la Boucherie dont l'effet est appliqué à la résolution du combat visé. Leurs poids de
 tirage sont des entrées de `special_orders.bonus_weights` (`tunnel`,
-`assassination`, `justice`, `ambush`), à calibrer. Un ordre dont une condition
+`assassination`, `justice`, `ambush`, `butchery`), à calibrer. Un ordre dont une condition
 n'est pas remplie est rejeté avec le motif indiqué et ne consomme pas la
 carte. Les cartes jouées le même tour se résolvent dans l'ordre : Souterrain,
-Assassinat, Justice, puis (pendant la résolution des mouvements) Embuscade.
+Assassinat, Justice, puis (pendant la résolution des mouvements) Boucherie, qui se règle avec les
+pertes du sacrifice, et Embuscade, qui se règle avec les retraites.
 
 ### Cartes jouées sur une attaque
 
-Souterrain (`P SO AAA - BBB`) et Embuscade (`P EM AAA BBB`) désignent une
-attaque de `AAA` vers `BBB`, contrôlée à la soumission :
+Souterrain (`P SO AAA - BBB`), Embuscade (`P EM AAA BBB`) et Boucherie
+(`P BO AAA BBB`) désignent une attaque de `AAA` vers `BBB`, contrôlée à la soumission :
 
 - si l'armée sur `AAA` appartient au joueur, son ordre en cours doit être une
   attaque vers `BBB` ;
@@ -461,6 +465,25 @@ armée ([gdd.md](gdd.md), nobles `hostage` par défaut, bâtard au `dungeon`) et
 détenu par l'armée attaquante, donc par son propriétaire (le joueur de la carte
 lorsque l'attaque est la sienne). Sans victoire, sans retraite ou sans noble
 dans l'armée en retraite, la carte est consommée sans effet.
+
+### Boucherie
+
+Carte `butchery`, code `BO`. `P BO AAA BBB` désigne l'attaque de l'origine `AAA`
+vers la cible `BBB`, vérifiée à la soumission (`butchery_no_attack`) selon la
+règle des [cartes jouées sur une attaque](#cartes-jouées-sur-une-attaque). Elle
+ne demande ni mise ni noble sur l'armée attaquante. Avec les pertes du
+sacrifice, avant les retraites et la mise à jour du contrôle, chaque
+**adversaire** de l'attaque (le défenseur et les autres armées qui attaquent
+`BBB`, soutiens et armées du joueur de l'attaquant exclus) perd, borné à sa
+taille : `max(1, L) + (k − 1)` troupes si l'attaque est victorieuse,
+`max(1, ⌊L / 2⌋) + (k − 1)` sinon, statu quo compris, où `L` est la perte réelle de
+l'armée attaquante au titre de son sacrifice (0 sans mise) et `k` le nombre de
+Boucheries jouées sur cette attaque. Une armée réduite à zéro est détruite
+(`army_destroyed`, raison `butchery`) sans retraite, et ses nobles libres sont
+capturés comme à la destruction d'une armée et détenus par l'armée attaquante
+(ils meurent si elle a disparu dans la même résolution). Un événement
+`butchery` par adversaire est public, comme le sacrifice. Les règles complètes
+sont dans [`boucherie.md`](boucherie.md).
 
 ## Cartes prévues
 

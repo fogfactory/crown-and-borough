@@ -128,6 +128,11 @@ type resolutionContext struct {
 	// retreats are known).
 	pendingAmbushes []deckOrderIntent
 	ambushAttacks   map[models.ArmyID]deckOrderIntent
+	// pendingButcheries and butcheryAttacks are the same for the butchery
+	// cards, but an attack may carry several (settled by applyButcheries with
+	// the sacrifices).
+	pendingButcheries []deckOrderIntent
+	butcheryAttacks   map[models.ArmyID][]deckOrderIntent
 	// taxedFiefsThisTurn holds the fiefs whose seigneurial tax successfully
 	// applied this turn (first play only, titres.md "Taxe seigneuriale"): it
 	// doubles their territory income (income.go) and widens revolt
@@ -208,6 +213,7 @@ func newResolutionContext(state *models.GameState, balance assetgen.Balance) *re
 		armyRevoltRolls:       make(map[models.ArmyID]int),
 		tunneledAttacks:       make(map[models.ArmyID]bool),
 		ambushAttacks:         make(map[models.ArmyID]deckOrderIntent),
+		butcheryAttacks:       make(map[models.ArmyID][]deckOrderIntent),
 		taxedFiefsThisTurn:    make(map[models.FiefID]bool),
 		pendingTaxWindowFiefs: make(map[models.FiefID]bool),
 		taxedFiefOwnerAtApply: make(map[models.FiefID]models.PlayerID),

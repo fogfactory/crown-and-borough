@@ -218,6 +218,7 @@ const REASON_KEYS: Record<string, MessageKey> = {
   combat_lost: 'reports.reason.combat_lost',
   sacrifice_no_noble: 'reports.reason.sacrifice_no_noble',
   sacrifice: 'reports.reason.sacrifice',
+  butchery: 'reports.reason.butchery',
   dislodged: 'reports.reason.dislodged',
   support_cut: 'reports.reason.support_cut',
   support_void: 'reports.reason.support_void',
@@ -1047,6 +1048,24 @@ function seasonEffectLine(
                 territory: territoryLabel(map, effect.territory, t),
               }),
       }
+    case 'butchery':
+      return {
+        key,
+        owner: effect.victimOwner,
+        label:
+          effect.reason === 'butchery_void'
+            ? richTranslate(t, 'reports.butcheryVoid', {
+                source: territoryLabel(map, effect.target, t),
+                territory: territoryLabel(map, effect.territory, t),
+              })
+            : richTranslate(t, 'reports.butchery', {
+                owner: playerLabel(players, effect.victimOwner, t),
+                territory: territoryLabel(map, effect.territory, t),
+                troops: effect.troops ?? 0,
+                before: effect.sizeBefore ?? 0,
+                after: effect.sizeAfter ?? 0,
+              }),
+      }
     case 'assassination':
       return {
         key,
@@ -1282,6 +1301,7 @@ function groupSeasonEffects(
       case 'trial':
       case 'tunnel':
       case 'ambush':
+      case 'butchery':
       case 'assassination':
       case 'justice':
       case 'assassination_revealed':

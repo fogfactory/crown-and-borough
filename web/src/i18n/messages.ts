@@ -650,6 +650,7 @@ const englishMessages = {
   'orders.playTunnelEscape': 'Play {card}: free a noble (P)',
   'orders.playTunnelAttack': 'Play {card}: tunneled attack (P)',
   'orders.playAmbush': 'Play {card}: ambush on an attack (P)',
+  'orders.playButchery': 'Play {card}: butchery on an attack (P)',
   'orders.playAssassination': 'Play {card}: assassinate a noble (P)',
   'orders.playJustice': 'Play {card}: try a noble (P)',
   'orders.discardSpecialCard': 'Discard {card}',
@@ -712,6 +713,7 @@ const englishMessages = {
   'orders.comment.tunnelEscape': '{card}: free {target}',
   'orders.comment.tunnelAttack': '{card}: attack from {origin} on {target}',
   'orders.comment.ambush': '{card}: ambush on the attack from {origin} on {target}',
+  'orders.comment.butchery': '{card}: butchery on the attack from {origin} on {target}',
   'orders.comment.assassination': '{card}: {commissioner} has {target} killed',
   'orders.comment.justice':
     '{card}: {target} is executed if they commissioned an assassination',
@@ -759,6 +761,7 @@ const englishMessages = {
   'card.seigneurial_tax': 'Tax',
   'card.tunnel': 'Tunnel',
   'card.ambush': 'Ambush',
+  'card.butchery': 'Butchery',
   'card.assassination': 'Assassination',
   'card.justice': 'Justice',
   'card.short.fair_weather': 'FW',
@@ -770,6 +773,7 @@ const englishMessages = {
   'card.short.seigneurial_tax': 'TX',
   'card.short.tunnel': 'SO',
   'card.short.ambush': 'EM',
+  'card.short.butchery': 'BO',
   'card.short.assassination': 'AS',
   'card.short.justice': 'JU',
   'orders.noNobleAvailable': 'No noble is available for this player.',
@@ -1012,6 +1016,10 @@ const englishMessages = {
     'Ambush: {noble} was captured when the army driven from {territory} retreated',
   'reports.ambushVoid':
     'The ambush played on the attack from {source} on {territory} had no effect',
+  'reports.butchery':
+    'Butchery at {territory}: {owner} loses {troops} troops ({before} → {after})',
+  'reports.butcheryVoid':
+    'The butchery played on the attack from {source} on {territory} had no effect',
   'reports.excommunication': 'Noble {noble} is excommunicated by the pope',
   'reports.excommunicationLifted': 'The pope lifts the excommunication of noble {noble}',
   'reports.eonUnmasked':
@@ -1133,6 +1141,13 @@ const englishMessages = {
     'Whispers of ambushes laid along the roads spread through the kingdom.',
   'rumor.ambush.level3':
     'The whole realm talks of ambushes: no road is safe for a lord any more.',
+  'rumor.butchery': 'Butchers are said to follow the armies, cleavers in hand.',
+  'rumor.butchery.level1':
+    'A camp follower swears the butchers sharpen their blades at night.',
+  'rumor.butchery.level2':
+    'Whispers of slaughter in the ranks spread through the kingdom.',
+  'rumor.butchery.level3':
+    'The whole realm talks of butchery: no army marches to battle unscathed any more.',
   'reports.ordersExecuted': 'Orders executed',
   'reports.movements': 'Movements',
   'reports.category.houses': 'Receptions and orders',
@@ -1328,8 +1343,10 @@ const englishMessages = {
   'reports.reason.defense_holds': 'Defense holds',
   'reports.reason.standoff': 'Standoff',
   'reports.reason.combat_lost': 'Combat lost',
-  'reports.reason.sacrifice_no_noble': 'A sacrifice needs a free noble commanding the army.',
+  'reports.reason.sacrifice_no_noble':
+    'A sacrifice needs a free noble commanding the army.',
   'reports.reason.sacrifice': 'Army wiped out by its sacrifice',
+  'reports.reason.butchery': 'Army wiped out by a butchery',
   'reports.sacrifice':
     'Sacrifice at {territory}: {troops} troops lost ({before} → {after})',
   'reports.reason.dislodged': 'Dislodged',
@@ -2098,6 +2115,8 @@ const englishMessages = {
     'Doubles a fief’s income (seigneurial tax), copies a fief’s income for the king (royal tax), or diverts a bishopric’s mills (tithe).',
   'cardHelp.tunnel': 'Frees a captive noble, or lets an attack ignore walls.',
   'cardHelp.ambush': 'If your attack wins, captures a noble of the beaten army.',
+  'cardHelp.butchery':
+    'The adversaries of an attack lose troops, whether it succeeds or not.',
   'cardHelp.assassination': 'Kills a noble in secret. Playable in winter too.',
   'cardHelp.justice':
     'Executes a noble who commissioned an assassination. Playable in winter too.',
@@ -2797,6 +2816,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.playTunnelEscape': 'Jouer {card} : évader un noble (P)',
   'orders.playTunnelAttack': 'Jouer {card} : attaque par souterrain (P)',
   'orders.playAmbush': 'Jouer {card} : embuscade sur une attaque (P)',
+  'orders.playButchery': 'Jouer {card} : boucherie sur une attaque (P)',
   'orders.playAssassination': 'Jouer {card} : assassiner un noble (P)',
   'orders.playJustice': 'Jouer {card} : juger un noble (P)',
   'orders.discardSpecialCard': 'Défausser {card}',
@@ -2859,6 +2879,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.comment.tunnelEscape': '{card} : évader {target}',
   'orders.comment.tunnelAttack': '{card} : attaque de {origin} sur {target}',
   'orders.comment.ambush': '{card} : embuscade sur l’attaque de {origin} sur {target}',
+  'orders.comment.butchery': '{card} : boucherie sur l’attaque de {origin} sur {target}',
   'orders.comment.assassination': '{card} : {commissioner} fait tuer {target}',
   'orders.comment.justice':
     '{card} : {target} est exécuté s’il a commandité un assassinat',
@@ -2906,6 +2927,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'card.seigneurial_tax': 'Impôts',
   'card.tunnel': 'Souterrain',
   'card.ambush': 'Embuscade',
+  'card.butchery': 'Boucherie',
   'card.assassination': 'Assassinat',
   'card.justice': 'Justice',
   'card.plague': 'Peste',
@@ -2920,6 +2942,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'card.short.seigneurial_tax': 'TX',
   'card.short.tunnel': 'SO',
   'card.short.ambush': 'EM',
+  'card.short.butchery': 'BO',
   'card.short.assassination': 'AS',
   'card.short.justice': 'JU',
   'orders.noNobleAvailable': 'Aucun noble disponible pour ce joueur.',
@@ -3161,6 +3184,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Embuscade : {noble} est capturé quand l’armée chassée de {territory} bat en retraite',
   'reports.ambushVoid':
     'L’embuscade jouée sur l’attaque de {source} sur {territory} est sans effet',
+  'reports.butchery':
+    'Boucherie à {territory} : {owner} perd {troops} troupes ({before} → {after})',
+  'reports.butcheryVoid':
+    'La boucherie jouée sur l’attaque de {source} sur {territory} est sans effet',
   'reports.excommunication': 'Le noble {noble} est excommunié par le pape',
   'reports.excommunicationLifted': 'Le pape lève l’excommunication du noble {noble}',
   'reports.eonUnmasked':
@@ -3287,6 +3314,12 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Des rumeurs d’embuscades tendues sur les routes courent le royaume.',
   'rumor.ambush.level3':
     'Tout le royaume parle d’embuscades : plus aucune route n’est sûre pour un seigneur.',
+  'rumor.butchery': 'On dit que des bouchers suivent les armées, le couperet à la main.',
+  'rumor.butchery.level1':
+    'Une cantinière jure que des bouchers aiguisent leurs lames la nuit.',
+  'rumor.butchery.level2': 'Des rumeurs de carnage dans les rangs courent le royaume.',
+  'rumor.butchery.level3':
+    'Tout le royaume parle de boucherie : plus aucune armée ne sort indemne d’une bataille.',
   'reports.ordersExecuted': 'Ordres exécutés',
   'reports.movements': 'Mouvements',
   'reports.category.houses': 'Réceptions et ordres',
@@ -3493,8 +3526,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.defense_holds': 'La défense tient',
   'reports.reason.standoff': 'Statu quo',
   'reports.reason.combat_lost': 'Combat perdu',
-  'reports.reason.sacrifice_no_noble': 'Un sacrifice exige un noble libre à la tête de l’armée.',
+  'reports.reason.sacrifice_no_noble':
+    'Un sacrifice exige un noble libre à la tête de l’armée.',
   'reports.reason.sacrifice': 'Armée anéantie par son sacrifice',
+  'reports.reason.butchery': 'Armée anéantie par une boucherie',
   'reports.sacrifice':
     'Sacrifice à {territory} : {troops} troupes perdues ({before} → {after})',
   'reports.reason.dislodged': 'Délogée',
@@ -4286,6 +4321,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'cardHelp.tunnel':
     'Libère un noble prisonnier, ou permet à une attaque d’ignorer les remparts.',
   'cardHelp.ambush': 'Si ton attaque l’emporte, capture un noble de l’armée battue.',
+  'cardHelp.butchery':
+    'Les adversaires d’une attaque perdent des troupes, qu’elle réussisse ou non.',
   'cardHelp.assassination': 'Tue un noble en secret. Jouable aussi en hiver.',
   'cardHelp.justice':
     'Exécute un noble qui a commandité un assassinat. Jouable aussi en hiver.',

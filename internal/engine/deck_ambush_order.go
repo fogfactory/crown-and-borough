@@ -129,6 +129,13 @@ func (ctx *resolutionContext) successionRank(noble *models.Noble) int {
 // calls for it) of the ambushing army, which holds the territory the noble's
 // army was driven from.
 func (ctx *resolutionContext) captureAmbushed(noble *models.Noble, occupier *models.Army, territoryID models.TerritoryID) {
+	ctx.captureNoble(noble, occupier.OwnerID, occupier.ID, territoryID)
+}
+
+// captureNoble makes the noble a hostage (or a prisoner when its dignity calls
+// for it) held on territoryID by the captor player, through the army captorID
+// (empty when the captor has no army left to hold it).
+func (ctx *resolutionContext) captureNoble(noble *models.Noble, captorPlayerID models.PlayerID, captorID models.ArmyID, territoryID models.TerritoryID) {
 	previousStatus, source := noble.Status, noble.LocationID
 	noble.LocationID = territoryID
 	noble.Status = models.NobleStatusHostage
@@ -136,8 +143,8 @@ func (ctx *resolutionContext) captureAmbushed(noble *models.Noble, occupier *mod
 		noble.Status = models.NobleStatusDungeon
 	}
 	ctx.events = append(ctx.events, Event{
-		Type: EventTypeCapture, Phase: 4, ArmyID: occupier.ID, TerritoryID: territoryID, SourceID: source,
-		NobleID: noble.ID, PreviousStatus: previousStatus, Status: noble.Status, CaptorPlayerID: occupier.OwnerID,
+		Type: EventTypeCapture, Phase: 4, ArmyID: captorID, TerritoryID: territoryID, SourceID: source,
+		NobleID: noble.ID, PreviousStatus: previousStatus, Status: noble.Status, CaptorPlayerID: captorPlayerID,
 	})
 	ctx.unmaskEon(noble, 4)
 }

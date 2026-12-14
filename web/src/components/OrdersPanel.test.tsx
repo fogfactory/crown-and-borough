@@ -2079,6 +2079,42 @@ describe('OrdersPanel title and card order dialogs', () => {
     expect(onSpecialChange).toHaveBeenCalledWith(expect.stringMatching(/^P EM AAA BBB/))
   })
 
+  it('writes the butchery on a planned attack', () => {
+    const territory = (
+      id: string,
+      owner: string | null,
+      army: { owner: string; size: number; chain: null } | null,
+    ) => ({
+      id,
+      owner,
+      resources: 0,
+      army,
+      infrastructures: [],
+    })
+    const onSpecialChange = renderAction({
+      specialHand: ['butchery'],
+      territories: [
+        territory('AAA', 'P1', { owner: 'P1', size: 2, chain: null }),
+        territory('BBB', 'P2', null),
+      ],
+    })
+    pickHandCard()
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /^Play Butchery \(BO\): butchery on an attack/,
+      }),
+    )
+    const dialog = screen.getByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Attack origin'), {
+      target: { value: 'AAA' },
+    })
+    fireEvent.change(within(dialog).getByLabelText('Attack target'), {
+      target: { value: 'BBB' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add the order' }))
+    expect(onSpecialChange).toHaveBeenCalledWith(expect.stringMatching(/^P BO AAA BBB/))
+  })
+
   it('says when a picked special card cannot be played now', () => {
     renderAction({ specialHand: ['plague'] })
     pickHandCard('PE')

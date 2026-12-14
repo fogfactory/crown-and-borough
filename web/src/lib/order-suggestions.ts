@@ -370,6 +370,7 @@ export const SPECIAL_SLOTS: Record<string, SlotKind[]> = {
   [play('assassination')]: ['ownNoble', 'otherNoble'],
   [play('justice')]: ['ownNoble'],
   [play('ambush')]: ['ownArmy', 'adjacent'],
+  [play('butchery')]: ['ownArmy', 'adjacent'],
   // Revolt appeasement and tithe: no card of their own.
   'P AG': ['ownNoble', 'region'],
   'P AP': ['ownNoble', 'region'],

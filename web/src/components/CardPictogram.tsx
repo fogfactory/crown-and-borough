@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import {
   IconAward,
+  IconAxe,
   IconCoins,
   IconScale,
   IconScript,
@@ -30,6 +31,7 @@ const ICONS: Partial<Record<CardKind | NobleCardKind, Icon>> = {
   seigneurial_tax: IconCoins,
   tunnel: IconShovel,
   ambush: IconTarget,
+  butchery: IconAxe,
   assassination: IconSword,
   justice: IconScale,
   noble: IconUser,
