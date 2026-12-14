@@ -495,15 +495,17 @@ La liste complète est en annexe B. Ce qu'il faut savoir :
   {{troop_cap.per_noble}} troupes par noble, plus {{troop_cap.per_territory}} par
   territoire de tes fiefs ou de ta capitale (occupé ou non), plus un bonus par
   fief selon son rang ({{troop_cap.fief_rank.barony}} pour une baronnie,
-  {{troop_cap.fief_rank.county}} pour un comté, {{troop_cap.fief_rank.marquisate}}
-  pour un marquisat, {{troop_cap.fief_rank.duchy}} pour un duché), plus la garde du roi ({{troop_cap.king_guard}}), de
-  la reine ({{troop_cap.queen_guard}}) et du pape ({{troop_cap.papal_guard}}) quand
-  ta maison les possède et qu'ils ne sont pas au cachot. Les otages comptent pour
+  {{troop_cap.fief_rank.county}} pour un comté,
+  {{troop_cap.fief_rank.marquisate}} pour un marquisat,
+  {{troop_cap.fief_rank.duchy}} pour un duché), plus la garde du roi
+  ({{troop_cap.king_guard}}), de la reine ({{troop_cap.queen_guard}}) et du pape
+  ({{troop_cap.papal_guard}}) quand ta maison les possède et qu'ils ne sont pas
+  au cachot. Les otages comptent pour
   leur maison, les nobles au cachot ne comptent pour personne ; une régente
   cumule la garde de la reine et celle du roi. Une troupe de plus que le plafond
   ne se recrute pas (`R T` est refusé, `troop_cap_reached`). Le compteur
-  `troupes/plafond` s'affiche sur la feuille d'hiver et se met à jour pendant
-  la saisie.
+  `troupes/plafond` s'affiche dans la barre de trésorerie et sur la feuille
+  d'hiver, où il se met à jour pendant la saisie.
 - **Les troupes en trop sont marquées, puis disparaissent.** Si ton total
   dépasse le plafond au début de l'hiver (un noble mort ou emprisonné, un fief
   perdu), les troupes en excès sont marquées sur la carte, visibles de tous. Tu
@@ -511,7 +513,10 @@ La liste complète est en annexe B. Ce qu'il faut savoir :
   annexer un territoire, jouer une dignité royale ou papale) ou licencier toi-même
   avec `D T XXX` (une ligne par troupe, sans remboursement ; la dernière troupe
   d'une armée commandée par un noble libre ne se licencie pas) : tu peux ainsi
-  licencier d'un côté puis recruter de l'autre, dans l'ordre de la feuille. À la
+  licencier d'un côté puis recruter de l'autre, dans l'ordre de la feuille. Sur
+  la carte, la pastille « −n » d'une armée suit ta feuille (ce qui serait encore
+  démobilisé), une pastille « +X » ou « −X » résume les recrutements et
+  licenciements d'un territoire, et la feuille liste les armées concernées. À la
   fin de l'hiver, les troupes encore en excès disparaissent, sans devenir
   neutres. On les prend dans cet ordre : d'abord les armées sans noble, les plus
   éloignées de ta grille de ravitaillement d'abord, puis les plus éloignées de la

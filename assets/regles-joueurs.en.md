@@ -473,8 +473,8 @@ The full list is in appendix B. What you need to know:
   lost over the winter, across the whole map, founds or grows a village near
   where the stock was lost.
 - **The troop cap bounds your army.** You keep at most {{troop_cap.per_noble}}
-  troops per noble, plus {{troop_cap.per_territory}} per territory of your fiefs or your capital (occupied or not), plus a bonus per
-  fief by rank ({{troop_cap.fief_rank.barony}} for a barony,
+  troops per noble, plus {{troop_cap.per_territory}} per territory of your fiefs
+  or your capital (occupied or not), plus a bonus per fief by rank ({{troop_cap.fief_rank.barony}} for a barony,
   {{troop_cap.fief_rank.county}} for a county, {{troop_cap.fief_rank.marquisate}}
   for a marquisate, {{troop_cap.fief_rank.duchy}} for a duchy), plus
   the guard of the king ({{troop_cap.king_guard}}), of the queen
@@ -482,15 +482,18 @@ The full list is in appendix B. What you need to know:
   house owns them and they are out of the dungeon. Hostages count for their own
   house, nobles in a dungeon count for nobody; a regent cumulates the queen's and
   the king's guard. A troop beyond the cap cannot be recruited (`R T` is refused,
-  `troop_cap_reached`). The `troops/cap` counter appears on the winter sheet and
-  follows what you type.
+  `troop_cap_reached`). The `troops/cap` counter appears in the treasury bar and
+  on the winter sheet, where it follows what you type.
 - **Troops in excess are marked, then vanish.** If your total exceeds the cap
   when winter opens (a noble dead or jailed, a fief lost), the troops in excess
   are marked on the map, visible to everyone. During the winter you can raise the
   cap (recruit a noble with `R N`, found or annex a territory, play a royal or
   papal dignity) or dismiss troops yourself with `D T XXX` (one line per troop,
-  no refund; the last troop of an army led by a free noble cannot be dismissed): you can dismiss on one side then recruit on the other, in the order
-  of the sheet. At the end of winter the troops still in excess vanish, without
+  no refund; the last troop of an army led by a free noble cannot be dismissed):
+  you can dismiss on one side then recruit on the other, in the order of the
+  sheet. On the map, an army's "−n" badge follows your sheet (what would still be
+  demobilized), a "+X" or "−X" badge sums up the recruitments and dismissals of a
+  territory, and the sheet lists the armies concerned. At the end of winter the troops still in excess vanish, without
   turning neutral. They are taken in this order: armies without a noble first,
   the farthest from your supply grid first, then the farthest from the capital of
   their fief, then from your capital, then by territory trigram; armies led by a
