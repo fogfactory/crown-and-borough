@@ -1250,6 +1250,8 @@ const englishMessages = {
   'reports.reason.troop_cap_reached':
     'The troop cap is reached: dismiss troops (D T), recruit a noble or hold more territories first.',
   'reports.reason.no_army_to_demobilize': 'You have no army on this territory.',
+  'reports.reason.noble_army_last_troop':
+    'The last troop of an army led by a free noble cannot be dismissed.',
   'reports.reason.troop_requires_adjacent_noble':
     'A free noble must be on the territory or next to it across a plain border or a marsh.',
   'reports.reason.noble_not_prisoner': 'The noble is not a prisoner.',
@@ -3404,6 +3406,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.troop_cap_reached':
     'Le plafond de troupes est atteint : licenciez des troupes (D T), recrutez un noble ou tenez plus de territoires.',
   'reports.reason.no_army_to_demobilize': "Vous n'avez pas d'armée sur ce territoire.",
+  'reports.reason.noble_army_last_troop':
+    "La dernière troupe d'une armée commandée par un noble libre ne peut pas être licenciée.",
   'reports.reason.troop_requires_adjacent_noble':
     'Un noble libre doit être sur le territoire ou à côté, par une frontière simple ou un marais.',
   'reports.reason.noble_not_prisoner': "Le noble n'est pas prisonnier.",

@@ -111,6 +111,30 @@ type TroopCapBalance struct {
 	KingGuard    int `json:"king_guard" yaml:"king_guard"`
 	QueenGuard   int `json:"queen_guard" yaml:"queen_guard"`
 	PapalGuard   int `json:"papal_guard" yaml:"papal_guard"`
+	// FiefRank is the bonus each fief adds to its owner's cap, by title.
+	FiefRank FiefRankCapBonus `json:"fief_rank" yaml:"fief_rank"`
+}
+
+// FiefRankCapBonus is the troop cap bonus of a fief by rank, on top of the
+// territories it holds.
+type FiefRankCapBonus struct {
+	Barony     int `json:"barony" yaml:"barony"`
+	County     int `json:"county" yaml:"county"`
+	Marquisate int `json:"marquisate" yaml:"marquisate"`
+	Duchy      int `json:"duchy" yaml:"duchy"`
+}
+
+// ForTitle is the bonus of a fief of that title.
+func (bonus FiefRankCapBonus) ForTitle(title models.FiefTitle) int {
+	switch title {
+	case models.FiefTitleCounty:
+		return bonus.County
+	case models.FiefTitleMarquisate:
+		return bonus.Marquisate
+	case models.FiefTitleDuchy:
+		return bonus.Duchy
+	}
+	return bonus.Barony
 }
 
 // ReligionBalance holds the religious title parameters (specs/religieux.md).
@@ -264,6 +288,12 @@ type rawTroopCap struct {
 	KingGuard    *int `yaml:"king_guard"`
 	QueenGuard   *int `yaml:"queen_guard"`
 	PapalGuard   *int `yaml:"papal_guard"`
+	FiefRank     *struct {
+		Barony     *int `yaml:"barony"`
+		County     *int `yaml:"county"`
+		Marquisate *int `yaml:"marquisate"`
+		Duchy      *int `yaml:"duchy"`
+	} `yaml:"fief_rank"`
 }
 
 type rawRoyal struct {
@@ -598,7 +628,28 @@ func (raw rawBalance) troopCap(path string) (TroopCapBalance, error) {
 	if err != nil {
 		return TroopCapBalance{}, err
 	}
-	return TroopCapBalance{PerNoble: perNoble, PerTerritory: perTerritory, KingGuard: kingGuard, QueenGuard: queenGuard, PapalGuard: papalGuard}, nil
+	if raw.TroopCap.FiefRank == nil {
+		return TroopCapBalance{}, missingBalanceValue(path, "troop_cap.fief_rank")
+	}
+	rank := raw.TroopCap.FiefRank
+	var bonus FiefRankCapBonus
+	for _, field := range []struct {
+		key    string
+		raw    *int
+		target *int
+	}{
+		{"barony", rank.Barony, &bonus.Barony},
+		{"county", rank.County, &bonus.County},
+		{"marquisate", rank.Marquisate, &bonus.Marquisate},
+		{"duchy", rank.Duchy, &bonus.Duchy},
+	} {
+		value, err := requiredNonNegativeInt(path, "troop_cap.fief_rank."+field.key, field.raw)
+		if err != nil {
+			return TroopCapBalance{}, err
+		}
+		*field.target = value
+	}
+	return TroopCapBalance{PerNoble: perNoble, PerTerritory: perTerritory, KingGuard: kingGuard, QueenGuard: queenGuard, PapalGuard: papalGuard, FiefRank: bonus}, nil
 }
 
 func (raw rawBalance) royal(path string) (RoyalBalance, error) {

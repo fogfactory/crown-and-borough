@@ -56,7 +56,7 @@ func testBalance() assetgen.Balance {
 		SpecialOrders:     assetgen.SpecialOrdersBalance{HandLimit: 4},
 		Royal:             assetgen.RoyalBalance{OrdersPerWinter: 1},
 		// A cap far above any test army: the cap tests set their own.
-		TroopCap: assetgen.TroopCapBalance{PerNoble: 100, PerTerritory: 100},
+		TroopCap: assetgen.TroopCapBalance{PerNoble: 100, PerTerritory: 100, FiefRank: assetgen.FiefRankCapBonus{County: 1, Marquisate: 2, Duchy: 3}},
 		Religion: assetgen.ReligionBalance{
 			CardinalCost: 8, CardinalPurchaseBase: 1, CardinalPurchasePlayersPerExtra: 6, CardinalCardBase: 1, CardinalCardPlayersPerExtra: 3, ExcommunicationsPerWinter: 1, ExcommunicationsPerTargetPlayer: 1, AppeasementSuccessRolls: 3, AppeasementDeathRolls: 1, AppeasementCostBase: 2,
 			InquiryCost: assetgen.InquiryCost{Untitled: 1, Baron: 2, Count: 3, Marquis: 4, Duke: 5, King: 5, Pope: 5, Bishop: 3, Cardinal: 4},

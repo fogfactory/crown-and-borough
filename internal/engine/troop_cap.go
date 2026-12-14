@@ -22,7 +22,8 @@ const unreachableDistance = 1 << 30
 
 // TroopCap is the number of troops playerID may keep in state: a share per noble
 // (a noble in a dungeon is not counted, a hostage is, for its own house), a
-// share per territory held through a fief or the capital, and the guard bonus of the king, the queen
+// share per territory held through a fief or the capital, a bonus per fief by
+// rank, and the guard bonus of the king, the queen
 // and the pope when the house owns them and they are out of the dungeon.
 func TroopCap(state *models.GameState, balance assetgen.TroopCapBalance, playerID models.PlayerID) int {
 	capacity := 0
@@ -32,6 +33,11 @@ func TroopCap(state *models.GameState, balance assetgen.TroopCapBalance, playerI
 		}
 	}
 	capacity += balance.PerTerritory * len(anchoredTerritories(state, playerID))
+	for _, fief := range state.Fiefs {
+		if fief.OwnerID == playerID {
+			capacity += balance.FiefRank.ForTitle(fief.Title)
+		}
+	}
 	return capacity + troopGuardBonus(state, balance, playerID)
 }
 
@@ -344,6 +350,11 @@ func (order demobilizeTroopOrder) Apply(ctx *ExecutionContext) {
 	army := resolution.currentArmyAt(winterOrder.TerritoryID)
 	if army == nil || army.OwnerID != playerID {
 		resolution.rejectWinterOrder(playerID, winterOrder, "no_army_to_demobilize")
+		return
+	}
+	// A free noble is never left without an army: the last troop stays.
+	if army.Size == 1 && resolution.armyLedByNoble(army) {
+		resolution.rejectWinterOrder(playerID, winterOrder, "noble_army_last_troop")
 		return
 	}
 	event := Event{

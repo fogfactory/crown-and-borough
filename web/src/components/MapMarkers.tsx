@@ -388,9 +388,10 @@ export function DemobilizedMarker({
         cx={x}
         cy={y}
         r={radius}
-        fill={FAMINE_MARKER_COLOR}
-        stroke={MAP_PARCHMENT}
-        strokeWidth={1.5 * scale}
+        fill={MAP_PARCHMENT}
+        stroke={MAP_INK}
+        strokeWidth="1"
+        vectorEffect="non-scaling-stroke"
       />
       <text
         x={x}
@@ -398,7 +399,7 @@ export function DemobilizedMarker({
         textAnchor="middle"
         fontSize={10 * scale}
         fontWeight={700}
-        fill={MAP_PARCHMENT}
+        fill={MAP_INK}
       >
         {`−${count}`}
       </text>

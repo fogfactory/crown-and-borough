@@ -473,7 +473,10 @@ The full list is in appendix B. What you need to know:
   lost over the winter, across the whole map, founds or grows a village near
   where the stock was lost.
 - **The troop cap bounds your army.** You keep at most {{troop_cap.per_noble}}
-  troops per noble, plus {{troop_cap.per_territory}} per territory of your fiefs or your capital (occupied or not), plus
+  troops per noble, plus {{troop_cap.per_territory}} per territory of your fiefs or your capital (occupied or not), plus a bonus per
+  fief by rank ({{troop_cap.fief_rank.barony}} for a barony,
+  {{troop_cap.fief_rank.county}} for a county, {{troop_cap.fief_rank.marquisate}}
+  for a marquisate, {{troop_cap.fief_rank.duchy}} for a duchy), plus
   the guard of the king ({{troop_cap.king_guard}}), of the queen
   ({{troop_cap.queen_guard}}) and of the pope ({{troop_cap.papal_guard}}) when your
   house owns them and they are out of the dungeon. Hostages count for their own
@@ -486,7 +489,7 @@ The full list is in appendix B. What you need to know:
   are marked on the map, visible to everyone. During the winter you can raise the
   cap (recruit a noble with `R N`, found or annex a territory, play a royal or
   papal dignity) or dismiss troops yourself with `D T XXX` (one line per troop,
-  no refund): you can dismiss on one side then recruit on the other, in the order
+  no refund; the last troop of an army led by a free noble cannot be dismissed): you can dismiss on one side then recruit on the other, in the order
   of the sheet. At the end of winter the troops still in excess vanish, without
   turning neutral. They are taken in this order: armies without a noble first,
   the farthest from your supply grid first, then the farthest from the capital of
@@ -1053,7 +1056,7 @@ card. Army orders are free.
 | `C N HHH CCC` | Claim | `CLM` card; `HHH` recruited during a marriage with `CCC` | 0 |
 | `D N NNN CCC` | Grant a dignity | card in hand | 0 |
 | `R T XXX` | Recruit a troop | one of your free nobles on `XXX` or next to it | {{costs.troop}} |
-| `D T XXX` | Dismiss a troop of the army on `XXX` | one of your armies on `XXX` | 0 |
+| `D T XXX` | Dismiss a troop of the army on `XXX` | one of your armies on `XXX`, which keeps one troop if a free noble leads it | 0 |
 | `C M XXX` | new: empty territory next to a castle or village; level 3 at most | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} |
 | `C C XXX` | Castle, or fortify a village | — | {{costs.castle}} |
 | `C D XXX` | Supply depot | — | {{costs.supply_depot}} |

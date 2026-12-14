@@ -18,11 +18,13 @@ entretenir plus de troupes que sa puissance politique n'en autorise.
 ```text
 plafond = nobles × per_noble
         + territoires de fiefs ou de capitale × per_territory
+        + bonus de rang de chacun de ses fiefs
         + gardes du roi, de la reine et du pape
 ```
 
 Valeurs : `per_noble` = 2, `per_territory` = 1, `king_guard` = 2,
-`queen_guard` = 1, `papal_guard` = 1. `per_noble` reste ≥ 1 (voir « Choix des
+`queen_guard` = 1, `papal_guard` = 1 ; bonus de rang par fief (`fief_rank`) :
+baronnie 0, comté 1, marquisat 2, duché 3. `per_noble` reste ≥ 1 (voir « Choix des
 troupes marquées »). Une maison qui débute avec deux nobles et sa capitale
 plafonne à 5 troupes.
 
@@ -41,6 +43,9 @@ demande depuis l'état, jamais stocké.
   un fief (`T F`) relève le plafond de la taille du fief, en annexer un
   territoire (`T X`) de un par territoire annexé, et licencier une armée ne
   l'abaisse pas.
+- **Rang des fiefs** : chaque fief du joueur ajoute le bonus de son titre
+  (`fief_rank`), en plus de ses territoires : monter un fief d'un rang (`T R`)
+  relève donc le plafond.
 - **Gardes** : le roi (`king_guard`), la reine (`queen_guard`) et le pape
   (`papal_guard`) ajoutent leur garde à la maison qui les possède, en plus de
   leur part de noble, tant qu'ils ne sont pas au cachot (un otage la conserve).
@@ -68,7 +73,8 @@ comptent dans le total.
 
 Ordre d'hiver gratuit : retire une troupe de l'armée du joueur sur `XXX` (une
 ligne par troupe), sans remboursement ; l'armée disparaît quand sa dernière
-troupe part. Il est rejeté sans armée du joueur sur `XXX`
+troupe part, sauf si un noble libre la commande : sa dernière troupe ne se
+licencie pas (`noble_army_last_troop`). Il est rejeté sans armée du joueur sur `XXX`
 (`no_army_to_demobilize`). Les ordres se résolvent dans l'ordre de la feuille :
 `D T` avant `R T` permet de redéployer (démobiliser d'un côté, recruter de
 l'autre).
@@ -150,7 +156,7 @@ Une armée sans noble dont toutes les troupes disparaissent est supprimée.
 - Badge « −n » sur les armées marquées, sur la carte.
 - Rapport d'hiver : les licenciements `D T` et les troupes disparues en fin
   d'hiver, avec leur armée et leur territoire.
-- Rejets `troop_cap_reached` et `no_army_to_demobilize` expliqués dans les
+- Rejets `troop_cap_reached`, `no_army_to_demobilize` et `noble_army_last_troop` expliqués dans les
   messages d'ordre.
 - Scénario de démo `troop-cap` (`scripts/demo.sh troop-cap`) : un hiver où P1 est
   bien au-dessus du plafond.

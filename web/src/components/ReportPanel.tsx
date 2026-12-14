@@ -155,6 +155,7 @@ const REASON_KEYS: Record<string, MessageKey> = {
   target_outside_grids: 'reports.reason.target_outside_grids',
   troop_cap_reached: 'reports.reason.troop_cap_reached',
   no_army_to_demobilize: 'reports.reason.no_army_to_demobilize',
+  noble_army_last_troop: 'reports.reason.noble_army_last_troop',
   noble_not_prisoner: 'reports.reason.noble_not_prisoner',
   noble_not_held: 'reports.reason.noble_not_held',
   noble_not_controlled: 'reports.reason.noble_not_controlled',
@@ -2603,16 +2604,14 @@ function EconomyCard({
   )
   const rank = (key: string) => houseRank(key, players, viewerId)
   const houses = Array.from(
-    new Set(
-      [
-        ...[...income, ...mills, ...tithes, ...supply].map((line) => houseOf(line.owner)),
-        ...transfers.flatMap((line) => [
-          houseOf(line.owner),
-          ...(line.recipient ? [line.recipient] : []),
-          ...(line.interceptorOwner ? [line.interceptorOwner] : []),
-        ]),
-      ],
-    ),
+    new Set([
+      ...[...income, ...mills, ...tithes, ...supply].map((line) => houseOf(line.owner)),
+      ...transfers.flatMap((line) => [
+        houseOf(line.owner),
+        ...(line.recipient ? [line.recipient] : []),
+        ...(line.interceptorOwner ? [line.interceptorOwner] : []),
+      ]),
+    ]),
   ).sort((a, b) => rank(a) - rank(b))
   const lineTotal = (line: IncomeReport) => (line.lost ? 0 : line.credited)
   // A fair-weather mill credits its production twice: the bonus is reported apart.

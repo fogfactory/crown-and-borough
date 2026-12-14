@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
@@ -9,7 +10,7 @@ import (
 
 func troopCapBalance() assetgen.Balance {
 	balance := testBalance()
-	balance.TroopCap = assetgen.TroopCapBalance{PerNoble: 2, PerTerritory: 1, KingGuard: 2, QueenGuard: 1, PapalGuard: 1}
+	balance.TroopCap = assetgen.TroopCapBalance{PerNoble: 2, PerTerritory: 1, KingGuard: 2, QueenGuard: 1, PapalGuard: 1, FiefRank: assetgen.FiefRankCapBonus{County: 1, Marquisate: 2, Duchy: 3}}
 	return balance
 }
 
@@ -258,5 +259,37 @@ func TestWinterDisbandsSeveralArmiesWhoseRemovalShiftsTheSlice(t *testing.T) {
 	}
 	if got := len(eventsOfType(resolution.Events, EventTypeTroopsDisbanded)); got != 3 {
 		t.Fatalf("disbanded events = %d, want 3", got)
+	}
+}
+
+func TestTroopCapAddsABonusPerFiefRank(t *testing.T) {
+	state := troopCapState(t)
+	balance := troopCapBalance().TroopCap
+	for title, bonus := range map[models.FiefTitle]int{
+		models.FiefTitleBarony: 0, models.FiefTitleCounty: 1, models.FiefTitleMarquisate: 2, models.FiefTitleDuchy: 3,
+	} {
+		state.Fiefs[0].Title = title
+		if got := TroopCap(state, balance, "P1"); got != 5+bonus {
+			t.Errorf("cap of a %s = %d, want %d", title, got, 5+bonus)
+		}
+	}
+}
+
+func TestDemobilizeRefusesTheLastTroopOfANobleArmy(t *testing.T) {
+	state := troopCapState(t) // A1 (3 troops) on AAA is led by the noble ONE
+	var orders []models.WinterOrder
+	for index := 1; index <= 3; index++ {
+		orders = append(orders, models.WinterOrder{ID: models.OrderID(fmt.Sprintf("O%d", index)), Type: models.WinterOrderTypeDemobilizeTroop, TerritoryID: "AAA"})
+	}
+	resolution, err := ResolveWinter(state, troopCapBalance(), map[models.PlayerID][]models.WinterOrder{"P1": orders})
+	if err != nil {
+		t.Fatalf("ResolveWinter: %v", err)
+	}
+	rejected := eventsOfType(resolution.Events, EventTypeRejected)
+	if len(rejected) != 1 || rejected[0].Reason != "noble_army_last_troop" {
+		t.Fatalf("rejections = %#v, want the third D T refused with noble_army_last_troop", rejected)
+	}
+	if got := armySizes(resolution.State)["A1"]; got != 1 {
+		t.Fatalf("A1 = %d troops, want 1 left", got)
 	}
 }
