@@ -151,6 +151,8 @@ interface MapViewerProps {
   supply?: SupplyLine | null
   intentions?: Intention[]
   winterIntentions?: WinterIntention[]
+  /** Troops marked for demobilization by army territory, following the draft (else the state's own marks). */
+  troopMarks?: { player: string; marked: Record<string, number> }
   showIntentions?: boolean
   intentionsColor?: string
   /** Winter orders layer, drawn and offered in the legend in winter only. */
@@ -186,6 +188,7 @@ export function MapViewer({
   supply,
   intentions = [],
   winterIntentions = [],
+  troopMarks,
   showIntentions = false,
   intentionsColor = PLAYER_RED,
   showWinterOrders = true,
@@ -880,6 +883,7 @@ export function MapViewer({
               selectedNoble={selectedNoble}
               compactArmies={!showOrdinaryNames}
               labelLayouts={labelLayouts}
+              troopMarks={troopMarks}
             />
             {supplyGrid && showSupplyLines && !inWinter && (
               <SupplyLinesLayer

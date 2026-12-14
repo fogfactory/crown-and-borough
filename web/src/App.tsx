@@ -376,14 +376,16 @@ function AppContent() {
     ? (map?.territories.find((territory) => territory.id === sourceTerritoryId) ?? null)
     : null
 
-  const { intentions, winterIntentions, intentionsColor } = useGameIntentions({
-    state,
-    map,
-    playerID: selectedPlayer,
-    preview,
-    winterText: ordersBody?.winter[0]?.lines ?? '',
-    spectator: false,
-  })
+  const { intentions, winterIntentions, intentionsColor, troopMarks } = useGameIntentions(
+    {
+      state,
+      map,
+      playerID: selectedPlayer,
+      preview,
+      winterText: ordersBody?.winter[0]?.lines ?? '',
+      spectator: false,
+    },
+  )
   /**
    * Card intentions are private: only the drafting player's own map shows
    * them, so the hotseat view exposes the selected player's draft only.
@@ -492,6 +494,7 @@ function AppContent() {
           eventMarks={linkState.eventMarks}
           intentions={intentions}
           winterIntentions={winterIntentions}
+          troopMarks={troopMarks}
           intentionsColor={intentionsColor}
           {...intentionLayers.forPhase(state.phase)}
           transferLine={transferLine}
