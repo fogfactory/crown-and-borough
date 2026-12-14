@@ -795,10 +795,10 @@ ravitaillement ; une armée à portée d'une case de la grille tire sur **tous l
 stocks de la grille**, du plus proche au plus lointain. Un château ou un
 village en ruine (section 7) n'est pas une source, sauf le château capitale
 d'un fief. Une armée consomme en priorité le stock de sa case lorsqu'elle la
-contrôle. Le flux traverse les cases alliées, neutres ou contrôlées par un autre
-joueur et ne s'arrête que devant une case occupée par une armée adverse : une
-armée adverse sur une case de la grille la **coupe** en deux. Un château, un
-village ou un dépôt adverse sans armée ne bloque donc pas le flux. Les stocks
+contrôle. Le flux traverse les cases que le joueur contrôle et celles que personne
+ne contrôle ni n'occupe ; il atteint sans la traverser une case contrôlée par un
+autre joueur et n'atteint jamais une case occupée par une armée qui n'est pas la
+sienne : une telle armée sur une case de la grille la **coupe** en deux. Les stocks
 d'une case **occupée contre son contrôleur** (titres.md) restent sur place :
 le contrôleur n'y a plus accès, et ils servent de source à l'occupant, au plus
 proche. La portée de ravitaillement est de 3 cases (`supply_range`) depuis

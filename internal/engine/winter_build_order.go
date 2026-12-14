@@ -22,11 +22,11 @@ func (order buildOrder) Apply(ctx *ExecutionContext) {
 	if resolution.rejectIfOccupied(playerID, winterOrder, winterOrder.TerritoryID) {
 		return
 	}
-	if resolution.rejectIfOutsideGrids(playerID, winterOrder, winterOrder.TerritoryID) {
-		return
-	}
 	if !isBuildableInfrastructure(winterOrder.InfraType) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "invalid_infrastructure")
+		return
+	}
+	if resolution.rejectIfOutsideGrids(playerID, winterOrder, winterOrder.TerritoryID) {
 		return
 	}
 	existing := resolution.infrastructureAt(winterOrder.TerritoryID)

@@ -336,7 +336,8 @@ An army of `N` troops needs `{{cost_base}}^(N − 1)` rations:
    capital, the territories one of your armies holds) or that nobody controls or
    occupies. A territory controlled by another player, or
    occupied by an army that is not yours (another player's or a neutral army),
-   cuts the chain. An army within **{{supply_range}} territories** of a node
+   cuts the chain. The range follows the same rule: it does not go through a
+   territory controlled by another player. An army within **{{supply_range}} territories** of a node
    draws on **every stock of the grid**, nearest first; the range is the same
    from every node. A node the enemy occupies stays your node but belongs to no
    grid. An army first eats the stock of the territory it controls.

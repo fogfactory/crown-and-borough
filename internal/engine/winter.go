@@ -331,8 +331,8 @@ func (ctx *resolutionContext) winterGrids(playerID models.PlayerID) ([]supplyGri
 // reaches it (a bare territory next to a village, a territory to annex). False
 // when none does: the target is outside every grid of the player.
 func (ctx *resolutionContext) winterGridOf(playerID models.PlayerID, targetID models.TerritoryID) (supplyGrid, bool) {
-	grids, any := ctx.winterGrids(playerID)
-	if !any {
+	grids, hasGrids := ctx.winterGrids(playerID)
+	if !hasGrids {
 		return supplyGrid{}, false
 	}
 	for _, grid := range grids {
@@ -341,7 +341,7 @@ func (ctx *resolutionContext) winterGridOf(playerID models.PlayerID, targetID mo
 		}
 	}
 	for _, grid := range grids {
-		if _, reached := ctx.gridCoverage(grid, playerID)[targetID]; reached {
+		if _, reached := ctx.gridCoverage(grid, playerID, ctx.controllerAtStart)[targetID]; reached {
 			return grid, true
 		}
 	}
@@ -352,7 +352,7 @@ func (ctx *resolutionContext) winterGridOf(playerID models.PlayerID, targetID mo
 // targetID cannot be paid at all because the player has grids and none holds or
 // reaches the target (reason `target_outside_grids`).
 func (ctx *resolutionContext) winterTargetOutsideGrids(playerID models.PlayerID, targetID models.TerritoryID) bool {
-	if _, any := ctx.winterGrids(playerID); !any {
+	if _, hasGrids := ctx.winterGrids(playerID); !hasGrids {
 		return false
 	}
 	_, inside := ctx.winterGridOf(playerID, targetID)

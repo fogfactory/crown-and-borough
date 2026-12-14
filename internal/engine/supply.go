@@ -448,14 +448,14 @@ func newSupplyPlanOnGrids(ctx *resolutionContext, ownerID models.PlayerID, grids
 			}
 		case occupied && ctx.ownStock(territoryID, ownerID):
 			grid := supplyGrid{ownerID: ownerID, nodes: []models.TerritoryID{territoryID}}
-			plan.ranges = append(plan.ranges, supplyArea{coverage: ctx.gridCoverage(grid, ownerID), nodes: grid.nodes})
+			plan.ranges = append(plan.ranges, supplyArea{coverage: ctx.gridCoverage(grid, ownerID, ctx.controllerNow), nodes: grid.nodes})
 		default:
 			continue
 		}
 		plan.source(territoryID)
 	}
 	for _, grid := range grids {
-		plan.ranges = append(plan.ranges, supplyArea{coverage: ctx.gridCoverage(grid, ownerID), nodes: grid.nodes})
+		plan.ranges = append(plan.ranges, supplyArea{coverage: ctx.gridCoverage(grid, ownerID, ctx.controllerNow), nodes: grid.nodes})
 	}
 	return plan
 }
@@ -501,7 +501,7 @@ func (plan *supplyPlan) zoneOf(territoryID models.TerritoryID) map[models.Territ
 	}
 	if len(zone) == 0 {
 		grid := supplyGrid{ownerID: plan.ownerID, nodes: []models.TerritoryID{territoryID}}
-		return plan.ctx.gridCoverage(grid, plan.ownerID)
+		return plan.ctx.gridCoverage(grid, plan.ownerID, plan.ctx.controllerNow)
 	}
 	return zone
 }

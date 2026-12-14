@@ -225,7 +225,7 @@ func TestGridEnemyArmySplitsGrid(t *testing.T) {
 		t.Fatalf("P2 gridCuts = %v, want none", got)
 	}
 	// Coverage never crosses the enemy: LDX is out of the western grid's reach.
-	coverage := ctx.gridCoverage(grids[0], "P1")
+	coverage := ctx.gridCoverage(grids[0], "P1", ctx.controllerNow)
 	if _, reached := coverage["LCX"]; reached {
 		t.Fatalf("coverage %v enters the enemy cell", coverage)
 	}
@@ -248,7 +248,7 @@ func TestGridDepotExtendsCoverageBySupplyRange(t *testing.T) {
 	grids := ctx.playerGrids("P1", ctx.controllerNow)
 	// Three steps apart over uncontrolled territory, beyond supply_range 2: two grids.
 	requireGrids(t, grids, []models.TerritoryID{"LAX"}, []models.TerritoryID{"LDX"})
-	depotOnly := ctx.gridCoverage(grids[1], "P1")
+	depotOnly := ctx.gridCoverage(grids[1], "P1", ctx.controllerNow)
 	if _, reached := depotOnly["LFX"]; !reached || depotOnly["LFX"] != 2 {
 		t.Fatalf("depot coverage = %v, want LFX at distance 2", depotOnly)
 	}
@@ -277,7 +277,7 @@ func TestGridCoverageStopsAtEnemyArmies(t *testing.T) {
 	ctx := newResolutionContext(state, testBalance())
 	grids := ctx.playerGrids("P1", ctx.controllerNow)
 	requireGrids(t, grids, []models.TerritoryID{"LAX"})
-	coverage := ctx.gridCoverage(grids[0], "P1")
+	coverage := ctx.gridCoverage(grids[0], "P1", ctx.controllerNow)
 	want := map[models.TerritoryID]int{"LAX": 0, "LBX": 1}
 	if len(coverage) != len(want) || coverage["LBX"] != 1 {
 		t.Fatalf("coverage = %v, want %v", coverage, want)
@@ -319,5 +319,47 @@ func TestSupplyRouteAvoidsEnemyArmies(t *testing.T) {
 	}
 	if got := ctx.supplyRoute("LDX", "LCX", "P1"); !slices.Equal(got, []models.TerritoryID{"LDX", "LCX"}) {
 		t.Fatalf("route = %v, want LDX LCX", got)
+	}
+}
+
+func TestGridCoverageDoesNotCrossTerritoryControlledByAnotherPlayer(t *testing.T) {
+	state := testState(t, gridLine(6), nil)
+	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "LAX"})
+	setTerritoryOwner(state, "LAX", "P1")
+	// LBX to LDX are a fief of P2 with no army on them.
+	addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "LBX"})
+	state.Fiefs = []models.Fief{{
+		ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "LBX",
+		Territories: []models.TerritoryID{"LBX", "LCX", "LDX"}, OwnerID: "P2",
+	}}
+	validateTestState(t, state)
+
+	ctx := newResolutionContext(state, testBalance())
+	coverage := ctx.gridCoverage(ctx.playerGrids("P1", ctx.controllerNow)[0], "P1", ctx.controllerNow)
+	if _, reached := coverage["LBX"]; !reached {
+		t.Errorf("coverage %v does not reach LBX, the first territory of P2", coverage)
+	}
+	for _, beyond := range []models.TerritoryID{"LCX", "LDX", "LEX"} {
+		if _, reached := coverage[beyond]; reached {
+			t.Errorf("coverage %v crosses the territory of P2 to %s", coverage, beyond)
+		}
+	}
+}
+
+func TestGridCoverageCrossesNeutralTerritoryAndStopsAtEnemyArmy(t *testing.T) {
+	state := testState(t, gridLine(6), []models.Army{{ID: "A1", OwnerID: "P2", TerritoryID: "LDX", Size: 1}})
+	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "LAX"})
+	setTerritoryOwner(state, "LAX", "P1")
+	validateTestState(t, state)
+
+	ctx := newResolutionContext(state, testBalance())
+	coverage := ctx.gridCoverage(ctx.playerGrids("P1", ctx.controllerNow)[0], "P1", ctx.controllerNow)
+	for _, reached := range []models.TerritoryID{"LBX", "LCX"} {
+		if _, ok := coverage[reached]; !ok {
+			t.Errorf("coverage %v does not cross the neutral territory to %s", coverage, reached)
+		}
+	}
+	if _, ok := coverage["LDX"]; ok {
+		t.Errorf("coverage %v reaches the cell of an army of P2", coverage)
 	}
 }

@@ -348,7 +348,8 @@ en hiver. Une armée de `N` troupes demande `{{cost_base}}^(N − 1)` rations :
    (tes fiefs, ta capitale, les cases que tient une de tes armées) ou que
    personne ne contrôle ni n'occupe. Un territoire contrôlé par
    un autre joueur, ou occupé par une armée qui n'est pas la tienne (armée
-   d'un autre joueur ou armée neutre), coupe la chaîne. Une armée située à
+   d'un autre joueur ou armée neutre), coupe la chaîne ; la portée suit la même règle et ne traverse pas un
+   territoire contrôlé par un autre joueur. Une armée située à
    **{{supply_range}} cases** ou moins d'un nœud puise dans **tous les stocks de
    la grille**, du plus proche au plus lointain ; la portée est la même depuis
    chaque nœud. Un nœud que l'ennemi occupe reste ton nœud, mais n'appartient

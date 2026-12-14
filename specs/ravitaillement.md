@@ -40,11 +40,11 @@ décrite dans [`architecture.md`](architecture.md).
   contrôleur du tout. Un village ou un moulin garde en revanche sa production
   neutre même abandonné, dans son propre stock (voir
   [economie.md](economie.md#moulin)).
-- Le flux traverse les cases alliées, neutres ou contrôlées par un autre joueur
-  et ne s'arrête que devant une case occupée par une armée adverse. Un château,
-  un village ou un dépôt adverse sans armée ne bloque pas le flux. Une armée
-  adverse sur une case de la grille la coupe ; les stocks de cette case restent
-  sur place, consommables par l'occupant.
+- Le flux traverse les cases que le joueur contrôle et celles que personne ne
+  contrôle ni n'occupe ; il atteint sans la traverser une case contrôlée par un
+  autre joueur et n'atteint jamais une case occupée par une armée qui n'est pas
+  la sienne. Une telle armée sur une case de la grille la coupe ; les stocks de
+  cette case restent sur place, consommables par l'occupant.
 - La **valeur ravitaillée** `s` d'une armée est la plus grande taille dont le
   coût `2^(s - 1)` tient dans les rations qu'elle atteint (`s = 0` si aucune ne
   l'atteint).

@@ -109,7 +109,7 @@ func (ctx *resolutionContext) buildGrids(ownerID models.PlayerID, view controlVi
 
 	var links []gridLink
 	for _, startID := range nodes {
-		chains := ctx.shortestChains(startID, passable, func(territoryID models.TerritoryID) bool { return true })
+		chains := ctx.shortestChains(startID, passable, func(territoryID models.TerritoryID) bool { return true }, func(territoryID models.TerritoryID) bool { return isNode[territoryID] })
 		for _, endID := range nodes {
 			if startID < endID {
 				for _, path := range chains[endID] {
@@ -177,8 +177,10 @@ func (ctx *resolutionContext) buildGrids(ownerID models.PlayerID, view controlVi
 
 // shortestChains lists, for each territory within supply_range steps of
 // startID, all its shortest chains from startID (in id order), crossing only the territories passable accepts; a territory that
-// expands rejects is reached but not crossed (startID always is).
-func (ctx *resolutionContext) shortestChains(startID models.TerritoryID, passable, expands func(models.TerritoryID) bool) map[models.TerritoryID][][]models.TerritoryID {
+// expands rejects is reached but not crossed (startID always is). Chains are
+// only built for the territories wanted accepts: the callers read the ends
+// that are nodes, and every shortest chain of a cell is costly to enumerate.
+func (ctx *resolutionContext) shortestChains(startID models.TerritoryID, passable, expands, wanted func(models.TerritoryID) bool) map[models.TerritoryID][][]models.TerritoryID {
 	parents := map[models.TerritoryID][]models.TerritoryID{startID: nil}
 	depth := map[models.TerritoryID]int{startID: 0}
 	queue := []models.TerritoryID{startID}
@@ -218,7 +220,7 @@ func (ctx *resolutionContext) shortestChains(startID models.TerritoryID, passabl
 	}
 	result := make(map[models.TerritoryID][][]models.TerritoryID, len(depth))
 	for territoryID := range depth {
-		if territoryID != startID {
+		if territoryID != startID && wanted(territoryID) {
 			result[territoryID] = chainsTo(territoryID)
 		}
 	}
@@ -273,13 +275,45 @@ func (ctx *resolutionContext) gridCuts(ownerID models.PlayerID) []gridCut {
 }
 
 // gridCoverage returns the distance from the nearest node of grid to every
-// cell within supply_range of it (multi-source BFS). The flux never enters a
-// cell held by an army of another owner.
-func (ctx *resolutionContext) gridCoverage(grid supplyGrid, ownerID models.PlayerID) map[models.TerritoryID]int {
-	return ctx.rangeBFS(grid.nodes, func(territoryID models.TerritoryID) bool {
-		army := ctx.currentArmyAt(territoryID)
-		return army != nil && army.OwnerID != ownerID
-	})
+// cell within supply_range of it (multi-source BFS), under the cutting rule of
+// the grid links: see coverageBFS. view is the control the caller reads.
+func (ctx *resolutionContext) gridCoverage(grid supplyGrid, ownerID models.PlayerID, view controlView) map[models.TerritoryID]int {
+	return ctx.coverageBFS(grid.nodes, ownerID, view, false)
+}
+
+// coverageBFS is the multi-source breadth-first search from sources, out to
+// supply_range, of the cells the supply of ownerID reaches. The flux crosses
+// the cells the owner controls in view and the ones nobody controls or
+// occupies (gridPassable); a cell controlled by another player is reached but
+// not crossed, and a cell occupied by an army that is not the owner's is neither
+// reached nor crossed. With ghost the armies are ignored, as in the ghost grids.
+func (ctx *resolutionContext) coverageBFS(sources []models.TerritoryID, ownerID models.PlayerID, view controlView, ghost bool) map[models.TerritoryID]int {
+	distance := make(map[models.TerritoryID]int, len(sources))
+	queue := make([]models.TerritoryID, 0, len(sources))
+	for _, sourceID := range sources {
+		distance[sourceID] = 0
+		queue = append(queue, sourceID)
+	}
+	for len(queue) > 0 {
+		current := queue[0]
+		queue = queue[1:]
+		if distance[current] >= ctx.balance.SupplyRange {
+			continue
+		}
+		for _, neighborID := range ctx.sortedNeighbors(current) {
+			if _, seen := distance[neighborID]; seen {
+				continue
+			}
+			if army := ctx.currentArmyAt(neighborID); !ghost && army != nil && army.OwnerID != ownerID {
+				continue
+			}
+			distance[neighborID] = distance[current] + 1
+			if ctx.gridPassable(neighborID, ownerID, view, ghost) {
+				queue = append(queue, neighborID)
+			}
+		}
+	}
+	return distance
 }
 
 // supplyRoute returns a shortest path from from to to over the support graph

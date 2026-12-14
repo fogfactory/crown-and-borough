@@ -286,7 +286,7 @@ func (ctx *resolutionContext) inactiveLinks(grids []SupplyGridLayer) []SupplyLin
 	// A node ends a chain; two nodes of one owner (or two neutral ones) carry nothing to show.
 	notANode := func(territoryID models.TerritoryID) bool { _, isNode := ownerOf[territoryID]; return !isNode }
 	for _, startID := range sortedTerritoryMap(ownerOf) {
-		chains := ctx.shortestChains(startID, everything, notANode)
+		chains := ctx.shortestChains(startID, everything, notANode, func(territoryID models.TerritoryID) bool { _, isNode := ownerOf[territoryID]; return isNode })
 		for _, endID := range sortedTerritoryMap(ownerOf) {
 			if startID < endID && ownerOf[startID] != ownerOf[endID] {
 				for _, path := range chains[endID] {
@@ -321,7 +321,7 @@ func (ctx *resolutionContext) ghostGrids(ownerID models.PlayerID) []ghostGrid {
 	grids := ctx.buildGrids(ownerID, ctx.controllerNow, true)
 	ghosts := make([]ghostGrid, 0, len(grids))
 	for _, grid := range grids {
-		ghosts = append(ghosts, ghostGrid{cells: grid.cells, reach: ctx.rangeReach(grid.nodes)})
+		ghosts = append(ghosts, ghostGrid{cells: grid.cells, reach: ctx.coverageBFS(grid.nodes, ownerID, ctx.controllerNow, true)})
 	}
 	return ghosts
 }
@@ -343,7 +343,7 @@ func (ctx *resolutionContext) cutLines(plan *supplyPlan, army models.Army, reach
 		if index := slices.IndexFunc(ghosts, func(ghost ghostGrid) bool { return slices.Contains(ghost.cells, sourceID) }); index >= 0 {
 			reach = ghosts[index].reach
 		} else {
-			reach = ctx.rangeReach([]models.TerritoryID{sourceID})
+			reach = ctx.coverageBFS([]models.TerritoryID{sourceID}, plan.ownerID, ctx.controllerNow, true)
 		}
 		if _, inRange := reach[army.TerritoryID]; !inRange {
 			continue

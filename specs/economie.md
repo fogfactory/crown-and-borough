@@ -404,6 +404,15 @@ reliés forme une grille ; un village isolé forme une grille d'un seul nœud.
   particulière, et plusieurs chemins peuvent relier une armée à la grille. Un
   château ou un dépôt hors fief et hors capitale perd sa valeur dès que sa case
   n'est contrôlée par personne ([#215](https://github.com/fogfactory/crown-and-borough/issues/215)).
+- Le **flux** d'une grille, qui mesure la portée depuis chacun de ses nœuds,
+  suit la même règle de coupure que les liens : il traverse les cases que le
+  joueur contrôle et celles que personne ne contrôle ni n'occupe (territoires
+  neutres), atteint sans la traverser une case contrôlée par un autre joueur, et
+  n'atteint jamais une case occupée par une armée qui n'est pas celle du joueur
+  (armée d'un autre joueur ou armée neutre). Une armée au-delà d'un territoire
+  contrôlé par un autre joueur est donc hors de portée par ce chemin. Le
+  transfert de ressources, lui, mesure sa portée sans tenir compte des armées
+  (voir « Transfert de ressources »).
 - Une armée à portée d'une case d'une grille tire sur **tous les stocks de
   cette grille** (châteaux, villages, moulins et caches), du plus proche au
   plus lointain. Une armée à portée de plusieurs grilles tire sur toutes.
@@ -414,7 +423,7 @@ reliés forme une grille ; un village isolé forme une grille d'un seul nœud.
   divise en autant de grilles que de morceaux reliés, et la case occupée n'en
   fait plus partie. Le stock de cette case est inaccessible au contrôleur et
   suit « Territoire occupé contre son contrôleur » (voir « Production
-  physique »). Le flux ne traverse jamais une case occupée par une armée adverse.
+  physique »).
   Les grilles ainsi séparées ne s'échangent rien : une armée tire sur chaque
   grille dont elle est à portée.
 - Un château ou un village en ruine n'est pas une source, sauf le château
