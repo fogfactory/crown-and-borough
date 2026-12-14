@@ -101,8 +101,8 @@ func TestGridCutScenarioShowsEveryLayer(t *testing.T) {
 		for _, grid := range forecast.Grids {
 			if grid.Owner == "P1" {
 				p1Grids++
-				if len(grid.Nodes) < 2 || len(grid.Links) == 0 {
-					t.Errorf("P1 grid %+v is not a linked grid of several nodes", grid)
+				if len(grid.Nodes) == 0 {
+					t.Errorf("P1 grid %+v has no node", grid)
 				}
 			}
 		}
@@ -247,4 +247,124 @@ func TestEveryScenarioForgesOnAnotherMap(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestGridWideScenarioShowsEveryPattern(t *testing.T) {
+	forgeDemoState(t, "grid-wide", func(state *models.GameState, balance assetgen.Balance) {
+		duchy, county, marquisate := demoFief(t, state, "ZW1"), demoFief(t, state, "ZW2"), demoFief(t, state, "ZW3")
+		if len(duchy) < 6 || len(county) != 4 || len(marquisate) != 5 {
+			t.Errorf("fiefs of %d, %d and %d territories, want a duchy (6 or more), a county (4) and a marquisate (5)", len(duchy), len(county), len(marquisate))
+		}
+		_, forecast := engine.ForecastSupplyWith(state, balance, nil, true)
+
+		touching := false
+		for _, link := range forecast.Inactive {
+			touching = touching || (link.A == county[1] && link.B == marquisate[0]) || (link.B == county[1] && link.A == marquisate[0])
+		}
+		if !touching {
+			t.Errorf("inactive links = %+v, want one between the village %s (P1) and the castle %s (P2)", forecast.Inactive, county[1], marquisate[0])
+		}
+		if !slicesContainsCut(forecast.Cuts, duchy[2], "P1", "P2") || !slicesContainsCut(forecast.Cuts, marquisate[1], "P2", "P1") {
+			t.Errorf("cuts = %+v, want %s cut by P2 and %s cut by P1", forecast.Cuts, duchy[2], marquisate[1])
+		}
+		hungryCell := demoArmyCell(t, state, "ZWH", "P1")
+		alone := false
+		for _, grid := range forecast.Grids {
+			alone = alone || (grid.Owner == "P1" && len(grid.Nodes) == 1 && grid.Nodes[0] == hungryCell)
+		}
+		if !alone {
+			t.Errorf("grids = %+v, want a P1 grid of the one node %s", forecast.Grids, hungryCell)
+		}
+
+		lineOf := func(territory models.TerritoryID) engine.SupplyLineLayer {
+			for _, line := range forecast.Lines {
+				if line.Owner == "P1" && line.Army == territory {
+					return line
+				}
+			}
+			t.Fatalf("no P1 supply line for the army on %s: %+v", territory, forecast.Lines)
+			return engine.SupplyLineLayer{}
+		}
+		fed := lineOf(demoArmyCell(t, state, "ZWF", "P1"))
+		if fed.Need == 0 || fed.Missing != 0 || len(fed.Draws) == 0 {
+			t.Errorf("fed army line = %+v, want a need fully drawn", fed)
+		}
+		hungry := lineOf(hungryCell)
+		if hungry.Missing == 0 || len(hungry.Draws) == 0 {
+			t.Errorf("hungry army line = %+v, want missing rations after drawing", hungry)
+		}
+		free := lineOf(demoArmyCell(t, state, "ZWN", "P1"))
+		if free.Need != 0 || len(free.Draws) != 1 || free.Draws[0].Amount != 0 {
+			t.Errorf("army without need line = %+v, want no need and a zero draw", free)
+		}
+	})
+}
+
+func TestWinterGridScenarioSplitsTheGrids(t *testing.T) {
+	forgeDemoState(t, "winter-grid", func(state *models.GameState, balance assetgen.Balance) {
+		fief := demoFief(t, state, "ZY1")
+		capital, depot, village, mill, castle := fief[0], fief[1], fief[2], fief[3], fief[4]
+		isolated := demoArmyCell(t, state, "ZYI", "P1")
+		_, forecast := engine.ForecastSupplyWith(state, balance, nil, true)
+		if forecast == nil || len(forecast.Lines) != 0 {
+			t.Fatalf("winter forecast = %#v, want the grids and no supply line", forecast)
+		}
+		gridOf := func(node models.TerritoryID) int {
+			for index, grid := range forecast.Grids {
+				if grid.Owner == "P1" && slices.Contains(grid.Nodes, node) {
+					return index
+				}
+			}
+			return -1
+		}
+		main := gridOf(capital)
+		if main < 0 || gridOf(depot) != main || gridOf(village) != main {
+			t.Errorf("grids = %+v, want the capital, the depot %s and the village %s in one grid", forecast.Grids, depot, village)
+		}
+		if gridOf(castle) == main || gridOf(isolated) == main || gridOf(castle) == gridOf(isolated) {
+			t.Errorf("grids = %+v, want the castle %s and the isolated village %s apart from the capital's grid and from each other", forecast.Grids, castle, isolated)
+		}
+		if !slicesContainsCut(forecast.Cuts, mill, "P1", "P2") {
+			t.Errorf("cuts = %+v, want the mill %s cut by P2", forecast.Cuts, mill)
+		}
+
+		// The winter: the capital's grid repatriates and hands out, the others keep their stock (halved).
+		resolution, err := engine.ResolveWinter(state, balance, nil)
+		if err != nil {
+			t.Fatalf("ResolveWinter: %v", err)
+		}
+		stocks := resolution.State.TerritoryStates
+		if got := stocks[isolated].Resources; got != 8 {
+			t.Errorf("isolated village %s stock = %d, want ceil(16/2) = 8: nothing repatriated from another grid", isolated, got)
+		}
+		if got := stocks[castle].Resources; got != 3 {
+			t.Errorf("cut castle %s stock = %d, want ceil(5/2) = 3: nothing repatriated from a cut node", castle, got)
+		}
+		if got := stocks[village].Resources; got != 1 {
+			t.Errorf("village %s stock = %d, want its reserve of 1, halved", village, got)
+		}
+
+		// The orders to try: the village of the capital's grid is fortified by the
+		// stocks of that grid; the isolated village is recruited at and fortified by its own stock.
+		preview, err := engine.PreviewOrders(state, balance, "P1", engine.OrdersInput{
+			Winter: []engine.WinterSubmission{{Player: "P1", Lines: "C C " + string(village) + "\nR T " + string(isolated) + "\nC C " + string(isolated)}},
+		})
+		if err != nil {
+			t.Fatalf("PreviewOrders: %v", err)
+		}
+		if len(preview.Winter) != 3 {
+			t.Fatalf("winter lines = %#v, want the three tries", preview.Winter)
+		}
+		for index, line := range preview.Winter {
+			if !line.Applied || line.Cost == 0 {
+				t.Fatalf("line %d = %#v, want it applied and paid", index+1, line)
+			}
+			for _, debit := range line.Debits {
+				ownGrid := debit.Territory == isolated
+				if (index == 0) == ownGrid || debit.Territory == castle {
+					t.Errorf("line %d debits = %v, want the capital's grid for line 1, and the stock of %s alone for the others (never the cut castle %s)", index+1, line.Debits, isolated, castle)
+				}
+			}
+		}
+	})
 }

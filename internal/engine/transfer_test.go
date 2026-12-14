@@ -702,3 +702,64 @@ func TestResolveTransferFromTerritoryOccupiedAgainstItsController(t *testing.T) 
 		t.Fatalf("transfer event = %#v, want a shipment of 1 R from the occupied stock", event)
 	}
 }
+
+func TestResolveTransferReportListsTheInterceptedLedgerEntry(t *testing.T) {
+	state := transferPathState(t)
+	input := OrdersInput{Chains: []ChainSubmission{{Player: "P1", Noble: "ONE", Text: "ONE\n(LAX T LDX 1)"}}}
+	report, err := ResolveTurn(state, testBalance(), input)
+	if err != nil {
+		t.Fatalf("ResolveTurn: %v", err)
+	}
+	want := TransferReport{
+		Chain: report.Orders[0].Chain, Order: report.Orders[0].Order, Army: "A1", Owner: "P1",
+		Source: "LAX", Target: "LDX", Recipient: "P2", Requested: 1, Amount: 1,
+		Outcome: OutcomeSuccess, Reason: "transferred_intercepted",
+		InterceptedAt: "LBX", InterceptorArmy: "A3", InterceptorOwner: "P3",
+	}
+	if len(report.Transfers) != 1 || report.Transfers[0] != want {
+		t.Fatalf("transfers = %#v, want %#v", report.Transfers, want)
+	}
+	for _, move := range report.Moves {
+		if move.Kind == EventTypeTransfer {
+			t.Errorf("move %#v: transfers are reported in Transfers only", move)
+		}
+	}
+}
+
+func TestResolveTransferReportListsAFailedTransferWithItsReason(t *testing.T) {
+	state := transferPathState(t)
+	setTerritoryResources(state, "LAX", 0)
+	input := OrdersInput{Chains: []ChainSubmission{{Player: "P1", Noble: "ONE", Text: "ONE\n(LAX T LDX 1)"}}}
+	report, err := ResolveTurn(state, testBalance(), input)
+	if err != nil {
+		t.Fatalf("ResolveTurn: %v", err)
+	}
+	if len(report.Transfers) != 1 {
+		t.Fatalf("transfers = %#v, want one entry", report.Transfers)
+	}
+	transfer := report.Transfers[0]
+	if transfer.Outcome != OutcomeFailure || transfer.Reason != "insufficient_resources" || transfer.Amount != 0 ||
+		transfer.Requested != 1 || transfer.Owner != "P1" || transfer.Source != "LAX" || transfer.Target != "LDX" {
+		t.Errorf("transfer = %#v, want a failed insufficient_resources entry for 1 R from LAX to LDX", transfer)
+	}
+}
+
+func TestPreviewWarnsAboutAnArmyOnTheRouteOfATransfer(t *testing.T) {
+	state := transferPathState(t)
+	warnings := previewWarningsFor(t, state, ChainSubmission{Player: "P1", Noble: "ONE", Text: "ONE\n(LAX T LDX 1)"})
+	warning := requireWarning(t, warnings, "transfer_interceptable", WarningLevelWarning)
+	if warning.Line != 2 || warning.Noble != "ONE" {
+		t.Errorf("warning = %#v, want line 2 of noble ONE", warning)
+	}
+	if len(warning.MessageArgs) != 3 || warning.MessageArgs[1] != "LBX" {
+		t.Errorf("warning args = %v, want the origin, the held cell LBX and the holder", warning.MessageArgs)
+	}
+
+	state.Armies[2].OwnerID = "P2"
+	clear := previewWarningsFor(t, state, ChainSubmission{Player: "P1", Noble: "ONE", Text: "ONE\n(LAX T LDX 1)"})
+	for _, entry := range clear {
+		if entry.Code == "transfer_interceptable" {
+			t.Errorf("warnings = %#v, want none when only the receiver stands on the route", clear)
+		}
+	}
+}

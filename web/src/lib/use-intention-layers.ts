@@ -18,7 +18,9 @@ export interface DisplayToggle {
 
 /** Winter orders only exist in winter. */
 const inWinterSeason = (state: StateData) => state.season === 'winter'
-/** The grid and the supply lines belong to the action turns, the ones with a grid. */
+/** The grid exists in every turn the projection carries one, winter included. */
+const hasSupplyGrid = (state: StateData) => !!state.supplyGrid
+/** The supply lines belong to the action turns: nothing is supplied in winter. */
 const inSupplyTurn = (state: StateData) => state.phase !== 'winter' && !!state.supplyGrid
 
 /**
@@ -85,7 +87,7 @@ export function useIntentionLayers() {
           hints: ['legend.supplyGridHint'],
           checked: showSupplyGrid,
           onChange: setShowSupplyGrid,
-          when: inSupplyTurn,
+          when: hasSupplyGrid,
         },
         {
           id: 'supplyLines',

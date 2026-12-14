@@ -76,7 +76,7 @@ describe('useIntentionLayers', () => {
     })
   })
 
-  it('offers winter orders in winter only and the supply layers on action turns', () => {
+  it('offers winter orders in winter only, the grid in every turn and the supply lines on action turns', () => {
     const { result } = renderHook(() => useIntentionLayers())
     const layers = result.current.forPhase('regular')
     const offered = (state: Partial<StateData>) =>
@@ -97,6 +97,7 @@ describe('useIntentionLayers', () => {
     expect(offered({ season: 'winter', phase: 'winter', supplyGrid: grid })).toEqual([
       'intentions',
       'winterOrders',
+      'supplyGrid',
       'territoryColors',
       'regions',
       'calamities',

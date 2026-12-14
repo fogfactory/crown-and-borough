@@ -98,8 +98,8 @@ type StateView struct {
 	Announcements   []engine.AnnouncementReport `json:"announcements"`
 	// SupplyGrid feeds the grid and supply line map layers with the grids of
 	// every player, the cells an enemy army cuts, the mill destinations and
-	// the supply lines of the armies (see engine.ForecastSupplyWith). It is
-	// absent in winter.
+	// the supply lines of the armies (see engine.ForecastSupplyWith). In
+	// winter it carries the grids and cuts only, no mill or supply line.
 	SupplyGrid *engine.SupplyGridForecast `json:"supplyGrid,omitempty"`
 }
 

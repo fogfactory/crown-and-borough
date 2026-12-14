@@ -23,9 +23,13 @@ décrite dans [`architecture.md`](architecture.md).
   les double.
 - La production locale est consommée sur place par l'armée présente jusqu'à
   hauteur de sa demande ; le surplus est perdu.
-- Les armées se ravitaillent sur la **grille** du joueur (fiefs, villages,
-  dépôts, capitale hors fief), à `supply_range` cases (3) depuis chacun de ses
-  nœuds ; les règles complètes sont dans
+- Les armées se ravitaillent sur la **grille** du joueur, ensemble de ses
+  **nœuds** (châteaux et villages actifs, dépôts de vivres, capitale hors fief ;
+  jamais un territoire de fief nu, un moulin seul ou une armée), à
+  `supply_range` cases (3) depuis chacun d'eux. Deux nœuds sont reliés par une
+  chaîne d'au plus `supply_range` territoires adjacents, quel que soit leur
+  contrôleur ; seule une case occupée par une armée qui n'est pas celle du
+  joueur (autre joueur ou armée neutre) coupe la chaîne. Les règles complètes sont dans
   [economie.md](economie.md#grille-de-ravitaillement). Une armée consomme
   d'abord le stock de la case qu'elle contrôle.
 - Hors fief et hors capitale, un château ou un dépôt sans armée dessus est
@@ -35,11 +39,12 @@ décrite dans [`architecture.md`](architecture.md).
   contrôleur du tout. Un village ou un moulin garde en revanche sa production
   neutre même abandonné, dans son propre stock (voir
   [economie.md](economie.md#moulin)).
-- Le flux traverse les cases alliées, neutres ou contrôlées par un autre joueur
-  et ne s'arrête que devant une case occupée par une armée adverse. Un château,
-  un village ou un dépôt adverse sans armée ne bloque pas le flux. Une armée
-  adverse sur une case de la grille la coupe ; les stocks de cette case restent
-  sur place, consommables par l'occupant.
+- Le flux traverse les cases quel que soit leur contrôleur : seule une armée qui
+  n'est pas celle du joueur l'arrête (la case qu'elle occupe n'est ni atteinte ni
+  traversée) ; une telle armée sur une case de la grille la coupe, et les stocks
+  de cette case restent sur place, consommables par l'occupant. Un château, un
+  village ou un dépôt qu'une armée du joueur occupe contre son contrôleur est un
+  nœud du joueur.
 - La **valeur ravitaillée** `s` d'une armée est la plus grande taille dont le
   coût `2^(s - 1)` tient dans les rations qu'elle atteint (`s = 0` si aucune ne
   l'atteint).

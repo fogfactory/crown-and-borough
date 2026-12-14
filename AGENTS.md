@@ -34,17 +34,22 @@ feature without playing the turns that lead to it. Scenarios (`winter`,
 `action`) live in `cmd/server/demo_scenarios.go`, compiled only with `-tags
 demo`: add or adapt one there when a feature needs a particular situation.
 
-The economy layers are tried with two scenarios: `occupation` (a P2 army and
-noble occupy a village of a P1 fief that holds stock: the occupant eats it and
-earns the occupation income, the rent is lost) and `grid-cut` (a P1 marquisate
-with a depot, villages and a mill, split in two supply grids by a P2 army, with
-a P1 army reaching only one part and a transfer order crossing a P3 army: the
-grid and supply lines layers show the links, cut crosses, red dashed cut line,
-mill arrow and, once the transfer destination (the village printed at start)
-is chosen from the P1 capital, the interception cross). Scenarios pick their
-cells on the map at forge time, by role (the P1 capital, the free cell next to
-it, the village beyond...), and fail with an explicit error when the map has no
-such shape: no scenario hard-codes a territory trigram.
+The economy and supply layers are tried with these scenarios: `occupation` (a P2
+army and noble occupy a village of a P1 fief that holds stock: the occupant eats
+it and earns the occupation income, the rent is lost), `grid-cut` (a P1
+marquisate with a depot, villages and a mill, split in two supply grids by a P2
+army, with a P1 army reaching only one part and a transfer order crossing a P3
+army: select the capital, then the village printed at start as the transfer
+destination, to see the interception), `grid-wide` (a duchy and a county of P1
+facing a marquisate of P2: active and inactive links, cuts, supply lines in the
+three states, secondary lines, the legend), `mills` (an uncontrolled mill with
+stock taken by a four-troop army) and `winter-grid` (winter with a capital
+grid, a depot, villages, a mill, a cut-off castle and an isolated village: try
+`C C SVT`, `R T BCH`, `C C BCH` and hover the lines of the order sheet).
+Scenarios pick their cells on the map at forge time, by role (the P1 capital,
+the free cell next to it, the village beyond...), and fail with an explicit
+error when the map has no such shape: no scenario hard-codes a territory
+trigram.
 
 `scripts/winter-report-demo.sh` plays the winter of the `winter` scenario up to
 P1's orders, to read the winter turn report (one block per house).

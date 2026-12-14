@@ -10,6 +10,16 @@ import {
   RuinClipPath,
   useRuinClipId,
 } from '@/components/MapMarkers'
+import {
+  AmountBadge,
+  ArrowHead,
+  EmptyBadge,
+  HaloLine,
+  HollowPath,
+  PatternLine,
+  ReceiptBadge,
+  StopBar,
+} from '@/components/MapSupplyMarks'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useLanguage } from '@/i18n/LanguageContext'
 import { GAME_ICON_GLYPHS } from '@/lib/game-icon-glyphs'
@@ -19,7 +29,7 @@ import type { DisplayToggle } from '@/lib/use-intention-layers'
 import type { NobleAttributes } from '@/lib/noble-attributes'
 import { HERALDIC_COLORS } from '@/lib/region-color'
 import type { MessageKey } from '@/i18n/messages'
-import type { NobleStatus, Terrain } from '@/types'
+import type { NobleStatus, Point, Terrain } from '@/types'
 import {
   MAP_HALO,
   MAP_INK,
@@ -31,6 +41,7 @@ import {
   METAL_COLORS,
   PLAYER_PALETTE,
   PLAYER_RED,
+  SUPPLY_NEUTRAL_COLOR,
 } from '@/lib/map-palette'
 
 export const TERRAIN_LABEL_KEYS: Record<Terrain, MessageKey> = {
@@ -281,6 +292,297 @@ const PAWN_LEGEND: Array<{
   },
 ]
 
+/** Miniature of one pattern of the grid and supply line layers, on the map paper. */
+function SupplySwatch({ kind, children }: { kind: string; children: ReactNode }) {
+  return (
+    <svg
+      className="h-5 w-[4.5rem] shrink-0"
+      viewBox="-36 -10 72 20"
+      aria-hidden="true"
+      data-legend-supply={kind}
+    >
+      <rect x="-36" y="-10" width="72" height="20" fill={MAP_PAPER_FILL} />
+      {children}
+    </svg>
+  )
+}
+
+const SWATCH_FROM: [number, number] = [-24, 0]
+const SWATCH_TO: [number, number] = [24, 0]
+
+function SwatchNode({ at }: { at: [number, number] }) {
+  return (
+    <circle
+      cx={at[0]}
+      cy={at[1]}
+      r={3.5}
+      fill={LEGEND_SAMPLE_OWNER}
+      stroke={MAP_INK}
+      strokeWidth="1"
+    />
+  )
+}
+
+/** The patterns of the grid and of the supply lines, shown while their layers are. */
+function SupplyKey({ grid, lines }: { grid: boolean; lines: boolean }) {
+  const { t } = useLanguage()
+  const line: Point[] = [
+    [-24, 0],
+    [6, 0],
+  ]
+  const rows: Array<{ kind: string; label: MessageKey; swatch: ReactNode }> = []
+  if (grid) {
+    rows.push(
+      {
+        kind: 'grid-active',
+        label: 'legend.gridActive',
+        swatch: (
+          <>
+            <HaloLine from={SWATCH_FROM} to={SWATCH_TO} width={5.4} />
+            <line
+              x1={SWATCH_FROM[0]}
+              y1={0}
+              x2={SWATCH_TO[0]}
+              y2={0}
+              stroke={LEGEND_SAMPLE_OWNER}
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            <SwatchNode at={SWATCH_FROM} />
+            <SwatchNode at={SWATCH_TO} />
+          </>
+        ),
+      },
+      {
+        kind: 'grid-inactive',
+        label: 'legend.gridInactive',
+        swatch: (
+          <>
+            <HollowPath
+              d={`M ${SWATCH_FROM[0]} 0 C -8 -5 8 5 ${SWATCH_TO[0]} 0`}
+              width={5.4}
+            />
+            <SwatchNode at={SWATCH_FROM} />
+            <circle
+              cx={SWATCH_TO[0]}
+              cy={0}
+              r={3.5}
+              fill={PLAYER_PALETTE[1]}
+              stroke={MAP_INK}
+            />
+          </>
+        ),
+      },
+      {
+        kind: 'grid-cut',
+        label: 'legend.gridCut',
+        swatch: (
+          <>
+            {([-1, 1] as const).map((side) => (
+              <g key={side}>
+                <HaloLine from={[side * 24, 0]} to={[side * 8, 0]} width={5.4} />
+                <line
+                  x1={side * 24}
+                  y1={0}
+                  x2={side * 8}
+                  y2={0}
+                  stroke={LEGEND_SAMPLE_OWNER}
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+                <SwatchNode at={[side * 24, 0]} />
+                <StopBar
+                  at={[side * 8, 0]}
+                  angle={side === 1 ? Math.PI : 0}
+                  half={7}
+                  width={3.2}
+                  color={PLAYER_PALETTE[1]}
+                />
+              </g>
+            ))}
+          </>
+        ),
+      },
+      {
+        kind: 'grid-node',
+        label: 'legend.gridNode',
+        swatch: <SwatchNode at={[0, 0]} />,
+      },
+      {
+        kind: 'grid-mill',
+        label: 'legend.gridMill',
+        swatch: (
+          <>
+            <line
+              x1={-22}
+              y1={0}
+              x2={20}
+              y2={0}
+              stroke={LEGEND_SAMPLE_OWNER}
+              strokeWidth="2.5"
+              strokeDasharray="6 4"
+              strokeLinecap="round"
+            />
+            <ArrowHead
+              from={[-22, 0]}
+              to={[24, 0]}
+              color={LEGEND_SAMPLE_OWNER}
+              scale={1}
+            />
+          </>
+        ),
+      },
+    )
+  }
+  if (lines) {
+    rows.push(
+      {
+        kind: 'line-fed',
+        label: 'legend.lineFed',
+        swatch: (
+          <>
+            <PatternLine
+              points={line}
+              color={LEGEND_SAMPLE_OWNER}
+              state="fed"
+              scale={1}
+            />
+            <ReceiptBadge
+              x={18}
+              y={0}
+              received={4}
+              demanded={4}
+              color={LEGEND_SAMPLE_OWNER}
+              scale={0.8}
+            />
+          </>
+        ),
+      },
+      {
+        kind: 'line-short',
+        label: 'legend.lineShort',
+        swatch: (
+          <>
+            <PatternLine
+              points={[
+                [-30, 0],
+                [-10, 0],
+              ]}
+              color={LEGEND_SAMPLE_OWNER}
+              state="short"
+              scale={1}
+            />
+            <ReceiptBadge
+              x={15}
+              y={0}
+              received={2}
+              demanded={4}
+              color={LEGEND_SAMPLE_OWNER}
+              scale={0.8}
+            />
+          </>
+        ),
+      },
+      {
+        kind: 'line-free',
+        label: 'legend.lineFree',
+        swatch: (
+          <>
+            <PatternLine
+              points={line}
+              color={LEGEND_SAMPLE_OWNER}
+              state="free"
+              scale={1}
+            />
+            <EmptyBadge x={14} y={0} color={SUPPLY_NEUTRAL_COLOR} scale={1} />
+          </>
+        ),
+      },
+      {
+        kind: 'line-secondary',
+        label: 'legend.lineSecondary',
+        swatch: (
+          <PatternLine
+            points={[
+              [-24, 0],
+              [24, 0],
+            ]}
+            color={LEGEND_SAMPLE_OWNER}
+            state="secondary"
+            scale={1}
+          />
+        ),
+      },
+      {
+        kind: 'line-taken',
+        label: 'legend.lineTaken',
+        swatch: (
+          <>
+            <SwatchNode at={[-12, 0]} />
+            <AmountBadge
+              x={8}
+              y={0}
+              text="-2"
+              color={LEGEND_SAMPLE_OWNER}
+              scale={1}
+              width={22}
+            />
+          </>
+        ),
+      },
+      {
+        kind: 'line-cut',
+        label: 'legend.lineCut',
+        swatch: (
+          <>
+            <PatternLine
+              points={[
+                [-24, 0],
+                [2, 0],
+              ]}
+              color={LEGEND_SAMPLE_OWNER}
+              state="fed"
+              scale={1}
+            />
+            <StopBar at={[2, 0]} angle={0} half={6} width={3} color={PLAYER_PALETTE[1]} />
+            <StopBar
+              at={[12, 0]}
+              angle={Math.PI}
+              half={6}
+              width={3}
+              color={PLAYER_PALETTE[1]}
+            />
+            <PatternLine
+              points={[
+                [12, 0],
+                [24, 0],
+              ]}
+              color={LEGEND_SAMPLE_OWNER}
+              state="fed"
+              scale={1}
+            />
+          </>
+        ),
+      },
+    )
+  }
+  return (
+    <div
+      className="space-y-1.5 rounded-md bg-paper-100 px-2 py-1.5"
+      data-legend-supply-key
+    >
+      <p className="font-semibold">{t('legend.supplyKey')}</p>
+      <p className="text-2xs text-ink-500">{t('legend.supplyKeyHint')}</p>
+      {rows.map(({ kind, label, swatch }) => (
+        <div key={kind} className="flex items-center gap-2">
+          <SupplySwatch kind={kind}>{swatch}</SupplySwatch>
+          <span>{t(label)}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** Collapsible legend section; the browser handles the expand/collapse. */
 function LegendSection({
   title,
@@ -311,11 +613,12 @@ function LegendSection({
   )
 }
 
-export type LegendSectionId = 'display' | 'terrain' | 'places' | 'players'
+export type LegendSectionId = 'display' | 'supply' | 'terrain' | 'places' | 'players'
 
 /** What no player influences (terrain, borders, places), then what belongs to players. */
 export const LEGEND_SECTIONS: LegendSectionId[] = [
   'display',
+  'supply',
   'terrain',
   'places',
   'players',
@@ -331,6 +634,13 @@ export const LEGEND_TOGGLE_ICONS: Record<LegendSectionId, ReactNode> = {
       <path d="M4 17h2" />
       <path d="M10 17h10" />
       <circle cx="8" cy="17" r="2" />
+    </>
+  ),
+  supply: (
+    <>
+      <circle cx="5" cy="17" r="2" />
+      <circle cx="19" cy="7" r="2" />
+      <path d="M7 16l10-8" strokeDasharray="3 2" />
     </>
   ),
   terrain: (
@@ -395,6 +705,8 @@ function LegendToggle({ toggle }: { toggle: DisplayToggle }) {
 
 export function MapLegend({ section, toggles = [] }: MapLegendProps) {
   const { t } = useLanguage()
+  const layerOn = (id: string) =>
+    toggles.some((toggle) => toggle.id === id && toggle.checked)
 
   return (
     <Card
@@ -437,6 +749,12 @@ export function MapLegend({ section, toggles = [] }: MapLegendProps) {
               )}
             </LegendSection>
           )}
+          {(!section || section === 'supply') &&
+            (layerOn('supplyGrid') || layerOn('supplyLines')) && (
+              <LegendSection title={t('legend.section.supply')} bare={!!section}>
+                <SupplyKey grid={layerOn('supplyGrid')} lines={layerOn('supplyLines')} />
+              </LegendSection>
+            )}
           {(!section || section === 'terrain') && (
             <LegendSection title={t('legend.section.terrain')} bare={!!section}>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">

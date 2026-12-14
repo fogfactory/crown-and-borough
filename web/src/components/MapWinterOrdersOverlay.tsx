@@ -11,12 +11,14 @@ import { AmountBadge } from '@/components/MapSupplyMarks'
 import { useMemo } from 'react'
 import { useLanguage } from '@/i18n/LanguageContext'
 import { territoryCenters } from '@/lib/map-svg-geometry'
+import { smoothPath } from '@/lib/supply-layers'
 import { winterSpending, type WinterIntention } from '@/lib/winter-overlay'
 import { NEUTRAL_PLAYER_ID, type Point, type Territory } from '@/types'
 import {
   DEFAULT_PLAYER_COLOR,
   DRAFT_INTENTION_OPACITY,
   MAP_INK,
+  MAP_PARCHMENT,
   WINTER_ERROR_COLOR,
   WINTER_WARNING_COLOR,
 } from '@/lib/map-palette'
@@ -76,12 +78,15 @@ export function WinterOrdersOverlay({
   winterIntentions,
   annotationScale,
   stocks,
+  lightedLine,
 }: {
   territories: Territory[]
   winterIntentions: WinterIntention[]
   annotationScale: number
   /** Stock of each territory before the orders: the spending layer shows what is left. */
   stocks?: Map<string, number>
+  /** Sheet line hovered in the payment details: its payment lines and `-X (Y)` icons are emphasized. */
+  lightedLine?: number
 }) {
   const { t } = useLanguage()
   const spending = useMemo(
@@ -213,9 +218,18 @@ export function WinterOrdersOverlay({
                     x={centerX + 30 * annotationScale}
                     y={centerY + (14 + index * 15) * annotationScale}
                     text={`-${debit.amount} (${debit.line})`}
-                    color={WINTER_ERROR_COLOR}
-                    scale={annotationScale}
-                    dataAttr={{ 'data-winter-debit': debit.line }}
+                    color={lightedLine === debit.line ? MAP_INK : WINTER_ERROR_COLOR}
+                    scale={
+                      lightedLine === debit.line ? annotationScale * 1.3 : annotationScale
+                    }
+                    dataAttr={
+                      lightedLine === debit.line
+                        ? {
+                            'data-winter-debit': debit.line,
+                            'data-winter-debit-lit': debit.line,
+                          }
+                        : { 'data-winter-debit': debit.line }
+                    }
                     title={t('map.winterDebit', {
                       amount: debit.amount,
                       line: debit.line,
@@ -254,6 +268,52 @@ export function WinterOrdersOverlay({
           </g>
         )
       })}
+      {lightedLine !== undefined &&
+        winterIntentions
+          .filter(
+            (intention) =>
+              intention.line === lightedLine &&
+              intention.valid &&
+              intention.territory &&
+              (intention.debits?.length ?? 0) > 0,
+          )
+          .flatMap((intention) => {
+            const target = centers.get(intention.territory as string)
+            if (!target) return []
+            return (intention.debits ?? []).flatMap((debit) => {
+              const source = centers.get(debit.territory)
+              if (!source || debit.territory === intention.territory) return []
+              // A gentle bow, so that payment lines do not lie on the grid links.
+              const bow: Point = [
+                (source[0] + target[0]) / 2 + (source[1] - target[1]) * 0.15,
+                (source[1] + target[1]) / 2 + (target[0] - source[0]) * 0.15,
+              ]
+              return [
+                <g
+                  key={`payment-${intention.line}-${debit.territory}`}
+                  data-winter-payment-line={`${debit.territory}>${intention.territory}`}
+                >
+                  <path
+                    d={smoothPath([source, bow, target])}
+                    fill="none"
+                    stroke={MAP_INK}
+                    strokeWidth={2 * annotationScale}
+                    strokeDasharray={`0.1 ${5 * annotationScale}`}
+                    strokeLinecap="round"
+                  />
+                  <circle
+                    cx={source[0]}
+                    cy={source[1]}
+                    r={3.5 * annotationScale}
+                    fill={MAP_PARCHMENT}
+                    stroke={MAP_INK}
+                    strokeWidth="1.5"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>,
+              ]
+            })
+          })}
       {winterIntentions
         .filter(
           (intention) =>

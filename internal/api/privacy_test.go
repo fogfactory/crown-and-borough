@@ -881,3 +881,45 @@ func TestProjectReportShowsTheBallotsToEveryViewer(t *testing.T) {
 		}
 	}
 }
+
+func TestProjectReportShowsATransferToItsSenderTheReceiverAndTheInterceptor(t *testing.T) {
+	report := engine.TurnReport{
+		Orders: []engine.OrderReport{{
+			Army: "A1", Chain: "C1", Order: "O1", Owner: "P1", Type: models.OrderTypeTransfer,
+			Source: "AAA", Target: "CCC", Amount: 2, Outcome: engine.OutcomeSuccess,
+			Reason: "transferred_intercepted", InterceptedAt: "BBB",
+		}},
+		Transfers: []engine.TransferReport{{
+			Chain: "C1", Order: "O1", Army: "A1", Owner: "P1", Source: "AAA", Target: "CCC",
+			Recipient: "P2", Requested: 2, Amount: 2, Outcome: engine.OutcomeSuccess,
+			Reason: "transferred_intercepted", InterceptedAt: "BBB", InterceptorArmy: "A3", InterceptorOwner: "P3",
+		}},
+	}
+
+	sender := ProjectReport(report, "P1", nil)
+	if len(sender.Transfers) != 1 || sender.Transfers[0].Source != "AAA" || sender.Transfers[0].Requested != 2 {
+		t.Errorf("sender transfers = %#v, want the exact entry", sender.Transfers)
+	}
+	if order := sender.Orders[0]; order.Visibility != "known" || order.InterceptedAt != "BBB" {
+		t.Errorf("sender order = %#v, want a known order with its interception cell", order)
+	}
+	for _, viewer := range []models.PlayerID{"P2", "P3"} {
+		view := ProjectReport(report, viewer, nil)
+		if len(view.Transfers) != 1 {
+			t.Fatalf("%s transfers = %#v, want the credit", viewer, view.Transfers)
+		}
+		got := view.Transfers[0]
+		if got.Source != "" || got.Army != "" || got.Chain != "" || got.Requested != 0 || got.Amount != 2 || got.InterceptedAt != "BBB" || got.Owner != "P1" {
+			t.Errorf("%s transfer = %#v, want the arrival without its origin", viewer, got)
+		}
+		if view.Orders[0].Visibility != "hidden" {
+			t.Errorf("%s order = %#v, want it hidden", viewer, view.Orders[0])
+		}
+	}
+	if view := ProjectReport(report, "P4", nil); len(view.Transfers) != 0 {
+		t.Errorf("P4 transfers = %#v, want none", view.Transfers)
+	}
+	if view := ProjectReport(report, models.SpectatorViewer, nil); len(view.Transfers) != 1 || view.Transfers[0].Source != "AAA" {
+		t.Errorf("observer transfers = %#v, want the exact entry", view.Transfers)
+	}
+}

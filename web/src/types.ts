@@ -859,11 +859,27 @@ export interface StateData {
 export interface SupplyGrid {
   grids: Array<{
     owner: PlayerId
+    /** Castles, villages, supply depots and the capital of the grid. */
     nodes: string[]
-    links: Array<{ a: string; b: string }>
+    /** Nodes and the bare territories of the owner that link them. */
+    cells: string[]
+    /** Links of two cells; `via` lists the uncontrolled territories a link crosses. */
+    links: Array<{ a: string; b: string; via?: string[] }>
   }>
-  /** Cells that would be nodes of `owner`'s grid but for the army of `by`. */
-  cuts: Array<{ owner: PlayerId; node: string; by: PlayerId }>
+  /** Adjacent nodes that carry no supply: two players' nodes, or a node and a neutral settlement. */
+  inactive: Array<{ a: string; b: string; via?: string[] }>
+  /**
+   * Cells that would belong to `owner`'s grid but for the army of `by`;
+   * `neighbors` are the cells of the grid the army separates from it.
+   */
+  cuts: Array<{
+    owner: PlayerId
+    node: string
+    by: PlayerId
+    /** The cell carries a node of `owner`: it stays one, cut off from every grid. */
+    isNode: boolean
+    neighbors: string[]
+  }>
   mills: Array<{ mill: string; destination: string }>
   lines: ArmySupplyLine[]
 }
@@ -872,12 +888,17 @@ export interface SupplyGrid {
 export interface ArmySupplyLine {
   owner: PlayerId
   army: string
+  /** Rations the army asks of the grid, its local rations counted; 0 when they suffice. */
+  need: number
+  /** Part of `need` the stocks in reach cannot cover. */
+  missing: number
+  /** Stocks taken from; a zero amount marks the nearest stock of an army with no need. */
   draws: Array<PathedStock & { amount: number }>
-  /** Stocks out of reach because an enemy army holds `at`, on `path` from `source`. */
-  cuts: Array<PathedStock & { at: string }>
+  /** Stocks out of reach because an army of `by` holds `at`, on the `path` from `source` to the army. */
+  cuts: Array<PathedStock & { at: string; by: PlayerId }>
 }
 
-/** A stock an army reaches along the cells of `path`, from `source`. */
+/** A stock an army reaches along the cells of `path`, from `source` to the army. */
 export interface PathedStock {
   source: string
   path: string[]
@@ -1037,8 +1058,25 @@ export interface WinterLinePreview {
   cost?: number
   /** Where `cost` is taken from, in payment order (the `-X (line)` icons). */
   debits?: Array<{ territory: string; amount: number }>
+  /** Stocks that can pay the line, nearest to its territory first. */
+  payers?: string[]
   reason?: string
   message?: string
+}
+
+/** One stock through the end of the simulated winter. */
+export interface WinterStockStep {
+  territory: string
+  before: number
+  afterSheet: number
+  /** Moved by the repatriation: negative when sent to the capital, positive when received. */
+  repatriated: number
+  /** Moved by the handout: positive when received, negative when given. */
+  handout: number
+  /** The stock the conservation divides. */
+  beforeConservation: number
+  /** What the conservation keeps. */
+  after: number
 }
 
 /** Server dry run of the current player's draft (`POST .../orders/preview`). */
@@ -1054,8 +1092,12 @@ export interface OrdersPreview {
     spent: number
     given?: number
     available: number
-    /** Player stock after the simulated winter's conservation (z of `conservation prévue : z/(Y-X)`). */
+    /** Player stock after the simulated winter's conservation. */
     conserved: number
+    /** Each stock through the end of the simulated winter. */
+    stocks?: WinterStockStep[]
+    /** The winter stock divisor: a stock keeps its half, rounded up. */
+    divisor?: number
   }
 }
 
@@ -1289,6 +1331,32 @@ export interface CombatReport {
 interface TransferInterception {
   /** Cell where an intercepted transfer laid its stock. */
   interceptedAt?: string
+}
+
+/**
+ * One transfer order of the turn, as a ledger entry. A delivered one debits
+ * `source` and credits `target`, or `interceptedAt` when an army of another
+ * house took the stock on the way. A failed one moved nothing (`amount` 0) and
+ * carries its `reason`. A house that only receives (the recipient, the
+ * interceptor) gets the arrival without `source`, `army`, `chain` nor
+ * `requested`.
+ */
+export interface TransferReport extends TransferInterception {
+  chain?: string
+  order?: string
+  army?: string
+  owner: PlayerId
+  source?: string
+  target?: string
+  /** The house the stock was addressed to; absent for a neutral army or an uncontrolled node. */
+  recipient?: PlayerId
+  requested?: number
+  amount: number
+  partial?: boolean
+  outcome: Outcome
+  reason?: string
+  interceptorArmy?: string
+  interceptorOwner?: PlayerId
 }
 
 export interface OrderReport extends TransferInterception {
@@ -1572,6 +1640,7 @@ export interface TurnReport {
   consumption: ConsumptionReport[]
   combats: CombatReport[]
   orders: OrderReport[]
+  transfers?: TransferReport[]
   movements?: ArmyMovement[]
   moves: MoveReport[]
   nobles: ReportNoble[]

@@ -3,6 +3,7 @@ import { useMemo, type ReactNode } from 'react'
 import { groupBlobs, type GroupBlob } from '@/lib/territory-blob'
 import { playerDisplayName } from '@/lib/player-label'
 import { ArmyGlyph, CONTROL_REACH, ControlShield } from '@/components/MapHeraldry'
+import { infrastructureIconAt } from '@/lib/supply-layers'
 import { FamineMarker, InfrastructureMarker, NobleMarker } from '@/components/MapMarkers'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey } from '@/i18n/messages'
@@ -551,8 +552,8 @@ export function LiveLayer({
           <InfrastructureMarker
             key={`${territory.id}-${infrastructure.type}-${index}`}
             infrastructure={infrastructure}
-            x={centerX + (index * 24 - 9) * annotationScale}
-            y={centerY - 30 * annotationScale}
+            x={infrastructureIconAt([centerX, centerY], index, annotationScale)[0]}
+            y={infrastructureIconAt([centerX, centerY], index, annotationScale)[1]}
             isCapital={
               infrastructure.type === 'castle' &&
               state.players.some((player) => player.capitalTerritory === territory.id)

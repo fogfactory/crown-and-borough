@@ -133,7 +133,7 @@ describe('OrdersPanel seasonal presentation', () => {
     })
 
     const estimate = screen.getByRole('status')
-    expect(estimate).toHaveTextContent('21/25 dépensée (conservation prévue : 2/4)')
+    expect(estimate).toHaveTextContent('21/25 R dépensées · reste 4 R en stock')
     expect(estimate).toHaveClass('text-success-700')
   })
 
@@ -150,7 +150,7 @@ describe('OrdersPanel seasonal presentation', () => {
     )
 
     const estimate = screen.getByRole('status')
-    expect(estimate).toHaveTextContent('26/25 spent (expected conservation: 0/0)')
+    expect(estimate).toHaveTextContent('26/25 R spent · 0 R left in stock')
     expect(estimate).toHaveClass('text-vermilion-700')
   })
 
@@ -183,9 +183,7 @@ describe('OrdersPanel seasonal presentation', () => {
     expect(within(errors).getAllByRole('listitem')).toHaveLength(2)
     expect(errors).toHaveTextContent(/Ligne 1 .*Ordre d’hiver inconnu/)
     expect(errors).toHaveTextContent(/Ligne 3 .*ZZZ/)
-    expect(
-      screen.getByText('1/25 dépensée (conservation prévue : 0/24)'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('1/25 R dépensées · reste 24 R en stock')).toBeInTheDocument()
   })
 
   it('lists refused winter lines and resource warnings with line numbers', () => {

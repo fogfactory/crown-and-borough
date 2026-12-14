@@ -1473,10 +1473,11 @@ func TestAbandonedVillageKeepsNeutralProduction(t *testing.T) {
 	}
 }
 
-// TestDepotIsNoGridNodeWhenOccupied verifies that a depot on a territory
-// occupied against its controller is a node of nobody's grid
-// (titres.md, economie.md#portée-de-ravitaillement, #196).
-func TestDepotIsNoGridNodeWhenOccupied(t *testing.T) {
+// TestDepotOccupiedIsANodeOfTheOccupantOnly verifies that a depot on a
+// territory occupied against its controller is in no grid of its controller,
+// and a node of the occupant (titres.md, economie.md#portée-de-ravitaillement,
+// #196).
+func TestDepotOccupiedIsANodeOfTheOccupantOnly(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
@@ -1496,8 +1497,12 @@ func TestDepotIsNoGridNodeWhenOccupied(t *testing.T) {
 	if node, _ := ctx.gridNodeState("AAA", "P1", ctx.controllerNow); node {
 		t.Errorf("AAA is a node of P1's grid, want none: occupied against its controller")
 	}
-	if node, _ := ctx.gridNodeState("AAA", "P2", ctx.controllerNow); node {
-		t.Errorf("AAA is a node of P2's grid, want none: P2 only occupies, it does not control")
+	if node, cut := ctx.gridNodeState("AAA", "P1", ctx.controllerNow); node || !cut {
+		t.Errorf("AAA for its controller P1 = %v, %v, want a node cut off every grid", node, cut)
+	}
+	// The occupant has it as a node of its own: its stock is its to eat.
+	if node, _ := ctx.gridNodeState("AAA", "P2", ctx.controllerNow); !node {
+		t.Errorf("AAA is no node of P2, want one: P2 occupies it against its controller")
 	}
 }
 

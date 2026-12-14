@@ -116,8 +116,14 @@ export const SEASON_VEILS: Record<Season, { color: string; opacity: number }> = 
 }
 export const SNOW_STROKE = '#f8fbff'
 export const WINTER_ERROR_COLOR = '#c43b2a'
-/** Cut supply line and cut grid node: an enemy army stands in the way. */
-export const SUPPLY_CUT_COLOR = '#b3261e'
+/** Supply line of an army that asks nothing of the grid: neutral, no house colour (`ink-500`). */
+export const SUPPLY_NEUTRAL_COLOR = '#74644d'
+/**
+ * Red of the shortage text under an army that receives less than it demands
+ * (X/Y). The only red a supply layer uses, an explicit exception to the rule
+ * that colour only distinguishes the players.
+ */
+export const SUPPLY_SHORTAGE_RED = '#b3261e'
 export const WINTER_WARNING_COLOR = '#e07a30'
 
 // Markers
@@ -134,7 +140,6 @@ export const FORTIFICATION_WALL_FILL = '#b8b8b4'
 export const NEUTRAL_MARKER_FILL = '#fbf7ee'
 /** Capital crown over a castle (`brass-700`). */
 export const MARKER_BRASS = '#7d5a1c'
-export const FAMINE_MARKER_COLOR = '#8d321e'
 
 // Game icons
 

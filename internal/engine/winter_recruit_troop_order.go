@@ -19,12 +19,15 @@ func (order recruitTroopOrder) Apply(ctx *ExecutionContext) {
 	if resolution.rejectIfOccupied(playerID, winterOrder, winterOrder.TerritoryID) {
 		return
 	}
+	if resolution.rejectIfOutsideGrids(playerID, winterOrder, winterOrder.TerritoryID) {
+		return
+	}
 	army := resolution.currentArmyAt(winterOrder.TerritoryID)
 	if !resolution.hasEligibleTroopNoble(playerID, winterOrder.TerritoryID) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "troop_requires_adjacent_noble")
 		return
 	}
-	spent, debits, paid := resolution.payWinterCost(playerID, winterOrder.TerritoryID, resolution.balance.Costs.Troop)
+	spent, debits, paid := resolution.payWinterCostOnGrid(playerID, winterOrder.TerritoryID, resolution.balance.Costs.Troop)
 	if !paid {
 		resolution.rejectWinterOrder(playerID, winterOrder, "insufficient_resources")
 		return

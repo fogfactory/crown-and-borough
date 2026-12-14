@@ -22,6 +22,10 @@ type TurnReport struct {
 	Consumption []ConsumptionReport     `json:"consumption"`
 	Combats     []CombatReport          `json:"combats"`
 	Orders      []OrderReport           `json:"orders"`
+	// Transfers lists the transfer orders of the turn, delivered or not, as
+	// the ledger lines of the economy: the API shows each house only those it
+	// sent, was addressed or was laid.
+	Transfers []TransferReport `json:"transfers"`
 	// Movements read the combats and orders as what each army did.
 	Movements     []ArmyMovement       `json:"movements"`
 	Moves         []MoveReport         `json:"moves"`
@@ -292,6 +296,32 @@ type OrderReport struct {
 	IndexAfter    int                `json:"indexAfter"`
 }
 
+// TransferReport is one transfer order of the turn. A delivered transfer
+// debits Source and credits Target, or InterceptedAt when an army of another
+// house took the stock on its way (InterceptorArmy, InterceptorOwner), by
+// Amount, the part of Requested the source stock covered. A failed or invalid
+// one carries its Reason and moved nothing (Amount 0).
+type TransferReport struct {
+	Chain  models.ChainID     `json:"chain,omitempty"`
+	Order  models.OrderID     `json:"order,omitempty"`
+	Army   models.ArmyID      `json:"army,omitempty"`
+	Owner  models.PlayerID    `json:"owner"`
+	Source models.TerritoryID `json:"source,omitempty"`
+	Target models.TerritoryID `json:"target,omitempty"`
+	// Recipient is the house the stock was addressed to, empty for a neutral
+	// army or an uncontrolled node.
+	Recipient models.PlayerID `json:"recipient,omitempty"`
+	Requested int             `json:"requested,omitempty"`
+	Amount    int             `json:"amount"`
+	Partial   bool            `json:"partial,omitempty"`
+	Outcome   Outcome         `json:"outcome"`
+	Reason    string          `json:"reason,omitempty"`
+
+	InterceptedAt    models.TerritoryID `json:"interceptedAt,omitempty"`
+	InterceptorArmy  models.ArmyID      `json:"interceptorArmy,omitempty"`
+	InterceptorOwner models.PlayerID    `json:"interceptorOwner,omitempty"`
+}
+
 // MoveReport is a discriminated event projection. Kind is one of movement,
 // fusion, pillage, retreat, army_destroyed, or control_changed.
 type MoveReport struct {
@@ -313,7 +343,6 @@ type MoveReport struct {
 	ResourceAmount     int                `json:"resourceAmount,omitempty"`
 	Partial            bool               `json:"partial,omitempty"`
 	CreditTerritory    models.TerritoryID `json:"creditTerritory,omitempty"`
-	InterceptedAt      models.TerritoryID `json:"interceptedAt,omitempty"`
 	PreviousOwner      models.PlayerID    `json:"previousOwner,omitempty"`
 	Owner              models.PlayerID    `json:"owner,omitempty"`
 	DestinationKind    string             `json:"destinationKind,omitempty"`
@@ -522,6 +551,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 		Consumption:   []ConsumptionReport{},
 		Combats:       []CombatReport{},
 		Orders:        []OrderReport{},
+		Transfers:     []TransferReport{},
 		Movements:     []ArmyMovement{},
 		Moves:         []MoveReport{},
 		Nobles:        []NobleReport{},
@@ -585,6 +615,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 	progressions := make(map[string]Event)
 	orderIndexes := make(map[string]int)
 	interceptions := make(map[string]models.TerritoryID)
+	transferEvents := make(map[string]Event)
 	for _, event := range events {
 		if event.Type == EventTypeChainProgression {
 			progressions[eventKey(event.ChainID, event.OrderID)] = event
@@ -730,16 +761,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 			if event.InterceptedAt != "" {
 				interceptions[eventKey(event.ChainID, event.OrderID)] = event.InterceptedAt
 			}
-			report.Moves = append(report.Moves, MoveReport{
-				Kind: event.Type, Army: event.ArmyID, OtherArmy: event.OtherArmyID,
-				Armies: append([]models.ArmyID(nil), event.ArmyIDs...), Territory: event.TerritoryID,
-				Source: event.SourceID, Target: event.TargetID, Destination: event.DestinationID,
-				AttackerOrigin: event.AttackerOriginID, OrderType: event.OrderType, Outcome: event.Outcome,
-				Reason: event.Reason, Infrastructure: event.InfrastructureID,
-				InfrastructureType: event.InfrastructureType, ResourceCredit: event.ResourceCredit,
-				ResourceAmount: event.ResourceAmount, Partial: event.Partial, CreditTerritory: event.CreditTerritoryID,
-				InterceptedAt: event.InterceptedAt, PreviousOwner: event.PreviousOwnerID, Owner: event.OwnerID,
-			})
+			transferEvents[eventKey(event.ChainID, event.OrderID)] = event
 		case EventTypeMovement, EventTypeFusion, EventTypePillage,
 			EventTypeRetreat, EventTypeArmyDestroyed, EventTypeControlChanged:
 			report.Moves = append(report.Moves, MoveReport{
@@ -934,6 +956,9 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 	for index := range report.Orders {
 		order := &report.Orders[index]
 		order.InterceptedAt = interceptions[eventKey(order.Chain, order.Order)]
+		if order.Type == models.OrderTypeTransfer {
+			report.Transfers = append(report.Transfers, buildTransferReport(*order, transferEvents))
+		}
 	}
 	armyIDs := make([]models.ArmyID, 0, len(consumptionByArmy))
 	for armyID := range consumptionByArmy {
@@ -945,6 +970,25 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 	}
 	report.Movements = buildMovements(report.Combats, report.Orders)
 	return report
+}
+
+// buildTransferReport reads a transfer order as a ledger entry: the event of
+// its delivery when there is one, else the order and its failure.
+func buildTransferReport(order OrderReport, events map[string]Event) TransferReport {
+	transfer := TransferReport{
+		Chain: order.Chain, Order: order.Order, Army: order.Army, Owner: order.Owner,
+		Source: order.Source, Target: order.Target, Requested: order.Amount,
+		Outcome: order.Outcome, Reason: order.Reason,
+	}
+	event, delivered := events[eventKey(order.Chain, order.Order)]
+	if !delivered {
+		return transfer
+	}
+	transfer.Owner, transfer.Source, transfer.Target = event.OwnerID, event.SourceID, event.TargetID
+	transfer.Recipient, transfer.Amount, transfer.Partial = event.RecipientPlayerID, event.ResourceAmount, event.Partial
+	transfer.Outcome, transfer.Reason = event.Outcome, event.Reason
+	transfer.InterceptedAt, transfer.InterceptorArmy, transfer.InterceptorOwner = event.InterceptedAt, event.InterceptorArmyID, event.InterceptorOwnerID
+	return transfer
 }
 
 // BuildReport is kept as a concise alias for callers that use the report

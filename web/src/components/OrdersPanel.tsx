@@ -51,6 +51,7 @@ import {
   type DraftWarnings,
 } from '@/lib/draft-errors'
 import type { OrdersBody, OrdersDrafts } from '@/lib/orders-body'
+import { WinterLineDetails } from '@/components/WinterLineDetails'
 import { appendDraftLine, draftLines } from '@/lib/winter-draft'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey, Translate } from '@/i18n/messages'
@@ -366,6 +367,7 @@ function EditorZone({
         placeholder={placeholder}
         aria-label={ariaLabel}
         className={className}
+        lineNumbers
         suggest={suggest}
         onCodeTyped={follow}
       />
@@ -1562,17 +1564,16 @@ export function OrdersPanel({
                   spent: winterEstimate.spent,
                   available: winterEstimate.available,
                   given: winterEstimate.given,
-                  conserved: winterEstimate.conserved,
                   left: Math.max(0, winterEstimate.available - winterEstimate.spent),
                 })
               : t('orders.winterCostEstimate', {
                   spent: winterEstimate.spent,
                   available: winterEstimate.available,
-                  conserved: winterEstimate.conserved,
                   left: Math.max(0, winterEstimate.available - winterEstimate.spent),
                 })}
           </p>
         )}
+        <WinterLineDetails preview={preview ?? null} />
         <PreviewWarnings
           warnings={draftWarnings.winter}
           label={t('orders.winterDiagnosticsAria')}

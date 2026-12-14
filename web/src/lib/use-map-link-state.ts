@@ -42,6 +42,7 @@ function toMarks(what: string | string[] | EventMarks | null): EventMarks {
 function sameMarks(a: EventMarks, b: EventMarks): boolean {
   const arrows = (marks: EventMarks) => marks.arrows ?? []
   return (
+    a.winterLine === b.winterLine &&
     a.territories.length === b.territories.length &&
     a.territories.every((id, index) => id === b.territories[index]) &&
     arrows(a).length === arrows(b).length &&

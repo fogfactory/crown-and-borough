@@ -83,7 +83,7 @@ func (ctx *resolutionContext) resolveCardinalBids() {
 	affordable := make([]cardinalBid, 0, len(bids))
 	for _, bid := range bids {
 		stock := 0
-		for _, sourceID := range ctx.winterPaymentSources(bid.playerID, ctx.cardinalPayFrom(bid.playerID, ctx.noblesByID[bid.noble])) {
+		for _, sourceID := range ctx.winterPaymentSources(bid.playerID, ctx.cardinalPayFrom(bid.playerID, ctx.noblesByID[bid.noble]), false) {
 			stock += ctx.state.TerritoryStates[sourceID].Resources
 		}
 		if bid.amount > stock {

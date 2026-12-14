@@ -390,16 +390,19 @@ func armyAtTerritory(state *models.GameState, territoryID models.TerritoryID) *m
 // TurnReportView is the player-filtered JSON form of a turn report. Combat
 // details and order details from unknown chains are redacted server-side.
 type TurnReportView struct {
-	Header        models.CalendarPosition     `json:"header"`
-	Players       []engine.PlayerReport       `json:"players"`
-	Receptions    []engine.ReceptionReport    `json:"receptions"`
-	Production    []engine.ProductionReport   `json:"production"`
-	Income        []engine.IncomeReport       `json:"income"`
-	Mills         []engine.MillReport         `json:"mills"`
-	Tithes        []engine.TitheIncomeReport  `json:"tithes"`
-	Consumption   []engine.ConsumptionReport  `json:"consumption"`
-	Combats       []CombatView                `json:"combats"`
-	Orders        []OrderReportView           `json:"orders"`
+	Header      models.CalendarPosition    `json:"header"`
+	Players     []engine.PlayerReport      `json:"players"`
+	Receptions  []engine.ReceptionReport   `json:"receptions"`
+	Production  []engine.ProductionReport  `json:"production"`
+	Income      []engine.IncomeReport      `json:"income"`
+	Mills       []engine.MillReport        `json:"mills"`
+	Tithes      []engine.TitheIncomeReport `json:"tithes"`
+	Consumption []engine.ConsumptionReport `json:"consumption"`
+	Combats     []CombatView               `json:"combats"`
+	Orders      []OrderReportView          `json:"orders"`
+	// Transfers are the ledger entries of the transfers the viewer sent, was
+	// addressed or was laid; the observer reads them all.
+	Transfers     []engine.TransferReport     `json:"transfers"`
 	Movements     []MovementView              `json:"movements"`
 	Moves         []engine.MoveReport         `json:"moves"`
 	Nobles        []engine.NobleReport        `json:"nobles"`
@@ -451,6 +454,7 @@ type OrderReportView struct {
 	Liaison          models.LiaisonMode
 	Outcome          engine.Outcome
 	Reason           string
+	InterceptedAt    models.TerritoryID
 	Progression      engine.Progression
 	IndexBefore      int
 	IndexAfter       int
@@ -481,6 +485,7 @@ func (view OrderReportView) MarshalJSON() ([]byte, error) {
 		Liaison          models.LiaisonMode                        `json:"liaison"`
 		Outcome          engine.Outcome                            `json:"outcome"`
 		Reason           string                                    `json:"reason,omitempty"`
+		InterceptedAt    models.TerritoryID                        `json:"interceptedAt,omitempty"`
 		Progression      engine.Progression                        `json:"progression"`
 		IndexBefore      int                                       `json:"indexBefore"`
 		IndexAfter       int                                       `json:"indexAfter"`
@@ -502,6 +507,7 @@ func (view OrderReportView) MarshalJSON() ([]byte, error) {
 		Liaison:          view.Liaison,
 		Outcome:          view.Outcome,
 		Reason:           view.Reason,
+		InterceptedAt:    view.InterceptedAt,
 		Progression:      view.Progression,
 		IndexBefore:      view.IndexBefore,
 		IndexAfter:       view.IndexAfter,
@@ -639,6 +645,7 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 		Consumption:   append([]engine.ConsumptionReport{}, report.Consumption...),
 		Combats:       make([]CombatView, 0, len(report.Combats)),
 		Orders:        make([]OrderReportView, 0, len(report.Orders)),
+		Transfers:     visibleTransfers(report.Transfers, viewer),
 		Movements:     projectMovements(report.Movements, viewer, privacy),
 		Moves:         append([]engine.MoveReport{}, report.Moves...),
 		Nobles:        append([]engine.NobleReport{}, report.Nobles...),
@@ -657,7 +664,7 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 	}
 	view.Winter = redactHiddenDignities(report.Winter, viewer)
 	for _, order := range report.Orders {
-		if viewer == models.SpectatorViewer || privacy != nil && viewerKnowsChainSnapshot(privacy, viewer, order.Chain) {
+		if viewer == models.SpectatorViewer || order.Owner == viewer || privacy != nil && viewerKnowsChainSnapshot(privacy, viewer, order.Chain) {
 			view.Orders = append(view.Orders, knownOrderReport(order))
 		} else {
 			view.Orders = append(view.Orders, OrderReportView{Visibility: "hidden", Outcome: order.Outcome})
@@ -693,6 +700,27 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 		})
 	}
 	return view
+}
+
+// visibleTransfers keeps the transfers the viewer sent (read exactly), and the
+// delivered ones addressed to it or laid on a cell of its armies: those two
+// only read what arrived, not where the stock came from, which army carried it
+// nor how much was ordered. The observer reads them all.
+func visibleTransfers(transfers []engine.TransferReport, viewer models.PlayerID) []engine.TransferReport {
+	visible := []engine.TransferReport{}
+	for _, transfer := range transfers {
+		switch {
+		case viewer == models.SpectatorViewer || transfer.Owner == viewer:
+			visible = append(visible, transfer)
+		case transfer.Outcome == engine.OutcomeSuccess && (transfer.Recipient == viewer || transfer.InterceptorOwner == viewer):
+			visible = append(visible, engine.TransferReport{
+				Owner: transfer.Owner, Target: transfer.Target, Recipient: transfer.Recipient,
+				Amount: transfer.Amount, Partial: transfer.Partial, Outcome: transfer.Outcome, Reason: transfer.Reason,
+				InterceptedAt: transfer.InterceptedAt, InterceptorArmy: transfer.InterceptorArmy, InterceptorOwner: transfer.InterceptorOwner,
+			})
+		}
+	}
+	return visible
 }
 
 // ProjectReport returns the player-filtered report projection used by the REST
@@ -748,6 +776,7 @@ func knownOrderReport(order engine.OrderReport) OrderReportView {
 		Liaison:          order.Liaison,
 		Outcome:          order.Outcome,
 		Reason:           order.Reason,
+		InterceptedAt:    order.InterceptedAt,
 		Progression:      order.Progression,
 		IndexBefore:      order.IndexBefore,
 		IndexAfter:       order.IndexAfter,

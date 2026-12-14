@@ -26,6 +26,9 @@ func (order buildOrder) Apply(ctx *ExecutionContext) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "invalid_infrastructure")
 		return
 	}
+	if resolution.rejectIfOutsideGrids(playerID, winterOrder, winterOrder.TerritoryID) {
+		return
+	}
 	existing := resolution.infrastructureAt(winterOrder.TerritoryID)
 	// A ruin counts as an empty tile: any build replaces it, except C C on a
 	// ruined castle, which rebuilds it in place. A ruined fief capital can only
@@ -92,7 +95,7 @@ func (order buildOrder) Apply(ctx *ExecutionContext) {
 				resolution.rejectWinterOrder(playerID, winterOrder, "invalid_infrastructure")
 				return
 			}
-			spent, debits, paid := resolution.payWinterCost(playerID, winterOrder.TerritoryID, fortifyCost)
+			spent, debits, paid := resolution.payWinterCostOnGrid(playerID, winterOrder.TerritoryID, fortifyCost)
 			if !paid {
 				resolution.rejectWinterOrder(playerID, winterOrder, "insufficient_resources")
 				return
@@ -119,7 +122,7 @@ func (order buildOrder) Apply(ctx *ExecutionContext) {
 				resolution.rejectWinterOrder(playerID, winterOrder, "invalid_infrastructure")
 				return
 			}
-			spent, debits, paid := resolution.payWinterCost(playerID, winterOrder.TerritoryID, rebuildCost)
+			spent, debits, paid := resolution.payWinterCostOnGrid(playerID, winterOrder.TerritoryID, rebuildCost)
 			if !paid {
 				resolution.rejectWinterOrder(playerID, winterOrder, "insufficient_resources")
 				return
@@ -148,7 +151,7 @@ func (order buildOrder) Apply(ctx *ExecutionContext) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "invalid_infrastructure")
 		return
 	}
-	spent, debits, paid := resolution.payWinterCost(playerID, winterOrder.TerritoryID, cost)
+	spent, debits, paid := resolution.payWinterCostOnGrid(playerID, winterOrder.TerritoryID, cost)
 	if !paid {
 		resolution.rejectWinterOrder(playerID, winterOrder, "insufficient_resources")
 		return

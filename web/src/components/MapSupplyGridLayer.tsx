@@ -1,68 +1,35 @@
 import { memo, useMemo } from 'react'
 import { useLanguage } from '@/i18n/LanguageContext'
-import { AmountBadge, CrossMark, HaloLine } from '@/components/MapSupplyMarks'
+import { ArrowHead, HollowPath, StopBar } from '@/components/MapSupplyMarks'
 import { MAP_INK, UNKNOWN_OWNER_COLOR } from '@/lib/map-palette'
+import {
+  centersAlongPath,
+  cutterColor,
+  smoothPath,
+  trimPolylineEnd,
+} from '@/lib/supply-layers'
 import type { PlayerId, Point, SupplyGrid } from '@/types'
 
-/** Back-offset of a stock badge from its node, in annotation units. */
-const BADGE_OFFSET: Point = [-26, 12]
-
-function ArrowHead({
-  from,
-  to,
-  color,
-  scale,
-}: {
-  from: Point
-  to: Point
-  color: string
-  scale: number
-}) {
-  const angle = Math.atan2(to[1] - from[1], to[0] - from[0])
-  const size = 9 * scale
-  const wing = (offset: number): Point => [
-    to[0] - size * Math.cos(angle + offset),
-    to[1] - size * Math.sin(angle + offset),
-  ]
-  const [left, right] = [wing(0.45), wing(-0.45)]
-  return (
-    <polygon
-      points={`${to[0]},${to[1]} ${left[0]},${left[1]} ${right[0]},${right[1]}`}
-      fill={color}
-      stroke={MAP_INK}
-      strokeWidth={1}
-      strokeLinejoin="round"
-      vectorEffect="non-scaling-stroke"
-    />
-  )
-}
-
-/** A cross on a node held by an enemy army. */
-function CutMark({ at, scale }: { at: Point; scale: number }) {
-  return (
-    <g data-supply-cut-mark>
-      <CrossMark at={at} arm={6 * scale} />
-    </g>
-  )
-}
+/** Clear space left around an enemy army where a link of the grid is cut, in annotation units. */
+const CUT_GAP = 26
 
 /**
- * The supply grid of every player: links between the nodes of each grid in
- * the owner's colour, the stock of each node, the destination of each mill
- * and the nodes an enemy army cuts off.
+ * The supply grid of every player: active links between the nodes of each
+ * grid as solid lines in the owner's colour, inactive links (between two
+ * players, or toward a neutral settlement) as hollow ink lines, links cut by
+ * an enemy army interrupted on both sides of it, the dot of each node (a node an
+ * enemy army occupies stays one, cut off from the grids) and
+ * the destination of each mill. A link may cross uncontrolled territories.
  */
 export const SupplyGridLayer = memo(function SupplyGridLayer({
   centers,
   grid,
-  stocks,
   playerColors,
   annotationScale,
 }: {
-  /** Centre of each territory. */
+  /** Anchor of each territory: its node icon when it has one, else its centre. */
   centers: Map<string, Point>
   grid: SupplyGrid
-  /** Stock of each territory (`resources` of the state). */
-  stocks: Map<string, number>
   playerColors: Map<PlayerId, string>
   annotationScale: number
 }) {
@@ -75,28 +42,66 @@ export const SupplyGridLayer = memo(function SupplyGridLayer({
     return owners
   }, [grid])
   const colorOf = (owner: PlayerId) => playerColors.get(owner) ?? UNKNOWN_OWNER_COLOR
+  /** A node: its dot on the icon of its castle, village or depot. */
+  const nodeMark = (node: string, owner: PlayerId) => {
+    const center = centers.get(node)
+    if (!center) return null
+    return (
+      <g key={`${owner}-${node}`} data-supply-node={node} data-supply-owner={owner}>
+        <title>{t('map.supplyGridNode', { owner })}</title>
+        <circle
+          cx={center[0]}
+          cy={center[1]}
+          r={3.5 * annotationScale}
+          fill={colorOf(owner)}
+          stroke={MAP_INK}
+          strokeWidth="1"
+          vectorEffect="non-scaling-stroke"
+        />
+      </g>
+    )
+  }
 
   return (
     <g aria-label={t('map.supplyGrid')} data-supply-grid pointerEvents="none">
+      {grid.inactive.map((link) => {
+        const points = centersAlongPath(centers, [link.a, ...(link.via ?? []), link.b])
+        if (points.length < 2) return null
+        return (
+          <g
+            key={`inactive-${link.a}-${link.b}`}
+            data-supply-inactive-link={`${link.a}-${link.b}`}
+          >
+            <HollowPath d={smoothPath(points)} width={5.4 * annotationScale} />
+          </g>
+        )
+      })}
       {grid.grids.flatMap((owned) =>
         owned.links.map((link) => {
-          const a = centers.get(link.a)
-          const b = centers.get(link.b)
-          if (!a || !b) return null
+          const points = centersAlongPath(centers, [link.a, ...(link.via ?? []), link.b])
+          if (points.length < 2) return null
+          const d = smoothPath(points)
           return (
             <g
               key={`${owned.owner}-${link.a}-${link.b}`}
               data-supply-link={`${link.a}-${link.b}`}
             >
-              <HaloLine from={a} to={b} width={4 * annotationScale} />
-              <line
-                x1={a[0]}
-                y1={a[1]}
-                x2={b[0]}
-                y2={b[1]}
-                stroke={colorOf(owned.owner)}
-                strokeWidth={2.2 * annotationScale}
+              <path
+                d={d}
+                fill="none"
+                stroke={MAP_INK}
+                strokeOpacity="0.6"
+                strokeWidth={5.4 * annotationScale}
                 strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d={d}
+                fill="none"
+                stroke={colorOf(owned.owner)}
+                strokeWidth={3 * annotationScale}
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
             </g>
           )
@@ -125,52 +130,52 @@ export const SupplyGridLayer = memo(function SupplyGridLayer({
         )
       })}
       {grid.grids.flatMap((owned) =>
-        owned.nodes.map((node) => {
-          const center = centers.get(node)
-          if (!center) return null
-          const stock = stocks.get(node) ?? 0
-          const color = colorOf(owned.owner)
-          const x = center[0] + BADGE_OFFSET[0] * annotationScale
-          const y = center[1] + BADGE_OFFSET[1] * annotationScale
-          return (
-            <g
-              key={`${owned.owner}-${node}`}
-              data-supply-node={node}
-              data-supply-owner={owned.owner}
-            >
-              <title>{t('map.supplyGridNode', { owner: owned.owner, stock })}</title>
-              <circle
-                cx={center[0]}
-                cy={center[1]}
-                r={3.5 * annotationScale}
-                fill={color}
-                stroke={MAP_INK}
-                strokeWidth="1"
-                vectorEffect="non-scaling-stroke"
-              />
-              <AmountBadge
-                x={x}
-                y={y}
-                text={stock}
-                color={color}
-                scale={annotationScale}
-                width={22}
-                dataStock={stock}
-              />
-            </g>
-          )
-        }),
+        owned.nodes.map((node) => nodeMark(node, owned.owner)),
       )}
       {grid.cuts.map((cut) => {
-        const center = centers.get(cut.node)
-        if (!center) return null
+        const end = centers.get(cut.node)
+        if (!end) return null
+        const barColor = cutterColor(cut.by, playerColors)
         return (
           <g key={`cut-${cut.owner}-${cut.node}`} data-supply-cut={cut.node}>
             <title>{t('map.supplyGridCut', { owner: cut.owner, by: cut.by })}</title>
-            <CutMark at={center} scale={annotationScale} />
+            {cut.neighbors.map((neighbor) => {
+              const start = centers.get(neighbor)
+              const stub =
+                start && trimPolylineEnd([start, end], CUT_GAP * annotationScale)
+              if (!start || !stub) return null
+              const d = smoothPath(stub.points)
+              return (
+                <g key={neighbor} data-supply-cut-link={`${neighbor}-${cut.node}`}>
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke={MAP_INK}
+                    strokeOpacity="0.6"
+                    strokeWidth={5.4 * annotationScale}
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke={colorOf(cut.owner)}
+                    strokeWidth={3 * annotationScale}
+                    strokeLinecap="round"
+                  />
+                  <StopBar
+                    at={stub.tip}
+                    angle={stub.angle}
+                    half={7 * annotationScale}
+                    width={3.2 * annotationScale}
+                    color={barColor}
+                  />
+                </g>
+              )
+            })}
           </g>
         )
       })}
+      {grid.cuts.filter((cut) => cut.isNode).map((cut) => nodeMark(cut.node, cut.owner))}
     </g>
   )
 })
