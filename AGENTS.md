@@ -55,7 +55,7 @@ The `sacrifice` scenario faces a three-troop P1 army led by a noble with two
 P2 armies (four and nine troops): `X A Y n` tries the stake of an attack (the
 start prints the cells).
 
-The `butchery` scenario is the `sacrifice` one with Butchery cards in P1's
+The `slaughter` scenario is the `sacrifice` one with Slaughter cards in P1's
 hand: the printed cells give the attack on the four-troop army (Y) and the one
 on the nine-troop army (Z), to try `X A Y 1` and `X A Z` with and without
 `P BO X Y` or `P BO X Z` (twice for two cards).

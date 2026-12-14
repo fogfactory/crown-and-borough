@@ -22,7 +22,7 @@ export type CardKind =
   | 'seigneurial_tax'
   | 'tunnel'
   | 'ambush'
-  | 'butchery'
+  | 'slaughter'
   | 'assassination'
   | 'justice'
 
@@ -64,7 +64,7 @@ export type EventType =
   | 'trial'
   | 'tunnel'
   | 'ambush'
-  | 'butchery'
+  | 'slaughter'
   | 'assassination'
   | 'justice'
   | 'assassination_revealed'
@@ -1581,7 +1581,7 @@ export interface SeasonEffectReport {
   troops?: number
   sizeBefore?: number
   sizeAfter?: number
-  /** Number of butchery cards a butchery effect settles. */
+  /** Number of slaughter cards a slaughter effect settles. */
   cards?: number
   productionLost?: number
   rationsLost?: number

@@ -249,7 +249,7 @@ type DeckOrder struct {
 	// escape.
 	TargetNobleID NobleID `json:"targetNoble,omitempty"`
 	// SourceTerritoryID is, with TargetTerritoryID, the attack a tunnel or
-	// ambush or butchery card designates: from this origin to the target
+	// ambush or slaughter card designates: from this origin to the target
 	// (specs/ordres-speciaux.md § Cartes jouées sur une attaque).
 	SourceTerritoryID TerritoryID `json:"sourceTerritory,omitempty"`
 	// CommissionerNobleID is the free noble who commissions the assassination

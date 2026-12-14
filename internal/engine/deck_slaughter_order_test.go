@@ -8,10 +8,10 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
-// butcheryLine builds TXX -> TYY: A1 (P1, noble N1) attacks TYY held by A2
+// slaughterLine builds TXX -> TYY: A1 (P1, noble N1) attacks TYY held by A2
 // (P2, size defender) with the given stake; TZZ and TWW are free next to TYY.
-// P1 holds `cards` butchery cards.
-func butcheryLine(t *testing.T, attacker, defender, stake, cards int) *models.GameState {
+// P1 holds `cards` slaughter cards.
+func slaughterLine(t *testing.T, attacker, defender, stake, cards int) *models.GameState {
 	t.Helper()
 	state := testState(t,
 		[]models.Territory{
@@ -34,7 +34,7 @@ func butcheryLine(t *testing.T, attacker, defender, stake, cards int) *models.Ga
 	}
 	for index := 0; index < cards; index++ {
 		id := models.SpecialCardID("C" + string(rune('1'+index)))
-		deck.Cards = append(deck.Cards, models.SpecialCard{ID: id, Kind: models.CardKindButchery})
+		deck.Cards = append(deck.Cards, models.SpecialCard{ID: id, Kind: models.CardKindSlaughter})
 		deck.Hands["P1"] = append(deck.Hands["P1"], id)
 	}
 	state.SpecialDeck = deck
@@ -42,60 +42,60 @@ func butcheryLine(t *testing.T, attacker, defender, stake, cards int) *models.Ga
 	return state
 }
 
-func butcheryOrders(source, target models.TerritoryID, cards int) map[models.PlayerID][]models.DeckOrder {
+func slaughterOrders(source, target models.TerritoryID, cards int) map[models.PlayerID][]models.DeckOrder {
 	var list []models.DeckOrder
 	for index := 0; index < cards; index++ {
 		list = append(list, models.DeckOrder{
-			ID: models.OrderID("O" + string(rune('1'+index))), Type: models.DeckOrderTypePlay, Kind: models.CardKindButchery,
+			ID: models.OrderID("O" + string(rune('1'+index))), Type: models.DeckOrderTypePlay, Kind: models.CardKindSlaughter,
 			SourceTerritoryID: source, TargetTerritoryID: target,
 		})
 	}
 	return map[models.PlayerID][]models.DeckOrder{"P1": list}
 }
 
-func resolveButchery(t *testing.T, state *models.GameState, cards int) Resolution {
+func resolveSlaughter(t *testing.T, state *models.GameState, cards int) Resolution {
 	t.Helper()
-	resolution, err := ResolveWithDeckOrders(state, testBalance(), butcheryOrders("TXX", "TYY", cards))
+	resolution, err := ResolveWithDeckOrders(state, testBalance(), slaughterOrders("TXX", "TYY", cards))
 	if err != nil {
 		t.Fatalf("ResolveWithDeckOrders: %v", err)
 	}
 	return resolution
 }
 
-func butcheryEventOf(t *testing.T, events []Event, armyID models.ArmyID) Event {
+func slaughterEventOf(t *testing.T, events []Event, armyID models.ArmyID) Event {
 	t.Helper()
-	for _, event := range eventsOfType(events, EventTypeButchery) {
+	for _, event := range eventsOfType(events, EventTypeSlaughter) {
 		if event.ArmyID == armyID {
 			return event
 		}
 	}
-	t.Fatalf("no butchery event for %s in %#v", armyID, eventsOfType(events, EventTypeButchery))
+	t.Fatalf("no slaughter event for %s in %#v", armyID, eventsOfType(events, EventTypeSlaughter))
 	return Event{}
 }
 
-func TestButcheryVictoryWithoutStakeCostsTheDefenderOneTroop(t *testing.T) {
+func TestSlaughterVictoryWithoutStakeCostsTheDefenderOneTroop(t *testing.T) {
 	// 4 + 1 noble = 5 against 3: the attack wins, the loser retreats with the
-	// troops the butchery left it.
-	resolution := resolveButchery(t, butcheryLine(t, 4, 3, 0, 1), 1)
+	// troops the slaughter left it.
+	resolution := resolveSlaughter(t, slaughterLine(t, 4, 3, 0, 1), 1)
 	if got := armyByID(t, resolution.State, "A1"); got.TerritoryID != "TYY" || got.Size != 4 {
 		t.Fatalf("A1 = %#v, want the whole army on TYY", got)
 	}
 	if got := armyByID(t, resolution.State, "A2"); got.Size != 2 || got.TerritoryID == "TYY" {
 		t.Fatalf("A2 = %#v, want 2 troops retreated", got)
 	}
-	event := butcheryEventOf(t, resolution.Events, "A2")
+	event := slaughterEventOf(t, resolution.Events, "A2")
 	if event.Troops != 1 || event.SizeBefore != 3 || event.SizeAfter != 2 || event.Cards != 1 || event.PreviousOwnerID != "P2" || event.OwnerID != "P1" {
-		t.Fatalf("butchery event = %#v", event)
+		t.Fatalf("slaughter event = %#v", event)
 	}
 	if got := resolution.State.SpecialDeck.Hands["P1"]; len(got) != 0 {
 		t.Fatalf("hand = %#v, want the card consumed", got)
 	}
 }
 
-func TestButcheryVictoryMirrorsTheSacrificeLoss(t *testing.T) {
+func TestSlaughterVictoryMirrorsTheSacrificeLoss(t *testing.T) {
 	// 3 troops, a stake of 2 and a noble make 6 against 5: the victory needs
 	// 2 troops of the stake, which the defender loses too.
-	resolution := resolveButchery(t, butcheryLine(t, 3, 5, 2, 1), 1)
+	resolution := resolveSlaughter(t, slaughterLine(t, 3, 5, 2, 1), 1)
 	if got := armyByID(t, resolution.State, "A1"); got.Size != 1 {
 		t.Fatalf("A1 = %#v, want the 2 troops of the sacrifice lost", got)
 	}
@@ -104,7 +104,7 @@ func TestButcheryVictoryMirrorsTheSacrificeLoss(t *testing.T) {
 	}
 }
 
-func TestButcheryFailureCostsHalfTheSacrificeRoundedDown(t *testing.T) {
+func TestSlaughterFailureCostsHalfTheSacrificeRoundedDown(t *testing.T) {
 	cases := map[string]struct{ stake, defenderLoss int }{
 		"no stake":     {0, 1},
 		"stake of 1":   {1, 1},
@@ -115,7 +115,7 @@ func TestButcheryFailureCostsHalfTheSacrificeRoundedDown(t *testing.T) {
 	}
 	for name, test := range cases {
 		t.Run(name, func(t *testing.T) {
-			resolution := resolveButchery(t, butcheryLine(t, 6, 40, test.stake, 1), 1)
+			resolution := resolveSlaughter(t, slaughterLine(t, 6, 40, test.stake, 1), 1)
 			if got := armyByID(t, resolution.State, "A2"); got.Size != 40-test.defenderLoss || got.TerritoryID != "TYY" {
 				t.Fatalf("A2 = %#v, want %d troops left on TYY", got, 40-test.defenderLoss)
 			}
@@ -126,25 +126,25 @@ func TestButcheryFailureCostsHalfTheSacrificeRoundedDown(t *testing.T) {
 	}
 }
 
-func TestButcherySeveralCardsAddOneTroopEach(t *testing.T) {
-	resolution := resolveButchery(t, butcheryLine(t, 4, 3, 0, 3), 3)
+func TestSlaughterSeveralCardsAddOneTroopEach(t *testing.T) {
+	resolution := resolveSlaughter(t, slaughterLine(t, 4, 3, 0, 3), 3)
 	// Max(1, 0) + 2 = 3, capped at the 3 troops of the defender.
 	if hasArmy(resolution.State, "A2") {
 		t.Fatalf("A2 survived, want it destroyed by 3 cards")
 	}
-	event := butcheryEventOf(t, resolution.Events, "A2")
+	event := slaughterEventOf(t, resolution.Events, "A2")
 	if event.Troops != 3 || event.Cards != 3 {
-		t.Fatalf("butchery event = %#v", event)
+		t.Fatalf("slaughter event = %#v", event)
 	}
 
-	resolution = resolveButchery(t, butcheryLine(t, 4, 6, 0, 2), 2)
+	resolution = resolveSlaughter(t, slaughterLine(t, 4, 6, 0, 2), 2)
 	if got := armyByID(t, resolution.State, "A2"); got.Size != 4 {
 		t.Fatalf("A2 = %#v, want 1 + 1 troops lost", got)
 	}
 }
 
-func TestButcheryStrikesEveryAdversaryButNotTheAttackersOwnArmies(t *testing.T) {
-	state := butcheryLine(t, 1, 6, 0, 1)
+func TestSlaughterStrikesEveryAdversaryButNotTheAttackersOwnArmies(t *testing.T) {
+	state := slaughterLine(t, 1, 6, 0, 1)
 	// A3 (P3) attacks TYY from TZZ, A4 (P1, the attacker's house) from TWW.
 	state.Armies = append(state.Armies,
 		models.Army{ID: "A3", OwnerID: "P3", TerritoryID: "TZZ", Size: 3},
@@ -165,7 +165,7 @@ func TestButcheryStrikesEveryAdversaryButNotTheAttackersOwnArmies(t *testing.T) 
 	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeAttack, PositionID: "TZZ", TargetIDs: []models.TerritoryID{"TYY"}})
 	addChain(t, state, "A4", "N4", models.Order{Type: models.OrderTypeAttack, PositionID: "TWW", TargetIDs: []models.TerritoryID{"TYY"}})
 	validateTestState(t, state)
-	resolution := resolveButchery(t, state, 1)
+	resolution := resolveSlaughter(t, state, 1)
 	// A1 (force 2) is beaten by the 6-troop defender: one troop for each
 	// adversary, the defender and the P3 attacker, none for the P1 army.
 	if got := armyByID(t, resolution.State, "A2"); got.Size != 5 {
@@ -177,16 +177,16 @@ func TestButcheryStrikesEveryAdversaryButNotTheAttackersOwnArmies(t *testing.T) 
 	if got := armyByID(t, resolution.State, "A4"); got.Size != 3 {
 		t.Fatalf("A4 = %#v, want its owner's army spared", got)
 	}
-	if events := eventsOfType(resolution.Events, EventTypeButchery); len(events) != 2 {
-		t.Fatalf("butchery events = %#v, want one per adversary", events)
+	if events := eventsOfType(resolution.Events, EventTypeSlaughter); len(events) != 2 {
+		t.Fatalf("slaughter events = %#v, want one per adversary", events)
 	}
 }
 
-func TestButcheryDestroysAnAdversaryThatDoesNotRetreatAndCapturesItsNobles(t *testing.T) {
-	state := butcheryLine(t, 4, 1, 0, 1)
+func TestSlaughterDestroysAnAdversaryThatDoesNotRetreatAndCapturesItsNobles(t *testing.T) {
+	state := slaughterLine(t, 4, 1, 0, 1)
 	addNoble(state, "N2", "TWA", "P2", "TYY")
 	validateTestState(t, state)
-	resolution := resolveButchery(t, state, 1)
+	resolution := resolveSlaughter(t, state, 1)
 	if hasArmy(resolution.State, "A2") {
 		t.Fatalf("A2 survived, want it destroyed")
 	}
@@ -194,7 +194,7 @@ func TestButcheryDestroysAnAdversaryThatDoesNotRetreatAndCapturesItsNobles(t *te
 		t.Fatalf("retreats = %#v, want none", retreats)
 	}
 	destroyed := eventsOfType(resolution.Events, EventTypeArmyDestroyed)
-	if len(destroyed) != 1 || destroyed[0].ArmyID != "A2" || destroyed[0].Reason != "butchery" {
+	if len(destroyed) != 1 || destroyed[0].ArmyID != "A2" || destroyed[0].Reason != "slaughter" {
 		t.Fatalf("destroyed events = %#v", destroyed)
 	}
 	noble := nobleByID(t, resolution.State, "N2")
@@ -210,11 +210,11 @@ func TestButcheryDestroysAnAdversaryThatDoesNotRetreatAndCapturesItsNobles(t *te
 	}
 }
 
-func TestButcheryOnAFailedAttackHoldsTheNoblesOfAnAdversaryWhereTheAttackerStays(t *testing.T) {
+func TestSlaughterOnAFailedAttackHoldsTheNoblesOfAnAdversaryWhereTheAttackerStays(t *testing.T) {
 	// A1 (force 2) fails against the 6-troop defender; the 1-troop P3 attack
-	// from TZZ is destroyed by the butchery, and its noble is captured by A1,
+	// from TZZ is destroyed by the slaughter, and its noble is captured by A1,
 	// which stays on TXX.
-	state := butcheryLine(t, 1, 6, 0, 1)
+	state := slaughterLine(t, 1, 6, 0, 1)
 	state.Armies = append(state.Armies, models.Army{ID: "A3", OwnerID: "P3", TerritoryID: "TZZ", Size: 1})
 	territoryState := state.TerritoryStates["TZZ"]
 	armyID := models.ArmyID("A3")
@@ -225,7 +225,7 @@ func TestButcheryOnAFailedAttackHoldsTheNoblesOfAnAdversaryWhereTheAttackerStays
 	addNoble(state, "N3", "TRI", "P3", "TZZ")
 	addChain(t, state, "A3", "N3", models.Order{Type: models.OrderTypeAttack, PositionID: "TZZ", TargetIDs: []models.TerritoryID{"TYY"}})
 	validateTestState(t, state)
-	resolution := resolveButchery(t, state, 1)
+	resolution := resolveSlaughter(t, state, 1)
 	if hasArmy(resolution.State, "A3") {
 		t.Fatalf("A3 survived, want it destroyed")
 	}
@@ -241,13 +241,13 @@ func TestButcheryOnAFailedAttackHoldsTheNoblesOfAnAdversaryWhereTheAttackerStays
 	}
 }
 
-func TestButcheryAdversaryDestroyedBeforeTheAmbushLeavesTheAmbushVoid(t *testing.T) {
-	state := butcheryLine(t, 4, 1, 0, 1)
+func TestSlaughterAdversaryDestroyedBeforeTheAmbushLeavesTheAmbushVoid(t *testing.T) {
+	state := slaughterLine(t, 4, 1, 0, 1)
 	addNoble(state, "N2", "TWA", "P2", "TYY")
 	state.SpecialDeck.Cards = append(state.SpecialDeck.Cards, models.SpecialCard{ID: "C9", Kind: models.CardKindAmbush})
 	state.SpecialDeck.Hands["P1"] = append(state.SpecialDeck.Hands["P1"], "C9")
 	validateTestState(t, state)
-	deckOrders := butcheryOrders("TXX", "TYY", 1)
+	deckOrders := slaughterOrders("TXX", "TYY", 1)
 	deckOrders["P1"] = append(deckOrders["P1"], models.DeckOrder{
 		ID: "O9", Type: models.DeckOrderTypePlay, Kind: models.CardKindAmbush, SourceTerritoryID: "TXX", TargetTerritoryID: "TYY",
 	})
@@ -260,42 +260,42 @@ func TestButcheryAdversaryDestroyedBeforeTheAmbushLeavesTheAmbushVoid(t *testing
 		t.Fatalf("ambush events = %#v, want one void ambush", ambushes)
 	}
 	if captures := eventsOfType(resolution.Events, EventTypeCapture); len(captures) != 1 || captures[0].NobleID != "N2" {
-		t.Fatalf("captures = %#v, want the butchery capture only", captures)
+		t.Fatalf("captures = %#v, want the slaughter capture only", captures)
 	}
 }
 
-func TestButcheryHasNoAdversaryOnAnEmptyTarget(t *testing.T) {
-	state := butcheryLine(t, 4, 3, 0, 2)
+func TestSlaughterHasNoAdversaryOnAnEmptyTarget(t *testing.T) {
+	state := slaughterLine(t, 4, 3, 0, 2)
 	state.Armies = state.Armies[:1]
 	territoryState := state.TerritoryStates["TYY"]
 	territoryState.Army = nil
 	state.TerritoryStates["TYY"] = territoryState
 	validateTestState(t, state)
-	resolution := resolveButchery(t, state, 2)
-	events := eventsOfType(resolution.Events, EventTypeButchery)
-	if len(events) != 2 || events[0].Reason != ButcheryVoidReason || events[1].Reason != ButcheryVoidReason || events[0].OrderID == events[1].OrderID {
-		t.Fatalf("butchery events = %#v, want one void event per card", events)
+	resolution := resolveSlaughter(t, state, 2)
+	events := eventsOfType(resolution.Events, EventTypeSlaughter)
+	if len(events) != 2 || events[0].Reason != SlaughterVoidReason || events[1].Reason != SlaughterVoidReason || events[0].OrderID == events[1].OrderID {
+		t.Fatalf("slaughter events = %#v, want one void event per card", events)
 	}
 }
 
-func TestButcheryIsRejectedWithoutAPlannedAttack(t *testing.T) {
-	state := butcheryLine(t, 4, 3, 0, 1)
-	_, err := ResolveWithDeckOrders(state, testBalance(), butcheryOrders("TXX", "TZZ", 1))
-	if err == nil || !strings.Contains(err.Error(), "butchery_no_attack") {
-		t.Fatalf("error = %v, want butchery_no_attack", err)
+func TestSlaughterIsRejectedWithoutAPlannedAttack(t *testing.T) {
+	state := slaughterLine(t, 4, 3, 0, 1)
+	_, err := ResolveWithDeckOrders(state, testBalance(), slaughterOrders("TXX", "TZZ", 1))
+	if err == nil || !strings.Contains(err.Error(), "slaughter_no_attack") {
+		t.Fatalf("error = %v, want slaughter_no_attack", err)
 	}
 	if got := state.SpecialDeck.Hands["P1"]; len(got) != 1 {
 		t.Fatalf("hand = %#v, want the card kept", got)
 	}
 }
 
-func TestButcheryIsParsed(t *testing.T) {
-	state := butcheryLine(t, 4, 3, 0, 1)
+func TestSlaughterIsParsed(t *testing.T) {
+	state := slaughterLine(t, 4, 3, 0, 1)
 	parsed, parseErrors := orders.ParseDeckOrders("P BO TXX TYY\n", state)
 	if len(parseErrors) != 0 || len(parsed) != 1 {
 		t.Fatalf("ParseDeckOrders: %v, %v", parsed, parseErrors)
 	}
-	if order := parsed[0]; order.Kind != models.CardKindButchery || order.SourceTerritoryID != "TXX" || order.TargetTerritoryID != "TYY" {
+	if order := parsed[0]; order.Kind != models.CardKindSlaughter || order.SourceTerritoryID != "TXX" || order.TargetTerritoryID != "TYY" {
 		t.Fatalf("order = %#v", order)
 	}
 	for _, line := range []string{"P BO TXX", "P BO TXX ZZZ", "P BO TXX TYY TZZ"} {
@@ -305,15 +305,15 @@ func TestButcheryIsParsed(t *testing.T) {
 	}
 }
 
-func TestButcheryStrikesWhenTheAttackerIsWipedOutByItsOwnSacrifice(t *testing.T) {
+func TestSlaughterStrikesWhenTheAttackerIsWipedOutByItsOwnSacrifice(t *testing.T) {
 	// A1 (2 troops, noble) stakes everything against the 3-troop A2 and its
 	// noble: the attack wins at the price of the whole army, so three cards
 	// take 2 + 2 troops and destroy A2 as well. Nobody captures the noble of
 	// A2: it dies.
-	state := butcheryLine(t, 2, 3, 2, 3)
+	state := slaughterLine(t, 2, 3, 2, 3)
 	addNoble(state, "N2", "TWA", "P2", "TYY")
 	validateTestState(t, state)
-	resolution := resolveButchery(t, state, 3)
+	resolution := resolveSlaughter(t, state, 3)
 	if hasArmy(resolution.State, "A1") || hasArmy(resolution.State, "A2") {
 		t.Fatalf("armies = %#v, want both gone", resolution.State.Armies)
 	}
@@ -322,23 +322,23 @@ func TestButcheryStrikesWhenTheAttackerIsWipedOutByItsOwnSacrifice(t *testing.T)
 	}
 	var dead []models.NobleID
 	for _, removed := range resolution.State.RemovedNobles {
-		if removed.Cause == models.DeathCauseButchery {
+		if removed.Cause == models.DeathCauseSlaughter {
 			dead = append(dead, removed.ID)
 		}
 	}
 	if len(dead) != 1 || dead[0] != "N2" {
-		t.Fatalf("butchery deaths = %v, want N2", dead)
+		t.Fatalf("slaughter deaths = %v, want N2", dead)
 	}
 	if captures := eventsOfType(resolution.Events, EventTypeCapture); len(captures) != 0 {
 		t.Fatalf("captures = %#v, want none", captures)
 	}
 }
 
-func TestButcheryOnAnotherPlayersAttackStrikesForTheAttacker(t *testing.T) {
-	state := butcheryLine(t, 4, 3, 0, 1)
+func TestSlaughterOnAnotherPlayersAttackStrikesForTheAttacker(t *testing.T) {
+	state := slaughterLine(t, 4, 3, 0, 1)
 	state.SpecialDeck.Hands = map[models.PlayerID][]models.SpecialCardID{"P3": {"C1"}}
 	validateTestState(t, state)
-	deckOrders := butcheryOrders("TXX", "TYY", 1)
+	deckOrders := slaughterOrders("TXX", "TYY", 1)
 	deckOrders["P3"], deckOrders["P1"] = deckOrders["P1"], nil
 	resolution, err := ResolveWithDeckOrders(state, testBalance(), deckOrders)
 	if err != nil {
@@ -347,35 +347,35 @@ func TestButcheryOnAnotherPlayersAttackStrikesForTheAttacker(t *testing.T) {
 	if got := armyByID(t, resolution.State, "A2"); got.Size != 2 {
 		t.Fatalf("A2 = %#v, want 1 troop lost", got)
 	}
-	if event := butcheryEventOf(t, resolution.Events, "A2"); event.OwnerID != "P3" {
-		t.Fatalf("butchery event = %#v, want the card of P3", event)
+	if event := slaughterEventOf(t, resolution.Events, "A2"); event.OwnerID != "P3" {
+		t.Fatalf("slaughter event = %#v, want the card of P3", event)
 	}
 }
 
-func TestButcheryStrikesTheDefenderThatWinsAHeadToHead(t *testing.T) {
+func TestSlaughterStrikesTheDefenderThatWinsAHeadToHead(t *testing.T) {
 	// A1 (2 + noble) and A2 (6 + noble) attack each other: A2 wins into TXX,
-	// and the butchery of P1 still costs it a troop.
-	state := butcheryLine(t, 2, 6, 0, 1)
+	// and the slaughter of P1 still costs it a troop.
+	state := slaughterLine(t, 2, 6, 0, 1)
 	addNoble(state, "N2", "TWA", "P2", "TYY")
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "TYY", TargetIDs: []models.TerritoryID{"TXX"}})
 	validateTestState(t, state)
-	resolution := resolveButchery(t, state, 1)
+	resolution := resolveSlaughter(t, state, 1)
 	if got := armyByID(t, resolution.State, "A2"); got.Size != 5 || got.TerritoryID != "TXX" {
 		t.Fatalf("A2 = %#v, want 5 troops on TXX", got)
 	}
-	if event := butcheryEventOf(t, resolution.Events, "A2"); event.Troops != 1 || event.SizeBefore != 6 {
-		t.Fatalf("butchery event = %#v", event)
+	if event := slaughterEventOf(t, resolution.Events, "A2"); event.Troops != 1 || event.SizeBefore != 6 {
+		t.Fatalf("slaughter event = %#v", event)
 	}
 }
 
-func TestButcheryDestroysTheHeadToHeadWinnerWhichDoesNotMove(t *testing.T) {
+func TestSlaughterDestroysTheHeadToHeadWinnerWhichDoesNotMove(t *testing.T) {
 	// A2 (2 + noble) beats A1 (1 + noble) head-to-head, but two cards take its
 	// 2 troops: it is destroyed, does not enter TXX, and its noble is captured.
-	state := butcheryLine(t, 1, 2, 0, 2)
+	state := slaughterLine(t, 1, 2, 0, 2)
 	addNoble(state, "N2", "TWA", "P2", "TYY")
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "TYY", TargetIDs: []models.TerritoryID{"TXX"}})
 	validateTestState(t, state)
-	resolution := resolveButchery(t, state, 2)
+	resolution := resolveSlaughter(t, state, 2)
 	if hasArmy(resolution.State, "A2") {
 		t.Fatalf("A2 survived, want it destroyed")
 	}
@@ -385,7 +385,7 @@ func TestButcheryDestroysTheHeadToHeadWinnerWhichDoesNotMove(t *testing.T) {
 		}
 	}
 	destroyed := eventsOfType(resolution.Events, EventTypeArmyDestroyed)
-	if len(destroyed) != 1 || destroyed[0].ArmyID != "A2" || destroyed[0].Reason != "butchery" {
+	if len(destroyed) != 1 || destroyed[0].ArmyID != "A2" || destroyed[0].Reason != "slaughter" {
 		t.Fatalf("destroyed events = %#v", destroyed)
 	}
 	if moves := eventsOfType(resolution.Events, EventTypeMovement); len(moves) != 0 {

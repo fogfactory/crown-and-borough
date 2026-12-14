@@ -1458,13 +1458,13 @@ describe('ReportPanel', () => {
     ).toBeInTheDocument()
   })
 
-  it('reports the troops a butchery cost an adversary', () => {
-    const butcheryReport: TurnReport = {
+  it('reports the troops a slaughter cost an adversary', () => {
+    const slaughterReport: TurnReport = {
       ...report,
       seasonEffects: [
         {
-          kind: 'butchery',
-          cardKind: 'butchery',
+          kind: 'slaughter',
+          cardKind: 'slaughter',
           season: 'spring',
           owner: 'P1',
           victimOwner: 'P2',
@@ -1477,28 +1477,28 @@ describe('ReportPanel', () => {
           cards: 1,
         },
         {
-          kind: 'butchery',
-          cardKind: 'butchery',
+          kind: 'slaughter',
+          cardKind: 'slaughter',
           season: 'spring',
           owner: 'P1',
           target: 'ROS',
           territory: 'BRU',
-          reason: 'butchery_void',
+          reason: 'slaughter_void',
         },
       ],
     }
 
     render(
       <LanguageProvider initialLanguage="en">
-        <ReportPanel report={butcheryReport} map={map} players={players} />
+        <ReportPanel report={slaughterReport} map={map} players={players} />
       </LanguageProvider>,
     )
 
     expect(
-      screen.getByText(/^Butchery at .*: Two loses 2 troops \(5 → 3\)$/),
+      screen.getByText(/^Slaughter at .*: Two loses 2 troops \(5 → 3\)$/),
     ).toBeInTheDocument()
     expect(
-      screen.getByText(/^The butchery played on the attack from .* had no effect$/),
+      screen.getByText(/^The slaughter played on the attack from .* had no effect$/),
     ).toBeInTheDocument()
   })
 

@@ -186,16 +186,16 @@ const (
 	// DeathCauseSacrifice is the death of the noble of an army wiped out by
 	// its own wager on an attack, with no enemy to capture them.
 	DeathCauseSacrifice DeathCause = "sacrifice"
-	// DeathCauseButchery is the death of the nobles of an army a butchery
+	// DeathCauseSlaughter is the death of the nobles of an army a slaughter
 	// destroyed when the attacking army vanished in the same resolution, with
 	// nobody to capture them.
-	DeathCauseButchery DeathCause = "butchery"
+	DeathCauseSlaughter DeathCause = "slaughter"
 )
 
 // IsValid reports whether the death cause is a known value.
 func (c DeathCause) IsValid() bool {
 	switch c {
-	case DeathCauseNatural, DeathCauseExecution, DeathCauseAssassination, DeathCauseMartyr, DeathCauseFamine, DeathCauseRevolt, DeathCauseSacrifice, DeathCauseButchery:
+	case DeathCauseNatural, DeathCauseExecution, DeathCauseAssassination, DeathCauseMartyr, DeathCauseFamine, DeathCauseRevolt, DeathCauseSacrifice, DeathCauseSlaughter:
 		return true
 	}
 	return false

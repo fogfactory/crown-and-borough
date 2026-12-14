@@ -98,7 +98,7 @@ la carte).
 | seigneurial_tax | 3 | 4 | 5 | 6 | 8 | 8 | 10 |
 | tunnel | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
 | ambush | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
-| butchery | 1 | 2 | 3 | 3 | 4 | 4 | 5 |
+| slaughter | 1 | 2 | 3 | 3 | 4 | 4 | 5 |
 | assassination | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
 | justice | 2 | 2 | 3 | 3 | 4 | 4 | 5 |
 | **Total de la pioche** | 42 | 45 | 66 | 69 | 90 | 93 | 114 |
@@ -308,7 +308,7 @@ la pose (donc défaussée même si l'effet s'avère nul) et a son effet appliqu�
 avant le ravitaillement et la résolution des ordres d'armée, sauf l'Embuscade
 et la Boucherie dont l'effet est appliqué à la résolution du combat visé. Leurs poids de
 tirage sont des entrées de `special_orders.bonus_weights` (`tunnel`,
-`assassination`, `justice`, `ambush`, `butchery`), à calibrer. Un ordre dont une condition
+`assassination`, `justice`, `ambush`, `slaughter`), à calibrer. Un ordre dont une condition
 n'est pas remplie est rejeté avec le motif indiqué et ne consomme pas la
 carte. Les cartes jouées le même tour se résolvent dans l'ordre : Souterrain,
 Assassinat, Justice, puis (pendant la résolution des mouvements) Boucherie, qui se règle avec les
@@ -468,8 +468,8 @@ dans l'armée en retraite, la carte est consommée sans effet.
 
 ### Boucherie
 
-Carte `butchery`, code `BO`. `P BO AAA BBB` désigne l'attaque de l'origine `AAA`
-vers la cible `BBB`, vérifiée à la soumission (`butchery_no_attack`) selon la
+Carte `slaughter`, code `BO`. `P BO AAA BBB` désigne l'attaque de l'origine `AAA`
+vers la cible `BBB`, vérifiée à la soumission (`slaughter_no_attack`) selon la
 règle des [cartes jouées sur une attaque](#cartes-jouées-sur-une-attaque). Elle
 ne demande ni mise ni noble sur l'armée attaquante. Avec les pertes du
 sacrifice, avant les retraites et la mise à jour du contrôle, chaque
@@ -479,10 +479,10 @@ taille : `max(1, L) + (k − 1)` troupes si l'attaque est victorieuse,
 `max(1, ⌊L / 2⌋) + (k − 1)` sinon, statu quo compris, où `L` est la perte réelle de
 l'armée attaquante au titre de son sacrifice (0 sans mise) et `k` le nombre de
 Boucheries jouées sur cette attaque. Une armée réduite à zéro est détruite
-(`army_destroyed`, raison `butchery`) sans retraite, et ses nobles libres sont
+(`army_destroyed`, raison `slaughter`) sans retraite, et ses nobles libres sont
 capturés comme à la destruction d'une armée et détenus par l'armée attaquante
 (ils meurent si elle a disparu dans la même résolution). Un événement
-`butchery` par adversaire est public, comme le sacrifice. Les règles complètes
+`slaughter` par adversaire est public, comme le sacrifice. Les règles complètes
 sont dans [`boucherie.md`](boucherie.md).
 
 ## Cartes prévues

@@ -2079,7 +2079,7 @@ describe('OrdersPanel title and card order dialogs', () => {
     expect(onSpecialChange).toHaveBeenCalledWith(expect.stringMatching(/^P EM AAA BBB/))
   })
 
-  it('writes the butchery on a planned attack', () => {
+  it('writes the slaughter on a planned attack', () => {
     const territory = (
       id: string,
       owner: string | null,
@@ -2092,7 +2092,7 @@ describe('OrdersPanel title and card order dialogs', () => {
       infrastructures: [],
     })
     const onSpecialChange = renderAction({
-      specialHand: ['butchery'],
+      specialHand: ['slaughter'],
       territories: [
         territory('AAA', 'P1', { owner: 'P1', size: 2, chain: null }),
         territory('BBB', 'P2', null),
@@ -2101,7 +2101,7 @@ describe('OrdersPanel title and card order dialogs', () => {
     pickHandCard()
     fireEvent.click(
       screen.getByRole('button', {
-        name: /^Play Butchery \(BO\): butchery on an attack/,
+        name: /^Play Slaughter \(BO\): slaughter on an attack/,
       }),
     )
     const dialog = screen.getByRole('dialog')

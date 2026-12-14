@@ -31,7 +31,7 @@ const ICONS: Partial<Record<CardKind | NobleCardKind, Icon>> = {
   seigneurial_tax: IconCoins,
   tunnel: IconShovel,
   ambush: IconTarget,
-  butchery: IconAxe,
+  slaughter: IconAxe,
   assassination: IconSword,
   justice: IconScale,
   noble: IconUser,

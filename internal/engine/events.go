@@ -118,12 +118,12 @@ const (
 	EventTypeTrial             EventType = "trial"
 	EventTypeTunnel            EventType = "tunnel"
 	EventTypeAmbush            EventType = "ambush"
-	// EventTypeButchery is the troops one adversary of an attack loses to the
-	// butchery cards played on it (specs/boucherie.md): ArmyID and
+	// EventTypeSlaughter is the troops one adversary of an attack loses to the
+	// slaughter cards played on it (specs/boucherie.md): ArmyID and
 	// PreviousOwnerID are the adversary and its owner, Troops the loss,
 	// SizeBefore and SizeAfter its size, Cards the number of cards; a card that
-	// hit nobody carries the reason ButcheryVoidReason.
-	EventTypeButchery      EventType = "butchery"
+	// hit nobody carries the reason SlaughterVoidReason.
+	EventTypeSlaughter     EventType = "slaughter"
 	EventTypeAssassination EventType = "assassination"
 	EventTypeJustice       EventType = "justice"
 	// EventTypeAssassinationRevealed is private to its owner, the inquirer: an
@@ -280,7 +280,7 @@ type Event struct {
 	TroopsMerged       int                `json:"troopsMerged,omitempty"`
 	SizeBefore         int                `json:"sizeBefore,omitempty"`
 	SizeAfter          int                `json:"sizeAfter,omitempty"`
-	// Cards is the number of butchery cards a butchery event settles.
+	// Cards is the number of slaughter cards a slaughter event settles.
 	Cards int `json:"cards,omitempty"`
 
 	InfrastructureID   models.InfraID   `json:"infrastructure,omitempty"`

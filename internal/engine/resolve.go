@@ -107,7 +107,7 @@ func resolveFromControl(game *models.GameState, balance assetgen.Balance, deckOr
 	enumerateRevoltAttacks(ctx)
 	applyPendingTunnels(ctx)
 	applyPendingAmbushes(ctx)
-	applyPendingButcheries(ctx)
+	applyPendingSlaughters(ctx)
 	calculateSupports(ctx)
 	if err := resolveContests(ctx); err != nil {
 		return Resolution{}, err

@@ -145,7 +145,7 @@ func parseDeckOrderLine(line string, lineNumber int, game *models.GameState) (mo
 		return parseAttackCardLine(models.CardKindAmbush, fields, lineNumber, game)
 	}
 	if len(fields) == 4 && fields[0] == "P" && fields[1] == "BO" {
-		return parseAttackCardLine(models.CardKindButchery, fields, lineNumber, game)
+		return parseAttackCardLine(models.CardKindSlaughter, fields, lineNumber, game)
 	}
 	if len(fields) == 4 && fields[0] == "P" && isAssassinationCode(fields[1]) {
 		return parseAssassinationLine(fields, lineNumber, game)
@@ -263,7 +263,7 @@ func parseTunnelAttackLine(fields []string, lineNumber int, game *models.GameSta
 func isAmbushCode(code string) bool { return code == "EM" || code == "AM" }
 
 // parseAttackCardLine parses "P EM AAA BBB" or "P BO AAA BBB": the ambush or
-// butchery card played on the attack from AAA to BBB (specs/ordres-speciaux.md
+// slaughter card played on the attack from AAA to BBB (specs/ordres-speciaux.md
 // § Embuscade, specs/boucherie.md). Whether the player really plans that
 // attack is checked later by CanPlay.
 func parseAttackCardLine(kind models.CardKind, fields []string, lineNumber int, game *models.GameState) (models.DeckOrder, *ParseError) {
@@ -358,7 +358,7 @@ func parseSpecialKind(value string, lineNumber int) (models.CardKind, *ParseErro
 		"TU": models.CardKindTunnel,
 		"EM": models.CardKindAmbush,
 		"AM": models.CardKindAmbush,
-		"BO": models.CardKindButchery,
+		"BO": models.CardKindSlaughter,
 		"AS": models.CardKindAssassination,
 		"JU": models.CardKindJustice,
 	}[value]

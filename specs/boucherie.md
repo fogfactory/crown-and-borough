@@ -19,11 +19,11 @@ l'attaque réussisse ou non.
 
 ## Carte
 
-Carte `butchery`, code `BO`, cartes bonus du deck partagé, mêmes règles de pose
+Carte `slaughter`, code `BO`, cartes bonus du deck partagé, mêmes règles de pose
 que l'Embuscade :
 
 - `P BO AAA BBB` désigne l'attaque de l'origine `AAA` vers la cible `BBB`,
-  contrôlée à la soumission (`butchery_no_attack`) selon la règle des
+  contrôlée à la soumission (`slaughter_no_attack`) selon la règle des
   [cartes jouées sur une attaque](ordres-speciaux.md#cartes-jouées-sur-une-attaque) ;
 - jouable au printemps, en été et en automne ; gratuite ; consommée à la pose,
   donc défaussée même si l'effet est nul ;
@@ -32,7 +32,7 @@ que l'Embuscade :
 - aucune mise ni aucun noble n'est exigé sur l'armée attaquante : la carte vaut
   aussi sur une attaque sans sacrifice.
 
-Rareté : le poids de tirage est l'entrée `butchery` de
+Rareté : le poids de tirage est l'entrée `slaughter` de
 `special_orders.bonus_weights`, de même valeur que `ambush`. La taille `B` du
 deck de cartes bonus ne dépend pas des poids
 ([`ordres-speciaux.md`](ordres-speciaux.md#taille-de-la-pioche)) : la Boucherie
@@ -69,7 +69,7 @@ restent. Les nobles ne comptent pas dans les pertes.
 ### Adversaire réduit à zéro
 
 L'armée d'un adversaire réduit à zéro est détruite (`army_destroyed`, raison
-`butchery`) et ne bat pas en retraite. Si elle portait des nobles libres, ceux-ci sont capturés comme à la
+`slaughter`) et ne bat pas en retraite. Si elle portait des nobles libres, ceux-ci sont capturés comme à la
 destruction d'une armée ([gdd.md](gdd.md), nobles `hostage` par défaut, bâtard au
 `dungeon`) et détenus par l'armée attaquante, donc par son propriétaire. Si
 l'attaquant a lui-même disparu dans la même résolution (sacrifice total), aucune
@@ -84,7 +84,7 @@ n'a alors rien à capturer.
 
 ## Rapport et information
 
-Un événement `butchery` porte la carte, les armées et les joueurs des
+Un événement `slaughter` porte la carte, les armées et les joueurs des
 adversaires, les pertes de chacun et leur taille avant et après ; il est visible
 des joueurs impliqués dans le combat, selon les mêmes règles de divulgation que le sacrifice
 ([`information.md`](information.md)). La carte jouée est elle-même publique

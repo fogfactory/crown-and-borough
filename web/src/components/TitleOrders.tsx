@@ -68,7 +68,7 @@ const PLAYABLE_KINDS: CardKind[] = [
   'seigneurial_tax',
   'tunnel',
   'ambush',
-  'butchery',
+  'slaughter',
   'assassination',
   'justice',
 ]
@@ -1330,7 +1330,7 @@ export function SpecialCardOrders({
         </span>
       )
     }
-    if (kind === 'ambush' || kind === 'butchery') {
+    if (kind === 'ambush' || kind === 'slaughter') {
       return (
         <span key={kind} className="contents">
           {attackCardLauncher({
@@ -1811,19 +1811,19 @@ export function justiceLauncher({
 
 const PLAY_ATTACK_CARD_KEYS = {
   ambush: 'orders.playAmbush',
-  butchery: 'orders.playButchery',
+  slaughter: 'orders.playSlaughter',
 } as const
 
 const COMMENT_ATTACK_CARD_KEYS = {
   ambush: 'orders.comment.ambush',
-  butchery: 'orders.comment.butchery',
+  slaughter: 'orders.comment.slaughter',
 } as const
 
 /**
- * The Ambush card, `P EM AAA BBB`, and the Butchery card, `P BO AAA BBB`,
+ * The Ambush card, `P EM AAA BBB`, and the Slaughter card, `P BO AAA BBB`,
  * designate the attack from AAA to BBB (the player's own, or another player's
  * as advice). Ambush: if it wins and the defending army retreats with a noble,
- * the first noble of its owner's line of succession is captured. Butchery: the
+ * the first noble of its owner's line of succession is captured. Slaughter: the
  * adversaries of the attack lose troops.
  */
 function attackCardLauncher({
@@ -1835,7 +1835,7 @@ function attackCardLauncher({
   copies,
   add,
 }: {
-  kind: 'ambush' | 'butchery'
+  kind: 'ambush' | 'slaughter'
   state: StateData
   mapTerritories: Territory[]
   t: Translate
