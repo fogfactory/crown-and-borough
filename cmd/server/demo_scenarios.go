@@ -185,6 +185,10 @@ var demoScenarios = map[string]struct {
 		description: "spring; the sacrifice situation (a three-troop P1 army led by a noble, a four-troop Y and a nine-troop Z P2 army on two free neighbors, the start prints the cells) and P1 holds Slaughter cards (two when the deck has them): `X A Y 1` wins at the price of one troop, and with `P BO X Y` the army of Y also loses one troop before it retreats; `X A Z` fails, and each `P BO X Z` costs the army of Z one troop more (one, then two); `X A Z 3` with `P BO X Z` wipes the attacker out, and the slaughter still strikes",
 		apply:       forgeSlaughter,
 	},
+	"rumors": {
+		description: "spring (action scenario) where every house holds bonus cards, P2 also holds a noble card, a Spy dignity card and two Bastard cards: end the turn and read the rumors of the report as each house (each hears about as many as there are houses, the calamity one always), the observer reads them all",
+		apply:       forgeRumors,
+	},
 	"action": {
 		description: "spring, P1 holds bonus cards; a famine is active, a bad weather is announced (one bent by a ritual)",
 		apply:       forgeAction,
@@ -2914,4 +2918,22 @@ func forgeSacrifice(state *models.GameState) error {
 		return nil
 	}
 	return fmt.Errorf("no P1 army with a noble and two attackable neighbors")
+}
+
+// forgeRumors starts from the action scenario and fills the hands of every
+// house, so that more hand rumors circulate than a house hears.
+func forgeRumors(state *models.GameState) error {
+	if err := forgeAction(state); err != nil {
+		return err
+	}
+	giveSpecialCards(state, "P2", models.CardKindFairWeather, models.CardKindRevolt, models.CardKindTunnel)
+	giveSpecialCards(state, "P3", models.CardKindAbundantHarvest, models.CardKindAmbush, models.CardKindJustice)
+	giveSpecialCards(state, "P4", models.CardKindSeigneurialTax, models.CardKindSlaughter, models.CardKindAssassination)
+	giveNobleCards(state, "P2",
+		models.NobleCard{Kind: models.NobleCardKindNoble, Code: "ZZA", Name: "Alix", Sex: models.SexFemale},
+		models.NobleCard{Kind: models.NobleCardKindDignity, Code: models.DignitySpy.Effect().CardCode, Dignity: models.DignitySpy},
+		models.NobleCard{Kind: models.NobleCardKindDignity, Code: models.DignityBastardCardCode, Dignity: models.DignityBastard},
+		models.NobleCard{Kind: models.NobleCardKindDignity, Code: models.DignityBastardCardCode, Dignity: models.DignityBastard},
+	)
+	return nil
 }

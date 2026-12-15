@@ -60,6 +60,11 @@ hand: the printed cells give the attack on the four-troop army (Y) and the one
 on the nine-troop army (Z), to try `X A Y 1` and `X A Z` with and without
 `P BO X Y` or `P BO X Z` (twice for two cards).
 
+The `rumors` scenario is the `action` one with bonus cards, a noble card and
+dignity cards in every house's hand: end the turn (seal the orders of the four
+houses) and read the "On dit au marché…" box of the report as each house: each
+hears about as many hand rumors as there are houses, the calamity one always.
+
 The `troop-cap` scenario starts a winter with P1 far above its troop cap: the
 marked troops appear on the map, the sheet shows the `troops/cap` counter and
 `D T XXX` dismisses a troop.
