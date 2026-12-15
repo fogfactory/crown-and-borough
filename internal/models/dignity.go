@@ -15,7 +15,7 @@ const (
 	DignityHerbalist  Dignity = "herbalist"
 	DignityAstrologer Dignity = "astrologer"
 	// The dignities below are hidden: only the carrier's owner knows them.
-	DignityChevalierDEon Dignity = "chevalier_d_eon"
+	DignityDEon          Dignity = "d_eon"
 	DignityCorrespondent Dignity = "correspondent"
 	DignitySpy           Dignity = "spy"
 	DignityPoisoner      Dignity = "poisoner"
@@ -127,7 +127,7 @@ type DignityEffect struct {
 	Ritual bool
 	// RecruitOnly makes the card playable only together with the noble card
 	// it recruits (R N CCC XXX EON), never on a noble already in play: the
-	// lady then appears under a male identity (the chevalier d'Éon).
+	// lady then appears under a male identity (the D'Éon).
 	RecruitOnly bool
 }
 
@@ -158,7 +158,7 @@ var dignityEffects = map[Dignity]DignityEffect{
 		MarriageBlocked: true, PlagueImmune: true, RationDiscount: 2,
 	},
 	DignityAstrologer: {CardCode: DignityAstrologerCardCode, FemaleOnly: true, CalamityForecast: 4},
-	DignityChevalierDEon: {
+	DignityDEon: {
 		CardCode: DignityEonCardCode, FemaleOnly: true, RequiresUnmarried: true,
 		Hidden: true, RecruitOnly: true, SeesRegionOrders: true,
 	},
@@ -172,7 +172,7 @@ var dignityEffects = map[Dignity]DignityEffect{
 // LadyDignities lists the dignities of the ladies, in deck order.
 var LadyDignities = []Dignity{
 	DignityDArc, DignityCastellan, DignityAbbess, DignityHerbalist, DignityAstrologer,
-	DignityChevalierDEon, DignityCorrespondent, DignitySpy, DignityPoisoner, DignityWitch,
+	DignityDEon, DignityCorrespondent, DignitySpy, DignityPoisoner, DignityWitch,
 	DignityEnchantress,
 }
 
@@ -362,7 +362,7 @@ func (n Noble) SeesHostHand() bool {
 // to the direct trial, hidden ones included: a trial reveals it. It reports
 // false for a noble who cannot be tried directly: not a lady, married, without
 // a dignity of the ladies, or exempt from the direct trial (the Abbess,
-// specs/dames.md § Procès). A chevalier d'Éon is a lady under her
+// specs/dames.md § Procès). A D'Éon is a lady under her
 // public male identity.
 func (n Noble) TrialDignity(married bool) (Dignity, bool) {
 	if married || (n.Sex != SexFemale && n.SecretSex != SexFemale) {

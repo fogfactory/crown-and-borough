@@ -352,7 +352,7 @@ export interface Noble {
   dignities?: Dignity[]
   /** Highest religious title held, if any. */
   religiousTitle?: ReligiousTitle
-  /** Private identity replaced by a chevalier d'Éon; sent to its owner only. */
+  /** Private identity replaced by a D'Éon; sent to its owner only. */
   secret?: { code: string; name: string; sex: 'male' | 'female' }
   /**
    * Codes of the nobles whose assassination this noble commissioned; sent only
@@ -521,7 +521,7 @@ export type Dignity =
   | 'abbess'
   | 'herbalist'
   | 'astrologer'
-  | 'chevalier_d_eon'
+  | 'd_eon'
   | 'correspondent'
   | 'spy'
   | 'poisoner'
@@ -1519,7 +1519,7 @@ export interface WinterOrder {
   type: WinterOrderType
   /** Noble or dignity card code for `recruit_noble` / `play_dignity` / `discard_noble_card`. */
   cardCode?: string
-  /** Present only for `recruit_noble`: the chevalier d'Éon card is played with the noble card (`R N CCC XXX EON`). */
+  /** Present only for `recruit_noble`: the D'Éon card is played with the noble card (`R N CCC XXX EON`). */
   eon?: boolean
   territory?: string
   infrastructureType?: InfraType

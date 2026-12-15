@@ -123,7 +123,7 @@ pas de sonder les dignités cachées des autres joueurs.
 | Abbesse | publique | Bloqué | non |
 | Herboriste | publique | Bloqué | non |
 | Astrologue | publique | Libre | non |
-| Chevalier d'Éon | cachée | Libre (avec une femme) | **oui, d'office** |
+| D'Éon | cachée | Libre (avec une femme) | **oui, d'office** |
 | Correspondante | cachée | Libre | non |
 | Espionne | cachée | Libre | non |
 | Empoisonneuse | cachée | Libre | non |
@@ -189,7 +189,7 @@ calamités](#rituels-et-calamités)). L'information est privée à son joueur.
 Si elle est prisonnière ou morte, la vision cesse ; si elle est
 otage, le joueur qui la détient en profite aussi (voir la Châtelaine).
 
-#### Chevalier d'Éon [cachée]
+#### D'Éon [cachée]
 
 Passif : s'il est libre ou otage, et dans un château ou un village, son
 propriétaire connaît, après chaque résolution, la chaîne d'ordres en cours de

@@ -236,13 +236,13 @@ type Noble struct {
 	// by a dignity card (specs/succession.md § Bâtard).
 	Dignities []Dignity `json:"dignities,omitempty"`
 	// SecretCode, SecretName and SecretSex are the private identity a noble
-	// replaced by a chevalier d'Éon keeps: only its owner knows it. Code, Name
+	// replaced by a D'Éon keeps: only its owner knows it. Code, Name
 	// and Sex are the public male identity. SecretCode stays reserved.
 	SecretCode string `json:"secretCode,omitempty"`
 	SecretName string `json:"secretName,omitempty"`
 	SecretSex  Sex    `json:"secretSex,omitempty"`
-	// EonUnmasked is set once a chevalier d'Éon's secret identity has been
-	// revealed to every player (specs/dames.md § Chevalier d'Éon): capture in
+	// EonUnmasked is set once a D'Éon's secret identity has been
+	// revealed to every player (specs/dames.md § D'Éon): capture in
 	// combat, imprisonment (dungeon), or a Claim played against her. Once
 	// true, her dignity and secret identity stop being hidden to viewers
 	// other than her owner.

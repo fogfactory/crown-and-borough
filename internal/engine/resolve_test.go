@@ -727,7 +727,7 @@ func TestResolveNobleCaptureBastardGoesToDungeon(t *testing.T) {
 	}
 }
 
-func TestResolveNobleCaptureUnmasksChevalierDEon(t *testing.T) {
+func TestResolveNobleCaptureUnmasksDEon(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			territory("AAA", "AAA", "BBB"),
@@ -741,7 +741,7 @@ func TestResolveNobleCaptureUnmasksChevalierDEon(t *testing.T) {
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addNoble(state, "N2", "TWO", "P2", "BBB")
 	state.Nobles[0].Sex = models.SexFemale
-	state.Nobles[0].Dignities = []models.Dignity{models.DignityChevalierDEon}
+	state.Nobles[0].Dignities = []models.Dignity{models.DignityDEon}
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "BBB"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
 	validateTestState(t, state)

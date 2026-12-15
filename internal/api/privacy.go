@@ -845,7 +845,7 @@ func stripRejectedOrder(investment engine.WinterInvestmentReport) engine.WinterI
 // recordDignityKnowledge gives the owners of the emission-based information
 // dignities the chains emitted this turn (specs/dames.md § Dignités): the
 // abbess those started in her region, the correspondent those of the player
-// holding her hostage. The castellan and the chevalier d'Eon do not depend on
+// holding her hostage. The castellan and the D'Eon do not depend on
 // the emission: refreshDignityKnowledge reveals the current chains of their
 // zone at the end of each resolution.
 func recordDignityKnowledge(before *models.GameState, privacy *models.PrivacyMeta, chain models.Chain, emitter models.Noble, snapshot models.ChainSnapshot) {
@@ -863,7 +863,7 @@ func recordDignityKnowledge(before *models.GameState, privacy *models.PrivacyMet
 }
 
 // refreshDignityKnowledge runs at the end of a resolution: the owner of the
-// castellan or of the chevalier d'Eon receives, or sees refreshed, the chain
+// castellan or of the D'Eon receives, or sees refreshed, the chain
 // of every army in the dignity's zone, whenever that chain was emitted. A chain
 // is seen when its army stands in the zone at the start of the resolution
 // or at its end, whether the chain dates from an earlier turn, was received
@@ -925,10 +925,10 @@ func ownsArmy(state *models.GameState, player models.PlayerID, armyID models.Arm
 	return exists && army.OwnerID == player
 }
 
-// dignityZone resolves what the castellan and the chevalier d'Eon of a noble
+// dignityZone resolves what the castellan and the D'Eon of a noble
 // reveal: who learns it and the territories whose armies are seen. The
 // castellan sees the fiefs of the owner of her castle (her captor shares it),
-// the chevalier d'Eon her region from a castle or a village.
+// the D'Eon her region from a castle or a village.
 func dignityZone(state *models.GameState, lady models.Noble) (viewers []models.PlayerID, zone []models.TerritoryID) {
 	if lady.SeesFiefOrders() && inCastle(state, lady.LocationID) {
 		if fief := fiefOf(state, lady.LocationID); fief != nil {

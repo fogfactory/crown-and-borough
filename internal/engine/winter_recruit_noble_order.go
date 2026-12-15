@@ -34,9 +34,9 @@ func (resolution *resolutionContext) nobleLimit(playerID models.PlayerID) int {
 // recruitNobleOrder is R N XXX YYY [EON]: it plays the noble card XXX from the
 // player's hand to make the noble appear on the castle or village YYY
 // (specs/succession.md § Deck de nobles). It costs no R. With EON the card
-// is a lady and the chevalier d'Éon card is played with her: the noble appears
+// is a lady and the D'Éon card is played with her: the noble appears
 // under a male identity, and only her owner learns who hides behind it
-// (specs/dames.md § Chevalier d'Éon).
+// (specs/dames.md § D'Éon).
 type recruitNobleOrder struct{ order models.WinterOrder }
 
 func (order recruitNobleOrder) Apply(ctx *ExecutionContext) {
@@ -112,7 +112,7 @@ func (order recruitNobleOrder) Apply(ctx *ExecutionContext) {
 		noble.Code = identity.Code
 		noble.Name = fmt.Sprintf("%s de %s", identity.Name, territory.Name)
 		noble.Sex = models.SexMale
-		noble.Dignities = []models.Dignity{models.DignityChevalierDEon}
+		noble.Dignities = []models.Dignity{models.DignityDEon}
 	}
 	resolution.state.Nobles = append(resolution.state.Nobles, noble)
 	resolution.rebuildIndexes()
@@ -141,7 +141,7 @@ func (order recruitNobleOrder) Apply(ctx *ExecutionContext) {
 			NobleName:   resolution.state.NobleDisplayName(noble),
 			SecretCode:  models.NobleCode(noble.SecretCode),
 			SecretName:  noble.SecretName,
-			Dignity:     models.DignityChevalierDEon,
+			Dignity:     models.DignityDEon,
 			WinterOrder: &orderCopy,
 		})
 	}

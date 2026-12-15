@@ -516,7 +516,7 @@ function winterOrderLabel(order: WinterOrder, map: MapData | null, t: Translate)
   switch (order.type) {
     case 'recruit_noble':
       return order.cardCode
-        ? `R N ${order.cardCode} ${territory}${order.eon ? ` ${DIGNITY_CARD_CODES.chevalier_d_eon}` : ''}`
+        ? `R N ${order.cardCode} ${territory}${order.eon ? ` ${DIGNITY_CARD_CODES.d_eon}` : ''}`
         : `R N ${territory}`
     case 'draw_noble':
       return 'T N'
@@ -595,7 +595,7 @@ const DIGNITY_CARD_CODES: Record<Dignity, string> = {
   abbess: 'ABB',
   herbalist: 'HRB',
   astrologer: 'AST',
-  chevalier_d_eon: 'EON',
+  d_eon: 'EON',
   correspondent: 'COR',
   spy: 'ESP',
   poisoner: 'EMP',

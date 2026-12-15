@@ -216,9 +216,9 @@ describe('winter suggestions', () => {
   it('offers the Éon card after a recruit only when a lady card is in hand', () => {
     const eonCard = {
       code: 'EON',
-      name: "Chevalier d'Éon",
+      name: "D'Éon",
       kind: 'dignity' as const,
-      dignity: 'chevalier_d_eon' as const,
+      dignity: 'd_eon' as const,
     }
     const suggest = (nobleCards: Parameters<typeof buildCodeIndex>[0]['nobleCards']) =>
       sheetSuggester(

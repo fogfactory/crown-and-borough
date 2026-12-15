@@ -67,7 +67,7 @@ type NobleCardPlay struct {
 // pile unchanged.
 //
 // Reserve holds the cards set aside: male noble cards that are never dealt, not
-// even when the discard pile is shuffled back. The Chevalier d'Éon takes the
+// even when the discard pile is shuffled back. The D'Éon takes the
 // public male identity of her noble from one of them, so that this name is a
 // card of the deck like any other.
 type NobleDeck struct {

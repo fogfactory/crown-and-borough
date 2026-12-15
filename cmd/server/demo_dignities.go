@@ -88,7 +88,7 @@ func forgeDignitiesWinter(state *models.GameState) error {
 	stackCalamities(state, 3, 3)
 	handNobleCards(state, "P2",
 		models.NobleCard{ID: "KQ1", Kind: models.NobleCardKindNoble, Code: "ZEL", Name: "Éléonore", Sex: models.SexFemale},
-		models.NobleCard{ID: "KQ2", Kind: models.NobleCardKindDignity, Code: models.DignityEonCardCode, Dignity: models.DignityChevalierDEon},
+		models.NobleCard{ID: "KQ2", Kind: models.NobleCardKindDignity, Code: models.DignityEonCardCode, Dignity: models.DignityDEon},
 	)
 	return nil
 }
@@ -128,7 +128,7 @@ func forgeDignitiesAction(state *models.GameState) error {
 			ID: "N911", Code: "ZEX", Name: "Raoul", Sex: models.SexMale, OwnerID: "P1",
 			LocationID: capital, Status: models.NobleStatusFree,
 			SecretCode: "ZEF", SecretName: "Éléonore", SecretSex: models.SexFemale,
-			Dignities: []models.Dignity{models.DignityChevalierDEon},
+			Dignities: []models.Dignity{models.DignityDEon},
 		},
 		// A Correspondante of P2 held hostage by P1's army: P2 reads P1's chains.
 		models.Noble{

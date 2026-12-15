@@ -445,7 +445,7 @@ const englishMessages = {
   'dignity.abbess': 'Abbess',
   'dignity.herbalist': 'Herbalist',
   'dignity.astrologer': 'Astrologer',
-  'dignity.chevalier_d_eon': "Chevalier d'Éon",
+  'dignity.d_eon': "D'Éon",
   'dignity.correspondent': 'Correspondent',
   'dignity.spy': 'Spy',
   'dignity.poisoner': 'Poisoner',
@@ -705,7 +705,7 @@ const englishMessages = {
   'orders.comment.vote': 'vote {name}',
   'orders.comment.recruit': 'recruit {name} on {territory}',
   'orders.comment.recruitEon':
-    'recruit {name} on {territory}, disguised as a chevalier d’Éon',
+    'recruit {name} on {territory}, disguised as a D’Éon',
   'orders.comment.dignity': '{dignity} for {name}',
   'orders.comment.claim': 'claim of {name} by {heir}',
   'orders.comment.playSpecial': '{card} on {target}',
@@ -728,8 +728,8 @@ const englishMessages = {
     'Your hand is full (shared limit for special and noble cards).',
   'reports.reason.card_not_in_hand': 'This card is not in your noble hand.',
   'reports.reason.eon_only_at_recruitment':
-    'The chevalier d’Éon card is only played with a lady card, when she is recruited.',
-  'reports.reason.no_free_name': 'No male first name is left for the chevalier d’Éon.',
+    'The D’Éon card is only played with a lady card, when she is recruited.',
+  'reports.reason.no_free_name': 'No male first name is left for the D’Éon.',
   'reports.reason.justice_king': 'The King is never a valid target.',
   'reports.reason.justice_unknown_noble': 'This noble is no longer alive.',
   'reports.reason.noble_already_bastard': 'This noble is already a bastard.',
@@ -739,9 +739,9 @@ const englishMessages = {
   'reports.reason.claim_by_bastard': 'A bastard cannot claim titles.',
   'reports.reason.claim_already_staked': 'This noble already holds a claim.',
   'reports.reason.claim_against_married_eon':
-    'This noble became a bastard after a claim was played against the married chevalier d’Éon.',
+    'This noble became a bastard after a claim was played against the married D’Éon.',
   'reports.reason.claim_lost_married_eon':
-    'The claim is lost: it targeted a married chevalier d’Éon, now unmasked.',
+    'The claim is lost: it targeted a married D’Éon, now unmasked.',
   'orders.deckTitle': 'Special cards',
   'orders.deckDescription':
     'Play cards independently of noble chains, during action seasons, on the region or territory each card names.',
@@ -1028,7 +1028,7 @@ const englishMessages = {
   'reports.excommunication': 'Noble {noble} is excommunicated by the pope',
   'reports.excommunicationLifted': 'The pope lifts the excommunication of noble {noble}',
   'reports.eonUnmasked':
-    'Noble {noble} is unmasked: she was a chevalier d’Éon in disguise',
+    'Noble {noble} is unmasked: she was a D’Éon in disguise',
   'reports.dignityRevealed':
     'An inquiry reveals the hidden dignity of {noble}: {dignity}',
   'reports.reason.not_married': 'This noble has no active marriage.',
@@ -2080,8 +2080,8 @@ const englishMessages = {
   'help.about': 'Help: {topic}',
   'treasury.title': 'Treasury',
   'hand.play': 'Play',
-  'hand.playWithEon': 'Play as chevalier d’Éon',
-  'hand.playWithEonTitle': 'Recruit {name} as a chevalier d’Éon',
+  'hand.playWithEon': 'Play as D’Éon',
+  'hand.playWithEonTitle': 'Recruit {name} as a D’Éon',
   'hand.discard': 'Discard',
   'hand.noTarget': 'No possible target this turn',
   'hand.claimCard': 'Claim',
@@ -2614,7 +2614,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'dignity.abbess': 'Abbesse',
   'dignity.herbalist': 'Herboriste',
   'dignity.astrologer': 'Astrologue',
-  'dignity.chevalier_d_eon': "Chevalier d'Éon",
+  'dignity.d_eon': "D'Éon",
   'dignity.correspondent': 'Correspondante',
   'dignity.spy': 'Espionne',
   'dignity.poisoner': 'Empoisonneuse',
@@ -2878,7 +2878,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.comment.vote': 'vote {name}',
   'orders.comment.recruit': 'recruter {name} sur {territory}',
   'orders.comment.recruitEon':
-    'recruter {name} sur {territory}, déguisée en chevalier d’Éon',
+    'recruter {name} sur {territory}, déguisée en D’Éon',
   'orders.comment.dignity': '{dignity} pour {name}',
   'orders.comment.claim': 'prétention sur {name} par {heir}',
   'orders.comment.playSpecial': '{card} sur {target}',
@@ -2902,9 +2902,9 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Votre main est pleine (limite partagée entre cartes spéciales et cartes de noble).',
   'reports.reason.card_not_in_hand': "Cette carte n'est pas dans votre main de nobles.",
   'reports.reason.eon_only_at_recruitment':
-    'La carte chevalier d’Éon se joue uniquement avec une carte de dame, lors de son recrutement.',
+    'La carte D’Éon se joue uniquement avec une carte de dame, lors de son recrutement.',
   'reports.reason.no_free_name':
-    'Aucun prénom masculin n’est disponible pour le chevalier d’Éon.',
+    'Aucun prénom masculin n’est disponible pour D’Éon.',
   'reports.reason.justice_king': 'Le roi n’est jamais une cible valide.',
   'reports.reason.justice_unknown_noble': 'Ce noble n’est plus en vie.',
   'reports.reason.noble_already_bastard': 'Ce noble est déjà bâtard.',
@@ -2915,9 +2915,9 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.claim_by_bastard': 'Un bâtard ne peut pas prétendre à des titres.',
   'reports.reason.claim_already_staked': 'Ce noble porte déjà une prétention.',
   'reports.reason.claim_against_married_eon':
-    "Ce noble devient bâtard après qu'un Claim a été joué contre le chevalier d’Éon marié.",
+    "Ce noble devient bâtard après qu'un Claim a été joué contre D’Éon marié.",
   'reports.reason.claim_lost_married_eon':
-    'Le Claim est perdu : il visait un chevalier d’Éon marié, désormais démasqué.',
+    'Le Claim est perdu : il visait D’Éon mariée, désormais démasqué.',
   'orders.deckTitle': 'Cartes spéciales',
   'orders.deckDescription':
     'Jouez les cartes indépendamment des chaînes de nobles, pendant les saisons d’action, sur la région ou le territoire que chaque carte désigne.',
@@ -3203,7 +3203,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.excommunication': 'Le noble {noble} est excommunié par le pape',
   'reports.excommunicationLifted': 'Le pape lève l’excommunication du noble {noble}',
   'reports.eonUnmasked':
-    'Le noble {noble} est démasqué : c’était un chevalier d’Éon déguisé',
+    'Le noble {noble} est démasqué : c’était D’Éon déguisée',
   'reports.dignityRevealed':
     'Une enquête révèle la dignité cachée de {noble} : {dignity}',
   'reports.reason.not_married': "Ce noble n'a pas de mariage en cours.",
@@ -4290,8 +4290,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'help.about': 'Aide : {topic}',
   'treasury.title': 'Trésor',
   'hand.play': 'Jouer',
-  'hand.playWithEon': 'Jouer en chevalier d’Éon',
-  'hand.playWithEonTitle': 'Recruter {name} en chevalier d’Éon',
+  'hand.playWithEon': 'Jouer en D’Éon',
+  'hand.playWithEonTitle': 'Recruter {name} en D’Éon',
   'hand.discard': 'Défausser',
   'hand.noTarget': 'Aucune cible possible ce tour',
   'hand.claimCard': 'Prétention',

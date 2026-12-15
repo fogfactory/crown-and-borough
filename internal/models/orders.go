@@ -204,7 +204,7 @@ type WinterOrder struct {
 	NobleCode    NobleCode       `json:"nobleCode,omitempty"`
 	SpouseCode   NobleCode       `json:"spouseCode,omitempty"`
 	CardCode     string          `json:"cardCode,omitempty"`
-	// Eon marks an R N order that plays the chevalier d'Éon card together
+	// Eon marks an R N order that plays the D'Éon card together
 	// with the noble card CardCode: the lady appears under a male identity.
 	Eon bool `json:"eon,omitempty"`
 	// TargetCode is the noble an inquiry investigates or a trial judges

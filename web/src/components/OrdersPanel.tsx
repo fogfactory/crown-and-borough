@@ -103,13 +103,13 @@ const MARRIAGE_EXCLUDED_DIGNITIES: Dignity[] = [
   'd_arc',
   'abbess',
   'herbalist',
-  'chevalier_d_eon',
+  'd_eon',
 ]
 
 // A lady dignity needs a lady; the bastard is open to any noble.
 // Dignities only their owner knows (the others see a lady without them).
 const HIDDEN_DIGNITIES: Dignity[] = [
-  'chevalier_d_eon',
+  'd_eon',
   'correspondent',
   'spy',
   'poisoner',
@@ -594,10 +594,10 @@ function NobleCardActions({
   const isDignity = card.kind === 'dignity'
   // The Éon card is played with the lady card it hides (`R N CCC XXX EON`),
   // never on its own.
-  const isEon = card.dignity === 'chevalier_d_eon'
+  const isEon = card.dignity === 'd_eon'
   const eonCard =
     card.kind === 'noble' && card.sex === 'female'
-      ? (state.nobleHand ?? []).find((other) => other.dignity === 'chevalier_d_eon')
+      ? (state.nobleHand ?? []).find((other) => other.dignity === 'd_eon')
       : undefined
   const needsRegion = card.dignity === 'abbess'
   // A visible dignity can be played on any eligible noble, an opponent's

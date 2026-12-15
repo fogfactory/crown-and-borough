@@ -311,7 +311,7 @@ type NobleView struct {
 	Dignities []models.Dignity `json:"dignities,omitempty"`
 	// ReligiousTitle is the highest religious title the noble holds, if any.
 	ReligiousTitle models.ReligiousTitle `json:"religiousTitle,omitempty"`
-	// Secret is the private identity a chevalier d'Éon replaced; owner only.
+	// Secret is the private identity a D'Éon replaced; owner only.
 	Secret *SecretIdentityView `json:"secret,omitempty"`
 	// Commissioned are the victims of the assassinations this noble
 	// commissioned, listed only to the viewers who know the link (see
@@ -418,8 +418,8 @@ type FiefView struct {
 	Crown bool `json:"crown,omitempty"`
 	// Exiled is the noble a usurpation ousted; when set, Holder is the usurper.
 	// The exiled title has no game effect (titres.md "Conquête d'un fief par un
-	// noble"). Both codes come from the public code map, so a masked chevalier
-	// d'Éon keeps her public identity.
+	// noble"). Both codes come from the public code map, so a masked D'Éon
+	// keeps her public identity.
 	Exiled          *models.NobleCode `json:"exiled,omitempty"`
 	ProjectedIncome int               `json:"projectedIncome"`
 }
@@ -735,7 +735,7 @@ func projectStateWithForecast(state *models.GameState, viewer *models.PlayerID, 
 		}
 		revealHidden := viewer != nil && (*viewer == noble.OwnerID || *viewer == models.SpectatorViewer)
 		for _, dignity := range noble.Dignities {
-			hidden := dignity.Effect().Hidden && !noble.DignityRevealed && !(dignity == models.DignityChevalierDEon && noble.EonUnmasked)
+			hidden := dignity.Effect().Hidden && !noble.DignityRevealed && !(dignity == models.DignityDEon && noble.EonUnmasked)
 			if hidden && !revealHidden {
 				continue
 			}
@@ -992,7 +992,7 @@ func calamityForecastFor(state *models.GameState, viewer models.PlayerID) []mode
 }
 
 // SecretIdentityView is the private identity of a noble replaced by a
-// chevalier d'Éon.
+// D'Éon.
 type SecretIdentityView struct {
 	Code models.NobleCode `json:"code"`
 	Name string           `json:"name"`

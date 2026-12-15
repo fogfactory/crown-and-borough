@@ -154,8 +154,8 @@ func TestBastardDignityOnHeirVoidsClaimButNotOnParent(t *testing.T) {
 
 func TestClaimAgainstMarriedEonUnmasksHerAndVoidsTheClaim(t *testing.T) {
 	state := claimTestState(t)
-	// ANN (N2), married to HUG, is secretly a chevalier d'Éon.
-	state.Nobles[1].Dignities = []models.Dignity{models.DignityChevalierDEon}
+	// ANN (N2), married to HUG, is secretly a D'Éon.
+	state.Nobles[1].Dignities = []models.Dignity{models.DignityDEon}
 	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {claimSheetOrder("O1", "KID", "ANN")}})
 	if reasons := rejectionReasons(resolution.Events); len(reasons) != 0 {
 		t.Fatalf("rejections = %v, want none", reasons)
