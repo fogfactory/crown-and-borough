@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -160,6 +160,11 @@ describe('online invitation join', () => {
       target: { value: 'House Stark' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Move map 3 up' }))
+    fireEvent.click(
+      within(screen.getByRole('group', { name: /^Field/ })).getByRole('button', {
+        name: 'Rank Rose',
+      }),
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Join the game' }))
 
     await waitFor(() =>
@@ -172,6 +177,15 @@ describe('online invitation join', () => {
       inviteCode: 'AB12CD',
       houseName: 'House Stark',
       seedRanking: [0, 2, 1],
+      armsPreferences: {
+        tinctures: ['rose'],
+        tincturesLast: [],
+        charges: [],
+        chargesLast: [],
+        chargeColor: '',
+        meuble: '',
+        meubleColor: '',
+      },
     })
   })
 

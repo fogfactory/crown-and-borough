@@ -214,6 +214,25 @@ export interface JoinPreview {
   rhythm?: GameRhythm
 }
 
+/**
+ * Wishes for the arms. Tinctures and charges (`none` stands for no charge)
+ * sort into three zones: ranked (in order), last resort (`…Last`) and, for
+ * whatever is named in neither, indifferent; one choice each for the charge colour,
+ * the meuble (`none` for no meuble) and the meuble metal. Empty means
+ * indifferent.
+ */
+export interface ArmsPreferences {
+  /** Ranked tinctures, best first; the whole catalogue may be named. */
+  tinctures: Tincture[]
+  /** Tinctures only given when nothing else is free. */
+  tincturesLast: Tincture[]
+  charges: Array<Charge | 'none'>
+  chargesLast: Array<Charge | 'none'>
+  chargeColor: Metal | Tincture | ''
+  meuble: Meuble | 'none' | ''
+  meubleColor: Metal | Tincture | ''
+}
+
 /** The caller's own part of a game whose lobby is open. */
 export interface GameLobby {
   /** Seeds put to the vote; empty when the creator imposed the seed. */
@@ -222,6 +241,8 @@ export interface GameLobby {
   seedRanking: number[]
   /** House name entered so far. */
   houseName: string
+  /** Own wishes for the arms, best first; an empty list means indifferent. */
+  armsPreferences: ArmsPreferences
   /** The creator has not confirmed their own name and vote: the game waits. */
   awaitingCreator: boolean
 }
@@ -630,17 +651,85 @@ export interface MapData {
 /** A candidate map of the lobby: the territories holding the start castles, as a set. */
 export type CandidateMapData = MapData & { starts: string[] }
 
-export type Tincture =
-  'gules' | 'azure' | 'vert' | 'purpure' | 'sable' | 'tenne' | 'celeste' | 'murrey'
-export type Metal = 'or' | 'argent'
-export type Charge =
-  'bend' | 'fess' | 'chevron' | 'cross' | 'saltire' | 'pale' | 'chief' | 'bordure'
+export const TINCTURES = [
+  'gules',
+  'azure',
+  'vert',
+  'purpure',
+  'sable',
+  'tenne',
+  'celeste',
+  'murrey',
+  'pers',
+  'rose',
+  'sanguine',
+  'turquoise',
+] as const
+export type Tincture = (typeof TINCTURES)[number]
+export const METALS = ['or', 'argent'] as const
+export type Metal = (typeof METALS)[number]
+export const CHARGES = [
+  'bend',
+  'fess',
+  'chevron',
+  'cross',
+  'saltire',
+  'pale',
+  'chief',
+  'bordure',
+  'canton',
+  'pile',
+  'lozenge',
+  'pall',
+] as const
+export type Charge = (typeof CHARGES)[number]
+export const MEUBLES = [
+  'eagle',
+  'hawk',
+  'steelwing',
+  'dove',
+  'ermine',
+  'bat',
+  'fleur_de_lis',
+  'bowen_knot',
+  'triquetra',
+  'gothic_cross',
+  'scales',
+  'horseshoe',
+  'cornucopia',
+  'barbed_sun',
+  'lion',
+  'dragon',
+  'stag',
+  'wolf',
+  'bear',
+  'boar',
+  'unicorn',
+  'tower',
+] as const
+export type Meuble = (typeof MEUBLES)[number]
 
-/** A player's generated coat of arms: a field of a tincture, a charge of a metal. */
+/** What a lobby wish may name: the catalogues plus the explicit "none", and the colours of a charge or a meuble. */
+export const CHARGE_CHOICES: readonly (Charge | 'none')[] = [...CHARGES, 'none']
+export const MEUBLE_CHOICES: readonly (Meuble | 'none')[] = [...MEUBLES, 'none']
+export const COLOUR_CHOICES: readonly (Metal | Tincture)[] = [...METALS, ...TINCTURES]
+
+/**
+ * A house's coat of arms: a field of a tincture, a charge, a meuble on the
+ * shield. `metal` is the metal deduced from the field: the charge takes it
+ * unless `chargeColor` says otherwise, and the meuble unless `meubleColor`
+ * does. `charge` is absent for a plain field and `meuble` for a house without
+ * one (every game created before meubles existed).
+ */
 export interface Arms {
   field: Tincture
   metal: Metal
-  charge: Charge
+  charge?: Charge
+  /** A metal or a tincture; absent: the charge is drawn in `metal`. */
+  chargeColor?: Metal | Tincture
+  meuble?: Meuble
+  /** A metal or a tincture; absent: the meuble is drawn in `metal`. */
+  meubleColor?: Metal | Tincture
 }
 
 export interface Player {

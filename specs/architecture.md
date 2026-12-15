@@ -450,13 +450,35 @@ mauvais temps. La carte se contente de dessiner ces tronçons.
 `capitalTerritory` désigne le territoire du château actuellement choisi comme
 capitale par le joueur ; le champ est absent lorsqu'il n'a pas de capitale.
 
-`color` est la teinture héraldique du siège et `arms` ses armoiries générées
-à la création de la partie ([charte-graphique.md](charte-graphique.md#joueurs)) :
-`field` vaut `gules`, `azure`, `vert`, `purpure`, `sable`, `tenne`, `celeste`
-ou `murrey` ; `metal` vaut `or` ou `argent` ; `charge` vaut `bend`, `fess`,
-`chevron`, `cross`, `saltire`, `pale`, `chief` ou `bordure`. Le champ est
-absent pour une partie créée sans armoiries : l'interface dessine alors un
-champ plein de la couleur du joueur.
+`color` est toujours la couleur hexadécimale de la teinture du champ de la maison
+(`engine.TinctureColor(arms.field)`, sans autre source : `engine.SeatPlayer` la
+en déduit, pour un siège hotseat comme pour des armoiries résolues) et `arms` ses
+armoiries, publiées à la création de la partie
+([charte-graphique.md](charte-graphique.md#joueurs)) ; le front ne les
+recalcule jamais. `field` est l'une des douze teintures : `gules`, `azure`,
+`vert`, `purpure`, `sable`, `tenne`, `celeste`, `murrey`, `pers`, `rose`,
+`sanguine`, `turquoise` (`store`/`engine` : `models.Tinctures()`,
+`engine.TinctureColor`). `metal` vaut `or` ou `argent`. `charge` vaut `bend`,
+`fess`, `chevron`, `cross`, `saltire`, `pale`, `chief`, `bordure`, `canton`,
+`pile`, `lozenge` ou `pall` ; il est **absent** pour une maison sans pièce
+(une seule par partie online). `meuble` vaut `lion`, `eagle`, `stag`,
+l'un des vingt-deux ids `eagle`, `hawk`, `steelwing`, `dove`, `ermine`, `bat`,
+`fleur_de_lis`, `bowen_knot`, `triquetra`, `gothic_cross`, `scales`,
+`horseshoe`, `cornucopia`, `barbed_sun`, `lion`, `dragon`, `stag`, `wolf`,
+`bear`, `boar`, `unicorn`, `tower` ; il est absent pour une maison sans meuble,
+peut être partagé par plusieurs maisons, et se dessine sur l'écu seulement.
+`metal` est toujours présent : le métal déduit du champ, couleur de la pièce
+par défaut. `chargeColor` (`or`, `argent` ou un id de teinture) n'est présent
+que si la pièce est dessinée d'une autre couleur que `metal` (il n'est jamais
+égal au champ) ; absent, la pièce prend `metal`. `meubleColor` (même
+domaine que `chargeColor`, jamais égal au champ) n'est présent que pour une
+maison qui a un meuble dessiné d'une autre couleur que `metal` ; absent, le
+front prend `metal`. Les armoiries d'une partie hotseat n'ont ni l'un ni l'autre. Le champ `arms`
+est absent pour une partie créée sans armoiries : l'interface dessine alors un
+champ plein de la couleur du joueur. Les catalogues ne sont pas servis par
+l'API : les identifiants ci-dessus et leur dessin
+(charte graphique) sont le contrat, et les valeurs des préférences du salon
+en sont tirées.
 
 `fiefs` liste les fiefs constitués (voir [titres.md](titres.md)). Un fief est
 adressé par sa capitale (`capital`) ; **aucun identifiant interne** n'est
@@ -774,10 +796,11 @@ global lorsqu'une autre partie est déjà active.
 | `GET` | `/api/games/{id}` | Renvoie le statut, les slots, le tour et la saison ; le code d'invitation est privé au créateur. `discordWebhook` (booléen) dit si la partie annonce sur un webhook Discord, pour que chaque joueur le sache ; l'URL n'est jamais exposée. `rhythm` et `turnDeadline` (UTC, RFC 3339) y figurent quand la partie a un rythme et un tour en cours. |
 | `POST` | `/api/games/{id}/house-name` | Corps : `{ "name": "..." }`. Nomme la maison du joueur connecté (même normalisation que le nom affiché, 1 à 32 caractères). Dans le salon (`started: false`) le nom est seulement enregistré, sans message ; une fois la partie commencée il renomme la maison (slot et joueur de l'état, révision incrémentée, vues Firestore rafraîchies) et écrit dans le salon public un message système (`kind: "house_renamed"`, `body` = nouveau nom, `previousName`, auteur = la maison, sans limite de débit ni notification email). Le nom doit différer, sans tenir compte de la casse, de celui des autres maisons (`409 house_name_taken`) ; il se change tant que la maison n'a rien soumis (`PlayerSlot.NameLocked`, exposé en `nameLocked`, posé par la première soumission ; ensuite `409 house_name_locked`) ; `400 invalid_house_name`. Réponse : le détail de la partie et le slot `player` (vide dans le salon). |
 | `POST` | `/api/games/{id}/confirm` | Confirmation du créateur (voir « Confirmation du créateur »). Réponse : comme `join` ; la partie démarre si tous les slots sont pris. |
+| `PUT` | `/api/games/{id}/arms-preferences` | Corps : `{ "tinctures": ["pers", "rose"], "tincturesLast": ["gules"], "charges": ["none", "bend"], "chargesLast": ["pale"], "chargeColor": "pers", "meuble": "lion", "meubleColor": "or" }`, `tinctures` et `charges` (listes classées), `tincturesLast` et `chargesLast` (dernier recours) facultatives, de toute longueur, sans doublon dans un même axe (`none` admis pour les pièces) ; `chargeColor` (`or`, `argent`, un id de teinture), `meuble` (un id ou `none`) et `meubleColor` (comme `chargeColor`) facultatifs (`400 invalid_arms_preferences` ; `400 invalid_arms_preferences_request` pour un corps mal formé) ; un corps `{}` retire les préférences. Réservé aux membres, tant que le salon est ouvert (`409 game_started` ensuite). Réponse : le détail de la partie, dont `lobby.armsPreferences` (celles du seul appelant : les quatre listes jamais `null`, `chargeColor`, `meuble` et `meubleColor` à `""` si indifférents). |
 | `PUT` | `/api/games/{id}/seed-vote` | Corps : `{ "ranking": [2, 0, 1] }`, les indices des graines candidates, de la préférée à la moins aimée ; une permutation des candidates (`400 invalid_seed_ranking`) ou une liste vide qui retire le vote. Réservé aux membres, tant que le salon est ouvert (`409 game_started` ensuite). Réponse : le détail de la partie, dont `lobby.seedRanking` (le classement du seul appelant). |
 | `GET` | `/api/games/{id}/seed-candidates/{index}/map[?inviteCode=…]` | Membres, ou porteur d'un code d'invitation actif de la partie (`403 invalid_invitation` sinon). `map.json` de la graine candidate `index`, générée pour le nombre de joueurs de la partie (`engine.GenerateMap`), mis en cache par (partie, indice), déjà sérialisé, avec `ETag` et `Cache-Control: private, no-cache` (l'autorisation est revérifiée à chaque appel, `304` sur `If-None-Match`) ; ne révèle que la carte et, dans `starts`, l'ensemble trié des territoires portant un château de départ (jamais la maison qui en reçoit un). `404` pour un indice inconnu. |
 | `GET` | `/api/games/{id}/invite` | Renvoie le lien d'invitation au créateur uniquement. |
-| `POST` | `/api/games/{id}/join` | Rejoint un slot avec le code d'invitation ; l'UID Firebase courant est l'identité du membre. Corps : `inviteCode` et, facultatifs, `houseName` et `seedRanking` (mêmes validations que `POST /house-name` et `PUT /seed-vote` en salon : `409 house_name_taken`, `400 invalid_house_name` / `invalid_seed_ranking`). Ils sont appliqués dans la même transaction (mémoire : même verrou) **avant** le plan de démarrage : le dernier arrivant vote et nomme sa maison comme les autres. Une entrée invalide fait échouer le join sans prendre le slot. Ignorés si l'appelant est déjà membre. Quand ce join prend le dernier slot (`JoinResult.Started`), la réponse est écrite et vidée puis la notification « nouveau tour » est envoyée (`Notifier.TurnStarted`). `store.InvitationGameStore.Join` porte ces options (`JoinOptions{}` pour un join sans entrée). Les opérations propres au salon (`JoinPreview`, `SetSeedVote`, `SeedCandidateMap`) forment `store.LobbyStore`, que l'API découvre par assertion de type. |
+| `POST` | `/api/games/{id}/join` | Rejoint un slot avec le code d'invitation ; l'UID Firebase courant est l'identité du membre. Corps : `inviteCode` et, facultatifs, `houseName`, `seedRanking` et `armsPreferences` (mêmes validations que `POST /house-name`, `PUT /seed-vote` et `PUT /arms-preferences` en salon : `409 house_name_taken`, `400 invalid_house_name` / `invalid_seed_ranking` / `invalid_arms_preferences`). Ils sont appliqués dans la même transaction (mémoire : même verrou) **avant** le plan de démarrage : le dernier arrivant vote et nomme sa maison comme les autres. Une entrée invalide fait échouer le join sans prendre le slot. Ignorés si l'appelant est déjà membre. Quand ce join prend le dernier slot (`JoinResult.Started`), la réponse est écrite et vidée puis la notification « nouveau tour » est envoyée (`Notifier.TurnStarted`). `store.InvitationGameStore.Join` porte ces options (`JoinOptions{}` pour un join sans entrée). Les opérations propres au salon (`JoinPreview`, `SetSeedVote`, `SetArmsPreferences`, `SeedCandidateMap`) forment `store.LobbyStore`, que l'API découvre par assertion de type. |
 | `GET` | `/api/games/{id}/join-preview?inviteCode=…` | Membre, ou porteur d'un code d'invitation actif de cette partie (sinon `403 invalid_invitation`) : `name`, `players`, `seated`, `incognito`, `started`, `member` et `seedCandidates` (`[{index, seed}]`, vide si la partie a démarré ou si la graine est imposée). De quoi préparer un nom et un vote avant de rejoindre ; rien d'autre de la partie. Porte aussi `rhythm` quand la partie en a un (jamais `turnDeadline` : le salon n'a pas d'échéance). |
 | `GET` | `/api/games/{id}/map` | Renvoie le `map.json` commun, dont `territories[].id` est le trigramme. |
 | `GET` | `/api/games/{id}/state` | Renvoie la projection privée du joueur connecté ; un hôte observateur reçoit la projection complète ; aucun `?player=` public. Avec `revision`, il porte `rhythm` et `turnDeadline` quand la partie a un rythme. |
@@ -831,7 +854,28 @@ chat répondent `409 game_not_started`.
   classements vivent dans `games/{id}/lobby/{uid}`, collection fermée aux
   clients par les règles (le document de partie est lisible par tous les
   membres, un vote ne doit pas l'être). Les vues exposent `lobby` (`seedCandidates` `[{index, seed}]`,
-  `seedRanking`, `houseName`) au seul appelant, tant que le salon est ouvert.
+  `seedRanking`, `houseName`, `armsPreferences`) au seul appelant, tant que le salon est ouvert.
+- **Préférences d'armoiries.** `LobbyEntry.Arms` (`store.ArmsPreferences`) :
+  pour les teintures et les pièces, un ordre du catalogue entier en trois
+  zones : une liste classée (`tinctures`, `charges`, de toute longueur, du plus
+  au moins souhaité), les valeurs non nommées (indifférentes : des listes vides
+  veulent dire « tout m'est égal ») et une liste de dernier recours
+  (`tincturesLast`, `chargesLast`) ; une valeur ne figure qu'une fois par axe,
+  listes classée et de dernier recours confondues. Trois choix uniques s'y
+  ajoutent :
+  `chargeColor` (`or`, `argent` ou un id de teinture), `meuble` (un des
+  vingt-deux ids ou `none`) et `meubleColor` (même domaine que `chargeColor`). Listes vides et
+  choix vides (`""`) signifient « indifférent ». `charges` et `chargesLast` acceptent en plus
+  `none` (« aucune pièce »), `meuble` accepte `none` (« aucun meuble », un vrai
+  choix), `tinctures` aucun des deux. Même
+  stockage que le classement des graines : en mémoire dans l'entrée du salon ;
+  en Firestore dans `games/{id}/lobby/{uid}`, champ imbriqué `arms` (les sept
+  valeurs de `store.ArmsPreferences`) à côté de `seedRanking` : le document est
+  réécrit en entier à chaque modification, de sorte qu'une liste raccourcie ou
+  retirée ne laisse rien derrière elle ; jamais sur le document de partie, donc sous la règle
+  `lobby/{uid}` de `firestore.rules` (lecture et écriture fermées aux clients,
+  aucun changement des règles). Nul ne voit les préférences des autres et
+  aucune disponibilité n'est exposée : rien ne se décide avant le démarrage.
 - **Candidates.** `store.SeedCandidates(gameID, n, assets)` : seeds lisibles `prenom-de-commune` (comme celui proposé par défaut à la création), tirés de `mapgen.NewRNG(gameID, "candidate-"+i)` dans les prénoms et communes des assets (`assetgen.ReadableSeed`), distincts entre eux.
   `n` = `seed_candidates` de `balance.yaml` (3 par défaut, 8 au plus).
   Une graine imposée à la création (`seed` non vide) supprime les candidates.
@@ -852,9 +896,38 @@ chat répondent `409 game_not_started`.
   candidate 0) ; (2) dans une partie incognito, répartit les membres sur les
   slots par un mélange dérivé de la graine (`SeatIncognitoPlayers`, indépendant
   de l'ordre d'arrivée) ; sinon chacun garde son slot ; (3) nomme les maisons ;
-  (4) génère la carte et l'état. Firestore écrit alors, dans cette même
+  (4) attribue les armoiries (`store.ResolveArms`, voir ci-dessous) ;
+  (5) génère la carte et l'état. Firestore écrit alors, dans cette même
   transaction, le document de partie (`phase: started`, `houseNames` retiré), le document canonique, la
   carte, les vues joueur et la vue observateur : rien de tout cela n'existe avant.
+- **Armoiries.** `store.ResolveArms(gameID, houses, prefs)` est déterministe et
+  ne dépend ni de l'ordre d'arrivée ni de l'ordre des slots (identifiants de
+  slot, après le tirage incognito). Teintures et pièces (`none` en pièce est
+  une valeur unique comme les autres) forment chacune, indépendamment, un
+  appariement stable par acceptation différée, les maisons proposant
+  (`stableMatch`). Liste de la maison, sur tout le catalogue : valeurs classées
+  dans l'ordre, puis non nommées (classe 1), puis dernier recours (classe 2),
+  ces deux zones dans l'ordre de `sha256(gameID|arms|axe|maison|valeur)` (l'axe
+  vaut `tincture` ou `charge`), puis, pour les pièces, `none` s'il n'est pas
+  nommé (classe 3). Préférence de la valeur sur les maisons : classe (classée
+  = 0, indifférente = 1, dernier recours = 2, `none` non nommé = 3), puis,
+  pour les maisons qui l'ont classée, la position dans leur liste, puis
+  `sha256(gameID|arms|axe|match|maison|valeur)`. Le résultat est stable,
+  optimal pour les maisons, sans dépendance à un ordre des maisons ; douze
+  maisons au plus : toutes sont servies. Le meuble ne se dispute pas :
+  choisi, il est donné tel quel (`none` donne un écu sans meuble) et plusieurs
+  maisons peuvent le partager ; indifférent, il est tiré parmi les vingt-deux
+  meubles, jamais `none` (un écu sans meuble est un choix explicite), par le
+  premier de `sha256(gameID|arms|meuble|maison|valeur)`.
+  `chargeColor` et `meubleColor` choisis sont donnés tels quels (partageables,
+  indépendants l'un de l'autre), sauf s'ils égalent le
+  champ résolu de la maison, s'il égale le métal déduit (rien n'est alors
+  publié) ou s'il n'y a pas de pièce (resp. de meuble) : la pièce (le meuble) prend alors `metal`
+  (`engine.PlayerArms`). Le métal est déduit du champ (`engine.MetalFor`). `PlanStart` passe le
+  résultat à `engine.PlayerInit.Arms` (jamais lu depuis le JSON) ; la couleur en
+  découle. Une partie hotseat garde `engine.SeatArms`. `PlayerSlot` n'a pas de
+  couleur : `PlayerSlotView.color` (détail de la partie) la lit dans l'état et
+  reste vide dans le salon.
 - **Nom de maison et nom de compte.** Deux notions distinctes. `PlayerSlot.Name`
   (et `players[].name` de l'état) est le **nom de maison** : celui du lobby si le
   membre en a saisi un, sinon le nom du profil (partie non incognito), sinon le

@@ -3,7 +3,8 @@
 # and server, see scripts/league-server.sh), creates a four-house game where
 # only two houses have arrived, and prints a sign-in link for the host, who
 # sees the seed candidates (candidate maps) while the game waits for the
-# others.
+# others. Both houses have set arms preferences (the host through the lobby
+# endpoint, Bruno with his join): open the lobby to see the picker pre-filled.
 #
 #   scripts/lobby-demo.sh [--skip-web]
 #
@@ -79,7 +80,11 @@ api "$bruno" PUT /api/auth/me '{"displayName":"Bruno"}' >/dev/null
 game=$(api "$alice" POST /api/games '{"name":"Démo du salon","years":4,"players":4}')
 game_id=$(jq -r .id <<<"$game")
 invite=$(jq -r .inviteCode <<<"$game")
-api "$bruno" POST "/api/games/$game_id/join" "{\"inviteCode\":\"$invite\"}" >/dev/null
+# Bruno states his arms wishes while joining; the host's are saved afterwards.
+api "$bruno" POST "/api/games/$game_id/join" \
+	"$(jq -n --arg code "$invite" '{inviteCode: $code, armsPreferences: {tinctures: ["pers", "rose"], tincturesLast: ["gules"], charges: ["none"], chargesLast: ["bend"], chargeColor: "argent", meuble: "wolf", meubleColor: "argent"}}')" >/dev/null
+api "$alice" PUT "/api/games/$game_id/arms-preferences" \
+	'{"tinctures":["turquoise","sanguine"],"tincturesLast":["pers","rose"],"charges":["pall","canton"],"chargesLast":["fess"],"chargeColor":"rose","meuble":"unicorn","meubleColor":"or"}' >/dev/null
 
 link=$(request_link admin@mail.com "$base/finish?redirect=/games/$game_id" | jq -r .oobLink |
 	sed "s#^http://127.0.0.1:9099#$auth#")
@@ -87,7 +92,8 @@ cat <<EOF
 
 lobby demo ready: game "Démo du salon" ($game_id) on $base
   Four houses expected, two arrived (the host and Bruno). Sign in as
-  the host with this link (enter admin@mail.com if asked):
+  the host with this link (enter admin@mail.com if asked); the arms picker
+  shows the host's saved wishes (turquoise field, pall in rose, an or unicorn):
   $link
   Other links: $auth/emulator/v1/projects/$project/oobCodes
 EOF

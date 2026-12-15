@@ -4,7 +4,7 @@
  * this module is the only production file allowed to hold hex literals
  * (enforced by ESLint).
  */
-import type { Season } from '@/types'
+import type { Metal, Season, Tincture } from '@/types'
 
 // Terrain
 
@@ -184,3 +184,23 @@ export const SEAL_WAX_DARK = '#6d1210'
 export const SEAL_WAX_RIM = '#8f2420'
 export const SEAL_WAX_SHADOW = '#4a0b0a'
 export const SEAL_LETTER = '#f6e7d0'
+
+/**
+ * The catalogue colour and metal of every tincture (charte graphique,
+ * "Teintures"), for the lobby's wish preview only: the game itself publishes
+ * the colour and the metal of each house.
+ */
+export const TINCTURE_INFO: Record<Tincture, { color: string; metal: Metal }> = {
+  gules: { color: '#b3322b', metal: 'argent' },
+  azure: { color: '#2b5c9e', metal: 'or' },
+  vert: { color: '#3f7d3c', metal: 'argent' },
+  purpure: { color: '#6e3f8f', metal: 'or' },
+  sable: { color: '#2f2b27', metal: 'or' },
+  tenne: { color: '#c8651b', metal: 'argent' },
+  celeste: { color: '#4fa3c7', metal: 'argent' },
+  murrey: { color: '#8c2f5a', metal: 'or' },
+  pers: { color: '#14285a', metal: 'or' },
+  rose: { color: '#c24a86', metal: 'argent' },
+  sanguine: { color: '#6e1a1a', metal: 'or' },
+  turquoise: { color: '#0e5f66', metal: 'or' },
+}

@@ -223,3 +223,50 @@ func TestJoinCarriesTheLobbyEntryAndNotifiesWhenItStartsTheGame(t *testing.T) {
 		t.Fatalf("turn notifications = %v, want one for the game", notifier.started)
 	}
 }
+
+func TestLobbyArmsPreferencesAreOwnedByTheCaller(t *testing.T) {
+	env := newLobbyEnv(t, `{"name":"Arms","players":3}`)
+	lobby := env.game.Lobby
+	if lobby == nil || lobby.ArmsPreferences.Tinctures == nil || len(lobby.ArmsPreferences.Charges) != 0 {
+		t.Fatalf("created lobby view = %#v", lobby)
+	}
+	env.expect(http.MethodPut, "/arms-preferences", "alice", `{"tinctures":["gules","gules"]}`, http.StatusBadRequest, "invalid_arms_preferences")
+	env.expect(http.MethodPut, "/arms-preferences", "alice", `{"tinctures":["or"]}`, http.StatusBadRequest, "invalid_arms_preferences")
+	env.expect(http.MethodPut, "/arms-preferences", "alice", `{"tinctures":["gules"],"tincturesLast":["gules"]}`, http.StatusBadRequest, "invalid_arms_preferences")
+	env.expect(http.MethodPut, "/arms-preferences", "alice", `{"chargeColor":"green"}`, http.StatusBadRequest, "invalid_arms_preferences")
+	env.expect(http.MethodPut, "/arms-preferences", "alice", `{"meubleColor":"green"}`, http.StatusBadRequest, "invalid_arms_preferences")
+	env.expect(http.MethodPut, "/arms-preferences", "alice", `{"colours":[]}`, http.StatusBadRequest, "invalid_arms_preferences_request")
+	env.expect(http.MethodPut, "/arms-preferences", "mallory", `{}`, http.StatusForbidden, "")
+	status, response := env.call(http.MethodPut, "/arms-preferences", "alice", `{"tinctures":["pers","rose"],"tincturesLast":["gules"],"charges":["none"],"chargesLast":["bend"],"chargeColor":"or","meuble":"lion","meubleColor":"argent"}`)
+	view, _ := response["lobby"].(map[string]any)["armsPreferences"].(map[string]any)
+	if status != http.StatusOK || len(view["tinctures"].([]any)) != 2 || view["charges"].([]any)[0] != "none" || view["tincturesLast"].([]any)[0] != "gules" || view["chargesLast"].([]any)[0] != "bend" || view["meuble"] != "lion" || view["chargeColor"] != "or" || view["meubleColor"] != "argent" {
+		t.Fatalf("set preferences = %d %v", status, response)
+	}
+	// A joiner may carry them along; nobody sees anyone else's.
+	invite := requestGames(t, env.handler, http.MethodGet, env.base+"/invite?player=alice", "")
+	var invitation invitationView
+	if err := json.Unmarshal(invite.Body.Bytes(), &invitation); err != nil {
+		t.Fatal(err)
+	}
+	body := `{"inviteCode":"` + invitation.InviteCode + `","armsPreferences":{"tinctures":["rose"],"charges":["canton"]}}`
+	if status, response := env.call(http.MethodPost, "/join", "bob", body); status != http.StatusCreated {
+		t.Fatalf("join with preferences = %d %v", status, response)
+	}
+	_, detail := env.call(http.MethodGet, "", "bob", "")
+	bobView := detail["lobby"].(map[string]any)["armsPreferences"].(map[string]any)
+	if len(bobView["tinctures"].([]any)) != 1 || bobView["tinctures"].([]any)[0] != "rose" || len(bobView["tincturesLast"].([]any)) != 0 || len(bobView["chargesLast"].([]any)) != 0 || bobView["meuble"] != "" || bobView["chargeColor"] != "" || bobView["meubleColor"] != "" {
+		t.Fatalf("bob's preferences = %v", bobView)
+	}
+	badJoin := `{"inviteCode":"` + invitation.InviteCode + `","armsPreferences":{"charges":["bend","bend"]}}`
+	env.expect(http.MethodPost, "/join", "carol", badJoin, http.StatusBadRequest, "invalid_arms_preferences")
+	env.join("carol")
+	env.expect(http.MethodPut, "/arms-preferences", "alice", `{}`, http.StatusConflict, "game_started")
+	_, state := env.call(http.MethodGet, "/state", "alice", "")
+	for _, raw := range state["players"].([]any) {
+		player := raw.(map[string]any)
+		arms := player["arms"].(map[string]any)
+		if arms["field"] == nil || arms["metal"] == nil || player["color"] == "" {
+			t.Fatalf("player without resolved arms: %v", player)
+		}
+	}
+}

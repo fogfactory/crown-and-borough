@@ -44,6 +44,7 @@ export function ControlShieldIcon({
             outline={SHIELD_PATH}
             clipId={`${id}-clip`}
             box={SHIELD_BOX}
+            furnished
           />
         </symbol>
       </defs>
@@ -63,10 +64,13 @@ export function ShieldIcon({
   id,
   arms,
   className = 'h-5 w-6 shrink-0',
+  furnished = false,
 }: {
   id: string
   arms: ResolvedArms
   className?: string
+  /** Draw the meuble too: for a shield large enough to show it. */
+  furnished?: boolean
 }) {
   return (
     <svg
@@ -80,6 +84,7 @@ export function ShieldIcon({
         outline={SHIELD_PATH}
         clipId={`${id}-clip`}
         box={SHIELD_BOX}
+        furnished={furnished}
       />
     </svg>
   )
@@ -90,18 +95,15 @@ export function ArmyIcon({
   id,
   arms,
   size,
+  className = 'h-6 w-6 shrink-0',
 }: {
   id: string
   arms: ResolvedArms
   size: number
+  className?: string
 }) {
   return (
-    <svg
-      className="h-6 w-6 shrink-0"
-      viewBox="-8 -26 18 28"
-      aria-hidden="true"
-      data-army-icon
-    >
+    <svg className={className} viewBox="-8 -26 18 28" aria-hidden="true" data-army-icon>
       <defs>
         <symbol id={`${id}-soldier`} overflow="visible">
           <Soldier arms={arms} clipId={`${id}-soldier-clip`} />

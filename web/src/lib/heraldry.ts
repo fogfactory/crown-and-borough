@@ -1,16 +1,29 @@
-import { METAL_COLORS, NEUTRAL_ARMY_COLOR } from '@/lib/map-palette'
+import {
+  MAP_INK,
+  METAL_COLORS,
+  NEUTRAL_ARMY_COLOR,
+  TINCTURE_INFO,
+} from '@/lib/map-palette'
 import {
   NEUTRAL_PLAYER_ID,
   type Charge,
   type FiefTitle,
+  type Meuble,
+  type Metal,
+  type Tincture,
   type Player,
   type StateData,
 } from '@/types'
 
-/** Arms ready to draw: the field color, and the charge in its metal if any. */
+/**
+ * Arms ready to draw: the field color, the charge in its color if any (a metal
+ * or a tincture), and the meuble if any with its metal and the outline
+ * (liseré) around it.
+ */
 export interface ResolvedArms {
   field: string
   charge: { kind: Charge; metal: string } | null
+  meuble?: { kind: Meuble; metal: string; outline?: string }
 }
 
 /**
@@ -39,13 +52,34 @@ export function resolveArmsByOwner(
   return resolved
 }
 
-/** A player's arms: its colour as the field, and its charge if it has one. */
+/** The hex colour of a metal or a tincture id; `fallback` when there is none. */
+export function colourOf(colour: Metal | Tincture | undefined, fallback: string): string {
+  if (!colour) return fallback
+  return (
+    METAL_COLORS[colour as Metal] ?? TINCTURE_INFO[colour as Tincture]?.color ?? fallback
+  )
+}
+
+/**
+ * A player's arms: its colour as the field, and its charge and meuble if it
+ * has any (a house can be born without either).
+ */
 export function playerArms(player: Pick<Player, 'color' | 'arms'>): ResolvedArms {
+  const arms = player.arms
+  if (!arms) return { field: player.color, charge: null }
+  const metal = METAL_COLORS[arms.metal]
+  const chargeColor = colourOf(arms.chargeColor, metal)
   return {
     field: player.color,
-    charge: player.arms
-      ? { kind: player.arms.charge, metal: METAL_COLORS[player.arms.metal] }
-      : null,
+    charge: arms.charge ? { kind: arms.charge, metal: chargeColor } : null,
+    ...(arms.meuble
+      ? {
+          meuble: {
+            kind: arms.meuble,
+            metal: colourOf(arms.meubleColor, metal),
+          },
+        }
+      : {}),
   }
 }
 
@@ -68,6 +102,8 @@ export const SHIELD_PATH =
 export const BANNER_WIDTH = 12
 export const BANNER_HEIGHT = 8
 export const BANNER_PATH = 'M0 0 H12 L9.2 4 L12 8 H0 Z'
+
+const n = (value: number) => Math.round(value * 1000) / 1000
 
 /**
  * The charge laid over a field filling the box (x, y, width, height), to be
@@ -115,6 +151,22 @@ export function chargeShape(
     case 'bordure':
       // Stroked along the outline by the caller: the clip keeps the inner half.
       return { d: '', stroke: band * 0.9 }
+    case 'canton':
+      return { d: `M${x} ${y} H${n(x + width * 0.42)} V${n(y + height * 0.36)} H${x} Z` }
+    case 'pile':
+      return {
+        d: `M${n(x + width * 0.18)} ${y} H${n(x + width * 0.82)} L${midX} ${n(y + height * 0.82)} Z`,
+      }
+    case 'lozenge':
+      return {
+        d: `M${midX} ${n(y + height * 0.14)} L${n(x + width * 0.86)} ${midY} L${midX} ${n(y + height * 0.86)} L${n(x + width * 0.14)} ${midY} Z`,
+      }
+    case 'pall':
+      // A Y: three straight-ended arms meeting just above the middle.
+      return {
+        d: `M${x} ${y} L${midX} ${n(y + height * 0.45)} L${right} ${y} M${midX} ${n(y + height * 0.45)} L${midX} ${bottom}`,
+        stroke: band * 0.85,
+      }
   }
 }
 
@@ -186,13 +238,25 @@ export function desaturate(hex: string): string {
   return `#${digits}${digits}${digits}`
 }
 
-/** The arms of a territory held under occupation: same charge, no color. */
+/** The liseré of a greyed meuble. */
+const GREY_INK = desaturate(MAP_INK)
+
+/** The arms of a territory held under occupation: same charge and meuble, no color. */
 export function greyArms(arms: ResolvedArms): ResolvedArms {
   return {
     field: desaturate(arms.field),
     charge: arms.charge
       ? { kind: arms.charge.kind, metal: desaturate(arms.charge.metal) }
       : null,
+    ...(arms.meuble
+      ? {
+          meuble: {
+            kind: arms.meuble.kind,
+            metal: desaturate(arms.meuble.metal),
+            outline: GREY_INK,
+          },
+        }
+      : {}),
   }
 }
 

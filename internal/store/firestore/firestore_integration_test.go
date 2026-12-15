@@ -768,8 +768,46 @@ func TestFirestoreLobbyStartsWithTheLastJoinAndCountsItsEntry(t *testing.T) {
 	if _, err := gameStore.RenameHouse(ctx, alice, id, "House Stark"); err != nil {
 		t.Fatalf("lobby name: %v", err)
 	}
+	// The arms preferences sit in the lobby document next to the vote, and
+	// neither write loses the other.
+	if _, err := gameStore.SetArmsPreferences(ctx, alice, id, store.ArmsPreferences{Tinctures: []models.Tincture{models.TincturePers}, TincturesLast: []models.Tincture{models.TinctureGules}, Charges: []models.Charge{models.ChargeNone}, ChargesLast: []models.Charge{models.ChargeBend}, ChargeColor: "or", Meuble: "wolf", MeubleColor: "argent"}); err != nil {
+		t.Fatalf("arms preferences: %v", err)
+	}
+	if _, err := gameStore.SetArmsPreferences(ctx, alice, id, store.ArmsPreferences{Tinctures: []models.Tincture{"or"}}); !errors.Is(err, store.ErrInvalidArmsPreferences) {
+		t.Fatalf("invalid arms preferences = %v", err)
+	}
+	// A write replaces the nested value: shrinking the lists leaves no stale element.
+	if _, err := gameStore.SetArmsPreferences(ctx, alice, id, store.ArmsPreferences{Tinctures: []models.Tincture{models.TincturePers, models.TinctureRose, models.TinctureVert}, ChargeColor: "or", Meuble: "wolf", MeubleColor: "argent"}); err != nil {
+		t.Fatalf("long arms preferences: %v", err)
+	}
+	shrunk, err := gameStore.SetArmsPreferences(ctx, alice, id, store.ArmsPreferences{Tinctures: []models.Tincture{models.TincturePers}, TincturesLast: []models.Tincture{models.TinctureGules}, Charges: []models.Charge{models.ChargeNone}, ChargesLast: []models.Charge{models.ChargeBend}, ChargeColor: "or", Meuble: "wolf", MeubleColor: "argent"})
+	if err != nil {
+		t.Fatalf("shrunk arms preferences: %v", err)
+	}
+	if len(shrunk.Lobby.Arms.Tinctures) != 1 {
+		t.Fatalf("shrunk view = %+v", shrunk.Lobby.Arms)
+	}
+	rawAlice, err := lobbyRef(client, id, "lobby-alice").Get(ctx)
+	if err != nil {
+		t.Fatalf("read alice lobby document: %v", err)
+	}
+	var storedAlice lobbyDocument
+	if err := rawAlice.DataTo(&storedAlice); err != nil || len(storedAlice.Arms.Tinctures) != 1 || storedAlice.Arms.Meuble != "wolf" {
+		t.Fatalf("stored arms = %+v, %v", storedAlice.Arms, err)
+	}
+	voted, err := gameStore.SetSeedVote(ctx, alice, id, []int{1, 0, 2})
+	if err != nil {
+		t.Fatalf("second vote: %v", err)
+	}
+	if arms := voted.Lobby.Arms; len(arms.Tinctures) != 1 || len(arms.Charges) != 1 || len(arms.TincturesLast) != 1 || len(arms.ChargesLast) != 1 || arms.Meuble != "wolf" || arms.ChargeColor != "or" || arms.MeubleColor != "argent" {
+		t.Fatalf("a vote lost the arms preferences: %+v", arms)
+	}
+	reread, err := gameStore.Get(ctx, alice, id)
+	if err != nil || len(reread.Lobby.SeedRanking) != 3 || reread.Lobby.Arms.Tinctures[0] != models.TincturePers {
+		t.Fatalf("lobby view = %+v, %v", reread.Lobby, err)
+	}
 	// The vote sits in a backend-only document, never on the game document.
-	if _, err := gameStore.Join(ctx, bob, id, created.Invitation.Code, store.JoinOptions{SeedRanking: []int{1, 2, 0}, HouseName: "House Tyrell"}); err != nil {
+	if _, err := gameStore.Join(ctx, bob, id, created.Invitation.Code, store.JoinOptions{SeedRanking: []int{1, 2, 0}, HouseName: "House Tyrell", ArmsPreferences: store.ArmsPreferences{Tinctures: []models.Tincture{models.TincturePers, models.TinctureRose}}}); err != nil {
 		t.Fatalf("join bob: %v", err)
 	}
 	// Pending names live on the game document (so uniqueness needs no lobby
@@ -819,6 +857,22 @@ func TestFirestoreLobbyStartsWithTheLastJoinAndCountsItsEntry(t *testing.T) {
 	// Borda: candidate 1 = 2+2+1, candidate 2 = 0+... : candidate 1 wins.
 	if want := store.SeedCandidates(id, 3, assets)[1]; last.Snapshot.Seed != want {
 		t.Fatalf("seed = %s, want candidate 1 %s", last.Snapshot.Seed, want)
+	}
+	// Alice and Bob both asked for pers first; the game hash settles it and
+	// everybody ends with distinct fields, a charge-free alice and resolved
+	// arms published with the colors.
+	seenFields := map[models.Tincture]bool{}
+	for _, player := range last.Snapshot.State.Players {
+		if player.Arms == nil || player.Color != engine.TinctureColor(player.Arms.Field) || seenFields[player.Arms.Field] {
+			t.Fatalf("player %s arms = %+v color %s", player.ID, player.Arms, player.Color)
+		}
+		seenFields[player.Arms.Field] = true
+		if player.Name == "House Stark" && player.Arms.Charge != "" {
+			t.Fatalf("alice's arms = %+v", player.Arms)
+		}
+	}
+	if !seenFields[models.TincturePers] {
+		t.Fatal("nobody got the tincture two members asked for")
 	}
 	if last.Player.Name != "House Stark" {
 		t.Fatalf("alice's house = %q", last.Player.Name)

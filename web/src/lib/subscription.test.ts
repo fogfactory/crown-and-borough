@@ -232,6 +232,15 @@ describe('Firestore game subscriptions', () => {
           ],
           seedRanking: [1, 0],
           houseName: 'House Stark',
+          armsPreferences: {
+            tinctures: ['pers', 'bogus', 'pers', 'rose'],
+            tincturesLast: ['rose', 'sable', 'sable', 'pers'],
+            charges: ['none'],
+            chargesLast: ['none', 'bend', 'nope'],
+            chargeColor: 'rose',
+            meuble: 'unicorn',
+            meubleColor: 'gold',
+          },
         },
         players: [],
       },
@@ -244,6 +253,15 @@ describe('Firestore game subscriptions', () => {
       ],
       seedRanking: [1, 0],
       houseName: 'House Stark',
+      armsPreferences: {
+        tinctures: ['pers', 'rose'],
+        tincturesLast: ['sable'],
+        charges: ['none'],
+        chargesLast: ['bend'],
+        chargeColor: 'rose',
+        meuble: 'unicorn',
+        meubleColor: '',
+      },
       awaitingCreator: false,
     })
   })

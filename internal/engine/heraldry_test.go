@@ -20,7 +20,8 @@ func TestSeatArmsFollowsTheCharterTable(t *testing.T) {
 		{9, models.Arms{Field: models.TinctureAzure, Metal: models.MetalOr, Charge: models.ChargePale}, "#2b5c9e"},
 	}
 	for _, tc := range cases {
-		arms, color := SeatArms(tc.index)
+		arms := SeatArms(tc.index)
+		color := TinctureColor(arms.Field)
 		if arms != tc.want || color != tc.color {
 			t.Errorf("SeatArms(%d) = %+v %s, want %+v %s", tc.index, arms, color, tc.want, tc.color)
 		}
@@ -30,7 +31,7 @@ func TestSeatArmsFollowsTheCharterTable(t *testing.T) {
 func TestSeatArmsNeverRepeatInAHotseatGame(t *testing.T) {
 	seen := map[models.Arms]int{}
 	for index := 0; index < models.MaximumGamePlayers; index++ {
-		arms, _ := SeatArms(index)
+		arms := SeatArms(index)
 		if previous, ok := seen[arms]; ok {
 			t.Fatalf("seats %d and %d share the arms %+v", previous, index, arms)
 		}
@@ -39,7 +40,7 @@ func TestSeatArmsNeverRepeatInAHotseatGame(t *testing.T) {
 }
 
 func TestCreateGameGivesEachSeatItsTinctureAndArms(t *testing.T) {
-	game, err := CreateGame("arms-test", []PlayerInit{{Name: "One"}, {Name: "Two", Color: "#123456"}}, testBalance(), loadGameTestAssets(t))
+	game, err := CreateGame("arms-test", []PlayerInit{{Name: "One"}, {Name: "Two"}}, testBalance(), loadGameTestAssets(t))
 	if err != nil {
 		t.Fatalf("CreateGame: %v", err)
 	}
@@ -47,8 +48,7 @@ func TestCreateGameGivesEachSeatItsTinctureAndArms(t *testing.T) {
 	if first.Color != "#b3322b" || first.Arms == nil || first.Arms.Charge != models.ChargeBend {
 		t.Errorf("P1 = %s %+v, want gules with a bend", first.Color, first.Arms)
 	}
-	// An explicit color wins over the tincture; the arms still follow the seat.
-	if second.Color != "#123456" || second.Arms == nil || second.Arms.Field != models.TinctureAzure {
-		t.Errorf("P2 = %s %+v, want the explicit color and azure arms", second.Color, second.Arms)
+	if second.Color != "#2b5c9e" || second.Arms == nil || second.Arms.Field != models.TinctureAzure {
+		t.Errorf("P2 = %s %+v, want azure arms and its color", second.Color, second.Arms)
 	}
 }

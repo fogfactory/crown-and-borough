@@ -422,21 +422,24 @@ func (s *FirestoreStore) loadSnapshotWithDocument(ctx context.Context, actor sto
 
 // lobbySnapshot is the snapshot of a game whose lobby is open: its slots and
 // the caller's own lobby entry, without state, map or seed. The house name is on
-// the game document; only a vote, which is private, takes a read of its own.
+// the game document; the vote and the arms preferences, which are private, take
+// one read of the caller's own lobby document, and only for a member: a
+// non-member, or the lobby documents of the other members, are never read.
 func (s *FirestoreStore) lobbySnapshot(ctx context.Context, actor store.Actor, game gameDocument) (store.GameSnapshot, error) {
-	var ranking []int
-	if _, member := playerIDForActor(game, actor); member && game.FixedSeed == "" {
+	var private store.LobbyEntry
+	if _, member := playerIDForActor(game, actor); member {
 		document, err := lobbyRef(s.client, game.ID, strings.TrimSpace(actor.ID)).Get(ctx)
 		s.recordReads(1)
-		if ranking, err = decodeSeedRanking(document, err); err != nil {
+		if private, err = decodeLobbyEntry(document, err); err != nil {
 			return store.GameSnapshot{}, err
 		}
 	}
-	return s.buildLobbySnapshot(actor, game, ranking), nil
+	return s.buildLobbySnapshot(actor, game, private), nil
 }
 
-// buildLobbySnapshot is lobbySnapshot once the caller's ranking is known.
-func (s *FirestoreStore) buildLobbySnapshot(actor store.Actor, game gameDocument, ranking []int) store.GameSnapshot {
+// buildLobbySnapshot is lobbySnapshot once the caller's private lobby entry
+// (seed ranking and arms preferences) is known.
+func (s *FirestoreStore) buildLobbySnapshot(actor store.Actor, game gameDocument, private store.LobbyEntry) store.GameSnapshot {
 	snapshot := store.GameSnapshot{
 		ID:           game.ID,
 		Name:         game.Name,
@@ -456,8 +459,9 @@ func (s *FirestoreStore) buildLobbySnapshot(actor store.Actor, game gameDocument
 	if _, member := playerIDForActor(game, actor); member {
 		view := &store.LobbyView{
 			SeedCandidates: []string{},
-			SeedRanking:    append([]int{}, ranking...),
+			SeedRanking:    append([]int{}, private.SeedRanking...),
 			HouseName:      game.HouseNames[strings.TrimSpace(actor.ID)],
+			Arms:           private.Arms.Normalized(),
 		}
 		if game.FixedSeed == "" {
 			view.SeedCandidates = store.SeedCandidates(game.ID, s.balance.SeedCandidateCount(), s.assets)
@@ -467,20 +471,20 @@ func (s *FirestoreStore) buildLobbySnapshot(actor store.Actor, game gameDocument
 	return snapshot
 }
 
-// decodeSeedRanking reads the ranking of a lobby document fetched with err; a
-// missing document is an empty ranking.
-func decodeSeedRanking(document *cloudfirestore.DocumentSnapshot, err error) ([]int, error) {
+// decodeLobbyEntry reads the private entry of a lobby document fetched with
+// err; a missing document is an empty entry.
+func decodeLobbyEntry(document *cloudfirestore.DocumentSnapshot, err error) (store.LobbyEntry, error) {
 	if isCode(err, codes.NotFound) {
-		return nil, nil
+		return store.LobbyEntry{}, nil
 	}
 	if err != nil {
-		return nil, wrapOperation("read lobby entry", err)
+		return store.LobbyEntry{}, wrapOperation("read lobby entry", err)
 	}
 	var entry lobbyDocument
 	if err := document.DataTo(&entry); err != nil {
-		return nil, fmt.Errorf("decode lobby entry: %w", err)
+		return store.LobbyEntry{}, fmt.Errorf("decode lobby entry: %w", err)
 	}
-	return entry.SeedRanking, nil
+	return entry.lobbyEntry(), nil
 }
 
 // readSubmissions reads the orders of a turn: the sealed ones and the drafts.

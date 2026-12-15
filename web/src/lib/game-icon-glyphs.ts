@@ -1,4 +1,5 @@
-// Map artwork from game-icons.net (CC BY 3.0, icons by Delapouite).
+// Map artwork from game-icons.net (CC BY 3.0). The author of each icon is in
+// lib/credits.ts, shown on the /credits page.
 // Generated from the source SVGs: one filled path per glyph in a
 // 512x512 viewBox, kept verbatim with the author translate offset.
 

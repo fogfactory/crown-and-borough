@@ -1050,8 +1050,40 @@ vote.
 - **Ton compte.** Le nom de ton profil est distinct du nom de ta maison :
   le modifier ne renomme aucune maison. Il s'affiche à côté du nom de ta
   maison dans la liste des joueurs.
+- **Les armoiries de ta maison.** Chaque maison porte un champ de couleur
+  (la teinture), une pièce géométrique (bande, fasce, croix, losange...) et,
+  si elle le souhaite, un meuble (lion, aigle, tour...) dessiné sur son écu.
+  Dans le salon, tu indiques tes préférences : pour les teintures et pour les
+  pièces, une liste classée du plus au moins souhaité, une liste de dernier
+  recours (ce que tu préfères éviter) et, pour tout le reste, l'indifférence ;
+  puis une couleur de pièce (or, argent ou
+  l'une des teintures), un seul meuble parmi vingt-deux et la couleur de ce
+  meuble (or, argent ou l'une des teintures). « Aucune pièce » et « aucun meuble » sont des choix
+  possibles, et ne rien indiquer veut dire « peu importe ». Une teinture et une
+  pièce n'appartiennent qu'à une seule maison, et une seule maison peut n'avoir
+  aucune pièce ; plusieurs maisons peuvent en revanche porter le même meuble,
+  la même couleur de pièce ou la même couleur de meuble. Rien ne
+  se décide premier arrivé, premier servi : à l'ouverture de la partie, les
+  préférences de tous sont comparées. Une teinture ou une pièce va à la maison
+  qui l'a classée le mieux ; si plusieurs l'ont classée au même rang, un tirage
+  fixé par l'identifiant de la partie les départage. Personne ne peut prendre
+  une valeur à une maison qui l'a classée plus haut : une maison indifférente
+  n'obtient jamais une valeur qu'une autre a classée tant qu'une autre valeur
+  est libre. Si les valeurs que tu as classées sont prises, tu reçois une
+  valeur indifférente (tirée au sort parmi les libres) et, seulement si rien
+  d'autre n'est libre, une valeur de dernier recours ; « aucune pièce » ne t'est
+  donnée que si tu l'as nommée. Le meuble
+  que tu as choisi t'est toujours donné, et si tu n'en as pas choisi, le tirage
+  t'en donne un (jamais « aucun meuble » : il faut le choisir). Tes couleurs de pièce et de meuble te sont données, sauf si l'une est
+  celle du champ que ta maison reçoit : elle prend alors le métal qui
+  contraste avec le champ. Tes
+  préférences restent privées et se modifient jusqu'au début de la partie. Sans
+  choix de ta part, le métal de la pièce et du meuble (or ou argent) se déduit de la couleur du champ. La pièce
+  distingue aussi ta maison pour un joueur daltonien : elle figure sur les
+  armées et les nobles, alors que le meuble n'orne que l'écu.
 - **Les maisons.** Quand la partie commence, la carte est générée à partir de
-  la graine retenue et chaque maison reçoit son territoire de départ.
+  la graine retenue et chaque maison reçoit son territoire de départ et ses
+  armoiries.
 
 ### Parties incognito
 

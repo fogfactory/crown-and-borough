@@ -95,9 +95,11 @@ demo-only `POST /demo/forge/{game}/{scenario}` route (any scenario of
 sign-in link per house: P1 and P2 can stand and are awaited, P3 and P4 have
 nothing to seal.
 
-The lobby (seed candidates, map format) is demonstrated by
+The lobby (seed candidates, map format, arms wishes) is demonstrated by
 `scripts/lobby-demo.sh`: it starts the same stack, creates a four-house game
-where two houses have arrived and prints a sign-in link for the host.
+where two houses have arrived, both with saved arms preferences (ranked and not-selected tinctures and
+charges, the rest indifferent, a charge colour, a meuble and its colour), and
+prints a sign-in link for the host, whose arms picker is pre-filled and previews the first wish.
 
 The admin repair interface (`/admin`) is demonstrated by
 `scripts/admin-demo.sh`: it starts the same stack, creates a started two-house

@@ -38,14 +38,26 @@ import {
   SOLDIER_STEEL,
   VESTMENT_TRIM,
 } from '@/lib/map-palette'
+import {
+  MEUBLE_BOX,
+  MEUBLE_MIN_SHIELD_WIDTH,
+  MEUBLE_OUTLINE,
+  MEUBLE_PATHS,
+  meublePlacement,
+} from '@/lib/meubles'
 import type { NobleAttributes } from '@/lib/noble-attributes'
-import type { NobleStatus } from '@/types'
+import type { Meuble, NobleStatus } from '@/types'
 
 /** A courtesy crown is a bare `brass-700` outline. */
 const COURTESY_OUTLINE = MARKER_BRASS
 
 /** Stroke of the ink casing around shields, banners and crowns, in units. */
 const CASING = 0.9
+
+/** Id of a meuble glyph defined once in `HeraldryDefs`. */
+function meubleDefId(kind: Meuble): string {
+  return `arms-meuble-${kind}`
+}
 
 export function shieldSymbolId(owner: string): string {
   return `arms-shield-${owner}`
@@ -72,13 +84,18 @@ const SHADOW_SYMBOL_ID = 'arms-soldier-shadow'
 const SURCOAT = 'M-2.4 0 L-2.65 -6.1 H2.65 L2.4 0 Z'
 const HELMET = 'M-2.05 -7.75 Q-2.05 -10.95 0 -10.95 Q2.05 -10.95 2.05 -7.75 Z'
 
-/** A field with its charge, clipped to `outline`, cased in ink. */
+/**
+ * A field with its charge, clipped to `outline`, cased in ink. `furnished`
+ * adds the meuble: only a shield wears it, and only when wide enough.
+ */
 export function ArmsField({
   arms,
   outline,
   clipId,
   box,
   casing = CASING,
+  furnished = false,
+  meubleDef,
 }: {
   arms: ResolvedArms
   outline: string
@@ -86,9 +103,17 @@ export function ArmsField({
   box: [number, number, number, number]
   /** Stroke of the ink casing, in units. */
   casing?: number
+  furnished?: boolean
+  /**
+   * Id of the meuble glyph already defined in the document (`HeraldryDefs`),
+   * drawn with `<use>`; without it the glyph is defined once in this drawing.
+   */
+  meubleDef?: string
 }) {
   const charge = arms.charge
   const shape = charge ? chargeShape(charge.kind, ...box) : null
+  const meuble =
+    furnished && arms.meuble && box[2] >= MEUBLE_MIN_SHIELD_WIDTH ? arms.meuble : null
   return (
     <>
       <clipPath id={clipId}>
@@ -116,6 +141,25 @@ export function ArmsField({
           )}
         </g>
       )}
+      {meuble && (
+        <>
+          {!meubleDef && (
+            <defs>
+              <path id={`${clipId}-meuble`} d={MEUBLE_PATHS[meuble.kind]} />
+            </defs>
+          )}
+          <use
+            href={`#${meubleDef ?? `${clipId}-meuble`}`}
+            transform={meublePlacement(...box)}
+            fill={meuble.metal}
+            stroke={meuble.outline ?? MAP_INK}
+            strokeWidth={MEUBLE_BOX * MEUBLE_OUTLINE}
+            strokeLinejoin="round"
+            paintOrder="stroke"
+            data-meuble={meuble.kind}
+          />
+        </>
+      )}
       <path
         d={outline}
         fill="none"
@@ -141,8 +185,19 @@ export function HeraldryDefs({
   armyOwners: Set<string>
   occupiedOwners: Set<string>
 }) {
+  // Each meuble glyph once, for the shields (and grey shields) that bear it.
+  const meubles = [
+    ...new Set(
+      [...armsByOwner.values()].flatMap((arms) =>
+        arms.meuble ? [arms.meuble.kind] : [],
+      ),
+    ),
+  ]
   return (
     <>
+      {meubles.map((kind) => (
+        <path key={kind} id={meubleDefId(kind)} d={MEUBLE_PATHS[kind]} />
+      ))}
       {armyOwners.size > 0 && (
         <symbol id={SHADOW_SYMBOL_ID} overflow="visible">
           <g fill={SOLDIER_SHADOW}>
@@ -160,6 +215,8 @@ export function HeraldryDefs({
               outline={SHIELD_PATH}
               clipId={`${shieldSymbolId(owner)}-clip`}
               box={SHIELD_BOX}
+              furnished
+              meubleDef={arms.meuble && meubleDefId(arms.meuble.kind)}
             />
           </symbol>
           {occupiedOwners.has(owner) && (
@@ -169,6 +226,8 @@ export function HeraldryDefs({
                 outline={SHIELD_PATH}
                 clipId={`${greyShieldSymbolId(owner)}-clip`}
                 box={SHIELD_BOX}
+                furnished
+                meubleDef={arms.meuble && meubleDefId(arms.meuble.kind)}
               />
             </symbol>
           )}

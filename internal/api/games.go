@@ -212,6 +212,7 @@ func (h *GamesHandler) routes() *http.ServeMux {
 	mux.HandleFunc("POST /api/games/{id}/house-name", h.withActor(h.renameHouse))
 	mux.HandleFunc("GET /api/games/{id}/join-preview", h.withActor(h.joinPreview))
 	mux.HandleFunc("PUT /api/games/{id}/seed-vote", h.withActor(h.setSeedVote))
+	mux.HandleFunc("PUT /api/games/{id}/arms-preferences", h.withActor(h.setArmsPreferences))
 	mux.HandleFunc("POST /api/games/{id}/confirm", h.withActor(h.confirmLobby))
 	mux.HandleFunc("GET /api/games/{id}/seed-candidates/{index}/map", h.withActor(h.seedCandidateMap))
 	mux.HandleFunc("POST /api/games/{id}/resolve", h.withActor(h.resolve))
@@ -697,8 +698,9 @@ func (h *GamesHandler) join(w http.ResponseWriter, r *http.Request, actor store.
 		return
 	}
 	result, err := joiner.Join(r.Context(), actor, id, request.InviteCode, store.JoinOptions{
-		HouseName:   request.HouseName,
-		SeedRanking: request.SeedRanking,
+		HouseName:       request.HouseName,
+		SeedRanking:     request.SeedRanking,
+		ArmsPreferences: request.ArmsPreferences,
 	})
 	if err != nil {
 		writeStoreError(w, err)
@@ -822,6 +824,29 @@ func (h *GamesHandler) setSeedVote(w http.ResponseWriter, r *http.Request, actor
 		return
 	}
 	snapshot, err := voter.SetSeedVote(r.Context(), actor, id, request.Ranking)
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, makeAuthenticatedGameDetailView(snapshot, actor))
+}
+
+// setArmsPreferences records the caller's arms preferences (tinctures and
+// charges sorted into ranked, indifferent and last-resort zones, a charge
+// color, one meuble and its color); they are resolved with everyone's when the
+// lobby closes and never shown to the other members.
+func (h *GamesHandler) setArmsPreferences(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
+	lobby, ok := h.store.(store.LobbyStore)
+	if !ok {
+		writeAPIError(w, http.StatusInternalServerError, "arms_unavailable", "arms preferences are not available in this mode")
+		return
+	}
+	var request store.ArmsPreferences
+	if err := decodeJSONBody(w, r, 4<<10, &request); err != nil {
+		writeAPIError(w, http.StatusBadRequest, "invalid_arms_preferences_request", err.Error())
+		return
+	}
+	snapshot, err := lobby.SetArmsPreferences(r.Context(), actor, id, request)
 	if err != nil {
 		writeStoreError(w, err)
 		return
@@ -1087,6 +1112,8 @@ func writeStoreError(w http.ResponseWriter, err error) {
 		writeAPIError(w, http.StatusConflict, "game_started", err.Error())
 	case errors.Is(err, store.ErrInvalidSeedRanking):
 		writeAPIError(w, http.StatusBadRequest, "invalid_seed_ranking", err.Error())
+	case errors.Is(err, store.ErrInvalidArmsPreferences):
+		writeAPIError(w, http.StatusBadRequest, "invalid_arms_preferences", err.Error())
 	case errors.Is(err, store.ErrInvalidCandidate):
 		writeAPIError(w, http.StatusNotFound, "not_found", err.Error())
 	case errors.Is(err, store.ErrInvalidDisplayName):
@@ -1130,7 +1157,6 @@ func applyProfileToCreateRequest(request store.CreateRequest, profile store.Play
 	copy(players, request.Players)
 	for index := range players {
 		players[index].ID = ""
-		players[index].Color = ""
 		players[index].Name = ""
 	}
 	if len(players) > 0 && !request.Spectate && !request.Incognito {
@@ -1182,6 +1208,9 @@ type joinGameRequest struct {
 	// counted even when this join starts the game.
 	HouseName   string `json:"houseName,omitempty"`
 	SeedRanking []int  `json:"seedRanking,omitempty"`
+	// ArmsPreferences are the arms the joiner would like (see
+	// store.ArmsPreferences).
+	ArmsPreferences store.ArmsPreferences `json:"armsPreferences,omitempty"`
 }
 
 type mySubmissionView struct {
@@ -1288,9 +1317,10 @@ type gameDetailView struct {
 }
 
 type PlayerSlotView struct {
-	ID    models.PlayerID `json:"id"`
-	Name  string          `json:"name"`
-	Color string          `json:"color"`
+	ID   models.PlayerID `json:"id"`
+	Name string          `json:"name"`
+	// Color is the color of the house's tincture, empty until the game starts.
+	Color string `json:"color"`
 	// Submitted is true when the house sealed its orders.
 	Submitted bool `json:"submitted"`
 	// OrdersStatus is "pending", "draft" or "submitted", public to every
@@ -1380,6 +1410,9 @@ type lobbyView struct {
 	SeedCandidates []seedCandidateView `json:"seedCandidates"`
 	SeedRanking    []int               `json:"seedRanking"`
 	HouseName      string              `json:"houseName"`
+	// ArmsPreferences are the arms the caller would like, resolved when the
+	// lobby closes; the lists are never null.
+	ArmsPreferences store.ArmsPreferences `json:"armsPreferences"`
 	// AwaitingCreator is true until the creator confirms their own house name
 	// and vote; the game does not start before.
 	AwaitingCreator bool `json:"awaitingCreator"`
@@ -1398,6 +1431,7 @@ func makeLobbyView(snapshot store.GameSnapshot) *lobbyView {
 		SeedCandidates:  seedCandidateViews(snapshot.Lobby.SeedCandidates),
 		SeedRanking:     snapshot.Lobby.SeedRanking,
 		HouseName:       snapshot.Lobby.HouseName,
+		ArmsPreferences: snapshot.Lobby.Arms.Normalized(),
 		AwaitingCreator: snapshot.AwaitingCreator,
 	}
 	return view
