@@ -12,6 +12,7 @@ import {
 } from 'react-router-dom'
 
 import { AuthProvider, useAuth } from '@/auth/AuthProvider'
+import { MeubleSprite } from '@/components/MapHeraldry'
 import { ReleaseNotesDialog } from '@/components/ReleaseNotesDialog'
 import { Seal } from '@/components/Seal'
 import { Alert } from '@/components/ui/alert'
@@ -140,6 +141,7 @@ export function OnlineFrame({ children }: { children: ReactNode }) {
         isGame ? 'h-dvh overflow-hidden' : 'min-h-dvh'
       }`}
     >
+      <MeubleSprite />
       {/* On phones a game keeps a single bar: its own (charte § Téléphone). */}
       {(!isGame || desktop) && <OnlineHeader />}
       <main

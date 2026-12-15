@@ -265,9 +265,14 @@ une boîte carrée ; il ne les redessine pas.
   largeur de l'écu) et suit le contour du glyphe. Le liseré, et non l'écart avec le champ ou avec la pièce, garde le meuble
   lisible, y compris quand il est d'une teinture, sur le champ comme sur la
   pièce : le meuble peut se poser sur la pièce sans autre contrainte.
-- Le meuble n'est dessiné que si l'écu fait au moins 8 unités de large ; sous ce
-  seuil (vues d'ensemble, jetons) il disparaît, l'écu garde sa pièce. Dans la
-  version grisée de l'écu, le meuble et son liseré sont grisés de même.
+- Tout écu de l'interface porte le meuble de sa maison : la carte, la fiche d'un
+  territoire, la légende, le tableau des scores, le chat, les rapports et l'arbre
+  des lignées, quelle que soit sa taille d'affichage. Le meuble n'est dessiné
+  que si la boîte de l'écu fait au moins 8 unités de large (ce que fait toujours
+  l'écu, de 12 unités) ; chaque glyphe est défini une seule fois par page et les
+  écus le référencent. Les tenues et les
+  drapeaux n'en portent jamais. Dans la version grisée de l'écu, le meuble et
+  son liseré sont grisés de même.
 - **Couleur du meuble.** `arms.meubleColor` est `or`, `argent` ou un id de
   teinture ; il n'est présent que pour une maison qui a un meuble dessiné d'une
   autre couleur que `arms.metal`, et n'est jamais la teinture du champ. Sans

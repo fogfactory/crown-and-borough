@@ -4,6 +4,7 @@ import { IconTrophy } from '@tabler/icons-react'
 import { GameLayout } from '@/components/GameLayout'
 import { Seal } from '@/components/Seal'
 import { GameMenu } from '@/components/GameMenu'
+import { MeubleSprite } from '@/components/MapHeraldry'
 import { MapViewer } from '@/components/MapViewer'
 import { ownTerritoriesFrame } from '@/lib/map-frame'
 import { useMapLinkState } from '@/lib/use-map-link-state'
@@ -695,6 +696,7 @@ function AppContent() {
         view === 'game' ? 'h-dvh overflow-hidden' : 'min-h-screen'
       }`}
     >
+      <MeubleSprite />
       <header className="z-30 shrink-0 bg-paper-50">
         <div
           className={`flex items-center gap-2 px-3 sm:gap-3 sm:px-4 ${desktop ? 'h-12' : 'h-14'}`}

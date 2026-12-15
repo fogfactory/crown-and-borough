@@ -330,12 +330,7 @@ export function ArmsPreferencesPicker({
           <figcaption className="text-center text-sm font-semibold text-ink-900">
             {wished ? t('lobby.armsPreviewTitle') : t('lobby.armsPreviewNoRanking')}
           </figcaption>
-          <ShieldIcon
-            id="arms-wish-preview"
-            arms={preview}
-            className="h-32 w-28"
-            furnished
-          />
+          <ShieldIcon id="arms-wish-preview" arms={preview} className="h-32 w-28" />
           <div className="grid w-full grid-cols-3 items-end gap-2" data-arms-pieces>
             <PreviewPiece label={t('lobby.armsPieceNoble')} piece="noble">
               <NoblePawnIcon
