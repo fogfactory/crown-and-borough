@@ -108,7 +108,7 @@ cartes d'hommes, est **mise de côté** dans la réserve du deck : elle n'est
 jamais distribuée, pas même quand la défausse est remélangée dans la pioche
 (elle manque seulement quand aucun prénom d'homme n'est libre). Elle compte
 dans le contenu du deck montré aux joueurs, comme toute autre carte. Le
-[Chevalier d'Éon](dames.md#chevalier-déon-cachée) y prend l'identité masculine
+[D'Éon](dames.md#déon-cachée) y prend l'identité masculine
 de la dame recrutée avec lui : la carte passe de la réserve aux cartes jouées
 sur ce noble, et sa remplaçante, à la mort du noble, retourne dans la réserve.
 
@@ -136,17 +136,17 @@ entrée d'ordre distincte :
   joue la carte `CCC` de la main — son trigramme — pour faire apparaître le noble
   correspondant sur le château ou village `XXX`, sous réserve des conditions
   de contrôle, d'armée présente et de plafond. Avec `EON`, `CCC` est une carte
-  de dame et la carte de dignité Chevalier d'Éon, aussi en main, est jouée en
+  de dame et la carte de dignité D'Éon, aussi en main, est jouée en
   même temps : le noble apparaît directement sous une identité masculine
   prise dans la réserve du deck (ou, à défaut, dans les prénoms d'hommes
   libres), et seul son propriétaire connaît la dame cachée
-  ([dames.md](dames.md#chevalier-déon-cachée)) ;
+  ([dames.md](dames.md#déon-cachée)) ;
 - **jeu d'une carte de dignité** (`D N XXX CCC`, gratuit) : joue la carte de
   dignité `CCC` de la main (son code, `BAS` pour le bâtard) sur le noble
   `XXX` : une dignité publique se joue sur n'importe quel noble, y compris d'un
   adversaire, une dignité cachée seulement sur un noble du joueur
   (`dignity_hidden_own_only`, pour qu'un ordre ne sonde pas les dignités cachées
-  d'autrui). La carte du Chevalier d'Éon fait exception : elle ne se joue qu'avec
+  d'autrui). La carte D'Éon fait exception : elle ne se joue qu'avec
   une carte de noble, au recrutement (`eon_only_at_recruitment`). Deux cartes de même dignité sont interchangeables ;
 - **défausse d'une carte de la main** (`D C CCC`, gratuit, sans limite par
   tour) : retire de la main la carte `CCC` (trigramme d'un noble ou code d'une

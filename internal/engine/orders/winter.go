@@ -587,7 +587,7 @@ func parseMarriageOrderLine(fields []string, lineNumber int, indexes gameIndexes
 
 // parseRecruitNobleLine handles R N XXX YYY [EON]: XXX is the code of a noble
 // card played from the player's hand, YYY the castle or village where the
-// noble appears. The optional EON plays the chevalier d'Éon card together
+// noble appears. The optional EON plays the D'Éon card together
 // with the noble card. Whether the cards are in hand is an engine reject (the
 // card codes of the deck are not part of the public state).
 func parseRecruitNobleLine(fields []string, lineNumber int, indexes gameIndexes) (models.WinterOrder, *ParseError) {

@@ -70,7 +70,7 @@ func TestInquiryRevealsEnchantressAndExcommunicates(t *testing.T) {
 
 func TestInquiryUnmasksEon(t *testing.T) {
 	state := inquiryTestState(t)
-	giveDignity(state, "N2", models.DignityChevalierDEon)
+	giveDignity(state, "N2", models.DignityDEon)
 	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {inquiry("O1", "LEO")}})
 	if !nobleByID(t, resolution.State, "N2").EonUnmasked {
 		t.Fatalf("eon must be unmasked")

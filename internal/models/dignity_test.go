@@ -79,7 +79,7 @@ func TestEnchantressIsAHiddenLadyDignity(t *testing.T) {
 }
 
 func TestOnlyTheActiveEonSeesItsRegionOrders(t *testing.T) {
-	eon := models.Noble{Status: models.NobleStatusFree, Dignities: []models.Dignity{models.DignityChevalierDEon}}
+	eon := models.Noble{Status: models.NobleStatusFree, Dignities: []models.Dignity{models.DignityDEon}}
 	if !eon.SeesRegionOrders() {
 		t.Error("a free Eon does not see the orders of her region")
 	}

@@ -552,7 +552,7 @@ des cartes de noble (un prénom, un sexe) et des cartes de dignité.
   avec l'armée : si cette armée reçoit un ordre de déplacement (manœuvre
   comprise) la même saison, le noble la suit, selon ses marqueurs de noble
   s'il en a, sinon jusqu'au dernier territoire de la manœuvre. Avec
-  `R N CCC XXX EON`, tu joues en même temps la carte du Chevalier d'Éon :
+  `R N CCC XXX EON`, tu joues en même temps la carte D'Éon :
   `CCC` doit être une dame, qui apparaît sous une identité masculine (voir
   « Les dignités »).
 - **Plafond** : tu possèdes au plus {{noble_limit}} nobles vivants. Chaque
@@ -663,7 +663,7 @@ héritier vivant, du Claim le plus ancien au plus récent. Un Claim est public.
 ### Les dignités
 
 Une carte de dignité se joue avec `D N NNN CCC` sur n'importe quel noble, le
-tien ou un autre ; la carte du Chevalier d'Éon fait exception : elle se joue
+tien ou un autre ; la carte D'Éon fait exception : elle se joue
 avec la carte de noble de la dame, au recrutement. Une dignité ne rapporte aucun point d'influence : elle vaut
 par ses effets.
 
@@ -681,7 +681,7 @@ par ses effets.
 | Abbesse | `ABB` | Bloquée | Liée à une région : révèle les chaînes émises dans cette région. |
 | Herboriste | `HRB` | Bloquée | Protège de la peste sa case et ses voisines ; son armée mange 2 rations de moins. |
 | Astrologue | `AST` | Libre | Montre 4 calamités à venir ; `D A NNN CAL` en raye une par hiver. |
-| Chevalier d'Éon | `EON` | Libre (avec une femme) | Cachée : jouée avec la carte de la dame (`R N CCC XXX EON`), elle apparaît comme un homme ; toi seul connais son identité. Dans un château ou un village, révèle après chaque résolution la chaîne en cours de chaque armée de sa région (même mécanisme que la Châtelaine). |
+| D'Éon | `EON` | Libre (avec une femme) | Cachée : jouée avec la carte de la dame (`R N CCC XXX EON`), elle apparaît comme un homme ; toi seul connais son identité. Dans un château ou un village, révèle après chaque résolution la chaîne en cours de chaque armée de sa région (même mécanisme que la Châtelaine). |
 | Correspondante | `COR` | Libre | Cachée : otage d'un joueur, révèle les ordres qu'il donne ce tour. |
 | Espionne | `ESP` | Libre | Cachée : otage d'un joueur, elle te révèle toute sa main dans le rapport de tour (section « Mains vues par votre espionne »). |
 | Empoisonneuse | `EMP` | Libre | Cachée : les armées adverses de sa région mangent 1 ration de plus. |
@@ -1324,7 +1324,7 @@ ordres dans l'ordre de ta feuille.
   lignée. Une carte de bâtard jouée sur un héritier annule son Claim.
 - **Dignités** : leurs bonus sont suspendus au donjon. Une dame otage les
   garde, et son geôlier profite aussi des bonus passifs.
-- **Chevalier d'Éon** : recrutée avec la carte de la dame, elle apparaît comme
+- **D'Éon** : recrutée avec la carte de la dame, elle apparaît comme
   un homme. Démasquée (par capture, enquête, ou Claim visant son
   mariage), elle est excommuniée d'office.
 - **Sorcière** : `D S NNN CAL` fait frapper sa région par la première

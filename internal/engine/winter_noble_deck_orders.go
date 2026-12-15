@@ -49,7 +49,7 @@ func (order drawNobleOrder) Apply(ctx *ExecutionContext) {
 // dignityOrder is D N XXX CCC: it plays the dignity card CCC from the
 // player's hand on the noble XXX, whoever owns it: any dignity can be played
 // on any noble, secret ones included. Only the card must come from the
-// player's own hand. It is free. The chevalier d'Éon is the exception: its
+// player's own hand. It is free. The D'Éon is the exception: its
 // card is only played with the noble it hides behind (R N CCC XXX EON).
 type dignityOrder struct{ order models.WinterOrder }
 
@@ -162,7 +162,7 @@ func (ctx *resolutionContext) consumeNobleCard(playerID models.PlayerID, handInd
 
 // discardHandCard moves the card at handIndex of the player's hand straight
 // to the discard pile, spent without ever being played on a noble (a Claim
-// lost against a married chevalier d'Éon, specs/dames.md § Chevalier d'Éon).
+// lost against a married D'Éon, specs/dames.md § D'Éon).
 func (ctx *resolutionContext) discardHandCard(playerID models.PlayerID, handIndex int) {
 	deck := ctx.state.NobleDeck
 	hand := deck.Hands[playerID]
@@ -202,7 +202,7 @@ func (ctx *resolutionContext) hasReservedMaleCard() bool {
 }
 
 // takeMaleIdentity returns the identity of the male noble under which a lady
-// recruited with the Chevalier d'Éon appears: the first card of the reserve, which then
+// recruited with the D'Éon appears: the first card of the reserve, which then
 // lies on the noble like any card played on it, or else, without one, the name
 // at poolIndex of the name pool.
 func (ctx *resolutionContext) takeMaleIdentity(fromReserve bool, poolIndex int, nobleID models.NobleID) models.NobleName {

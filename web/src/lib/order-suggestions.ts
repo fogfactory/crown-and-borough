@@ -126,7 +126,7 @@ interface CodeIndex {
 }
 
 /** Dignity of the card played together with a lady card at recruitment. */
-const EON_DIGNITY: Dignity = 'chevalier_d_eon'
+const EON_DIGNITY: Dignity = 'd_eon'
 
 export function buildCodeIndex({
   territories,

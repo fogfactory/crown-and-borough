@@ -15,7 +15,7 @@ func eonState() *models.GameState {
 	state.Nobles = []models.Noble{{
 		ID: "N1", Code: "GUI", Name: "Guillaume", Sex: models.SexMale, SecretCode: "ELA", SecretName: "Eleonore", SecretSex: models.SexFemale,
 		OwnerID: "P1", Status: models.NobleStatusFree,
-		Dignities: []models.Dignity{models.DignityChevalierDEon, models.DignityBastard},
+		Dignities: []models.Dignity{models.DignityDEon, models.DignityBastard},
 	}}
 	return state
 }
@@ -35,7 +35,7 @@ func TestProjectStateKeepsTheSecretIdentityAndHiddenDignityForTheOwner(t *testin
 
 func TestProjectReportDropsOthersHiddenDignityNomination(t *testing.T) {
 	report := engine.TurnReport{Winter: &engine.WinterReport{Investments: []engine.WinterInvestmentReport{
-		{Kind: engine.EventTypeDignity, Player: "P1", Dignity: models.DignityChevalierDEon},
+		{Kind: engine.EventTypeDignity, Player: "P1", Dignity: models.DignityDEon},
 		{Kind: engine.EventTypeDignity, Player: "P1", Dignity: models.DignityDArc},
 		{Kind: engine.EventTypeRejected, Player: "P1", Order: &models.WinterOrder{Type: models.WinterOrderTypeDignity, CardCode: "SOR"}},
 		{Kind: engine.EventTypeRejected, Player: "P1", Order: &models.WinterOrder{Type: models.WinterOrderTypeDignity, CardCode: "ARC"}},
@@ -271,7 +271,7 @@ func TestCastellanNeedsACastleAndHerCaptorSharesIt(t *testing.T) {
 
 func TestEonSeesHerWholeRegionFromAnySettlement(t *testing.T) {
 	state := informationZoneState()
-	addLady(state, "BBB", models.NobleStatusFree, models.DignityChevalierDEon)
+	addLady(state, "BBB", models.NobleStatusFree, models.DignityDEon)
 	state.Armies = append(state.Armies, models.Army{ID: "A3", OwnerID: "P3", TerritoryID: "AAA", Size: 1})
 	state.TerritoryStates["AAA"] = models.TerritoryState{Army: ptr(models.ArmyID("A3"))}
 	state.Chains = append(state.Chains, models.Chain{ID: "H3", NobleID: "N3", ArmyID: "A3", Orders: []models.Order{{PositionID: "AAA"}}})
@@ -279,20 +279,20 @@ func TestEonSeesHerWholeRegionFromAnySettlement(t *testing.T) {
 	wantKnown(t, resolveEnd(state), "P1", "H1", "H3")
 
 	castle := informationZoneState()
-	addLady(castle, "AAA", models.NobleStatusFree, models.DignityChevalierDEon)
+	addLady(castle, "AAA", models.NobleStatusFree, models.DignityDEon)
 	wantKnown(t, resolveEnd(castle), "P1", "H1")
 
 	outside := informationZoneState()
-	addLady(outside, "CCC", models.NobleStatusFree, models.DignityChevalierDEon)
+	addLady(outside, "CCC", models.NobleStatusFree, models.DignityDEon)
 	wantKnown(t, resolveEnd(outside), "P1")
 
 	dungeon := informationZoneState()
-	addLady(dungeon, "BBB", models.NobleStatusDungeon, models.DignityChevalierDEon)
+	addLady(dungeon, "BBB", models.NobleStatusDungeon, models.DignityDEon)
 	wantKnown(t, resolveEnd(dungeon), "P1")
 
 	ruin := informationZoneState()
 	ruin.Infrastructures[1].Level = 0
-	addLady(ruin, "BBB", models.NobleStatusFree, models.DignityChevalierDEon)
+	addLady(ruin, "BBB", models.NobleStatusFree, models.DignityDEon)
 	wantKnown(t, resolveEnd(ruin), "P1")
 }
 
@@ -434,7 +434,7 @@ func finishingTurn(lady func(*models.GameState)) (before, after *models.GameStat
 func TestInformationDignitiesKnowTheChainsThatEndThisTurn(t *testing.T) {
 	dignities := map[string]func(*models.GameState){
 		"castellan": func(s *models.GameState) { addLady(s, "AAA", models.NobleStatusFree, models.DignityCastellan) },
-		"eon":       func(s *models.GameState) { addLady(s, "BBB", models.NobleStatusFree, models.DignityChevalierDEon) },
+		"eon":       func(s *models.GameState) { addLady(s, "BBB", models.NobleStatusFree, models.DignityDEon) },
 	}
 	for name, lady := range dignities {
 		before, after, report := finishingTurn(lady)
@@ -497,7 +497,7 @@ func TestCorrespondentKnowsAHostChainThatEndsThisTurn(t *testing.T) {
 func TestRevealedChainShowsItsCombatsToItsViewerOnly(t *testing.T) {
 	dignities := map[string]func(*models.GameState){
 		"castellan": func(s *models.GameState) { addLady(s, "AAA", models.NobleStatusFree, models.DignityCastellan) },
-		"eon":       func(s *models.GameState) { addLady(s, "BBB", models.NobleStatusFree, models.DignityChevalierDEon) },
+		"eon":       func(s *models.GameState) { addLady(s, "BBB", models.NobleStatusFree, models.DignityDEon) },
 	}
 	for name, lady := range dignities {
 		before, after, _ := finishingTurn(lady)

@@ -152,7 +152,7 @@ const MARRIAGE_BLOCKING_DIGNITIES: Dignity[] = [
   'd_arc',
   'abbess',
   'herbalist',
-  'chevalier_d_eon',
+  'd_eon',
 ]
 
 /**

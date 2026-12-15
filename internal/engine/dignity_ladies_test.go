@@ -71,7 +71,7 @@ func eonRecruitState(t *testing.T) *models.GameState {
 	t.Helper()
 	state := deckOrdersState(t)
 	giveNobleCard(state, "P1", "ELE", "Eleonore", models.SexFemale)
-	giveCard(state, "P1", models.NobleCard{Kind: models.NobleCardKindDignity, Code: models.DignityEonCardCode, Dignity: models.DignityChevalierDEon})
+	giveCard(state, "P1", models.NobleCard{Kind: models.NobleCardKindDignity, Code: models.DignityEonCardCode, Dignity: models.DignityDEon})
 	state.NobleDeck.NamePool = []models.NobleName{
 		{Code: "MAH", Name: "Mahaut", Sex: models.SexFemale},
 		{Code: "GUI", Name: "Guillaume", Sex: models.SexMale},
@@ -93,7 +93,7 @@ func TestEonRecruitAppearsAsAMaleNobleAndKeepsTheLadySecret(t *testing.T) {
 		t.Fatalf("nobles = %+v, want one recruit", resolution.State.Nobles)
 	}
 	noble := resolution.State.Nobles[0]
-	if noble.Sex != models.SexMale || noble.Code != "GUI" || noble.Name != "Guillaume de Aaa" || !noble.Has(models.DignityChevalierDEon) {
+	if noble.Sex != models.SexMale || noble.Code != "GUI" || noble.Name != "Guillaume de Aaa" || !noble.Has(models.DignityDEon) {
 		t.Errorf("noble = %+v, want the male identity taken from the pool", noble)
 	}
 	if noble.SecretCode != "ELE" || noble.SecretName != "Eleonore de Aaa" || noble.SecretSex != models.SexFemale {
@@ -205,7 +205,7 @@ func TestEonRecruitRejections(t *testing.T) {
 }
 
 func TestEonCardCannotBePlayedOnAPlacedNoble(t *testing.T) {
-	state := ladyState(t, models.DignityChevalierDEon)
+	state := ladyState(t, models.DignityDEon)
 	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {playDignity("EON")}})
 	if reasons := rejectionReasons(resolution.Events); len(reasons) != 1 || reasons[0] != "eon_only_at_recruitment" {
 		t.Errorf("rejections = %v, want eon_only_at_recruitment", reasons)

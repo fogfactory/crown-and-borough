@@ -136,7 +136,7 @@ const (
 	EventTypeNobleDiscard          EventType = "noble_discard"
 	EventTypeClaim                 EventType = "claim"
 	EventTypeEonUnmasked           EventType = "eon_unmasked"
-	// EventTypeEonIdentity is private to the owner of a chevalier d'Éon, at
+	// EventTypeEonIdentity is private to the owner of a D'Éon, at
 	// the recruitment: NobleCode and NobleName are the public male noble,
 	// SecretCode and SecretName the lady behind it.
 	EventTypeEonIdentity EventType = "eon_identity"
@@ -148,7 +148,7 @@ const (
 	// public EventTypeTrial at the end of the winter.
 	EventTypeTrialFiled EventType = "trial_filed"
 	// EventTypeDignityRevealed is the public reveal of a hidden dignity by an
-	// inquiry (Dignity names it); a chevalier d'Éon emits EventTypeEonUnmasked.
+	// inquiry (Dignity names it); a D'Éon emits EventTypeEonUnmasked.
 	EventTypeDignityRevealed EventType = "dignity_revealed"
 	// EventTypeElectionOpened, EventTypeElectionResult and
 	// EventTypeInvestiture carry only public totals, never a ballot.

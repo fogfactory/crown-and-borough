@@ -837,19 +837,19 @@ describe('OrdersPanel noble deck (winter)', () => {
       ...deckState,
       nobleHand: [
         { id: 'c1', kind: 'noble', code: 'ELE', name: 'Éléonore', sex: 'female' },
-        { id: 'c2', kind: 'dignity', code: 'EON', dignity: 'chevalier_d_eon' },
+        { id: 'c2', kind: 'dignity', code: 'EON', dignity: 'd_eon' },
       ],
     })
     pickHandCard('EON')
     expect(screen.queryByRole('button', { name: 'Jouer' })).toBeNull()
     pickHandCard('ELE')
-    fireEvent.click(screen.getByRole('button', { name: 'Jouer en chevalier d’Éon' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Jouer en D’Éon' }))
     const dialog = screen.getByRole('dialog')
     // The dialog names the lady, not the card codes.
-    expect(within(dialog).getByText('Recruter Éléonore en chevalier d’Éon')).toBeTruthy()
+    expect(within(dialog).getByText('Recruter Éléonore en D’Éon')).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: "Ajouter l'ordre" }))
     expect(onWinterChange).toHaveBeenCalledWith(
-      'R N ELE ROS EON # recruter Éléonore sur ROS, déguisée en chevalier d’Éon\n',
+      'R N ELE ROS EON # recruter Éléonore sur ROS, déguisée en D’Éon\n',
     )
   })
 
@@ -858,11 +858,11 @@ describe('OrdersPanel noble deck (winter)', () => {
       ...deckState,
       nobleHand: [
         { id: 'c1', kind: 'noble', code: 'ALB', name: 'Albert', sex: 'male' },
-        { id: 'c2', kind: 'dignity', code: 'EON', dignity: 'chevalier_d_eon' },
+        { id: 'c2', kind: 'dignity', code: 'EON', dignity: 'd_eon' },
       ],
     })
     pickHandCard('ALB')
-    expect(screen.queryByRole('button', { name: 'Jouer en chevalier d’Éon' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Jouer en D’Éon' })).toBeNull()
   })
 
   it('plays a dignity card on an own noble', () => {
