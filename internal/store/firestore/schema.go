@@ -22,7 +22,7 @@ const schemaVersion = 1
 type playerDocument struct {
 	ID      models.PlayerID `firestore:"id"`
 	Name    string          `firestore:"name"`
-	Color   string          `firestore:"color"`
+	Color   string          `firestore:"color,omitempty"`
 	ActorID string          `firestore:"actorId,omitempty"`
 	// AccountName is never written in an incognito game.
 	AccountName string `firestore:"accountName,omitempty"`
@@ -80,13 +80,21 @@ type gameDocument struct {
 	UpdatedAt  time.Time      `firestore:"updatedAt"`
 }
 
-// lobbyDocument holds a member's seed ranking in the lobby of games/{id}. It
-// sits in a collection of its own, readable by the backend only, because the
-// game document is readable by every member and a vote must stay private.
+// lobbyDocument holds a member's seed ranking and arms preferences in the lobby
+// of games/{id}. It sits in a collection of its own, readable by the backend
+// only, because the game document is readable by every member and a vote or a
+// preference must stay private.
 type lobbyDocument struct {
 	SchemaVersion int    `firestore:"schemaVersion"`
 	UID           string `firestore:"uid"`
-	SeedRanking   []int  `firestore:"seedRanking,omitempty"`
+	SeedRanking   []int  `firestore:"seedRanking"`
+	// Arms are the arms preferences, one nested value rewritten as a whole.
+	Arms store.ArmsPreferences `firestore:"arms"`
+}
+
+// lobbyEntry is the private lobby entry the document holds.
+func (d lobbyDocument) lobbyEntry() store.LobbyEntry {
+	return store.LobbyEntry{SeedRanking: d.SeedRanking, Arms: d.Arms}
 }
 
 type canonicalDocument struct {

@@ -12,6 +12,7 @@ import {
 } from 'react-router-dom'
 
 import { AuthProvider, useAuth } from '@/auth/AuthProvider'
+import { MeubleSprite } from '@/components/MapHeraldry'
 import { ReleaseNotesDialog } from '@/components/ReleaseNotesDialog'
 import { Seal } from '@/components/Seal'
 import { Alert } from '@/components/ui/alert'
@@ -77,6 +78,14 @@ function OnlineHeader() {
             >
               {t('nav.faq')}
             </NavLink>
+            <NavLink
+              to="/credits"
+              className={({ isActive }) =>
+                `rounded-md px-2.5 py-1.5 text-sm font-semibold transition ${isActive ? 'bg-paper-100 text-brass-700 shadow-sm' : 'text-ink-500 hover:bg-paper-100 hover:text-ink-900'}`
+              }
+            >
+              {t('nav.credits')}
+            </NavLink>
             {isAdmin && (
               <NavLink
                 to="/admin"
@@ -132,6 +141,7 @@ export function OnlineFrame({ children }: { children: ReactNode }) {
         isGame ? 'h-dvh overflow-hidden' : 'min-h-dvh'
       }`}
     >
+      <MeubleSprite />
       {/* On phones a game keeps a single bar: its own (charte § Téléphone). */}
       {(!isGame || desktop) && <OnlineHeader />}
       <main
@@ -257,6 +267,7 @@ export function OnlineRoutes() {
       <Route path="/finish" element={<FinishRoute />} />
       <Route path="/rules" element={<InfoRoute kind="rules" />} />
       <Route path="/faq" element={<InfoRoute kind="faq" />} />
+      <Route path="/credits" element={<InfoRoute kind="credits" />} />
       <Route element={<RequireAuth />}>
         <Route path="/profile" element={<ProfileRoute />} />
         <Route element={<RequireProfile />}>

@@ -21,9 +21,12 @@ const (
 // PlayerInit describes one player at game creation. IDs are optional; when an
 // ID is omitted, CreateGame allocates P1, P2, and so on in input order.
 type PlayerInit struct {
-	ID    models.PlayerID `json:"id,omitempty"`
-	Name  string          `json:"name,omitempty"`
-	Color string          `json:"color,omitempty"`
+	ID   models.PlayerID `json:"id,omitempty"`
+	Name string          `json:"name,omitempty"`
+	// Arms are the arms the house bears instead of its seat's (the online
+	// lobby resolves them, see store.ResolveArms). Never read from JSON: a
+	// client cannot choose arms.
+	Arms *models.Arms `json:"-"`
 }
 
 // ChainSubmission is one complete chain submitted by a player. Text contains
@@ -165,7 +168,8 @@ func CreateGameWithYears(seed string, players []PlayerInit, yearCount int, balan
 }
 
 // SeatPlayer is the house the engine seats at index for init: the ID defaults
-// to P<n>, the name to the ID and the color and arms to the seat's.
+// to P<n>, the name to the ID and the arms to the seat's unless init carries its
+// own; the color is always that of the arms' tincture.
 func SeatPlayer(index int, init PlayerInit) models.Player {
 	id := init.ID
 	if id == "" {
@@ -175,11 +179,11 @@ func SeatPlayer(index int, init PlayerInit) models.Player {
 	if name == "" {
 		name = string(id)
 	}
-	arms, color := SeatArms(index)
-	if init.Color != "" {
-		color = init.Color
+	arms := SeatArms(index)
+	if init.Arms != nil {
+		arms = *init.Arms
 	}
-	return models.Player{ID: id, Name: name, Color: color, Arms: &arms}
+	return models.Player{ID: id, Name: name, Color: TinctureColor(arms.Field), Arms: &arms}
 }
 
 // CreateGameFromMap is CreateGameWithYears on a map the caller already

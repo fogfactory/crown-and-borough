@@ -146,8 +146,11 @@ const (
 type PlayerSlot struct {
 	ID      models.PlayerID `json:"id"`
 	Name    string          `json:"name"`
-	Color   string          `json:"color"`
 	ActorID string          `json:"actorId,omitempty"`
+	// Color is a copy of the house's tincture color (Player.Color), set when
+	// the game starts so that the member-readable summaries can show it; it is
+	// empty in a lobby, where the arms are not resolved yet.
+	Color string `json:"color,omitempty"`
 	// AccountName is the display name of the member's account, recorded
 	// outside incognito games only: empty means the account stays hidden.
 	// Name is the house name, a separate concept.
@@ -293,6 +296,9 @@ type JoinResult struct {
 type JoinOptions struct {
 	HouseName   string
 	SeedRanking []int
+	// ArmsPreferences are the arms the joiner would like; empty is
+	// indifference.
+	ArmsPreferences ArmsPreferences
 }
 
 // JoinPreview is what someone holding a valid invitation (or a member) may see
@@ -512,6 +518,9 @@ type LobbyStore interface {
 	// SetSeedVote records the actor's ranking of the candidate seeds while
 	// the lobby is open; an empty ranking withdraws the vote.
 	SetSeedVote(context.Context, Actor, GameID, []int) (GameSnapshot, error)
+	// SetArmsPreferences records the actor's arms preferences while the lobby
+	// is open (ValidateArmsPreferences); empty preferences withdraw them.
+	SetArmsPreferences(context.Context, Actor, GameID, ArmsPreferences) (GameSnapshot, error)
 	// SeedCandidateMap generates the map of candidate seed index for a game
 	// of the given player count (JoinPreview.Players). It reveals nothing but
 	// the map and its castle set, and does not authorize: the caller already
@@ -548,32 +557,33 @@ type DueResolver interface {
 }
 
 var (
-	ErrUnknownGame          = errors.New("store: unknown game")
-	ErrNotMember            = errors.New("store: actor is not a member of this game")
-	ErrNotCreator           = errors.New("store: actor is not the game creator")
-	ErrInvalidPlayers       = errors.New("store: player count must be between two and eight")
-	ErrGameFull             = errors.New("store: game has no free slots")
-	ErrGameFinished         = errors.New("store: game is finished")
-	ErrEliminated           = errors.New("store: eliminated player cannot submit")
-	ErrRevisionConflict     = errors.New("store: revision conflict")
-	ErrInvalidReport        = errors.New("store: invalid report index")
-	ErrProfileNotFound      = errors.New("store: profile not found")
-	ErrProfileRequired      = errors.New("store: a completed player profile is required")
-	ErrInvalidDisplayName   = errors.New("store: invalid display name")
-	ErrInvalidReleaseNotes  = errors.New("store: invalid release notes update")
-	ErrInvalidNotifications = errors.New("store: invalid notification settings update")
-	ErrInvalidInvitation    = errors.New("store: invalid invitation")
-	ErrInvitationInactive   = errors.New("store: invitation is inactive")
-	ErrSpectator            = errors.New("store: spectator host cannot join a player slot")
-	ErrInvalidYears         = errors.New("store: year count must be between one and fifty")
-	ErrGameNotStarted       = errors.New("store: the game waits for every player to join")
-	ErrInvalidSeedRanking   = errors.New("store: a seed ranking is a permutation of the candidate indexes")
-	ErrGameStarted          = errors.New("store: the game has started")
-	ErrInvalidCandidate     = errors.New("store: unknown seed candidate")
-	ErrNameLocked           = errors.New("store: house name is locked once orders were submitted")
-	ErrHouseNameTaken       = errors.New("store: house name is already taken in this game")
-	ErrInvalidRhythm        = rhythm.ErrInvalid
-	ErrResolutionEngaged    = errors.New("store: the turn deadline has passed, the automatic resolution is engaged")
+	ErrUnknownGame            = errors.New("store: unknown game")
+	ErrNotMember              = errors.New("store: actor is not a member of this game")
+	ErrNotCreator             = errors.New("store: actor is not the game creator")
+	ErrInvalidPlayers         = errors.New("store: player count must be between two and eight")
+	ErrGameFull               = errors.New("store: game has no free slots")
+	ErrGameFinished           = errors.New("store: game is finished")
+	ErrEliminated             = errors.New("store: eliminated player cannot submit")
+	ErrRevisionConflict       = errors.New("store: revision conflict")
+	ErrInvalidReport          = errors.New("store: invalid report index")
+	ErrProfileNotFound        = errors.New("store: profile not found")
+	ErrProfileRequired        = errors.New("store: a completed player profile is required")
+	ErrInvalidDisplayName     = errors.New("store: invalid display name")
+	ErrInvalidReleaseNotes    = errors.New("store: invalid release notes update")
+	ErrInvalidNotifications   = errors.New("store: invalid notification settings update")
+	ErrInvalidInvitation      = errors.New("store: invalid invitation")
+	ErrInvitationInactive     = errors.New("store: invitation is inactive")
+	ErrSpectator              = errors.New("store: spectator host cannot join a player slot")
+	ErrInvalidYears           = errors.New("store: year count must be between one and fifty")
+	ErrGameNotStarted         = errors.New("store: the game waits for every player to join")
+	ErrInvalidArmsPreferences = errors.New("store: arms preferences name only known values, each at most once per axis")
+	ErrInvalidSeedRanking     = errors.New("store: a seed ranking is a permutation of the candidate indexes")
+	ErrGameStarted            = errors.New("store: the game has started")
+	ErrInvalidCandidate       = errors.New("store: unknown seed candidate")
+	ErrNameLocked             = errors.New("store: house name is locked once orders were submitted")
+	ErrHouseNameTaken         = errors.New("store: house name is already taken in this game")
+	ErrInvalidRhythm          = rhythm.ErrInvalid
+	ErrResolutionEngaged      = errors.New("store: the turn deadline has passed, the automatic resolution is engaged")
 )
 
 func normalizeYearCount(value int) (int, error) {

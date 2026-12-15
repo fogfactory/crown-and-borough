@@ -81,6 +81,7 @@ import {
 import { firebaseConfigured } from '@/lib/firebase'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type {
+  ArmsPreferences,
   GameSummary,
   GameViewDocument,
   MapData,
@@ -223,11 +224,6 @@ function Lobby({
           {summary.players.map((player) => (
             <li key={player.id} className="rounded-md bg-paper-100 px-3 py-2 text-sm">
               <div className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="size-3 shrink-0 rounded-full border border-ink-900/30"
-                  style={{ backgroundColor: player.color }}
-                />
                 <span className="min-w-0 flex-1 truncate">
                   {player.name || t('online.emptySlot')}
                   {player.accountName && player.accountName !== player.name && (
@@ -1121,6 +1117,16 @@ export function GamePage() {
     setSummaryFromAPI(normalizeGameSummary(detail, gameId, user.uid))
   }
 
+  const saveArmsPreferences = async (preferences: ArmsPreferences) => {
+    if (!gameId || !user) return
+    const detail = await apiRequest<Record<string, unknown>>(
+      tokenProvider,
+      `/api/games/${encodeURIComponent(gameId)}/arms-preferences`,
+      { method: 'PUT', body: JSON.stringify(preferences) },
+    )
+    setSummaryFromAPI(normalizeGameSummary(detail, gameId, user.uid))
+  }
+
   // The creator's confirmation may start the game: reload it then.
   const confirmLobby = async () => {
     if (!gameId || !user) return
@@ -1211,7 +1217,7 @@ export function GamePage() {
     // Firestore summary does not carry it.
     const lobby = summaryFromAPI?.lobby
     return (
-      <div className="mx-auto max-w-5xl space-y-4 py-8">
+      <div className="relative mx-auto min-h-0 w-full max-w-5xl flex-1 space-y-4 overflow-y-auto py-8">
         <Link
           to="/"
           className="inline-flex items-center gap-2 text-sm font-semibold text-brass-700"
@@ -1264,6 +1270,7 @@ export function GamePage() {
             houseName={lobby.houseName}
             onRename={renameHouse}
             onVote={voteForSeed}
+            onArmsPreferences={saveArmsPreferences}
             onConfirm={summary.canInvite ? confirmLobby : undefined}
           />
         )}

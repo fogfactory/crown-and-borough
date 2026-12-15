@@ -41,7 +41,26 @@ const (
 	TinctureTenne   Tincture = "tenne"
 	TinctureCeleste Tincture = "celeste"
 	TinctureMurrey  Tincture = "murrey"
+	TincturePers    Tincture = "pers"
+	TinctureRose    Tincture = "rose"
+	// TinctureSanguine is the dark blood red.
+	TinctureSanguine  Tincture = "sanguine"
+	TinctureTurquoise Tincture = "turquoise"
 )
+
+// tinctures is the tincture catalog, in catalog order: the first eight are
+// the hotseat seat tinctures, in seat order.
+var tinctures = [...]Tincture{
+	TinctureGules, TinctureAzure, TinctureVert, TincturePurpure, TinctureSable,
+	TinctureTenne, TinctureCeleste, TinctureMurrey, TincturePers, TinctureRose,
+	TinctureSanguine, TinctureTurquoise,
+}
+
+// Tinctures lists the tincture catalog in catalog order.
+func Tinctures() []Tincture { return slices.Clone(tinctures[:]) }
+
+// IsValid reports whether the tincture is one of the catalog.
+func (t Tincture) IsValid() bool { return slices.Contains(tinctures[:], t) }
 
 // Metal is the heraldic metal of a player's charge.
 type Metal string
@@ -51,7 +70,9 @@ const (
 	MetalArgent Metal = "argent"
 )
 
-// Charge is the geometric piece laid over a player's field.
+// Charge is the geometric piece laid over a player's field. The empty charge
+// means a field without piece; ChargeNone is its id in a lobby preference
+// list and is never stored in Arms.
 type Charge string
 
 const (
@@ -63,14 +84,109 @@ const (
 	ChargePale    Charge = "pale"
 	ChargeChief   Charge = "chief"
 	ChargeBordure Charge = "bordure"
+	ChargeCanton  Charge = "canton"
+	ChargePile    Charge = "pile"
+	ChargeLozenge Charge = "lozenge"
+	ChargePall    Charge = "pall"
+
+	// ChargeNone is the preference "no charge".
+	ChargeNone Charge = "none"
 )
 
-// Arms is a simple coat of arms: a field of a tincture and a charge of a
-// metal, so a player stays recognizable in grayscale and to color-blind eyes.
+var charges = [...]Charge{
+	ChargeBend, ChargeFess, ChargeChevron, ChargeCross, ChargeSaltire,
+	ChargePale, ChargeChief, ChargeBordure, ChargeCanton, ChargePile,
+	ChargeLozenge, ChargePall,
+}
+
+// Charges lists the charge catalog in catalog order, without ChargeNone: the
+// first eight are the hotseat seat charges, in seat order.
+func Charges() []Charge { return slices.Clone(charges[:]) }
+
+// IsValid reports whether the charge is one of the catalog (ChargeNone and the
+// empty charge are not).
+func (c Charge) IsValid() bool { return slices.Contains(charges[:], c) }
+
+// IsPreference reports whether the charge may appear in a lobby preference
+// list: a catalog charge or ChargeNone.
+func (c Charge) IsPreference() bool { return c == ChargeNone || c.IsValid() }
+
+// Meuble is the figure drawn on a player's shield (never on tunics or flags).
+// The empty meuble means a shield without figure; MeubleNone is its id in a
+// lobby preference list and is never stored in Arms.
+type Meuble string
+
+const (
+	MeubleEagle       Meuble = "eagle"
+	MeubleHawk        Meuble = "hawk"
+	MeubleSteelwing   Meuble = "steelwing"
+	MeubleDove        Meuble = "dove"
+	MeubleErmine      Meuble = "ermine"
+	MeubleBat         Meuble = "bat"
+	MeubleFleurDeLis  Meuble = "fleur_de_lis"
+	MeubleBowenKnot   Meuble = "bowen_knot"
+	MeubleTriquetra   Meuble = "triquetra"
+	MeubleGothicCross Meuble = "gothic_cross"
+	MeubleScales      Meuble = "scales"
+	MeubleHorseshoe   Meuble = "horseshoe"
+	MeubleCornucopia  Meuble = "cornucopia"
+	MeubleBarbedSun   Meuble = "barbed_sun"
+	MeubleLion        Meuble = "lion"
+	MeubleDragon      Meuble = "dragon"
+	MeubleStag        Meuble = "stag"
+	MeubleWolf        Meuble = "wolf"
+	MeubleBear        Meuble = "bear"
+	MeubleBoar        Meuble = "boar"
+	MeubleUnicorn     Meuble = "unicorn"
+	MeubleTower       Meuble = "tower"
+
+	// MeubleNone is the preference "no meuble".
+	MeubleNone Meuble = "none"
+)
+
+var meubles = [...]Meuble{
+	MeubleEagle, MeubleHawk, MeubleSteelwing, MeubleDove, MeubleErmine,
+	MeubleBat, MeubleFleurDeLis, MeubleBowenKnot, MeubleTriquetra,
+	MeubleGothicCross, MeubleScales, MeubleHorseshoe, MeubleCornucopia,
+	MeubleBarbedSun, MeubleLion, MeubleDragon, MeubleStag, MeubleWolf,
+	MeubleBear, MeubleBoar, MeubleUnicorn, MeubleTower,
+}
+
+// Meubles lists the meuble catalog in catalog order, without MeubleNone.
+func Meubles() []Meuble { return slices.Clone(meubles[:]) }
+
+// IsValid reports whether the meuble is one of the catalog (MeubleNone and the
+// empty meuble are not).
+func (m Meuble) IsValid() bool { return slices.Contains(meubles[:], m) }
+
+// IsPreference reports whether the meuble may appear in a lobby preference
+// list: a catalog meuble or MeubleNone.
+func (m Meuble) IsPreference() bool { return m == MeubleNone || m.IsValid() }
+
+// ChargeColor is the color a charge or a meuble is drawn in when it is not the arms' Metal:
+// "or", "argent" or a tincture id.
+type ChargeColor string
+
+// IsValid reports whether the color is a metal or a catalog tincture.
+func (c ChargeColor) IsValid() bool {
+	return c == ChargeColor(MetalOr) || c == ChargeColor(MetalArgent) || Tincture(c).IsValid()
+}
+
+// Arms is a simple coat of arms: a field of a tincture, a charge and
+// optionally a meuble, so a player stays recognizable in grayscale and to
+// color-blind eyes. An empty Charge is a field without piece; an empty Meuble a
+// shield without figure. Metal is always set: it is the color of the charge
+// (unless ChargeColor says otherwise) and the default color of the meuble.
+// ChargeColor is present only when the charge is drawn in another color than
+// Metal; MeubleColor only for a house with a meuble drawn in another color
+// than Metal.
 type Arms struct {
-	Field  Tincture `json:"field"`
-	Metal  Metal    `json:"metal"`
-	Charge Charge   `json:"charge"`
+	Field       Tincture    `json:"field"`
+	Metal       Metal       `json:"metal"`
+	Charge      Charge      `json:"charge,omitempty"`
+	ChargeColor ChargeColor `json:"chargeColor,omitempty"`
+	Meuble      Meuble      `json:"meuble,omitempty"`
+	MeubleColor ChargeColor `json:"meubleColor,omitempty"`
 }
 
 // Territory is the static geography of the map: the graph of borders between

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { IconArrowDown, IconArrowUp } from '@tabler/icons-react'
 
+import { ArmsPreferencesForm } from '@/components/ArmsPreferencesPicker'
 import { HouseNameForm } from '@/components/HouseNameForm'
 import { MapPreview } from '@/components/MapPreview'
 import { Alert } from '@/components/ui/alert'
@@ -8,7 +9,12 @@ import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/i18n/LanguageContext'
 import { apiRequest, type TokenProvider } from '@/lib/api'
 import { errorText } from '@/lib/api-error'
-import type { GameLobby as LobbyData, CandidateMapData, SeedCandidate } from '@/types'
+import type {
+  ArmsPreferences,
+  GameLobby as LobbyData,
+  CandidateMapData,
+  SeedCandidate,
+} from '@/types'
 
 /**
  * Candidate seeds in the order the player ranks them: the saved ranking first,
@@ -284,6 +290,7 @@ export function GameLobby({
   houseName,
   onRename,
   onVote,
+  onArmsPreferences,
   onConfirm,
 }: {
   gameId: string
@@ -292,6 +299,7 @@ export function GameLobby({
   houseName: string
   onRename: (name: string) => Promise<void>
   onVote: (ranking: number[]) => Promise<void>
+  onArmsPreferences: (preferences: ArmsPreferences) => Promise<void>
   /** Given to the creator only: confirms their name and vote. */
   onConfirm?: () => Promise<void>
 }) {
@@ -304,6 +312,7 @@ export function GameLobby({
         tokenProvider={tokenProvider}
         onVote={onVote}
       />
+      <ArmsPreferencesForm saved={lobby.armsPreferences} onSave={onArmsPreferences} />
       {lobby.awaitingCreator && <CreatorConfirmation onConfirm={onConfirm} />}
     </div>
   )

@@ -1005,8 +1005,36 @@ creator has confirmed.
 - **Your account.** The name of your profile is distinct from the name of your
   house: changing it renames no house. It is shown beside your house name in
   the list of players.
+- **The arms of your house.** Each house bears a colored field (the tincture),
+  a geometric piece (bend, fess, cross, lozenge...) and, if it wishes, a
+  figure (lion, eagle, tower...) drawn on its shield. In the lobby you enter
+  your preferences: for the tinctures and for the pieces, a
+  ranked list from the most to the least wanted, a last-resort list (what you
+  would rather avoid) and indifference for everything else; then a piece color (gold, silver or one of the
+  tinctures), a single figure among twenty-two and the color of that figure
+  (gold, silver or one of the tinctures). "No piece" and "no figure" are possible choices, and
+  entering nothing means "no preference". A tincture and a piece belong to a
+  single house, and only one house may have no piece; several houses may,
+  however, bear the same figure, the same piece color or the same figure
+  color. Nothing is decided first come, first served: when the game starts,
+  everyone's preferences are compared. A tincture or a piece goes to the house
+  that ranked it best; if several ranked it equally, a draw fixed by the game
+  id breaks the tie. Nobody can take a value from a house that ranked it
+  higher: an indifferent house never gets a value another house ranked as long
+  as another value is free. If the values you ranked are taken, you receive an
+  indifferent value (drawn among the free ones) and, only if nothing else is
+  free, a last-resort value; "no piece" is only given to you if you named it.
+  The figure you chose is always yours, and if you chose nothing, the draw gives
+  you one (never "no figure": you have to choose it). Your piece and figure colors
+  are yours too, unless one is the color of the field your house receives: it
+  then takes the metal that contrasts with the field. Your preferences stay private and you
+  can change them until the game starts. Without a choice from you, the metal
+  of the piece and of the figure (gold or silver) follows from the color of
+  the field. The piece also tells your house
+  apart for a color-blind player: it appears on armies and nobles, whereas the
+  figure only adorns the shield.
 - **The houses.** When the game starts, the map is generated from the chosen
-  seed and each house receives its starting territory.
+  seed and each house receives its starting territory and its arms.
 
 ### Incognito games
 

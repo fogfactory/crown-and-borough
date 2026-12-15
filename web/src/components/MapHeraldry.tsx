@@ -38,14 +38,50 @@ import {
   SOLDIER_STEEL,
   VESTMENT_TRIM,
 } from '@/lib/map-palette'
+import {
+  MEUBLE_BOX,
+  MEUBLE_MIN_SHIELD_WIDTH,
+  MEUBLE_OUTLINE,
+  MEUBLE_PATHS,
+  meublePlacement,
+} from '@/lib/meubles'
 import type { NobleAttributes } from '@/lib/noble-attributes'
-import type { NobleStatus } from '@/types'
+import { MEUBLES, type Meuble, type NobleStatus } from '@/types'
 
 /** A courtesy crown is a bare `brass-700` outline. */
 const COURTESY_OUTLINE = MARKER_BRASS
 
 /** Stroke of the ink casing around shields, banners and crowns, in units. */
 const CASING = 0.9
+
+/** Id of a meuble glyph defined once in `HeraldryDefs`. */
+function meubleDefId(kind: Meuble): string {
+  return `arms-meuble-${kind}`
+}
+
+/**
+ * Every meuble glyph, defined once for the whole page: each shield draws its
+ * meuble with a `<use>` of one of these. Mount it once per layout, next to the
+ * content that draws shields.
+ */
+export function MeubleSprite() {
+  return (
+    <svg
+      width="0"
+      height="0"
+      className="absolute"
+      aria-hidden="true"
+      focusable="false"
+      data-meuble-sprite
+    >
+      <defs>
+        {MEUBLES.map((kind) => (
+          <path key={kind} id={meubleDefId(kind)} d={MEUBLE_PATHS[kind]} />
+        ))}
+      </defs>
+    </svg>
+  )
+}
 
 export function shieldSymbolId(owner: string): string {
   return `arms-shield-${owner}`
@@ -72,13 +108,18 @@ const SHADOW_SYMBOL_ID = 'arms-soldier-shadow'
 const SURCOAT = 'M-2.4 0 L-2.65 -6.1 H2.65 L2.4 0 Z'
 const HELMET = 'M-2.05 -7.75 Q-2.05 -10.95 0 -10.95 Q2.05 -10.95 2.05 -7.75 Z'
 
-/** A field with its charge, clipped to `outline`, cased in ink. */
+/**
+ * A field with its charge, clipped to `outline`, cased in ink. It draws the
+ * meuble too (a `<use>` of the glyph in `MeubleSprite`) when wide enough,
+ * unless `bare`: tunics and flags never bear one.
+ */
 export function ArmsField({
   arms,
   outline,
   clipId,
   box,
   casing = CASING,
+  bare = false,
 }: {
   arms: ResolvedArms
   outline: string
@@ -86,9 +127,13 @@ export function ArmsField({
   box: [number, number, number, number]
   /** Stroke of the ink casing, in units. */
   casing?: number
+  /** A tunic or a flag: no meuble. */
+  bare?: boolean
 }) {
   const charge = arms.charge
   const shape = charge ? chargeShape(charge.kind, ...box) : null
+  const meuble =
+    !bare && arms.meuble && box[2] >= MEUBLE_MIN_SHIELD_WIDTH ? arms.meuble : null
   return (
     <>
       <clipPath id={clipId}>
@@ -115,6 +160,18 @@ export function ArmsField({
             <path d={shape.d} fill={charge.metal} />
           )}
         </g>
+      )}
+      {meuble && (
+        <use
+          href={`#${meubleDefId(meuble.kind)}`}
+          transform={meublePlacement(...box)}
+          fill={meuble.metal}
+          stroke={meuble.outline ?? MAP_INK}
+          strokeWidth={MEUBLE_BOX * MEUBLE_OUTLINE}
+          strokeLinejoin="round"
+          paintOrder="stroke"
+          data-meuble={meuble.kind}
+        />
       )}
       <path
         d={outline}
@@ -183,6 +240,7 @@ export function HeraldryDefs({
                   outline={BANNER_PATH}
                   clipId={`${bannerSymbolId(owner)}-clip`}
                   box={[0, 0, BANNER_WIDTH, BANNER_HEIGHT]}
+                  bare
                 />
               </symbol>
             </>
@@ -244,6 +302,7 @@ export function Soldier({ arms, clipId }: { arms: ResolvedArms; clipId: string }
         outline={SURCOAT}
         clipId={clipId}
         box={[-2.65, -6.1, 5.3, 6.1]}
+        bare
         casing={0.4}
       />
       <path
@@ -638,6 +697,7 @@ export function NoblePawn({
             outline={PAWN_BODY}
             clipId={clipId}
             box={BODY_BOX}
+            bare
             casing={0.7}
           />
           <path d={BELT} stroke={CROWN_FILL} strokeWidth={0.7} fill="none" />

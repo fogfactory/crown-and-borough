@@ -155,41 +155,215 @@ Le thème sombre n'est pas retenu : `web/src/index.css` ne définit aucun bloc
 
 ### Joueurs
 
-Chaque joueur reçoit une teinture et des armoiries simples : un champ de sa
-teinture et une pièce en métal. Le champ donne la couleur du joueur sur la
-carte ; la pièce le distingue encore en niveaux de gris et pour un daltonien.
+Chaque maison porte des armoiries : un **champ** (une teinture), une **pièce**
+géométrique en métal et, facultativement, un **meuble** (une figure). Le champ
+donne la couleur de la maison sur la carte ; la pièce la distingue en niveaux
+de gris et pour un daltonien ; le meuble est une parure de l'écu.
 
-| Siège | Teinture | Valeur | Métal | Pièce | Blasonnement |
+#### Teintures
+
+Le catalogue compte douze teintures, ordonnées. Les huit premières sont celles
+des sièges d'une partie hotseat, dans l'ordre des sièges ; les quatre
+suivantes complètent le catalogue des parties online (douze maisons au plus,
+une teinture par maison). L'or n'est jamais une teinture : il n'apparaît
+qu'en métal.
+
+| N° | Id | Teinture | Valeur | Métal (online) | Siège hotseat |
 |---|---|---|---|---|---|
-| P1 | Gueules | `#b3322b` | Or | Bande | De gueules à la bande d'or |
-| P2 | Azur | `#2b5c9e` | Argent | Fasce | D'azur à la fasce d'argent |
-| P3 | Sinople | `#3f7d3c` | Or | Chevron | De sinople au chevron d'or |
-| P4 | Pourpre | `#6e3f8f` | Argent | Croix | De pourpre à la croix d'argent |
-| P5 | Sable | `#2f2b27` | Or | Sautoir | De sable au sautoir d'or |
-| P6 | Tenné | `#c8651b` | Argent | Pal | De tenné au pal d'argent |
-| P7 | Céleste | `#4fa3c7` | Or | Chef | De céleste au chef d'or |
-| P8 | Mûre | `#8c2f5a` | Argent | Bordure | De mûre à la bordure d'argent |
+| 1 | `gules` | Gueules | `#b3322b` | Argent | P1 |
+| 2 | `azure` | Azur | `#2b5c9e` | Or | P2 |
+| 3 | `vert` | Sinople | `#3f7d3c` | Argent | P3 |
+| 4 | `purpure` | Pourpre | `#6e3f8f` | Or | P4 |
+| 5 | `sable` | Sable | `#2f2b27` | Or | P5 |
+| 6 | `tenne` | Tenné | `#c8651b` | Argent | P6 |
+| 7 | `celeste` | Céleste | `#4fa3c7` | Argent | P7 |
+| 8 | `murrey` | Mûre | `#8c2f5a` | Or | P8 |
+| 9 | `pers` | Pers | `#14285a` | Or | |
+| 10 | `rose` | Rose | `#c24a86` | Argent | |
+| 11 | `sanguine` | Sanguine | `#6e1a1a` | Or | |
+| 12 | `turquoise` | Turquoise | `#0e5f66` | Or | |
 
-- Métaux : or `#d8ab35`, argent `#f1ede3`. L'or n'est jamais une teinture de
-  joueur ; il n'apparaît qu'en métal, dans une pièce.
-- Au-delà de huit joueurs (le hotseat va jusqu'à seize), le siège `P(n)`
-  reprend la teinture de `P(n − 8)`, inverse le métal et décale la pièce de
-  quatre rangs : P9 porte de gueules au sautoir d'argent, P10 d'azur au pal
-  d'or, et ainsi de suite.
+- **Métaux.** Or `#d8ab35`, argent `#f1ede3`. Le **métal par
+  défaut** d'une maison (`arms.metal`) se déduit de son champ : d'or quand le rapport de
+  contraste WCAG entre l'or et la couleur du champ atteint 3 (luminance
+  relative, `(L₁ + 0,05) / (L₂ + 0,05)`), d'argent sinon ; la colonne « Métal
+  (online) » du tableau en donne le résultat. `engine.MetalFor` implémente la
+  règle ; le front ne la recalcule pas : il lit `arms.metal`. La pièce porte ce
+  métal, sauf si la maison a choisi une autre couleur de pièce (voir plus bas).
+- **Choix des quatre teintures ajoutées.** Elles évitent les jaunes (qui se
+  confondent avec l'or), les gris (le cendré des rebelles, `#7d766a`, est
+  réservé) et gardent assez de contraste avec l'argent (au moins 3,8 : pers
+  12,1 ; rose 3,9 ; sanguine 9,8 ; turquoise 6,3) pour qu'une pièce
+  reste lisible. La distance minimale en CIELAB (ΔE76) entre chacune d'elles
+  et les huit teintures d'origine, le cendré compris, est mesurée en vision
+  normale et simulée en deutéranopie et en protanopie (matrices de Machado,
+  2009) : pers 23,6 / 19,8 / 18,1 ; rose 18,6 / 11,2 / 13,1 ; sanguine
+  25,9 / 19,1 / 11,2 ; turquoise 30,3 / 13,1 / 10,3. Le couple le plus proche
+  du catalogue d'origine, azur et pourpre, est à 8,2 (deutéranopie) et 6,7
+  (protanopie) : les nouvelles teintures ne dégradent pas la lisibilité du
+  catalogue. Une bascule « mode daltonien » n'existe pas ; c'est un suivi
+  possible (voir [roadmap.md](roadmap.md)).
 - Les rebelles (`NEUTRAL`) sont cendrés (`#7d766a`), sur un blason, un surcot
-  et un fanion pleins, sans pièce.
-- L'ordre d'attribution suit l'ordre des sièges, dans la palette
-  d'`internal/engine/game.go`.
-- Le moteur attribue la teinture du siège dans `players[].color` et publie
-  les armoiries (champ, métal, pièce) dans `players[].arms` dès la création
-  de la partie ([architecture.md](architecture.md#statejson)) ; le front ne
-  les recalcule pas. Une partie sans armoiries montre un champ plein de la
-  couleur du joueur.
-- **Deux étapes.** D'abord, chaque joueur reçoit les armoiries générées
-  ci-dessus. Ensuite, un joueur pourra choisir son propre blason (champ,
-  pièce, meuble) dans son profil ; ce choix se superpose aux armoiries
-  générées et reste soumis aux mêmes règles (teinture en champ, métal en
-  pièce, pas d'or en teinture, pas de doublon dans une partie).
+  et un fanion pleins, sans pièce ni meuble.
+
+#### Pièces
+
+Douze pièces, ordonnées (les huit premières sont celles des sièges hotseat),
+plus l'absence de pièce. La pièce est **unique par partie** et c'est le canal
+d'accessibilité : elle est dessinée sur le blason de fief, la tunique du noble,
+le surcot de l'armée et le fanion. Les géométries sont données dans le
+rectangle de l'écu (`x, y, largeur w, hauteur h`, origine en haut à gauche) ;
+`bande` = 0,3 × min(`w`, `h`), `milieu` = centre du rectangle.
+
+| Id | Pièce | Géométrie | Blasonnement |
+|---|---|---|---|
+| `bend` | Bande | Trait de (`x`, `y`) à (`x + w`, `y + h`), épaisseur `bande` | à la bande |
+| `fess` | Fasce | Trait horizontal à `y + h/2`, épaisseur `bande` | à la fasce |
+| `chevron` | Chevron | Ligne brisée (`x`, `y + 0,9h`), (`x + w/2`, `y + 0,38h`), (`x + w`, `y + 0,9h`), épaisseur 0,9 `bande` | au chevron |
+| `cross` | Croix | Trait vertical au milieu et trait horizontal à `y + 0,42h`, épaisseur 0,85 `bande` | à la croix |
+| `saltire` | Sautoir | Les deux diagonales, épaisseur 0,8 `bande` | au sautoir |
+| `pale` | Pal | Trait vertical à `x + w/2`, épaisseur `bande` | au pal |
+| `chief` | Chef | Rectangle plein de (`x`, `y`) à (`x + w`, `y + 0,32h`) | au chef |
+| `bordure` | Bordure | Contour de l'écu en trait d'épaisseur 0,9 `bande`, la moitié intérieure seule visible (découpe) | à la bordure |
+| `canton` | Canton | Rectangle plein de (`x`, `y`) à (`x + 0,42w`, `y + 0,36h`) : le coin supérieur gauche | au canton |
+| `pile` | Pile | Triangle plein (`x + 0,18w`, `y`), (`x + 0,82w`, `y`), (`x + w/2`, `y + 0,82h`) : un coin pointe en bas | à la pile |
+| `lozenge` | Losange | Losange plein (`x + w/2`, `y + 0,14h`), (`x + 0,86w`, `y + h/2`), (`x + w/2`, `y + 0,86h`), (`x + 0,14w`, `y + h/2`) | au losange |
+| `pall` | Pairle | Trois traits d'épaisseur 0,85 `bande`, bouts droits, réunis au point (`x + w/2`, `y + 0,45h`) : vers (`x`, `y`), vers (`x + w`, `y`) et vers (`x + w/2`, `y + h`) : un Y | au pairle |
+
+L'absence de pièce (`charge` absent de `arms`) est un champ plein ; elle
+n'est donnée qu'à une seule maison par partie. Les rebelles n'ont pas de
+pièce non plus, mais ils portent un blason cendré qui ne se confond avec
+aucune maison.
+
+#### Meubles
+
+Vingt-deux meubles, plus l'absence de meuble. Un meuble **n'est pas unique** :
+plusieurs maisons peuvent porter le même, ou n'en avoir aucun. Il se dessine
+**sur l'écu seulement** (blasons de fief et de capitale, fiche de territoire,
+aperçu du salon), jamais sur une tunique, un surcot ou un fanion : seule la
+pièce y porte l'identité d'accessibilité.
+
+| Famille | Ids |
+|---|---|
+| Oiseaux et ailes | `eagle`, `hawk`, `steelwing`, `dove`, `bat` |
+| Emblèmes | `fleur_de_lis`, `bowen_knot`, `triquetra`, `gothic_cross`, `scales`, `horseshoe`, `cornucopia`, `barbed_sun`, `tower` |
+| Bêtes | `ermine`, `lion`, `dragon`, `stag`, `wolf`, `bear`, `boar`, `unicorn` |
+
+Les dessins sont les glyphes de [game-icons.net](https://game-icons.net)
+(licence CC BY 3.0 : l'attribution de leurs auteurs figure dans la page
+publique `/credits`, qui recense toutes les icônes game-icons.net du jeu
+(marqueurs de carte, cartes et calamités, meubles) ; son inventaire est
+`web/src/lib/credits.ts`). Le front les tire en silhouette pleine, d'une seule couleur, dans
+une boîte carrée ; il ne les redessine pas.
+
+- **Placement.** Le meuble est toujours **centré sur l'écu**, que la maison
+  porte une pièce ou non. Sa boîte est un carré de côté 0,56 × la largeur de
+  l'écu, centré en (`x + w/2`, `y + 0,46h`).
+- **Couleur et liseré.** Le meuble est rempli de `arms.meubleColor` (`or`,
+  `argent` ou une teinture ; repli sur `arms.metal` s'il manque) et cerné d'un
+  **liseré** d'encre (`ink-900`). Il fait 4 % de la boîte du glyphe (environ 0,022 × la
+  largeur de l'écu) et suit le contour du glyphe. Le liseré, et non l'écart avec le champ ou avec la pièce, garde le meuble
+  lisible, y compris quand il est d'une teinture, sur le champ comme sur la
+  pièce : le meuble peut se poser sur la pièce sans autre contrainte.
+- Tout écu de l'interface porte le meuble de sa maison : la carte, la fiche d'un
+  territoire, la légende, le tableau des scores, le chat, les rapports et l'arbre
+  des lignées, quelle que soit sa taille d'affichage. Le meuble n'est dessiné
+  que si la boîte de l'écu fait au moins 8 unités de large (ce que fait toujours
+  l'écu, de 12 unités) ; chaque glyphe est défini une seule fois par page et les
+  écus le référencent. Les tenues et les
+  drapeaux n'en portent jamais. Dans la version grisée de l'écu, le meuble et
+  son liseré sont grisés de même.
+- **Couleur du meuble.** `arms.meubleColor` est `or`, `argent` ou un id de
+  teinture ; il n'est présent que pour une maison qui a un meuble dessiné d'une
+  autre couleur que `arms.metal`, et n'est jamais la teinture du champ. Sans
+  souhait, le meuble prend le métal déduit du champ (même règle que pour la
+  pièce). La couleur du meuble n'est pas contrainte par celle de la pièce.
+
+#### Préférences et attribution
+
+- **Sièges hotseat.** Une partie hotseat garde les armoiries de ses sièges : le
+  siège `P(n)` porte la teinture n du catalogue, sa pièce de même rang, et
+  alterne l'or et l'argent d'un siège à l'autre (P1 d'or, P2 d'argent...). Il n'y
+  a pas de meuble. Au-delà de huit joueurs (le hotseat va jusqu'à seize), le
+  siège `P(n)` reprend la teinture de `P(n − 8)`, inverse le métal et décale la
+  pièce de quatre rangs : P9 porte de gueules au sautoir d'argent, P10 d'azur au
+  pal d'or, et ainsi de suite (blasonnements : *De gueules à la bande d'or*,
+  *D'azur à la fasce d'argent*, *De sinople au chevron d'or*, *De pourpre à la
+  croix d'argent*, *De sable au sautoir d'or*, *De tenné au pal d'argent*, *De
+  céleste au chef d'or*, *De mûre à la bordure d'argent*).
+- **Parties online.** Chaque membre du salon indique, en privé, ses
+  préférences :
+  - pour les **teintures** de champ et pour les **pièces** (« aucune pièce » en
+    est une valeur), un **ordre du catalogue entier en trois zones** : une
+    liste **classée**, de la plus à la moins souhaitée (de toute longueur) ;
+    les valeurs **indifférentes**, c'est-à-dire toutes celles que le membre ne
+    nomme pas (des préférences vides signifient donc « tout m'est égal »,
+    sans ordre) ; et une liste de **dernier recours**, les valeurs qu'il
+    préfère éviter, qui ne lui sont données que si rien d'autre n'est libre ;
+  - une **couleur de pièce** : `or`, `argent` ou l'une des douze teintures ;
+  - un **meuble** : l'un des vingt-deux, ou « aucun meuble » ;
+  - une **couleur de meuble** : `or`, `argent` ou l'une des douze teintures.
+
+  Une valeur ne figure qu'une fois par axe (liste classée et liste de dernier
+  recours confondues). Une teinture de champ n'est donnée qu'à une maison, une
+  pièce aussi (l'absence de pièce compte comme une valeur : une seule maison
+  par partie n'en a pas). La couleur de pièce, le meuble et la couleur du
+  meuble ne se disputent pas : plusieurs maisons peuvent faire le même choix.
+  Rien ne se décide premier arrivé, premier servi : les préférences se
+  modifient jusqu'à la fermeture du salon, aucune disponibilité n'est
+  affichée, et chacun ne voit que les siennes.
+- **Attribution.** À la fermeture du salon, `store.ResolveArms` donne à chaque
+  maison ses armoiries, de façon déterministe et indépendante de l'ordre
+  d'arrivée. Les teintures d'une part, les pièces d'autre part (« aucune
+  pièce » étant une valeur unique parmi les autres), forment chacune un
+  **appariement stable** entre les maisons et les valeurs, obtenu par
+  acceptation différée, les maisons proposant :
+  - une maison parcourt sa **liste de priorité** : ses valeurs classées dans
+    l'ordre, puis ses valeurs indifférentes dans l'ordre du hachage SHA-256 de
+    `partie | axe | maison | valeur`, puis ses valeurs de dernier recours dans
+    le même ordre de hachage, enfin « aucune pièce » si elle ne l'a pas nommée
+    (elle ne se donne qu'à qui l'accepte) ;
+  - une valeur préfère les maisons qui l'ont classée à celles pour qui elle est
+    indifférente, puis à celles qui l'ont mise en dernier recours ; entre
+    maisons qui l'ont classée, elle préfère celle qui l'a classée le plus haut ;
+    le reste est départagé par le hachage SHA-256 de
+    `partie | axe | valeur | maison`, un tirage fixé par la partie.
+
+  Une valeur va donc à la maison qui l'a classée le mieux, et nul ne peut
+  prendre une valeur à une maison qui l'avait classée plus haut : une maison
+  indifférente ne prend jamais une valeur qu'une autre a classée tant qu'une
+  autre valeur est libre. Aucune maison et aucune valeur ne préféreraient être
+  ensemble plutôt qu'avec ce qu'elles ont reçu, et chaque maison obtient le
+  meilleur résultat possible parmi les appariements de cette sorte. Douze
+  maisons au plus, donc douze teintures et douze pièces suffisent toujours :
+  chaque maison est servie.
+  - **Meuble.** Choisi, il est donné tel quel (« aucun meuble » donne un écu
+    sans meuble). Indifférent, il est tiré au sort (hachage de la partie et de
+    la maison) parmi les vingt-deux meubles : « aucun meuble » n'est donné qu'à
+    qui le choisit.
+  - **Couleur du meuble.** Comme la couleur de la pièce : donnée telle quelle,
+    sauf si elle est la teinture du champ obtenu (le meuble prend alors le métal
+    déduit) ; indifférente, c'est le métal déduit. Elle ne dépend pas de la
+    couleur de la pièce.
+  - **Couleur de la pièce.** Le champ n'est connu qu'après l'attribution. Une
+    couleur choisie qui est la teinture du champ obtenu par la maison ne peut
+    pas servir (une pièce se distingue toujours de son champ) : la pièce prend
+    alors le métal déduit. Indifférente, la couleur est le métal déduit ; l'or et
+    l'argent ne sont pas des teintures et ne peuvent donc jamais égaler un champ.
+    Sans pièce, la couleur de pièce est sans objet.
+  - Le métal déduit du champ (`arms.metal`) est toujours renseigné.
+- Le moteur publie la couleur dans `players[].color` et les armoiries
+  complètes (champ, métal, pièce, couleur de pièce éventuelle, meuble, métal du
+  meuble) dans `players[].arms` dès la
+  création de la partie ([architecture.md](architecture.md#statejson)) ; le front ne les
+  recalcule pas. Une partie sans armoiries montre un champ plein de la
+  couleur du joueur ; une maison sans pièce montre un champ plein, sans
+  pièce ; une maison sans meuble n'en dessine pas. La pièce se remplit de
+  `arms.chargeColor` quand il est présent (`or`, `argent` ou un id de
+  teinture, rempli de la couleur de cette teinture), sinon de `arms.metal`.
+- `players[].color` est toujours la couleur de la teinture du champ de
+  `players[].arms` ; elle n'a pas d'autre source. Avant le démarrage, aucune
+  couleur de maison n'est décidée : le salon n'en publie pas.
 
 ### Évêchés
 
