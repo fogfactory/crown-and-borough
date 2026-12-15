@@ -650,7 +650,7 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 		Moves:         append([]engine.MoveReport{}, report.Moves...),
 		Nobles:        append([]engine.NobleReport{}, report.Nobles...),
 		SeasonEffects: visibleSeasonEffects(report.SeasonEffects, viewer),
-		Rumors:        append([]engine.RumorReport{}, report.Rumors...),
+		Rumors:        heardRumors(report.Rumors, report.RumorHearing, viewer, report.Header.Turn),
 		Cards:         visibleCards(report.Cards, viewer),
 		Announcements: append([]engine.AnnouncementReport{}, report.Announcements...),
 		Winter:        report.Winter,
@@ -663,6 +663,11 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 		SpiedHands:    spiedHandsFor(report.SpiedHands, viewer),
 	}
 	view.Winter = redactHiddenDignities(report.Winter, viewer)
+	if view.Winter != nil && viewer != models.SpectatorViewer {
+		winter := *view.Winter
+		winter.Rumors = heardRumors(winter.Rumors, report.RumorHearing, viewer, report.Header.Turn)
+		view.Winter = &winter
+	}
 	for _, order := range report.Orders {
 		if viewer == models.SpectatorViewer || order.Owner == viewer || privacy != nil && viewerKnowsChainSnapshot(privacy, viewer, order.Chain) {
 			view.Orders = append(view.Orders, knownOrderReport(order))

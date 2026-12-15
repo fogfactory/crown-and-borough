@@ -904,8 +904,11 @@ commanditaire et ceux qui enquêtent sur la victime ou le commanditaire
 connaissent le coupable. Justice ne frappe que juste : jouée sur un innocent,
 elle est perdue.
 
-**Rumeurs.** Le rapport signale, sans nommer personne, les cartes qui
-circulent dans les mains.
+**Rumeurs.** Le rapport signale, sans nommer personne, quelques-unes des cartes
+(ordres spéciaux, nobles, dignités) qui circulent dans les mains : autant de
+rumeurs que de joueurs, à une près, tirées au hasard pour chaque joueur à chaque
+tour, auxquelles s'ajoute toujours celle sur les
+calamités.
 
 ---
 

@@ -93,8 +93,15 @@ func (raw rawBalance) specialOrders(path string) (SpecialOrdersBalance, error) {
 	if revoltMin > revoltMax {
 		return SpecialOrdersBalance{}, fmt.Errorf("assetgen: %s: revolt army minimum exceeds maximum", path)
 	}
+	spread := 0
+	if raw.SpecialOrders.RumorsSpread != nil {
+		if *raw.SpecialOrders.RumorsSpread < 0 {
+			return SpecialOrdersBalance{}, fmt.Errorf("assetgen: %s: special_orders.rumors_spread must be >= 0", path)
+		}
+		spread = *raw.SpecialOrders.RumorsSpread
+	}
 	config := SpecialOrdersBalance{
-		HandLimit: handLimit, DrawOrdersLimit: drawLimit,
+		HandLimit: handLimit, DrawOrdersLimit: drawLimit, RumorsSpread: spread,
 		CalamityCardsPerSlot: *perSlot, CalamityOddsPercent: oddsPercent, BonusCardsReserve: reserve,
 		CalamitySlotRegionRatio: slotRegionRatio,
 		CalamityWeights:         calamityWeights, BonusWeights: bonusWeights,

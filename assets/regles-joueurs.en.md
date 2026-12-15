@@ -869,8 +869,10 @@ commissioner and those who investigate the victim or the commissioner know
 the culprit. Justice only strikes the guilty: played on an innocent, it is
 lost.
 
-**Rumors.** The report hints, without naming anyone, at the cards going
-around in players' hands.
+**Rumors.** The report hints, without naming anyone, at a few of the cards
+(special orders, nobles, dignities) going around in players' hands: as many
+rumors as there are players, give or take one, drawn at random for each player
+every turn, always joined by the one about calamities.
 
 ---
 
