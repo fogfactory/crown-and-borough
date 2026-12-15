@@ -467,7 +467,7 @@ func TestTurnReportTellsHowFullTheNextYearIs(t *testing.T) {
 	after.SpecialDeck.SetAside = []models.SpecialCardID{"C1"}
 	has := func(report TurnReport) *RumorReport {
 		for index, rumor := range report.Rumors {
-			if rumor.Key == "rumor.calamity.level2" {
+			if rumor.Key == "rumor.always.calamity.level2" {
 				return &report.Rumors[index]
 			}
 		}
@@ -481,5 +481,27 @@ func TestTurnReportTellsHowFullTheNextYearIs(t *testing.T) {
 	winterAfter.SpecialDeck.SetAside = []models.SpecialCardID{"C1"}
 	if has(BuildTurnReportWithBalance(winter, winterAfter, nil, nil, balance.SpecialOrders.HandLimit, balance)) != nil {
 		t.Error("the winter report carries a calamity rumor")
+	}
+}
+
+func TestHandRumorsIncludeNobleAndDignityCards(t *testing.T) {
+	state := winterDeckState()
+	state.SpecialDeck.Hands = map[models.PlayerID][]models.SpecialCardID{}
+	state.NobleDeck = &models.NobleDeck{
+		Cards: []models.NobleCard{
+			{ID: "K1", Kind: models.NobleCardKindNoble, Code: "ELE"},
+			{ID: "K2", Kind: models.NobleCardKindDignity, Code: "SPY", Dignity: models.DignitySpy},
+			{ID: "K3", Kind: models.NobleCardKindDignity, Code: "BAS", Dignity: models.DignityBastard},
+		},
+		Hands: map[models.PlayerID][]models.NobleCardID{"P1": {"K1", "K2"}, "P2": {"K3"}},
+	}
+	keys := map[string]bool{}
+	for _, event := range currentHandRumorEvents(state, 4) {
+		keys[event.RumorKey] = true
+	}
+	for _, want := range []string{"rumor.noble_card.level1", "rumor.dignity_spy", "rumor.dignity_bastard.level1"} {
+		if !keys[want] {
+			t.Fatalf("rumor keys = %v, missing %s", keys, want)
+		}
 	}
 }

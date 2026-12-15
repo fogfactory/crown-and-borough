@@ -8,6 +8,23 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
+// Rumor kinds of the noble deck: the cards of nobles and of dignities in the
+// hands circulate as rumors like the bonus cards do.
+const rumorKindNobleCard models.CardKind = "noble_card"
+
+// dignityRumorKind is the rumor kind of a dignity card: each dignity has its
+// own phrases ("rumor.dignity_spy.level2").
+func dignityRumorKind(dignity models.Dignity) models.CardKind {
+	return models.CardKind("dignity_" + string(dignity))
+}
+
+func nobleHand(state *models.GameState, player models.PlayerID) []models.NobleCardID {
+	if state.NobleDeck == nil {
+		return nil
+	}
+	return state.NobleDeck.Hands[player]
+}
+
 func currentHandRumorEvents(state *models.GameState, handLimit int) []Event {
 	if state == nil || state.SpecialDeck == nil {
 		return nil
@@ -16,13 +33,22 @@ func currentHandRumorEvents(state *models.GameState, handLimit int) []Event {
 	rumorCounts := make(map[models.CardKind]int)
 	for _, player := range state.Players {
 		hand := state.SpecialDeck.Hands[player.ID]
-		if len(hand) > 0 {
+		if len(hand) > 0 || len(nobleHand(state, player.ID)) > 0 {
 			playersWithCards++
 		}
 		for _, cardID := range hand {
 			kind := cardKind(state.SpecialDeck, cardID)
 			if kind.IsBonus() {
 				rumorCounts[kind]++
+			}
+		}
+		for _, cardID := range nobleHand(state, player.ID) {
+			card, _ := state.NobleDeck.Card(cardID)
+			switch card.Kind {
+			case models.NobleCardKindNoble:
+				rumorCounts[rumorKindNobleCard]++
+			case models.NobleCardKindDignity:
+				rumorCounts[dignityRumorKind(card.Dignity)]++
 			}
 		}
 	}
@@ -43,6 +69,11 @@ func rumorEvents(counts map[models.CardKind]int, playerCount, handLimit int) []E
 
 	events := make([]Event, 0, len(kinds))
 	for _, kind := range kinds {
+		if isUniqueDignityRumor(kind) {
+			// A single card exists: the rumor has one phrase and no level.
+			events = append(events, Event{Type: EventTypeRumor, Phase: winterPhase, CardKind: kind, RumorKey: "rumor." + string(kind)})
+			continue
+		}
 		level := rumorLevel(counts[kind], playerCount, handLimit)
 		events = append(events, Event{
 			Type:       EventTypeRumor,
@@ -53,6 +84,18 @@ func rumorEvents(counts map[models.CardKind]int, playerCount, handLimit int) []E
 		})
 	}
 	return events
+}
+
+// isUniqueDignityRumor tells the dignity rumors of the lady dignities, which
+// have one card each; the bastard and cardinal cards are many, so their
+// rumors have levels.
+func isUniqueDignityRumor(kind models.CardKind) bool {
+	for _, dignity := range models.LadyDignities {
+		if kind == dignityRumorKind(dignity) {
+			return true
+		}
+	}
+	return false
 }
 
 func rumorLevel(count, playerCount, handLimit int) int {
@@ -98,7 +141,7 @@ func calamityRumor(state *models.GameState, balance assetgen.Balance) (RumorRepo
 		return RumorReport{}, false
 	}
 	level := calamityRumorLevel(len(state.SpecialDeck.SetAside), capacity)
-	return RumorReport{Key: fmt.Sprintf("rumor.calamity.level%d", level), Level: level}, true
+	return RumorReport{Key: fmt.Sprintf("rumor.always.calamity.level%d", level), Level: level}, true
 }
 
 func rumorKey(kind models.CardKind, level int) string {

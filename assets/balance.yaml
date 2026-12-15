@@ -183,6 +183,9 @@ seed_candidates: 3
 
 special_orders:
   hand_limit: 3
+  # Each player hears, per report, as many hand rumors as there are players,
+  # plus or minus rumors_spread (the calamity and killing rumors come on top).
+  rumors_spread: 1
   draw_orders_limit: 2
   # The deck sizes are computed from these values and from hand_limit
   # (specs/ordres-speciaux.md). Calamities: calamity_cards_per_slot per calamity slot of a

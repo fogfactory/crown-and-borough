@@ -253,6 +253,11 @@ func TestLoadBalanceInvalid(t *testing.T) {
 			want:    "unknown_setting",
 		},
 		{
+			name:    "negative rumors spread",
+			content: strings.Replace(validBalance, "  hand_limit: 4\n", "  hand_limit: 4\n  rumors_spread: -1\n", 1),
+			want:    "rumors_spread",
+		},
+		{
 			name:    "malformed YAML",
 			content: "seigneurial_rent: [\n",
 			want:    "invalid YAML",

@@ -1114,14 +1114,16 @@ const englishMessages = {
     'Whispers of trials awaiting the guilty spread through the kingdom.',
   'rumor.justice.level3':
     'The whole realm talks of justice: no murderer sleeps easy any more.',
-  'rumor.calamity.level0': 'The sky is clear and the peasants talk of nothing but fairs.',
-  'rumor.calamity.level1': 'Talk of ravens on the belfries.',
-  'rumor.calamity.level2': 'The old women say the coming year will be hard.',
-  'rumor.calamity.level3': 'Preachers foretell scourges; the barns stand empty.',
-  'rumor.calamity.level4':
+  'rumor.always.calamity.level0':
+    'The sky is clear and the peasants talk of nothing but fairs.',
+  'rumor.always.calamity.level1': 'Talk of ravens on the belfries.',
+  'rumor.always.calamity.level2': 'The old women say the coming year will be hard.',
+  'rumor.always.calamity.level3': 'Preachers foretell scourges; the barns stand empty.',
+  'rumor.always.calamity.level4':
     'The bells ring with no one to ring them: graves are already being dug.',
-  'rumor.calamity.level5': 'The horsemen are on their way: no land will be spared.',
-  'rumor.assassination.killing':
+  'rumor.always.calamity.level5':
+    'The horsemen are on their way: no land will be spared.',
+  'rumor.always.assassination.killing':
     'A noble was found dead; whispers say the deed was no accident.',
   'rumor.assassination': 'Courtiers whisper of daggers and poisoned cups.',
   'rumor.assassination.level1': 'A courtier swears a dagger waits behind a tapestry.',
@@ -1129,6 +1131,31 @@ const englishMessages = {
     'Whispers of poisoners at several courts spread through the kingdom.',
   'rumor.assassination.level3':
     'The whole realm talks of murder: no noble sleeps easy any more.',
+  'rumor.noble_card.level1': 'A few unfamiliar names are murmured in the antechambers.',
+  'rumor.noble_card.level2': 'Several households are said to be courting new vassals.',
+  'rumor.noble_card.level3':
+    'Everyone at court talks of newcomers: the great houses are recruiting.',
+  'rumor.dignity_d_arc': 'A peasant girl is said to hear voices and lead men.',
+  'rumor.dignity_castellan': 'A lady is said to hold the keys of a castle.',
+  'rumor.dignity_abbess': 'A cloister is said to be choosing a new abbess.',
+  'rumor.dignity_herbalist': 'A village herbalist is said to be gathering rare herbs.',
+  'rumor.dignity_astrologer': 'A lady is said to be reading the stars for a lord.',
+  'rumor.dignity_chevalier_d_eon': 'Some say a knight at court is not what they seem.',
+  'rumor.dignity_correspondent': 'A lady is said to keep a lively correspondence abroad.',
+  'rumor.dignity_spy': 'Servants say an unfamiliar face watches the corridors.',
+  'rumor.dignity_poisoner': 'A cupbearer is said to carry strange vials.',
+  'rumor.dignity_witch': 'A woman is said to dance in the woods by moonlight.',
+  'rumor.dignity_enchantress': 'A lady is said to charm those who meet her gaze.',
+  'rumor.dignity_bastard.level1':
+    'A bastard is said to be waiting in the wings of a great house.',
+  'rumor.dignity_bastard.level2':
+    'Whispers speak of several bastards claiming a place at court.',
+  'rumor.dignity_bastard.level3':
+    'The court talks only of bastards: legitimacy is a shaky thing.',
+  'rumor.dignity_cardinal.level1': 'A red hat is said to be up for grabs in Rome.',
+  'rumor.dignity_cardinal.level2':
+    'Several cardinals are said to be maneuvering for the papacy.',
+  'rumor.dignity_cardinal.level3': 'The Church talks only of cardinals and conclaves.',
   'rumor.tunnel': 'Servants speak of old passages running beneath the castles.',
   'rumor.tunnel.level1': 'A servant swears an old passage runs beneath a castle wall.',
   'rumor.tunnel.level2':
@@ -3284,14 +3311,17 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Des rumeurs de procès attendant les coupables courent le royaume.',
   'rumor.justice.level3':
     'Tout le royaume parle de justice : plus aucun assassin ne dort tranquille.',
-  'rumor.calamity.level0': 'Le ciel est clair, les paysans ne parlent que des foires.',
-  'rumor.calamity.level1': 'On parle de corbeaux sur les clochers.',
-  'rumor.calamity.level2': 'Les vieilles disent que l’année qui vient sera dure.',
-  'rumor.calamity.level3': 'Des prêcheurs annoncent des fléaux ; les granges se vident.',
-  'rumor.calamity.level4':
+  'rumor.always.calamity.level0':
+    'Le ciel est clair, les paysans ne parlent que des foires.',
+  'rumor.always.calamity.level1': 'On parle de corbeaux sur les clochers.',
+  'rumor.always.calamity.level2': 'Les vieilles disent que l’année qui vient sera dure.',
+  'rumor.always.calamity.level3':
+    'Des prêcheurs annoncent des fléaux ; les granges se vident.',
+  'rumor.always.calamity.level4':
     'Les cloches sonnent sans sonneur : on creuse déjà des fosses.',
-  'rumor.calamity.level5': 'Les cavaliers sont en route : nulle terre ne sera épargnée.',
-  'rumor.assassination.killing':
+  'rumor.always.calamity.level5':
+    'Les cavaliers sont en route : nulle terre ne sera épargnée.',
+  'rumor.always.assassination.killing':
     'Un noble a été retrouvé mort ; on murmure que ce n’était pas un accident.',
   'rumor.assassination':
     'Les courtisans chuchotent de poignards et de coupes empoisonnées.',
@@ -3301,6 +3331,32 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Des rumeurs d’empoisonneurs dans plusieurs cours courent le royaume.',
   'rumor.assassination.level3':
     'Tout le royaume parle de meurtre : plus aucun noble ne dort tranquille.',
+  'rumor.noble_card.level1': 'Quelques noms inconnus se murmurent dans les antichambres.',
+  'rumor.noble_card.level2': 'Plusieurs maisons chercheraient de nouveaux vassaux.',
+  'rumor.noble_card.level3':
+    'Toute la cour parle de nouveaux venus : les grandes maisons recrutent.',
+  'rumor.dignity_d_arc': 'On dit qu’une paysanne entend des voix et mène des hommes.',
+  'rumor.dignity_castellan': 'On dit qu’une dame détient les clés d’un château.',
+  'rumor.dignity_abbess': 'On dit qu’un cloître choisit une nouvelle abbesse.',
+  'rumor.dignity_herbalist': 'On dit qu’une herboriste cueille des simples rares.',
+  'rumor.dignity_astrologer': 'On dit qu’une dame lit les étoiles pour un seigneur.',
+  'rumor.dignity_chevalier_d_eon':
+    'Certains disent qu’un chevalier de la cour n’est pas ce qu’il paraît.',
+  'rumor.dignity_correspondent':
+    'On dit qu’une dame entretient une correspondance suivie au loin.',
+  'rumor.dignity_spy': 'Les valets disent qu’un visage inconnu rôde dans les couloirs.',
+  'rumor.dignity_poisoner': 'On dit qu’un échanson porte de curieuses fioles.',
+  'rumor.dignity_witch': 'On dit qu’une femme danse dans les bois au clair de lune.',
+  'rumor.dignity_enchantress': 'On dit qu’une dame charme ceux qui croisent son regard.',
+  'rumor.dignity_bastard.level1':
+    'On dit qu’un bâtard attend dans l’ombre d’une grande maison.',
+  'rumor.dignity_bastard.level2':
+    'Des murmures évoquent plusieurs bâtards qui réclament leur place à la cour.',
+  'rumor.dignity_bastard.level3':
+    'La cour ne parle que de bâtards : la légitimité vacille.',
+  'rumor.dignity_cardinal.level1': 'On dit qu’un chapeau rouge est à prendre à Rome.',
+  'rumor.dignity_cardinal.level2': 'Plusieurs cardinaux manœuvreraient pour la tiare.',
+  'rumor.dignity_cardinal.level3': 'L’Église ne parle que de cardinaux et de conclaves.',
   'rumor.tunnel': 'Les valets parlent de vieux passages sous les châteaux.',
   'rumor.tunnel.level1': 'Un valet jure qu’un vieux passage court sous une muraille.',
   'rumor.tunnel.level2':

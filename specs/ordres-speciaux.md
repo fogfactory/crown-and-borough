@@ -246,6 +246,18 @@ la capacité de main de la partie, soit le nombre de joueurs multiplié par la
 limite de main. Une rumeur ne révèle ni le joueur concerné ni l'identifiant
 interne de la carte.
 
+Les cartes de noble et de dignité en main alimentent aussi des rumeurs (kinds
+`noble_card` et `dignity_<dignité>`, mêmes niveaux que les cartes bonus). Les
+dignités des dames n'ont qu'une carte : leur rumeur est une phrase unique, sans
+niveau ; le bâtard et le cardinal, présents en plusieurs cartes, ont trois niveaux.
+
+Chaque joueur n'entend qu'une partie de ces rumeurs : à chaque rapport, autant
+de rumeurs de mains que de joueurs, plus ou moins `special_orders.rumors_spread`
+(`balance.yaml`), sont tirées au hasard parmi celles qui circulent (tirage
+propre au joueur et au tour, identique à chaque lecture du rapport).
+La rumeur sur les calamités et celle d'un assassinat sont toujours entendues ;
+l'observateur entend tout.
+
 ## Effets des calamités et de la révolte
 
 - La peste frappe toute armée et tout noble qui commence ou termine le tour

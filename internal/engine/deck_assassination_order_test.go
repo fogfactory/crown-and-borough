@@ -83,7 +83,7 @@ func TestAssassinationKillsTheVictimAndRecordsTheCommissioner(t *testing.T) {
 	}
 	rumored := false
 	for _, rumor := range report.Rumors {
-		rumored = rumored || rumor.Key == "rumor.assassination.killing"
+		rumored = rumored || rumor.Key == "rumor.always.assassination.killing"
 	}
 	if !rumored {
 		t.Fatalf("rumors = %#v, want the assassination rumor", report.Rumors)

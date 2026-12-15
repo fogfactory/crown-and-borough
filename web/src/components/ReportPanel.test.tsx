@@ -347,7 +347,7 @@ const report: TurnReport = {
     ],
     stocks: [],
   },
-  rumors: [{ kind: 'fair_weather', key: 'rumor.fair_weather.level2', level: 2 }],
+  rumors: [{ key: 'rumor.fair_weather.level2', level: 2 }],
 }
 
 const players: StateData['players'] = [
@@ -2050,7 +2050,7 @@ describe('ReportPanel event cards', () => {
   it('groups armies into conquests, moves and failures, and ends on the houses', () => {
     const moving: TurnReport = {
       ...report,
-      rumors: [{ kind: 'famine', key: 'rumor.famine.1' }],
+      rumors: [{ key: 'rumor.famine.1' }],
       movements: [
         {
           visibility: 'exact',
@@ -2635,7 +2635,7 @@ describe('ReportPanel event cards', () => {
     const { container } = render(
       <LanguageProvider initialLanguage="fr">
         <ReportPanel
-          report={{ ...report, rumors: [{ kind: 'famine', key: 'reports.rumors' }] }}
+          report={{ ...report, rumors: [{ key: 'reports.rumors' }] }}
           map={map}
           players={players}
         />

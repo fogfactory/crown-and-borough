@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"sort"
+	"strings"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
@@ -32,6 +33,8 @@ type TurnReport struct {
 	Nobles        []NobleReport        `json:"nobles"`
 	SeasonEffects []SeasonEffectReport `json:"seasonEffects"`
 	Rumors        []RumorReport        `json:"rumors"`
+	// RumorHearing tells how many hand rumors each player hears.
+	RumorHearing  RumorHearing         `json:"rumorHearing"`
 	Cards         []CardReport         `json:"cards"`
 	Announcements []AnnouncementReport `json:"announcements"`
 	Winter        *WinterReport        `json:"winter,omitempty"`
@@ -431,10 +434,22 @@ type SeasonEffectReport struct {
 	Fief models.FiefTitle `json:"fief,omitempty"`
 }
 
+// RumorHearing is the number of hand rumors a player hears in a report: Count,
+// plus or minus Spread (special_orders.rumors_spread of balance.yaml).
+type RumorHearing struct {
+	Count  int `json:"count"`
+	Spread int `json:"spread"`
+}
+
+// AlwaysHeardRumorPrefix starts the key of the rumors every player hears (the
+// calamity rumor, a killing): the other rumors are drawn per player.
+const AlwaysHeardRumorPrefix = "rumor.always."
+
+func (r RumorReport) AlwaysHeard() bool { return strings.HasPrefix(r.Key, AlwaysHeardRumorPrefix) }
+
 type RumorReport struct {
-	Kind  models.CardKind `json:"kind"`
-	Key   string          `json:"key"`
-	Level int             `json:"level,omitempty"`
+	Key   string `json:"key"`
+	Level int    `json:"level,omitempty"`
 }
 
 type WinterInvestmentReport struct {
@@ -586,8 +601,9 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 		report.Announcements = CurrentAnnouncements(after)
 	}
 	if after != nil {
+		report.RumorHearing = RumorHearing{Count: len(after.Players), Spread: balance.SpecialOrders.RumorsSpread}
 		for _, event := range currentHandRumorEvents(after, handLimit) {
-			report.Rumors = append(report.Rumors, RumorReport{Kind: event.CardKind, Key: event.RumorKey, Level: event.RumorLevel})
+			report.Rumors = append(report.Rumors, RumorReport{Key: event.RumorKey, Level: event.RumorLevel})
 		}
 	}
 
@@ -812,7 +828,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 			if report.Winter == nil {
 				report.Winter = &WinterReport{Investments: []WinterInvestmentReport{}, Stocks: []WinterStockReport{}, Cards: []CardReport{}, Rumors: []RumorReport{}}
 			}
-			report.Winter.Rumors = append(report.Winter.Rumors, RumorReport{Kind: event.CardKind, Key: event.RumorKey, Level: event.RumorLevel})
+			report.Winter.Rumors = append(report.Winter.Rumors, RumorReport{Key: event.RumorKey, Level: event.RumorLevel})
 		case EventTypeCalamityScheduled, EventTypeDeckDiscard, EventTypeDeckOrderPlayed, EventTypeDeckRestore:
 			card := CardReport{EventType: event.Type, Kind: event.CardKind, Player: event.OwnerID, Region: event.RegionSeed, Season: event.Season, Outcome: OutcomeSuccess, Ritual: event.Ritual,
 				Noble: event.NobleCode, NobleName: event.NobleName, Commissioner: event.CommissionerCode, CommissionerName: event.CommissionerName}
@@ -835,7 +851,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 			})
 			if event.Type == EventTypeAssassination {
 				// The public rumor tells that a killing took place, never who ordered it.
-				report.Rumors = append(report.Rumors, RumorReport{Kind: models.CardKindAssassination, Key: "rumor.assassination.killing"})
+				report.Rumors = append(report.Rumors, RumorReport{Key: "rumor.always.assassination.killing"})
 			}
 		case EventTypeWinterHandout, EventTypeWinterStock, EventTypeRecruit, EventTypeTroopsDemobilized, EventTypeTroopsDisbanded, EventTypeBuild, EventTypeUpgrade, EventTypeFortify,
 			EventTypeRejected, EventTypeRitual, EventTypeEonIdentity, EventTypeCapitalElected, EventTypeNobleDraw, EventTypeNobleDiscard, EventTypeDignity, EventTypeClaim, EventTypeCardinalPurchase, EventTypeInquiry, EventTypeTrialFiled, EventTypeFiefFounded, EventTypeFiefAssigned, EventTypeFiefAnnexed, EventTypeFiefSplit, EventTypeFiefRankChanged, EventTypeFiefAutoAssigned, EventTypeRoyalAccord, EventTypeFiefGranted:

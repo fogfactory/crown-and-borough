@@ -216,6 +216,9 @@ type SpecialOrdersBalance struct {
 	// BonusCardsReserve is the number of bonus cards that remain to be drawn
 	// when every hand is full of bonus cards.
 	BonusCardsReserve int `json:"bonus_cards_reserve" yaml:"bonus_cards_reserve"`
+	// RumorsSpread tells how many hand rumors a player hears each turn: the
+	// number of players, plus or minus this spread.
+	RumorsSpread int `json:"rumors_spread" yaml:"rumors_spread"`
 	// CalamitySlotRegionRatio sets the calamities that can be scheduled per
 	// season: the map has players + 1 regions and at most one region out of
 	// this ratio, rounded up, is struck in a season.
@@ -350,6 +353,7 @@ type rawSpecialOrders struct {
 	DrawOrdersLimit         *int                    `yaml:"draw_orders_limit"`
 	CalamityCardsPerSlot    *float64                `yaml:"calamity_cards_per_slot"`
 	CalamityOddsPercent     *int                    `yaml:"calamity_odds_percent"`
+	RumorsSpread            *int                    `yaml:"rumors_spread"`
 	BonusCardsReserve       *int                    `yaml:"bonus_cards_reserve"`
 	CalamitySlotRegionRatio *int                    `yaml:"calamity_slot_region_ratio"`
 	CalamityWeights         map[string]*int         `yaml:"calamity_weights"`
