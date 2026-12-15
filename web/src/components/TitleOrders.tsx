@@ -69,6 +69,7 @@ const PLAYABLE_KINDS: CardKind[] = [
   'tunnel',
   'ambush',
   'slaughter',
+  'reinforcement',
   'assassination',
   'justice',
 ]
@@ -1215,6 +1216,14 @@ function specialTargetField(
       return {
         label: t('orders.field.fief'),
         options: (state.fiefs ?? []).map((fief) => codeOption(fief.capital)),
+      }
+    case 'reinforcement':
+      return {
+        label: t('orders.field.territory'),
+        options: state.territories
+          .filter((entry) => entry.army)
+          .map((entry) => codeOption(entry.id)),
+        commentKey: () => 'orders.comment.reinforcement',
       }
     default: {
       // Regions where the card cancels an announced calamity come first.

@@ -2177,6 +2177,41 @@ describe('OrdersPanel title and card order dialogs', () => {
     ).toEqual(['AAA', 'BBB'])
   })
 
+  it('offers every cell holding an army, neutral ones included, for a reinforcement', () => {
+    const territory = (
+      id: string,
+      owner: string,
+      army: { owner: string; size: number; chain: null } | null,
+    ) => ({
+      id,
+      owner,
+      resources: 0,
+      army,
+      infrastructures: [],
+    })
+    const onSpecialChange = renderAction({
+      specialHand: ['reinforcement'],
+      territories: [
+        territory('AAA', 'P1', { owner: 'P1', size: 2, chain: null }),
+        territory('BBB', 'P2', { owner: 'P2', size: 1, chain: null }),
+        territory('CCC', 'NEUTRAL', { owner: 'NEUTRAL', size: 1, chain: null }),
+        territory('DDD', 'P2', null),
+      ],
+    })
+    pickHandCard()
+    fireEvent.click(screen.getByRole('button', { name: /^Play Reinforcement \(RF\)/ }))
+    const dialog = screen.getByRole('dialog')
+    const target = within(dialog).getByLabelText('Territory')
+    expect(
+      within(target)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['AAA', 'BBB', 'CCC'])
+    fireEvent.change(target, { target: { value: 'CCC' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add the order' }))
+    expect(onSpecialChange).toHaveBeenCalledWith(expect.stringMatching(/^P RF CCC/))
+  })
+
   it('hides the revolt card when no territory is eligible', () => {
     renderAction({ specialHand: ['revolt'], revoltTargets: [] })
     expect(screen.queryByRole('button', { name: /^Play Revolt/ })).toBeNull()

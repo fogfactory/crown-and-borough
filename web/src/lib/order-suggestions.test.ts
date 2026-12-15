@@ -270,4 +270,8 @@ describe('special card suggestions', () => {
     expect(specialCodes('P RE ')).toEqual(['ECP'])
     expect(specialCodes('P AS RAI ')).toEqual(['ROB'])
   })
+
+  it('offers only the cells holding an army, own or not, for a reinforcement', () => {
+    expect(specialCodes('P RF ')).toEqual(['RVE', 'REV'])
+  })
 })

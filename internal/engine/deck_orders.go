@@ -23,6 +23,7 @@ var cardDefinitions = map[models.CardKind]CardDefinition{
 	models.CardKindTunnel:          tunnelCardDefinition{},
 	models.CardKindAmbush:          ambushCardDefinition{},
 	models.CardKindSlaughter:       slaughterCardDefinition{},
+	models.CardKindReinforcement:   reinforcementCardDefinition{},
 	models.CardKindAssassination:   assassinationCardDefinition{},
 	models.CardKindJustice:         justiceCardDefinition{},
 }

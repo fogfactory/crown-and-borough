@@ -802,6 +802,7 @@ you can cancel them with your cards.
 | | Tunnel | `P SO …` | Frees a noble, or lets an attack ignore walls. |
 | | Ambush | `P EM AAA BBB` | If the attack wins, captures a noble of the beaten army. |
 | | Slaughter | `P BO AAA BBB` | The adversaries of the attack lose troops, whether it succeeds or not. |
+| | Reinforcement | `P RF TER` | Adds {{special_orders.effects.reinforcement_troops}} troop(s) to the army on `TER`, yours, an opponent's or a neutral army. Free, applied before the orders resolve; ignores the troop cap. |
 | | Assassination | `P AS HHH NNN` | Kills `NNN`, in secret. Also playable in winter. |
 | | Justice | `P JU HHH` | Executes `HHH` if they commissioned an assassination. Also playable in winter. |
 
@@ -1060,6 +1061,7 @@ card. Army orders are free.
 | `P SO NNN` · `P SO AAA - BBB` | Tunnel: escape · attack under the walls |
 | `P EM AAA BBB` | Ambush |
 | `P BO AAA BBB` | Slaughter |
+| `P RF TER` | Reinforcement |
 | `P AS HHH NNN` | Assassination (also in winter) |
 | `P JU HHH` | Justice (also in winter) |
 
@@ -1307,6 +1309,8 @@ the order of your sheet.
   your castle with the lowest code.
 - Ambush: the captured noble is the first in line of succession among those
   of the beaten army.
+- Reinforcement: refused, and the card is kept, if `TER` holds no army.
+  Troops above the cap are demobilized at the next winter.
 - Card resolution order: Tunnel, then Assassination, then Justice.
 
 ---

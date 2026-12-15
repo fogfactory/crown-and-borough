@@ -23,6 +23,7 @@ export type CardKind =
   | 'tunnel'
   | 'ambush'
   | 'slaughter'
+  | 'reinforcement'
   | 'assassination'
   | 'justice'
 
@@ -65,6 +66,7 @@ export type EventType =
   | 'tunnel'
   | 'ambush'
   | 'slaughter'
+  | 'reinforcement'
   | 'assassination'
   | 'justice'
   | 'assassination_revealed'

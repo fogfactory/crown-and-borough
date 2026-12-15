@@ -63,6 +63,7 @@ export type SlotKind =
   | 'foreignSettlement'
   | 'ownArmy'
   | 'foreignArmy'
+  | 'anyArmy'
   | 'adjacent'
   | 'region'
   | 'revoltTarget'
@@ -197,6 +198,7 @@ export function buildCodeIndex({
       ),
       ownArmy: ids(ownArmies),
       foreignArmy: ids(foreignArmies),
+      anyArmy: ids([...ownArmies, ...foreignArmies]),
       region: regions.map((region) => region.seed),
       revoltTarget: state.revoltTargets ?? [],
       noble: codesOf([...ownNobles, ...otherNobles]),
@@ -371,6 +373,7 @@ export const SPECIAL_SLOTS: Record<string, SlotKind[]> = {
   [play('justice')]: ['ownNoble'],
   [play('ambush')]: ['ownArmy', 'adjacent'],
   [play('slaughter')]: ['ownArmy', 'adjacent'],
+  [play('reinforcement')]: ['anyArmy'],
   // Revolt appeasement and tithe: no card of their own.
   'P AG': ['ownNoble', 'region'],
   'P AP': ['ownNoble', 'region'],

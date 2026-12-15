@@ -239,3 +239,17 @@ func TestParseDeckOrdersLeavesCardOrdersOut(t *testing.T) {
 		t.Errorf("ParseDeckOrders = %#v, %#v, want the discard only", parsed, parseErrors)
 	}
 }
+
+func TestParseDeckOrdersReinforcementTargetsATerritory(t *testing.T) {
+	game := orderTestState()
+	parsed, parseErrors := ParseDeckOrders("p rf BOI\nP RI ROS", game)
+	if len(parseErrors) != 0 || len(parsed) != 2 {
+		t.Fatalf("parsed = %#v, errors = %#v", parsed, parseErrors)
+	}
+	if parsed[0].Kind != models.CardKindReinforcement || parsed[0].TargetTerritoryID != "BOI" || parsed[1].Kind != models.CardKindReinforcement {
+		t.Errorf("reinforcement = %#v", parsed)
+	}
+	if _, parseErrors := ParseDeckOrders("P RF ZZZ", game); len(parseErrors) == 0 {
+		t.Error("an unknown territory was accepted")
+	}
+}

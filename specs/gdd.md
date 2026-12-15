@@ -485,6 +485,10 @@ simultanée des ordres d'armée :
   ses moulins et ses villages ; le Beau temps double leur production ;
 - la famine supprime les rations de terrain de sa région, sa rente
   seigneuriale et son revenu d'occupation ; la Récolte abondante les double ;
+- le Renfort (`P RF TER`) ajoute `special_orders.effects.reinforcement_troops`
+  troupe(s) à n'importe quelle armée, y compris neutre, sur `TER`, sans coût
+  en ressources et sans égard au plafond de troupes
+  ([`ordres-speciaux.md`](ordres-speciaux.md#renfort)) ;
 - la révolte est une carte bonus conditionnelle qui crée des armées `NEUTRAL`
   sur un territoire, ou qui rend `NEUTRAL` une armée affamée (section 5).
 

@@ -9,7 +9,7 @@ import (
 )
 
 var calamityKinds = []models.CardKind{models.CardKindPlague, models.CardKindBadWeather, models.CardKindFamine}
-var bonusKinds = []models.CardKind{models.CardKindFairWeather, models.CardKindAbundantHarvest, models.CardKindRevolt, models.CardKindSeigneurialTax, models.CardKindTunnel, models.CardKindAssassination, models.CardKindJustice, models.CardKindAmbush, models.CardKindSlaughter}
+var bonusKinds = []models.CardKind{models.CardKindFairWeather, models.CardKindAbundantHarvest, models.CardKindRevolt, models.CardKindSeigneurialTax, models.CardKindTunnel, models.CardKindAssassination, models.CardKindJustice, models.CardKindAmbush, models.CardKindSlaughter, models.CardKindReinforcement}
 
 // CalamityCardKinds returns the calamity kinds of the special deck in
 // canonical order. It is the single list shared by the balance weights, the
@@ -82,6 +82,10 @@ func (raw rawBalance) specialOrders(path string) (SpecialOrdersBalance, error) {
 	if err != nil {
 		return SpecialOrdersBalance{}, err
 	}
+	reinforcement, err := requiredPositiveInt(path, "special_orders.effects.reinforcement_troops", effects.ReinforcementTroops)
+	if err != nil {
+		return SpecialOrdersBalance{}, err
+	}
 	revoltMax, err := requiredPositiveInt(path, "special_orders.effects.revolt_army_max_size", effects.RevoltArmyMaxSize)
 	if err != nil {
 		return SpecialOrdersBalance{}, err
@@ -94,7 +98,7 @@ func (raw rawBalance) specialOrders(path string) (SpecialOrdersBalance, error) {
 		CalamityCardsPerSlot: *perSlot, CalamityOddsPercent: oddsPercent, BonusCardsReserve: reserve,
 		CalamitySlotRegionRatio: slotRegionRatio,
 		CalamityWeights:         calamityWeights, BonusWeights: bonusWeights,
-		Effects: SpecialOrderEffects{PlagueArmyDivisor: plagueDivisor, PlagueNobleMortalityPercentage: mortality, RevoltArmyMinSize: revoltMin, RevoltArmyMaxSize: revoltMax},
+		Effects: SpecialOrderEffects{PlagueArmyDivisor: plagueDivisor, PlagueNobleMortalityPercentage: mortality, RevoltArmyMinSize: revoltMin, RevoltArmyMaxSize: revoltMax, ReinforcementTroops: reinforcement},
 	}
 	for players := models.MinimumGamePlayers; players <= models.MaximumGamePlayers; players++ {
 		if _, ok := config.bonusCardsFor(players); !ok {

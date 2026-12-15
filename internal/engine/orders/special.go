@@ -188,6 +188,15 @@ func parseDeckOrderLine(line string, lineNumber int, game *models.GameState) (mo
 		}
 		return models.DeckOrder{Type: models.DeckOrderTypePlay, Kind: kind, TargetTerritoryID: target}, nil
 	}
+	if kind == models.CardKindReinforcement {
+		// "P RF TER": the army standing on TER receives the reinforcement;
+		// that TER holds an army is checked later by CanPlay.
+		if !isTerritory(game, target) {
+			error := parseMessage(lineNumber, ParseCodeSpecialRegion, i18n.DeckOrderRegionUnknown, fields[2])
+			return models.DeckOrder{}, &error
+		}
+		return models.DeckOrder{Type: models.DeckOrderTypePlay, Kind: kind, TargetTerritoryID: target}, nil
+	}
 	if kind == models.CardKindSeigneurialTax {
 		// TER is a fief capital here, by exception to the usual "TER is a
 		// region's seed village" rule (titres.md "Taxe seigneuriale"):
@@ -356,6 +365,8 @@ func parseSpecialKind(value string, lineNumber int) (models.CardKind, *ParseErro
 		"TT": models.CardKindSeigneurialTax,
 		"SO": models.CardKindTunnel,
 		"TU": models.CardKindTunnel,
+		"RF": models.CardKindReinforcement,
+		"RI": models.CardKindReinforcement,
 		"EM": models.CardKindAmbush,
 		"AM": models.CardKindAmbush,
 		"BO": models.CardKindSlaughter,

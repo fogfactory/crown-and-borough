@@ -9,6 +9,7 @@ const CARD_KIND_ORDER: CardKind[] = [
   'tunnel',
   'ambush',
   'slaughter',
+  'reinforcement',
   'assassination',
   'justice',
   'plague',
@@ -47,6 +48,7 @@ const SHORT_CODES: Record<CardKind, string> = {
   tunnel: 'SO',
   ambush: 'EM',
   slaughter: 'BO',
+  reinforcement: 'RF',
   assassination: 'AS',
   justice: 'JU',
 }
@@ -66,6 +68,7 @@ const CARD_SHORT_KEYS: Record<CardKind, MessageKey> = {
   tunnel: 'card.short.tunnel',
   ambush: 'card.short.ambush',
   slaughter: 'card.short.slaughter',
+  reinforcement: 'card.short.reinforcement',
   assassination: 'card.short.assassination',
   justice: 'card.short.justice',
 }
@@ -81,6 +84,7 @@ const CARD_NAME_KEYS: Record<CardKind, MessageKey> = {
   tunnel: 'card.tunnel',
   ambush: 'card.ambush',
   slaughter: 'card.slaughter',
+  reinforcement: 'card.reinforcement',
   assassination: 'card.assassination',
   justice: 'card.justice',
 }
@@ -122,6 +126,7 @@ const SPECIAL_CARD_HELP_KEYS: Record<CardKind, MessageKey> = {
   tunnel: 'cardHelp.tunnel',
   ambush: 'cardHelp.ambush',
   slaughter: 'cardHelp.slaughter',
+  reinforcement: 'cardHelp.reinforcement',
   assassination: 'cardHelp.assassination',
   justice: 'cardHelp.justice',
 }
