@@ -1,5 +1,136 @@
 # Changelog
 
+## [2.0.0](https://github.com/fogfactory/crown-and-borough/compare/v1.16.0...v2.0.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **heraldry:** let online players choose their arms in the lobby
+* **dames:** the serialized dignity value chevalier_d_eon becomes d_eon.
+* **rumors:** rumor keys rumor.calamity.* and rumor.assassination.killing are renamed under rumor.always.*, and RumorReport.kind is removed.
+* **engine:** add the troop cap ([#928](https://github.com/fogfactory/crown-and-borough/issues/928))
+* **economy:** supply grid, winter handout, reworked transfers and map layers
+* **economy:** produce villages and mills into local stocks
+* **economy:** pay seigneurial rent and occupation income
+* **engine:** stored games holding hold, join or disperse chains no longer load; the chain field pendingDisperse and the dispersion event kind are gone.
+* **engine:** tag borders with tactical kinds and restrict each reach
+* **web:** map territories carry `borders: [{id, kind}]` instead of `adjacencies` and `impassable`.
+* **elections:** state, API, chat and Firestore game document gain CalendarPosition fields (calendarTurn, phase; turnPhase in Firestore) and drop candidacyTurn/candidacy; the report header drops calendarTurn; winter sheets no longer accept candidacy lines.
+* **engine:** unify rituals, add the Enchanteresse and rework information dignities
+* **balance:** size the calamity deck from the region count
+* **mapgen:** the same seed now generates a different map
+
+### ux
+
+* **dames:** rename chevalier d'Éon to d'Éon ([5ee9644](https://github.com/fogfactory/crown-and-borough/commit/5ee96441fff485f1a95a77c24efd0e63f25f005c))
+
+
+### Features
+
+* **balance:** size the calamity deck from the region count ([37afc94](https://github.com/fogfactory/crown-and-borough/commit/37afc94bee71d94a54b9043903c4eee712580b4e))
+* **calamities:** draw cards each action turn and assign calamities in winter ([7cf0a1f](https://github.com/fogfactory/crown-and-borough/commit/7cf0a1f5897245c04cb114cdec1dfa0d55e93eff))
+* **calamities:** tell how full the next year is in the turn report ([e89177b](https://github.com/fogfactory/crown-and-borough/commit/e89177b9a25e0f948eb9a08a0935a60a77d70678))
+* **calamities:** tell how full the next year is in the turn report ([adefb19](https://github.com/fogfactory/crown-and-borough/commit/adefb190f935bd59c870584c747a11a392d2b9f1))
+* **cards:** add reinforcement card ([#932](https://github.com/fogfactory/crown-and-borough/issues/932)) ([fe25b38](https://github.com/fogfactory/crown-and-borough/commit/fe25b389b0d916f91086104c4377ed3611f109e1))
+* **cards:** add reinforcement card ([#932](https://github.com/fogfactory/crown-and-borough/issues/932)) ([262c774](https://github.com/fogfactory/crown-and-borough/commit/262c774f406cde9738ea5804b7d93c60ac1eba2f))
+* **demo:** add a frontiers scenario and say which border each rule crosses ([ab271e4](https://github.com/fogfactory/crown-and-borough/commit/ab271e4033b4b7b6149b0fac032ef81ae083597a))
+* **economy:** pay seigneurial rent and occupation income ([521f1bf](https://github.com/fogfactory/crown-and-borough/commit/521f1bf9f06abfb617d76fdc077b7ed146eed506)), refs [#927](https://github.com/fogfactory/crown-and-borough/issues/927)
+* **economy:** produce villages and mills into local stocks ([ba0c281](https://github.com/fogfactory/crown-and-borough/commit/ba0c2813a213f5c920234a659850ca3c983f9c51)), refs [#927](https://github.com/fogfactory/crown-and-borough/issues/927)
+* **economy:** supply grid, winter handout, reworked transfers and map layers ([7f8f916](https://github.com/fogfactory/crown-and-borough/commit/7f8f916113bed02568cef9ea4042ea942dc80d77)), refs [#927](https://github.com/fogfactory/crown-and-borough/issues/927)
+* **elections:** add a call to candidacies before winter ([855c056](https://github.com/fogfactory/crown-and-borough/commit/855c0562cd47b4c0e4274d4b17665682aa174c0c))
+* **elections:** publish who voted for whom in the winter report ([4c97d89](https://github.com/fogfactory/crown-and-borough/commit/4c97d8900ed3c8302c4078d84a2a354574bc7e86))
+* **engine:** add a troop cap bonus per fief rank and protect the last troop of a noble army ([#928](https://github.com/fogfactory/crown-and-borough/issues/928)) ([e64dce9](https://github.com/fogfactory/crown-and-borough/commit/e64dce93c77a33190d48ded1c9599e7b668eed8a))
+* **engine:** add the butchery bonus card ([#930](https://github.com/fogfactory/crown-and-borough/issues/930)) ([49fd4ed](https://github.com/fogfactory/crown-and-borough/commit/49fd4edaf992ea3d76a1feb02d12f0b0e06bd8c8))
+* **engine:** add the slaughter bonus card ([d0032d5](https://github.com/fogfactory/crown-and-borough/commit/d0032d534285c6da95b1f44621496eb3739b24dd))
+* **engine:** add the troop cap ([#928](https://github.com/fogfactory/crown-and-borough/issues/928)) ([f0843ca](https://github.com/fogfactory/crown-and-borough/commit/f0843cab5acb5ef6ddee68b0e50087a5319b0470))
+* **engine:** remove the H, J and D orders ([fe4bc0b](https://github.com/fogfactory/crown-and-borough/commit/fe4bc0bfdec7754d7b7455831e837c279da3359d))
+* **engine:** sacrifice troops on attack orders ([f9071f1](https://github.com/fogfactory/crown-and-borough/commit/f9071f15ab777d3d83dbe14a6662be20e44e6494))
+* **engine:** sacrifice troops on attack orders ([#917](https://github.com/fogfactory/crown-and-borough/issues/917)) ([d391f91](https://github.com/fogfactory/crown-and-borough/commit/d391f911170cad9f3947d4dccb921d1bc4718c87))
+* **engine:** tag borders with tactical kinds and restrict each reach ([0c00803](https://github.com/fogfactory/crown-and-borough/commit/0c0080351b43b794926a48a5759555ada80221c5))
+* **engine:** unify rituals, add the Enchanteresse and rework information dignities ([07cd96b](https://github.com/fogfactory/crown-and-borough/commit/07cd96b5b4e63d102de953835acaf9def9e195e7))
+* **heraldry:** let online players choose their arms in the lobby ([c80a33a](https://github.com/fogfactory/crown-and-borough/commit/c80a33aecfbebf22b54197ea49aab8c91dad6d35)), refs [#918](https://github.com/fogfactory/crown-and-borough/issues/918)
+* **heraldry:** show the house meuble on every shield and share the glyphs ([bc3b720](https://github.com/fogfactory/crown-and-borough/commit/bc3b7207ba6de8a885d44763b836ba4a2ac58a0a))
+* **mapgen:** generate square maps and publish the reference territory area ([8a3c720](https://github.com/fogfactory/crown-and-borough/commit/8a3c720bd2e8debd59dfa66802fa44c22f3a0f9f)), refs [#931](https://github.com/fogfactory/crown-and-borough/issues/931)
+* **online:** let the observer host view the game as a house ([0e3391d](https://github.com/fogfactory/crown-and-borough/commit/0e3391d738820c6bcdd03d737483b800e55143d3))
+* **online:** let the observer host view the game as a house ([073a2bf](https://github.com/fogfactory/crown-and-borough/commit/073a2bf75691c818e0e598316850c294be9e7bce))
+* **orders:** add a turn rhythm with automatic sealing at the deadline ([6192e95](https://github.com/fogfactory/crown-and-borough/commit/6192e950defe6ff7b1a51c3e791e0512ad761be2))
+* **orders:** name the houses without orders and localize the reports ([08f95d1](https://github.com/fogfactory/crown-and-borough/commit/08f95d1b0fd9e545fca473e60b6f0a0250b3e0bc))
+* **orders:** report the orders set aside by an automatic sealing ([b3e7b4a](https://github.com/fogfactory/crown-and-borough/commit/b3e7b4a185c50196e4da6f090f5288aa0f628c7e))
+* **orders:** turn rhythm with automatic sealing at the deadline ([de2e787](https://github.com/fogfactory/crown-and-borough/commit/de2e787d05758ec649f168bc54926d9a5233fc3f))
+* **orders:** turn the cardinal purchase into a bid ([9abd194](https://github.com/fogfactory/crown-and-borough/commit/9abd194b77446767a44c34da1d60aa9b1be54d28))
+* **orders:** turn the cardinal purchase into a bid ([6e3403e](https://github.com/fogfactory/crown-and-borough/commit/6e3403e9b6a954ba5b1fc4d1792bf7acab486474))
+* **report:** show the spy's hand in the turn report and word rituals in plain language ([1b453bf](https://github.com/fogfactory/crown-and-borough/commit/1b453bf7625ae8c69bdace4b9d1dfcabd4fb6ab8))
+* **rumors:** draw a few rumors per player ([22be07a](https://github.com/fogfactory/crown-and-borough/commit/22be07abe9a358bfc79fe27d6ae726eabde5d585))
+* **victory:** size thresholds on fiefs of 3 and score hostages ([ba19282](https://github.com/fogfactory/crown-and-borough/commit/ba192824074c512b1f1508bde0f33cdb4b28b9d3))
+* **victory:** size thresholds on fiefs of 3 and score hostages ([8207f50](https://github.com/fogfactory/crown-and-borough/commit/8207f50ace3a752493a0397ef8c76c77a4446470)), refs [#934](https://github.com/fogfactory/crown-and-borough/issues/934)
+* **web:** draw tagged borders as lakes, marshes and mountains ([fed8de0](https://github.com/fogfactory/crown-and-borough/commit/fed8de00b89ffae8861effaf70f0c47233be06a1))
+* **web:** follow the winter draft on the map with one net troop badge ([1ffd98d](https://github.com/fogfactory/crown-and-borough/commit/1ffd98d4a89e37f166211e88fc2523d857e74d0f))
+* **web:** rituals, Eon recruitment and spy hand as cards ([0bf4c9d](https://github.com/fogfactory/crown-and-borough/commit/0bf4c9d0473555634cf6344c01a93ec5ad6e360c))
+* **web:** show defensive supports as a shield on the link and a total shield ([95b80f0](https://github.com/fogfactory/crown-and-borough/commit/95b80f0078a8854592455fdbe7677019d86e4530))
+
+
+### Bug Fixes
+
+* **demo:** forge the world scenario on any map; build the rules table of contents from the source ([8058e7c](https://github.com/fogfactory/crown-and-borough/commit/8058e7ca478f38c75d3bd4d1d8535656d756f4c2))
+* **deps:** update module cloud.google.com/go/firestore to v1.30.0 ([#1029](https://github.com/fogfactory/crown-and-borough/issues/1029)) ([2e7c0c1](https://github.com/fogfactory/crown-and-borough/commit/2e7c0c1d5fe38099398acf682e2f7df32541bfeb))
+* **deps:** update module golang.org/x/text to v0.45.0 ([#984](https://github.com/fogfactory/crown-and-borough/issues/984)) ([cfe3a44](https://github.com/fogfactory/crown-and-borough/commit/cfe3a448ed44ab615f2b357f0a913f4bdf55d0d9))
+* **deps:** update module google.golang.org/api to v0.318.0 ([#993](https://github.com/fogfactory/crown-and-borough/issues/993)) ([739bfbd](https://github.com/fogfactory/crown-and-borough/commit/739bfbd9a6f813a09e7dec6dbe36dc4a65812ef5))
+* **deps:** update module google.golang.org/api to v0.319.0 ([#1020](https://github.com/fogfactory/crown-and-borough/issues/1020)) ([8cf6d59](https://github.com/fogfactory/crown-and-borough/commit/8cf6d591a3150670624adb4ff63d320e45717d14))
+* **deps:** update module google.golang.org/grpc to v1.85.1 ([#980](https://github.com/fogfactory/crown-and-borough/issues/980)) ([bac7291](https://github.com/fogfactory/crown-and-borough/commit/bac7291335aa9e81ef93ca4b5368720762c0910f))
+* **deps:** update module google.golang.org/grpc to v1.86.0 ([#995](https://github.com/fogfactory/crown-and-borough/issues/995)) ([84b951a](https://github.com/fogfactory/crown-and-borough/commit/84b951ad66db0f1770abf56ddae9e5cb17918741))
+* **economy:** cut supply links and flux by armies only ([7b3caec](https://github.com/fogfactory/crown-and-borough/commit/7b3caec8ce181b89d0337347e734d12f6e9488af))
+* **economy:** cut the supply flux like the grid links and order winter checks ([e3a5ad1](https://github.com/fogfactory/crown-and-borough/commit/e3a5ad15c4de526f95b305f53d7a234a54f85243))
+* **economy:** draw supply lines as curves and size the mills demo army ([c078376](https://github.com/fogfactory/crown-and-borough/commit/c0783762a0fc3fb43ee60b01bdae1ed467f95cc6))
+* **economy:** explain the winter estimate and conservation, highlight payment lines ([bd39a94](https://github.com/fogfactory/crown-and-borough/commit/bd39a941bf90cd639613e89f09f7757a668b5330))
+* **economy:** QA of the supply grid, transfer reports and map layers ([cfd1097](https://github.com/fogfactory/crown-and-borough/commit/cfd10975f0ff253fbb4b0ba7785bedaf2dec865e))
+* **economy:** report transfers and warn on interceptable routes ([865bfa6](https://github.com/fogfactory/crown-and-borough/commit/865bfa6fdec37e38d61c7b53014221852fd6729f))
+* **economy:** rework supply grid rules and map layers ([6fbb2f1](https://github.com/fogfactory/crown-and-borough/commit/6fbb2f1323762fc18ee7c859bc93f28c69e2a680))
+* **economy:** winter grid layer, grid-based winter payments and order line numbers ([0499e05](https://github.com/fogfactory/crown-and-borough/commit/0499e05ac09775b02940b52cd61ebbde89be9a66))
+* **engine:** loop pillage repeats until nothing is left to pillage ([7fd61d1](https://github.com/fogfactory/crown-and-borough/commit/7fd61d146df4415867bd6e01b2f8173ed2f102a1))
+* **engine:** loop pillage repeats until nothing is left to pillage ([62ee9dc](https://github.com/fogfactory/crown-and-borough/commit/62ee9dc1a4d8dcecb53cfff43344c6cc34652299))
+* **engine:** show the stake in order views and require a holding captor ([#917](https://github.com/fogfactory/crown-and-borough/issues/917)) ([a2429d7](https://github.com/fogfactory/crown-and-borough/commit/a2429d7b27f49081deb8362658e8493102526329))
+* **preview:** count the discards of the sheet when previewing T N ([15fc963](https://github.com/fogfactory/crown-and-borough/commit/15fc963b0e85191b287d36b4a08827455f6a47fc))
+* **rituals:** word the Enchanteresse and Astrologue outcomes by dignity ([8483089](https://github.com/fogfactory/crown-and-borough/commit/84830890f55b3fdd8d4f5a7e0be22a0c01f16306))
+* **web:** count the command bonus only when a free noble stands with the army ([62dc694](https://github.com/fogfactory/crown-and-borough/commit/62dc694082a6a6176637b14332fe0059086cbf08)), refs [#911](https://github.com/fogfactory/crown-and-borough/issues/911)
+* **web:** keep the generic label for unknown investment kinds ([b84330f](https://github.com/fogfactory/crown-and-borough/commit/b84330fb628bcd4f7a87003aa8fb5e563f8ac9b3))
+* **web:** show the real strength of supports and redraw defensive supports ([df8ee98](https://github.com/fogfactory/crown-and-borough/commit/df8ee98254836c1b8218932a5a5371258e082465))
+
+
+### Performance
+
+* **models:** make BorderKind.Allows a switch ([e28e59c](https://github.com/fogfactory/crown-and-borough/commit/e28e59ccd46aa5c07c5bfa7bb337f46af0d331a1))
+
+
+### Documentation
+
+* **economy:** fix anchors, winter sequence and deduplicate grid rules ([ccba3b3](https://github.com/fogfactory/crown-and-borough/commit/ccba3b307b6b3f442d5cdb49c33d52ecbce0892f))
+* **economy:** rent, occupation income, production and supply grid ([1ca19ff](https://github.com/fogfactory/crown-and-borough/commit/1ca19ff29ac0b4886059d1de449644fde7847cd2))
+* **economy:** rent, occupation income, production and supply grid ([9924ab7](https://github.com/fogfactory/crown-and-borough/commit/9924ab7f6de22a51db1c14a7abeea1e3d56c39ba))
+* **information:** describe the current disclosure of information ([37b29ba](https://github.com/fogfactory/crown-and-borough/commit/37b29baa372c73635158374679b0e7074e0dd9f8))
+* **rules:** audit and restructure the player rules ([89d4396](https://github.com/fogfactory/crown-and-borough/commit/89d4396614349470f3ef1f9f7919307ecc570b92))
+* **rules:** audit and restructure the player rules ([c77f7a8](https://github.com/fogfactory/crown-and-borough/commit/c77f7a8a13a245cb44482ee63efd3e7e55451f61))
+* **rules:** describe border types and per-order suggestions ([f84aa35](https://github.com/fogfactory/crown-and-borough/commit/f84aa35aa8c3c8713c445a44896a76036a46ab8e))
+* **rules:** describe the D S/E/A rituals and the Enchanteresse ([01d292e](https://github.com/fogfactory/crown-and-borough/commit/01d292e7bc0b6411f3656f6ee70129e35799a352))
+* **rules:** reflow the troop cap rules and describe the map badges ([#928](https://github.com/fogfactory/crown-and-borough/issues/928)) ([4da9f2b](https://github.com/fogfactory/crown-and-borough/commit/4da9f2b9f7e3a49aa65a9f53b60ca5a8c8634a57))
+* **rules:** tidy the order syntax, drop change-history wording and the supply cost formula ([7c0261e](https://github.com/fogfactory/crown-and-borough/commit/7c0261eee0cd72e13009b228036b98a88c773766))
+* **specs:** align the gdd, the butchery spec and the player rules ([#930](https://github.com/fogfactory/crown-and-borough/issues/930)) ([939e65a](https://github.com/fogfactory/crown-and-borough/commit/939e65a79891c22b496446f253c14913cfb040eb))
+* **specs:** describe rituals, Eon recruitment and information dignities ([c7fbf0e](https://github.com/fogfactory/crown-and-borough/commit/c7fbf0e588a98342c64c325a39d4d52d3829f456))
+* **specs:** describe the draft-following marks and the net troop badge ([#928](https://github.com/fogfactory/crown-and-borough/issues/928)) ([d41f01b](https://github.com/fogfactory/crown-and-borough/commit/d41f01b6b67f871fdd2f35db3263ef82c487af0f))
+* **specs:** fold per-turn calamity rules into the reference specs ([af5244a](https://github.com/fogfactory/crown-and-borough/commit/af5244a904b030934dd6520d76ddb623a798118b))
+* **specs:** specify army sacrifice on attack orders ([#917](https://github.com/fogfactory/crown-and-borough/issues/917)) ([1832f23](https://github.com/fogfactory/crown-and-borough/commit/1832f230480c4c87daa5824c5f6d7ee6df89dd80))
+* **specs:** specify per-turn calamity draws ([cf17435](https://github.com/fogfactory/crown-and-borough/commit/cf174356376b968cdf9ed18d276bc066b07ac923))
+* **specs:** specify tactical variants of impassable borders ([12ecd43](https://github.com/fogfactory/crown-and-borough/commit/12ecd437844f039a8551cf73ace845e2e919a831))
+* **specs:** specify the butchery card ([#930](https://github.com/fogfactory/crown-and-borough/issues/930)) ([bda131e](https://github.com/fogfactory/crown-and-borough/commit/bda131ed6cf15296011c7c1a9a455ebba9e56054))
+
+
+### Refactoring
+
+* **elections:** simplify the ballots tracking and drop a dead demo helper ([7a22c92](https://github.com/fogfactory/crown-and-borough/commit/7a22c92cff34fdaf79e1c284c76fc31d17405213))
+* **engine:** rename the butchery card to slaughter ([#930](https://github.com/fogfactory/crown-and-borough/issues/930)) ([258dd5d](https://github.com/fogfactory/crown-and-borough/commit/258dd5df8a6c1bf96c3583635c0fc7edb528629e))
+* **engine:** share the occupied-by-other test and cache the winter grids ([c295ceb](https://github.com/fogfactory/crown-and-borough/commit/c295ceb1ad6051a56304c23d11c2da72582174d1))
+* **web:** hoist the troop line predicate out of the territory loop ([3760aec](https://github.com/fogfactory/crown-and-borough/commit/3760aecce106daca031d9ef2da1afe0883c12cad))
+* **web:** simplify defensive support rendering after review ([218e9e8](https://github.com/fogfactory/crown-and-borough/commit/218e9e81887bc23fbf39a326e243031857aab10a))
+
 ## [1.16.0](https://github.com/fogfactory/crown-and-borough/compare/v1.15.0...v1.16.0) (2026-12-02)
 
 
