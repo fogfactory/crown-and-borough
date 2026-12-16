@@ -11,8 +11,20 @@ import {
 } from '@/lib/order-suggestions'
 import type { StateData, Territory, WinterAids } from '@/types'
 
-function territory(id: string, name: string, adjacencies: string[] = [], village = false): Territory {
-  return { id, name, terrain: 'plain', village, points: [], adjacencies, impassable: [] }
+function territory(
+  id: string,
+  name: string,
+  adjacencies: string[] = [],
+  village = false,
+): Territory {
+  return {
+    id,
+    name,
+    terrain: 'plain',
+    village,
+    points: [],
+    borders: adjacencies.map((id) => ({ id, kind: 'none' as const })),
+  }
 }
 
 const territories = [
@@ -25,10 +37,20 @@ const territories = [
 const army = (owner: string) => ({ owner, size: 1, chain: null })
 const state = {
   territories: [
-    { id: 'RVE', owner: 'P1', army: army('P1'), infrastructures: [{ type: 'castle', level: 1 }] },
+    {
+      id: 'RVE',
+      owner: 'P1',
+      army: army('P1'),
+      infrastructures: [{ type: 'castle', level: 1 }],
+    },
     { id: 'ECP', owner: null, army: null, infrastructures: [] },
     { id: 'RLG', owner: 'P1', army: null, infrastructures: [] },
-    { id: 'REV', owner: 'P2', army: army('P2'), infrastructures: [{ type: 'village', level: 1 }] },
+    {
+      id: 'REV',
+      owner: 'P2',
+      army: army('P2'),
+      infrastructures: [{ type: 'village', level: 1 }],
+    },
   ],
   nobles: [
     { code: 'RAI', name: 'Rainaud', owner: 'P1' },
@@ -53,7 +75,11 @@ const index = buildCodeIndex({
   calamities: [{ code: 'PE', name: 'Peste' }],
   aids: {
     excommunicable: [{ code: 'ROB' }],
-    rituals: [{ noble: 'RAI', region: 'R1' }],
+    rituals: [
+      { noble: 'RAI', dignity: 'witch', region: 'R1' },
+      { noble: 'ROB', dignity: 'enchantress', region: 'R1' },
+      { noble: 'ALI', dignity: 'astrologer', region: 'R1' },
+    ],
   } as unknown as WinterAids,
 })
 const codes = (word: string, slot?: string[]) =>
@@ -105,25 +131,66 @@ describe('suggestCodes', () => {
 
 describe('chain suggestions', () => {
   it('opens a chain on the armies, the player first', () => {
-    expect(chainCodes('')).toEqual(['RVE', 'REV'])
-    expect(chainCodes('RAI\n')).toEqual(['RVE', 'REV'])
-    expect(chainCodes('H ')).toEqual(['RVE', 'REV'])
+    expect(chainCodes('')).toEqual(['RVE'])
+    expect(chainCodes('RAI\n')).toEqual(['RVE'])
+    expect(chainCodes('P ')).toEqual(['RVE'])
   })
 
-  it('offers the neighbours after a move and the position or a neighbour in a dispersion', () => {
+  it('offers the neighbours after a move and the position or a neighbour in a maneuver', () => {
     expect(chainCodes('RVE A ')).toEqual(['ECP', 'RLG'])
-    expect(chainCodes('RVE D ')).toEqual(['RVE', 'ECP', 'RLG'])
-    expect(chainCodes('RVE S RLG - ')).toEqual(['RVE'])
+    expect(chainCodes('RVE M ')).toEqual(['RVE', 'ECP', 'RLG'])
+    expect(chainCodes('RVE S RLG - ')).toEqual([])
+  })
+
+  it('offers each order the neighbours it can cross: only M crosses a lake', () => {
+    const kinds = ['none', 'marsh', 'lake', 'mountains'] as const
+    const mixed = buildCodeIndex({
+      territories: [
+        {
+          ...territory('RVE', 'Rochevent'),
+          borders: [
+            { id: 'PLA', kind: kinds[0] },
+            { id: 'MAR', kind: kinds[1] },
+            { id: 'LAC', kind: kinds[2] },
+            { id: 'MON', kind: kinds[3] },
+          ],
+        },
+        territory('PLA', 'Plaine', ['FAR']),
+        territory('MAR', 'Marais', ['FAR']),
+        territory('FAR', 'Lointain', ['PLA', 'MAR']),
+        territory('LAC', 'Lac'),
+        territory('MON', 'Monts'),
+      ],
+      state,
+      player: 'P1',
+      regions: [],
+      nobleCards: [],
+      specialCards: [],
+      calamities: [],
+      aids: { excommunicable: [], rituals: [] } as unknown as WinterAids,
+    })
+    const suggest = (textBefore: string) =>
+      chainSuggester(mixed)('', textBefore).map((suggestion) => suggestion.code)
+    expect(suggest('RVE A ')).toEqual(['PLA'])
+    // A support: the army on a support neighbour, or one two steps away that
+    // attacks a support neighbour.
+    expect(suggest('RVE S ')).toEqual(['PLA', 'MAR', 'FAR'])
+    // Then the territory `XXX` supports into and `YYY` attacks.
+    expect(suggest('RVE S FAR - ')).toEqual(['PLA', 'MAR'])
+    expect(suggest('RVE S PLA - ')).toEqual([])
+    expect(suggest('RVE M ')).toEqual(['RVE', 'PLA', 'MAR', 'LAC'])
+    // The head of a line is always an army of the player.
+    expect(suggest('(RVE S PLA)\n')).toEqual(['RVE'])
   })
 
   it('follows the army along the chain', () => {
     expect(chainCodes('RVE A ECP\n')).toEqual(['ECP', 'RVE'])
-    expect(chainCodes('(RVE S ECP)\n')).toEqual(['RVE', 'ECP', 'RLG'])
+    expect(chainCodes('(RVE S ECP)\n')).toEqual(['RVE'])
   })
 
-  it('follows the army to the last destination of a dispersion', () => {
-    expect(chainCodes('RVE D ECP RLG\n')).toEqual(['RLG', 'RVE'])
-    expect(chainCodes('RVE D RLG* ECP\n')).toEqual(['ECP', 'RVE'])
+  it('follows the army to the last destination of a maneuver', () => {
+    expect(chainCodes('RVE M ECP RLG\n')).toEqual(['RLG', 'RVE'])
+    expect(chainCodes('RVE M RLG* ECP\n')).toEqual(['ECP', 'RVE'])
   })
 
   it('expects no code at the verb', () => {
@@ -146,11 +213,48 @@ describe('winter suggestions', () => {
     expect(winterCodes('H N RAI ')).toEqual(['REV'])
   })
 
+  it('offers the Éon card after a recruit only when a lady card is in hand', () => {
+    const eonCard = {
+      code: 'EON',
+      name: "D'Éon",
+      kind: 'dignity' as const,
+      dignity: 'd_eon' as const,
+    }
+    const suggest = (nobleCards: Parameters<typeof buildCodeIndex>[0]['nobleCards']) =>
+      sheetSuggester(
+        buildCodeIndex({ territories, state, player: 'P1', nobleCards }),
+        WINTER_SLOTS,
+      )
+    const lady = {
+      code: 'ALI',
+      name: 'Aliénor',
+      kind: 'noble' as const,
+      sex: 'female' as const,
+    }
+    const knight = {
+      code: 'ROL',
+      name: 'Roland',
+      kind: 'noble' as const,
+      sex: 'male' as const,
+    }
+    const after = (
+      nobleCards: Parameters<typeof buildCodeIndex>[0]['nobleCards'],
+      text: string,
+    ) => suggest(nobleCards)('', text).map((suggestion) => suggestion.code)
+    expect(after([lady, eonCard], 'R N ALI RVE ')).toEqual(['EON'])
+    expect(after([knight, eonCard], 'R N ROL RVE ')).toEqual([])
+    expect(after([lady], 'R N ALI RVE ')).toEqual([])
+    // The Éon card is no dignity card of a `D N` order.
+    expect(after([lady, eonCard], 'D N RAI ')).toEqual([])
+  })
+
   it('reads the title orders in the winter aids', () => {
     expect(winterCodes('X E ')).toEqual(['ROB'])
-    expect(winterCodes('S R ')).toEqual(['RAI'])
-    expect(winterCodes('S R RAI ')).toEqual(['PE'])
-    expect(winterCodes('S R RAI ', 'PE')).toEqual([])
+    expect(winterCodes('D S ')).toEqual(['RAI'])
+    expect(winterCodes('D E ')).toEqual(['ROB'])
+    expect(winterCodes('D A ')).toEqual(['ALI'])
+    expect(winterCodes('D S RAI ')).toEqual(['PE'])
+    expect(winterCodes('D S RAI ', 'PE')).toEqual([])
   })
 
   it('repeats the territories of a new fief and offers neighbours to annex', () => {
@@ -165,5 +269,9 @@ describe('special card suggestions', () => {
     expect(specialCodes('P BT ')).toEqual(['RLG'])
     expect(specialCodes('P RE ')).toEqual(['ECP'])
     expect(specialCodes('P AS RAI ')).toEqual(['ROB'])
+  })
+
+  it('offers only the cells holding an army, own or not, for a reinforcement', () => {
+    expect(specialCodes('P RF ')).toEqual(['RVE', 'REV'])
   })
 })

@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
 // APIError is an error answer of the game server.
@@ -141,11 +143,12 @@ func (c *gameClient) SetDisplayName(ctx context.Context, name string) error {
 }
 
 type GameDetail struct {
-	ID         string       `json:"id"`
-	Name       string       `json:"name"`
-	Status     string       `json:"status"`
-	Turn       int          `json:"turn"`
-	Season     string       `json:"season"`
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Status string `json:"status"`
+	// CalendarPosition is flattened; on the candidacy turn (Season then names
+	// the winter it precedes) the league logs the phase.
+	models.CalendarPosition
 	Winner     string       `json:"winner"`
 	Players    []PlayerSlot `json:"players"`
 	InviteCode string       `json:"inviteCode"`
@@ -193,8 +196,24 @@ func (c *gameClient) Map(ctx context.Context, id string) (MapData, error) {
 	return data, err
 }
 
-func (c *gameClient) State(ctx context.Context, id string) (map[string]any, error) {
-	var state map[string]any
+// StateView is the state a house sees: the calendar position decoded once, and
+// the rest of the document as the prompt renders it.
+type StateView struct {
+	models.CalendarPosition
+	Raw map[string]any
+}
+
+// UnmarshalJSON reads the calendar position and the whole document from one
+// body.
+func (s *StateView) UnmarshalJSON(data []byte) error {
+	if err := json.Unmarshal(data, &s.CalendarPosition); err != nil {
+		return err
+	}
+	return json.Unmarshal(data, &s.Raw)
+}
+
+func (c *gameClient) State(ctx context.Context, id string) (StateView, error) {
+	var state StateView
 	err := c.do(ctx, http.MethodGet, "/api/games/"+id+"/state", nil, &state)
 	return state, err
 }
@@ -265,15 +284,11 @@ func (c *gameClient) ForceResolve(ctx context.Context, id string) error {
 
 // ChatMessage mirrors the server message.
 type ChatMessage struct {
-	ID      string `json:"id"`
-	Channel string `json:"channel"`
-	Author  string `json:"authorHouseId"`
-	Body    string `json:"body"`
-	Turn    struct {
-		Number int    `json:"number"`
-		Season string `json:"season"`
-		Year   int    `json:"year"`
-	} `json:"turn"`
+	ID      string                  `json:"id"`
+	Channel string                  `json:"channel"`
+	Author  string                  `json:"authorHouseId"`
+	Body    string                  `json:"body"`
+	Turn    models.CalendarPosition `json:"turn"`
 }
 
 // Messages returns the newest messages of a channel ("public" or the other
@@ -297,19 +312,38 @@ func (c *gameClient) PostMessage(ctx context.Context, id, channel, body string) 
 	return c.do(ctx, http.MethodPost, "/api/games/"+id+"/messages", map[string]string{"channel": channel, "body": body}, nil)
 }
 
-// MapData is the static map: adjacencies and terrain of every territory.
+// MapData is the static map: borders and terrain of every territory.
 type MapData struct {
 	Territories []MapTerritory `json:"territories"`
 	Regions     []MapRegion    `json:"regions"`
 }
 
 type MapTerritory struct {
-	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Terrain     string   `json:"terrain"`
-	Village     bool     `json:"village"`
-	Adjacencies []string `json:"adjacencies"`
-	Impassable  []string `json:"impassable"`
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Terrain string `json:"terrain"`
+	Village bool   `json:"village"`
+	// Borders lists the neighbors, each tagged with its kind: "none" (attack,
+	// support and manoeuvre), "marsh" (support and manoeuvre), "lake"
+	// (manoeuvre only) or "mountains" (nothing).
+	Borders []MapBorder `json:"borders"`
+}
+
+// MapBorder is the border with a neighbor and what it allows.
+type MapBorder struct {
+	ID   string `json:"id"`
+	Kind string `json:"kind"`
+}
+
+// bordersOf lists the neighbors across borders of the given kind.
+func (t MapTerritory) bordersOf(kind string) []string {
+	var ids []string
+	for _, border := range t.Borders {
+		if border.Kind == kind {
+			ids = append(ids, border.ID)
+		}
+	}
+	return ids
 }
 
 type MapRegion struct {

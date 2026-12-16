@@ -9,6 +9,7 @@ import { withText } from '@/test/text'
 const state: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [
     {
       id: 'P1',

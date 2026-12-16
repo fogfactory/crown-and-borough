@@ -9,6 +9,11 @@ import (
 	"strconv"
 )
 
+// ReferenceMapSide is the side, in map pixels, of the square reference map
+// (four players). Its area, about 700,000 px², matches the former 1000x700
+// landscape map, so territory density is unchanged.
+const ReferenceMapSide = 837
+
 const (
 	// Frontier simplification happens in raster-cell space so it remains stable
 	// when the generation viewport changes size.
@@ -17,9 +22,9 @@ const (
 	jitterRatio             = 0.0075
 	// referenceFrontierLength is the shortest shared frontier, in map pixels,
 	// that stays visible and traversable on the reference map (four players,
-	// 1000x700, 52 territories). A shorter contact is collapsed to a point.
+	// 837x837, 52 territories). A shorter contact is collapsed to a point.
 	referenceFrontierLength = 24.0
-	referenceMapArea        = 1000.0 * 700.0
+	referenceMapArea        = ReferenceMapSide * ReferenceMapSide
 	referenceMapSites       = 52.0
 )
 

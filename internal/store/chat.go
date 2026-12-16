@@ -38,29 +38,21 @@ const (
 	chatMaxBatchIDLength = 64
 )
 
-// ChatTurn is the game turn a message was written in, read from the game state
-// when the message is stored.
-type ChatTurn struct {
-	Number int           `json:"number"`
-	Season models.Season `json:"season"`
-	Year   int           `json:"year"`
-}
-
 // ChatMessage is a chat message as stored and as returned by the API.
 //
 // Channel is ChatPublicChannel for the public room, otherwise the key of the
 // private conversation (see ChatConversationKey). The author is always a
 // house: the account behind it (name, email, uid) is never recorded here.
 type ChatMessage struct {
-	ID            string          `json:"id"`
-	Channel       string          `json:"channel"`
-	AuthorHouseID models.PlayerID `json:"authorHouseId"`
-	Body          string          `json:"body"`
-	CreatedAt     time.Time       `json:"createdAt"`
-	Turn          ChatTurn        `json:"turn"`
-	BatchID       string          `json:"batchId,omitempty"`
-	Part          int             `json:"part,omitempty"`
-	Parts         int             `json:"parts,omitempty"`
+	ID            string                  `json:"id"`
+	Channel       string                  `json:"channel"`
+	AuthorHouseID models.PlayerID         `json:"authorHouseId"`
+	Body          string                  `json:"body"`
+	CreatedAt     time.Time               `json:"createdAt"`
+	Turn          models.CalendarPosition `json:"turn"`
+	BatchID       string                  `json:"batchId,omitempty"`
+	Part          int                     `json:"part,omitempty"`
+	Parts         int                     `json:"parts,omitempty"`
 	// Kind is empty for a message written by a house, ChatKindHouseRenamed for
 	// a system event.
 	Kind string `json:"kind,omitempty"`
@@ -210,14 +202,10 @@ func (c *ChatService) Post(ctx context.Context, actor Actor, id GameID, request 
 		AuthorHouseID: house,
 		Body:          body,
 		CreatedAt:     at,
-		Turn: ChatTurn{
-			Number: snapshot.State.Turn,
-			Season: snapshot.State.Season,
-			Year:   snapshot.State.Year(),
-		},
-		BatchID: request.BatchID,
-		Part:    request.Part,
-		Parts:   request.Parts,
+		Turn:          snapshot.State.Calendar(),
+		BatchID:       request.BatchID,
+		Part:          request.Part,
+		Parts:         request.Parts,
 	}
 	stored, err := c.backend.AppendChatMessage(ctx, id, actor.ID, message, participants, ChatMinInterval)
 	if err != nil {
@@ -228,8 +216,7 @@ func (c *ChatService) Post(ctx context.Context, actor Actor, id GameID, request 
 		GameID:        id,
 		GameName:      snapshot.Name,
 		RecipientUIDs: chatRecipientUIDs(snapshot, house, channel, participants, actor.ID),
-		Turn:          snapshot.State.Turn,
-		Season:        snapshot.State.Season,
+		Calendar:      snapshot.State.Calendar(),
 	}, nil
 }
 
@@ -247,13 +234,9 @@ func (c *ChatService) PostHouseRenamed(ctx context.Context, actor Actor, id Game
 		AuthorHouseID: house,
 		Body:          newName,
 		CreatedAt:     at,
-		Turn: ChatTurn{
-			Number: snapshot.State.Turn,
-			Season: snapshot.State.Season,
-			Year:   snapshot.State.Year(),
-		},
-		Kind:         ChatKindHouseRenamed,
-		PreviousName: previousName,
+		Turn:          snapshot.State.Calendar(),
+		Kind:          ChatKindHouseRenamed,
+		PreviousName:  previousName,
 	}
 	return c.backend.AppendChatMessage(ctx, id, actor.ID, message, nil, 0)
 }

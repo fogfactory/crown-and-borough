@@ -88,11 +88,12 @@ func TestWinterViewsEncodeWithoutNestedArrays(t *testing.T) {
 	// The documents the store writes when a turn enters winter, built by the
 	// store itself: the player views carry the winter aids.
 	s := NewWithClient(balance, assets, Options{})
-	views, err := s.viewProjections("winter-view", players, 1, state, time.Now())
+	forecast := api.ForecastSupply(state, balance)
+	views, err := s.viewProjections("winter-view", players, 1, state, forecast, time.Now())
 	if err != nil {
 		t.Fatalf("encode winter views: %v", err)
 	}
-	if _, err := s.observerDocument("winter-view", "host", 1, state, time.Now(), 0); err != nil {
+	if _, err := s.observerDocument("winter-view", "host", 1, state, forecast, time.Now(), 0); err != nil {
 		t.Fatalf("encode observer winter view: %v", err)
 	}
 	// A starting house holds a connected castle group: its fief site carries
@@ -330,5 +331,39 @@ func TestProfileDocumentWithoutNotificationsMeansAllOff(t *testing.T) {
 	document := profileDocument{Notifications: notificationsDocument{NewTurn: true, Language: "en"}}
 	if got := toPlayerProfile(document).Notifications; !got.NewTurn || got.Language != "en" || got.PublicMessage {
 		t.Fatalf("notifications = %+v", got)
+	}
+}
+
+// Two fields of the game document (or one embedded in it) must never share a
+// Firestore key: the shallower one silently wins and the other is not stored.
+func TestGameDocumentFirestoreKeysAreUnique(t *testing.T) {
+	seen := map[string]string{}
+	var walk func(reflect.Type)
+	walk = func(typ reflect.Type) {
+		for i := 0; i < typ.NumField(); i++ {
+			field := typ.Field(i)
+			name, _, _ := strings.Cut(field.Tag.Get("firestore"), ",")
+			if field.Anonymous && name == "" {
+				walk(field.Type)
+				continue
+			}
+			if name == "" {
+				name = field.Name
+			}
+			if previous, dup := seen[name]; dup {
+				t.Errorf("firestore key %q is used by %s and %s", name, previous, field.Name)
+			}
+			seen[name] = field.Name
+		}
+	}
+	walk(reflect.TypeOf(gameDocument{}))
+}
+
+func TestGameDocumentKeepsTheTurnPhaseApartFromTheLifecyclePhase(t *testing.T) {
+	var document gameDocument
+	document.Phase = store.PhaseStarted
+	document.setCalendar(models.CalendarPosition{Turn: 4, CalendarTurn: 4, Year: 1, Season: models.SeasonWinter, Phase: models.TurnPhaseCandidacy})
+	if document.Phase != store.PhaseStarted || document.TurnPhase != models.TurnPhaseCandidacy {
+		t.Fatalf("phase = %q, turn phase = %q", document.Phase, document.TurnPhase)
 	}
 }

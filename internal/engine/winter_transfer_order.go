@@ -32,7 +32,7 @@ func (order transferOrder) Apply(ctx *ExecutionContext) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "transfer_target_not_settlement")
 		return
 	}
-	spent, paid := resolution.payWinterCost(playerID, winterOrder.SourceID, winterOrder.Amount)
+	spent, debits, paid := resolution.payWinterCost(playerID, winterOrder.SourceID, winterOrder.Amount)
 	if !paid {
 		resolution.rejectWinterOrder(playerID, winterOrder, "insufficient_resources")
 		return
@@ -48,6 +48,7 @@ func (order transferOrder) Apply(ctx *ExecutionContext) {
 		TargetID:       winterOrder.TargetID,
 		ResourceAmount: winterOrder.Amount,
 		ResourceSpent:  spent,
+		Debits:         debits,
 		Outcome:        OutcomeSuccess,
 		WinterOrder:    &orderCopy,
 	})

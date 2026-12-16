@@ -279,8 +279,10 @@ func (s *MemoryStore) Create(_ context.Context, actor Actor, request CreateReque
 		slots[index] = PlayerSlot{
 			ID:      player.ID,
 			Name:    player.Name,
-			Color:   player.Color,
 			ActorID: slotActorID,
+		}
+		if phase == PhaseStarted {
+			slots[index].Color = player.Color
 		}
 	}
 
@@ -723,9 +725,10 @@ func (s *MemoryStore) RenameHouse(ctx context.Context, actor Actor, id GameID, n
 	return RenameResult{Snapshot: snapshot, Player: playerSlotForID(game.players, playerID), PreviousName: previous}, nil
 }
 
-// SetSeedVote records the actor's ranking of the candidate seeds while the
-// lobby is open; an empty ranking withdraws the vote.
-func (s *MemoryStore) SetSeedVote(ctx context.Context, actor Actor, id GameID, ranking []int) (GameSnapshot, error) {
+// updateLobbyEntry is the edit shared by the lobby changes of a member's private
+// entry (the seed vote, the arms preferences): the actor must be a member of a
+// game whose lobby is open; change validates and edits their entry.
+func (s *MemoryStore) updateLobbyEntry(ctx context.Context, actor Actor, id GameID, change func(*LobbyEntry) error) (GameSnapshot, error) {
 	if err := contextError(ctx); err != nil {
 		return GameSnapshot{}, err
 	}
@@ -741,14 +744,29 @@ func (s *MemoryStore) SetSeedVote(ctx context.Context, actor Actor, id GameID, r
 	if game.started() {
 		return GameSnapshot{}, ErrGameStarted
 	}
-	if err := ValidateSeedRanking(ranking, s.balance.SeedCandidateCount()); err != nil {
-		return GameSnapshot{}, err
-	}
 	uid := strings.TrimSpace(actor.ID)
 	entry := game.lobby[uid]
-	entry.SeedRanking = append([]int(nil), ranking...)
+	if err := change(&entry); err != nil {
+		return GameSnapshot{}, err
+	}
 	game.lobby[uid] = entry
 	return s.snapshotLocked(game, actor)
+}
+
+// SetSeedVote records the actor's ranking of the candidate seeds while the
+// lobby is open; an empty ranking withdraws the vote.
+func (s *MemoryStore) SetSeedVote(ctx context.Context, actor Actor, id GameID, ranking []int) (GameSnapshot, error) {
+	return s.updateLobbyEntry(ctx, actor, id, func(entry *LobbyEntry) error {
+		return entry.SetSeedVote(ranking, s.balance.SeedCandidateCount())
+	})
+}
+
+// SetArmsPreferences records the actor's arms preferences while the lobby is
+// open; empty preferences withdraw them.
+func (s *MemoryStore) SetArmsPreferences(ctx context.Context, actor Actor, id GameID, preferences ArmsPreferences) (GameSnapshot, error) {
+	return s.updateLobbyEntry(ctx, actor, id, func(entry *LobbyEntry) error {
+		return entry.SetArms(preferences)
+	})
 }
 
 // SeedCandidateMap generates the map of candidate seed index for a game of
@@ -1322,7 +1340,7 @@ func (s *MemoryStore) snapshotLocked(game *memoryGame, actor Actor) (GameSnapsho
 		snapshot.AwaitingCreator = game.awaitingCreator
 		if _, member := game.playerForActorLocked(actor); member {
 			entry := game.lobby[strings.TrimSpace(actor.ID)]
-			view := &LobbyView{SeedCandidates: []string{}, SeedRanking: append([]int{}, entry.SeedRanking...), HouseName: entry.HouseName}
+			view := &LobbyView{SeedCandidates: []string{}, SeedRanking: append([]int{}, entry.SeedRanking...), HouseName: entry.HouseName, Arms: entry.Arms.Normalized()}
 			if game.fixedSeed == "" {
 				view.SeedCandidates = SeedCandidates(game.id, s.balance.SeedCandidateCount(), s.assets)
 			}

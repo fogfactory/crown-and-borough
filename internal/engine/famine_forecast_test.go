@@ -69,8 +69,11 @@ func TestForecastFamineRiskCountsReachableUncontestedSource(t *testing.T) {
 	balance := testBalance()
 	// Zeroed so territory/village income does not perturb BBB's stock: this
 	// test is about reachable-source coverage, not income.
-	balance.TerritoryIncome = 0
-	balance.VillageIncome = 0
+	balance.SeigneurialRent = 0
+	balance.OccupationIncome = 0
+	balance.VillageBonus = 0
+	balance.FiefCapitalBonus = 0
+	balance.VillageProduction = 0
 
 	forecasts := ForecastFamineRisk(state, balance)
 	forecast := forecasts["P1"]
@@ -83,6 +86,40 @@ func TestForecastFamineRiskCountsReachableUncontestedSource(t *testing.T) {
 	want := ArmyConsumption{ArmyID: "A1", TerritoryID: "AAA", Size: 3, Rations: 3}
 	if len(forecast.Consumers) != 1 || forecast.Consumers[0] != want {
 		t.Errorf("consumers = %#v, want [%#v]", forecast.Consumers, want)
+	}
+}
+
+// TestForecastFamineRiskCountsProductionOfThisTurn checks that the forecast
+// credits the village's production of the turn to its stock before the
+// allocation, as the resolution does: BBB holds nothing yet, and the army is
+// fed only by what the village produces at the end of the turn.
+func TestForecastFamineRiskCountsProductionOfThisTurn(t *testing.T) {
+	state := testState(t,
+		[]models.Territory{
+			supplyTerritory("AAA", "AAA", models.TerrainMountain, "BBB"),
+			supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA"),
+		},
+		[]models.Army{{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 3}},
+	)
+	setTerritoryOwner(state, "BBB", "P1")
+	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "BBB"})
+	setTerritoryResources(state, "BBB", 0)
+	validateTestState(t, state)
+
+	balance := testBalance()
+	balance.SeigneurialRent = 0
+	balance.OccupationIncome = 0
+	balance.VillageBonus = 0
+	balance.FiefCapitalBonus = 0
+	balance.VillageProduction = 0
+	if forecast := ForecastFamineRisk(state, balance)["P1"]; len(forecast.ArmiesAtRisk) != 1 {
+		t.Fatalf("without production forecast = %#v, want A1 at risk", forecast)
+	}
+
+	balance.VillageProduction = 5
+	forecast := ForecastFamineRisk(state, balance)["P1"]
+	if len(forecast.ArmiesAtRisk) != 0 || forecast.NetConsumption != 3 {
+		t.Fatalf("forecast = %#v, want A1 fed by the village's production of the turn", forecast)
 	}
 }
 
@@ -109,8 +146,11 @@ func TestForecastFamineRiskFlagsSharedSourceContention(t *testing.T) {
 	validateTestState(t, state)
 
 	balance := testBalance()
-	balance.TerritoryIncome = 0
-	balance.VillageIncome = 0
+	balance.SeigneurialRent = 0
+	balance.OccupationIncome = 0
+	balance.VillageBonus = 0
+	balance.FiefCapitalBonus = 0
+	balance.VillageProduction = 0
 
 	forecasts := ForecastFamineRisk(state, balance)
 	forecast := forecasts["P1"]

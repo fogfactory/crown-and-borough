@@ -16,6 +16,8 @@ const (
 	CardKindSeigneurialTax  CardKind = "seigneurial_tax"
 	CardKindTunnel          CardKind = "tunnel"
 	CardKindAmbush          CardKind = "ambush"
+	CardKindSlaughter       CardKind = "slaughter"
+	CardKindReinforcement   CardKind = "reinforcement"
 	CardKindAssassination   CardKind = "assassination"
 	CardKindJustice         CardKind = "justice"
 )
@@ -23,7 +25,7 @@ const (
 func (k CardKind) IsValid() bool {
 	switch k {
 	case CardKindFairWeather, CardKindAbundantHarvest, CardKindPlague,
-		CardKindBadWeather, CardKindRevolt, CardKindFamine, CardKindSeigneurialTax, CardKindTunnel, CardKindAssassination, CardKindJustice, CardKindAmbush:
+		CardKindBadWeather, CardKindRevolt, CardKindFamine, CardKindSeigneurialTax, CardKindTunnel, CardKindAssassination, CardKindJustice, CardKindAmbush, CardKindSlaughter, CardKindReinforcement:
 		return true
 	}
 	return false
@@ -31,7 +33,7 @@ func (k CardKind) IsValid() bool {
 
 func (k CardKind) IsBonus() bool {
 	switch k {
-	case CardKindFairWeather, CardKindAbundantHarvest, CardKindRevolt, CardKindSeigneurialTax, CardKindTunnel, CardKindAssassination, CardKindJustice, CardKindAmbush:
+	case CardKindFairWeather, CardKindAbundantHarvest, CardKindRevolt, CardKindSeigneurialTax, CardKindTunnel, CardKindAssassination, CardKindJustice, CardKindAmbush, CardKindSlaughter, CardKindReinforcement:
 		return true
 	default:
 		return false
@@ -99,7 +101,6 @@ type ActiveRegionEffect struct {
 type YearAugury struct {
 	Year       int            `json:"year"`
 	Capacities map[Season]int `json:"capacities"`
-	Revealed   bool           `json:"revealed"`
 	Calamities []Calamity     `json:"calamities"`
 }
 
@@ -108,4 +109,8 @@ type SpecialDeck struct {
 	DrawPile []SpecialCardID              `json:"drawPile"`
 	Discard  []SpecialCardID              `json:"discard"`
 	Hands    map[PlayerID][]SpecialCardID `json:"hands"`
+	// SetAside holds the calamity cards met by the draws of the year, in draw
+	// order, until the winter gives each its season and its region. Their kind
+	// is the only thing known about them.
+	SetAside []SpecialCardID `json:"setAside,omitempty"`
 }

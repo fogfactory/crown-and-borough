@@ -20,10 +20,13 @@ const (
 		"ADE;Adélaïde;female\n" +
 		"MAH;Mahaut;female\n"
 	validBalance = `# The loader accepts YAML documentation comments.
-territory_income: 1
-village_income: 1
+seigneurial_rent: 1
+occupation_income: 1
+village_bonus: 1
+fief_capital_bonus: 1
+village_production: 1
+mill_production: 1
 supply_range: 3
-depot_range_bonus: 2
 cost_base: 2
 pillage_bonus: 2
 noble_command_bonus: 1
@@ -92,6 +95,17 @@ religion:
     abbess: 1
 royal:
   orders_per_winter: 1
+troop_cap:
+  per_noble: 2
+  per_territory: 1
+  king_guard: 2
+  queen_guard: 1
+  papal_guard: 1
+  fief_rank:
+    barony: 0
+    county: 1
+    marquisate: 2
+    duchy: 3
 noble_limit: 4
 noble_limit_max: 6
 starting_nobles: 1
@@ -101,15 +115,10 @@ starting_resources: 10
 special_orders:
   hand_limit: 4
   draw_orders_limit: 2
-  bonus_cards_base: 6
-  bonus_cards_per_player: 6
-  calamity_cards_base: 2
-  calamity_cards_per_player: 1
-  calamity_slots:
-    spring: 1
-    summer: 1
-    autumn: 1
-  calamity_slot_players_per_extra: 4
+  calamity_cards_per_slot: 4.5
+  calamity_odds_percent: 62
+  bonus_cards_reserve: 6
+  calamity_slot_region_ratio: 2
   calamity_weights:
     plague: 1
     bad_weather: 6
@@ -121,13 +130,16 @@ special_orders:
     seigneurial_tax: 2
     tunnel: 1
     ambush: 1
+    slaughter: 1
+    reinforcement: 1
     assassination: 1
     justice: 1
   effects:
     plague_army_divisor: 2
     plague_noble_mortality_percentage: 50
     revolt_army_min_size: 1
-    revolt_army_max_size: 3`
+    revolt_army_max_size: 3
+    reinforcement_troops: 1`
 )
 
 func writeAssets(t *testing.T, dir, communes, prenoms string) {
@@ -163,7 +175,7 @@ func TestLoadRealBalance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadBalance(real asset) = %v", err)
 	}
-	if balance.TerritoryIncome != 1 || balance.VillageIncome != 1 || balance.DepotRangeBonus != 2 || balance.NobleCommandBonus != 1 || balance.WinterStockDivisor != 2 || balance.VillageStockCap != 1 || balance.CastleStockCap != 2 || balance.Costs.Castle != 10 || len(balance.Costs.MillLevels) != 3 || balance.Costs.MillLevels[0] != 3 || balance.Costs.MillLevels[1] != 5 || balance.Costs.MillLevels[2] != 7 {
+	if balance.SeigneurialRent != 1 || balance.VillageProduction != 1 || balance.NobleCommandBonus != 1 || balance.WinterStockDivisor != 2 || balance.VillageStockCap != 1 || balance.CastleStockCap != 1 || balance.Costs.Castle != 10 || len(balance.Costs.MillLevels) != 3 || balance.Costs.MillLevels[0] != 3 || balance.Costs.MillLevels[1] != 5 || balance.Costs.MillLevels[2] != 7 {
 		t.Errorf("loaded costs = %#v / %#v", balance, balance.Costs)
 	}
 	if len(balance.FirstNames) < 100 {
@@ -229,22 +241,27 @@ func TestLoadBalanceInvalid(t *testing.T) {
 		},
 		{
 			name:    "removed infrastructure rations bonus",
-			content: strings.Replace(validBalance, "territory_income: 1\n", "territory_income: 1\ninfra_rations_bonus: 2\n", 1),
+			content: strings.Replace(validBalance, "seigneurial_rent: 1\n", "seigneurial_rent: 1\ninfra_rations_bonus: 2\n", 1),
 			want:    "infra_rations_bonus",
 		},
 		{
 			name:    "removed base production",
-			content: strings.Replace(validBalance, "territory_income: 1\n", "base_production: 1\nterritory_income: 1\n", 1),
+			content: strings.Replace(validBalance, "seigneurial_rent: 1\n", "base_production: 1\nseigneurial_rent: 1\n", 1),
 			want:    "base_production",
 		},
 		{
 			name:    "unknown setting",
-			content: strings.Replace(validBalance, "territory_income: 1\n", "unknown_setting: 1\nterritory_income: 1\n", 1),
+			content: strings.Replace(validBalance, "seigneurial_rent: 1\n", "unknown_setting: 1\nseigneurial_rent: 1\n", 1),
 			want:    "unknown_setting",
 		},
 		{
+			name:    "negative rumors spread",
+			content: strings.Replace(validBalance, "  hand_limit: 4\n", "  hand_limit: 4\n  rumors_spread: -1\n", 1),
+			want:    "rumors_spread",
+		},
+		{
 			name:    "malformed YAML",
-			content: "territory_income: [\n",
+			content: "seigneurial_rent: [\n",
 			want:    "invalid YAML",
 		},
 	}

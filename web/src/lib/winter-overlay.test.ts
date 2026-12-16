@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildWinterIntentions } from '@/lib/winter-overlay'
+import { buildWinterIntentions, winterSpending } from '@/lib/winter-overlay'
 import type { WinterLinePreview } from '@/types'
 
 const draft = [
@@ -153,8 +153,22 @@ describe('buildWinterIntentions', () => {
 
   it('maps annex and rank lines, and flags a refused annexation', () => {
     const lines: WinterLinePreview[] = [
-      { line: 1, status: 'applied', type: 'annex_territory', territory: 'BRU', noble: 'HUG', cost: 2 },
-      { line: 2, status: 'applied', type: 'change_rank', territory: 'ROS', noble: 'HUG', cost: 6 },
+      {
+        line: 1,
+        status: 'applied',
+        type: 'annex_territory',
+        territory: 'BRU',
+        noble: 'HUG',
+        cost: 2,
+      },
+      {
+        line: 2,
+        status: 'applied',
+        type: 'change_rank',
+        territory: 'ROS',
+        noble: 'HUG',
+        cost: 6,
+      },
       {
         line: 3,
         status: 'rejected',
@@ -168,24 +182,51 @@ describe('buildWinterIntentions', () => {
       lines,
       'T X HUG ROS BRU\nT R HUG ROS\nT X HUG ROS FOU',
     )
-    expect(annex).toMatchObject({ kind: 'fief_annex', valid: true, territory: 'BRU', noble: 'HUG' })
+    expect(annex).toMatchObject({
+      kind: 'fief_annex',
+      valid: true,
+      territory: 'BRU',
+      noble: 'HUG',
+    })
     expect(rank).toMatchObject({ kind: 'fief_rank', valid: true, territory: 'ROS' })
-    expect(refused).toMatchObject({ kind: 'error', valid: false, reason: 'annex_not_adjacent' })
+    expect(refused).toMatchObject({
+      kind: 'error',
+      valid: false,
+      reason: 'annex_not_adjacent',
+    })
   })
 
   it('maps a title renunciation to a fief marker and draws nothing for a claim renunciation', () => {
     const lines: WinterLinePreview[] = [
-      { line: 1, status: 'applied', type: 'renounce_title', territory: 'ROS', noble: 'HUG', cost: 0 },
+      {
+        line: 1,
+        status: 'applied',
+        type: 'renounce_title',
+        territory: 'ROS',
+        noble: 'HUG',
+        cost: 0,
+      },
       { line: 2, status: 'applied', type: 'renounce_claim', noble: 'HUG', cost: 0 },
     ]
     const intentions = buildWinterIntentions(lines, 'T D HUG ROS\nT C HUG')
     expect(intentions).toHaveLength(1)
-    expect(intentions[0]).toMatchObject({ kind: 'fief_renounce', valid: true, territory: 'ROS' })
+    expect(intentions[0]).toMatchObject({
+      kind: 'fief_renounce',
+      valid: true,
+      territory: 'ROS',
+    })
   })
 
   it('maps royal order lines to a royal marker, and flags a refused one', () => {
     const lines: WinterLinePreview[] = [
-      { line: 1, status: 'applied', type: 'royal_rank', territory: 'ROS', noble: 'HUG', cost: 0 },
+      {
+        line: 1,
+        status: 'applied',
+        type: 'royal_rank',
+        territory: 'ROS',
+        noble: 'HUG',
+        cost: 0,
+      },
       {
         line: 2,
         status: 'rejected',
@@ -196,7 +237,83 @@ describe('buildWinterIntentions', () => {
       },
     ]
     const [accord, refused] = buildWinterIntentions(lines, 'W R HUG ROS\nW G HUG FOU ANN')
-    expect(accord).toMatchObject({ kind: 'royal', valid: true, territory: 'ROS', noble: 'HUG' })
-    expect(refused).toMatchObject({ kind: 'error', valid: false, reason: 'royal_fief_not_crown' })
+    expect(accord).toMatchObject({
+      kind: 'royal',
+      valid: true,
+      territory: 'ROS',
+      noble: 'HUG',
+    })
+    expect(refused).toMatchObject({
+      kind: 'error',
+      valid: false,
+      reason: 'royal_fief_not_crown',
+    })
+  })
+})
+
+describe('winterSpending', () => {
+  it('sums the debits of the paid lines per stock and leaves the rest', () => {
+    const intentions = buildWinterIntentions(
+      [
+        {
+          line: 1,
+          status: 'applied',
+          type: 'recruit_troop',
+          territory: 'ROS',
+          cost: 3,
+          debits: [
+            { territory: 'ROS', amount: 1 },
+            { territory: 'BRU', amount: 2 },
+          ],
+        },
+        {
+          line: 2,
+          status: 'rejected',
+          type: 'recruit_troop',
+          territory: 'ROS',
+          reason: 'insufficient_resources',
+          debits: [{ territory: 'ROS', amount: 9 }],
+        },
+        {
+          line: 3,
+          status: 'applied',
+          type: 'build',
+          territory: 'ROS',
+          cost: 4,
+          debits: [{ territory: 'ROS', amount: 4 }],
+        },
+      ],
+      'R ROS\nR ROS\nC M ROS',
+    )
+    const spending = winterSpending(
+      intentions,
+      new Map([
+        ['ROS', 4],
+        ['BRU', 2],
+      ]),
+    )
+    expect(spending.get('ROS')).toEqual({
+      debits: [
+        { line: 1, amount: 1 },
+        { line: 3, amount: 4 },
+      ],
+      spent: 5,
+      remaining: 0,
+    })
+    expect(spending.get('BRU')).toMatchObject({ spent: 2, remaining: 0 })
+  })
+})
+
+describe('demobilization lines', () => {
+  it('draws a valid D T line as a demobilize_troop intention', () => {
+    const [intention] = buildWinterIntentions(
+      [{ line: 1, status: 'applied', type: 'demobilize_troop', territory: 'ROS' }],
+      'D T ROS',
+    )
+    expect(intention).toMatchObject({
+      kind: 'demobilize_troop',
+      valid: true,
+      territory: 'ROS',
+    })
   })
 })

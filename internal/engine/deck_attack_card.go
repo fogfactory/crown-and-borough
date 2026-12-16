@@ -3,7 +3,7 @@ package engine
 import "github.com/fogfactory/crown-and-borough/internal/models"
 
 // Helpers shared by the cards played on an attack (Tunnel "P SO AAA - BBB",
-// Ambush "P EM AAA BBB"): the validation of the designated attack, its match
+// Ambush "P EM AAA BBB", Slaughter "P BO AAA BBB"): the validation of the designated attack, its match
 // with the attack intents of the turn, and the report event.
 
 // plannedAttack reports whether the player has an army on source whose current
@@ -14,7 +14,7 @@ func (ctx *resolutionContext) plannedAttack(playerID models.PlayerID, source, ta
 		return false
 	}
 	chain := ctx.chainsByID[*army.ChainID]
-	if chain == nil || chain.PendingDisperse != nil || chain.CurrentIndex < 0 || chain.CurrentIndex >= len(chain.Orders) {
+	if chain == nil || chain.CurrentIndex < 0 || chain.CurrentIndex >= len(chain.Orders) {
 		return false
 	}
 	order := chain.Orders[chain.CurrentIndex]
@@ -34,7 +34,7 @@ func (ctx *resolutionContext) designatedAttackPossible(playerID models.PlayerID,
 	if army.OwnerID == playerID {
 		return ctx.plannedAttack(playerID, source, target)
 	}
-	return army.OwnerID != models.NeutralPlayerID && ctx.isAdjacent(source, target)
+	return army.OwnerID != models.NeutralPlayerID && ctx.crosses(models.ReachAttack, source, target)
 }
 
 // designatedAttacker returns the army that carries out the attack designated

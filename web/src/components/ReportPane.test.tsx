@@ -13,14 +13,13 @@ const map: MapData = {
       terrain: 'plain',
       village: false,
       points: [],
-      adjacencies: [],
-      impassable: [],
+      borders: [],
     },
   ],
 }
 
 const emptyReport: TurnReport = {
-  header: { year: 1, season: 'spring', turn: 1 },
+  header: { year: 1, season: 'spring', phase: 'regular', turn: 1 },
   players: [],
   receptions: [],
   production: [],
@@ -32,8 +31,8 @@ const emptyReport: TurnReport = {
 }
 
 const summaries: ReportSummary[] = [
-  { index: 0, header: { year: 1, season: 'spring', turn: 1 } },
-  { index: 1, header: { year: 1, season: 'summer', turn: 2 } },
+  { index: 0, header: { year: 1, season: 'spring', phase: 'regular', turn: 1 } },
+  { index: 1, header: { year: 1, season: 'summer', phase: 'regular', turn: 2 } },
 ]
 
 function renderPane(props: Parameters<typeof ReportPane>[0]) {

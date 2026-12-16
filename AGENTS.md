@@ -34,6 +34,41 @@ feature without playing the turns that lead to it. Scenarios (`winter`,
 `action`) live in `cmd/server/demo_scenarios.go`, compiled only with `-tags
 demo`: add or adapt one there when a feature needs a particular situation.
 
+The economy and supply layers are tried with these scenarios: `occupation` (a P2
+army and noble occupy a village of a P1 fief that holds stock: the occupant eats
+it and earns the occupation income, the rent is lost), `grid-cut` (a P1
+marquisate with a depot, villages and a mill, split in two supply grids by a P2
+army, with a P1 army reaching only one part and a transfer order crossing a P3
+army: select the capital, then the village printed at start as the transfer
+destination, to see the interception), `grid-wide` (a duchy and a county of P1
+facing a marquisate of P2: active and inactive links, cuts, supply lines in the
+three states, secondary lines, the legend), `mills` (an uncontrolled mill with
+stock taken by a four-troop army) and `winter-grid` (winter with a capital
+grid, a depot, villages, a mill, a cut-off castle and an isolated village: try
+`C C SVT`, `R T BCH`, `C C BCH` and hover the lines of the order sheet).
+Scenarios pick their cells on the map at forge time, by role (the P1 capital,
+the free cell next to it, the village beyond...), and fail with an explicit
+error when the map has no such shape: no scenario hard-codes a territory
+trigram.
+
+The `sacrifice` scenario faces a three-troop P1 army led by a noble with two
+P2 armies (four and nine troops): `X A Y n` tries the stake of an attack (the
+start prints the cells).
+
+The `slaughter` scenario is the `sacrifice` one with Slaughter cards in P1's
+hand: the printed cells give the attack on the four-troop army (Y) and the one
+on the nine-troop army (Z), to try `X A Y 1` and `X A Z` with and without
+`P BO X Y` or `P BO X Z` (twice for two cards).
+
+The `rumors` scenario is the `action` one with bonus cards, a noble card and
+dignity cards in every house's hand: end the turn (seal the orders of the four
+houses) and read the "On dit au marché…" box of the report as each house: each
+hears about as many hand rumors as there are houses, the calamity one always.
+
+The `troop-cap` scenario starts a winter with P1 far above its troop cap: the
+marked troops appear on the map, the sheet shows the `troops/cap` counter and
+`D T XXX` dismisses a troop.
+
 `scripts/winter-report-demo.sh` plays the winter of the `winter` scenario up to
 P1's orders, to read the winter turn report (one block per house).
 
@@ -51,6 +86,20 @@ it starts the same stack, creates a started two-house game with a sliding
 rhythm (one hour per turn), saves a sketch for one house and seals the orders of
 the other, and prints a sign-in link; `--soon` moves the deadline a couple of
 minutes ahead to watch the countdown, the automatic resolution and the new turn.
+
+The call to candidacies (online) is demonstrated by `scripts/candidacy-demo.sh`:
+it starts the same stack with a `-tags demo` server, creates a started four-house
+game hosted by an observer, forges it to the `election` scenario through the
+demo-only `POST /demo/forge/{game}/{scenario}` route (any scenario of
+`cmd/server/demo_scenarios.go` works on an online game this way) and prints a
+sign-in link per house: P1 and P2 can stand and are awaited, P3 and P4 have
+nothing to seal.
+
+The lobby (seed candidates, map format, arms wishes) is demonstrated by
+`scripts/lobby-demo.sh`: it starts the same stack, creates a four-house game
+where two houses have arrived, both with saved arms preferences (ranked and not-selected tinctures and
+charges, the rest indifferent, a charge colour, a meuble and its colour), and
+prints a sign-in link for the host, whose arms picker is pre-filled and previews the first wish.
 
 The admin repair interface (`/admin`) is demonstrated by
 `scripts/admin-demo.sh`: it starts the same stack, creates a started two-house

@@ -272,8 +272,7 @@ calamites et les tests existants du socle.
 
     - Le parseur reconnait les formes FR et EN, en majuscules ou minuscules
       apres la normalisation existante. `D C <KIND>` signifie toujours
-       defausser une carte. `P` est l'unique symbole pour jouer une carte ; `J` reste une jonction uniquement
-      dans la grammaire des chaines.
+       defausser une carte. `P` est l'unique symbole pour jouer une carte.
    - Ajouter des messages a `internal/i18n/catalog.go` et aux catalogues
       frontend pour la forme, le kind inconnu, le seed inconnu, l'absence de
       carte et l'ordre special interdit dans la saison.
@@ -365,8 +364,8 @@ succession. Une chaîne émise pendant le tour par ce noble est supprimée ; une
    - Mauvais temps :
      - marquer la region comme affectee avant l'enumeration des intentions ;
      - bloquer tout deplacement provenant d'une armee situee dans cette
-       region : attaque, jonction et dispersion ;
-     - ne laisser passer que le maintien et le soutien defensif ; un soutien
+       region : attaque et manoeuvre ;
+     - ne laisser passer que le soutien defensif ; un soutien
        offensif et le pillage sont refuses ;
      - ne pas bloquer automatiquement une armee situee hors de la region qui
        entre dans cette region, sauf si une regle explicite ulterieure le
@@ -567,8 +566,8 @@ succession. Une chaîne émise pendant le tour par ce noble est supprimée ; une
        l'evenement winter ;
      - peste avec `ceil(N/2)`, un tirage noble par noble et resultat
        deterministe ;
-     - mauvais temps avec H et soutien defensif autorises, mouvements,
-       dispersion, soutien offensif et pillage refuses ;
+     - mauvais temps avec soutien defensif autorise, mouvements,
+       manoeuvre, soutien offensif et pillage refuses ;
       - revolte jouable seulement sous condition de famine, avec nouveaux IDs,
         bornes de taille, candidats sans armee et exclusion du scoreboard ;
      - famine sur production des moulins et bonus de rations ;

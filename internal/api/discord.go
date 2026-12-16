@@ -131,8 +131,7 @@ func (h *GamesHandler) testDiscordWebhook(w http.ResponseWriter, r *http.Request
 		writeAPIError(w, http.StatusBadRequest, "invalid_discord_request", "invalid request body")
 		return
 	}
-	turn, season := snapshotCalendar(snapshot)
-	err := h.discord.Test(r.Context(), notify.DiscordGame{ID: id, Name: snapshot.Name, Turn: turn, Season: season}, body.URL, body.Language)
+	err := h.discord.Test(r.Context(), notify.DiscordGame{ID: id, Name: snapshot.Name, Calendar: snapshotCalendar(snapshot)}, body.URL, body.Language)
 	if err != nil {
 		h.writeDiscordError(w, err)
 		return

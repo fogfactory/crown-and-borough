@@ -198,11 +198,18 @@ export function DiscordSettings({
       })
       // Discord refusing the stored webhook disables it: read the state back,
       // without touching what the host is typing.
-      if (typed === '' && failure instanceof ApiError && failure.code === 'webhook_gone') {
-        void fetchDiscordWebhook(providerRef.current, gameId).then((next) => {
-          setStatus(next)
-          activeChangeRef.current?.(isActive(next))
-        }, () => undefined)
+      if (
+        typed === '' &&
+        failure instanceof ApiError &&
+        failure.code === 'webhook_gone'
+      ) {
+        void fetchDiscordWebhook(providerRef.current, gameId).then(
+          (next) => {
+            setStatus(next)
+            activeChangeRef.current?.(isActive(next))
+          },
+          () => undefined,
+        )
       }
     } finally {
       setBusy(null)

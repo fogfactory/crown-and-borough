@@ -75,8 +75,7 @@ const map: MapData = {
         [50, 50],
         [0, 50],
       ],
-      adjacencies: ['BRU'],
-      impassable: [],
+      borders: [{ id: 'BRU', kind: 'none' }],
     },
     {
       id: 'BRU',
@@ -89,8 +88,7 @@ const map: MapData = {
         [100, 50],
         [50, 50],
       ],
-      adjacencies: ['ROS'],
-      impassable: [],
+      borders: [{ id: 'ROS', kind: 'none' }],
     },
   ],
 }
@@ -98,6 +96,7 @@ const map: MapData = {
 const state: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [
     { id: 'P1', name: 'Alice', color: '#a84632' },
     { id: 'P2', name: 'Bob', color: '#2d5f9e' },
@@ -623,6 +622,7 @@ describe('GamePage submission rehydration and divergence', () => {
       ...state,
       turn: 4,
       season: 'winter',
+      phase: 'winter',
     }
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = String(input)
@@ -636,6 +636,7 @@ describe('GamePage submission rehydration and divergence', () => {
           jsonResponse({
             turn: 4,
             season: 'winter',
+            phase: 'winter',
             status: 'submitted',
             chains: [],
             winter: { lines: 'R T ROS' },
@@ -675,6 +676,7 @@ describe('GamePage submission rehydration and divergence', () => {
       ...state,
       turn: 4,
       season: 'winter',
+      phase: 'winter',
     }
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = String(input)
@@ -690,6 +692,7 @@ describe('GamePage submission rehydration and divergence', () => {
           jsonResponse({
             turn: 4,
             season: 'winter',
+            phase: 'winter',
             submissions: [
               {
                 player: 'P1',
@@ -739,6 +742,7 @@ describe('GamePage submission rehydration and divergence', () => {
       ...state,
       turn: 4,
       season: 'winter',
+      phase: 'winter',
       territories: state.territories.map((territory, index) =>
         index === 0
           ? {
@@ -790,6 +794,7 @@ describe('GamePage submission rehydration and divergence', () => {
       ...state,
       turn: 4,
       season: 'winter',
+      phase: 'winter',
       territories: state.territories.map((territory, index) =>
         index === 0
           ? {
@@ -827,6 +832,7 @@ describe('GamePage submission rehydration and divergence', () => {
           jsonResponse({
             turn: 4,
             season: 'winter',
+            phase: 'winter',
             status: 'submitted',
             chains: [],
             winter: { lines: 'C C ROS' },
@@ -847,7 +853,7 @@ describe('GamePage submission rehydration and divergence', () => {
                 infrastructure: 'castle',
               },
             ],
-            winterCost: { spent: 10, available: 3 },
+            winterCost: { spent: 10, available: 3, conserved: 0 },
           }),
         )
       }

@@ -1,5 +1,11 @@
 import { NEUTRAL_PLAYER_ID } from '@/types'
-import type { Player, PlayerId, WinterInvestmentReport, WinterStockReport } from '@/types'
+import type {
+  Player,
+  PlayerId,
+  WinterHandoutReport,
+  WinterInvestmentReport,
+  WinterStockReport,
+} from '@/types'
 
 /** The nature of a winter order, to range a house's orders under a heading. */
 export type WinterGroup = 'domain' | 'titles' | 'court' | 'other'
@@ -28,6 +34,7 @@ export function winterGroupOf(kind: string): WinterGroup {
     case 'claim':
     case 'dignity':
     case 'ritual':
+    case 'eon_identity':
     case 'inquiry':
     case 'trial_filed':
     case 'noble_draw':
@@ -66,6 +73,8 @@ export interface WinterHouse {
   failed: number
   /** What the orders cost; a gift sent to another house counts, its sender pays it. */
   cost: number
+  /** What the capital handed to the empty nodes of its grid. */
+  handouts: WinterHandoutReport[]
   /** The stocks the conservation changed. */
   halved: WinterStockReport[]
   /** Stocks at the start of the winter, and once conserved. */
@@ -88,37 +97,50 @@ export function groupWinterReport(
   stocks: WinterStockReport[],
   players: Player[],
   viewerId?: PlayerId,
+  handouts: WinterHandoutReport[] = [],
 ): WinterHouse[] {
   const houses = new Map<
     string,
-    { orders: WinterInvestmentReport[]; owned: WinterStockReport[] }
+    {
+      orders: WinterInvestmentReport[]
+      owned: WinterStockReport[]
+      handouts: WinterHandoutReport[]
+    }
   >()
   const house = (key: string) => {
     let entry = houses.get(key)
-    if (!entry) houses.set(key, (entry = { orders: [], owned: [] }))
+    if (!entry) houses.set(key, (entry = { orders: [], owned: [], handouts: [] }))
     return entry
   }
   investments.forEach((order) => house(order.player || REALM_KEY).orders.push(order))
   stocks.forEach((stock) => house(stock.owner || NEUTRAL_PLAYER_ID).owned.push(stock))
+  handouts.forEach((handout) =>
+    house(handout.owner || NEUTRAL_PLAYER_ID).handouts.push(handout),
+  )
 
   const sentTo = new Map<string, number>()
   investments
     .filter((order) => order.kind === 'transfer' && order.outcome === 'success')
     .forEach((order) => {
-      if (order.target) sentTo.set(order.target, (sentTo.get(order.target) ?? 0) + (order.amount ?? 0))
+      if (order.target)
+        sentTo.set(order.target, (sentTo.get(order.target) ?? 0) + (order.amount ?? 0))
     })
 
   const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
   return Array.from(houses.entries())
-    .filter(([, { orders, owned }]) => orders.length > 0 || owned.some(isHalved))
+    .filter(
+      ([, { orders, owned, handouts }]) =>
+        orders.length > 0 || owned.some(isHalved) || handouts.length > 0,
+    )
     .sort(([a], [b]) => houseRank(a, players, viewerId) - houseRank(b, players, viewerId))
-    .map(([key, { orders, owned }]) => {
+    .map(([key, { orders, owned, handouts }]) => {
       const cost = sum(orders.map((order) => order.cost))
       const before = sum(owned.map((stock) => stock.stockBefore))
       const received = sum(owned.map((stock) => sentTo.get(stock.territory) ?? 0))
       return {
         key,
-        kind: key === REALM_KEY ? 'realm' : key === NEUTRAL_PLAYER_ID ? 'neutral' : 'player',
+        kind:
+          key === REALM_KEY ? 'realm' : key === NEUTRAL_PLAYER_ID ? 'neutral' : 'player',
         groups: WINTER_GROUP_ORDER.map((group) => ({
           group,
           orders: orders.filter((order) => winterGroupOf(order.kind) === group),
@@ -126,6 +148,7 @@ export function groupWinterReport(
         orderCount: orders.length,
         failed: orders.filter((order) => order.outcome !== 'success').length,
         cost,
+        handouts,
         halved: owned.filter(isHalved),
         before,
         after: sum(owned.map((stock) => stock.stockAfter)),

@@ -20,7 +20,7 @@ func TestWinterRecyclesTheCalamityCardsOfTheEndingYear(t *testing.T) {
 		Hands: map[models.PlayerID][]models.SpecialCardID{"P1": {}, "P2": {}},
 	}
 	state.Auguries[state.Year()] = models.YearAugury{
-		Year: state.Year(), Revealed: true,
+		Year:       state.Year(),
 		Capacities: map[models.Season]int{models.SeasonSpring: 1, models.SeasonSummer: 1, models.SeasonAutumn: 1},
 		Calamities: []models.Calamity{
 			{CardID: "c1", Kind: models.CardKindPlague, Year: state.Year(), Season: models.SeasonSpring, RegionSeed: "AAA"},

@@ -20,13 +20,38 @@ import (
 // taken. PlanStart then builds everything at once.
 
 // LobbyEntry is what a member prepared in the lobby. It is private to the
-// member: the seed ranking is never shown to anyone else.
+// member: the seed ranking and the arms preferences are never shown to anyone
+// else.
 type LobbyEntry struct {
 	// HouseName is the pending house name; empty means the default.
 	HouseName string `json:"houseName,omitempty"`
 	// SeedRanking lists candidate indexes from most to least preferred; empty
 	// when the member did not vote.
 	SeedRanking []int `json:"seedRanking,omitempty"`
+	// Arms are the arms preferences, resolved with everyone's when the lobby
+	// closes; the zero value is indifference.
+	Arms ArmsPreferences `json:"arms"`
+}
+
+// SetSeedVote validates a seed ranking against the number of candidates and
+// records it; an empty ranking withdraws the vote.
+func (e *LobbyEntry) SetSeedVote(ranking []int, candidates int) error {
+	if err := ValidateSeedRanking(ranking, candidates); err != nil {
+		return err
+	}
+	e.SeedRanking = append([]int(nil), ranking...)
+	return nil
+}
+
+// SetArms validates arms preferences and records them; empty preferences
+// withdraw them.
+func (e *LobbyEntry) SetArms(preferences ArmsPreferences) error {
+	validated, err := ValidateArmsPreferences(preferences)
+	if err != nil {
+		return err
+	}
+	e.Arms = validated
+	return nil
 }
 
 // LobbyView is the caller's own part of a game still in its lobby.
@@ -36,6 +61,8 @@ type LobbyView struct {
 	SeedCandidates []string `json:"seedCandidates"`
 	SeedRanking    []int    `json:"seedRanking"`
 	HouseName      string   `json:"houseName"`
+	// Arms are the caller's own arms preferences, with arrays never null.
+	Arms ArmsPreferences `json:"arms"`
 }
 
 // SeedCandidates derives the seeds put to the vote from the game id, so every
@@ -136,8 +163,8 @@ type StartPlan struct {
 	Map   mapgen.MapData
 }
 
-// PlanStart resolves the seed, seats the members on the houses and builds the
-// map and the state. In an incognito game the members are drawn over the
+// PlanStart resolves the seed, seats the members on the houses, resolves their
+// arms (ResolveArms) and builds the map and the state. In an incognito game the members are drawn over the
 // houses from the seed; otherwise each keeps the slot they joined.
 //
 // Names: a house takes the name its member entered in the lobby, else (when
@@ -181,6 +208,16 @@ func PlanStart(in StartInput) (StartPlan, error) {
 			claim(index, slot.Name)
 		}
 	}
+	houses := make([]models.PlayerID, len(slots))
+	armsPrefs := make(map[models.PlayerID]ArmsPreferences, len(slots))
+	for index, slot := range slots {
+		houses[index] = slot.ID
+		armsPrefs[slot.ID] = in.Entries[slot.ActorID].Arms
+	}
+	arms, err := ResolveArms(in.GameID, houses, armsPrefs)
+	if err != nil {
+		return StartPlan{}, err
+	}
 	inits := make([]engine.PlayerInit, len(slots))
 	for index := range slots {
 		if names[index] == "" {
@@ -198,7 +235,9 @@ func PlanStart(in StartInput) (StartPlan, error) {
 		if !in.Incognito {
 			slots[index].AccountName = in.DisplayNames[slots[index].ActorID]
 		}
-		inits[index] = engine.PlayerInit{ID: slots[index].ID, Name: names[index], Color: slots[index].Color}
+		houseArms := arms[slots[index].ID]
+		slots[index].Color = engine.TinctureColor(houseArms.Field)
+		inits[index] = engine.PlayerInit{ID: slots[index].ID, Name: names[index], Arms: &houseArms}
 	}
 
 	mapData, err := engine.GenerateMap(seed, len(inits), in.Assets)
@@ -271,7 +310,7 @@ type JoinStep struct {
 }
 
 // PlanJoin validates a lobby join, the same for every store: the first free
-// slot goes to actorID, and what they prepared (house name, seed ranking) is
+// slot goes to actorID, and what they prepared (house name, seed ranking, arms preferences) is
 // checked against the pending names of the other members (pendingNames) and the number of seed candidates.
 // While the creator has not confirmed (awaitingCreator), the last join does not
 // start the game.
@@ -292,10 +331,14 @@ func PlanJoin(slots []PlayerSlot, actorID string, options JoinOptions, pendingNa
 		return JoinStep{}, err
 	}
 	entry.SeedRanking = append([]int(nil), options.SeedRanking...)
+	var err error
+	if entry.Arms, err = ValidateArmsPreferences(options.ArmsPreferences); err != nil {
+		return JoinStep{}, err
+	}
 	step := JoinStep{Slots: append([]PlayerSlot(nil), slots...), Seat: seat}
 	step.Slots[seat].ActorID = actorID
 	step.Final = SlotsFilled(step.Slots) && !awaitingCreator
-	if entry.HouseName != "" || len(entry.SeedRanking) > 0 {
+	if entry.HouseName != "" || len(entry.SeedRanking) > 0 || !entry.Arms.Empty() {
 		step.Entry = &entry
 	}
 	return step, nil

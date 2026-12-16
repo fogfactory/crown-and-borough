@@ -51,9 +51,26 @@ func TestInquiryRevealsWitchAndExcommunicates(t *testing.T) {
 	}
 }
 
+func TestInquiryRevealsEnchantressAndExcommunicates(t *testing.T) {
+	state := inquiryTestState(t)
+	giveDignity(state, "N2", models.DignityEnchantress)
+	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {inquiry("O1", "LEO")}})
+	if reasons := electionRejections(resolution.Events); len(reasons) != 0 {
+		t.Fatalf("rejections = %#v", reasons)
+	}
+	excommunication, excommunicated := resolution.State.ExcommunicationOf("N2")
+	if !excommunicated || excommunication.Reason != models.ExcommunicationExOfficio {
+		t.Fatalf("excommunication = %#v, want ex officio", excommunication)
+	}
+	revealed := eventsOfType(resolution.Events, EventTypeDignityRevealed)
+	if len(revealed) != 1 || revealed[0].Dignity != models.DignityEnchantress {
+		t.Fatalf("reveal events = %#v", revealed)
+	}
+}
+
 func TestInquiryUnmasksEon(t *testing.T) {
 	state := inquiryTestState(t)
-	giveDignity(state, "N2", models.DignityChevalierDEon)
+	giveDignity(state, "N2", models.DignityDEon)
 	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {inquiry("O1", "LEO")}})
 	if !nobleByID(t, resolution.State, "N2").EonUnmasked {
 		t.Fatalf("eon must be unmasked")

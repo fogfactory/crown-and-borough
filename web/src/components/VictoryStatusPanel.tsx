@@ -29,7 +29,13 @@ export interface PanelSimulation {
   projected: Record<PlayerId, VictoryReading>
 }
 
-function StatusBadge({ status, testId }: { status: VictoryProjectionStatus; testId: string }) {
+function StatusBadge({
+  status,
+  testId,
+}: {
+  status: VictoryProjectionStatus
+  testId: string
+}) {
   const { t } = useLanguage()
   return (
     <span
@@ -74,7 +80,10 @@ export function VictoryStatusPanel({
           const delta = before ? score.total - before.score.total : 0
           const missing = Math.max(goal.required - score.total, 0)
           return (
-            <li key={player.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            <li
+              key={player.id}
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs"
+            >
               <span
                 aria-hidden="true"
                 className="size-2.5 shrink-0 rounded-full"
@@ -91,24 +100,36 @@ export function VictoryStatusPanel({
               {delta !== 0 && (
                 <span
                   data-testid={`panel-delta-${player.id}`}
-                  className={delta > 0 ? 'font-semibold text-success-700' : 'font-semibold text-vermilion-700'}
+                  className={
+                    delta > 0
+                      ? 'font-semibold text-success-700'
+                      : 'font-semibold text-vermilion-700'
+                  }
                 >
                   {delta > 0 ? `+${delta}` : delta}
                 </span>
               )}
               <span className="rounded border border-line bg-paper-50 px-1.5 py-0.5 text-2xs font-bold uppercase tracking-[0.1em] text-ink-700">
                 {t(goal.mode === 'alliance' ? 'score.modeAlliance' : 'score.modeSolo')}
-                {goal.mode === 'alliance' && goal.partner ? ` · ${playerName(goal.partner)}` : ''}
+                {goal.mode === 'alliance' && goal.partner
+                  ? ` · ${playerName(goal.partner)}`
+                  : ''}
               </span>
               {after ? (
                 <>
                   {before && before.status !== after.status && (
                     <>
-                      <StatusBadge status={before.status} testId={`panel-status-before-${player.id}`} />
+                      <StatusBadge
+                        status={before.status}
+                        testId={`panel-status-before-${player.id}`}
+                      />
                       <span aria-hidden="true">→</span>
                     </>
                   )}
-                  <StatusBadge status={after.status} testId={`panel-status-${player.id}`} />
+                  <StatusBadge
+                    status={after.status}
+                    testId={`panel-status-${player.id}`}
+                  />
                 </>
               ) : null}
               <span className="text-ink-500">

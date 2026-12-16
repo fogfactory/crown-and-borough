@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
@@ -21,6 +22,8 @@ var cardDefinitions = map[models.CardKind]CardDefinition{
 	models.CardKindSeigneurialTax:  seigneurialTaxCardDefinition{},
 	models.CardKindTunnel:          tunnelCardDefinition{},
 	models.CardKindAmbush:          ambushCardDefinition{},
+	models.CardKindSlaughter:       slaughterCardDefinition{},
+	models.CardKindReinforcement:   reinforcementCardDefinition{},
 	models.CardKindAssassination:   assassinationCardDefinition{},
 	models.CardKindJustice:         justiceCardDefinition{},
 }
@@ -42,10 +45,7 @@ func newExecutableDeckOrder(playerID models.PlayerID, order models.DeckOrder) Ex
 }
 
 func validateActionDeckOrders(game *models.GameState, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder) error {
-	players := make(map[models.PlayerID]bool, len(game.Players))
-	for _, player := range game.Players {
-		players[player.ID] = true
-	}
+	players := playerSet(game)
 	hands := make(map[models.PlayerID][]models.SpecialCardID)
 	if game.SpecialDeck != nil {
 		for playerID, hand := range game.SpecialDeck.Hands {
@@ -58,10 +58,27 @@ func validateActionDeckOrders(game *models.GameState, balance assetgen.Balance, 
 		if !players[playerID] {
 			return fmt.Errorf("engine: resolve: unknown player %q", playerID)
 		}
+		// The discards are applied before the cards are played.
+		for _, order := range deckOrders[playerID] {
+			if order.Type != models.DeckOrderTypeDiscard {
+				continue
+			}
+			if !order.Kind.IsBonus() {
+				return fmt.Errorf("engine: resolve: invalid discard kind %q", order.Kind)
+			}
+			index := slices.IndexFunc(hands[playerID], func(cardID models.SpecialCardID) bool { return cardKind(game.SpecialDeck, cardID) == order.Kind })
+			if index < 0 {
+				return fmt.Errorf("engine: resolve: player %q has no card of kind %q", playerID, order.Kind)
+			}
+			hands[playerID] = slices.Delete(hands[playerID], index, index+1)
+		}
 		for _, order := range deckOrders[playerID] {
 			if order.Type.IsAppeasement() {
 				// Plays no card; an illegal one is rejected alone when applied
 				// (appeaseOrder.Apply), never by failing the whole turn.
+				continue
+			}
+			if order.Type == models.DeckOrderTypeDiscard {
 				continue
 			}
 			if order.Type != models.DeckOrderTypePlay {
@@ -133,6 +150,18 @@ func deckOrderRank(order models.DeckOrder) int {
 		return 2
 	}
 	return 0
+}
+
+// discardDeckCards applies the discards (D C KIND) of the special sheets: the
+// cards go to the discard pile before any card is played or drawn.
+func discardDeckCards(ctx *resolutionContext, deckOrders map[models.PlayerID][]models.DeckOrder) {
+	for _, playerID := range sortedDeckPlayerIDs(deckOrders) {
+		for _, order := range deckOrders[playerID] {
+			if order.Type == models.DeckOrderTypeDiscard {
+				ctx.consumeDeckCard(playerID, order.Kind)
+			}
+		}
+	}
 }
 
 func resolveDeckOrders(ctx *resolutionContext, deckOrders map[models.PlayerID][]models.DeckOrder) {

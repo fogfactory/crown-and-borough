@@ -14,47 +14,24 @@ describe('formatOrderLabel', () => {
     ).toBe('ROS A BRU')
     expect(
       formatOrderLabel({
+        type: 'attack',
+        position: 'ROS',
+        targets: ['BRU'],
+        stake: 2,
+        liaison: 'loop',
+      }),
+    ).toBe('(ROS A BRU 2)')
+    expect(
+      formatOrderLabel({
         type: 'support',
         position: 'ROS',
         targets: ['BRU', 'CHA'],
         liaison: 'single',
       }),
     ).toBe('ROS S BRU - CHA')
-    expect(formatOrderLabel({ type: 'hold', position: 'ROS', liaison: 'single' })).toBe(
-      'H ROS',
-    )
     expect(
       formatOrderLabel({ type: 'pillage', position: 'ROS', liaison: 'single' }),
     ).toBe('P ROS')
-    expect(
-      formatOrderLabel({
-        type: 'join',
-        position: 'ROS',
-        targets: ['BRU'],
-        liaison: 'single',
-      }),
-    ).toBe('ROS J BRU')
-  })
-
-  it('renders dispersion assignments and loop liaison', () => {
-    expect(
-      formatOrderLabel({
-        type: 'disperse',
-        position: 'ROS',
-        targets: ['ROS', 'BRU'],
-        nobleAssignments: { ROS: ['JEA'], BRU: ['BOB'] },
-        liaison: 'single',
-      }),
-    ).toBe('ROS D ROS*JEA BRU*BOB')
-    expect(
-      formatOrderLabel({
-        type: 'disperse',
-        position: 'ROS',
-        targets: ['ROS', 'BRU'],
-        nobleAssignments: { ROS: ['*'], BRU: ['BOB'] },
-        liaison: 'single',
-      }),
-    ).toBe('ROS D ROS* BRU*BOB')
   })
 
   it('renders a maneuver with its troop counts and nobles', () => {

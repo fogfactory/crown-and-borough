@@ -40,7 +40,9 @@ export function chainDraftLine(
 
 /** Codes of the nobles of `player`. */
 function ownedNobleCodes(state: StateData, player: PlayerId): Set<string> {
-  return new Set(state.nobles.filter((noble) => noble.owner === player).map((noble) => noble.code))
+  return new Set(
+    state.nobles.filter((noble) => noble.owner === player).map((noble) => noble.code),
+  )
 }
 
 /**
@@ -55,13 +57,17 @@ function winterPlacement(
   const origin = serverLine ? origins[serverLine - 1] : undefined
   if (!origin) return { zone: 'winter' }
   if (origin.draft === 'special') {
-    return state.season === 'winter' ? { zone: 'winter' } : { zone: 'special', line: origin.line }
+    return state.season === 'winter'
+      ? { zone: 'winter' }
+      : { zone: 'special', line: origin.line }
   }
   return { zone: 'winter', line: origin.line }
 }
 
 function pushUnique(list: DraftError[], error: DraftError) {
-  if (!list.some((known) => known.line === error.line && known.message === error.message)) {
+  if (
+    !list.some((known) => known.line === error.line && known.message === error.message)
+  ) {
     list.push(error)
   }
 }
@@ -103,7 +109,11 @@ export function mapPreviewErrors(
         }
         const list = (result.chains[error.noble] ??= [])
         pushUnique(list, {
-          line: chainDraftLine(error.noble, drafts.chainDrafts[error.noble] ?? '', error.line),
+          line: chainDraftLine(
+            error.noble,
+            drafts.chainDrafts[error.noble] ?? '',
+            error.line,
+          ),
           message: error.message,
         })
         break
@@ -160,18 +170,30 @@ export function mapPreviewWarnings(
         }
         pushUnique((result.chains[warning.noble] ??= []), {
           ...base,
-          line: chainDraftLine(warning.noble, drafts.chainDrafts[warning.noble] ?? '', warning.line),
+          line: chainDraftLine(
+            warning.noble,
+            drafts.chainDrafts[warning.noble] ?? '',
+            warning.line,
+          ),
         })
         break
       }
       case 'winter': {
         const place = winterPlacement(state, origins, warning.line)
-        pushUnique(result[place.zone], { ...base, line: place.line, reason: warning.code })
+        pushUnique(result[place.zone], {
+          ...base,
+          line: place.line,
+          reason: warning.code,
+        })
         break
       }
       case 'special':
         // A card order of the noble deck the simulation rejects.
-        pushUnique(result.special, { ...base, line: warning.line || undefined, reason: warning.code })
+        pushUnique(result.special, {
+          ...base,
+          line: warning.line || undefined,
+          reason: warning.code,
+        })
         break
     }
   }

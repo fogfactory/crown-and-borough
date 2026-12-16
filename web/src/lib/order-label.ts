@@ -13,20 +13,18 @@ export interface OrderLabelData {
   nobleAssignments?: Record<string, string[]>
   liaison?: LiaisonMode
   amount?: number
+  stake?: number
 }
 
 const ORDER_SYMBOLS: Record<OrderType, string> = {
   attack: 'A',
   support: 'S',
-  hold: 'H',
-  join: 'J',
   pillage: 'P',
-  disperse: 'D',
   maneuver: 'M',
   transfer: 'T',
 }
 
-function disperseTargetLabel(
+function nobleTargetLabel(
   target: string,
   assignments: Record<string, string[]> | undefined,
 ): string {
@@ -44,7 +42,7 @@ function maneuverTargetLabel(
   // A bare territory means one troop.
   const suffix =
     count === MANEUVER_REST ? '+' : count !== undefined && count !== 1 ? `/${count}` : ''
-  return disperseTargetLabel(target, assignments).replace(/^([^*]*)/, `$1${suffix}`)
+  return nobleTargetLabel(target, assignments).replace(/^([^*]*)/, `$1${suffix}`)
 }
 
 export function formatOrderLabel(order: OrderLabelData): string {
@@ -53,20 +51,12 @@ export function formatOrderLabel(order: OrderLabelData): string {
   let parts: string[]
 
   switch (order.type) {
-    case 'hold':
     case 'pillage':
       parts = [symbol, order.position]
       break
     case 'support':
       parts = [order.position, symbol, targets[0] ?? '—']
       if (targets[1]) parts.push('-', targets[1])
-      break
-    case 'disperse':
-      parts = [
-        order.position,
-        symbol,
-        ...targets.map((target) => disperseTargetLabel(target, order.nobleAssignments)),
-      ]
       break
     case 'maneuver':
       parts = [
@@ -82,6 +72,7 @@ export function formatOrderLabel(order: OrderLabelData): string {
       break
     default:
       parts = [order.position, symbol, targets[0] ?? '—']
+      if (order.type === 'attack' && order.stake) parts.push(String(order.stake))
       break
   }
 

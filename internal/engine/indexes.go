@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 
@@ -19,10 +20,15 @@ type resolutionContext struct {
 	state   *models.GameState
 	balance assetgen.Balance
 
-	armiesByID       map[models.ArmyID]*models.Army
-	armyAtTerritory  map[models.TerritoryID]models.ArmyID
-	chainsByID       map[models.ChainID]*models.Chain
-	territoriesByID  map[models.TerritoryID]*models.Territory
+	armiesByID      map[models.ArmyID]*models.Army
+	armyAtTerritory map[models.TerritoryID]models.ArmyID
+	chainsByID      map[models.ChainID]*models.Chain
+	territoriesByID map[models.TerritoryID]*models.Territory
+	// territoryIDs and neighborsByID memoize sortedStateTerritoryIDs and
+	// sortedNeighbors: the territories and their borders never change while a
+	// context lives.
+	territoryIDs     []models.TerritoryID
+	neighborsByID    map[models.TerritoryID][]models.TerritoryID
 	noblesByID       map[models.NobleID]*models.Noble
 	noblesByCode     map[models.NobleCode]models.NobleID
 	pendingMarriages []pendingMarriage
@@ -30,6 +36,10 @@ type resolutionContext struct {
 	// once every G has been debited, so a gift cannot be passed on and the
 	// result does not depend on the order of the orders.
 	pendingGifts []pendingGift
+	// demobilization is the order in which each player's armies are marked for
+	// the troop cap, frozen when the winter opens so that the end of winter
+	// removes the troops the map showed (specs/plafond-troupes.md).
+	demobilization map[models.PlayerID][]models.ArmyID
 	// elections is the registry of the elections open when the winter began;
 	// electionOrders holds the candidacies and votes of the sheets until the
 	// election stage; pendingTitles holds the titles won, conferred at the
@@ -40,22 +50,22 @@ type resolutionContext struct {
 	// pendingCardinals holds the bishops promoted to cardinal this winter,
 	// by purchase or by card, titled at the investiture.
 	pendingCardinals []pendingCardinal
+	// cardinalBids holds the bids filed by N C orders; they are ranked right
+	// after the gifts, before the other management orders
+	// (resolveCardinalBids).
+	cardinalBids []cardinalBid
 	// winterTrials holds the two-cardinal trials filed at stage 3 and judged
 	// at the very end of the winter.
 	winterTrials []winterTrial
 	// winterEventPlays holds the assassination and justice cards played on
-	// the winter sheets: the card is consumed before the hands are refilled
-	// (stage 8), the death is applied at stage 9, after the trial verdicts.
+	// the winter sheets: the card is consumed at the start of stage 8, the death is applied at stage 9, after the trial verdicts.
 	winterEventPlays []deckOrderIntent
-	// nobleDraws holds the players who already drew a noble card this winter
-	// (one draw per player per winter, specs/succession.md § Deck de nobles).
+	// nobleDraws holds the players who already drew a noble card this turn
+	// (one draw per player per turn, specs/succession.md § Deck de nobles).
 	nobleDraws map[models.PlayerID]bool
-	// calamityVetoes holds the astrologers that already struck calamities
-	// from the forecast this winter.
-	calamityVetoes map[models.NobleID]bool
-	// ritual is the ritual ordered this winter, applied while the calamities
-	// of next year are drawn.
-	ritual              *pendingRitual
+	// rituals holds the Witch and Enchantress rituals ordered this winter, in
+	// order, applied while the calamities of next year are drawn.
+	rituals             []*pendingRitual
 	infrastructuresByID map[models.InfraID]*models.Infrastructure
 
 	startArmiesByID      map[models.ArmyID]models.Army
@@ -74,23 +84,14 @@ type resolutionContext struct {
 
 	records             map[models.ArmyID]*orderRecord
 	attacks             map[models.ArmyID]*attackIntent
-	joins               map[models.ArmyID]*joinIntent
-	disperses           map[models.ArmyID]*disperseIntent
 	transfers           map[models.ArmyID]*transferIntent
-	disperseResults     map[models.ArmyID]*disperseResolution
 	maneuvers           map[models.ArmyID]*maneuverIntent
 	supports            map[models.ArmyID]*supportIntent
-	joinResults         map[models.ArmyID]*joinResolution
 	attackedTerritories map[models.TerritoryID]bool
 	contest             contestState
-	facts               combatFacts
-	// cancelledPeaceful marks the armies whose join or dispersion is cancelled
-	// because an attack targets its origin: they keep the status quo and none
-	// of their troops leaves.
-	cancelledPeaceful map[models.ArmyID]bool
-	dislodged         map[models.ArmyID]*dislodgedArmy
-	events            []Event
-	deckIntents       []deckOrderIntent
+	dislodged           map[models.ArmyID]*dislodgedArmy
+	events              []Event
+	deckIntents         []deckOrderIntent
 	// forecast marks a disposable projection context: resolveSeasonEffects then
 	// only sets the weather flags, without the plague, taxes or revolts.
 	forecast            bool
@@ -127,6 +128,11 @@ type resolutionContext struct {
 	// retreats are known).
 	pendingAmbushes []deckOrderIntent
 	ambushAttacks   map[models.ArmyID]deckOrderIntent
+	// pendingSlaughters and slaughterAttacks are the same for the slaughter
+	// cards, but an attack may carry several (settled by applySlaughters with
+	// the sacrifices).
+	pendingSlaughters []deckOrderIntent
+	slaughterAttacks  map[models.ArmyID][]deckOrderIntent
 	// taxedFiefsThisTurn holds the fiefs whose seigneurial tax successfully
 	// applied this turn (first play only, titres.md "Taxe seigneuriale"): it
 	// doubles their territory income (income.go) and widens revolt
@@ -168,6 +174,12 @@ type resolutionContext struct {
 	// winterSheets are the winter orders of the sheets being resolved, read by
 	// the royal orders to find the order they authorize (winter_royal_orders.go).
 	winterSheets map[models.PlayerID][]models.WinterOrder
+	// transferRanks caches the node ranks of each owner for transfer routes.
+	transferRanks map[models.PlayerID]map[models.TerritoryID]int
+	// winterGridCache holds the grids of each player (and the cells each one
+	// reaches) for the winter orders of one sheet line; executeWinterOrder drops
+	// it after every order, which may build, annex or recruit.
+	winterGridCache map[models.PlayerID]*winterGridEntry
 	// royalOrdersIssued counts the royal orders accepted this winter, by type.
 	royalOrdersIssued map[models.WinterOrderType]int
 }
@@ -183,16 +195,11 @@ func newResolutionContext(state *models.GameState, balance assetgen.Balance) *re
 		startControl:          state.TerritoryControllers(),
 		records:               make(map[models.ArmyID]*orderRecord),
 		attacks:               make(map[models.ArmyID]*attackIntent),
-		joins:                 make(map[models.ArmyID]*joinIntent),
-		disperses:             make(map[models.ArmyID]*disperseIntent),
 		transfers:             make(map[models.ArmyID]*transferIntent),
-		disperseResults:       make(map[models.ArmyID]*disperseResolution),
 		maneuvers:             make(map[models.ArmyID]*maneuverIntent),
 		supports:              make(map[models.ArmyID]*supportIntent),
-		joinResults:           make(map[models.ArmyID]*joinResolution),
 		attackedTerritories:   make(map[models.TerritoryID]bool),
 		dislodged:             make(map[models.ArmyID]*dislodgedArmy),
-		cancelledPeaceful:     make(map[models.ArmyID]bool),
 		badWeatherRegions:     make(map[models.TerritoryID]bool),
 		famineRegions:         make(map[models.TerritoryID]bool),
 		supplyRations:         make(map[models.TerritoryID]rationProductionParts),
@@ -206,6 +213,7 @@ func newResolutionContext(state *models.GameState, balance assetgen.Balance) *re
 		armyRevoltRolls:       make(map[models.ArmyID]int),
 		tunneledAttacks:       make(map[models.ArmyID]bool),
 		ambushAttacks:         make(map[models.ArmyID]deckOrderIntent),
+		slaughterAttacks:      make(map[models.ArmyID][]deckOrderIntent),
 		taxedFiefsThisTurn:    make(map[models.FiefID]bool),
 		pendingTaxWindowFiefs: make(map[models.FiefID]bool),
 		taxedFiefOwnerAtApply: make(map[models.FiefID]models.PlayerID),
@@ -241,6 +249,8 @@ func newResolutionContext(state *models.GameState, balance assetgen.Balance) *re
 }
 
 func (ctx *resolutionContext) rebuildIndexes() {
+	// The winter grids read the armies and the infrastructures just rebuilt.
+	ctx.winterGridCache = nil
 	ctx.armiesByID = make(map[models.ArmyID]*models.Army, len(ctx.state.Armies))
 	ctx.armyAtTerritory = make(map[models.TerritoryID]models.ArmyID, len(ctx.state.Armies))
 	for i := range ctx.state.Armies {
@@ -289,26 +299,31 @@ func (ctx *resolutionContext) currentArmyAt(territoryID models.TerritoryID) *mod
 	return ctx.armiesByID[armyID]
 }
 
-func (ctx *resolutionContext) isAdjacent(sourceID, targetID models.TerritoryID) bool {
+// crosses reports whether the reach goes from sourceID to targetID.
+func (ctx *resolutionContext) crosses(reach models.BorderReach, sourceID, targetID models.TerritoryID) bool {
 	territory := ctx.territoriesByID[sourceID]
-	if territory == nil {
-		return false
-	}
-	for _, adjacent := range territory.Adjacencies {
-		if adjacent == targetID {
-			return true
-		}
-	}
-	return false
+	return territory != nil && territory.Crosses(reach, targetID)
 }
 
+// sortedNeighbors lists the territories reachable across a plain border or a
+// marsh, in ascending trigram order: the neighbors of every rule except the
+// manoeuvre order (retreats, supply, distances, mills, prosperity, recruitment,
+// fiefs). Only the manoeuvre order crosses a lake. The slice is shared: callers
+// must not modify it.
 func (ctx *resolutionContext) sortedNeighbors(territoryID models.TerritoryID) []models.TerritoryID {
+	if neighbors, memoized := ctx.neighborsByID[territoryID]; memoized {
+		return neighbors
+	}
 	territory := ctx.territoriesByID[territoryID]
 	if territory == nil {
 		return nil
 	}
-	neighbors := append([]models.TerritoryID(nil), territory.Adjacencies...)
-	sortTerritoryIDs(neighbors)
+	neighbors := territory.Neighbors(models.ReachSupport)
+	slices.Sort(neighbors)
+	if ctx.neighborsByID == nil {
+		ctx.neighborsByID = make(map[models.TerritoryID][]models.TerritoryID)
+	}
+	ctx.neighborsByID[territoryID] = neighbors
 	return neighbors
 }
 
@@ -348,14 +363,14 @@ func (ctx *resolutionContext) hasFortifiedVillage(territoryID models.TerritoryID
 }
 
 // villageProduction is the R per action turn the village on territoryID
-// yields before any harvest effect: village_income per level, so nothing for
+// yields before any harvest effect: village_production per level (the stock a village produces, distinct from the flat village_bonus of rent and occupation income), so nothing for
 // a level-0 village or a territory without a village.
 func (ctx *resolutionContext) villageProduction(territoryID models.TerritoryID) int {
 	infrastructure := ctx.infrastructureAt(territoryID)
 	if infrastructure == nil || infrastructure.Type != models.InfraTypeVillage {
 		return 0
 	}
-	return infrastructure.Level * ctx.balance.VillageIncome
+	return infrastructure.Level * ctx.balance.VillageProduction
 }
 
 func (ctx *resolutionContext) rebuildOccupancy() error {

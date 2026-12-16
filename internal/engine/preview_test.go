@@ -2,6 +2,7 @@ package engine
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"testing"
 
@@ -31,7 +32,7 @@ func TestPreviewOrdersKeepsValidChainLinesNextToErrors(t *testing.T) {
 	before := mustJSON(t, game)
 	noble := gameNobleForPlayer(t, game, "P1")
 	army := gameArmyForPlayer(t, game, "P1")
-	text := noble.Code + "\nH " + string(army.TerritoryID) + "\nNOT AN ORDER"
+	text := noble.Code + "\n" + string(army.TerritoryID) + " M " + string(army.TerritoryID) + "+" + "\nNOT AN ORDER"
 
 	preview, err := PreviewOrders(game, testBalance(), "P1", OrdersInput{
 		Chains: []ChainSubmission{{Player: "P1", Noble: models.NobleCode(noble.Code), Text: text}},
@@ -39,8 +40,8 @@ func TestPreviewOrdersKeepsValidChainLinesNextToErrors(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PreviewOrders: %v", err)
 	}
-	if len(preview.Chains) != 1 || len(preview.Chains[0].Orders) != 1 || preview.Chains[0].Orders[0].Type != models.OrderTypeHold {
-		t.Fatalf("chains = %#v, want the hold line", preview.Chains)
+	if len(preview.Chains) != 1 || len(preview.Chains[0].Orders) != 1 || preview.Chains[0].Orders[0].Type != models.OrderTypeManeuver {
+		t.Fatalf("chains = %#v, want the maneuver line", preview.Chains)
 	}
 	if len(preview.Errors) != 1 || preview.Errors[0].Line != 3 {
 		t.Fatalf("errors = %#v, want one error on line 3", preview.Errors)
@@ -60,7 +61,7 @@ func TestPreviewOrdersReportsChainsTheEngineWouldNotReceive(t *testing.T) {
 	game := previewTestGame(t, "preview-reception")
 	noble := gameNobleForPlayer(t, game, "P1")
 	enemy := gameArmyForPlayer(t, game, "P2")
-	text := noble.Code + "\nH " + string(enemy.TerritoryID)
+	text := noble.Code + "\n" + string(enemy.TerritoryID) + " M " + string(enemy.TerritoryID) + "+"
 
 	preview, err := PreviewOrders(game, testBalance(), "P1", OrdersInput{
 		Chains: []ChainSubmission{{Player: "P1", Noble: models.NobleCode(noble.Code), Text: text}},
@@ -110,7 +111,14 @@ func TestPreviewOrdersSimulatesEachWinterLine(t *testing.T) {
 		preview.Warnings[0].Source != InputSourceWinter || preview.Warnings[0].Level != WarningLevelError {
 		t.Errorf("warnings = %#v, want the structure_present rejection of line 4 as an error", preview.Warnings)
 	}
-	want := &WinterCostPreview{Spent: testBalance().Costs.Troop, Available: testBalance().StartingResources}
+	// Conserved is half (rounded up) of what the sheet leaves in the stock.
+	left := testBalance().StartingResources - testBalance().Costs.Troop
+	want := &WinterCostPreview{Spent: testBalance().Costs.Troop, Available: testBalance().StartingResources, Conserved: (left + 1) / 2,
+		Divisor: testBalance().WinterStockDivisor,
+		Stocks:  []WinterStockPreview{{Territory: capital, Before: testBalance().StartingResources, AfterSheet: left, BeforeConservation: left, After: (left + 1) / 2}}}
+	if wantDebits := []StockDebit{{Territory: capital, Amount: testBalance().Costs.Troop}}; !reflect.DeepEqual(troop.Debits, wantDebits) {
+		t.Errorf("troop debits = %#v, want %#v", troop.Debits, wantDebits)
+	}
 	if !reflect.DeepEqual(preview.WinterCost, want) {
 		t.Errorf("winter cost = %#v, want %#v", preview.WinterCost, want)
 	}
@@ -176,12 +184,12 @@ func TestWinterPaymentReservesCountsAnIsolatedMillTargetedForUpgrade(t *testing.
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeMill, Level: 1, TerritoryID: "AAA"})
 	setTerritoryResources(state, "AAA", 5)
 
-	withoutOrder := winterPaymentReserves(state, "P1", nil)
+	withoutOrder := winterPaymentReserves(state, testBalance(), "P1", nil)
 	if withoutOrder != 0 {
 		t.Errorf("reserves without a build order = %d, want 0 (a mill's stock is not spendable at large)", withoutOrder)
 	}
 
-	targeted := winterPaymentReserves(state, "P1", []models.WinterOrder{
+	targeted := winterPaymentReserves(state, testBalance(), "P1", []models.WinterOrder{
 		{ID: "O1", Type: models.WinterOrderTypeBuild, TerritoryID: "AAA", InfraType: models.InfraTypeMill},
 	})
 	if targeted != 5 {
@@ -243,8 +251,69 @@ func TestPreviewOrdersWinterCostSubtractsGivenResources(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PreviewOrders: %v", err)
 	}
-	want := &WinterCostPreview{Given: 3, Available: testBalance().StartingResources - 3}
+	available := testBalance().StartingResources - 3
+	want := &WinterCostPreview{Given: 3, Available: available, Conserved: (available + 1) / 2,
+		Stocks: preview.WinterCost.Stocks, Divisor: testBalance().WinterStockDivisor}
+	if len(want.Stocks) != 1 || want.Stocks[0].Before != testBalance().StartingResources || want.Stocks[0].After != (available+1)/2 {
+		t.Errorf("stocks = %#v, want the one stock, before and after the winter", want.Stocks)
+	}
 	if !reflect.DeepEqual(preview.WinterCost, want) {
 		t.Errorf("winter cost = %#v (lines %#v, warnings %#v), want %#v", preview.WinterCost, preview.Winter, preview.Warnings, want)
+	}
+}
+
+// An Astrologue ritual strikes a forecast calamity at once and emits no
+// payment: the preview must read its line as applied, not as a payment that
+// fell short.
+func TestPreviewOrdersAppliesAnAstrologerRitualLine(t *testing.T) {
+	game := previewTestGame(t, "preview-astrologer")
+	game.Turn = 4
+	game.Season = models.SeasonForTurn(game.Turn)
+	lady := &game.Nobles[0]
+	lady.Dignities = []models.Dignity{models.DignityAstrologer}
+	game.SpecialDeck = &models.SpecialDeck{
+		Cards:    []models.SpecialCard{{ID: "C1", Kind: models.CardKindFamine}},
+		DrawPile: []models.SpecialCardID{"C1"},
+		Discard:  []models.SpecialCardID{},
+		Hands:    map[models.PlayerID][]models.SpecialCardID{},
+	}
+	owner := lady.OwnerID
+	preview, err := PreviewOrders(game, testBalance(), owner, OrdersInput{
+		Winter: []WinterSubmission{{Player: owner, Lines: "D A " + lady.Code + " FA"}},
+	})
+	if err != nil {
+		t.Fatalf("PreviewOrders: %v", err)
+	}
+	if len(preview.Winter) != 1 || !preview.Winter[0].Applied || len(preview.Warnings) != 0 {
+		t.Errorf("astrologer line = %#v (warnings %#v), want an applied line", preview.Winter, preview.Warnings)
+	}
+}
+
+// A discard of the same special sheet frees the place a noble draw needs: the
+// preview must agree with the resolution.
+func TestPreviewSpecialCardsCountsTheDiscardsOfTheSheet(t *testing.T) {
+	state := outsideWinterTwoPlayerState(t)
+	pileNobleCard(state, "ELE", "Eleonore", models.SexFemale)
+	// The special hand fills the places the noble hand leaves free.
+	state.SpecialDeck = &models.SpecialDeck{DrawPile: []models.SpecialCardID{}, Discard: []models.SpecialCardID{}, Hands: map[models.PlayerID][]models.SpecialCardID{"P1": {}}}
+	for index := 0; index < testBalance().SpecialOrders.HandLimit-len(state.NobleDeck.Hands["P1"]); index++ {
+		id := models.SpecialCardID(fmt.Sprintf("C%d", index+1))
+		state.SpecialDeck.Cards = append(state.SpecialDeck.Cards, models.SpecialCard{ID: id, Kind: models.CardKindFairWeather})
+		state.SpecialDeck.Hands["P1"] = append(state.SpecialDeck.Hands["P1"], id)
+	}
+	validateTestState(t, state)
+	preview := func(text string) []WinterLinePreview {
+		t.Helper()
+		result, err := PreviewOrders(state, testBalance(), "P1", OrdersInput{Special: []DeckSubmission{{Player: "P1", Text: text}}})
+		if err != nil {
+			t.Fatalf("PreviewOrders = %v", err)
+		}
+		return result.Special
+	}
+	if entries := preview("T N"); len(entries) != 1 || entries[0].Applied {
+		t.Fatalf("T N with a full hand = %+v, want it rejected", entries)
+	}
+	if entries := preview("D C BT\nT N"); len(entries) != 1 || !entries[0].Applied {
+		t.Errorf("T N after a discard = %+v, want it applied", entries)
 	}
 }

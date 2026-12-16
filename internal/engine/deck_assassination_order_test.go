@@ -83,7 +83,7 @@ func TestAssassinationKillsTheVictimAndRecordsTheCommissioner(t *testing.T) {
 	}
 	rumored := false
 	for _, rumor := range report.Rumors {
-		rumored = rumored || rumor.Key == "rumor.assassination.killing"
+		rumored = rumored || rumor.Key == "rumor.always.assassination.killing"
 	}
 	if !rumored {
 		t.Fatalf("rumors = %#v, want the assassination rumor", report.Rumors)
@@ -110,7 +110,7 @@ func TestAssassinationDropsTheChainEmittedThisTurn(t *testing.T) {
 	addAnchorArmy(t, state, "A2", "P2", "CCC")
 	addNoble(state, "N3", "TRE", "P2", "CCC")
 	state.Nobles[len(state.Nobles)-1].LastEmissionTurn = state.Turn
-	addChain(t, state, "A2", "N3", models.Order{Type: models.OrderTypeHold, PositionID: "CCC"})
+	addChain(t, state, "A2", "N3", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"CCC"}, Counts: []int{models.ManeuverRest}, PositionID: "CCC"})
 	keepTestArmiesSupplied(state)
 	validateTestState(t, state)
 	resolution, err := ResolveWithDeckOrders(state, testBalance(), playAssassination("N1", "N3"))

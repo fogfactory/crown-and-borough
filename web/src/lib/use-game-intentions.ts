@@ -39,6 +39,8 @@ export interface GameIntentions {
   intentions: Intention[]
   winterIntentions: WinterIntention[]
   intentionsColor: string
+  /** Troops the drafted winter sheet would still demobilize, by army territory. */
+  troopMarks?: { player: string; marked: Record<string, number> }
 }
 
 /**
@@ -147,8 +149,22 @@ export function useGameIntentions({
     })
   }, [ownOrdersSealed, playerID, preview, spectator, state, submittedOrders, winterText])
 
+  // Troops that would vanish if the drafted sheet were resolved now, by army
+  // territory: the map shows them in place of the start-of-winter marks.
+  const troopMarks = useMemo(
+    () =>
+      state?.season === 'winter' &&
+      !spectator &&
+      !ownOrdersSealed &&
+      playerID &&
+      preview?.troopCap
+        ? { player: playerID, marked: preview.troopCap.marked ?? {} }
+        : undefined,
+    [ownOrdersSealed, playerID, preview, spectator, state?.season],
+  )
+
   const intentionsColor =
     (playerID ? playerColor(playerID) : undefined) ?? DEFAULT_INTENTIONS_COLOR
 
-  return { intentions, winterIntentions, intentionsColor }
+  return { intentions, winterIntentions, intentionsColor, troopMarks }
 }

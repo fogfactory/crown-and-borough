@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { RulesPanel } from '@/components/RulesPanel'
@@ -31,6 +31,69 @@ describe('RulesPanel', () => {
     expect(screen.getByText('importante')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith('/api/rules?lang=fr', {
       signal: expect.anything(),
+    })
+  })
+
+  it('lists the sections and subsections in a collapsible table of contents', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          text: async () =>
+            '# Règles\n\n## 1. Le monde\n\n### Les régions\n\nTexte.\n\n## 2. Commander\n',
+        } as Response),
+      ),
+    )
+
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <RulesPanel />
+      </LanguageProvider>,
+    )
+
+    const toc = await screen.findByRole('navigation', { name: 'Table des matières' })
+    expect(toc.closest('details')).not.toHaveAttribute('open')
+    expect(within(toc).getByRole('link', { name: '1. Le monde' })).toBeInTheDocument()
+    expect(within(toc).getByRole('link', { name: 'Les régions' })).toBeInTheDocument()
+    expect(within(toc).getByRole('link', { name: '2. Commander' })).toBeInTheDocument()
+  })
+
+  it('scrolls to the heading a table of contents link points to', async () => {
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView
+    const scrollIntoView = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          text: async () =>
+            '# Règles\n\n## 1. Le monde\n\n```\n## pas un titre\n```\n\n### Les régions\n\nTexte.\n',
+        } as Response),
+      ),
+    )
+
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <RulesPanel />
+      </LanguageProvider>,
+    )
+
+    const toc = await screen.findByRole('navigation', { name: 'Table des matières' })
+    expect(within(toc).getAllByRole('link')).toHaveLength(2)
+    const link = within(toc).getByRole('link', { name: 'Les régions' })
+    const heading = screen.getByRole('heading', { name: 'Les régions' })
+    expect(heading.id).toBe(link.getAttribute('href')?.slice(1))
+    fireEvent.click(link)
+    expect(scrollIntoView).toHaveBeenCalled()
+    expect(scrollIntoView.mock.instances[0]).toBe(heading)
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: originalScrollIntoView,
     })
   })
 
@@ -102,7 +165,7 @@ describe('RulesPanel', () => {
         <RulesPanel />
       </LanguageProvider>,
     )
-    await screen.findByText('4. Aide-mémoire des ordres')
+    await screen.findByRole('heading', { name: '4. Aide-mémoire des ordres' })
 
     rerender(
       <LanguageProvider initialLanguage="fr">
@@ -118,6 +181,31 @@ describe('RulesPanel', () => {
       configurable: true,
       value: originalScrollIntoView,
     })
+  })
+
+  it('draws an orders block like the order editor, with muted # comments', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          text: async () =>
+            '# Règles\n\n```orders\nROS A BOI   # attaque BOI\nP ATL\n```\n',
+        } as Response),
+      ),
+    )
+
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <RulesPanel />
+      </LanguageProvider>,
+    )
+
+    const comment = await screen.findByText('# attaque BOI')
+    expect(comment.tagName).toBe('SPAN')
+    expect(comment.className).toContain('italic')
+    expect(screen.getAllByText('A')[0].tagName).toBe('STRONG')
+    expect(screen.getByText('P').tagName).toBe('STRONG')
   })
 
   it('loads the English document and keeps the section anchors of the document', async () => {

@@ -14,7 +14,7 @@ func TestLoadRulesRendersBalanceValues(t *testing.T) {
 	dir := t.TempDir()
 	template := "{{ration_terrain.plain}} {{ration_terrain.forest}} {{ration_terrain.hill}} " +
 		"{{ration_terrain.mountain}} {{ration_terrain.swamp}} {{castle_defense_bonus}} " +
-		"{{territory_income}} {{village_income}} {{costs.mill_levels.0}} {{costs.mill_levels.1}} " +
+		"{{seigneurial_rent}} {{village_production}} {{costs.mill_levels.0}} {{costs.mill_levels.1}} " +
 		"{{costs.mill_levels.2}}\n"
 	for _, name := range []string{playerRulesAsset, englishRulesAsset} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(template), 0o644); err != nil {
@@ -31,8 +31,8 @@ func TestLoadRulesRendersBalanceValues(t *testing.T) {
 			models.TerrainSwamp:    6,
 		},
 		CastleDefenseBonus: 7,
-		TerritoryIncome:    8,
-		VillageIncome:      12,
+		SeigneurialRent:    8,
+		VillageProduction:  12,
 		Costs:              Costs{MillLevels: []int{9, 10, 11}},
 	}
 	rules, err := LoadRules(dir, balance)
@@ -65,12 +65,12 @@ func TestLoadRulesRendersBalanceValuesInBothLanguages(t *testing.T) {
 			t.Fatalf("rules[%s] missing", language)
 		}
 		text := string(document)
-		for _, value := range []string{"{{special_orders.bonus_cards_base}}", "{{special_orders.deck_rows}}", "{{special_orders.hand_limit}}", "{{special_orders.slot_players_per_extra}}"} {
+		for _, value := range []string{"{{special_orders.deck_rows}}", "{{special_orders.hand_limit}}", "{{special_orders.slot_region_ratio}}"} {
 			if strings.Contains(text, value) {
 				t.Errorf("rules[%s] still contains placeholder %q", language, value)
 			}
 		}
-		if !strings.Contains(text, "| 8 | 54 | 10 | 64 | 3 |") || !strings.Contains(text, "| 2 | 18 | 4 | 22 | 1 |") {
+		if !strings.Contains(text, "| 8 | 69 | 45 | 114 | 5 |") || !strings.Contains(text, "| 2 | 24 | 18 | 42 | 2 |") {
 			t.Errorf("rules[%s] does not contain the rendered deck sizes by number of players", language)
 		}
 	}
@@ -111,6 +111,29 @@ func TestShippedRulesHaveNoUnresolvedPlaceholders(t *testing.T) {
 		}
 		if matches := unresolvedPlaceholder.FindAllString(string(document), -1); len(matches) != 0 {
 			t.Errorf("rules[%s] has unresolved placeholders: %s", language, strings.Join(matches, ", "))
+		}
+	}
+}
+
+func TestAllianceRuleValuesFollowTheBalance(t *testing.T) {
+	alliance := AllianceBalance{
+		SuccessionRanks: []int{3, 2, 1},
+		TitleRanks:      map[models.FiefTitle]int{models.FiefTitleBarony: 1, models.FiefTitleCounty: 2},
+		DensityBonus:    1,
+	}
+	values := allianceRuleValues(alliance)
+	for key, want := range map[string]string{
+		"alliance.succession_rank.first": "3",
+		"alliance.succession_rank.other": "1",
+		"alliance.weight_county":         "3",
+		"alliance.weight_barony":         "2",
+		"alliance.weight_head":           "4",
+		"alliance.weight_second":         "3",
+		"alliance.weight_untitled":       "2",
+		"alliance.title_rank.marquisate": "0",
+	} {
+		if values[key] != want {
+			t.Errorf("%s = %q, want %q", key, values[key], want)
 		}
 	}
 }

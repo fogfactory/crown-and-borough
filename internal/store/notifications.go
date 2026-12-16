@@ -130,7 +130,6 @@ type ChatPostResult struct {
 	GameID        GameID
 	GameName      string
 	RecipientUIDs []string
-	// Turn and Season are the current turn of the game, for the announcements.
-	Turn   int
-	Season models.Season
+	// Calendar is the current position of the game, for the announcements.
+	Calendar models.CalendarPosition
 }

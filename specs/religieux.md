@@ -47,8 +47,11 @@ l'hiver suivant ([hiver.md](hiver.md#principes)).
 
 ### Candidature
 
-Tous les ordres d'une élection (candidature, vote) se saisissent dans la
-feuille d'ordres d'hiver ; les joueurs s'accordent hors jeu. Un noble est
+Les candidatures se déclarent pendant l'**appel aux candidatures**, le tour
+inséré avant l'hiver ([hiver.md](hiver.md#appel-aux-candidatures)), dont la
+feuille ne contient que des lignes `K` ; elles sont publiques et définitives.
+Les votes se saisissent dans la feuille d'ordres d'hiver. Les joueurs
+s'accordent par le chat. Un noble est
 **éligible** s'il est un homme célibataire, ni capturé, ni excommunié ; pour
 l'élection épiscopale, il n'est pas non plus déjà évêque. Aucune présence
 physique dans l'évêché n'est requise.
@@ -66,16 +69,20 @@ hiver.
 Syntaxe (une ligne par ordre, sans coût) :
 
 - `K E NNN BBB` : candidature du noble `NNN` du joueur à l'évêché dont le
-  village seed est `BBB` ;
-- `K P NNN` : candidature du noble `NNN`, évêque ou cardinal, au conclave ;
+  village seed est `BBB` (appel aux candidatures) ;
+- `K P NNN` : candidature du noble `NNN`, évêque ou cardinal, au conclave
+  (appel aux candidatures) ;
 - `V E NNN BBB` : vote du joueur pour le candidat `NNN` à l'évêché `BBB` ;
 - `V P NNN` : vote du joueur pour le candidat `NNN` au conclave.
 
 Un joueur ne vote que pour un candidat déclaré à la même élection, qu'il soit
 à lui ou à un autre joueur. Le moteur regroupe les candidatures par élection,
-puis les votes par élection et par candidat. Pour une même élection, un joueur
-peut saisir plusieurs candidatures ou plusieurs votes : le **premier ordre
-valide** de la feuille est retenu, les suivants sont ignorés. Un même noble peut
+puis les votes par élection et par candidat. Un joueur ne déclare qu'une
+candidature par élection (`candidacy_already_filed` pour la suivante) et, pour
+une même élection, plusieurs votes : le **premier vote valide** de la feuille
+est retenu, les suivants sont ignorés. Les candidatures sont revérifiées à
+l'instantané de l'hiver : un candidat devenu inéligible depuis l'appel est
+écarté. Une élection sans candidat déclaré n'est pas proposée au vote. Un même noble peut
 être candidat à plusieurs élections, mais pas à un évêché après avoir été élu
 à un autre le même hiver. Les élections se résolvent l'une après l'autre
 (évêchés par identifiant de région, puis conclave), avec des voix lues sur un
@@ -110,8 +117,9 @@ ce bonus s'attache au joueur propriétaire de ce noble. Ces bonus s'additionnent
 aux voix territoriales même si le joueur ne contrôle ni n'occupe aucun
 lieu-dit de l'évêché concerné.
 
-Le candidat avec la plus haute majorité relative gagne. Les bulletins
-individuels restent privés ; le rapport publie le total par candidat. En cas d'égalité au
+Le candidat avec la plus haute majorité relative gagne. Le rapport
+publie le total par candidat et les bulletins (chaque maison, ses voix et son
+candidat). En cas d'égalité au
 sommet, ou sans candidat éligible, aucun vainqueur n'est désigné et l'évêché
 reste vacant (voir « Déclenchement de l'élection »).
 
@@ -132,16 +140,29 @@ propre plafond :
   de `assets/balance.yaml`) : ce nombre est le plafond de cette voie, il n'y a
   pas d'autre limite que celle des cartes disponibles ;
 - un **achat direct en hiver**, contre R, ciblant également un évêque du
-  joueur qui paie (`N C NNN`). Le coût est `religion.cardinal_cost` dans
-  `assets/balance.yaml` (8 R), prélevé sur les réserves de paiement du joueur
-  depuis sa capitale. Les cardinaux achetés en jeu sont plafonnés à
-  `1 + ⌊N / 6⌋` (1 en dessous de 6 joueurs, 2 en dessous de 12, etc. ;
-  `religion.cardinal_purchase_base` et
-  `religion.cardinal_purchase_players_per_extra`) ; l'ordre qui dépasserait ce
-  plafond est rejeté sans prélèvement. Les achats déjà acceptés dans l'hiver
-  comptent dans le plafond.
+  joueur qui paie (`N C NNN [R]`). C'est une **enchère** : le prix minimum est
+  `religion.cardinal_cost` dans `assets/balance.yaml` (8 R) ; `R` est la mise,
+  qui vaut le prix minimum quand elle est omise et ne peut pas lui être
+  inférieure (sinon l'ordre est rejeté, `bid_below_price`). Les cardinaux
+  achetés en jeu sont plafonnés à `1 + ⌊N / 6⌋` (1 en dessous de 6 joueurs,
+  2 en dessous de 12, etc. ; `religion.cardinal_purchase_base` et
+  `religion.cardinal_purchase_players_per_extra`) ; un ordre est rejeté sans
+  prélèvement quand le plafond est déjà atteint par des cardinaux en jeu.
+  Un joueur ne peut déposer qu'**une mise par hiver** : les suivantes sont
+  rejetées (`cardinal_bid_limit`). Les mises de l'hiver sont départagées après les dons `G` et avant tous les
+  autres ordres de gestion : une mise que le joueur ne peut pas payer est rejetée
+  (`insufficient_resources`) ; les plus hautes mises prennent les places
+  restantes sous le plafond et leur auteur paie sa propre mise, prélevée sur
+  ses réserves de paiement depuis sa capitale. Si plusieurs mises égales
+  se disputent la dernière place, toutes échouent sans prélèvement
+  (`cardinal_bid_tied`) et les places non attribuées restent vacantes ; les
+  mises plus basses échouent aussi (`cardinal_outbid`). Seules les mises
+  gagnantes sont prélevées : les R d'une mise perdante, rejetée ou à égalité
+  restent disponibles pour les autres ordres du joueur, qui eux passent après
+  les mises gagnantes. Sans concurrence
+  (assez de places pour toutes les mises), chacune réussit.
 
-Dans les deux cas l'ordre se résout parmi les ordres de gestion. La **carte**,
+Dans les deux cas l'ordre est déposé parmi les ordres de gestion. La **carte**,
 comme toute carte de dignité, se joue à tout moment : le noble est cardinal
 aussitôt, ses voix comptent dans les élections du même hiver et il compte dans
 la majorité absolue du conclave. L'**achat** n'est conféré qu'à l'investiture :
@@ -277,7 +298,7 @@ la levée, le noble redevient éligible. L'excommunication n'a aucun effet sur
 les titres séculiers (fief, royauté). La mort du pape met fin à toutes ses
 excommunications.
 
-Les excommunications d'office (Éon et Sorcière démasqués, voir
+Les excommunications d'office (Éon, Sorcière et Enchanteresse démasquées, voir
 [dames.md](dames.md)) ne comptent pas dans les limites ci-dessus et ne sont pas
 levables.
 
@@ -310,15 +331,15 @@ Un cardinal ou le pape `HHH` d'un joueur, au titre actif (ni excommunié ni au
 cachot), peut jouer `Q HHH NNN` en hiver : une enquête par cardinal ou pape et
 par hiver, `NNN` étant le noble enquêté. Elle cible un noble ou une dame de n'importe quel joueur,
 vivant ou mort (un noble de la lignée des morts), et révèle sa dignité cachée (Éon, Correspondante, Espionne, Empoisonneuse,
-Sorcière) à tous les joueurs, avec les conséquences de [dames.md](dames.md).
+Sorcière, Enchanteresse) à tous les joueurs, avec les conséquences de [dames.md](dames.md).
 La dignité reste portée par la dame ; seule sa visibilité change. Un ordre dont
 `HHH` n'est pas un noble du joueur est rejeté (`noble_not_owned`), de même qu'un
 `HHH` sans titre actif de cardinal ou de pape (`not_cardinal`) ou qui a déjà
 enquêté l'hiver en cours (`inquiry_limit`). Le coût est payé par le joueur,
 quel que soit `HHH`. Elle est résolue après les
 excommunications et les ordres de gestion, avant les mariages, les élections
-et le jugement des procès ([hiver.md](hiver.md#ordre-de-résolution)). Un Éon
-ou une Sorcière démasqué est excommunié d'office dès l'enquête : il peut être
+et le jugement des procès ([hiver.md](hiver.md#ordre-de-résolution)). Un Éon,
+une Sorcière ou une Enchanteresse démasqué est excommunié d'office dès l'enquête : il peut être
 jugé le même hiver ; la Correspondante, l'Espionne et l'Empoisonneuse gardent
 leurs bonus. Une cible sans dignité cachée, ou déjà révélée, consomme le coût
 sans effet et sans information. Le coût est prélevé sur les réserves de la

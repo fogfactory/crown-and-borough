@@ -97,7 +97,8 @@ func (s *FirestoreStore) writeInitialGame(ctx context.Context, snapshot store.Ga
 	batch := s.client.Batch()
 	batch.Set(gameRef(s.client, snapshot.ID), game)
 	batch.Set(canonicalRef(s.client, snapshot.ID), canonical)
-	views, err := s.viewProjections(snapshot.ID, game.Players, snapshot.Revision, snapshot.State, createdAt)
+	forecast := api.ForecastSupply(snapshot.State, s.balance)
+	views, err := s.viewProjections(snapshot.ID, game.Players, snapshot.Revision, snapshot.State, forecast, createdAt)
 	if err != nil {
 		return err
 	}
@@ -110,6 +111,7 @@ func (s *FirestoreStore) writeInitialGame(ctx context.Context, snapshot store.Ga
 			snapshot.SpectatorUID,
 			snapshot.Revision,
 			snapshot.State,
+			forecast,
 			createdAt,
 			0,
 		)
@@ -420,21 +422,24 @@ func (s *FirestoreStore) loadSnapshotWithDocument(ctx context.Context, actor sto
 
 // lobbySnapshot is the snapshot of a game whose lobby is open: its slots and
 // the caller's own lobby entry, without state, map or seed. The house name is on
-// the game document; only a vote, which is private, takes a read of its own.
+// the game document; the vote and the arms preferences, which are private, take
+// one read of the caller's own lobby document, and only for a member: a
+// non-member, or the lobby documents of the other members, are never read.
 func (s *FirestoreStore) lobbySnapshot(ctx context.Context, actor store.Actor, game gameDocument) (store.GameSnapshot, error) {
-	var ranking []int
-	if _, member := playerIDForActor(game, actor); member && game.FixedSeed == "" {
+	var private store.LobbyEntry
+	if _, member := playerIDForActor(game, actor); member {
 		document, err := lobbyRef(s.client, game.ID, strings.TrimSpace(actor.ID)).Get(ctx)
 		s.recordReads(1)
-		if ranking, err = decodeSeedRanking(document, err); err != nil {
+		if private, err = decodeLobbyEntry(document, err); err != nil {
 			return store.GameSnapshot{}, err
 		}
 	}
-	return s.buildLobbySnapshot(actor, game, ranking), nil
+	return s.buildLobbySnapshot(actor, game, private), nil
 }
 
-// buildLobbySnapshot is lobbySnapshot once the caller's ranking is known.
-func (s *FirestoreStore) buildLobbySnapshot(actor store.Actor, game gameDocument, ranking []int) store.GameSnapshot {
+// buildLobbySnapshot is lobbySnapshot once the caller's private lobby entry
+// (seed ranking and arms preferences) is known.
+func (s *FirestoreStore) buildLobbySnapshot(actor store.Actor, game gameDocument, private store.LobbyEntry) store.GameSnapshot {
 	snapshot := store.GameSnapshot{
 		ID:           game.ID,
 		Name:         game.Name,
@@ -454,8 +459,9 @@ func (s *FirestoreStore) buildLobbySnapshot(actor store.Actor, game gameDocument
 	if _, member := playerIDForActor(game, actor); member {
 		view := &store.LobbyView{
 			SeedCandidates: []string{},
-			SeedRanking:    append([]int{}, ranking...),
+			SeedRanking:    append([]int{}, private.SeedRanking...),
 			HouseName:      game.HouseNames[strings.TrimSpace(actor.ID)],
+			Arms:           private.Arms.Normalized(),
 		}
 		if game.FixedSeed == "" {
 			view.SeedCandidates = store.SeedCandidates(game.ID, s.balance.SeedCandidateCount(), s.assets)
@@ -465,20 +471,20 @@ func (s *FirestoreStore) buildLobbySnapshot(actor store.Actor, game gameDocument
 	return snapshot
 }
 
-// decodeSeedRanking reads the ranking of a lobby document fetched with err; a
-// missing document is an empty ranking.
-func decodeSeedRanking(document *cloudfirestore.DocumentSnapshot, err error) ([]int, error) {
+// decodeLobbyEntry reads the private entry of a lobby document fetched with
+// err; a missing document is an empty entry.
+func decodeLobbyEntry(document *cloudfirestore.DocumentSnapshot, err error) (store.LobbyEntry, error) {
 	if isCode(err, codes.NotFound) {
-		return nil, nil
+		return store.LobbyEntry{}, nil
 	}
 	if err != nil {
-		return nil, wrapOperation("read lobby entry", err)
+		return store.LobbyEntry{}, wrapOperation("read lobby entry", err)
 	}
 	var entry lobbyDocument
 	if err := document.DataTo(&entry); err != nil {
-		return nil, fmt.Errorf("decode lobby entry: %w", err)
+		return store.LobbyEntry{}, fmt.Errorf("decode lobby entry: %w", err)
 	}
-	return entry.SeedRanking, nil
+	return entry.lobbyEntry(), nil
 }
 
 // readSubmissions reads the orders of a turn: the sealed ones and the drafts.
@@ -548,8 +554,8 @@ func (s *FirestoreStore) readReports(ctx context.Context, id store.GameID) ([]st
 	}
 }
 
-func (s *FirestoreStore) viewDocument(id store.GameID, uid string, playerID models.PlayerID, revision store.Revision, state *models.GameState, updatedAt time.Time) (viewDocument, error) {
-	view := api.ProjectStateForPlayer(state, playerID, s.balance)
+func (s *FirestoreStore) viewDocument(id store.GameID, uid string, playerID models.PlayerID, revision store.Revision, state *models.GameState, forecast api.SupplyForecast, updatedAt time.Time) (viewDocument, error) {
+	view := api.ProjectStateForPlayerWith(state, playerID, s.balance, forecast)
 	stateMap, err := jsonMap(view)
 	if err != nil {
 		return viewDocument{}, err
@@ -571,10 +577,11 @@ func (s *FirestoreStore) observerDocument(
 	uid string,
 	revision store.Revision,
 	state *models.GameState,
+	forecast api.SupplyForecast,
 	updatedAt time.Time,
 	latestReportTurn int,
 ) (observerDocument, error) {
-	view := api.ProjectStateForPlayer(state, models.SpectatorViewer, s.balance)
+	view := api.ProjectStateForPlayerWith(state, models.SpectatorViewer, s.balance, forecast)
 	stateMap, err := jsonMap(view)
 	if err != nil {
 		return observerDocument{}, err
@@ -600,12 +607,14 @@ type viewProjection struct {
 }
 
 // viewProjections keeps every assigned actor's private view synchronized with
-// one canonical state snapshot while preserving per-player chain visibility.
+// one canonical state snapshot (whose supply forecast is computed once by the
+// caller and shared by every viewer) while preserving per-player chain visibility.
 func (s *FirestoreStore) viewProjections(
 	id store.GameID,
 	players []playerDocument,
 	revision store.Revision,
 	state *models.GameState,
+	forecast api.SupplyForecast,
 	updatedAt time.Time,
 ) ([]viewProjection, error) {
 	views := make([]viewProjection, 0, assignedDocumentPlayerCount(players))
@@ -613,7 +622,7 @@ func (s *FirestoreStore) viewProjections(
 		if !store.IsAssignedActor(player.ActorID) {
 			continue
 		}
-		document, err := s.viewDocument(id, player.ActorID, player.ID, revision, state, updatedAt)
+		document, err := s.viewDocument(id, player.ActorID, player.ID, revision, state, forecast, updatedAt)
 		if err != nil {
 			return nil, err
 		}
@@ -647,14 +656,14 @@ func gameDocumentFromSnapshot(snapshot store.GameSnapshot, createdAt, updatedAt 
 		value := snapshot.StartedAt
 		startedAt = &value
 	}
-	turn, season := 0, models.Season("")
+	var calendar models.CalendarPosition
 	submittedUIDs, requiredUIDs := []string{}, []string{}
 	if snapshot.Started() {
-		turn, season = snapshot.State.Turn, snapshot.State.Season
+		calendar = snapshot.State.Calendar()
 		submittedUIDs = sortedSubmittedUIDs(snapshot.Submissions, snapshot.Players)
 		requiredUIDs = sortedRequiredUIDs(snapshot.State, snapshot.Players)
 	}
-	return gameDocument{
+	document := gameDocument{
 		SchemaVersion:   schemaVersion,
 		ID:              snapshot.ID,
 		Name:            snapshot.Name,
@@ -665,8 +674,6 @@ func gameDocumentFromSnapshot(snapshot store.GameSnapshot, createdAt, updatedAt 
 		Incognito:       snapshot.Incognito,
 		Players:         players,
 		Status:          snapshot.Status,
-		Turn:            turn,
-		Season:          season,
 		YearCount:       snapshot.YearCount,
 		Scores:          scoreDocuments(snapshot.Scores),
 		WinnerUID:       winner,
@@ -682,6 +689,8 @@ func gameDocumentFromSnapshot(snapshot store.GameSnapshot, createdAt, updatedAt 
 		CreatedAt:       createdAt,
 		UpdatedAt:       updatedAt,
 	}
+	document.setCalendar(calendar)
+	return document
 }
 
 func gameSnapshot(balance assetgen.Balance, document gameDocument, state *models.GameState, mapData mapgen.MapData, submissions map[models.PlayerID]engine.OrdersInput, reports []store.ReportRecord) store.GameSnapshot {
@@ -746,14 +755,15 @@ func sortedSubmittedUIDs(submissions map[models.PlayerID]engine.OrdersInput, pla
 }
 
 // sortedRequiredUIDs lists the actor UIDs of players the current turn is
-// waiting on (see engine.PlayerMustSubmit), independent of whether they have
+// waiting on (see engine.RequiredPlayers), independent of whether they have
 // already submitted. It is recomputed at every turn boundary (game creation,
 // resolution) and stored on the game document so realtime listeners can tell
 // a player with nothing to submit from one still being awaited.
 func sortedRequiredUIDs(state *models.GameState, players []store.PlayerSlot) []string {
 	result := make([]string, 0, len(players))
+	required := engine.RequiredPlayers(state)
 	for _, player := range players {
-		if engine.PlayerMustSubmit(state, player.ID) && store.IsAssignedActor(player.ActorID) {
+		if required[player.ID] && store.IsAssignedActor(player.ActorID) {
 			result = append(result, player.ActorID)
 		}
 	}

@@ -8,12 +8,8 @@ import (
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
-
-func ptrID(id string) *models.PlayerID {
-	p := models.PlayerID(id)
-	return &p
-}
 
 func ptrArmyID(id string) *models.ArmyID {
 	a := models.ArmyID(id)
@@ -48,10 +44,10 @@ func validState() *models.GameState {
 		{ID: "P2", Name: "Beta", Color: "blue"},
 	}
 	g.Territories = []models.Territory{
-		{ID: "ROS", Name: "Rosemont", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"BCL", "FOU"}},
-		{ID: "BCL", Name: "Boisclair", Terrain: models.TerrainForest, Adjacencies: []models.TerritoryID{"ROS", "BRU"}},
-		{ID: "BRU", Name: "Bruyères", Terrain: models.TerrainHill, Adjacencies: []models.TerritoryID{"BCL", "FOU"}},
-		{ID: "FOU", Name: "Fougères", Terrain: models.TerrainSwamp, Adjacencies: []models.TerritoryID{"BRU", "ROS"}},
+		{ID: "ROS", Name: "Rosemont", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("BCL", "FOU")},
+		{ID: "BCL", Name: "Boisclair", Terrain: models.TerrainForest, Borders: modelstest.PlainBorders("ROS", "BRU")},
+		{ID: "BRU", Name: "Bruyères", Terrain: models.TerrainHill, Borders: modelstest.PlainBorders("BCL", "FOU")},
+		{ID: "FOU", Name: "Fougères", Terrain: models.TerrainSwamp, Borders: modelstest.PlainBorders("BRU", "ROS")},
 	}
 	g.Armies = []models.Army{
 		{ID: "A1", OwnerID: "P1", TerritoryID: "ROS", Size: 1},
@@ -294,6 +290,57 @@ func TestYear(t *testing.T) {
 	}
 }
 
+func TestCandidacyTurnReadsAsTheWinterItPrecedes(t *testing.T) {
+	g := models.NewGameState()
+	g.Turn, g.CandidacyTurns, g.Season = 4, 1, models.SeasonWinter
+	g.ElectionCall = &models.ElectionCall{Turn: 4}
+	if !(g.Phase() == models.TurnPhaseCandidacy) || g.CalendarTurn() != 4 || g.Year() != 1 {
+		t.Errorf("candidacy turn: flag %v, calendar turn %d, year %d", (g.Phase() == models.TurnPhaseCandidacy), g.CalendarTurn(), g.Year())
+	}
+	if err := g.Validate(); err != nil {
+		t.Errorf("Validate() of the candidacy turn = %v", err)
+	}
+	// The winter after it: same calendar turn, no longer a candidacy turn.
+	g.Turn = 5
+	if (g.Phase() == models.TurnPhaseCandidacy) || g.CalendarTurn() != 4 {
+		t.Errorf("winter: flag %v, calendar turn %d, want turn 4", (g.Phase() == models.TurnPhaseCandidacy), g.CalendarTurn())
+	}
+	if err := g.Validate(); err != nil {
+		t.Errorf("Validate() of the winter = %v", err)
+	}
+	// Next spring is the fifth calendar turn, in year 2.
+	g.Turn, g.Season, g.ElectionCall = 6, models.SeasonSpring, nil
+	if g.CalendarTurn() != 5 || g.Year() != 2 {
+		t.Errorf("spring: calendar turn %d, year %d, want turn 5 of year 2", g.CalendarTurn(), g.Year())
+	}
+	if err := g.Validate(); err != nil {
+		t.Errorf("Validate() of the spring = %v", err)
+	}
+	// A season that skips the candidacy turn out of the calendar is refused.
+	g.Season = models.SeasonWinter
+	if err := g.Validate(); err == nil {
+		t.Error("Validate() accepted a winter on the calendar turn of a spring")
+	}
+}
+
+func TestValidateRefusesInconsistentCandidacyRecords(t *testing.T) {
+	g := models.NewGameState()
+	g.Candidacies = []models.Candidacy{{Kind: models.ElectionKing, NobleID: "N1", PlayerID: "P1"}}
+	if err := g.Validate(); err == nil {
+		t.Error("Validate() accepted candidacies without a call")
+	}
+	g = models.NewGameState()
+	g.CandidacyTurns = 1
+	if err := g.Validate(); err == nil {
+		t.Error("Validate() accepted more candidacy turns than turns played")
+	}
+	g = models.NewGameState()
+	g.ElectionCall = &models.ElectionCall{Turn: 7}
+	if err := g.Validate(); err == nil {
+		t.Error("Validate() accepted a call from the future")
+	}
+}
+
 func TestNewGameState(t *testing.T) {
 	g := models.NewGameState()
 	if g.Turn != 1 {
@@ -341,7 +388,7 @@ func TestValidateAssignedChain(t *testing.T) {
 		CurrentIndex: 0,
 		Orders: []models.Order{
 			{ID: "O1", Type: models.OrderTypeAttack, ArmyID: "A1", PositionID: "ROS", TargetIDs: []models.TerritoryID{"BCL"}, NobleAssignments: nil, Liaison: models.LiaisonModeSingle},
-			{ID: "O2", Type: models.OrderTypeDisperse, ArmyID: "A1", PositionID: "BCL", TargetIDs: []models.TerritoryID{"BCL"}, NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BCL": {"HUG"}}, Liaison: models.LiaisonModeLoop},
+			{ID: "O2", Type: models.OrderTypeManeuver, ArmyID: "A1", PositionID: "BCL", TargetIDs: []models.TerritoryID{"BCL"}, Counts: []int{1}, NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BCL": {"HUG"}}, Liaison: models.LiaisonModeLoop},
 		},
 	}}
 	g.NextChainID = 2
@@ -369,16 +416,19 @@ func TestValidateErrors(t *testing.T) {
 			g.Territories[0].ID = "RO1"
 		}, "invalid id"},
 		{"invalid terrain", func(g *models.GameState) { g.Territories[1].Terrain = "MARSH" }, "invalid terrain"},
-		{"asymmetric adjacency", func(g *models.GameState) { g.Territories[0].Adjacencies = []models.TerritoryID{"BCL"} }, "asymmetric"},
+		{"asymmetric adjacency", func(g *models.GameState) { g.Territories[0].Borders = modelstest.PlainBorders("BCL") }, "asymmetric"},
+		{"border with another kind on the other side", func(g *models.GameState) {
+			g.Territories[0].Borders = []models.Border{{ID: "BCL", Kind: models.BorderMarsh}, {ID: "FOU", Kind: models.BorderNone}}
+		}, "asymmetric"},
+		{"unknown border kind", func(g *models.GameState) {
+			g.Territories[0].Borders = []models.Border{{ID: "BCL", Kind: "river"}, {ID: "FOU", Kind: models.BorderNone}}
+		}, "unknown kind"},
 		{"adjacency to unknown territory", func(g *models.GameState) {
-			g.Territories[0].Adjacencies = []models.TerritoryID{"BCL", "ZZZ"}
+			g.Territories[0].Borders = modelstest.PlainBorders("BCL", "ZZZ")
 		}, "does not exist"},
 		{"self adjacency", func(g *models.GameState) {
-			g.Territories[0].Adjacencies = []models.TerritoryID{"BCL", "ROS"}
-		}, "self-adjacency"},
-		{"duplicate adjacency", func(g *models.GameState) {
-			g.Territories[0].Adjacencies = []models.TerritoryID{"BCL", "BCL"}
-		}, "duplicate adjacency"},
+			g.Territories[0].Borders = modelstest.PlainBorders("BCL", "ROS")
+		}, "border with itself"},
 		{"duplicate army id", func(g *models.GameState) {
 			g.Armies = append(g.Armies, models.Army{ID: "A1", OwnerID: "P1", TerritoryID: "BCL", Size: 1})
 		}, "duplicate id"},
@@ -737,8 +787,9 @@ func TestGameStateJSONRoundTrip(t *testing.T) {
 	g.Chains = []models.Chain{{
 		ID: "C1", NobleID: "N1", ArmyID: "A1", CurrentIndex: 0,
 		Orders: []models.Order{{
-			ID: "O1", Type: models.OrderTypeDisperse, ArmyID: "A1", PositionID: "ROS",
+			ID: "O1", Type: models.OrderTypeManeuver, ArmyID: "A1", PositionID: "ROS",
 			TargetIDs:        []models.TerritoryID{"ROS"},
+			Counts:           []int{1},
 			NobleAssignments: map[models.TerritoryID][]models.NobleCode{"ROS": {"HUG", "*"}},
 			Liaison:          models.LiaisonModeLoop,
 		}},

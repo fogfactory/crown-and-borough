@@ -1,11 +1,19 @@
 package engine
 
 import (
-	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
+
+// addSenderGrid gives the army standing on territoryID a supply grid: a depot
+// the army controls, so that destinations within supply_range of it are in range.
+func addSenderGrid(state *models.GameState, territoryID models.TerritoryID) {
+	addInfrastructure(state, models.Infrastructure{
+		ID: models.InfraID("D" + string(territoryID)), Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: territoryID,
+	})
+}
 
 // TestResolveTransferFailsForArmyStarvingSinceLastTurn covers #208's point
 // that famished_sender now reads the sending army's persisted
@@ -32,7 +40,7 @@ func TestResolveTransferFailsForArmyStarvingSinceLastTurn(t *testing.T) {
 	state2.TerritoryStates["BBB"] = models.TerritoryState{}
 	for i := range state2.Territories {
 		if state2.Territories[i].ID == "AAA" {
-			state2.Territories[i].Adjacencies = append(state2.Territories[i].Adjacencies, "BBB")
+			state2.Territories[i].Borders = append(state2.Territories[i].Borders, models.Border{ID: "BBB", Kind: models.BorderNone})
 		}
 	}
 	// A recipient army of another player at BBB, so the transfer order
@@ -45,6 +53,7 @@ func TestResolveTransferFailsForArmyStarvingSinceLastTurn(t *testing.T) {
 	state2.TerritoryStates["BBB"] = recipientState
 	state2.NextArmyID = nextArmyID(state2.Armies)
 	addNoble(state2, "N1", "ONE", "P1", "AAA")
+	addSenderGrid(state2, "AAA")
 	addChain(t, state2, "A1", "N1", models.Order{
 		Type: models.OrderTypeTransfer, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}, Amount: 1,
 	})
@@ -69,6 +78,7 @@ func TestResolveTransferToRecipientArmyAndConsumesLocalCacheFirst(t *testing.T) 
 		{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1},
 	})
 	addNoble(state, "N1", "ONE", "P1", "AAA")
+	addSenderGrid(state, "AAA")
 	setTerritoryResources(state, "AAA", 4)
 	addChain(t, state, "A1", "N1", models.Order{
 		Type:       models.OrderTypeTransfer,
@@ -103,9 +113,10 @@ func TestResolveTransferShortageDoesNotBreakSingleChain(t *testing.T) {
 		{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1},
 	})
 	addNoble(state, "N1", "ONE", "P1", "AAA")
+	addSenderGrid(state, "AAA")
 	addChainOrders(t, state, "A1", "N1",
 		models.Order{Type: models.OrderTypeTransfer, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}, Amount: 1},
-		models.Order{Type: models.OrderTypeHold, PositionID: "AAA"},
+		stayAt("AAA"),
 	)
 	validateTestState(t, state)
 
@@ -118,8 +129,8 @@ func TestResolveTransferShortageDoesNotBreakSingleChain(t *testing.T) {
 		t.Errorf("short transfer outcome = %#v, want non-breaking failure", outcome)
 	}
 	chain := chainOf(resolution.State, "A1")
-	if chain == nil || chain.CurrentIndex != 1 || chain.Orders[chain.CurrentIndex].Type != models.OrderTypeHold {
-		t.Fatalf("chain after shortage = %#v, want advanced to hold", chain)
+	if chain == nil || chain.CurrentIndex != 1 || chain.Orders[chain.CurrentIndex].Type != models.OrderTypeManeuver {
+		t.Fatalf("chain after shortage = %#v, want advanced to the maneuver", chain)
 	}
 }
 
@@ -132,6 +143,7 @@ func TestResolveLoopTransferUsesPartialFinalShipment(t *testing.T) {
 		{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1},
 	})
 	addNoble(state, "N1", "ONE", "P1", "AAA")
+	addSenderGrid(state, "AAA")
 	// Preset below the requested amount (the army's transfer capacity, 4):
 	// transfers now execute before ravitaillement (#208), so nothing else
 	// draws from AAA's stock first any more, and the shortfall must come
@@ -165,64 +177,234 @@ func TestResolveLoopTransferUsesPartialFinalShipment(t *testing.T) {
 	}
 }
 
-func TestResolveTransferRejectsBlockedIntermediateArmy(t *testing.T) {
-	state := testState(t, []models.Territory{
-		supplyTerritory("AAA", "AAA", models.TerrainPlain, "MID"),
-		supplyTerritory("MID", "MID", models.TerrainPlain, "AAA", "BBB"),
-		supplyTerritory("BBB", "BBB", models.TerrainPlain, "MID"),
-	}, []models.Army{
-		{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
-		{ID: "A2", OwnerID: "P2", TerritoryID: "MID", Size: 1},
-		{ID: "A3", OwnerID: "P2", TerritoryID: "BBB", Size: 1},
-	})
-	addNoble(state, "N1", "ONE", "P1", "AAA")
-	setTerritoryResources(state, "AAA", 2)
+// transferLineState builds a line of plain territories LAX..., a depot-backed army
+// A1 of P1 on LAX holding 4 R, and the given armies; the first order of the
+// chain of A1 is a transfer of 1 R to target.
+func transferLineState(t *testing.T, size int, target models.TerritoryID, armies ...models.Army) *models.GameState {
+	t.Helper()
+	state := testState(t, gridLine(size), append([]models.Army{{ID: "A1", OwnerID: "P1", TerritoryID: "LAX", Size: 1}}, armies...))
+	addNoble(state, "N1", "ONE", "P1", "LAX")
+	addSenderGrid(state, "LAX")
+	setTerritoryResources(state, "LAX", 4)
 	addChain(t, state, "A1", "N1", models.Order{
-		Type:       models.OrderTypeTransfer,
-		PositionID: "AAA",
-		TargetIDs:  []models.TerritoryID{"BBB"},
-		Amount:     1,
+		Type: models.OrderTypeTransfer, PositionID: "LAX", TargetIDs: []models.TerritoryID{target}, Amount: 1,
 	})
-	validateTestState(t, state)
+	return state
+}
 
+func requireTransfer(t *testing.T, state *models.GameState) Resolution {
+	t.Helper()
+	validateTestState(t, state)
 	resolution, err := Resolve(state, testBalance())
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
+	return resolution
+}
+
+func TestResolveTransferInterceptedByThirdPartyOnFirstPathCell(t *testing.T) {
+	state := transferLineState(t, 5, "LDX",
+		models.Army{ID: "A2", OwnerID: "P2", TerritoryID: "LDX", Size: 1},
+		models.Army{ID: "A3", OwnerID: "P3", TerritoryID: "LBX", Size: 1},
+		models.Army{ID: "A4", OwnerID: "P3", TerritoryID: "LCX", Size: 1},
+	)
+	resolution := requireTransfer(t, state)
+
 	outcome, ok := findOutcome(resolution.Events, "O1")
-	if !ok || outcome.Outcome != OutcomeInvalid || outcome.Reason != "transfer_path_blocked" {
-		t.Errorf("blocked transfer outcome = %#v", outcome)
+	if !ok || outcome.Outcome != OutcomeSuccess || outcome.Reason != "transferred_intercepted" {
+		t.Fatalf("outcome = %#v, want transferred_intercepted success", outcome)
 	}
-	if chainOf(resolution.State, "A1") != nil {
-		t.Fatal("blocked transfer should break its chain")
+	event, ok := findEvent(resolution.Events, EventTypeTransfer)
+	if !ok || event.InterceptedAt != "LBX" || event.ResourceAmount != 1 {
+		t.Errorf("transfer event = %#v, want 1 R intercepted at LBX", event)
+	}
+	for territoryID, want := range map[models.TerritoryID]int{"LAX": 3, "LBX": 1, "LCX": 0, "LDX": 0} {
+		if got := resolution.State.TerritoryStates[territoryID].Resources; got != want {
+			t.Errorf("%s resources = %d, want %d", territoryID, got, want)
+		}
 	}
 }
 
-func TestResolveTurnRejectsCurrentlyBlockedInitialTransferAtSubmission(t *testing.T) {
-	state := testState(t, []models.Territory{
-		supplyTerritory("AAA", "AAA", models.TerrainPlain, "MID"),
-		supplyTerritory("MID", "MID", models.TerrainPlain, "AAA", "BBB"),
-		supplyTerritory("BBB", "BBB", models.TerrainPlain, "MID"),
-	}, []models.Army{
-		{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
-		{ID: "A2", OwnerID: "P2", TerritoryID: "MID", Size: 1},
-		{ID: "A3", OwnerID: "P2", TerritoryID: "BBB", Size: 1},
-	})
-	addNoble(state, "N1", "ONE", "P1", "AAA")
-	setTerritoryResources(state, "AAA", 2)
-	validateTestState(t, state)
+func TestResolveTransferNotInterceptedByReceiverArmyOnPath(t *testing.T) {
+	state := transferLineState(t, 5, "LDX",
+		models.Army{ID: "A2", OwnerID: "P2", TerritoryID: "LDX", Size: 1},
+		models.Army{ID: "A3", OwnerID: "P2", TerritoryID: "LBX", Size: 1},
+		models.Army{ID: "A4", OwnerID: "P1", TerritoryID: "LCX", Size: 1},
+	)
+	resolution := requireTransfer(t, state)
 
-	_, err := ResolveTurn(state, testBalance(), OrdersInput{Chains: []ChainSubmission{{
-		Player: "P1",
-		Noble:  "ONE",
-		Text:   "ONE\nAAA T BBB 1",
-	}}})
-	var inputErrors *InputErrors
-	if !errors.As(err, &inputErrors) {
-		t.Fatalf("ResolveTurn error = %v, want submission input errors", err)
+	outcome, ok := findOutcome(resolution.Events, "O1")
+	if !ok || outcome.Reason != "transferred" {
+		t.Fatalf("outcome = %#v, want transferred", outcome)
 	}
-	if len(inputErrors.Errors) != 1 || inputErrors.Errors[0].Code != "transfer_path_blocked" {
-		t.Fatalf("input errors = %#v, want transfer_path_blocked", inputErrors.Errors)
+	if got := resolution.State.TerritoryStates["LDX"].Resources; got != 1 {
+		t.Errorf("target resources = %d, want 1", got)
+	}
+	if event, _ := findEvent(resolution.Events, EventTypeTransfer); event.InterceptedAt != "" {
+		t.Errorf("transfer event = %#v, want no interception", event)
+	}
+}
+
+// TestResolveTransferInterceptedByArmyMovingOntoPath checks that the path is
+// read on the positions of the end of the maneuvers, not of the start of the
+// turn.
+func TestResolveTransferInterceptedByArmyMovingOntoPath(t *testing.T) {
+	state := transferLineState(t, 4, "LDX",
+		models.Army{ID: "A2", OwnerID: "P2", TerritoryID: "LDX", Size: 1},
+		models.Army{ID: "A3", OwnerID: "P3", TerritoryID: "SPR", Size: 1},
+	)
+	state.Territories = append(state.Territories, territory("SPR", "SPR", "LBX"))
+	for index := range state.Territories {
+		if state.Territories[index].ID == "LBX" {
+			state.Territories[index].Borders = append(state.Territories[index].Borders, models.Border{ID: "SPR", Kind: models.BorderNone})
+		}
+	}
+	state.TerritoryStates["SPR"] = models.TerritoryState{}
+	for _, army := range state.Armies {
+		if army.TerritoryID == "SPR" {
+			armyID := army.ID
+			state.TerritoryStates["SPR"] = models.TerritoryState{Army: &armyID}
+		}
+	}
+	addNoble(state, "N3", "TRE", "P3", "SPR")
+	addChain(t, state, "A3", "N3", models.Order{
+		Type: models.OrderTypeAttack, PositionID: "SPR", TargetIDs: []models.TerritoryID{"LBX"},
+	})
+	resolution := requireTransfer(t, state)
+
+	event, ok := findEvent(resolution.Events, EventTypeTransfer)
+	if !ok || event.InterceptedAt != "LBX" {
+		t.Fatalf("transfer event = %#v, want interception at LBX by the army that moved there", event)
+	}
+	if got := resolution.State.TerritoryStates["LBX"].Resources; got != 1 {
+		t.Errorf("LBX resources = %d, want the intercepted 1 R", got)
+	}
+}
+
+func TestResolveTransferFromDislodgedSenderDoesNotHappen(t *testing.T) {
+	state := transferLineState(t, 3, "LCX",
+		models.Army{ID: "A2", OwnerID: "P2", TerritoryID: "LCX", Size: 1},
+		models.Army{ID: "A3", OwnerID: "P3", TerritoryID: "LBX", Size: 3},
+	)
+	addNoble(state, "N3", "TRE", "P3", "LBX")
+	addChain(t, state, "A3", "N3", models.Order{
+		Type: models.OrderTypeAttack, PositionID: "LBX", TargetIDs: []models.TerritoryID{"LAX"},
+	})
+	resolution := requireTransfer(t, state)
+
+	outcome, ok := findOutcome(resolution.Events, "O1")
+	if !ok || outcome.Outcome != OutcomeFailure || outcome.Reason != "dislodged" {
+		t.Fatalf("outcome = %#v, want failed dislodged transfer", outcome)
+	}
+	if _, found := findEvent(resolution.Events, EventTypeTransfer); found {
+		t.Error("a dislodged sender must not transfer")
+	}
+	if got := resolution.State.TerritoryStates["LCX"].Resources; got != 0 {
+		t.Errorf("target resources = %d, want 0", got)
+	}
+}
+
+func TestResolveTransferRangeFollowsGrids(t *testing.T) {
+	build := func(t *testing.T, receiverGridAt models.TerritoryID) *models.GameState {
+		state := transferLineState(t, 7, "LFX", models.Army{ID: "A2", OwnerID: "P2", TerritoryID: "LFX", Size: 1})
+		if receiverGridAt != "" {
+			addInfrastructure(state, models.Infrastructure{ID: "IR", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: receiverGridAt})
+			setTerritoryOwner(state, receiverGridAt, "P2")
+		}
+		return state
+	}
+	for name, test := range map[string]struct {
+		receiverGridAt models.TerritoryID
+		want           string
+	}{
+		"target beyond every grid":               {"", "transfer_out_of_range"},
+		"receiver grid reaches, too far from us": {"LGX", "transfer_out_of_range"},
+		"receiver grid reaches and meets ours":   {"LDX", "transferred"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			resolution := requireTransfer(t, build(t, test.receiverGridAt))
+			outcome, ok := findOutcome(resolution.Events, "O1")
+			if !ok || outcome.Reason != test.want {
+				t.Fatalf("outcome = %#v, want %s", outcome, test.want)
+			}
+		})
+	}
+}
+
+func TestResolveTransferToOwnArmyIsInvalid(t *testing.T) {
+	state := transferLineState(t, 3, "LCX", models.Army{ID: "A2", OwnerID: "P1", TerritoryID: "LCX", Size: 1})
+	resolution := requireTransfer(t, state)
+	outcome, ok := findOutcome(resolution.Events, "O1")
+	if !ok || outcome.Outcome != OutcomeInvalid || outcome.Reason != "invalid_transfer_destination" {
+		t.Fatalf("outcome = %#v, want invalid_transfer_destination", outcome)
+	}
+}
+
+func transferPathState(t *testing.T) *models.GameState {
+	t.Helper()
+	state := testState(t, gridLine(4), []models.Army{
+		{ID: "A1", OwnerID: "P1", TerritoryID: "LAX", Size: 1},
+		{ID: "A2", OwnerID: "P2", TerritoryID: "LDX", Size: 1},
+		{ID: "A3", OwnerID: "P3", TerritoryID: "LBX", Size: 1},
+	})
+	addNoble(state, "N1", "ONE", "P1", "LAX")
+	addSenderGrid(state, "LAX")
+	setTerritoryResources(state, "LAX", 4)
+	validateTestState(t, state)
+	return state
+}
+
+func TestResolveTransferDerivesItsPathAtResolutionAndKeepsLoops(t *testing.T) {
+	state := transferPathState(t)
+	input := OrdersInput{Chains: []ChainSubmission{{Player: "P1", Noble: "ONE", Text: "ONE\n(LAX T LDX 1)"}}}
+	report, err := ResolveTurn(state, testBalance(), input)
+	if err != nil {
+		t.Fatalf("ResolveTurn: %v", err)
+	}
+	// The army on LBX stands on the route and intercepts the stock.
+	if len(report.Orders) != 1 || report.Orders[0].InterceptedAt != "LBX" {
+		t.Fatalf("orders = %#v, want the transfer intercepted at LBX", report.Orders)
+	}
+}
+
+func TestTransferRouterPathsPerOrder(t *testing.T) {
+	state := transferPathState(t)
+	router := NewTransferRouter(state, testBalance())
+	want := []models.TerritoryID{"LAX", "LBX", "LCX", "LDX"}
+	orders := []models.Order{
+		{Type: models.OrderTypeAttack, PositionID: "LAX", TargetIDs: []models.TerritoryID{"LBX"}},
+		{Type: models.OrderTypeTransfer, PositionID: "LAX", TargetIDs: []models.TerritoryID{"LDX"}, Amount: 1},
+	}
+	for run := 0; run < 2; run++ {
+		paths := router.Paths("P1", orders)
+		if len(paths) != 2 || paths[0] != nil || !reflect.DeepEqual(paths[1], want) {
+			t.Fatalf("paths = %v, want [nil %v]", paths, want)
+		}
+	}
+	if paths := router.Paths("P1", orders[:1]); paths != nil {
+		t.Errorf("paths without transfer = %v, want nil", paths)
+	}
+	if router.ctx == nil {
+		t.Fatal("router built no context for a transfer")
+	}
+	if fresh := NewTransferRouter(state, testBalance()); fresh.Paths("P1", orders[:1]) != nil || fresh.ctx != nil {
+		t.Error("a router builds its context only for a transfer order")
+	}
+	if paths := router.Paths("P1", []models.Order{{Type: models.OrderTypeTransfer, PositionID: "LAX", TargetIDs: []models.TerritoryID{"ZZZ"}}}); len(paths) != 1 || len(paths[0]) != 0 {
+		t.Errorf("paths to an unknown cell = %v, want an empty path", paths)
+	}
+}
+
+func TestPreviewOrdersExposesTransferPath(t *testing.T) {
+	state := transferPathState(t)
+	input := OrdersInput{Chains: []ChainSubmission{{Player: "P1", Noble: "ONE", Text: "ONE\n(LAX T LDX 1)"}}}
+	preview, err := PreviewOrders(state, testBalance(), "P1", input)
+	if err != nil {
+		t.Fatalf("PreviewOrders: %v", err)
+	}
+	want := []models.TerritoryID{"LAX", "LBX", "LCX", "LDX"}
+	if len(preview.Chains) != 1 || len(preview.Chains[0].Paths) != 1 || !reflect.DeepEqual(preview.Chains[0].Paths[0], want) {
+		t.Fatalf("preview chains = %#v, want path %v on the draft", preview.Chains, want)
 	}
 }
 
@@ -277,8 +459,8 @@ func TestResolveWinterKeepsDepotStockAndLosesBareCache(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveWinter: %v", err)
 	}
-	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 5 {
-		t.Errorf("depot stock = %d, want integral conservation", got)
+	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 3 {
+		t.Errorf("depot stock = %d, want ceil(5/2) conservation", got)
 	}
 	if got := resolution.State.TerritoryStates["BBB"].Resources; got != 0 {
 		t.Errorf("bare cache stock = %d, want winter loss", got)
@@ -294,12 +476,10 @@ func findEvent(events []Event, eventType EventType) (Event, bool) {
 	return Event{}, false
 }
 
-// TestResolveTransferRejectsTargetOccupiedByNonController verifies that a
-// transfer aimed at an army stationed on a territory it does not itself
-// control (only occupies) is rejected with a dedicated reason, rather than
-// silently handing resources to an army with no claim on the territory
-// (titres.md, #196).
-func TestResolveTransferRejectsTargetOccupiedByNonController(t *testing.T) {
+// TestResolveTransferToArmyOccupyingAnotherLordsCell checks that an army that
+// only occupies its cell (a fief member it does not own) is a valid
+// destination: the stock is laid on the cell.
+func TestResolveTransferToArmyOccupyingAnotherLordsCell(t *testing.T) {
 	state := testState(t, []models.Territory{
 		supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
 		supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA"),
@@ -316,6 +496,7 @@ func TestResolveTransferRejectsTargetOccupiedByNonController(t *testing.T) {
 		Territories: []models.TerritoryID{"CCC", "BBB", "DDD"}, OwnerID: "P3",
 	}}
 	addNoble(state, "N1", "ONE", "P1", "AAA")
+	addSenderGrid(state, "AAA")
 	setTerritoryResources(state, "AAA", 4)
 	addChain(t, state, "A1", "N1", models.Order{
 		Type:       models.OrderTypeTransfer,
@@ -323,27 +504,20 @@ func TestResolveTransferRejectsTargetOccupiedByNonController(t *testing.T) {
 		TargetIDs:  []models.TerritoryID{"BBB"},
 		Amount:     1,
 	})
-	validateTestState(t, state)
+	resolution := requireTransfer(t, state)
 
-	resolution, err := Resolve(state, testBalance())
-	if err != nil {
-		t.Fatalf("Resolve: %v", err)
-	}
 	outcome, ok := findOutcome(resolution.Events, "O1")
-	if !ok || outcome.Outcome != OutcomeInvalid || outcome.Reason != "transfer_target_occupied" {
-		t.Fatalf("outcome = %#v, want invalid transfer_target_occupied", outcome)
+	if !ok || outcome.Outcome != OutcomeSuccess || outcome.Reason != "transferred" {
+		t.Fatalf("outcome = %#v, want a successful transfer", outcome)
 	}
-	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 4 {
-		t.Errorf("source resources = %d, want unchanged 4 (no prelevement)", got)
+	if got := resolution.State.TerritoryStates["BBB"].Resources; got != 1 {
+		t.Errorf("target resources = %d, want 1", got)
 	}
 }
 
-// TestResolveTransferRejectsAbandonedCastleTarget checks #215: a transfer
-// aimed at an empty castle with no controller (an enemy's, abandoned once
-// its army left, outside every fief and capital) is invalid, exactly like a
-// target with no settlement at all: control.controlsTerritory rejects it
-// through the ordinary "no controller" branch, no dedicated code needed.
-func TestResolveTransferRejectsAbandonedCastleTarget(t *testing.T) {
+// TestResolveTransferToUncontrolledCastle checks that a castle nobody controls
+// is a destination the sender's grid alone can reach.
+func TestResolveTransferToUncontrolledCastle(t *testing.T) {
 	state := testState(t, []models.Territory{
 		supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
 		supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA"),
@@ -352,6 +526,7 @@ func TestResolveTransferRejectsAbandonedCastleTarget(t *testing.T) {
 	})
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "BBB"})
 	addNoble(state, "N1", "ONE", "P1", "AAA")
+	addSenderGrid(state, "AAA")
 	setTerritoryResources(state, "AAA", 4)
 	addChain(t, state, "A1", "N1", models.Order{
 		Type:       models.OrderTypeTransfer,
@@ -359,18 +534,14 @@ func TestResolveTransferRejectsAbandonedCastleTarget(t *testing.T) {
 		TargetIDs:  []models.TerritoryID{"BBB"},
 		Amount:     1,
 	})
-	validateTestState(t, state)
+	resolution := requireTransfer(t, state)
 
-	resolution, err := Resolve(state, testBalance())
-	if err != nil {
-		t.Fatalf("Resolve: %v", err)
-	}
 	outcome, ok := findOutcome(resolution.Events, "O1")
-	if !ok || outcome.Outcome != OutcomeInvalid || outcome.Reason != "invalid_transfer_destination" {
-		t.Fatalf("outcome = %#v, want invalid invalid_transfer_destination", outcome)
+	if !ok || outcome.Outcome != OutcomeSuccess {
+		t.Fatalf("outcome = %#v, want a successful transfer", outcome)
 	}
-	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 4 {
-		t.Errorf("source resources = %d, want unchanged 4 (no prelevement)", got)
+	if got := resolution.State.TerritoryStates["BBB"].Resources; got != 1 {
+		t.Errorf("target resources = %d, want 1", got)
 	}
 }
 
@@ -486,6 +657,109 @@ func TestResolveWinterTransferCannotBePassedOn(t *testing.T) {
 		}
 		if got := resolution.State.TerritoryStates[chain[2]].Resources; got != 0 {
 			t.Errorf("chain %v last recipient resources = %d, want 0", chain, got)
+		}
+	}
+}
+
+// TestResolveTransferFromTerritoryOccupiedAgainstItsController checks the
+// occupant rule (economie.md, "Territoire occupé contre son contrôleur"): an
+// army that occupies a fief member it does not own ships the stock lying there.
+func TestResolveTransferFromTerritoryOccupiedAgainstItsController(t *testing.T) {
+	state := testState(t, []models.Territory{
+		supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
+		supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA", "CCC"),
+		supplyTerritory("CCC", "CCC", models.TerrainPlain, "BBB", "DDD"),
+		supplyTerritory("DDD", "DDD", models.TerrainPlain, "CCC", "EEE"),
+		supplyTerritory("EEE", "EEE", models.TerrainPlain, "DDD"),
+	}, []models.Army{
+		{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
+		{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1},
+	})
+	// P1's grid is its capital, three cells from the target.
+	addInfrastructure(state, models.Infrastructure{ID: "IC", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "EEE"})
+	setCapital(state, "P1", "IC")
+	// AAA belongs to P3's barony and is only occupied by P1's army.
+	state.Fiefs = []models.Fief{{
+		ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "CCC",
+		Territories: []models.TerritoryID{"CCC", "AAA", "DDD"}, OwnerID: "P3",
+	}}
+	addNoble(state, "N1", "ONE", "P1", "AAA")
+	addSenderGrid(state, "AAA")
+	setTerritoryResources(state, "AAA", 4)
+	addChain(t, state, "A1", "N1", models.Order{
+		Type:       models.OrderTypeTransfer,
+		PositionID: "AAA",
+		TargetIDs:  []models.TerritoryID{"BBB"},
+		Amount:     1,
+	})
+	validateTestState(t, state)
+
+	resolution, err := Resolve(state, testBalance())
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	if event, ok := findEvent(resolution.Events, EventTypeTransfer); !ok || event.ResourceAmount != 1 {
+		t.Fatalf("transfer event = %#v, want a shipment of 1 R from the occupied stock", event)
+	}
+}
+
+func TestResolveTransferReportListsTheInterceptedLedgerEntry(t *testing.T) {
+	state := transferPathState(t)
+	input := OrdersInput{Chains: []ChainSubmission{{Player: "P1", Noble: "ONE", Text: "ONE\n(LAX T LDX 1)"}}}
+	report, err := ResolveTurn(state, testBalance(), input)
+	if err != nil {
+		t.Fatalf("ResolveTurn: %v", err)
+	}
+	want := TransferReport{
+		Chain: report.Orders[0].Chain, Order: report.Orders[0].Order, Army: "A1", Owner: "P1",
+		Source: "LAX", Target: "LDX", Recipient: "P2", Requested: 1, Amount: 1,
+		Outcome: OutcomeSuccess, Reason: "transferred_intercepted",
+		InterceptedAt: "LBX", InterceptorArmy: "A3", InterceptorOwner: "P3",
+	}
+	if len(report.Transfers) != 1 || report.Transfers[0] != want {
+		t.Fatalf("transfers = %#v, want %#v", report.Transfers, want)
+	}
+	for _, move := range report.Moves {
+		if move.Kind == EventTypeTransfer {
+			t.Errorf("move %#v: transfers are reported in Transfers only", move)
+		}
+	}
+}
+
+func TestResolveTransferReportListsAFailedTransferWithItsReason(t *testing.T) {
+	state := transferPathState(t)
+	setTerritoryResources(state, "LAX", 0)
+	input := OrdersInput{Chains: []ChainSubmission{{Player: "P1", Noble: "ONE", Text: "ONE\n(LAX T LDX 1)"}}}
+	report, err := ResolveTurn(state, testBalance(), input)
+	if err != nil {
+		t.Fatalf("ResolveTurn: %v", err)
+	}
+	if len(report.Transfers) != 1 {
+		t.Fatalf("transfers = %#v, want one entry", report.Transfers)
+	}
+	transfer := report.Transfers[0]
+	if transfer.Outcome != OutcomeFailure || transfer.Reason != "insufficient_resources" || transfer.Amount != 0 ||
+		transfer.Requested != 1 || transfer.Owner != "P1" || transfer.Source != "LAX" || transfer.Target != "LDX" {
+		t.Errorf("transfer = %#v, want a failed insufficient_resources entry for 1 R from LAX to LDX", transfer)
+	}
+}
+
+func TestPreviewWarnsAboutAnArmyOnTheRouteOfATransfer(t *testing.T) {
+	state := transferPathState(t)
+	warnings := previewWarningsFor(t, state, ChainSubmission{Player: "P1", Noble: "ONE", Text: "ONE\n(LAX T LDX 1)"})
+	warning := requireWarning(t, warnings, "transfer_interceptable", WarningLevelWarning)
+	if warning.Line != 2 || warning.Noble != "ONE" {
+		t.Errorf("warning = %#v, want line 2 of noble ONE", warning)
+	}
+	if len(warning.MessageArgs) != 3 || warning.MessageArgs[1] != "LBX" {
+		t.Errorf("warning args = %v, want the origin, the held cell LBX and the holder", warning.MessageArgs)
+	}
+
+	state.Armies[2].OwnerID = "P2"
+	clear := previewWarningsFor(t, state, ChainSubmission{Player: "P1", Noble: "ONE", Text: "ONE\n(LAX T LDX 1)"})
+	for _, entry := range clear {
+		if entry.Code == "transfer_interceptable" {
+			t.Errorf("warnings = %#v, want none when only the receiver stands on the route", clear)
 		}
 	}
 }

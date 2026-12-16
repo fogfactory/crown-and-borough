@@ -13,8 +13,7 @@ const territory = (id: string, name: string): Territory => ({
   terrain: 'plain',
   village: false,
   points: [],
-  adjacencies: [],
-  impassable: [],
+  borders: [],
 })
 
 describe('nameLines', () => {

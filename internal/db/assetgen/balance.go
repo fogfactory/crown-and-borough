@@ -14,11 +14,14 @@ import (
 // Balance contains every editable numerical game rule. FirstNames is loaded
 // alongside balance.yaml so pure engine resolvers can create nobles without I/O.
 type Balance struct {
-	TerritoryIncome         int                    `json:"territory_income" yaml:"territory_income"`
-	VillageIncome           int                    `json:"village_income" yaml:"village_income"`
+	SeigneurialRent         int                    `json:"seigneurial_rent" yaml:"seigneurial_rent"`
+	OccupationIncome        int                    `json:"occupation_income" yaml:"occupation_income"`
+	VillageBonus            int                    `json:"village_bonus" yaml:"village_bonus"`
+	FiefCapitalBonus        int                    `json:"fief_capital_bonus" yaml:"fief_capital_bonus"`
+	VillageProduction       int                    `json:"village_production" yaml:"village_production"`
+	MillProduction          int                    `json:"mill_production" yaml:"mill_production"`
 	VillageMaxLevel         int                    `json:"village_max_level" yaml:"village_max_level"`
 	SupplyRange             int                    `json:"supply_range" yaml:"supply_range"`
-	DepotRangeBonus         int                    `json:"depot_range_bonus" yaml:"depot_range_bonus"`
 	CostBase                int                    `json:"cost_base" yaml:"cost_base"`
 	PillageBonus            int                    `json:"pillage_bonus" yaml:"pillage_bonus"`
 	NobleCommandBonus       int                    `json:"noble_command_bonus" yaml:"noble_command_bonus"`
@@ -44,6 +47,7 @@ type Balance struct {
 	SpecialOrders  SpecialOrdersBalance `json:"special_orders" yaml:"special_orders"`
 	Religion       ReligionBalance      `json:"religion" yaml:"religion"`
 	Royal          RoyalBalance         `json:"royal" yaml:"royal"`
+	TroopCap       TroopCapBalance      `json:"troop_cap" yaml:"troop_cap"`
 	FirstNames     []Asset              `json:"-" yaml:"-"`
 }
 
@@ -95,6 +99,42 @@ type AllianceBalance struct {
 // king or regent issues each winter, for each order type.
 type RoyalBalance struct {
 	OrdersPerWinter int `json:"orders_per_winter" yaml:"orders_per_winter"`
+}
+
+// TroopCapBalance holds the troop cap parameters (specs/plafond-troupes.md): a
+// player may keep at most PerNoble troops per noble (the nobles in a dungeon
+// excepted) plus PerTerritory per controlled territory, plus the guard bonus of
+// the king, the queen and the pope.
+type TroopCapBalance struct {
+	PerNoble     int `json:"per_noble" yaml:"per_noble"`
+	PerTerritory int `json:"per_territory" yaml:"per_territory"`
+	KingGuard    int `json:"king_guard" yaml:"king_guard"`
+	QueenGuard   int `json:"queen_guard" yaml:"queen_guard"`
+	PapalGuard   int `json:"papal_guard" yaml:"papal_guard"`
+	// FiefRank is the bonus each fief adds to its owner's cap, by title.
+	FiefRank FiefRankCapBonus `json:"fief_rank" yaml:"fief_rank"`
+}
+
+// FiefRankCapBonus is the troop cap bonus of a fief by rank, on top of the
+// territories it holds.
+type FiefRankCapBonus struct {
+	Barony     int `json:"barony" yaml:"barony"`
+	County     int `json:"county" yaml:"county"`
+	Marquisate int `json:"marquisate" yaml:"marquisate"`
+	Duchy      int `json:"duchy" yaml:"duchy"`
+}
+
+// ForTitle is the bonus of a fief of that title.
+func (bonus FiefRankCapBonus) ForTitle(title models.FiefTitle) int {
+	switch title {
+	case models.FiefTitleCounty:
+		return bonus.County
+	case models.FiefTitleMarquisate:
+		return bonus.Marquisate
+	case models.FiefTitleDuchy:
+		return bonus.Duchy
+	}
+	return bonus.Barony
 }
 
 // ReligionBalance holds the religious title parameters (specs/religieux.md).
@@ -166,21 +206,26 @@ func (v VoteWeight) TitleVotes(t models.ReligiousTitle) int {
 type SpecialOrdersBalance struct {
 	HandLimit       int `json:"hand_limit" yaml:"hand_limit"`
 	DrawOrdersLimit int `json:"draw_orders_limit" yaml:"draw_orders_limit"`
-	// BonusCardsBase plus BonusCardsPerPlayer per player is the number of
-	// bonus cards of the special deck; the calamity cards follow the same
-	// rule (see BonusCardCount and CalamityCardCount).
-	BonusCardsBase         int `json:"bonus_cards_base" yaml:"bonus_cards_base"`
-	BonusCardsPerPlayer    int `json:"bonus_cards_per_player" yaml:"bonus_cards_per_player"`
-	CalamityCardsBase      int `json:"calamity_cards_base" yaml:"calamity_cards_base"`
-	CalamityCardsPerPlayer int `json:"calamity_cards_per_player" yaml:"calamity_cards_per_player"`
-	// CalamitySlots is the base capacity per season; one more slot per season
-	// is added for every full CalamitySlotPlayersPerExtra players (the loader
-	// requires a positive value; CalamitySlotsFor tolerates zero as "none").
-	CalamitySlots               map[models.Season]int   `json:"calamity_slots" yaml:"calamity_slots"`
-	CalamitySlotPlayersPerExtra int                     `json:"calamity_slot_players_per_extra" yaml:"calamity_slot_players_per_extra"`
-	CalamityWeights             map[models.CardKind]int `json:"calamity_weights" yaml:"calamity_weights"`
-	BonusWeights                map[models.CardKind]int `json:"bonus_weights" yaml:"bonus_weights"`
-	Effects                     SpecialOrderEffects     `json:"effects" yaml:"effects"`
+	// The deck sizes are computed, see CalamityCardCount and BonusCardCount:
+	// CalamityCardsPerSlot calamities per calamity slot of a season, and as
+	// many bonus cards as the odds of meeting a calamity allow.
+	CalamityCardsPerSlot float64 `json:"calamity_cards_per_slot" yaml:"calamity_cards_per_slot"`
+	// CalamityOddsPercent is the chance, in percent, that a player who draws 2
+	// cards meets at least one calamity when every hand is full of bonus cards.
+	CalamityOddsPercent int `json:"calamity_odds_percent" yaml:"calamity_odds_percent"`
+	// BonusCardsReserve is the number of bonus cards that remain to be drawn
+	// when every hand is full of bonus cards.
+	BonusCardsReserve int `json:"bonus_cards_reserve" yaml:"bonus_cards_reserve"`
+	// RumorsSpread tells how many hand rumors a player hears each turn: the
+	// number of players, plus or minus this spread.
+	RumorsSpread int `json:"rumors_spread" yaml:"rumors_spread"`
+	// CalamitySlotRegionRatio sets the calamities that can be scheduled per
+	// season: the map has players + 1 regions and at most one region out of
+	// this ratio, rounded up, is struck in a season.
+	CalamitySlotRegionRatio int                     `json:"calamity_slot_region_ratio" yaml:"calamity_slot_region_ratio"`
+	CalamityWeights         map[models.CardKind]int `json:"calamity_weights" yaml:"calamity_weights"`
+	BonusWeights            map[models.CardKind]int `json:"bonus_weights" yaml:"bonus_weights"`
+	Effects                 SpecialOrderEffects     `json:"effects" yaml:"effects"`
 }
 
 type SpecialOrderEffects struct {
@@ -188,6 +233,7 @@ type SpecialOrderEffects struct {
 	PlagueNobleMortalityPercentage int `json:"plague_noble_mortality_percentage" yaml:"plague_noble_mortality_percentage"`
 	RevoltArmyMinSize              int `json:"revolt_army_min_size" yaml:"revolt_army_min_size"`
 	RevoltArmyMaxSize              int `json:"revolt_army_max_size" yaml:"revolt_army_max_size"`
+	ReinforcementTroops            int `json:"reinforcement_troops" yaml:"reinforcement_troops"`
 }
 
 // Costs groups all resource costs used by winter investments.
@@ -206,11 +252,14 @@ type Costs struct {
 }
 
 type rawBalance struct {
-	TerritoryIncome         *int              `yaml:"territory_income"`
-	VillageIncome           *int              `yaml:"village_income"`
+	SeigneurialRent         *int              `yaml:"seigneurial_rent"`
+	OccupationIncome        *int              `yaml:"occupation_income"`
+	VillageBonus            *int              `yaml:"village_bonus"`
+	FiefCapitalBonus        *int              `yaml:"fief_capital_bonus"`
+	VillageProduction       *int              `yaml:"village_production"`
+	MillProduction          *int              `yaml:"mill_production"`
 	VillageMaxLevel         *int              `yaml:"village_max_level"`
 	SupplyRange             *int              `yaml:"supply_range"`
-	DepotRangeBonus         *int              `yaml:"depot_range_bonus"`
 	CostBase                *int              `yaml:"cost_base"`
 	PillageBonus            *int              `yaml:"pillage_bonus"`
 	NobleCommandBonus       *int              `yaml:"noble_command_bonus"`
@@ -234,6 +283,21 @@ type rawBalance struct {
 	SpecialOrders           *rawSpecialOrders `yaml:"special_orders"`
 	Religion                *rawReligion      `yaml:"religion"`
 	Royal                   *rawRoyal         `yaml:"royal"`
+	TroopCap                *rawTroopCap      `yaml:"troop_cap"`
+}
+
+type rawTroopCap struct {
+	PerNoble     *int `yaml:"per_noble"`
+	PerTerritory *int `yaml:"per_territory"`
+	KingGuard    *int `yaml:"king_guard"`
+	QueenGuard   *int `yaml:"queen_guard"`
+	PapalGuard   *int `yaml:"papal_guard"`
+	FiefRank     *struct {
+		Barony     *int `yaml:"barony"`
+		County     *int `yaml:"county"`
+		Marquisate *int `yaml:"marquisate"`
+		Duchy      *int `yaml:"duchy"`
+	} `yaml:"fief_rank"`
 }
 
 type rawRoyal struct {
@@ -286,17 +350,16 @@ type rawVictory struct {
 }
 
 type rawSpecialOrders struct {
-	HandLimit                   *int                    `yaml:"hand_limit"`
-	DrawOrdersLimit             *int                    `yaml:"draw_orders_limit"`
-	BonusCardsBase              *int                    `yaml:"bonus_cards_base"`
-	BonusCardsPerPlayer         *int                    `yaml:"bonus_cards_per_player"`
-	CalamityCardsBase           *int                    `yaml:"calamity_cards_base"`
-	CalamityCardsPerPlayer      *int                    `yaml:"calamity_cards_per_player"`
-	CalamitySlots               map[string]*int         `yaml:"calamity_slots"`
-	CalamitySlotPlayersPerExtra *int                    `yaml:"calamity_slot_players_per_extra"`
-	CalamityWeights             map[string]*int         `yaml:"calamity_weights"`
-	BonusWeights                map[string]*int         `yaml:"bonus_weights"`
-	Effects                     *rawSpecialOrderEffects `yaml:"effects"`
+	HandLimit               *int                    `yaml:"hand_limit"`
+	DrawOrdersLimit         *int                    `yaml:"draw_orders_limit"`
+	CalamityCardsPerSlot    *float64                `yaml:"calamity_cards_per_slot"`
+	CalamityOddsPercent     *int                    `yaml:"calamity_odds_percent"`
+	RumorsSpread            *int                    `yaml:"rumors_spread"`
+	BonusCardsReserve       *int                    `yaml:"bonus_cards_reserve"`
+	CalamitySlotRegionRatio *int                    `yaml:"calamity_slot_region_ratio"`
+	CalamityWeights         map[string]*int         `yaml:"calamity_weights"`
+	BonusWeights            map[string]*int         `yaml:"bonus_weights"`
+	Effects                 *rawSpecialOrderEffects `yaml:"effects"`
 }
 
 type rawSpecialOrderEffects struct {
@@ -304,6 +367,7 @@ type rawSpecialOrderEffects struct {
 	PlagueNobleMortalityPercentage *int `yaml:"plague_noble_mortality_percentage"`
 	RevoltArmyMinSize              *int `yaml:"revolt_army_min_size"`
 	RevoltArmyMaxSize              *int `yaml:"revolt_army_max_size"`
+	ReinforcementTroops            *int `yaml:"reinforcement_troops"`
 }
 
 type rawCosts struct {
@@ -367,11 +431,27 @@ func LoadBalance(dir string) (Balance, error) {
 }
 
 func (raw rawBalance) balance(path string) (Balance, error) {
-	territoryIncome, err := requiredNonNegativeInt(path, "territory_income", raw.TerritoryIncome)
+	seigneurialRent, err := requiredNonNegativeInt(path, "seigneurial_rent", raw.SeigneurialRent)
 	if err != nil {
 		return Balance{}, err
 	}
-	villageIncome, err := requiredNonNegativeInt(path, "village_income", raw.VillageIncome)
+	occupationIncome, err := requiredNonNegativeInt(path, "occupation_income", raw.OccupationIncome)
+	if err != nil {
+		return Balance{}, err
+	}
+	villageBonus, err := requiredNonNegativeInt(path, "village_bonus", raw.VillageBonus)
+	if err != nil {
+		return Balance{}, err
+	}
+	fiefCapitalBonus, err := requiredNonNegativeInt(path, "fief_capital_bonus", raw.FiefCapitalBonus)
+	if err != nil {
+		return Balance{}, err
+	}
+	villageProduction, err := requiredNonNegativeInt(path, "village_production", raw.VillageProduction)
+	if err != nil {
+		return Balance{}, err
+	}
+	millProduction, err := requiredNonNegativeInt(path, "mill_production", raw.MillProduction)
 	if err != nil {
 		return Balance{}, err
 	}
@@ -380,10 +460,6 @@ func (raw rawBalance) balance(path string) (Balance, error) {
 		return Balance{}, err
 	}
 	supplyRange, err := requiredNonNegativeInt(path, "supply_range", raw.SupplyRange)
-	if err != nil {
-		return Balance{}, err
-	}
-	depotRangeBonus, err := requiredNonNegativeInt(path, "depot_range_bonus", raw.DepotRangeBonus)
 	if err != nil {
 		return Balance{}, err
 	}
@@ -491,12 +567,19 @@ func (raw rawBalance) balance(path string) (Balance, error) {
 	if err != nil {
 		return Balance{}, err
 	}
+	troopCap, err := raw.troopCap(path)
+	if err != nil {
+		return Balance{}, err
+	}
 	return Balance{
-		TerritoryIncome:         territoryIncome,
-		VillageIncome:           villageIncome,
+		SeigneurialRent:         seigneurialRent,
+		OccupationIncome:        occupationIncome,
+		VillageBonus:            villageBonus,
+		FiefCapitalBonus:        fiefCapitalBonus,
+		VillageProduction:       villageProduction,
+		MillProduction:          millProduction,
 		VillageMaxLevel:         villageMaxLevel,
 		SupplyRange:             supplyRange,
-		DepotRangeBonus:         depotRangeBonus,
 		CostBase:                costBase,
 		PillageBonus:            pillageBonus,
 		NobleCommandBonus:       nobleCommandBonus,
@@ -520,7 +603,59 @@ func (raw rawBalance) balance(path string) (Balance, error) {
 		SpecialOrders:           specialOrders,
 		Religion:                religion,
 		Royal:                   royal,
+		TroopCap:                troopCap,
 	}, nil
+}
+
+func (raw rawBalance) troopCap(path string) (TroopCapBalance, error) {
+	if raw.TroopCap == nil {
+		return TroopCapBalance{}, missingBalanceValue(path, "troop_cap")
+	}
+	// per_noble stays at least 1: every free noble must be able to keep one
+	// troop in the army it leads (specs/plafond-troupes.md § Choix des troupes
+	// marquées).
+	perNoble, err := requiredPositiveInt(path, "troop_cap.per_noble", raw.TroopCap.PerNoble)
+	if err != nil {
+		return TroopCapBalance{}, err
+	}
+	perTerritory, err := requiredNonNegativeInt(path, "troop_cap.per_territory", raw.TroopCap.PerTerritory)
+	if err != nil {
+		return TroopCapBalance{}, err
+	}
+	kingGuard, err := requiredNonNegativeInt(path, "troop_cap.king_guard", raw.TroopCap.KingGuard)
+	if err != nil {
+		return TroopCapBalance{}, err
+	}
+	queenGuard, err := requiredNonNegativeInt(path, "troop_cap.queen_guard", raw.TroopCap.QueenGuard)
+	if err != nil {
+		return TroopCapBalance{}, err
+	}
+	papalGuard, err := requiredNonNegativeInt(path, "troop_cap.papal_guard", raw.TroopCap.PapalGuard)
+	if err != nil {
+		return TroopCapBalance{}, err
+	}
+	if raw.TroopCap.FiefRank == nil {
+		return TroopCapBalance{}, missingBalanceValue(path, "troop_cap.fief_rank")
+	}
+	rank := raw.TroopCap.FiefRank
+	var bonus FiefRankCapBonus
+	for _, field := range []struct {
+		key    string
+		raw    *int
+		target *int
+	}{
+		{"barony", rank.Barony, &bonus.Barony},
+		{"county", rank.County, &bonus.County},
+		{"marquisate", rank.Marquisate, &bonus.Marquisate},
+		{"duchy", rank.Duchy, &bonus.Duchy},
+	} {
+		value, err := requiredNonNegativeInt(path, "troop_cap.fief_rank."+field.key, field.raw)
+		if err != nil {
+			return TroopCapBalance{}, err
+		}
+		*field.target = value
+	}
+	return TroopCapBalance{PerNoble: perNoble, PerTerritory: perTerritory, KingGuard: kingGuard, QueenGuard: queenGuard, PapalGuard: papalGuard, FiefRank: bonus}, nil
 }
 
 func (raw rawBalance) royal(path string) (RoyalBalance, error) {

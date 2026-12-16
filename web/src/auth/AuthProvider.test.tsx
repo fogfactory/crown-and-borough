@@ -142,7 +142,8 @@ describe('Firebase auth provider', () => {
   it('saves release notes preferences through the authenticated API', async () => {
     const player = { uid: 'alice-uid', email: 'alice@example.test', displayName: 'Alice' }
     const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
-      const body = init?.method === 'PUT' ? { ...player, lastSeenVersion: '1.2.0' } : player
+      const body =
+        init?.method === 'PUT' ? { ...player, lastSeenVersion: '1.2.0' } : player
       return new Response(JSON.stringify({ player: body }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -159,7 +160,9 @@ describe('Firebase auth provider', () => {
     await waitFor(() => expect(screen.getByTestId('profile')).toHaveTextContent('Alice'))
 
     fireEvent.click(screen.getByRole('button', { name: 'seen' }))
-    await waitFor(() => expect(screen.getByTestId('last-seen')).toHaveTextContent('1.2.0'))
+    await waitFor(() =>
+      expect(screen.getByTestId('last-seen')).toHaveTextContent('1.2.0'),
+    )
     const call = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
     expect(String(call?.[0])).toBe('/api/auth/me/release-notes')
     expect(call?.[1]?.body).toBe(JSON.stringify({ lastSeenVersion: '1.2.0' }))

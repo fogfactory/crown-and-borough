@@ -30,8 +30,7 @@ const map: MapData = {
         [50, 50],
         [0, 50],
       ],
-      adjacencies: ['BRU'],
-      impassable: [],
+      borders: [{ id: 'BRU', kind: 'none' }],
     },
     {
       id: 'BRU',
@@ -44,8 +43,7 @@ const map: MapData = {
         [100, 50],
         [50, 50],
       ],
-      adjacencies: ['ROS'],
-      impassable: [],
+      borders: [{ id: 'ROS', kind: 'none' }],
     },
   ],
 }
@@ -53,6 +51,7 @@ const map: MapData = {
 const state: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [
     { id: 'P1', name: 'One', color: '#a84632' },
     { id: 'P2', name: 'Two', color: '#2d5f9e' },
@@ -70,7 +69,7 @@ const state: StateData = {
           currentIndex: 1,
           orders: [
             { type: 'attack', position: 'ROS', targets: ['BRU'], liaison: 'single' },
-            { type: 'hold', position: 'ROS', liaison: 'loop' },
+            { type: 'pillage', position: 'ROS', liaison: 'loop' },
           ],
         },
       },
@@ -107,7 +106,7 @@ const state: StateData = {
 }
 
 const resolvedReport: TurnReport = {
-  header: { year: 1, season: 'spring', turn: 1 },
+  header: { year: 1, season: 'spring', phase: 'regular', turn: 1 },
   players: [],
   receptions: [],
   production: [],
@@ -235,6 +234,7 @@ describe('App command/report tabs', () => {
       ...state,
       turn: 4,
       season: 'winter',
+      phase: 'winter',
       territories: state.territories.map((territory, index) =>
         index === 0
           ? {
@@ -272,7 +272,7 @@ describe('App command/report tabs', () => {
           infrastructure: 'castle',
         },
       ],
-      winterCost: { spent: 10, available: 3 },
+      winterCost: { spent: 10, available: 3, conserved: 0 },
     }
     const fetchMock = hotseatFetch((input: RequestInfo | URL) => {
       const url = String(input)
@@ -438,7 +438,7 @@ describe('App command/report tabs', () => {
 
     expect(await screen.findByText('Nobles présents')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Afficher la légende: Frontières' }),
+      screen.getByRole('button', { name: 'Afficher la légende: Terrains et frontières' }),
     ).toBeInTheDocument()
     // The pawn's tooltip on the map names the noble too.
     expect(screen.getAllByText('Jean de Rosemont (JEA)')).not.toHaveLength(0)
@@ -458,7 +458,7 @@ describe('App command/report tabs', () => {
     // The army line names the current order; the details keep the stack.
     expect(
       screen
-        .getAllByText('(H ROS)', { selector: 'span' })
+        .getAllByText('(P ROS)', { selector: 'span' })
         .map((span) => span.closest('li'))
         .find(Boolean),
     ).toHaveAttribute('aria-current', 'step')
@@ -826,8 +826,7 @@ describe('App command/report tabs', () => {
             [50, 50],
             [0, 50],
           ],
-          adjacencies: ['BRU'],
-          impassable: [],
+          borders: [{ id: 'BRU', kind: 'none' }],
         },
         {
           id: 'BRU',
@@ -840,8 +839,7 @@ describe('App command/report tabs', () => {
             [100, 50],
             [50, 50],
           ],
-          adjacencies: ['ROS'],
-          impassable: [],
+          borders: [{ id: 'ROS', kind: 'none' }],
         },
         {
           id: 'CHA',
@@ -854,8 +852,7 @@ describe('App command/report tabs', () => {
             [100, 100],
             [50, 100],
           ],
-          adjacencies: ['BRU'],
-          impassable: [],
+          borders: [{ id: 'BRU', kind: 'none' }],
         },
       ],
     }
@@ -867,6 +864,7 @@ describe('App command/report tabs', () => {
     const newState: StateData = {
       turn: 1,
       season: 'spring',
+      phase: 'regular',
       players: newPlayers,
       territories: [
         {

@@ -136,7 +136,7 @@ Ce plan accompagne [`deck.md`](deck.md). Chaque étape correspond à un commit a
 **Contenu réalisé :**
 
 - Tester `D C <KIND>` pour défausse automatique et `P KIND TER` pour jeu.
-- Tester le rejet de `J KIND TER` dans le parser deck et la conservation de `J` pour la jonction.
+- Tester le rejet de `J KIND TER` dans le parser deck.
 - Tester aliases de kinds FR/EN, casse, commentaires, arités, seeds et kinds interdits.
 - Ajouter les DTO de soumission spéciale, distincts des chaînes et investissements.
 - Ajouter les codes d’erreur et messages localisés.

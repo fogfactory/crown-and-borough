@@ -7,6 +7,20 @@ import "github.com/fogfactory/crown-and-borough/internal/models"
 type Resolution struct {
 	State  *models.GameState `json:"state"`
 	Events []Event           `json:"events"`
+	// WinterTrace follows each stock through the end of a winter; empty
+	// otherwise.
+	WinterTrace []WinterStockTrace `json:"-"`
+}
+
+// WinterStockTrace is what one stock held at each step of the end of a
+// winter: after the orders (AfterSheet), after the repatriation, after the
+// handout (BeforeConservation) and after the conservation (After).
+type WinterStockTrace struct {
+	Territory          models.TerritoryID
+	AfterSheet         int
+	AfterRepatriation  int
+	BeforeConservation int
+	After              int
 }
 
 // PillageEffect is what a pillage did to an infrastructure: it degrades it
@@ -24,23 +38,28 @@ const (
 type EventType string
 
 const (
-	EventTypeOrderOutcome       EventType = "order_outcome"
-	EventTypeCombat             EventType = "combat"
-	EventTypeMovement           EventType = "movement"
-	EventTypeFusion             EventType = "fusion"
-	EventTypeDispersion         EventType = "dispersion"
-	EventTypePillage            EventType = "pillage"
-	EventTypeRetreat            EventType = "retreat"
-	EventTypeArmyDestroyed      EventType = "army_destroyed"
-	EventTypeNobleMovement      EventType = "noble_movement"
-	EventTypeCapture            EventType = "capture"
-	EventTypeControlChanged     EventType = "control_changed"
-	EventTypeChainProgression   EventType = "chain_progression"
-	EventTypeSupply             EventType = "supply"
-	EventTypeFamine             EventType = "famine"
-	EventTypeTransfer           EventType = "transfer"
-	EventTypeWinterStock        EventType = "winter_stock"
-	EventTypeRecruit            EventType = "recruit"
+	EventTypeOrderOutcome     EventType = "order_outcome"
+	EventTypeCombat           EventType = "combat"
+	EventTypeMovement         EventType = "movement"
+	EventTypeFusion           EventType = "fusion"
+	EventTypePillage          EventType = "pillage"
+	EventTypeRetreat          EventType = "retreat"
+	EventTypeArmyDestroyed    EventType = "army_destroyed"
+	EventTypeNobleMovement    EventType = "noble_movement"
+	EventTypeCapture          EventType = "capture"
+	EventTypeControlChanged   EventType = "control_changed"
+	EventTypeChainProgression EventType = "chain_progression"
+	EventTypeSupply           EventType = "supply"
+	EventTypeFamine           EventType = "famine"
+	EventTypeTransfer         EventType = "transfer"
+	EventTypeWinterStock      EventType = "winter_stock"
+	EventTypeWinterHandout    EventType = "winter_handout"
+	EventTypeRecruit          EventType = "recruit"
+	// EventTypeTroopsDemobilized is a D T order (Troops dismissed from the army
+	// ArmyID); EventTypeTroopsDisbanded is the end of winter dropping the troops
+	// still in excess of the troop cap.
+	EventTypeTroopsDemobilized  EventType = "troops_demobilized"
+	EventTypeTroopsDisbanded    EventType = "troops_disbanded"
 	EventTypeBuild              EventType = "build"
 	EventTypeUpgrade            EventType = "upgrade"
 	EventTypeFortify            EventType = "fortify"
@@ -51,7 +70,6 @@ const (
 	EventTypeDeckDiscard        EventType = "deck_discard"
 	EventTypeDeckRestore        EventType = "deck_restore"
 	EventTypeCalamityScheduled  EventType = "calamity_scheduled"
-	EventTypeAuguryRevealed     EventType = "augury_revealed"
 	EventTypeDeckOrderPlayed    EventType = "deck_order_played"
 	EventTypeCalamityApplied    EventType = "calamity_applied"
 	EventTypeCalamityCanceled   EventType = "calamity_canceled"
@@ -100,17 +118,28 @@ const (
 	EventTypeTrial             EventType = "trial"
 	EventTypeTunnel            EventType = "tunnel"
 	EventTypeAmbush            EventType = "ambush"
-	EventTypeAssassination     EventType = "assassination"
-	EventTypeJustice           EventType = "justice"
+	// EventTypeSlaughter is the troops one adversary of an attack loses to the
+	// slaughter cards played on it (specs/boucherie.md): ArmyID and
+	// PreviousOwnerID are the adversary and its owner, Troops the loss,
+	// SizeBefore and SizeAfter its size, Cards the number of cards; a card that
+	// hit nobody carries the reason SlaughterVoidReason.
+	EventTypeSlaughter EventType = "slaughter"
+	// EventTypeReinforcement reports the troops a Reinforcement card added to
+	// ArmyID on TerritoryID (SizeBefore, SizeAfter).
+	EventTypeReinforcement EventType = "reinforcement"
+	EventTypeAssassination EventType = "assassination"
+	EventTypeJustice       EventType = "justice"
 	// EventTypeAssassinationRevealed is private to its owner, the inquirer: an
 	// inquiry taught them who commissioned an assassination (NobleCode: the
 	// victim, CommissionerCode: the commissioner).
 	EventTypeAssassinationRevealed EventType = "assassination_revealed"
-	// EventTypeCalamityVeto is private: no report section lists it.
-	EventTypeCalamityVeto EventType = "calamity_veto"
-	EventTypeNobleDiscard EventType = "noble_discard"
-	EventTypeClaim        EventType = "claim"
-	EventTypeEonUnmasked  EventType = "eon_unmasked"
+	EventTypeNobleDiscard          EventType = "noble_discard"
+	EventTypeClaim                 EventType = "claim"
+	EventTypeEonUnmasked           EventType = "eon_unmasked"
+	// EventTypeEonIdentity is private to the owner of a D'Éon, at
+	// the recruitment: NobleCode and NobleName are the public male noble,
+	// SecretCode and SecretName the lady behind it.
+	EventTypeEonIdentity EventType = "eon_identity"
 	// EventTypeInquiry is the paid Q order (ResourceSpent), emitted whether or
 	// not the target hid a dignity.
 	EventTypeInquiry EventType = "inquiry"
@@ -119,15 +148,22 @@ const (
 	// public EventTypeTrial at the end of the winter.
 	EventTypeTrialFiled EventType = "trial_filed"
 	// EventTypeDignityRevealed is the public reveal of a hidden dignity by an
-	// inquiry (Dignity names it); a chevalier d'Éon emits EventTypeEonUnmasked.
+	// inquiry (Dignity names it); a D'Éon emits EventTypeEonUnmasked.
 	EventTypeDignityRevealed EventType = "dignity_revealed"
 	// EventTypeElectionOpened, EventTypeElectionResult and
 	// EventTypeInvestiture carry only public totals, never a ballot.
 	EventTypeElectionOpened EventType = "election_opened"
 	EventTypeElectionResult EventType = "election_result"
 	EventTypeInvestiture    EventType = "investiture"
-	// EventTypeRitual is private to the Witch's owner: the declaration of a
-	// ritual, then its outcome (Reason "succeeded" or "failed").
+	// EventTypeCandidacyDeclared is a candidacy declared during the candidacy
+	// turn: public, with the candidate (NobleID, NobleCode, NobleName, OwnerID)
+	// and the election (Election, without candidates).
+	EventTypeCandidacyDeclared EventType = "candidacy_declared"
+	// EventTypeRitual is private to the owner of the Witch, Enchantress or
+	// Astrologue: the declaration of a ritual, then its outcome (Reason
+	// "succeeded" or "failed"); a conflict between a Witch and an Enchantress
+	// adds Reason "benevolent_forces" (to the Witch) and "malevolent_forces"
+	// (to the Enchantress).
 	EventTypeRitual EventType = "ritual"
 	// EventTypeExcommunication and EventTypeExcommunicationLifted are public
 	// papal sanctions (winter stage 1).
@@ -139,6 +175,10 @@ const (
 	// EventTypeArmyRevolt is the outcome of the revolt cards played on one
 	// starving army: Troops is their summed roll, SizeBefore the army's size.
 	EventTypeArmyRevolt EventType = "army_revolt"
+	// EventTypeSacrifice is the troops an army loses to the stake of its attack
+	// (specs/sacrifice.md): Troops is the loss, SizeBefore and SizeAfter the
+	// army, Reason "capped" when the stake was cut to the army size.
+	EventTypeSacrifice EventType = "sacrifice"
 )
 
 // Outcome is the execution result of one current order.
@@ -170,9 +210,11 @@ type CombatContender struct {
 	Force   int             `json:"force"`
 	// Supported is the part of Force that comes from the supports the side
 	// received; the rest is the army's own strength, fortification and noble.
-	Supported  int  `json:"supported,omitempty"`
-	NobleBonus int  `json:"nobleBonus,omitempty"`
-	Defender   bool `json:"defender"`
+	Supported  int `json:"supported,omitempty"`
+	NobleBonus int `json:"nobleBonus,omitempty"`
+	// Stake is the part of Force wagered by the attacker (specs/sacrifice.md).
+	Stake    int  `json:"stake,omitempty"`
+	Defender bool `json:"defender"`
 	// Tunnel marks an attack carried by a tunnel card: it ignored the
 	// fortifications of its target.
 	Tunnel bool `json:"tunnel,omitempty"`
@@ -214,26 +256,35 @@ type Event struct {
 	ExiledNobleID   models.NobleID `json:"exiledNoble,omitempty"`
 	ExiledNobleName string         `json:"exiledNobleName,omitempty"`
 
-	TerritoryID       models.TerritoryID `json:"territory,omitempty"`
-	SourceID          models.TerritoryID `json:"source,omitempty"`
-	TargetID          models.TerritoryID `json:"target,omitempty"`
-	DestinationID     models.TerritoryID `json:"destination,omitempty"`
-	AttackerOriginID  models.TerritoryID `json:"attackerOrigin,omitempty"`
-	BaseDefense       int                `json:"baseDefense,omitempty"`
-	Defense           int                `json:"defense,omitempty"`
-	CastleBonus       int                `json:"castleBonus,omitempty"`
-	Contenders        []CombatContender  `json:"contenders,omitempty"`
-	SupporterIDs      []models.ArmyID    `json:"supporters,omitempty"`
-	WinnerArmyID      models.ArmyID      `json:"winnerArmy,omitempty"`
-	DislodgedArmyID   models.ArmyID      `json:"dislodgedArmy,omitempty"`
-	CutSupporterIDs   []models.ArmyID    `json:"cutSupporters,omitempty"`
-	Resolved          bool               `json:"resolved,omitempty"`
-	RemainingStrength int                `json:"remainingStrength,omitempty"`
-	DestinationKind   string             `json:"destinationKind,omitempty"`
-	HostArmyID        models.ArmyID      `json:"hostArmy,omitempty"`
-	TroopsMerged      int                `json:"troopsMerged,omitempty"`
-	SizeBefore        int                `json:"sizeBefore,omitempty"`
-	SizeAfter         int                `json:"sizeAfter,omitempty"`
+	TerritoryID   models.TerritoryID `json:"territory,omitempty"`
+	SourceID      models.TerritoryID `json:"source,omitempty"`
+	TargetID      models.TerritoryID `json:"target,omitempty"`
+	DestinationID models.TerritoryID `json:"destination,omitempty"`
+	// InterceptedAt is the cell where an intercepted transfer laid its stock.
+	InterceptedAt models.TerritoryID `json:"interceptedAt,omitempty"`
+	// InterceptorArmyID and InterceptorOwnerID are the army standing on
+	// InterceptedAt and its owner; RecipientPlayerID is the player the
+	// transfer was addressed to (empty for a neutral army or an uncontrolled
+	// node).
+	InterceptorArmyID  models.ArmyID      `json:"interceptorArmy,omitempty"`
+	InterceptorOwnerID models.PlayerID    `json:"interceptorOwner,omitempty"`
+	RecipientPlayerID  models.PlayerID    `json:"recipientPlayer,omitempty"`
+	AttackerOriginID   models.TerritoryID `json:"attackerOrigin,omitempty"`
+	BaseDefense        int                `json:"baseDefense,omitempty"`
+	Defense            int                `json:"defense,omitempty"`
+	CastleBonus        int                `json:"castleBonus,omitempty"`
+	Contenders         []CombatContender  `json:"contenders,omitempty"`
+	SupporterIDs       []models.ArmyID    `json:"supporters,omitempty"`
+	WinnerArmyID       models.ArmyID      `json:"winnerArmy,omitempty"`
+	DislodgedArmyID    models.ArmyID      `json:"dislodgedArmy,omitempty"`
+	CutSupporterIDs    []models.ArmyID    `json:"cutSupporters,omitempty"`
+	DestinationKind    string             `json:"destinationKind,omitempty"`
+	HostArmyID         models.ArmyID      `json:"hostArmy,omitempty"`
+	TroopsMerged       int                `json:"troopsMerged,omitempty"`
+	SizeBefore         int                `json:"sizeBefore,omitempty"`
+	SizeAfter          int                `json:"sizeAfter,omitempty"`
+	// Cards is the number of slaughter cards a slaughter event settles.
+	Cards int `json:"cards,omitempty"`
 
 	InfrastructureID   models.InfraID   `json:"infrastructure,omitempty"`
 	InfrastructureType models.InfraType `json:"infrastructureType,omitempty"`
@@ -251,12 +302,14 @@ type Event struct {
 	StockBefore       int                        `json:"stockBefore,omitempty"`
 	StockAfter        int                        `json:"stockAfter,omitempty"`
 	ResourceSpent     int                        `json:"resourceSpent,omitempty"`
-	Cost              int                        `json:"cost,omitempty"`
-	Troops            int                        `json:"troops,omitempty"`
-	TroopsLost        int                        `json:"troopsLost,omitempty"`
-	RationsLost       int                        `json:"rationsLost,omitempty"`
-	SavedByPillage    bool                       `json:"savedByPillage,omitempty"`
-	Warned            bool                       `json:"warned,omitempty"`
+	// Debits is where ResourceSpent came from, in payment order.
+	Debits         []StockDebit `json:"debits,omitempty"`
+	Cost           int          `json:"cost,omitempty"`
+	Troops         int          `json:"troops,omitempty"`
+	TroopsLost     int          `json:"troopsLost,omitempty"`
+	RationsLost    int          `json:"rationsLost,omitempty"`
+	SavedByPillage bool         `json:"savedByPillage,omitempty"`
+	Warned         bool         `json:"warned,omitempty"`
 	// SuppliedStrength is the size the rations an army reaches can feed.
 	SuppliedStrength int `json:"suppliedStrength,omitempty"`
 	// Destroyed marks an army that reached no ration and disappeared.
@@ -275,6 +328,11 @@ type Event struct {
 	SentRations          map[models.TerritoryID]int `json:"sentRations,omitempty"`
 	TerritoryCount       int                        `json:"territoryCount,omitempty"`
 	VillageCount         int                        `json:"villageCount,omitempty"`
+	// IncomeKind tells a rent line from an occupation income line.
+	IncomeKind IncomeKind `json:"incomeKind,omitempty"`
+	// LostRents are the territories of a fief whose rent was lost to an
+	// occupation, with what each would have paid.
+	LostRents []IncomeLoss `json:"lostRents,omitempty"`
 	// IncomeVillages details the villages of an income line: what each one brings.
 	IncomeVillages []IncomeVillage `json:"incomeVillages,omitempty"`
 	// TerritoryAmount is what the territories of an income line bring, villages apart.
@@ -298,6 +356,11 @@ type Event struct {
 	CommissionerCode models.NobleCode `json:"commissionerCode,omitempty"`
 	CommissionerName string           `json:"commissionerName,omitempty"`
 
+	// SecretCode and SecretName are the lady an EventTypeEonIdentity event
+	// reveals behind the male noble.
+	SecretCode models.NobleCode `json:"secretCode,omitempty"`
+	SecretName string           `json:"secretName,omitempty"`
+
 	// Dignity is the dignity a EventTypeDignity event confers.
 	Dignity models.Dignity `json:"dignity,omitempty"`
 
@@ -315,4 +378,16 @@ type Event struct {
 	FiefCapitalID   models.TerritoryID   `json:"fiefCapital,omitempty"`
 	FiefTitle       models.FiefTitle     `json:"fiefTitle,omitempty"`
 	FiefTerritories []models.TerritoryID `json:"fiefTerritories,omitempty"`
+}
+
+// IncomeLoss is the rent one occupied fief territory did not pay.
+type IncomeLoss struct {
+	Territory models.TerritoryID `json:"territory"`
+	Amount    int                `json:"amount"`
+}
+
+// StockDebit is the part of a payment taken from the stock of one territory.
+type StockDebit struct {
+	Territory models.TerritoryID `json:"territory"`
+	Amount    int                `json:"amount"`
 }

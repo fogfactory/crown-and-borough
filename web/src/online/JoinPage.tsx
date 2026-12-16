@@ -2,6 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '@/auth/AuthProvider'
+import {
+  ArmsPreferencesPicker,
+  canonicalArmsPreferences,
+  NO_ARMS_PREFERENCES,
+  sameArmsPreferences,
+} from '@/components/ArmsPreferencesPicker'
 import { orderCandidates, SeedRankingList } from '@/components/GameLobby'
 import { HouseNameField } from '@/components/HouseNameField'
 import { Seal } from '@/components/Seal'
@@ -13,7 +19,7 @@ import { apiErrorMessage } from '@/lib/api-error'
 import { formatRhythm } from '@/lib/rhythm'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { Translate } from '@/i18n/messages'
-import type { JoinPreview } from '@/types'
+import type { ArmsPreferences, JoinPreview } from '@/types'
 
 interface JoinResponse {
   id?: string
@@ -41,6 +47,8 @@ export function JoinPage() {
   const [preview, setPreview] = useState<JoinPreview | null>(null)
   const [houseName, setHouseName] = useState('')
   const [ranking, setRanking] = useState<number[]>([])
+  const [armsPreferences, setArmsPreferences] =
+    useState<ArmsPreferences>(NO_ARMS_PREFERENCES)
   const started = useRef(false)
   const gameId = searchParams.get('gameId')?.trim() ?? ''
   const inviteCode = searchParams.get('inviteCode')?.trim() ?? ''
@@ -60,7 +68,11 @@ export function JoinPage() {
   )
 
   const join = useCallback(
-    async (entry: { houseName?: string; seedRanking?: number[] }) => {
+    async (entry: {
+      houseName?: string
+      seedRanking?: number[]
+      armsPreferences?: ArmsPreferences
+    }) => {
       setJoining(true)
       setError(null)
       try {
@@ -108,6 +120,9 @@ export function JoinPage() {
     void join({
       ...(houseName.trim() !== '' ? { houseName: houseName.trim() } : {}),
       ...(ranking.length > 0 ? { seedRanking: ranking } : {}),
+      ...(sameArmsPreferences(armsPreferences, NO_ARMS_PREFERENCES)
+        ? {}
+        : { armsPreferences: canonicalArmsPreferences(armsPreferences) }),
     })
   }
 
@@ -166,6 +181,10 @@ export function JoinPage() {
             {preview.seedCandidates.length > 0 && (
               <p className="text-sm text-ink-500">{t('lobby.abstainHint')}</p>
             )}
+            <ArmsPreferencesPicker
+              value={armsPreferences}
+              onChange={setArmsPreferences}
+            />
             <Button type="submit" className="w-full">
               {t('join.submit')}
             </Button>

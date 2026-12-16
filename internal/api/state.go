@@ -14,14 +14,19 @@ import (
 // storage-oriented GameState directly, and includes the public calendar and
 // score snapshot.
 type StateView struct {
-	Turn      int                                       `json:"turn"`
-	Year      int                                       `json:"year"`
-	YearCount int                                       `json:"yearCount"`
-	Season    models.Season                             `json:"season"`
-	Scores    map[models.PlayerID]engine.ScoreBreakdown `json:"scores"`
-	Victory   engine.VictoryStatus                      `json:"victory"`
-	Finished  bool                                      `json:"finished"`
-	Winner    *models.PlayerID                          `json:"winner,omitempty"`
+	// CalendarPosition is flattened (turn, calendarTurn, year, season, phase).
+	// On the candidacy turn (the call to candidacies before a winter with an
+	// election) Season is winter, Year the year of that winter and Phase
+	// "candidacy".
+	models.CalendarPosition
+	YearCount int `json:"yearCount"`
+	// Candidacies are the candidacies declared so far, public; they exist from
+	// the end of the candidacy turn to the end of the winter.
+	Candidacies []CandidacyView                           `json:"candidacies,omitempty"`
+	Scores      map[models.PlayerID]engine.ScoreBreakdown `json:"scores"`
+	Victory     engine.VictoryStatus                      `json:"victory"`
+	Finished    bool                                      `json:"finished"`
+	Winner      *models.PlayerID                          `json:"winner,omitempty"`
 	// Winners lists every major winner (two spouses for a joint victory);
 	// MinorWinner is the player granted the minor victory, if any.
 	Winners     []models.PlayerID `json:"winners,omitempty"`
@@ -78,22 +83,28 @@ type StateView struct {
 	// WinterAids lists, in winter, the possible winter orders of the viewer
 	// (papal sanctions, cardinal purchase, fief sites) with their prices.
 	WinterAids *engine.WinterAids `json:"winterAids,omitempty"`
+	// TroopCaps gives every house its troop cap, its troop total and, in winter,
+	// the troops marked for demobilization per army (specs/plafond-troupes.md).
+	// Armies being public, so are the marks.
+	TroopCaps map[models.PlayerID]engine.TroopCapStatus `json:"troopCaps"`
 	// RevoltTargets lists, outside winter, the territories a Révolte card can
 	// be played on (a public rule: famine, recent tax or trial in the region,
 	// or a player army that starved last turn).
 	RevoltTargets []models.TerritoryID `json:"revoltTargets,omitempty"`
 	// AppeasementCostBase is the base of the paid revolt appeasement price:
 	// base^size R for a rebel army of that size.
-	AppeasementCostBase int `json:"appeasementCostBase,omitempty"`
-	// SpiedHands are the hands a spy of the viewer reveals: the whole hand of
-	// the player holding her hostage.
-	SpiedHands          []SpiedHandView             `json:"spiedHands,omitempty"`
+	AppeasementCostBase int                         `json:"appeasementCostBase,omitempty"`
 	ActiveRegionEffects []models.ActiveRegionEffect `json:"activeRegionEffects"`
 	// ForecastEffects explains the income, mill and ration projections: the
 	// weather effects they apply, with the viewer's drafted bonus cards in a
 	// projection response (see engine.ForecastWeatherEffects).
 	ForecastEffects []engine.ForecastEffect     `json:"forecastEffects"`
 	Announcements   []engine.AnnouncementReport `json:"announcements"`
+	// SupplyGrid feeds the grid and supply line map layers with the grids of
+	// every player, the cells an enemy army cuts, the mill destinations and
+	// the supply lines of the armies (see engine.ForecastSupplyWith). In
+	// winter it carries the grids and cuts only, no mill or supply line.
+	SupplyGrid *engine.SupplyGridForecast `json:"supplyGrid,omitempty"`
 }
 
 // PlayerView contains the public player metadata needed by the hotseat
@@ -160,8 +171,8 @@ type ArmyRiskView struct {
 // would be lost (see engine.ForecastTerritoryIncome). MillProduction and
 // MillDestination are the equivalent projection for a mill on this
 // territory (see engine.ForecastMillProduction): MillDestination is this
-// same territory when the mill has no eligible adjacent castle or village
-// and stocks itself instead (see #195).
+// same territory when no eligible village or castle lies within supply
+// range and the mill stocks itself instead (see engine.millRecipient).
 type TerritoryView struct {
 	ID                models.TerritoryID  `json:"id"`
 	Owner             *models.PlayerID    `json:"owner"`
@@ -234,6 +245,11 @@ type OrderView struct {
 	Legs    []ManeuverLegView  `json:"legs,omitempty"`
 	Liaison models.LiaisonMode `json:"liaison"`
 	Amount  int                `json:"amount,omitempty"`
+	// Stake is the troops an attack wagers (specs/sacrifice.md).
+	Stake int `json:"stake,omitempty"`
+	// Path is the route of a transfer order, from the sending position to
+	// the destination.
+	Path []models.TerritoryID `json:"path,omitempty"`
 }
 
 // ManeuverLegView is what one destination of a maneuver receives: the troops,
@@ -295,7 +311,7 @@ type NobleView struct {
 	Dignities []models.Dignity `json:"dignities,omitempty"`
 	// ReligiousTitle is the highest religious title the noble holds, if any.
 	ReligiousTitle models.ReligiousTitle `json:"religiousTitle,omitempty"`
-	// Secret is the private identity a chevalier d'Éon replaced; owner only.
+	// Secret is the private identity a D'Éon replaced; owner only.
 	Secret *SecretIdentityView `json:"secret,omitempty"`
 	// Commissioned are the victims of the assassinations this noble
 	// commissioned, listed only to the viewers who know the link (see
@@ -388,8 +404,8 @@ type ExcommunicationView struct {
 
 // FiefView is a fief addressed by its capital's trigram: no internal fief id
 // is exposed to the client (titres.md, #194). Holder is nil when the fief is
-// vacant. ProjectedIncome sums engine.ForecastTerritoryIncome's amount over
-// every member territory: the fief's own income projection, distinct from
+// vacant. ProjectedIncome sums engine.ForecastTerritoryIncome's rent over
+// every member territory (an occupier's income on a member is not the fief's): the fief's own income projection, distinct from
 // the capital territory's own projected income since it also receives every
 // other member's income (titres.md, #196).
 type FiefView struct {
@@ -402,8 +418,8 @@ type FiefView struct {
 	Crown bool `json:"crown,omitempty"`
 	// Exiled is the noble a usurpation ousted; when set, Holder is the usurper.
 	// The exiled title has no game effect (titres.md "Conquête d'un fief par un
-	// noble"). Both codes come from the public code map, so a masked chevalier
-	// d'Éon keeps her public identity.
+	// noble"). Both codes come from the public code map, so a masked D'Éon
+	// keeps her public identity.
 	Exiled          *models.NobleCode `json:"exiled,omitempty"`
 	ProjectedIncome int               `json:"projectedIncome"`
 }
@@ -481,6 +497,18 @@ func projectState(state *models.GameState, balance assetgen.Balance) StateView {
 	return projectStateForViewer(state, nil, balance)
 }
 
+// CandidacyView is a candidacy declared during the candidacy turn: public and
+// binding. Region and Seat name a bishop election (Seat is the seed village the
+// orders name); Noble is the candidate's code.
+type CandidacyView struct {
+	Kind      models.ElectionKind `json:"kind"`
+	Region    models.RegionID     `json:"region,omitempty"`
+	Seat      models.TerritoryID  `json:"seat,omitempty"`
+	Noble     models.NobleCode    `json:"noble"`
+	NobleName string              `json:"nobleName"`
+	Owner     models.PlayerID     `json:"owner"`
+}
+
 // ProjectState returns the public state projection used by the development
 // session. Hosted callers should use ProjectStateForPlayer so chain knowledge
 // is applied to the viewer.
@@ -500,6 +528,13 @@ func ProjectStateForPlayer(state *models.GameState, playerID models.PlayerID, ba
 	return projectStateForPlayer(state, playerID, balance)
 }
 
+// ProjectStateForPlayerWith is ProjectStateForPlayer given the forecast
+// ForecastSupply returned for the same state and balance. Persistence adapters
+// projecting every viewer of one revision compute it once and share it.
+func ProjectStateForPlayerWith(state *models.GameState, playerID models.PlayerID, balance assetgen.Balance, forecast SupplyForecast) StateView {
+	return projectStateWithForecast(state, &playerID, balance, nil, forecast)
+}
+
 func projectStateForViewer(state *models.GameState, viewer *models.PlayerID, balance assetgen.Balance) StateView {
 	return projectStateForViewerWith(state, viewer, balance, nil)
 }
@@ -508,6 +543,21 @@ func projectStateForViewer(state *models.GameState, viewer *models.PlayerID, bal
 // ration projections also reflect the regional bonus cards (fair weather,
 // abundant harvest) the viewer drafted in deckOrders.
 func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder) StateView {
+	var forecast SupplyForecast
+	if len(deckOrders) == 0 {
+		forecast = ForecastSupply(state, balance)
+	} else {
+		forecast = forecastSupplyWith(state, balance, deckOrders)
+	}
+	return projectStateWithForecast(state, viewer, balance, deckOrders, forecast)
+}
+
+// projectStateWithForecast is projectStateForViewerWith given the supply
+// forecast of the state, so that the projections of several viewers share one
+// replay of the supply phase. The forecast must have been computed with the
+// same deckOrders.
+func projectStateWithForecast(state *models.GameState, viewer *models.PlayerID, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder, forecast SupplyForecast) StateView {
+	famineRiskByPlayer, supplyGrid := forecast.famineRisk, forecast.grid
 	view := StateView{
 		Players:             []PlayerView{},
 		Territories:         []TerritoryView{},
@@ -523,6 +573,7 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 		NobleDeckCards:      []NobleDeckEntryView{},
 		ActiveRegionEffects: []models.ActiveRegionEffect{},
 		ForecastEffects:     engine.ForecastWeatherEffects(state, balance, deckOrders, viewer),
+		SupplyGrid:          supplyGrid,
 		Announcements:       []engine.AnnouncementReport{},
 		Scores:              map[models.PlayerID]engine.ScoreBreakdown{},
 		Victory:             engine.VictoryStatus{Players: map[models.PlayerID]engine.PlayerVictory{}},
@@ -531,10 +582,9 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 		return view
 	}
 
-	view.Turn = state.Turn
-	view.Year = state.Year()
+	view.CalendarPosition = state.Calendar()
 	view.YearCount = state.YearCount
-	view.Season = state.Season
+	view.Candidacies = projectCandidacies(state)
 	view.Scores = engine.ComputeScores(state, balance)
 	view.Victory = engine.ComputeVictoryStatus(state, balance)
 	view.Finished = engine.GameFinished(state, balance)
@@ -557,6 +607,7 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 	for _, noble := range state.Nobles {
 		nobleCodesByID[noble.ID] = models.NobleCode(noble.Code)
 	}
+	transferRouter := engine.NewTransferRouter(state, balance)
 	chainsByArmyID := make(map[models.ArmyID]models.Chain, len(state.Chains))
 	for _, chain := range state.Chains {
 		chainsByArmyID[chain.ArmyID] = chain
@@ -570,7 +621,6 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 	millIncomeByPlayer := engine.ForecastMillIncomeWith(state, balance, deckOrders)
 	royalRentByPlayer := engine.ForecastRoyalRent(state)
 	millProduction := engine.ForecastMillProductionWith(state, balance, deckOrders)
-	famineRiskByPlayer := engine.ForecastFamineRiskWith(state, balance, deckOrders)
 
 	// Control is not stored: the projected owner is derived here from the
 	// fiefs, the capitals and the stationed armies.
@@ -593,8 +643,8 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 				destination := forecast.Destination
 				territoryView.IncomeDestination = &destination
 			}
-			if owner != nil {
-				projectedIncomeByPlayer[*owner] += forecast.Amount
+			if forecast.Beneficiary != "" {
+				projectedIncomeByPlayer[forecast.Beneficiary] += forecast.Amount
 			}
 		}
 		if forecast, ok := millProduction[territory.ID]; ok {
@@ -615,7 +665,7 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 					if viewer != nil && !viewerKnowsChain(state, *viewer, chain) {
 						armyView.Chain = &ChainView{Visibility: "hidden"}
 					} else {
-						armyView.Chain = projectChain(chain, nobleCodesByID, engine.PlanChainManeuvers(state, army, chain.Orders, chain.CurrentIndex))
+						armyView.Chain = projectChain(chain, nobleCodesByID, engine.PlanChainManeuvers(state, army, chain.Orders, chain.CurrentIndex), transferRouter.Paths(army.OwnerID, chain.Orders))
 						if viewer != nil {
 							armyView.Chain.Visibility = "known"
 						}
@@ -685,7 +735,7 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 		}
 		revealHidden := viewer != nil && (*viewer == noble.OwnerID || *viewer == models.SpectatorViewer)
 		for _, dignity := range noble.Dignities {
-			hidden := dignity.Effect().Hidden && !noble.DignityRevealed && !(dignity == models.DignityChevalierDEon && noble.EonUnmasked)
+			hidden := dignity.Effect().Hidden && !noble.DignityRevealed && !(dignity == models.DignityDEon && noble.EonUnmasked)
 			if hidden && !revealHidden {
 				continue
 			}
@@ -723,7 +773,7 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 			}
 		}
 		for _, territoryID := range fief.Territories {
-			if forecast, ok := territoryIncome[territoryID]; ok {
+			if forecast, ok := territoryIncome[territoryID]; ok && forecast.Kind == engine.IncomeKindRent {
 				fiefView.ProjectedIncome += forecast.Amount
 			}
 		}
@@ -827,12 +877,12 @@ func projectStateForViewerWith(state *models.GameState, viewer *models.PlayerID,
 		view.CalamityForecast = calamityForecastFor(state, *viewer)
 		view.OpenElections = engine.ForecastWinterElections(state, balance, *viewer)
 		view.WinterAids = engine.ForecastWinterAids(state, balance, *viewer)
-		view.SpiedHands = spiedHandsFor(state, *viewer)
 	}
+	view.TroopCaps = engine.TroopCapStatuses(state, balance)
 	view.RevoltTargets = engine.ForecastRevoltTargets(state, balance)
 	view.AppeasementCostBase = balance.Religion.AppeasementCostBase
 	view.ActiveRegionEffects = append([]models.ActiveRegionEffect(nil), state.ActiveRegionEffects...)
-	view.Announcements = engine.PendingAnnouncements(state, state.Year(), state.Season, true)
+	view.Announcements = engine.CurrentAnnouncements(state)
 	return view
 }
 
@@ -866,6 +916,7 @@ func projectChain(
 	chain models.Chain,
 	nobleCodesByID map[models.NobleID]models.NobleCode,
 	legs [][]engine.ManeuverLeg,
+	paths [][]models.TerritoryID,
 ) *ChainView {
 	view := &ChainView{
 		Noble:        nobleCodesByID[chain.NobleID],
@@ -873,9 +924,16 @@ func projectChain(
 		Orders:       make([]OrderView, 0, len(chain.Orders)),
 	}
 	for index, order := range chain.Orders {
-		view.Orders = append(view.Orders, projectOrder(order, legsOf(legs, index)))
+		view.Orders = append(view.Orders, projectOrder(order, legsOf(legs, index), pathOf(paths, index)))
 	}
 	return view
+}
+
+func pathOf(paths [][]models.TerritoryID, index int) []models.TerritoryID {
+	if index < len(paths) {
+		return paths[index]
+	}
+	return nil
 }
 
 func legsOf(legs [][]engine.ManeuverLeg, index int) []engine.ManeuverLeg {
@@ -886,16 +944,20 @@ func legsOf(legs [][]engine.ManeuverLeg, index int) []engine.ManeuverLeg {
 }
 
 // projectOrder converts one parsed or installed order to its public shape.
-func projectOrder(order models.Order, legs []engine.ManeuverLeg) OrderView {
+func projectOrder(order models.Order, legs []engine.ManeuverLeg, path []models.TerritoryID) OrderView {
 	orderView := OrderView{
 		Legs:     projectLegs(legs),
 		Type:     order.Type,
 		Position: order.PositionID,
 		Liaison:  order.Liaison,
 		Amount:   order.Amount,
+		Stake:    order.Stake,
 	}
 	if len(order.TargetIDs) != 0 {
 		orderView.Targets = append([]models.TerritoryID(nil), order.TargetIDs...)
+	}
+	if len(path) != 0 {
+		orderView.Path = append([]models.TerritoryID(nil), path...)
 	}
 	if len(order.Counts) != 0 {
 		orderView.Counts = append([]int(nil), order.Counts...)
@@ -909,18 +971,11 @@ func projectOrder(order models.Order, legs []engine.ManeuverLeg) OrderView {
 	return orderView
 }
 
-// SpiedHandView is the hand of a player seen through a spy.
-type SpiedHandView struct {
-	Player      models.PlayerID   `json:"player"`
-	SpecialHand []models.CardKind `json:"specialHand"`
-	NobleHand   []NobleCardView   `json:"nobleHand"`
-}
-
 // calamityForecastFor is the next calamities of the special deck draw pile
 // the astrologues serving the viewer reveal in winter: her own, or one she
 // holds hostage.
 func calamityForecastFor(state *models.GameState, viewer models.PlayerID) []models.CardKind {
-	if state.Season != models.SeasonWinter {
+	if state.Phase() != models.TurnPhaseWinter {
 		return nil
 	}
 	forecast := 0
@@ -936,41 +991,8 @@ func calamityForecastFor(state *models.GameState, viewer models.PlayerID) []mode
 	return kinds
 }
 
-// spiedHandsFor lists the hands of the players that hold a spy of the viewer
-// hostage.
-func spiedHandsFor(state *models.GameState, viewer models.PlayerID) []SpiedHandView {
-	var hands []SpiedHandView
-	seen := map[models.PlayerID]bool{}
-	for _, noble := range state.Nobles {
-		host := hostHolder(state, noble)
-		if noble.OwnerID != viewer || host == "" || seen[host] || !noble.SeesHostHand() {
-			continue
-		}
-		seen[host] = true
-		hand := SpiedHandView{Player: host, SpecialHand: []models.CardKind{}, NobleHand: []NobleCardView{}}
-		if state.SpecialDeck != nil {
-			kinds := make(map[models.SpecialCardID]models.CardKind, len(state.SpecialDeck.Cards))
-			for _, card := range state.SpecialDeck.Cards {
-				kinds[card.ID] = card.Kind
-			}
-			for _, cardID := range state.SpecialDeck.Hands[host] {
-				hand.SpecialHand = append(hand.SpecialHand, kinds[cardID])
-			}
-		}
-		if state.NobleDeck != nil {
-			for _, cardID := range state.NobleDeck.Hands[host] {
-				if card, exists := state.NobleDeck.Card(cardID); exists {
-					hand.NobleHand = append(hand.NobleHand, NobleCardView{ID: card.ID, Kind: card.Kind, Code: card.Code, Name: card.Name, Sex: card.Sex, Dignity: card.Dignity})
-				}
-			}
-		}
-		hands = append(hands, hand)
-	}
-	return hands
-}
-
 // SecretIdentityView is the private identity of a noble replaced by a
-// chevalier d'Éon.
+// D'Éon.
 type SecretIdentityView struct {
 	Code models.NobleCode `json:"code"`
 	Name string           `json:"name"`
@@ -1055,4 +1077,35 @@ func projectAssassinationKnowledge(view *StateView, state *models.GameState, vie
 	for index := range view.Deceased {
 		view.Deceased[index].Commissioned = commissioned[view.Deceased[index].Code]
 	}
+}
+
+// projectCandidacies lists the declared candidacies. They are public.
+func projectCandidacies(state *models.GameState) []CandidacyView {
+	if len(state.Candidacies) == 0 {
+		return nil
+	}
+	nobles := make(map[models.NobleID]*models.Noble, len(state.Nobles))
+	for i := range state.Nobles {
+		nobles[state.Nobles[i].ID] = &state.Nobles[i]
+	}
+	seats := make(map[models.RegionID]models.TerritoryID, len(state.Regions))
+	for _, region := range state.Regions {
+		seats[region.ID] = region.Seed
+	}
+	var views []CandidacyView
+	for _, candidacy := range state.Candidacies {
+		noble := nobles[candidacy.NobleID]
+		if noble == nil {
+			continue
+		}
+		view := CandidacyView{
+			Kind: candidacy.Kind, Region: candidacy.Region, Noble: models.NobleCode(noble.Code),
+			NobleName: state.NobleDisplayName(*noble), Owner: candidacy.PlayerID,
+		}
+		if candidacy.Kind == models.ElectionBishop {
+			view.Seat = seats[candidacy.Region]
+		}
+		views = append(views, view)
+	}
+	return views
 }

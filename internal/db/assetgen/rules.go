@@ -91,11 +91,14 @@ const ruleArmyCostSizes = 5
 
 func renderRules(document []byte, balance Balance) ([]byte, error) {
 	values := map[string]string{
-		"territory_income":                            stringValue(balance.TerritoryIncome),
-		"village_income":                              stringValue(balance.VillageIncome),
+		"seigneurial_rent":                            stringValue(balance.SeigneurialRent),
+		"occupation_income":                           stringValue(balance.OccupationIncome),
+		"village_bonus":                               stringValue(balance.VillageBonus),
+		"fief_capital_bonus":                          stringValue(balance.FiefCapitalBonus),
+		"village_production":                          stringValue(balance.VillageProduction),
+		"mill_production":                             stringValue(balance.MillProduction),
 		"village_max_level":                           stringValue(balance.VillageMaxLevel),
 		"supply_range":                                stringValue(balance.SupplyRange),
-		"depot_range_bonus":                           stringValue(balance.DepotRangeBonus),
 		"cost_base":                                   stringValue(balance.CostBase),
 		"pillage_bonus":                               stringValue(balance.PillageBonus),
 		"noble_command_bonus":                         stringValue(balance.NobleCommandBonus),
@@ -118,26 +121,37 @@ func renderRules(document []byte, balance Balance) ([]byte, error) {
 		"costs.rank_per_territory":                    stringValue(balance.Costs.RankPerTerritory),
 		"costs.split_per_territory":                   stringValue(balance.Costs.SplitPerTerritory),
 		"royal.orders_per_winter":                     stringValue(balance.Royal.OrdersPerWinter),
+		"troop_cap.per_noble":                         stringValue(balance.TroopCap.PerNoble),
+		"troop_cap.per_territory":                     stringValue(balance.TroopCap.PerTerritory),
+		"troop_cap.king_guard":                        stringValue(balance.TroopCap.KingGuard),
+		"troop_cap.queen_guard":                       stringValue(balance.TroopCap.QueenGuard),
+		"troop_cap.papal_guard":                       stringValue(balance.TroopCap.PapalGuard),
+		"troop_cap.fief_rank.barony":                  stringValue(balance.TroopCap.FiefRank.Barony),
+		"troop_cap.fief_rank.county":                  stringValue(balance.TroopCap.FiefRank.County),
+		"troop_cap.fief_rank.marquisate":              stringValue(balance.TroopCap.FiefRank.Marquisate),
+		"troop_cap.fief_rank.duchy":                   stringValue(balance.TroopCap.FiefRank.Duchy),
 		"noble_limit":                                 stringValue(balance.NobleLimit),
 		"noble_limit_max":                             stringValue(balance.NobleLimitMax),
 		"starting_nobles":                             stringValue(balance.StartingNobles),
 		"starting_troops":                             stringValue(balance.StartingTroops),
 		"starting_outposts":                           stringValue(balance.StartingOutposts),
 		"starting_resources":                          stringValue(balance.StartingResources),
-		"special_orders.bonus_cards_base":             stringValue(balance.SpecialOrders.BonusCardsBase),
-		"special_orders.bonus_cards_per_player":       stringValue(balance.SpecialOrders.BonusCardsPerPlayer),
-		"special_orders.calamity_cards_base":          stringValue(balance.SpecialOrders.CalamityCardsBase),
-		"special_orders.calamity_cards_per_player":    stringValue(balance.SpecialOrders.CalamityCardsPerPlayer),
-		"special_orders.slot_players_per_extra":       stringValue(balance.SpecialOrders.CalamitySlotPlayersPerExtra),
+		"special_orders.slot_region_ratio":            stringValue(balance.SpecialOrders.CalamitySlotRegionRatio),
 		"special_orders.deck_rows":                    specialDeckRows(balance.SpecialOrders),
 		"special_orders.hand_limit":                   stringValue(balance.SpecialOrders.HandLimit),
 		"special_orders.draw_orders_limit":            stringValue(balance.SpecialOrders.DrawOrdersLimit),
 		"special_orders.effects.plague_army_divisor":  stringValue(balance.SpecialOrders.Effects.PlagueArmyDivisor),
 		"special_orders.effects.revolt_army_min_size": stringValue(balance.SpecialOrders.Effects.RevoltArmyMinSize),
 		"special_orders.effects.revolt_army_max_size": stringValue(balance.SpecialOrders.Effects.RevoltArmyMaxSize),
+		"special_orders.effects.reinforcement_troops": stringValue(balance.SpecialOrders.Effects.ReinforcementTroops),
 		"religion.appeasement_cost_base":              stringValue(balance.Religion.AppeasementCostBase),
 		"religion.cardinal_cost":                      stringValue(balance.Religion.CardinalCost),
 	}
+	for key, value := range allianceRuleValues(balance.Alliance) {
+		values[key] = value
+	}
+	values["special_orders.effects.plague_noble_mortality_percentage"] =
+		stringValue(balance.SpecialOrders.Effects.PlagueNobleMortalityPercentage)
 	for index, cost := range balance.Costs.MillLevels {
 		values[fmt.Sprintf("costs.mill_levels.%d", index)] = stringValue(cost)
 	}
@@ -168,21 +182,45 @@ func specialDeckRows(config SpecialOrdersBalance) string {
 	for players := ruleDeckMinPlayers; players <= ruleDeckMaxPlayers; players++ {
 		rows = append(rows, fmt.Sprintf("| %d | %d | %d | %d | %s |", players,
 			config.BonusCardCount(players), config.CalamityCardCount(players), config.DeckSize(players),
-			calamitySlotsCell(config, players)))
+			stringValue(config.CalamitySlotsFor(players))))
 	}
 	return strings.Join(rows, "\n")
 }
 
-// calamitySlotsCell renders the calamity slots per season: one number when the
-// three seasons agree, otherwise spring / summer / autumn.
-func calamitySlotsCell(config SpecialOrdersBalance, players int) string {
-	spring := config.CalamitySlotsFor(models.SeasonSpring, players)
-	summer := config.CalamitySlotsFor(models.SeasonSummer, players)
-	autumn := config.CalamitySlotsFor(models.SeasonAutumn, players)
-	if spring == summer && summer == autumn {
-		return stringValue(spring)
+// allianceRuleValues holds the placeholders of the alliance weights and of the
+// worked example of the player rules: a couple whose spouses both sit at the
+// third line position or later and hold a county (the head marriage), a couple
+// holding a barony, and a spouse with no title. Each couple gains the density
+// bonus for the other marriage between the same two houses.
+func allianceRuleValues(alliance AllianceBalance) map[string]string {
+	later := successionRank(alliance, 2)
+	county := later + alliance.TitleRanks[models.FiefTitleCounty]
+	barony := later + alliance.TitleRanks[models.FiefTitleBarony]
+	return map[string]string{
+		"alliance.succession_rank.first":  stringValue(successionRank(alliance, 0)),
+		"alliance.succession_rank.second": stringValue(successionRank(alliance, 1)),
+		"alliance.succession_rank.other":  stringValue(later),
+		"alliance.title_rank.barony":      stringValue(alliance.TitleRanks[models.FiefTitleBarony]),
+		"alliance.title_rank.county":      stringValue(alliance.TitleRanks[models.FiefTitleCounty]),
+		"alliance.title_rank.marquisate":  stringValue(alliance.TitleRanks[models.FiefTitleMarquisate]),
+		"alliance.title_rank.duchy":       stringValue(alliance.TitleRanks[models.FiefTitleDuchy]),
+		"alliance.crown_rank":             stringValue(alliance.CrownRank),
+		"alliance.density_bonus":          stringValue(alliance.DensityBonus),
+		"alliance.weight_county":          stringValue(county),
+		"alliance.weight_barony":          stringValue(barony),
+		"alliance.weight_head":            stringValue(county + alliance.DensityBonus),
+		"alliance.weight_second":          stringValue(barony + alliance.DensityBonus),
+		"alliance.weight_untitled":        stringValue(later + alliance.DensityBonus),
 	}
-	return fmt.Sprintf("%d / %d / %d", spring, summer, autumn)
+}
+
+// successionRank is the alliance weight of the noble at the given line
+// position; the last configured weight applies to every later position.
+func successionRank(alliance AllianceBalance, position int) int {
+	if len(alliance.SuccessionRanks) == 0 {
+		return 0
+	}
+	return alliance.SuccessionRanks[min(position, len(alliance.SuccessionRanks)-1)]
 }
 
 func stringValue(value int) string {

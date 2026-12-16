@@ -68,7 +68,7 @@ func (ctx *resolutionContext) judgeTrial(event Event, noble *models.Noble) {
 	ctx.events = append(ctx.events, event)
 	ctx.executeNoble(*noble)
 	ctx.state.TrialRevoltWindows = append(ctx.state.TrialRevoltWindows, models.TrialRevoltWindow{
-		RegionSeed: region, FromTurn: nextActionTurn(ctx.state.Turn),
+		RegionSeed: region, FromTurn: nextActionTurn(ctx.state),
 	})
 }
 
@@ -101,11 +101,13 @@ func removeNoble(nobles []models.Noble, id models.NobleID) []models.Noble {
 	return remaining
 }
 
-// nextActionTurn returns the first turn after the given one that is not a
-// winter.
-func nextActionTurn(turn int) int {
-	next := turn + 1
-	if models.SeasonForTurn(next) == models.SeasonWinter {
+// nextActionTurn returns the first turn after the state's that is not a winter.
+// A winter is followed by a spring, whatever candidacy turn preceded it. Trials
+// are judged in winter only, so the skip of a winter to come (and of its
+// candidacy turn, unknown yet) is a mere fallback.
+func nextActionTurn(state *models.GameState) int {
+	next := state.Turn + 1
+	if state.FollowedByWinter() {
 		next++
 	}
 	return next

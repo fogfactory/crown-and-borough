@@ -45,7 +45,7 @@ func ownChains(state *models.GameState) []engine.ChainSubmission {
 			chains = append(chains, engine.ChainSubmission{
 				Player: "P1",
 				Noble:  models.NobleCode(noble.Code),
-				Text:   noble.Code + "\nH " + string(noble.LocationID),
+				Text:   noble.Code + "\n" + string(noble.LocationID) + " M " + string(noble.LocationID) + "+",
 			})
 		}
 	}
@@ -212,35 +212,35 @@ func TestRemoveInvalid(t *testing.T) {
 		},
 		{
 			name:   "an appeasement error with no matching line drops the special entries",
-			input:  engine.OrdersInput{Special: []engine.DeckSubmission{{Player: "P1", Text: "a\nb"}}, Chains: []engine.ChainSubmission{chain("HUG", "HUG\nH X")}},
+			input:  engine.OrdersInput{Special: []engine.DeckSubmission{{Player: "P1", Text: "a\nb"}}, Chains: []engine.ChainSubmission{chain("HUG", "HUG\nX M X+")}},
 			errs:   []engine.InputError{{Player: "P1", Noble: "BER", Code: "appeasement_out_of_season"}},
-			want:   engine.OrdersInput{Special: []engine.DeckSubmission{}, Chains: []engine.ChainSubmission{chain("HUG", "HUG\nH X")}},
+			want:   engine.OrdersInput{Special: []engine.DeckSubmission{}, Chains: []engine.ChainSubmission{chain("HUG", "HUG\nX M X+")}},
 			wantOK: true,
 		},
 		{
 			name:   "a duplicate emission drops the later chain",
-			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nH A"), chain("HUG", "HUG\nH B")}},
+			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nA M A+"), chain("HUG", "HUG\nB M B+")}},
 			errs:   []engine.InputError{{Player: "P1", Noble: "HUG", Source: engine.InputSourceChain, Code: "duplicate_emission"}},
-			want:   engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nH A")}},
+			want:   engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nA M A+")}},
 			wantOK: true,
 		},
 		{
 			name:   "a chain error only drops that chain",
-			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nH A"), chain("ROS", "ROS\nbad")}},
+			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nA M A+"), chain("ROS", "ROS\nbad")}},
 			errs:   []engine.InputError{{Player: "P1", Noble: "ROS", Source: engine.InputSourceChain, Line: 2}},
-			want:   engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nH A")}},
+			want:   engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nA M A+")}},
 			wantOK: true,
 		},
 		{
 			name:   "a chain submitted without its noble is found by its header",
-			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("", "# my chain\nhug\nH A"), chain("", "ROS\nH B")}},
+			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("", "# my chain\nhug\nA M A+"), chain("", "ROS\nB M B+")}},
 			errs:   []engine.InputError{{Player: "P1", Noble: "HUG", Source: engine.InputSourceChain, Line: 2}},
-			want:   engine.OrdersInput{Chains: []engine.ChainSubmission{chain("", "ROS\nH B")}},
+			want:   engine.OrdersInput{Chains: []engine.ChainSubmission{chain("", "ROS\nB M B+")}},
 			wantOK: true,
 		},
 		{
 			name:   "an unattributable chain error gives up",
-			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nH A")}},
+			input:  engine.OrdersInput{Chains: []engine.ChainSubmission{chain("HUG", "HUG\nA M A+")}},
 			errs:   []engine.InputError{{Player: "P1", Noble: "ZZZ", Source: engine.InputSourceChain}},
 			wantOK: false,
 		},
@@ -307,5 +307,81 @@ func TestValidLinesSetsTheDraftAsideWhenTheErrorIsNotAnInputError(t *testing.T) 
 	_, dropped, ok := ValidLines(&finished, balance, engine.OrdersInput{Chains: ownChains(&finished)})
 	if ok || len(dropped) != 1 || dropped[0].Scope != engine.DiscardScopeDraft || dropped[0].Code != discardInvalidDraft {
 		t.Fatalf("ValidLines ok=%v dropped=%#v, want one invalid_draft entry", ok, dropped)
+	}
+}
+
+// candidacyTurnGame is sealTestGame on its candidacy turn: the conclave is
+// called, P1 owns a cardinal who may stand and P2 one held in a dungeon, who
+// may not. It returns the code of the first one.
+func candidacyTurnGame(t *testing.T) (*models.GameState, assetgen.Balance, models.NobleCode) {
+	t.Helper()
+	state, balance := sealTestGame(t)
+	var cardinals []models.NobleID
+	var code models.NobleCode
+	for index, owner := range []models.PlayerID{"P1", "P2"} {
+		for i := range state.Nobles {
+			noble := &state.Nobles[i]
+			if noble.OwnerID != owner || !noble.Sex.CanHoldReligiousOrRoyalTitle() {
+				continue
+			}
+			if index == 0 {
+				code = models.NobleCode(noble.Code)
+			} else {
+				noble.Status = models.NobleStatusDungeon
+			}
+			cardinals = append(cardinals, noble.ID)
+			break
+		}
+	}
+	if len(cardinals) != 2 {
+		t.Fatalf("found %d cardinals, the test needs one man of each house", len(cardinals))
+	}
+	state.Cardinals = cardinals
+	for index, id := range cardinals {
+		state.Bishops = append(state.Bishops, models.Bishop{Region: state.Regions[index].ID, Noble: id})
+	}
+	state.Turn, state.Season, state.CandidacyTurns = 4, models.SeasonWinter, 1
+	state.ElectionCall = &models.ElectionCall{Turn: 4, Elections: engine.OpenElectionKeys(state)}
+	if err := state.Validate(); err != nil {
+		t.Fatalf("candidacy turn state: %v", err)
+	}
+	if !(state.Phase() == models.TurnPhaseCandidacy) || len(state.ElectionCall.Elections) != 1 {
+		t.Fatalf("election call = %+v, want the conclave", state.ElectionCall)
+	}
+	return state, balance, code
+}
+
+func TestValidLinesKeepsOnlyTheCandidaciesOfTheCandidacyTurn(t *testing.T) {
+	state, balance, code := candidacyTurnGame(t)
+	draft := engine.OrdersInput{
+		Chains:  ownChains(state),
+		Winter:  []engine.WinterSubmission{{Player: "P1", Lines: "K P " + string(code) + "\nV P " + string(code) + "\nR T AAA"}},
+		Special: []engine.DeckSubmission{{Player: "P1", Text: "T N"}},
+	}
+	valid, dropped, ok := ValidLines(state, balance, draft)
+	if !ok {
+		t.Fatalf("ValidLines() = not ok, dropped %+v", dropped)
+	}
+	if len(valid.Chains) != 0 || len(valid.Special) != 0 || len(valid.Winter) != 1 || valid.Winter[0].Lines != "K P "+string(code)+"\n\n" {
+		t.Fatalf("valid = %+v, want the candidacy line alone", valid)
+	}
+	for _, discard := range dropped {
+		if discard.Code != engine.CandidacyTurnOnly {
+			t.Errorf("discard %+v, want %s", discard, engine.CandidacyTurnOnly)
+		}
+	}
+	if len(dropped) != len(ownChains(state))+3 {
+		t.Errorf("dropped %d entries, want one per chain, the special text, the vote and the investment", len(dropped))
+	}
+	if err := ValidateSubmission(state, balance, valid); err != nil {
+		t.Fatalf("the kept lines do not validate: %v", err)
+	}
+}
+
+func TestProgressDoesNotWaitForHousesWithoutAnEligibleNobleDuringTheCandidacyTurn(t *testing.T) {
+	state, _, _ := candidacyTurnGame(t)
+	submitted, remaining := Progress(state, func(models.PlayerID) bool { return false })
+	if len(submitted) != 0 || !reflect.DeepEqual(remaining, []models.PlayerID{"P1"}) {
+		t.Fatalf("remaining = %v, want P1 alone: the cardinal of P2 is in a dungeon", remaining)
 	}
 }

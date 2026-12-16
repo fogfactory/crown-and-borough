@@ -138,8 +138,8 @@ func TestResolveFamineDestroyedArmyDropsItsChain(t *testing.T) {
 	balance.RationTerrain[models.TerrainMountain] = 0
 	state := famineCapState(t, models.TerrainMountain, models.Army{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 2, Starving: true})
 	addNoble(state, "N1", "ONE", "P1", "AAA")
-	hold := models.Order{Type: models.OrderTypeHold, PositionID: "AAA"}
-	addChainOrders(t, state, "A1", "N1", hold, hold)
+	stay := models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"}
+	addChainOrders(t, state, "A1", "N1", stay, stay)
 	validateTestState(t, state)
 
 	resolution, err := Resolve(state, balance)
@@ -178,9 +178,9 @@ func TestResolveRetreatOntoUnsuppliedHostStarvesIt(t *testing.T) {
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addNoble(state, "N2", "TWO", "P2", "BBB")
 	addNoble(state, "N5", "FIV", "P1", "EEE")
-	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
-	addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeHold, PositionID: "EEE"})
+	addChain(t, state, "A5", "N5", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"EEE"}, Counts: []int{models.ManeuverRest}, PositionID: "EEE"})
 	validateTestState(t, state)
 
 	resolution, err := Resolve(state, testBalance())
@@ -242,8 +242,11 @@ func TestResolveShortPoolFeedsTheClosestStarvingArmyAtItsSuppliedStrength(t *tes
 	// the last ration stays in stock.
 	balance := testBalance()
 	balance.RationTerrain[models.TerrainMountain] = 0
-	balance.TerritoryIncome = 0
-	balance.VillageIncome = 0
+	balance.SeigneurialRent = 0
+	balance.OccupationIncome = 0
+	balance.VillageBonus = 0
+	balance.FiefCapitalBonus = 0
+	balance.VillageProduction = 0
 	state := testState(t,
 		[]models.Territory{
 			supplyTerritory("SSS", "SSS", models.TerrainMountain, "CCC"),
@@ -254,6 +257,8 @@ func TestResolveShortPoolFeedsTheClosestStarvingArmyAtItsSuppliedStrength(t *tes
 			{ID: "A", OwnerID: "P1", TerritoryID: "CCC", Size: 2},
 		},
 	)
+	// SSS is a village, the node of the grid both armies stand in range of.
+	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "SSS"})
 	setTerritoryResources(state, "SSS", 7)
 	validateTestState(t, state)
 
@@ -284,8 +289,11 @@ func TestResolveCoveredPoolStoresOnlyItsNetExcess(t *testing.T) {
 	// XXX's mill produces the 1 ration Y1 needs while Y1 is assigned to the
 	// YYY stock: the pool's excess is zero, so neither source gains a ration.
 	balance := testBalance()
-	balance.TerritoryIncome = 0
-	balance.VillageIncome = 0
+	balance.SeigneurialRent = 0
+	balance.OccupationIncome = 0
+	balance.VillageBonus = 0
+	balance.FiefCapitalBonus = 0
+	balance.VillageProduction = 0
 	state := testState(t,
 		[]models.Territory{
 			supplyTerritory("XXX", "XXX", models.TerrainMountain, "YYY"),
@@ -324,8 +332,11 @@ func TestResolvePillageCoversOnlyTheDemandThePoolLeftUnfed(t *testing.T) {
 	// covers the remaining 4, which saves it at full size.
 	balance := testBalance()
 	balance.RationTerrain[models.TerrainMountain] = 0
-	balance.TerritoryIncome = 0
-	balance.VillageIncome = 0
+	balance.SeigneurialRent = 0
+	balance.OccupationIncome = 0
+	balance.VillageBonus = 0
+	balance.FiefCapitalBonus = 0
+	balance.VillageProduction = 0
 	balance.PillageBonus = 4
 	state := famineCapState(t, models.TerrainMountain, models.Army{ID: "B", OwnerID: "P1", TerritoryID: "AAA", Size: 4, Starving: true})
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
@@ -348,14 +359,14 @@ func TestResolvePillageCoversOnlyTheDemandThePoolLeftUnfed(t *testing.T) {
 	}
 }
 
-func TestResolveDispersedStarvingArmySplintersKeepTheSecondDeficit(t *testing.T) {
+func TestResolveSplitStarvingArmyGroupsKeepTheSecondDeficit(t *testing.T) {
 	// Plain gives 3 rations: each three-troop half (4 rations) is supplied at
 	// 2. Both halves, including the one that gets a fresh army ID, are on
 	// their second consecutive deficit and lose the troop they cannot feed.
 	state := famineCapState(t, models.TerrainPlain, models.Army{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 6, Starving: true, StarvingStrength: 1})
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addChain(t, state, "A1", "N1", models.Order{
-		Type: models.OrderTypeDisperse, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB", "BBB", "BBB"},
+		Type: models.OrderTypeManeuver, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB", "BBB", "BBB"}, Counts: []int{1, 1, 1},
 		NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BBB": {"*"}},
 	})
 	validateTestState(t, state)
@@ -376,7 +387,7 @@ func TestResolveDispersedStarvingArmySplintersKeepTheSecondDeficit(t *testing.T)
 			}
 		}
 		if !found {
-			t.Errorf("no army on %s, want one half of the dispersion", territoryID)
+			t.Errorf("no army on %s, want one half of the split", territoryID)
 		}
 	}
 }

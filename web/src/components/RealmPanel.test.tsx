@@ -22,6 +22,7 @@ const noble = (
 const state: StateData = {
   turn: 4,
   season: 'spring',
+  phase: 'regular',
   players: [
     { id: 'P1', name: 'One', color: '#a84632' },
     { id: 'P2', name: 'Two', color: '#315a75' },

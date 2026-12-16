@@ -4,6 +4,7 @@ import { IconTrophy } from '@tabler/icons-react'
 import { GameLayout } from '@/components/GameLayout'
 import { Seal } from '@/components/Seal'
 import { GameMenu } from '@/components/GameMenu'
+import { MeubleSprite } from '@/components/MapHeraldry'
 import { MapViewer } from '@/components/MapViewer'
 import { ownTerritoriesFrame } from '@/lib/map-frame'
 import { useMapLinkState } from '@/lib/use-map-link-state'
@@ -30,12 +31,18 @@ import { useIsDesktop } from '@/lib/use-media-query'
 import { buildOrdersBody } from '@/lib/orders-body'
 import { draftOrdersByNoble } from '@/lib/transfer-preview'
 import { useOrdersPreview, type OrdersPreviewRequest } from '@/lib/use-orders-preview'
-import { internalYear, ownerName, totalTurns } from '@/lib/game-progress'
+import {
+  calendarTurn,
+  internalYear,
+  ownerName,
+  totalTurns,
+  turnLabel,
+} from '@/lib/game-progress'
 import { useGameIntentions } from '@/lib/use-game-intentions'
 import { useDraftedProjection } from '@/lib/use-drafted-projection'
 import { useSupplyAndTransfer } from '@/lib/use-supply-and-transfer'
-import { SEASON_LABEL_KEYS, SEASON_TINT_BG } from '@/lib/season'
-import { useLocalStorageState, useLocalStorageText } from '@/lib/storage'
+import { SEASON_TINT_BG } from '@/lib/season'
+import { useLocalStorageText } from '@/lib/storage'
 import { useIntentionLayers } from '@/lib/use-intention-layers'
 import { LanguageProvider, useLanguage } from '@/i18n/LanguageContext'
 import { firebaseConfigured } from '@/lib/firebase'
@@ -62,7 +69,7 @@ import type {
 } from '@/types'
 import { DEFAULT_PLAYER_COLOR } from '@/lib/map-palette'
 
-type HotseatView = 'game' | 'rules' | 'faq'
+type HotseatView = 'game' | 'rules' | 'faq' | 'credits'
 
 /**
  * The hotseat runs on the development games API: the server trusts the
@@ -122,6 +129,7 @@ function AppContent() {
   const [gameReady, setGameReady] = useState(false)
   const [map, setMap] = useState<MapData | null>(null)
   const [state, setState] = useState<StateData | null>(null)
+  const requiredPlayers = state?.required ?? []
   const [report, setReport] = useState<TurnReport | null>(null)
 
   const [chainDrafts, setChainDrafts] = useState<
@@ -130,7 +138,6 @@ function AppContent() {
   const [winterDrafts, setWinterDrafts] = useState<Record<PlayerId, string>>({})
   const [specialDrafts, setSpecialDrafts] = useState<Record<PlayerId, string>>({})
   const [submittedPlayers, setSubmittedPlayers] = useState<PlayerId[]>([])
-  const [requiredPlayers, setRequiredPlayers] = useState<PlayerId[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [createError, setCreateError] = useState<string | null>(null)
@@ -141,11 +148,6 @@ function AppContent() {
   const [seed, setSeed] = useState('')
   const [view, setView] = useState<HotseatView>('game')
   const [activePanel, setActivePanel] = useState<Panel>(desktop ? 'orders' : 'map')
-  const [showTerritoryColors, setShowTerritoryColors] = useLocalStorageState(
-    'cb.territoryColorsOverlay',
-    false,
-  )
-  const [showRegions, setShowRegions] = useLocalStorageState('cb.regionsOverlay', true)
   const [viewedReportTurn, setViewedReportTurn] = useState<number | null>(null)
   const [lineageOpen, setLineageOpen] = useState(false)
   const [rulesNavigation, setRulesNavigation] = useState<{
@@ -153,11 +155,6 @@ function AppContent() {
     key: number
   } | null>(null)
   const intentionLayers = useIntentionLayers()
-  const [showCalamities, setShowCalamities] = useLocalStorageState(
-    'cb.calamitiesOverlay',
-    true,
-  )
-  const [showCards, setShowCards] = useLocalStorageState('cb.cardsOverlay', true)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -216,35 +213,6 @@ function AppContent() {
     void loadMap()
     return () => controller.abort()
   }, [gameId, gameReady, t])
-
-  useEffect(() => {
-    if (!gameReady || !gameId) return
-    const controller = new AbortController()
-    const loadRequiredPlayers = async () => {
-      try {
-        const response = await fetch(asPlayer(hotseatGamePath(gameId), HOTSEAT_HOST), {
-          signal: controller.signal,
-        })
-        if (!response.ok) return
-        const detail = (await response.json()) as {
-          players: Array<{ id: PlayerId; required: boolean }>
-        }
-        if (!controller.signal.aborted) {
-          setRequiredPlayers(
-            detail.players.filter((player) => player.required).map((player) => player.id),
-          )
-        }
-      } catch {
-        // A stale required-players roster only affects the submission dots;
-        // the next turn change retries this fetch.
-      }
-    }
-    void loadRequiredPlayers()
-    return () => controller.abort()
-    // Refetched once per turn: required-ness only changes when the turn
-    // advances (elimination, a captured noble reaching the dungeon, etc.),
-    // never while players are still submitting for the current one.
-  }, [gameId, gameReady, state?.turn])
 
   useEffect(() => {
     if (!gameReady || !gameId) return
@@ -409,14 +377,16 @@ function AppContent() {
     ? (map?.territories.find((territory) => territory.id === sourceTerritoryId) ?? null)
     : null
 
-  const { intentions, winterIntentions, intentionsColor } = useGameIntentions({
-    state,
-    map,
-    playerID: selectedPlayer,
-    preview,
-    winterText: ordersBody?.winter[0]?.lines ?? '',
-    spectator: false,
-  })
+  const { intentions, winterIntentions, intentionsColor, troopMarks } = useGameIntentions(
+    {
+      state,
+      map,
+      playerID: selectedPlayer,
+      preview,
+      winterText: ordersBody?.winter[0]?.lines ?? '',
+      spectator: false,
+    },
+  )
   /**
    * Card intentions are private: only the drafting player's own map shows
    * them, so the hotseat view exposes the selected player's draft only.
@@ -525,16 +495,10 @@ function AppContent() {
           eventMarks={linkState.eventMarks}
           intentions={intentions}
           winterIntentions={winterIntentions}
+          troopMarks={troopMarks}
           intentionsColor={intentionsColor}
-          {...intentionLayers.forSeason(state.season)}
-          showTerritoryColors={showTerritoryColors}
-          onToggleTerritoryColors={setShowTerritoryColors}
-          showRegions={showRegions}
-          onToggleRegions={setShowRegions}
-          showCalamities={showCalamities}
-          onToggleCalamities={setShowCalamities}
-          showCards={showCards}
-          onToggleCards={setShowCards}
+          {...intentionLayers.forPhase(state.phase)}
+          transferLine={transferLine}
           specialOrders={specialOrders}
         />
       )
@@ -600,7 +564,7 @@ function AppContent() {
         payload = { ...payload, state: reloaded.state }
         resolvedReport = reloaded.report
       }
-      setState(payload.state)
+      setState({ ...payload.state, required: payload.required })
       setSubmittedPlayers(payload.submitted)
       if (payload.status === 'resolved' && resolvedReport) {
         setReport(resolvedReport)
@@ -609,7 +573,6 @@ function AppContent() {
         setWinterDrafts({})
         setSpecialDrafts({})
         setSubmittedPlayers([])
-        setRequiredPlayers([])
       }
     } catch (error) {
       setActionError(error instanceof Error ? error.message : t('error.resolutionFailed'))
@@ -639,7 +602,6 @@ function AppContent() {
       setWinterDrafts({})
       setSpecialDrafts({})
       setSubmittedPlayers([])
-      setRequiredPlayers([])
       setSelectedId(null)
       setSelectedPlayer(HOTSEAT_HOST)
       setView('game')
@@ -715,7 +677,7 @@ function AppContent() {
     </div>
   )
 
-  const hotseatNav = (['game', 'rules', 'faq'] as const).map((nextView) => (
+  const hotseatNav = (['game', 'rules', 'faq', 'credits'] as const).map((nextView) => (
     <button
       key={nextView}
       type="button"
@@ -734,6 +696,7 @@ function AppContent() {
         view === 'game' ? 'h-dvh overflow-hidden' : 'min-h-screen'
       }`}
     >
+      <MeubleSprite />
       <header className="z-30 shrink-0 bg-paper-50">
         <div
           className={`flex items-center gap-2 px-3 sm:gap-3 sm:px-4 ${desktop ? 'h-12' : 'h-14'}`}
@@ -750,9 +713,9 @@ function AppContent() {
           >
             {state
               ? t(desktop ? 'app.progress' : 'app.progressShort', {
-                  season: t(SEASON_LABEL_KEYS[state.season]),
+                  season: turnLabel(state, t),
                   year: 1000 + internalYear(state),
-                  turn: state.turn,
+                  turn: calendarTurn(state),
                   total: totalTurns(state),
                 })
               : t('app.loading')}
@@ -910,6 +873,10 @@ function AppContent() {
                         }
                         submitting={resolving ? 'seal' : null}
                         error={actionError}
+                        required={
+                          requiredPlayers.length === 0 ||
+                          requiredPlayers.includes(selectedPlayer)
+                        }
                         onSeal={() => void submitOrders()}
                       />
                     ) : null

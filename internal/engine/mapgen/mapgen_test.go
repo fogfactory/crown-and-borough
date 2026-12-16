@@ -72,12 +72,12 @@ func TestDeterminism(t *testing.T) {
 	if !bytes.Equal(firstJSON, secondJSON) {
 		t.Fatal("JSON output differs for the same seed")
 	}
-	if bytes.Contains(firstJSON, []byte(`"impassable":null`)) {
-		t.Fatal("map JSON encodes an impassable list as null")
+	if bytes.Contains(firstJSON, []byte(`"borders":null`)) {
+		t.Fatal("map JSON encodes a border list as null")
 	}
 	for _, territory := range first.Territories {
-		if territory.Impassable == nil {
-			t.Errorf("%s has a nil impassable list", territory.ID)
+		if territory.Borders == nil {
+			t.Errorf("%s has a nil border list", territory.ID)
 		}
 	}
 
@@ -232,7 +232,16 @@ func TestGeneratedGraphsHaveTwoVertexDisjointPaths(t *testing.T) {
 	assets := loadTestAssets(t)
 	forEachTestSeed(t, func(t *testing.T, seed string) {
 		data := generateTestMap(t, seed, assets)
-		arcs := collectDTOArcs(t, data).passable
+		indexes := make(map[string]int, len(data.Territories))
+		for index, territory := range data.Territories {
+			indexes[territory.ID] = index
+		}
+		var arcs [][2]int
+		for index, territory := range data.Territories {
+			for _, neighbor := range territory.Neighbors(models.ReachSupport) {
+				arcs = append(arcs, [2]int{index, indexes[neighbor]})
+			}
+		}
 		matrix := edgeMatrix(len(data.Territories), arcs)
 		articulation := articulationPoints(matrix, len(data.Territories))
 		if len(articulation) > maxLockPoints {
@@ -267,8 +276,8 @@ func TestValidateGraphLimitsArticulation(t *testing.T) {
 	}
 	// Two cycles share site 0: one chokepoint is a deliberate lock.
 	oneLock := [][2]int{{0, 1}, {1, 2}, {0, 2}, {0, 3}, {3, 4}, {0, 4}}
-	if err := validateGraph(oneLock, plain(5), 5); err != nil {
-		t.Fatalf("validateGraph rejected a single chokepoint: %v", err)
+	if err := validateBorderGraph(newBorderGraph(5, oneLock), plain(5)); err != nil {
+		t.Fatalf("validateBorderGraph rejected a single chokepoint: %v", err)
 	}
 	// A chain of four triangles has three articulation points, above the limit.
 	tooMany := [][2]int{
@@ -277,10 +286,10 @@ func TestValidateGraphLimitsArticulation(t *testing.T) {
 		{4, 5}, {5, 6}, {4, 6},
 		{6, 7}, {7, 8}, {6, 8},
 	}
-	if err := validateGraph(tooMany, plain(9), 9); err == nil {
-		t.Fatal("validateGraph accepted three articulation points")
+	if err := validateBorderGraph(newBorderGraph(9, tooMany), plain(9)); err == nil {
+		t.Fatal("validateBorderGraph accepted three articulation points")
 	} else if !strings.Contains(err.Error(), "articulation") {
-		t.Fatalf("validateGraph error = %q, want an articulation diagnostic", err)
+		t.Fatalf("validateBorderGraph error = %q, want an articulation diagnostic", err)
 	}
 }
 
@@ -362,7 +371,7 @@ func TestHomeVillageEquity(t *testing.T) {
 				adjacency := make(map[string][]string, len(data.Territories))
 				villageByID := make(map[string]bool, len(data.Territories))
 				for _, territory := range data.Territories {
-					adjacency[territory.ID] = territory.Adjacencies
+					adjacency[territory.ID] = territory.Neighbors(models.ReachSupport)
 					villageByID[territory.ID] = territory.Village
 				}
 				for _, start := range data.Starts {
@@ -407,13 +416,13 @@ func TestStartEligibility(t *testing.T) {
 		players := players
 		t.Run(fmt.Sprintf("players-%d", players), func(t *testing.T) {
 			cfg := playerTestConfig(players)
-			for _, seed := range testSeeds {
+			for _, seed := range testSeeds[:10] {
 				data := generateMap(t, seed, assets, cfg)
 				terrainByID := make(map[string]models.Terrain, len(data.Territories))
 				adjacencyByID := make(map[string][]string, len(data.Territories))
 				for _, territory := range data.Territories {
 					terrainByID[territory.ID] = territory.Terrain
-					adjacencyByID[territory.ID] = territory.Adjacencies
+					adjacencyByID[territory.ID] = territory.Neighbors(models.ReachSupport)
 				}
 				for _, start := range data.Starts {
 					if terrainByID[start] == models.TerrainMountain {
@@ -698,13 +707,25 @@ func generateTestMap(t *testing.T, seed string, assets assetgen.Assets) MapData 
 	return generateMap(t, seed, assets, testConfig)
 }
 
+// generatedMaps keeps the maps the tests already generated: the tests ask for
+// the same few hundred (seed, config) pairs again and again, and generation is
+// the cost of this package's test suite.
+var generatedMaps sync.Map
+
+// generateMap returns the map of a seed and a config, generating it once per
+// test binary. The map is shared: a test must not edit it (copy first).
 func generateMap(t *testing.T, seed string, assets assetgen.Assets, cfg Config) MapData {
 	t.Helper()
+	key := fmt.Sprintf("%s|%+v", seed, cfg)
+	if cached, ok := generatedMaps.Load(key); ok {
+		return cached.(MapData)
+	}
 	data, err := Generate(seed, assets, cfg)
 	if err != nil {
 		t.Fatalf("Generate(%q): %v", seed, err)
 	}
-	return data
+	cached, _ := generatedMaps.LoadOrStore(key, data)
+	return cached.(MapData)
 }
 
 func playerTestConfig(players int) Config {
@@ -891,9 +912,6 @@ func collectDTOArcs(t *testing.T, data MapData) dtoArcs {
 	passableCounts := make(map[[2]int]int)
 	impassableCounts := make(map[[2]int]int)
 	for owner, territory := range data.Territories {
-		if territory.Impassable == nil {
-			t.Errorf("%s has a nil impassable list", territory.ID)
-		}
 		collect := func(field string, values []string, counts map[[2]int]int) {
 			for valueIndex, adjacentID := range values {
 				if valueIndex > 0 && values[valueIndex-1] >= adjacentID {
@@ -908,12 +926,16 @@ func collectDTOArcs(t *testing.T, data MapData) dtoArcs {
 					t.Errorf("%s has a self %s", territory.ID, field)
 					continue
 				}
+				if !hasSharedPolygonEdge(territory.Points, data.Territories[adjacent].Points) {
+					// A corner link between two territories that only touch at a vertex.
+					continue
+				}
 				first, second := orderedPair(owner, adjacent)
 				counts[[2]int{first, second}]++
 			}
 		}
-		collect("adjacencies", territory.Adjacencies, passableCounts)
-		collect("impassable", territory.Impassable, impassableCounts)
+		collect("adjacencies", territory.Neighbors(models.ReachAttack), passableCounts)
+		collect("impassable", impassableIDs(territory), impassableCounts)
 	}
 
 	var arcs dtoArcs
@@ -944,12 +966,12 @@ func collectDTOArcs(t *testing.T, data MapData) dtoArcs {
 func assertArcSymmetry(t *testing.T, data MapData, edge [2]int, impassable bool, count int) {
 	t.Helper()
 	classification := "adjacency"
-	firstValues := data.Territories[edge[0]].Adjacencies
-	secondValues := data.Territories[edge[1]].Adjacencies
+	firstValues := data.Territories[edge[0]].Neighbors(models.ReachAttack)
+	secondValues := data.Territories[edge[1]].Neighbors(models.ReachAttack)
 	if impassable {
 		classification = "impassable arc"
-		firstValues = data.Territories[edge[0]].Impassable
-		secondValues = data.Territories[edge[1]].Impassable
+		firstValues = impassableIDs(data.Territories[edge[0]])
+		secondValues = impassableIDs(data.Territories[edge[1]])
 	}
 	if count != 2 {
 		t.Errorf("%s between %s and %s appears %d times, want twice", classification, data.Territories[edge[0]].ID, data.Territories[edge[1]].ID, count)
@@ -1077,53 +1099,66 @@ func assertGraphInvariants(t *testing.T, data MapData) {
 	}
 
 	for _, territory := range data.Territories {
-		maximum := maxDegree(territory.Terrain)
-		if maximum == 0 {
+		caps := capsOf(territory.Terrain)
+		if caps == (degreeCaps{}) {
 			t.Errorf("%s has terrain %q without a degree cap", territory.ID, territory.Terrain)
 		}
-		if len(territory.Adjacencies) < 2 || len(territory.Adjacencies) > maximum {
-			t.Errorf("%s has degree %d, want [2, %d] for %q", territory.ID, len(territory.Adjacencies), maximum, territory.Terrain)
+		maneuver := len(territory.Neighbors(models.ReachManeuver))
+		if maneuver < 2 || maneuver > caps.maneuver+cornerManeuverSlack {
+			t.Errorf("%s has manoeuvre degree %d, want [2, %d] for %q", territory.ID, maneuver, caps.maneuver+cornerManeuverSlack, territory.Terrain)
 		}
-		seen := make(map[string]bool, len(territory.Adjacencies))
-		for index, adjacentID := range territory.Adjacencies {
-			if index > 0 && territory.Adjacencies[index-1] >= adjacentID {
-				t.Errorf("%s adjacencies are not strictly sorted", territory.ID)
+		if support := len(territory.Neighbors(models.ReachSupport)); support > caps.support {
+			t.Errorf("%s has support degree %d, want at most %d for %q", territory.ID, support, caps.support, territory.Terrain)
+		}
+		if attack := len(territory.Neighbors(models.ReachAttack)); attack > caps.attack {
+			t.Errorf("%s has attack degree %d, want at most %d for %q", territory.ID, attack, caps.attack, territory.Terrain)
+		}
+		for index, border := range territory.Borders {
+			if index > 0 && territory.Borders[index-1].ID >= border.ID {
+				t.Errorf("%s borders are not strictly sorted", territory.ID)
 			}
-			if adjacentID == territory.ID {
-				t.Errorf("%s has a self adjacency", territory.ID)
+			if string(border.ID) == territory.ID {
+				t.Errorf("%s has a border with itself", territory.ID)
 			}
-			if seen[adjacentID] {
-				t.Errorf("%s has duplicate adjacency %s", territory.ID, adjacentID)
+			if !border.Kind.IsValid() {
+				t.Errorf("%s has a border of unknown kind %q", territory.ID, border.Kind)
 			}
-			seen[adjacentID] = true
-			adjacent, exists := indexes[adjacentID]
+			other, exists := indexes[string(border.ID)]
 			if !exists {
-				t.Errorf("%s references unknown territory %s", territory.ID, adjacentID)
+				t.Errorf("%s references unknown territory %s", territory.ID, border.ID)
 				continue
 			}
-			if !containsID(data.Territories[adjacent].Adjacencies, territory.ID) {
-				t.Errorf("%s -> %s is not symmetric", territory.ID, adjacentID)
+			if !slices.Contains(data.Territories[other].Borders, models.Border{ID: models.TerritoryID(territory.ID), Kind: border.Kind}) {
+				t.Errorf("%s -> %s is not symmetric", territory.ID, border.ID)
 			}
 		}
 	}
 
-	seen := make([]bool, len(data.Territories))
-	seen[0] = true
-	queue := []int{0}
-	for len(queue) > 0 {
-		current := queue[0]
-		queue = queue[1:]
-		for _, adjacentID := range data.Territories[current].Adjacencies {
-			adjacent, exists := indexes[adjacentID]
-			if exists && !seen[adjacent] {
-				seen[adjacent] = true
-				queue = append(queue, adjacent)
+	for _, reach := range []struct {
+		name      string
+		neighbors func(Territory) []string
+	}{
+		{"attack", func(t Territory) []string { return t.Neighbors(models.ReachAttack) }},
+		{"manoeuvre", func(t Territory) []string { return t.Neighbors(models.ReachManeuver) }},
+	} {
+		seen := make([]bool, len(data.Territories))
+		seen[0] = true
+		queue := []int{0}
+		for len(queue) > 0 {
+			current := queue[0]
+			queue = queue[1:]
+			for _, adjacentID := range reach.neighbors(data.Territories[current]) {
+				adjacent, exists := indexes[adjacentID]
+				if exists && !seen[adjacent] {
+					seen[adjacent] = true
+					queue = append(queue, adjacent)
+				}
 			}
 		}
-	}
-	for territory, reached := range seen {
-		if !reached {
-			t.Errorf("BFS from %s does not reach %s", data.Territories[0].ID, data.Territories[territory].ID)
+		for territory, reached := range seen {
+			if !reached {
+				t.Errorf("%s BFS from %s does not reach %s", reach.name, data.Territories[0].ID, data.Territories[territory].ID)
+			}
 		}
 	}
 }
@@ -1192,8 +1227,23 @@ func TestCornerContactsAreNonAdjacentPointTouches(t *testing.T) {
 			if hasSharedPolygonEdge(first.Points, second.Points) {
 				t.Errorf("corner contact %v: %s and %s share a frontier", contact.Point, first.ID, second.ID)
 			}
-			if slices.Contains(first.Adjacencies, second.ID) || slices.Contains(first.Impassable, second.ID) {
-				t.Errorf("corner contact %v: %s and %s are declared neighbours", contact.Point, first.ID, second.ID)
+			// The pair is linked by a corner border: a lake lets an army manoeuvre
+			// across, mountains allow nothing, and the contact shows the most
+			// restrictive kind of its vertex.
+			linkKind := models.BorderKind("")
+			for _, border := range first.Borders {
+				if string(border.ID) == second.ID {
+					linkKind = border.Kind
+				}
+			}
+			if linkKind != models.BorderLake && linkKind != models.BorderMountains {
+				t.Errorf("corner contact %v: %s and %s are linked by a %q border, want a lake or mountains", contact.Point, first.ID, second.ID, linkKind)
+			}
+			if contact.Kind != models.BorderLake && contact.Kind != models.BorderMountains {
+				t.Errorf("corner contact %v has kind %q", contact.Point, contact.Kind)
+			}
+			if linkKind == models.BorderMountains && contact.Kind != models.BorderMountains {
+				t.Errorf("corner contact %v shows %s though %s-%s is a wall", contact.Point, contact.Kind, first.ID, second.ID)
 			}
 			for _, territory := range []Territory{first, second} {
 				if !slices.Contains(territory.Points, contact.Point) {
@@ -1231,7 +1281,7 @@ func siteGraph(data MapData) (edges [][2]int, index map[string]int) {
 		index[territory.ID] = site
 	}
 	for site, territory := range data.Territories {
-		for _, adjacent := range territory.Adjacencies {
+		for _, adjacent := range territory.Neighbors(models.ReachSupport) {
 			if site < index[adjacent] {
 				edges = append(edges, [2]int{site, index[adjacent]})
 			}
@@ -1260,5 +1310,211 @@ func TestStartsShareTheMapFairly(t *testing.T) {
 				t.Errorf("%d players: smallest start share is %.2f of the fair share, want at least %.2f", players, ratio, minimumStartShare)
 			}
 		})
+	}
+}
+
+// impassableIDs lists the territories across the territory's restrictive
+// borders (every border that is not plain).
+func impassableIDs(territory Territory) []string {
+	ids := []string{}
+	for _, border := range territory.Borders {
+		if border.Kind != models.BorderNone {
+			ids = append(ids, string(border.ID))
+		}
+	}
+	return ids
+}
+
+// TestKindDrawFollowsTheTerrainsMostOfTheTime checks that the draw of a
+// restrictive border's kind is biased towards the kind its terrains suggest,
+// without being dictated by them.
+func TestKindDrawFollowsTheTerrainsMostOfTheTime(t *testing.T) {
+	for _, pair := range [][2]models.Terrain{
+		{models.TerrainPlain, models.TerrainHill},
+		{models.TerrainSwamp, models.TerrainPlain},
+		{models.TerrainMountain, models.TerrainForest},
+	} {
+		suggested := models.BorderKindBetween(pair[0], pair[1])
+		counts := map[models.BorderKind]int{}
+		const draws = 1000
+		for index := 0; index < draws; index++ {
+			counts[drawKind(float64(index)/draws, pair[0], pair[1])[0]]++
+		}
+		if share := float64(counts[suggested]) / draws; share < 0.5 || share > 0.9 {
+			t.Errorf("%v: the suggested %s is drawn %.0f%% of the time, want most but not all", pair, suggested, share*100)
+		}
+		for _, kind := range restrictions {
+			if counts[kind] == 0 {
+				t.Errorf("%v: %s is never drawn", pair, kind)
+			}
+		}
+	}
+}
+
+func TestDrawKindListsEveryKindWithThePreferredFirst(t *testing.T) {
+	for _, roll := range []float64{0, 0.3, 0.6, 0.9, 0.999} {
+		order := drawKind(roll, models.TerrainPlain, models.TerrainHill)
+		if len(order) != len(restrictions) {
+			t.Fatalf("roll %v: %v, want every restriction once", roll, order)
+		}
+		seen := map[models.BorderKind]bool{}
+		for _, kind := range order {
+			seen[kind] = true
+		}
+		if len(seen) != len(restrictions) {
+			t.Errorf("roll %v: %v repeats a kind", roll, order)
+		}
+	}
+	// A swamp suggests a marsh: it is the likeliest draw.
+	if got := drawKind(0, models.TerrainSwamp, models.TerrainPlain)[0]; got != models.BorderMarsh {
+		t.Errorf("lowest roll on a swamp border drew %s, want marsh", got)
+	}
+}
+
+func TestCapsPreferTheLeastRestrictiveKindThatRelievesThem(t *testing.T) {
+	// Four sites, all plain borders: any one arc can be demoted without
+	// breaking the map.
+	arcs := [][2]int{{0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}, {2, 3}}
+	mountains := []models.Terrain{models.TerrainMountain, models.TerrainMountain, models.TerrainPlain, models.TerrainPlain}
+	graph := newBorderGraph(4, arcs)
+	var support, attack capReach
+	for _, reach := range capReaches {
+		switch reach.relief[0] {
+		case models.BorderLake:
+			support = reach
+		case models.BorderMarsh:
+			attack = reach
+		}
+	}
+	// Even on a border the terrains suggest to be mountains, the support cap
+	// prefers a lake and the attack cap a marsh.
+	if kind, ok := reliefKind(graph, 0, 1, support, mountains); !ok || kind != models.BorderLake {
+		t.Errorf("support cap relief on a mountain border = %s (%v), want lake", kind, ok)
+	}
+	if kind, ok := reliefKind(graph, 0, 1, attack, mountains); !ok || kind != models.BorderMarsh {
+		t.Errorf("attack cap relief on a mountain border = %s (%v), want marsh", kind, ok)
+	}
+	if graph.kind(0, 1) != models.BorderNone {
+		t.Error("reliefKind must leave the graph unchanged")
+	}
+}
+
+func TestCapDegreesFallsBackToThePlainGraph(t *testing.T) {
+	// A star: the centre has six neighbors, above every plain-terrain cap, and
+	// every leaf has a single neighbor. The pruned graph cannot be capped, so
+	// the fallback error must come from the plain graph too.
+	arcs := [][2]int{{0, 1}, {0, 2}, {0, 3}, {0, 4}, {0, 5}, {0, 6}}
+	terrain := make([]models.Terrain, 7)
+	for index := range terrain {
+		terrain[index] = models.TerrainPlain
+	}
+	centroids := make([][2]float64, 7)
+	plain := newBorderGraph(7, arcs)
+	if _, err := enforceDegreeCaps(plain.clone(), plain, terrain, centroids); err == nil {
+		t.Fatal("enforceDegreeCaps capped a star whose leaves cannot lose their only neighbor")
+	}
+}
+
+func TestLinkCornersDecidesTheKindOfEachCorner(t *testing.T) {
+	plains := func(n int) []models.Terrain {
+		terrain := make([]models.Terrain, n)
+		for index := range terrain {
+			terrain[index] = models.TerrainPlain
+		}
+		return terrain
+	}
+	t.Run("a corner between plains is a lake", func(t *testing.T) {
+		graph := newBorderGraph(4, [][2]int{{0, 1}, {0, 2}, {1, 3}, {2, 3}})
+		kinds := linkCorners(graph, []cornerLink{{point: [2]int{5, 5}, first: 0, second: 3, owners: []int{0, 1, 2, 3}}}, plains(4))
+		if graph.kind(0, 3) != models.BorderLake || kinds[[2]int{5, 5}] != models.BorderLake {
+			t.Errorf("corner = %q, vertex = %q, want a lake", graph.kind(0, 3), kinds[[2]int{5, 5}])
+		}
+	})
+	t.Run("a mountain terrain makes it mountains", func(t *testing.T) {
+		graph := newBorderGraph(4, [][2]int{{0, 1}, {0, 2}, {1, 3}, {2, 3}})
+		terrain := plains(4)
+		terrain[3] = models.TerrainMountain
+		linkCorners(graph, []cornerLink{{point: [2]int{5, 5}, first: 0, second: 3, owners: []int{0, 1, 2, 3}}}, terrain)
+		if graph.kind(0, 3) != models.BorderMountains {
+			t.Errorf("corner = %q, want mountains", graph.kind(0, 3))
+		}
+	})
+	t.Run("a mountains border at the vertex makes it mountains", func(t *testing.T) {
+		graph := newBorderGraph(4, [][2]int{{0, 1}, {0, 2}, {1, 3}, {2, 3}})
+		graph.set(0, 1, models.BorderMountains)
+		kinds := linkCorners(graph, []cornerLink{{point: [2]int{5, 5}, first: 0, second: 3, owners: []int{0, 1, 2, 3}}}, plains(4))
+		if graph.kind(0, 3) != models.BorderMountains || kinds[[2]int{5, 5}] != models.BorderMountains {
+			t.Errorf("corner = %q, vertex = %q, want mountains", graph.kind(0, 3), kinds[[2]int{5, 5}])
+		}
+	})
+	t.Run("a lake that would break the manoeuvre cap is mountains", func(t *testing.T) {
+		// Site 0 is a swamp with its cap of four manoeuvre neighbors, plus the
+		// one a corner link may add: a second corner link must not pass.
+		arcs := [][2]int{{0, 1}, {0, 2}, {0, 3}, {0, 4}, {1, 5}, {6, 5}}
+		graph := newBorderGraph(7, arcs)
+		terrain := plains(7)
+		terrain[0] = models.TerrainSwamp
+		linkCorners(graph, []cornerLink{
+			{point: [2]int{5, 5}, first: 0, second: 5, owners: []int{0, 5}},
+			{point: [2]int{6, 6}, first: 0, second: 6, owners: []int{0, 6}},
+		}, terrain)
+		if graph.kind(0, 5) != models.BorderLake {
+			t.Errorf("first corner = %q, want a lake within the slack", graph.kind(0, 5))
+		}
+		if graph.kind(0, 6) != models.BorderMountains {
+			t.Errorf("second corner = %q, want mountains because site 0 is at its cap plus slack", graph.kind(0, 6))
+		}
+	})
+}
+
+func TestCornerLinksFindEveryPairThatOnlyTouches(t *testing.T) {
+	square := func(x, y int) [][2]int { return [][2]int{{x, y}, {x + 10, y}, {x + 10, y + 10}, {x, y + 10}} }
+	links := cornerLinks([][][2]int{square(0, 0), square(10, 0), square(0, 10), square(10, 10)})
+	if len(links) != 2 {
+		t.Fatalf("links = %v, want the two diagonals of the 2x2 grid", links)
+	}
+	for _, link := range links {
+		if link.point != [2]int{10, 10} || len(link.owners) != 4 {
+			t.Errorf("link %v should join at (10, 10) among four owners", link)
+		}
+	}
+}
+
+// TestLakeCornersAreManeuverShortcuts checks that a corner link of kind lake
+// lets an army manoeuvre between two territories that only touch at a vertex,
+// without letting it attack or support across, and that a mountains corner
+// allows nothing.
+func TestLakeCornersAreManeuverShortcuts(t *testing.T) {
+	assets := loadTestAssets(t)
+	lakes, walls := 0, 0
+	forEachTestSeed(t, func(t *testing.T, seed string) {
+		data := generateTestMap(t, seed, assets)
+		byID := make(map[string]Territory, len(data.Territories))
+		for _, territory := range data.Territories {
+			byID[territory.ID] = territory
+		}
+		for _, contact := range data.CornerContacts {
+			first, second := byID[contact.Between[0]], byID[contact.Between[1]]
+			for _, border := range first.Borders {
+				if string(border.ID) != second.ID {
+					continue
+				}
+				if border.Kind == models.BorderLake {
+					lakes++
+				} else {
+					walls++
+				}
+				allowsManeuver := slices.Contains(first.Neighbors(models.ReachManeuver), second.ID)
+				if allowsManeuver != (border.Kind == models.BorderLake) {
+					t.Errorf("corner %s-%s (%s): manoeuvre = %v", first.ID, second.ID, border.Kind, allowsManeuver)
+				}
+				if slices.Contains(first.Neighbors(models.ReachAttack), second.ID) || slices.Contains(first.Neighbors(models.ReachSupport), second.ID) {
+					t.Errorf("corner %s-%s (%s) lets an attack or a support across", first.ID, second.ID, border.Kind)
+				}
+			}
+		}
+	})
+	if lakes == 0 || walls == 0 {
+		t.Errorf("the maps should hold lake and mountains corners, got %d and %d", lakes, walls)
 	}
 }

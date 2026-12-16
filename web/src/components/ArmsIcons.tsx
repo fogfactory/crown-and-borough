@@ -90,18 +90,15 @@ export function ArmyIcon({
   id,
   arms,
   size,
+  className = 'h-6 w-6 shrink-0',
 }: {
   id: string
   arms: ResolvedArms
   size: number
+  className?: string
 }) {
   return (
-    <svg
-      className="h-6 w-6 shrink-0"
-      viewBox="-8 -26 18 28"
-      aria-hidden="true"
-      data-army-icon
-    >
+    <svg className={className} viewBox="-8 -26 18 28" aria-hidden="true" data-army-icon>
       <defs>
         <symbol id={`${id}-soldier`} overflow="visible">
           <Soldier arms={arms} clipId={`${id}-soldier-clip`} />
@@ -112,6 +109,7 @@ export function ArmyIcon({
             outline={BANNER_PATH}
             clipId={`${id}-banner-clip`}
             box={[0, 0, BANNER_WIDTH, BANNER_HEIGHT]}
+            bare
           />
         </symbol>
       </defs>

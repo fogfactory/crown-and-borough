@@ -41,7 +41,26 @@ const (
 	TinctureTenne   Tincture = "tenne"
 	TinctureCeleste Tincture = "celeste"
 	TinctureMurrey  Tincture = "murrey"
+	TincturePers    Tincture = "pers"
+	TinctureRose    Tincture = "rose"
+	// TinctureSanguine is the dark blood red.
+	TinctureSanguine  Tincture = "sanguine"
+	TinctureTurquoise Tincture = "turquoise"
 )
+
+// tinctures is the tincture catalog, in catalog order: the first eight are
+// the hotseat seat tinctures, in seat order.
+var tinctures = [...]Tincture{
+	TinctureGules, TinctureAzure, TinctureVert, TincturePurpure, TinctureSable,
+	TinctureTenne, TinctureCeleste, TinctureMurrey, TincturePers, TinctureRose,
+	TinctureSanguine, TinctureTurquoise,
+}
+
+// Tinctures lists the tincture catalog in catalog order.
+func Tinctures() []Tincture { return slices.Clone(tinctures[:]) }
+
+// IsValid reports whether the tincture is one of the catalog.
+func (t Tincture) IsValid() bool { return slices.Contains(tinctures[:], t) }
 
 // Metal is the heraldic metal of a player's charge.
 type Metal string
@@ -51,7 +70,9 @@ const (
 	MetalArgent Metal = "argent"
 )
 
-// Charge is the geometric piece laid over a player's field.
+// Charge is the geometric piece laid over a player's field. The empty charge
+// means a field without piece; ChargeNone is its id in a lobby preference
+// list and is never stored in Arms.
 type Charge string
 
 const (
@@ -63,24 +84,225 @@ const (
 	ChargePale    Charge = "pale"
 	ChargeChief   Charge = "chief"
 	ChargeBordure Charge = "bordure"
+	ChargeCanton  Charge = "canton"
+	ChargePile    Charge = "pile"
+	ChargeLozenge Charge = "lozenge"
+	ChargePall    Charge = "pall"
+
+	// ChargeNone is the preference "no charge".
+	ChargeNone Charge = "none"
 )
 
-// Arms is a simple coat of arms: a field of a tincture and a charge of a
-// metal, so a player stays recognizable in grayscale and to color-blind eyes.
-type Arms struct {
-	Field  Tincture `json:"field"`
-	Metal  Metal    `json:"metal"`
-	Charge Charge   `json:"charge"`
+var charges = [...]Charge{
+	ChargeBend, ChargeFess, ChargeChevron, ChargeCross, ChargeSaltire,
+	ChargePale, ChargeChief, ChargeBordure, ChargeCanton, ChargePile,
+	ChargeLozenge, ChargePall,
 }
 
-// Territory is the static geography of the map: the walkable adjacency graph
-// (not every frontier is passable, GDD §3). Geometry (points) is a P1.2
-// mapgen concern and does not belong to the model.
+// Charges lists the charge catalog in catalog order, without ChargeNone: the
+// first eight are the hotseat seat charges, in seat order.
+func Charges() []Charge { return slices.Clone(charges[:]) }
+
+// IsValid reports whether the charge is one of the catalog (ChargeNone and the
+// empty charge are not).
+func (c Charge) IsValid() bool { return slices.Contains(charges[:], c) }
+
+// IsPreference reports whether the charge may appear in a lobby preference
+// list: a catalog charge or ChargeNone.
+func (c Charge) IsPreference() bool { return c == ChargeNone || c.IsValid() }
+
+// Meuble is the figure drawn on a player's shield (never on tunics or flags).
+// The empty meuble means a shield without figure; MeubleNone is its id in a
+// lobby preference list and is never stored in Arms.
+type Meuble string
+
+const (
+	MeubleEagle       Meuble = "eagle"
+	MeubleHawk        Meuble = "hawk"
+	MeubleSteelwing   Meuble = "steelwing"
+	MeubleDove        Meuble = "dove"
+	MeubleErmine      Meuble = "ermine"
+	MeubleBat         Meuble = "bat"
+	MeubleFleurDeLis  Meuble = "fleur_de_lis"
+	MeubleBowenKnot   Meuble = "bowen_knot"
+	MeubleTriquetra   Meuble = "triquetra"
+	MeubleGothicCross Meuble = "gothic_cross"
+	MeubleScales      Meuble = "scales"
+	MeubleHorseshoe   Meuble = "horseshoe"
+	MeubleCornucopia  Meuble = "cornucopia"
+	MeubleBarbedSun   Meuble = "barbed_sun"
+	MeubleLion        Meuble = "lion"
+	MeubleDragon      Meuble = "dragon"
+	MeubleStag        Meuble = "stag"
+	MeubleWolf        Meuble = "wolf"
+	MeubleBear        Meuble = "bear"
+	MeubleBoar        Meuble = "boar"
+	MeubleUnicorn     Meuble = "unicorn"
+	MeubleTower       Meuble = "tower"
+
+	// MeubleNone is the preference "no meuble".
+	MeubleNone Meuble = "none"
+)
+
+var meubles = [...]Meuble{
+	MeubleEagle, MeubleHawk, MeubleSteelwing, MeubleDove, MeubleErmine,
+	MeubleBat, MeubleFleurDeLis, MeubleBowenKnot, MeubleTriquetra,
+	MeubleGothicCross, MeubleScales, MeubleHorseshoe, MeubleCornucopia,
+	MeubleBarbedSun, MeubleLion, MeubleDragon, MeubleStag, MeubleWolf,
+	MeubleBear, MeubleBoar, MeubleUnicorn, MeubleTower,
+}
+
+// Meubles lists the meuble catalog in catalog order, without MeubleNone.
+func Meubles() []Meuble { return slices.Clone(meubles[:]) }
+
+// IsValid reports whether the meuble is one of the catalog (MeubleNone and the
+// empty meuble are not).
+func (m Meuble) IsValid() bool { return slices.Contains(meubles[:], m) }
+
+// IsPreference reports whether the meuble may appear in a lobby preference
+// list: a catalog meuble or MeubleNone.
+func (m Meuble) IsPreference() bool { return m == MeubleNone || m.IsValid() }
+
+// ChargeColor is the color a charge or a meuble is drawn in when it is not the arms' Metal:
+// "or", "argent" or a tincture id.
+type ChargeColor string
+
+// IsValid reports whether the color is a metal or a catalog tincture.
+func (c ChargeColor) IsValid() bool {
+	return c == ChargeColor(MetalOr) || c == ChargeColor(MetalArgent) || Tincture(c).IsValid()
+}
+
+// Arms is a simple coat of arms: a field of a tincture, a charge and
+// optionally a meuble, so a player stays recognizable in grayscale and to
+// color-blind eyes. An empty Charge is a field without piece; an empty Meuble a
+// shield without figure. Metal is always set: it is the color of the charge
+// (unless ChargeColor says otherwise) and the default color of the meuble.
+// ChargeColor is present only when the charge is drawn in another color than
+// Metal; MeubleColor only for a house with a meuble drawn in another color
+// than Metal.
+type Arms struct {
+	Field       Tincture    `json:"field"`
+	Metal       Metal       `json:"metal"`
+	Charge      Charge      `json:"charge,omitempty"`
+	ChargeColor ChargeColor `json:"chargeColor,omitempty"`
+	Meuble      Meuble      `json:"meuble,omitempty"`
+	MeubleColor ChargeColor `json:"meubleColor,omitempty"`
+}
+
+// Territory is the static geography of the map: the graph of borders between
+// territories, each tagged with what it allows (GDD §3). Geometry (points) is
+// a P1.2 mapgen concern and does not belong to the model.
 type Territory struct {
-	ID          TerritoryID   `json:"id"`
-	Name        string        `json:"name"`
-	Terrain     Terrain       `json:"terrain"`
-	Adjacencies []TerritoryID `json:"adjacencies"`
+	ID      TerritoryID `json:"id"`
+	Name    string      `json:"name"`
+	Terrain Terrain     `json:"terrain"`
+	Borders []Border    `json:"borders"`
+}
+
+// BorderKind says what a border between two territories allows.
+type BorderKind string
+
+const (
+	// BorderNone is a plain border: attack, support and manoeuvre.
+	BorderNone BorderKind = "none"
+	// BorderMarsh allows support and manoeuvre, not attack.
+	BorderMarsh BorderKind = "marsh"
+	// BorderLake allows manoeuvre only.
+	BorderLake BorderKind = "lake"
+	// BorderMountains allows nothing.
+	BorderMountains BorderKind = "mountains"
+)
+
+// IsValid reports whether the kind is one of the known border kinds.
+func (k BorderKind) IsValid() bool {
+	switch k {
+	case BorderNone, BorderMarsh, BorderLake, BorderMountains:
+		return true
+	}
+	return false
+}
+
+// Border is the border between a territory and the territory ID.
+type Border struct {
+	ID   TerritoryID `json:"id"`
+	Kind BorderKind  `json:"kind"`
+}
+
+// BorderKindBetween gives the kind a restrictive border (one that is not
+// plain) between two terrains is most likely to have: a marsh if either side is
+// a swamp, mountains if either is a mountain, otherwise a lake.
+func BorderKindBetween(first, second Terrain) BorderKind {
+	if first == TerrainSwamp || second == TerrainSwamp {
+		return BorderMarsh
+	}
+	if first == TerrainMountain || second == TerrainMountain {
+		return BorderMountains
+	}
+	return BorderLake
+}
+
+// BorderReach is what a border lets through, from the most to the least
+// demanding: an attack, a support, a manoeuvre.
+type BorderReach string
+
+const (
+	// ReachAttack is the reach of the attack order: plain borders only.
+	ReachAttack BorderReach = "attack"
+	// ReachSupport is the reach of supports, and of every rule other than the
+	// manoeuvre order (retreat, supply, control, recruitment, fiefs, distances).
+	ReachSupport BorderReach = "support"
+	// ReachManeuver is the reach of the manoeuvre order alone: the only one
+	// that crosses a lake.
+	ReachManeuver BorderReach = "maneuver"
+)
+
+// Allows reports whether a border of this kind lets the reach through. It is
+// the single table of what each reach crosses, mirrored by the front
+// (web/src/lib/borders.ts, checked by a test): mountains cross nothing. It is a
+// switch, not a lookup, because the map generator calls it for every arc of
+// the graph on each tentative change.
+func (k BorderKind) Allows(reach BorderReach) bool {
+	switch reach {
+	case ReachAttack:
+		return k == BorderNone
+	case ReachSupport:
+		return k == BorderNone || k == BorderMarsh
+	case ReachManeuver:
+		return k == BorderNone || k == BorderMarsh || k == BorderLake
+	}
+	return false
+}
+
+// CrossableKinds lists the border kinds a reach crosses.
+func CrossableKinds(reach BorderReach) []BorderKind {
+	var kinds []BorderKind
+	for _, kind := range []BorderKind{BorderNone, BorderMarsh, BorderLake, BorderMountains} {
+		if kind.Allows(reach) {
+			kinds = append(kinds, kind)
+		}
+	}
+	return kinds
+}
+
+// Crosses reports whether the reach goes from t to the territory id.
+func (t Territory) Crosses(reach BorderReach, id TerritoryID) bool {
+	for _, border := range t.Borders {
+		if border.ID == id {
+			return border.Kind.Allows(reach)
+		}
+	}
+	return false
+}
+
+// Neighbors lists the territories the reach goes to from t, in border order.
+func (t Territory) Neighbors(reach BorderReach) []TerritoryID {
+	neighbors := make([]TerritoryID, 0, len(t.Borders))
+	for _, border := range t.Borders {
+		if border.Kind.Allows(reach) {
+			neighbors = append(neighbors, border.ID)
+		}
+	}
+	return neighbors
 }
 
 // Army is the single force entity stationed on a territory. Size is the number
@@ -92,7 +314,7 @@ type Territory struct {
 // StarvingStrength (its supplied size minus one), grants no noble bonus, and
 // cannot attack, support or send a transfer for the turn it carries, then is
 // recomputed (including cleared) at that same turn's own ravitaillement. A
-// dispersed army copies it to every resulting splinter (plain struct-copy
+// maneuvering army copies it to every resulting group (plain struct-copy
 // semantics, like every other field but ChainID and Size);
 // a fusion keeps only the surviving host's own value and discards the
 // absorbed army's, again with no special-casing needed.
@@ -130,13 +352,13 @@ type Noble struct {
 	// by a dignity card (specs/succession.md § Bâtard).
 	Dignities []Dignity `json:"dignities,omitempty"`
 	// SecretCode, SecretName and SecretSex are the private identity a noble
-	// replaced by a chevalier d'Éon keeps: only its owner knows it. Code, Name
+	// replaced by a D'Éon keeps: only its owner knows it. Code, Name
 	// and Sex are the public male identity. SecretCode stays reserved.
 	SecretCode string `json:"secretCode,omitempty"`
 	SecretName string `json:"secretName,omitempty"`
 	SecretSex  Sex    `json:"secretSex,omitempty"`
-	// EonUnmasked is set once a chevalier d'Éon's secret identity has been
-	// revealed to every player (specs/dames.md § Chevalier d'Éon): capture in
+	// EonUnmasked is set once a D'Éon's secret identity has been
+	// revealed to every player (specs/dames.md § D'Éon): capture in
 	// combat, imprisonment (dungeon), or a Claim played against her. Once
 	// true, her dignity and secret identity stop being hidden to viewers
 	// other than her owner.
@@ -188,7 +410,7 @@ type InquiryRecord struct {
 
 // Infrastructure is a buildable structure. Level is >= 1, except for a
 // village, whose level runs from 0 (a ruin that produces nothing) upwards: a
-// mill yields +1 R per level, a village yields village_income per level and a
+// mill yields +1 R per level, a village yields village_production per level and a
 // castle honours its defensive bonus regardless of its level (GDD §7, §8). An infrastructure belongs to its tile, not to a player: there
 // is no owner, whoever controls the territory benefits from it. A neutral
 // village is simply a village infrastructure on an uncontrolled territory.

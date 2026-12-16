@@ -38,7 +38,10 @@ describe('OutOfSyncDialog', () => {
   })
 
   it('never opens when the screen catches up in time', () => {
-    const { rerender, onReload } = renderDialog({ serverRevision: 6, displayedRevision: 5 })
+    const { rerender, onReload } = renderDialog({
+      serverRevision: 6,
+      displayedRevision: 5,
+    })
     act(() => vi.advanceTimersByTime(1000))
     rerender(
       <LanguageProvider>
@@ -61,7 +64,9 @@ describe('OutOfSyncDialog', () => {
     renderDialog({ serverRevision: 6, displayedRevision: 5 })
     act(() => vi.advanceTimersByTime(OUT_OF_SYNC_GRACE_MS + 1))
     fireEvent.click(
-      screen.getAllByRole('button').find((b) => /not now|plus tard/i.test(b.textContent ?? ''))!,
+      screen
+        .getAllByRole('button')
+        .find((b) => /not now|plus tard/i.test(b.textContent ?? ''))!,
     )
     expect(screen.queryByRole('dialog')).toBeNull()
   })

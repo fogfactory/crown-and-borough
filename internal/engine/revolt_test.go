@@ -371,7 +371,7 @@ func TestRevoltRemovingAChainedHolderDropsItsChain(t *testing.T) {
 			state := revoltTestState(t, territories, armies)
 			setTerritoryOwner(state, "AAA", "P1")
 			addNoble(state, "N2", "TWO", "P2", "BBB")
-			addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeHold, PositionID: "BBB", Liaison: models.LiaisonModeLoop})
+			addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"BBB"}, Counts: []int{models.ManeuverRest}, PositionID: "BBB", Liaison: models.LiaisonModeLoop})
 			state.Regions[0].Territories = regionTerritories
 			state.SpecialDeck.Hands["P1"] = []models.SpecialCardID{"C1", "C2"}
 			state.SpecialDeck.Cards = append(state.SpecialDeck.Cards, models.SpecialCard{ID: "C2", Kind: models.CardKindRevolt})

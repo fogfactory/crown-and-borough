@@ -43,11 +43,6 @@ func AssignChain(game *models.GameState, chain models.Chain) error {
 	if err := receivingArmyOwnershipError(indexes, positionID, army, noble.OwnerID); err != nil {
 		return err
 	}
-	for _, existing := range game.Chains {
-		if existing.PendingDisperse != nil && existing.PendingDisperse.ArmyID == army.ID && existing.ArmyID != army.ID {
-			return assignmentError(ErrInvalidChain, i18n.AssignmentPendingDisperse, territoryReference(indexes, positionID), existing.ID)
-		}
-	}
 
 	// All failure paths above return before this point. Build the replacement
 	// first, then make the small state update without any fallible operations.

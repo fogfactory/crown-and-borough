@@ -7,24 +7,75 @@ import {
   winterReasonText,
 } from '@/components/MapMarkers'
 import { ControlShield } from '@/components/MapHeraldry'
+import { AmountBadge } from '@/components/MapSupplyMarks'
+import { useMemo } from 'react'
 import { useLanguage } from '@/i18n/LanguageContext'
-import { centroid } from '@/lib/map-svg-geometry'
-import type { WinterIntention } from '@/lib/winter-overlay'
-import { NEUTRAL_PLAYER_ID, type Territory } from '@/types'
+import { territoryCenters } from '@/lib/map-svg-geometry'
+import { smoothPath } from '@/lib/supply-layers'
+import { winterSpending, type WinterIntention } from '@/lib/winter-overlay'
+import { NEUTRAL_PLAYER_ID, type Point, type Territory } from '@/types'
 import {
   DEFAULT_PLAYER_COLOR,
   DRAFT_INTENTION_OPACITY,
+  MAP_INK,
+  MAP_PARCHMENT,
   WINTER_ERROR_COLOR,
   WINTER_WARNING_COLOR,
 } from '@/lib/map-palette'
 
+const NO_STOCKS = new Map<string, number>()
+
 /** Drafts (sketched or unsaved) are drawn lighter than sealed orders. */
+function isTroopLine(intention: WinterIntention): boolean {
+  return intention.kind === 'recruit_troop' || intention.kind === 'demobilize_troop'
+}
+
+/** `+X` or `−X`: the net troops a territory's winter lines add or remove. */
+function troopVariationLabel(delta: number): string {
+  if (delta === 0) return '±0'
+  return delta > 0 ? `+${delta}` : `−${-delta}`
+}
+
 function draftProps(intention: WinterIntention) {
   const draft = intention.source === 'draft'
   return {
     opacity: draft ? DRAFT_INTENTION_OPACITY : 1,
     'data-intent-draft': draft || undefined,
   }
+}
+
+/** A small parchment tag, centred on (x, y): the spending icons and the stock left. */
+function SpendingTag({
+  x,
+  y,
+  text,
+  color,
+  scale,
+  dataAttr,
+  title,
+}: {
+  x: number
+  y: number
+  text: string
+  color: string
+  scale: number
+  dataAttr: Record<string, string | number>
+  title: string
+}) {
+  return (
+    <g {...dataAttr}>
+      <title>{title}</title>
+      <AmountBadge
+        x={x}
+        y={y}
+        text={text}
+        color={color}
+        scale={scale}
+        width={text.length * 6 + 8}
+        fillOpacity="0.95"
+      />
+    </g>
+  )
 }
 
 /**
@@ -36,12 +87,25 @@ export function WinterOrdersOverlay({
   territories,
   winterIntentions,
   annotationScale,
+  stocks,
+  lightedLine,
 }: {
   territories: Territory[]
   winterIntentions: WinterIntention[]
   annotationScale: number
+  /** Stock of each territory before the orders: the spending layer shows what is left. */
+  stocks?: Map<string, number>
+  /** Sheet line hovered in the payment details: its payment lines and `-X (Y)` icons are emphasized. */
+  lightedLine?: number
 }) {
   const { t } = useLanguage()
+  const spending = useMemo(
+    () => winterSpending(winterIntentions, stocks ?? NO_STOCKS),
+    [winterIntentions, stocks],
+  )
+  const centers = useMemo(() => territoryCenters(territories), [territories])
+  // Every territory of the overlay is one of `territories`, so it has a centre.
+  const centerOf = (territory: Territory) => centers.get(territory.id) as Point
 
   return (
     <g
@@ -50,20 +114,46 @@ export function WinterOrdersOverlay({
       pointerEvents="none"
     >
       {territories.map((territory) => {
-        const [centerX, centerY] = centroid(territory.points)
+        const [centerX, centerY] = centerOf(territory)
         const localIntentions = winterIntentions.filter(
           (intention) => intention.territory === territory.id,
         )
         const builds = localIntentions.filter(
           (intention) => intention.valid && intention.kind === 'build',
         )
-        const badges = localIntentions.filter(
-          (intention) =>
-            intention.valid &&
-            intention.kind !== 'build' &&
-            intention.kind !== 'transfer',
+        const troopLines = localIntentions.filter(
+          (intention) => intention.valid && isTroopLine(intention),
         )
+        // One badge for all the troop lines of a territory: the net variation.
+        const troopDelta = troopLines.reduce(
+          (sum, intention) =>
+            intention.warning ? sum : sum + (intention.kind === 'recruit_troop' ? 1 : -1),
+          0,
+        )
+        const troopBadge: WinterIntention[] =
+          troopLines.length > 0
+            ? [
+                {
+                  ...troopLines[0],
+                  kind: 'recruit_troop',
+                  amount: troopDelta,
+                  warning: troopLines.some((intention) => intention.warning) || undefined,
+                  label: troopLines.map((intention) => intention.label).join(' · '),
+                },
+              ]
+            : []
+        const badges = [
+          ...localIntentions.filter(
+            (intention) =>
+              intention.valid &&
+              intention.kind !== 'build' &&
+              intention.kind !== 'transfer' &&
+              !isTroopLine(intention),
+          ),
+          ...troopBadge,
+        ]
         const errors = localIntentions.filter((intention) => !intention.valid)
+        const spent = spending.get(territory.id)
 
         return (
           <g key={`winter-${territory.id}`}>
@@ -101,7 +191,7 @@ export function WinterOrdersOverlay({
             {badges.map((intention, index) => {
               const label =
                 intention.kind === 'recruit_troop'
-                  ? '+1'
+                  ? troopVariationLabel(intention.amount ?? 0)
                   : intention.kind === 'recruit_noble'
                     ? 'N'
                     : intention.kind === 'transfer_noble'
@@ -121,8 +211,8 @@ export function WinterOrdersOverlay({
                                   : intention.kind === 'fief_renounce'
                                     ? 'D'
                                     : intention.kind === 'royal'
-                                    ? 'W'
-                                    : 'E'
+                                      ? 'W'
+                                      : 'E'
               const detail =
                 intention.kind === 'recruit_noble'
                   ? 'R'
@@ -155,6 +245,43 @@ export function WinterOrdersOverlay({
                 </g>
               )
             })}
+            {spent && (
+              <g data-winter-spending={territory.id}>
+                {spent.debits.map((debit, index) => (
+                  <SpendingTag
+                    key={`debit-${debit.line}-${index}`}
+                    x={centerX + 30 * annotationScale}
+                    y={centerY + (14 + index * 15) * annotationScale}
+                    text={`-${debit.amount} (${debit.line})`}
+                    color={lightedLine === debit.line ? MAP_INK : WINTER_ERROR_COLOR}
+                    scale={
+                      lightedLine === debit.line ? annotationScale * 1.3 : annotationScale
+                    }
+                    dataAttr={
+                      lightedLine === debit.line
+                        ? {
+                            'data-winter-debit': debit.line,
+                            'data-winter-debit-lit': debit.line,
+                          }
+                        : { 'data-winter-debit': debit.line }
+                    }
+                    title={t('map.winterDebit', {
+                      amount: debit.amount,
+                      line: debit.line,
+                    })}
+                  />
+                ))}
+                <SpendingTag
+                  x={centerX - 26 * annotationScale}
+                  y={centerY + 14 * annotationScale}
+                  text={String(spent.remaining)}
+                  color={MAP_INK}
+                  scale={annotationScale}
+                  dataAttr={{ 'data-winter-remaining': spent.remaining }}
+                  title={t('map.winterRemaining', { stock: spent.remaining })}
+                />
+              </g>
+            )}
             {errors.map((intention, index) => {
               const reason = winterReasonText(t, intention)
               return (
@@ -176,6 +303,52 @@ export function WinterOrdersOverlay({
           </g>
         )
       })}
+      {lightedLine !== undefined &&
+        winterIntentions
+          .filter(
+            (intention) =>
+              intention.line === lightedLine &&
+              intention.valid &&
+              intention.territory &&
+              (intention.debits?.length ?? 0) > 0,
+          )
+          .flatMap((intention) => {
+            const target = centers.get(intention.territory as string)
+            if (!target) return []
+            return (intention.debits ?? []).flatMap((debit) => {
+              const source = centers.get(debit.territory)
+              if (!source || debit.territory === intention.territory) return []
+              // A gentle bow, so that payment lines do not lie on the grid links.
+              const bow: Point = [
+                (source[0] + target[0]) / 2 + (source[1] - target[1]) * 0.15,
+                (source[1] + target[1]) / 2 + (target[0] - source[0]) * 0.15,
+              ]
+              return [
+                <g
+                  key={`payment-${intention.line}-${debit.territory}`}
+                  data-winter-payment-line={`${debit.territory}>${intention.territory}`}
+                >
+                  <path
+                    d={smoothPath([source, bow, target])}
+                    fill="none"
+                    stroke={MAP_INK}
+                    strokeWidth={2 * annotationScale}
+                    strokeDasharray={`0.1 ${5 * annotationScale}`}
+                    strokeLinecap="round"
+                  />
+                  <circle
+                    cx={source[0]}
+                    cy={source[1]}
+                    r={3.5 * annotationScale}
+                    fill={MAP_PARCHMENT}
+                    stroke={MAP_INK}
+                    strokeWidth="1.5"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>,
+              ]
+            })
+          })}
       {winterIntentions
         .filter(
           (intention) =>
@@ -193,8 +366,8 @@ export function WinterOrdersOverlay({
           )
           if (!source || !target) return null
           const [midX, midY] = [
-            (centroid(source.points)[0] + centroid(target.points)[0]) / 2,
-            (centroid(source.points)[1] + centroid(target.points)[1]) / 2,
+            (centerOf(source)[0] + centerOf(target)[0]) / 2,
+            (centerOf(source)[1] + centerOf(target)[1]) / 2,
           ]
           return (
             <g
@@ -202,8 +375,8 @@ export function WinterOrdersOverlay({
               {...draftProps(intention)}
             >
               <WinterTransferArrow
-                from={centroid(source.points)}
-                to={centroid(target.points)}
+                from={centerOf(source)}
+                to={centerOf(target)}
                 amount={intention.amount}
                 title={intention.label}
                 color={intention.color ?? DEFAULT_PLAYER_COLOR}
@@ -233,13 +406,13 @@ export function WinterOrdersOverlay({
             (territory) => territory.id === intention.territory,
           )
           if (!capital) return []
-          const capitalCenter = centroid(capital.points)
+          const capitalCenter = centerOf(capital)
           const color = intention.color ?? DEFAULT_PLAYER_COLOR
           const members = (intention.territories ?? []).slice(1)
           return members.flatMap((memberId) => {
             const member = territories.find((territory) => territory.id === memberId)
             if (!member) return []
-            const [x2, y2] = centroid(member.points)
+            const [x2, y2] = centerOf(member)
             return [
               <line
                 key={`fief-group-line-${intention.line}-${memberId}`}

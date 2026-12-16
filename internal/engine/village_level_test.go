@@ -25,23 +25,29 @@ func villageIncomeState(t *testing.T, level int) *models.GameState {
 	return state
 }
 
-func TestVillageIncomeScalesWithLevel(t *testing.T) {
+// TestVillageBonusIsFlat checks that a village of level 1 or more adds the
+// village bonus once to its territory's rent, whatever its level, and a level 0
+// village adds nothing.
+func TestVillageBonusIsFlat(t *testing.T) {
 	balance := testBalance()
-	balance.VillageIncome = 2
-	for level, want := range map[int]int{0: 3, 1: 5, 2: 7, 3: 9} {
-		// Three territories at territory_income 1, plus 2 R per village level.
+	balance.VillageBonus = 2
+	for level, want := range map[int]int{0: 4, 1: 6, 2: 6, 3: 6} {
+		// Three territories at seigneurial_rent 1, the fief capital bonus (1)
+		// and, from level 1, the village bonus (2).
 		state := villageIncomeState(t, level)
 		resolution, err := Resolve(state, balance)
 		if err != nil {
 			t.Fatalf("level %d: Resolve: %v", level, err)
 		}
 		event := incomeEventFor(t, resolution.Events, "P1", "AAA")
-		if event.Production != want || event.VillageCount != 1 {
-			t.Errorf("level %d: income event = %#v, want %d R and 1 village", level, event, want)
+		wantVillages := min(level, 1)
+		if event.Production != want || event.VillageCount != wantVillages {
+			t.Errorf("level %d: income event = %#v, want %d R and %d village", level, event, want, wantVillages)
 		}
 		forecast := ForecastTerritoryIncome(villageIncomeState(t, level), balance)
-		if got := forecast["BBB"].Amount; got != 1+2*level {
-			t.Errorf("level %d: BBB forecast = %d, want %d", level, got, 1+2*level)
+		wantBBB := 1 + 2*wantVillages
+		if got := forecast["BBB"].Amount; got != wantBBB {
+			t.Errorf("level %d: BBB forecast = %d, want %d", level, got, wantBBB)
 		}
 	}
 }
@@ -52,8 +58,8 @@ func TestLevelZeroVillageProducesNothing(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Resolve: %v", err)
 		}
-		if got := incomeEventFor(t, resolution.Events, "P1", "AAA").Production; got != 3 {
-			t.Errorf("income = %d, want 3 (territory income only)", got)
+		if got := incomeEventFor(t, resolution.Events, "P1", "AAA").Production; got != 4 {
+			t.Errorf("income = %d, want 4 (rent and capital bonus only)", got)
 		}
 	})
 
@@ -79,7 +85,7 @@ func TestLevelZeroVillageProducesNothing(t *testing.T) {
 	})
 }
 
-func TestLevelZeroVillageKeepsWinterConservation(t *testing.T) {
+func TestLevelZeroVillageKeepsItsStockAndWinterConservation(t *testing.T) {
 	state := winterTestState(t,
 		[]models.Territory{territory("AAA", "AAA", "BBB"), territory("BBB", "BBB", "AAA")},
 		nil,
@@ -95,10 +101,11 @@ func TestLevelZeroVillageKeepsWinterConservation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveWinter: %v", err)
 	}
-	if got := resolution.State.TerritoryStates["BBB"].Resources; got != 1 {
-		t.Errorf("level-0 village stock = %d, want 1 (10 halved to 5, capped at 1)", got)
+	// A level-0 village is no node: it repatriates nothing and keeps its stock, halved.
+	if got := resolution.State.TerritoryStates["BBB"].Resources; got != 5 {
+		t.Errorf("level-0 village stock = %d, want ceil(10/2) = 5", got)
 	}
-	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 4 {
-		t.Errorf("capital stock = %d, want the 4 R surplus", got)
+	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 0 {
+		t.Errorf("capital stock = %d, want nothing repatriated from the level-0 village", got)
 	}
 }

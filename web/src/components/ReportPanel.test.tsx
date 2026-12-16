@@ -15,8 +15,7 @@ const map: MapData = {
       terrain: 'plain',
       village: true,
       points: [],
-      adjacencies: [],
-      impassable: [],
+      borders: [],
     },
     {
       id: 'BRU',
@@ -24,8 +23,7 @@ const map: MapData = {
       terrain: 'forest',
       village: false,
       points: [],
-      adjacencies: [],
-      impassable: [],
+      borders: [],
     },
     {
       id: 'CHA',
@@ -33,14 +31,13 @@ const map: MapData = {
       terrain: 'hill',
       village: false,
       points: [],
-      adjacencies: [],
-      impassable: [],
+      borders: [],
     },
   ],
 }
 
 const report: TurnReport = {
-  header: { year: 1, season: 'spring', turn: 1 },
+  header: { year: 1, season: 'spring', phase: 'regular', turn: 1 },
   players: [
     {
       id: 'P1',
@@ -168,7 +165,7 @@ const report: TurnReport = {
       targets: ['BRU'],
       liaison: 'single',
       outcome: 'invalid',
-      reason: 'non_adjacent_destination',
+      reason: 'support_void',
       progression: 'broken',
       indexBefore: 1,
       indexAfter: 1,
@@ -179,11 +176,11 @@ const report: TurnReport = {
       order: 'O3',
       owner: 'P1',
       noble: 'JEA',
-      type: 'hold',
+      type: 'pillage',
       source: 'ROS',
       liaison: 'single',
       outcome: 'failure',
-      reason: 'allied_destination',
+      reason: 'nothing_to_pillage',
       progression: 'broken',
       indexBefore: 1,
       indexAfter: 1,
@@ -350,7 +347,7 @@ const report: TurnReport = {
     ],
     stocks: [],
   },
-  rumors: [{ kind: 'fair_weather', key: 'rumor.fair_weather.level2', level: 2 }],
+  rumors: [{ key: 'rumor.fair_weather.level2', level: 2 }],
 }
 
 const players: StateData['players'] = [
@@ -510,6 +507,197 @@ describe('ReportPanel', () => {
     )
   })
 
+  it('tells the owner of an Éon who hides behind the male noble', () => {
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel
+          report={{
+            ...report,
+            winter: {
+              ...(report.winter ?? { stocks: [], cards: [], rumors: [] }),
+              investments: [
+                {
+                  kind: 'eon_identity',
+                  player: 'P1',
+                  outcome: 'success',
+                  cost: 0,
+                  nobleCode: 'ARM',
+                  nobleName: 'Armand',
+                  secretCode: 'ELE',
+                  secretName: 'Éléonore',
+                  order: {
+                    type: 'recruit_noble',
+                    cardCode: 'ELE',
+                    territory: 'ROS',
+                    eon: true,
+                  },
+                },
+                {
+                  kind: 'rejected',
+                  player: 'P1',
+                  outcome: 'failure',
+                  cost: 0,
+                  reason: 'eon_only_at_recruitment',
+                },
+              ],
+            },
+          }}
+          map={map}
+          players={players}
+        />
+      </LanguageProvider>,
+    )
+    const text = container.textContent ?? ''
+    expect(text).toContain('The lady Éléonore (ELE) hides behind Armand (ARM).')
+    // The order only comes as the small line under the title.
+    expect(text).toContain('R N ELE ROS EON')
+    expect(text).not.toContain('R N ELE EON')
+    expect(text).toContain('only played with a lady card')
+  })
+
+  it('words the ritual outcomes after the dignity that performed them', () => {
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel
+          report={{
+            ...report,
+            winter: {
+              ...(report.winter ?? { stocks: [], cards: [], rumors: [] }),
+              investments: [
+                {
+                  kind: 'ritual',
+                  player: 'P1',
+                  outcome: 'success',
+                  cost: 0,
+                  reason: 'succeeded',
+                  dignity: 'enchantress',
+                  territory: 'ROS',
+                  nobleCode: 'ENC',
+                  nobleName: 'Dame Enid',
+                  order: {
+                    type: 'ritual',
+                    dignity: 'enchantress',
+                    nobleCode: 'ENC',
+                    calamity: 'plague',
+                  },
+                },
+                {
+                  kind: 'ritual',
+                  player: 'P1',
+                  outcome: 'failure',
+                  cost: 0,
+                  reason: 'failed',
+                  dignity: 'enchantress',
+                  nobleCode: 'ENC',
+                  nobleName: 'Dame Enid',
+                  order: {
+                    type: 'ritual',
+                    dignity: 'enchantress',
+                    nobleCode: 'ENC',
+                    calamity: 'plague',
+                  },
+                },
+                {
+                  kind: 'ritual',
+                  player: 'P1',
+                  outcome: 'success',
+                  cost: 0,
+                  reason: 'succeeded',
+                  dignity: 'astrologer',
+                  nobleCode: 'AST',
+                  nobleName: 'Dame Astrid',
+                  order: {
+                    type: 'ritual',
+                    dignity: 'astrologer',
+                    nobleCode: 'AST',
+                    calamity: 'famine',
+                  },
+                },
+                {
+                  kind: 'ritual',
+                  player: 'P1',
+                  outcome: 'success',
+                  cost: 0,
+                  reason: 'succeeded',
+                  dignity: 'witch',
+                  territory: 'ROS',
+                  nobleCode: 'ZOE',
+                  nobleName: 'Dame Zoé',
+                  order: {
+                    type: 'ritual',
+                    dignity: 'witch',
+                    nobleCode: 'ZOE',
+                    calamity: 'bad_weather',
+                  },
+                },
+              ],
+            },
+          }}
+          map={map}
+          players={players}
+        />
+      </LanguageProvider>,
+    )
+    const text = container.textContent ?? ''
+    expect(text).toContain('kept a calamity away from the region of')
+    expect(text).toContain('met no calamity to keep away')
+    expect(text).toContain('struck a calamity from the draw pile')
+    expect(text).toContain('bent a calamity onto the region of')
+    // Each entry is titled after the dignity and the lady; the order is the subtitle.
+    expect(text).toContain('Ritual of the Enchantress Dame Enid')
+    expect(text).toContain('Ritual of the Astrologer Dame Astrid')
+    expect(text).toContain('Ritual of the Witch Dame Zoé')
+    expect(text).toContain('D S ZOE')
+  })
+
+  it('draws the hands seen by the spy as cards', () => {
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel
+          report={{
+            ...report,
+            spiedHands: [
+              {
+                player: 'P2',
+                specialHand: ['fair_weather', 'fair_weather', 'famine'],
+                nobleHand: [
+                  {
+                    id: 'n1',
+                    kind: 'noble',
+                    code: 'ELE',
+                    name: 'Éléonore',
+                    sex: 'female',
+                  },
+                ],
+              },
+            ],
+          }}
+          map={map}
+          players={[
+            { id: 'P1', name: 'One', color: '#a84632' },
+            { id: 'P2', name: 'Two', color: '#2f6f8f' },
+          ]}
+        />
+      </LanguageProvider>,
+    )
+    expect(container.textContent).toContain('Hands seen by your spy')
+    const spied = container.querySelector<HTMLElement>('[data-spied-hand="P2"]')
+    if (!spied) throw new Error('no spied hand')
+    expect(spied.textContent).toContain('Hand of Two · 4 cards')
+    expect(spied.querySelectorAll('[data-deck-card]')).toHaveLength(3)
+    expect(within(spied).getByRole('img', { name: /ELE/ })).toBeTruthy()
+    expect(within(spied).getByRole('img', { name: /×2/ })).toBeTruthy()
+  })
+
+  it('shows no spied hands section without a spy', () => {
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={{ ...report, spiedHands: [] }} map={map} players={[]} />
+      </LanguageProvider>,
+    )
+    expect(container.querySelector('[data-report-spied-hands]')).toBeNull()
+  })
+
   it('reports a revolt that turns a starving army neutral and one it holds against', () => {
     const { container } = render(
       <LanguageProvider initialLanguage="en">
@@ -641,6 +829,37 @@ describe('ReportPanel', () => {
     expect(container.textContent).toContain('Two')
   })
 
+  it('shows an order type the client does not know as an error to report', () => {
+    const unknownReport = {
+      ...report,
+      winter: {
+        investments: [
+          {
+            kind: 'rejected',
+            player: 'P1',
+            outcome: 'failure',
+            cost: 0,
+            reason: 'card_not_in_hand',
+            order: { type: 'brand_new_order' },
+          },
+        ],
+        stocks: [],
+      },
+    } as unknown as TurnReport
+
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <ReportPanel report={unknownReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    expect(
+      screen.getByText(
+        /Événement de type inconnu : brand_new_order\. Merci de signaler ce bug\./,
+      ),
+    ).toBeInTheDocument()
+  })
+
   it('localizes the mill maximum-level rejection reason', () => {
     const capReport: TurnReport = {
       ...report,
@@ -668,6 +887,78 @@ describe('ReportPanel', () => {
 
     expect(
       screen.getByText(/Le moulin a atteint son niveau maximal\./),
+    ).toBeInTheDocument()
+  })
+
+  it('lists who stands for what in the report of the candidacy turn', () => {
+    const candidacyReport: TurnReport = {
+      ...report,
+      header: { year: 1, season: 'winter', turn: 4, phase: 'candidacy' },
+      candidacies: [
+        {
+          kind: 'king',
+          noble: 'N7',
+          nobleCode: 'HUG',
+          nobleName: 'Sieur Hugues',
+          owner: 'P1',
+        },
+        {
+          kind: 'pope',
+          noble: 'N8',
+          nobleCode: 'ZEM',
+          nobleName: 'Sieur Bertrand',
+          owner: 'P2',
+        },
+      ],
+    }
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <ReportPanel report={candidacyReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+    expect(
+      screen.getByText(
+        withText(/Sieur Hugues \(HUG\) \(.*\) se présente à Élection royale/),
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(withText(/Sieur Bertrand.*se présente à Conclave/)),
+    ).toBeInTheDocument()
+  })
+
+  it('lists who voted for whom in the report of an election', () => {
+    const electionReport: TurnReport = {
+      ...report,
+      header: { year: 1, season: 'winter', turn: 5, phase: 'regular' },
+      elections: [
+        {
+          kind: 'king',
+          result: 'elected',
+          winner: 'N7',
+          cast: 3,
+          candidates: [
+            {
+              noble: 'N7',
+              nobleCode: 'HUG',
+              nobleName: 'Sieur Hugues',
+              owner: 'P1',
+              votes: 3,
+            },
+          ],
+          ballots: [
+            { player: 'P1', noble: 'N7', voices: 3 },
+            { player: 'P2', voices: 1 },
+          ],
+        },
+      ],
+    }
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <ReportPanel report={electionReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+    expect(
+      screen.getByText(withText(/Votes : .*\(3\) → Sieur Hugues · .*\(1\) → sans vote/)),
     ).toBeInTheDocument()
   })
 
@@ -733,6 +1024,166 @@ describe('ReportPanel', () => {
     )
 
     expect(screen.getByText(withText('Barony of Bruyères (BRU)'))).toBeInTheDocument()
+  })
+
+  it('tells the rent an occupation cost and titles an occupation income line', () => {
+    const rentReport: TurnReport = {
+      ...report,
+      income: [
+        {
+          owner: 'P1',
+          destination: 'ROS',
+          fief: 'ROS',
+          title: 'barony',
+          kind: 'rent',
+          territories: 1,
+          villages: 0,
+          base: 2,
+          credited: 2,
+          lostRents: [{ territory: 'BRU', amount: 3 }],
+        },
+        {
+          owner: 'P2',
+          destination: 'CHA',
+          kind: 'occupation',
+          territories: 1,
+          villages: 0,
+          base: 1,
+          credited: 1,
+        },
+      ],
+    }
+
+    render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={rentReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    expect(screen.getByText(/Occupation income/)).toBeInTheDocument()
+    expect(screen.getByText(/−3 R/)).toBeInTheDocument()
+  })
+
+  it('lists the resources a capital handed out at the end of the winter', () => {
+    const handoutReport: TurnReport = {
+      ...report,
+      header: { year: 1, season: 'winter', phase: 'regular', turn: 4 },
+      winter: {
+        investments: [],
+        stocks: [],
+        handouts: [
+          { owner: 'P1', source: 'ROS', destination: 'BRU', amount: 1 },
+          { owner: 'P1', source: 'ROS', destination: 'CHA', amount: 1 },
+        ],
+      },
+    }
+
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={handoutReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    const rows = Array.from(container.querySelectorAll('[data-winter-handout]'))
+    expect(rows.map((row) => row.getAttribute('data-winter-handout'))).toEqual([
+      'BRU',
+      'CHA',
+    ])
+    expect(rows[0].textContent).toContain('Rosemont')
+    expect(rows[0].textContent).toContain('Bruyères')
+    expect(rows[0].textContent).toContain('1 R')
+    expect(screen.getByText('Capital handout')).toBeInTheDocument()
+  })
+
+  it('names the cell where an intercepted transfer laid its stock', () => {
+    const interceptedReport: TurnReport = {
+      ...report,
+      orders: [
+        {
+          army: 'A1',
+          chain: 'C1',
+          order: 'O1',
+          owner: 'P1',
+          noble: 'HUG',
+          type: 'transfer',
+          source: 'ROS',
+          target: 'CHA',
+          amount: 2,
+          outcome: 'success',
+          reason: 'transferred_intercepted',
+          interceptedAt: 'BRU',
+        },
+      ],
+    }
+
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={interceptedReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    expect(container.querySelector('[data-intercepted-at="BRU"]')?.textContent).toContain(
+      'Bruyères',
+    )
+    expect(container.textContent).toContain('Resources intercepted')
+  })
+
+  it('lists the transfers of the turn in the ledger of each house concerned', () => {
+    const transferReport: TurnReport = {
+      ...report,
+      transfers: [
+        {
+          chain: 'C1',
+          order: 'O1',
+          army: 'A1',
+          owner: 'P1',
+          source: 'ROS',
+          target: 'CHA',
+          recipient: 'P2',
+          requested: 3,
+          amount: 2,
+          partial: true,
+          outcome: 'success',
+          reason: 'transferred_intercepted',
+          interceptedAt: 'BRU',
+          interceptorArmy: 'A9',
+          interceptorOwner: 'P3',
+        },
+        {
+          chain: 'C2',
+          order: 'O1',
+          army: 'A2',
+          owner: 'P1',
+          source: 'ROS',
+          target: 'CHA',
+          requested: 4,
+          amount: 0,
+          outcome: 'failure',
+          reason: 'insufficient_resources',
+        },
+      ],
+    }
+
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={transferReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    const sent = Array.from(container.querySelectorAll('[data-transfer-sent]'))
+    expect(sent.map((row) => row.getAttribute('data-transfer-sent'))).toEqual([
+      'success',
+      'failure',
+    ])
+    expect(sent[0].textContent).toContain('Rosemont')
+    expect(sent[0].textContent).toContain('−2 R')
+    expect(sent[0].textContent).toContain('2 R taken at Bruyères')
+    expect(sent[0].textContent).toContain('partial, 3 R ordered')
+    expect(sent[1].textContent).toContain('Insufficient resources')
+    const received = Array.from(container.querySelectorAll('[data-transfer-received]'))
+    expect(
+      received.map((row) => row.getAttribute('data-transfer-received')).sort(),
+    ).toEqual(['intercepted', 'seized'])
   })
 
   it('reports a fief member occupied by an enemy army', () => {
@@ -894,7 +1345,7 @@ describe('ReportPanel', () => {
           amount: 2,
           liaison: 'single',
           outcome: 'invalid',
-          reason: 'transfer_target_occupied',
+          reason: 'transfer_out_of_range',
           progression: 'broken',
           indexBefore: 0,
           indexAfter: 0,
@@ -909,9 +1360,7 @@ describe('ReportPanel', () => {
     )
 
     expect(
-      screen.getByText(
-        'The recipient army only occupies this territory: it cannot receive resources through it.',
-      ),
+      screen.getByText('The destination is out of range of the supply grid.'),
     ).toBeInTheDocument()
   })
 
@@ -1006,6 +1455,80 @@ describe('ReportPanel', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByText(/^The ambush played on the attack from .* had no effect$/),
+    ).toBeInTheDocument()
+  })
+
+  it('reports the troops a slaughter cost an adversary', () => {
+    const slaughterReport: TurnReport = {
+      ...report,
+      seasonEffects: [
+        {
+          kind: 'slaughter',
+          cardKind: 'slaughter',
+          season: 'spring',
+          owner: 'P1',
+          victimOwner: 'P2',
+          army: 'A2',
+          target: 'ROS',
+          territory: 'BRU',
+          troops: 2,
+          sizeBefore: 5,
+          sizeAfter: 3,
+          cards: 1,
+        },
+        {
+          kind: 'slaughter',
+          cardKind: 'slaughter',
+          season: 'spring',
+          owner: 'P1',
+          target: 'ROS',
+          territory: 'BRU',
+          reason: 'slaughter_void',
+        },
+      ],
+    }
+
+    render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={slaughterReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    expect(
+      screen.getByText(/^Slaughter at .*: Two loses 2 troops \(5 → 3\)$/),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/^The slaughter played on the attack from .* had no effect$/),
+    ).toBeInTheDocument()
+  })
+
+  it('reports the troops a reinforcement added to an army', () => {
+    const reinforcementReport: TurnReport = {
+      ...report,
+      seasonEffects: [
+        {
+          kind: 'reinforcement',
+          cardKind: 'reinforcement',
+          season: 'spring',
+          owner: 'P1',
+          army: 'A1',
+          territory: 'BRU',
+          sizeBefore: 2,
+          sizeAfter: 3,
+        },
+      ],
+    }
+
+    render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={reinforcementReport} map={map} players={players} />
+      </LanguageProvider>,
+    )
+
+    expect(
+      screen.getByText(
+        withText(/^Reinforcement: the army on .*BRU.* grows from 2 to 3 troops$/),
+      ),
     ).toBeInTheDocument()
   })
 
@@ -1177,7 +1700,7 @@ describe('ReportPanel', () => {
     expect(screen.getByText('Resolution complete')).toBeInTheDocument()
     expect(screen.getAllByText('Success')).not.toHaveLength(0)
     expect(screen.getByText(/Insufficient resources/)).toBeInTheDocument()
-    expect(screen.getByText('The destination is not adjacent.')).toBeInTheDocument()
+    expect(screen.getByText('Support void')).toBeInTheDocument()
   })
 })
 
@@ -1557,7 +2080,7 @@ describe('ReportPanel event cards', () => {
   it('groups armies into conquests, moves and failures, and ends on the houses', () => {
     const moving: TurnReport = {
       ...report,
-      rumors: [{ kind: 'famine', key: 'rumor.famine.1' }],
+      rumors: [{ key: 'rumor.famine.1' }],
       movements: [
         {
           visibility: 'exact',
@@ -1639,7 +2162,7 @@ describe('ReportPanel event cards', () => {
           visibility: 'known',
           army: 'A2',
           owner: 'P2',
-          type: 'hold',
+          type: 'pillage',
           source: 'BRU',
           outcome: 'failure',
         },
@@ -1683,7 +2206,7 @@ describe('ReportPanel event cards', () => {
     expect(houses).toHaveTextContent(
       'The army at Bruyères (BRU) sends troops to Rosemont (ROS).',
     )
-    expect(houses).toHaveTextContent('The army at Bruyères (BRU) holds its position.')
+    expect(houses).toHaveTextContent('The army at Bruyères (BRU) pillages the territory.')
     const last = Array.from(document.querySelectorAll('[data-report-category]')).at(-1)
     expect(last).toBe(houses)
     const rumors = document.querySelector('[data-report-rumors]') as HTMLElement
@@ -1984,7 +2507,7 @@ describe('ReportPanel event cards', () => {
         },
       ],
       orders: [
-        { type: 'hold', source: 'ROS', outcome: 'success', visibility: 'hidden' },
+        { type: 'pillage', source: 'ROS', outcome: 'success', visibility: 'hidden' },
         {
           army: 'A2',
           owner: 'P2',
@@ -2142,7 +2665,7 @@ describe('ReportPanel event cards', () => {
     const { container } = render(
       <LanguageProvider initialLanguage="fr">
         <ReportPanel
-          report={{ ...report, rumors: [{ kind: 'famine', key: 'reports.rumors' }] }}
+          report={{ ...report, rumors: [{ key: 'reports.rumors' }] }}
           map={map}
           players={players}
         />

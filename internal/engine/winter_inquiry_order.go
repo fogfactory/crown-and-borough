@@ -57,7 +57,7 @@ func (ctx *resolutionContext) resolveInquiries(orders map[models.PlayerID][]mode
 				targetID = dead.ID
 				cost = max(dead.InquiryCost, ctx.balance.Religion.InquiryCost.Untitled)
 			}
-			spent, paid := ctx.payWinterCost(playerID, payFrom, cost)
+			spent, debits, paid := ctx.payWinterCost(playerID, payFrom, cost)
 			if !paid {
 				ctx.rejectWinterOrder(playerID, order, "insufficient_resources")
 				continue
@@ -73,6 +73,7 @@ func (ctx *resolutionContext) resolveInquiries(orders map[models.PlayerID][]mode
 				OrderID:       order.ID,
 				NobleID:       targetID,
 				ResourceSpent: spent,
+				Debits:        debits,
 			}
 			if target == nil {
 				// A dead noble hides no dignity; the inquiry only digs into the
@@ -150,7 +151,7 @@ func titleInquiryCost(state *models.GameState, costs assetgen.InquiryCost, id mo
 }
 
 // revealHiddenDignity reveals the hidden dignity of an investigated noble to
-// every player. A chevalier d'Éon or a Sorcière is excommunicated ex officio;
+// every player. A D'Éon, a Sorcière or an Enchanteresse is excommunicated ex officio;
 // the other hidden dignities keep their bonuses. A noble hiding nothing, or
 // already revealed, leaves the cost spent without any effect or information.
 func (ctx *resolutionContext) revealHiddenDignity(noble *models.Noble, spent int) {
@@ -163,12 +164,12 @@ func (ctx *resolutionContext) revealHiddenDignity(noble *models.Noble, spent int
 		}
 		noble.DignityRevealed = true
 		switch dignity {
-		case models.DignityChevalierDEon:
+		case models.DignityDEon:
 			ctx.unmaskEon(noble, winterPhase)
-		case models.DignityWitch:
+		case models.DignityWitch, models.DignityEnchantress:
 			ctx.excommunicateExOfficio(noble.ID)
 		}
-		if dignity == models.DignityChevalierDEon {
+		if dignity == models.DignityDEon {
 			// unmaskEon emitted the public unmasking event.
 			continue
 		}

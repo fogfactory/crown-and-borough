@@ -9,7 +9,7 @@ import {
 } from '@/components/MapDecorations'
 import { pointsToPath } from '@/lib/map-svg-geometry'
 import type { Terrain, Territory } from '@/types'
-import { INTENT_OUTLINE_COLOR, MAP_INK, RIVER_BLUE, SNOW_STROKE } from '@/lib/map-palette'
+import { INTENT_OUTLINE_COLOR, MAP_INK, SNOW_STROKE } from '@/lib/map-palette'
 
 /** Arrowhead markers of the intentions overlay: id and size (in stroke widths). */
 const ARROW_MARKERS: ReadonlyArray<readonly [string, number]> = [
@@ -70,9 +70,7 @@ export function MapSvgDefs({
       {(Object.keys(TERRAIN_SYMBOL_PATHS) as Terrain[]).map((terrain) => (
         <TerrainSymbol key={terrain} terrain={terrain} />
       ))}
-      <BorderSymbol kind="marsh" color={MAP_INK} />
-      <BorderSymbol kind="cliff" color={MAP_INK} />
-      <BorderSymbol kind="river" color={RIVER_BLUE} />
+      <BorderSymbol kind="marsh" />
       {WINTER_SNOW_VARIANT_ROTATIONS.map((rotation, index) => (
         <pattern
           key={rotation}

@@ -65,14 +65,14 @@ func splitFief(ctx *ExecutionContext, winterOrder models.WinterOrder, noble *mod
 	}
 
 	cost := resolution.balance.Costs.SplitPerTerritory * len(territories)
-	spent, paid := resolution.payWinterCost(playerID, capitalID, cost)
+	spent, debits, paid := resolution.payWinterCost(playerID, capitalID, cost)
 	if !paid {
 		resolution.rejectWinterOrder(playerID, winterOrder, "insufficient_resources")
 		return
 	}
 
 	origin.Territories = remaining
-	resolution.constituteFief(EventTypeFiefSplit, playerID, winterOrder, nobleID, noble, title, territories, spent)
+	resolution.constituteFief(EventTypeFiefSplit, playerID, winterOrder, nobleID, noble, title, territories, spent, debits)
 }
 
 // territoriesWithout returns the territories not in removed, in order.

@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -20,13 +21,14 @@ import {
   CalamityIconLayer,
   CardIconLayer,
   ImpassableBorderChain,
+  LakeLayer,
 } from '@/components/MapIconLayers'
 import {
   IntentionsOverlay,
   SupportTotalsLayer,
   type ArmyPack,
 } from '@/components/MapIntentionsOverlay'
-import { anchorIntentions } from '@/lib/intent-overlay'
+import { anchorIntentions, markTransferInterceptions } from '@/lib/intent-overlay'
 import {
   RegionBadges,
   RegionBands,
@@ -49,7 +51,12 @@ import { isOccupiedAgainstController } from '@/lib/occupation'
 import { NEUTRAL_PLAYER_ID } from '@/types'
 import type { EventMarks, MapFrame } from '@/lib/map-frame'
 import { EventArrows } from '@/components/MapEventArrows'
-import { boundsOf, centroid, pointsToPath } from '@/lib/map-svg-geometry'
+import {
+  boundsOf,
+  centroid,
+  pointsToPath,
+  territoryCenters,
+} from '@/lib/map-svg-geometry'
 import { armyDrawingOwner, resolveArmsByOwner } from '@/lib/heraldry'
 import { nobleAttributesByCode } from '@/lib/noble-attributes'
 import { hasSupplySource } from '@/lib/supply'
@@ -62,16 +69,27 @@ import {
 import { useMapBorders } from '@/lib/use-map-borders'
 import { useElementSize } from '@/lib/use-element-size'
 import { isPickModifier } from '@/lib/map-gestures'
+import { armyIconAt, supplyAnchors } from '@/lib/supply-layers'
+import { SupplyGridLayer } from '@/components/MapSupplyGridLayer'
+import { SupplyLinesLayer } from '@/components/MapSupplyLinesLayer'
 import { useMapGestures } from '@/lib/use-map-gestures'
 import { useRegionEffectIcons } from '@/lib/use-region-effect-icons'
 import { useRegionLayout } from '@/lib/use-region-layout'
+import type { DisplayToggle } from '@/lib/use-intention-layers'
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import type { MapData, PlayerId, StateData, SupplyLine } from '@/types'
+import type {
+  MapData,
+  PlayerId,
+  Point,
+  StateData,
+  SupplyLine,
+  TransferLine,
+} from '@/types'
 import {
   MAP_BACKGROUND,
   MAP_INK,
@@ -100,6 +118,7 @@ export interface ScreenBox {
 const SELECTION_HALO_WIDTH = 8
 
 const NO_HIGHLIGHT: EventMarks = { territories: [] }
+const NO_TOGGLES: DisplayToggle[] = []
 
 interface MapViewerProps {
   map: MapData
@@ -132,23 +151,27 @@ interface MapViewerProps {
   supply?: SupplyLine | null
   intentions?: Intention[]
   winterIntentions?: WinterIntention[]
+  /** Troops marked for demobilization by army territory, following the draft (else the state's own marks). */
+  troopMarks?: { player: string; marked: Record<string, number> }
   showIntentions?: boolean
   intentionsColor?: string
-  onToggleIntentions?: (show: boolean) => void
   /** Winter orders layer, drawn and offered in the legend in winter only. */
   showWinterOrders?: boolean
-  onToggleWinterOrders?: (show: boolean) => void
   /** Colours controlled and occupied territories by player (hidden by default). */
   showTerritoryColors?: boolean
-  onToggleTerritoryColors?: (show: boolean) => void
   showRegions?: boolean
-  onToggleRegions?: (show: boolean) => void
   showCalamities?: boolean
-  onToggleCalamities?: (show: boolean) => void
   showCards?: boolean
-  onToggleCards?: (show: boolean) => void
+  /** Checkboxes of the legend's display section, one per layer (see `useIntentionLayers`). */
+  displayToggles?: DisplayToggle[]
   /** Deck-order drafts per player, parsed into the card overlay. */
   specialOrders?: Array<{ player: PlayerId; text: string }>
+  /** Grid layer of the action turns (the state has no grid in winter). */
+  showSupplyGrid?: boolean
+  /** Army supply lines layer of the action turns. */
+  showSupplyLines?: boolean
+  /** Priced transfer of the selected territory: its intercepted cells are marked. */
+  transferLine?: TransferLine | null
 }
 
 export function MapViewer({
@@ -165,35 +188,38 @@ export function MapViewer({
   supply,
   intentions = [],
   winterIntentions = [],
+  troopMarks,
   showIntentions = false,
   intentionsColor = PLAYER_RED,
-  onToggleIntentions,
   showWinterOrders = true,
-  onToggleWinterOrders,
   showTerritoryColors = false,
-  onToggleTerritoryColors,
   showRegions = false,
-  onToggleRegions,
   showCalamities = true,
-  onToggleCalamities,
   showCards = true,
-  onToggleCards,
+  displayToggles = NO_TOGGLES,
   specialOrders = [],
+  showSupplyGrid = false,
+  showSupplyLines = false,
+  transferLine = null,
 }: MapViewerProps) {
   const { t } = useLanguage()
   const [ownSelectedId, setSelectedId] = useState<string | null>(null)
   const selectedId =
     controlledSelectedId === undefined ? ownSelectedId : controlledSelectedId
   const [openLegends, setOpenLegends] = useState<LegendSectionId[]>([])
-  // Winter orders only exist in winter, so the legend only offers them then.
-  const winterOrdersToggle = state.season === 'winter' ? onToggleWinterOrders : undefined
-  const hasDisplayToggles = Boolean(
-    onToggleIntentions ||
-    winterOrdersToggle ||
-    onToggleTerritoryColors ||
-    onToggleRegions ||
-    onToggleCalamities ||
-    onToggleCards,
+  // The candidacy turn reads as the winter it precedes, but the world is still
+  // the autumn one: veil and snow follow the phase, not the season.
+  const inWinter = state.phase === 'winter'
+  const veilSeason = state.phase === 'candidacy' ? 'autumn' : state.season
+  // The grid and the supply lines belong to the action turns.
+  const supplyGrid = state.supplyGrid
+  const offeredToggles = useMemo(
+    () => displayToggles.filter((toggle) => toggle.when?.(state) ?? true),
+    [displayToggles, state],
+  )
+  const hasDisplayToggles = offeredToggles.length > 0
+  const hasSupplyLayers = offeredToggles.some(
+    (toggle) => toggle.id === 'supplyGrid' || toggle.id === 'supplyLines',
   )
 
   const {
@@ -203,7 +229,10 @@ export function MapViewer({
     sharedBorders,
     annotationScale,
     impassableBorderIcons,
+    lakes,
   } = useMapBorders(map)
+  // Unique per viewer: two maps in one page must not share the mask.
+  const lakeMaskId = `lake-cutout-${useId().replace(/:/g, '')}`
   const {
     regionsActive,
     regionStyleByID,
@@ -341,6 +370,27 @@ export function MapViewer({
     state.territories,
   ])
 
+  // Where the supply lines end: the middle of the icon of each army.
+  const supplyArmyPoints = useMemo(() => {
+    const points = new Map<string, Point>()
+    if (!showSupplyLines) return points
+    const territoriesById = new Map(
+      map.territories.map((territory) => [territory.id, territory]),
+    )
+    for (const territoryState of state.territories) {
+      const territory = territoriesById.get(territoryState.id)
+      if (!territoryState.army || !territory) continue
+      points.set(
+        territory.id,
+        armyIconAt(
+          armyAnchor(territory, labelLayouts.get(territory.id), annotationScale),
+          annotationScale,
+        ),
+      )
+    }
+    return points
+  }, [annotationScale, labelLayouts, map.territories, showSupplyLines, state.territories])
+
   const anchoredIntentions = useMemo(() => {
     if (!showIntentions || intentions.length === 0) return intentions
     const anchors = new Map(
@@ -349,29 +399,46 @@ export function MapViewer({
         ([id, pack]) => [id, pack.foot] as [string, [number, number]],
       ),
     )
-    return anchorIntentions(map, intentions, anchors)
-  }, [armyPacks, intentions, map, showIntentions])
+    return markTransferInterceptions(
+      map,
+      anchorIntentions(map, intentions, anchors),
+      transferLine,
+    )
+  }, [armyPacks, intentions, map, showIntentions, transferLine])
 
-  const colorsByPlayer = new Map(state.players.map((player) => [player.id, player.color]))
-  const owners = Array.from(
-    new Set<string>([
-      ...state.players.map((player) => player.id),
-      ...state.territories.flatMap((territoryState) =>
-        territoryState.owner ? [territoryState.owner] : [],
-      ),
-      ...state.territories.flatMap((territoryState) =>
-        territoryState.army ? [territoryState.army.owner] : [],
-      ),
-      ...state.nobles.map((noble) => noble.owner),
-    ]),
-  ).sort((first, second) => first.localeCompare(second))
-  const playerColors = new Map(
-    owners.map((owner, index) => [
-      owner,
-      owner === NEUTRAL_PLAYER_ID
-        ? NEUTRAL_ARMY_COLOR
-        : (colorsByPlayer.get(owner) ?? PLAYER_PALETTE[index % PLAYER_PALETTE.length]),
-    ]),
+  const playerColors = useMemo(() => {
+    const colorsByPlayer = new Map(
+      state.players.map((player) => [player.id, player.color]),
+    )
+    const owners = Array.from(
+      new Set<string>([
+        ...state.players.map((player) => player.id),
+        ...state.territories.flatMap((territoryState) =>
+          territoryState.owner ? [territoryState.owner] : [],
+        ),
+        ...state.territories.flatMap((territoryState) =>
+          territoryState.army ? [territoryState.army.owner] : [],
+        ),
+        ...state.nobles.map((noble) => noble.owner),
+      ]),
+    ).sort((first, second) => first.localeCompare(second))
+    return new Map(
+      owners.map((owner, index) => [
+        owner,
+        owner === NEUTRAL_PLAYER_ID
+          ? NEUTRAL_ARMY_COLOR
+          : (colorsByPlayer.get(owner) ?? PLAYER_PALETTE[index % PLAYER_PALETTE.length]),
+      ]),
+    )
+  }, [state])
+  const centers = useMemo(() => territoryCenters(map.territories), [map.territories])
+  const supplyPoints = useMemo(
+    () => supplyAnchors(centers, state.territories, annotationScale),
+    [centers, state.territories, annotationScale],
+  )
+  const stocks = useMemo(
+    () => new Map(state.territories.map((entry) => [entry.id, entry.resources] as const)),
+    [state.territories],
   )
   const armsByOwner = resolveArmsByOwner(state, playerColors)
   const armyOwners = new Set(
@@ -519,6 +586,29 @@ export function MapViewer({
               annotationScale={annotationScale}
               label={t('map.terrainTextures')}
             />
+            {/* Water lies under every overlay: regions, veils, control, selection. */}
+            <defs>
+              <mask
+                id={lakeMaskId}
+                maskUnits="userSpaceOnUse"
+                x={-bandMarginX}
+                y={-bandMarginY}
+                width={viewWidth}
+                height={viewHeight}
+              >
+                <rect
+                  x={-bandMarginX}
+                  y={-bandMarginY}
+                  width={viewWidth}
+                  height={viewHeight}
+                  fill="white"
+                />
+                {lakes.map(({ key, shore }) => (
+                  <path key={key} d={shore} fill="black" fillRule="evenodd" />
+                ))}
+              </mask>
+            </defs>
+            <LakeLayer lakes={lakes} annotationScale={annotationScale} />
             {regionsActive && (
               <RegionRings
                 outlines={regionOutlines}
@@ -529,11 +619,9 @@ export function MapViewer({
             )}
 
             <g
-              aria-label={t(
-                state.season === 'winter' ? 'map.winterVeil' : 'map.seasonVeil',
-              )}
-              data-season-veil={state.season}
-              data-winter-veil-overlay={state.season === 'winter' || undefined}
+              aria-label={t(inWinter ? 'map.winterVeil' : 'map.seasonVeil')}
+              data-season-veil={veilSeason}
+              data-winter-veil-overlay={inWinter || undefined}
               pointerEvents="none"
             >
               <rect
@@ -541,11 +629,11 @@ export function MapViewer({
                 y={-bandMarginY}
                 width={viewWidth}
                 height={viewHeight}
-                fill={SEASON_VEILS[state.season].color}
-                opacity={SEASON_VEILS[state.season].opacity}
+                fill={SEASON_VEILS[veilSeason].color}
+                opacity={SEASON_VEILS[veilSeason].opacity}
               />
             </g>
-            {state.season === 'winter' && (
+            {inWinter && (
               <g aria-label={t('map.winterSnow')} pointerEvents="none">
                 {map.territories.map((territory) => (
                   <path
@@ -600,23 +688,26 @@ export function MapViewer({
             </g>
 
             <g aria-label={t('map.borders')} pointerEvents="none">
-              {sharedBorders
-                .filter((border) => border.passable)
-                .map((border) => (
-                  <line
-                    key={border.key}
-                    x1={border.from[0]}
-                    y1={border.from[1]}
-                    x2={border.to[0]}
-                    y2={border.to[1]}
-                    stroke={MAP_INK}
-                    strokeOpacity="0.75"
-                    strokeWidth={PASSABLE_BORDER_WIDTH}
-                    strokeDasharray={passableBorderDots}
-                    strokeLinecap="round"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                ))}
+              {/* Water covers the dotted borders it crosses. */}
+              <g mask={`url(#${lakeMaskId})`}>
+                {sharedBorders
+                  .filter((border) => border.kind === 'none')
+                  .map((border) => (
+                    <line
+                      key={border.key}
+                      x1={border.from[0]}
+                      y1={border.from[1]}
+                      x2={border.to[0]}
+                      y2={border.to[1]}
+                      stroke={MAP_INK}
+                      strokeOpacity="0.75"
+                      strokeWidth={PASSABLE_BORDER_WIDTH}
+                      strokeDasharray={passableBorderDots}
+                      strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ))}
+              </g>
               <ImpassableBorderChain icons={impassableBorderIcons} />
             </g>
 
@@ -736,6 +827,35 @@ export function MapViewer({
               </g>
             )}
 
+            {supplyGrid && showSupplyLines && !inWinter && (
+              <SupplyLinesLayer
+                part="secondary"
+                centers={supplyPoints}
+                armyPoints={supplyArmyPoints}
+                lines={supplyGrid.lines}
+                playerColors={playerColors}
+                annotationScale={annotationScale}
+              />
+            )}
+            {supplyGrid && showSupplyGrid && (
+              <SupplyGridLayer
+                centers={supplyPoints}
+                grid={supplyGrid}
+                playerColors={playerColors}
+                annotationScale={annotationScale}
+              />
+            )}
+            {supplyGrid && showSupplyLines && !inWinter && (
+              <SupplyLinesLayer
+                part="main"
+                centers={supplyPoints}
+                armyPoints={supplyArmyPoints}
+                lines={supplyGrid.lines}
+                playerColors={playerColors}
+                annotationScale={annotationScale}
+              />
+            )}
+
             <CalamityIconLayer icons={calamityIcons} />
             <CardIconLayer icons={cardIcons} />
             <OwnershipLayer
@@ -763,7 +883,18 @@ export function MapViewer({
               selectedNoble={selectedNoble}
               compactArmies={!showOrdinaryNames}
               labelLayouts={labelLayouts}
+              troopMarks={troopMarks}
             />
+            {supplyGrid && showSupplyLines && !inWinter && (
+              <SupplyLinesLayer
+                part="pastilles"
+                centers={supplyPoints}
+                armyPoints={supplyArmyPoints}
+                lines={supplyGrid.lines}
+                playerColors={playerColors}
+                annotationScale={annotationScale}
+              />
+            )}
 
             <TerritoryLabels
               territories={map.territories}
@@ -809,6 +940,8 @@ export function MapViewer({
                   territories={map.territories}
                   winterIntentions={winterIntentions}
                   annotationScale={annotationScale}
+                  stocks={stocks}
+                  lightedLine={highlighted.winterLine}
                 />
               )}
           </g>
@@ -821,7 +954,9 @@ export function MapViewer({
         <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-col gap-2">
           <div className="flex gap-1.5">
             {LEGEND_SECTIONS.filter(
-              (section) => section !== 'display' || hasDisplayToggles,
+              (section) =>
+                (section !== 'display' || hasDisplayToggles) &&
+                (section !== 'supply' || hasSupplyLayers),
             ).map((section) => {
               const open = openLegends.includes(section)
               const label = `${t(open ? 'legend.hide' : 'legend.show')}: ${t(
@@ -867,21 +1002,7 @@ export function MapViewer({
               key={section}
               className="pointer-events-auto max-h-[calc(100vh-10rem)] w-64 max-w-[calc(100vw-1.5rem)] overflow-y-auto"
             >
-              <MapLegend
-                section={section}
-                showIntentions={showIntentions}
-                onToggleIntentions={onToggleIntentions}
-                showWinterOrders={showWinterOrders}
-                onToggleWinterOrders={winterOrdersToggle}
-                showTerritoryColors={showTerritoryColors}
-                onToggleTerritoryColors={onToggleTerritoryColors}
-                showRegions={showRegions}
-                onToggleRegions={onToggleRegions}
-                showCalamities={showCalamities}
-                onToggleCalamities={onToggleCalamities}
-                showCards={showCards}
-                onToggleCards={onToggleCards}
-              />
+              <MapLegend section={section} toggles={offeredToggles} />
             </div>
           ))}
         </div>

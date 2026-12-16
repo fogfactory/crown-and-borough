@@ -2,6 +2,12 @@ export type Terrain = 'plain' | 'forest' | 'hill' | 'mountain' | 'swamp'
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
 
+/**
+ * Kind of turn: a regular season turn, the candidacy turn inserted before a
+ * winter with an election (its season is that winter), or the winter itself.
+ */
+export type TurnPhase = 'regular' | 'candidacy' | 'winter'
+
 export type InfraType = 'mill' | 'supply_depot' | 'castle' | 'village'
 
 export type NobleStatus = 'free' | 'hostage' | 'dungeon'
@@ -16,11 +22,12 @@ export type CardKind =
   | 'seigneurial_tax'
   | 'tunnel'
   | 'ambush'
+  | 'slaughter'
+  | 'reinforcement'
   | 'assassination'
   | 'justice'
 
-export type OrderType =
-  'attack' | 'support' | 'hold' | 'join' | 'pillage' | 'disperse' | 'maneuver' | 'transfer'
+export type OrderType = 'attack' | 'support' | 'pillage' | 'maneuver' | 'transfer'
 
 /** `counts` value of a maneuver destination written "+": every troop not sent elsewhere. */
 export const MANEUVER_REST = -1
@@ -34,7 +41,6 @@ export type Progression = 'advanced' | 'retried' | 'broken' | 'consumed'
 export type EventType =
   | 'movement'
   | 'fusion'
-  | 'dispersion'
   | 'pillage'
   | 'retreat'
   | 'army_destroyed'
@@ -59,12 +65,15 @@ export type EventType =
   | 'trial'
   | 'tunnel'
   | 'ambush'
+  | 'slaughter'
+  | 'reinforcement'
   | 'assassination'
   | 'justice'
   | 'assassination_revealed'
   | 'bad_weather_blocked'
   | 'famine_loss'
   | 'bad_weather_loss'
+  | 'sacrifice'
   | 'famine'
   | 'card_canceled'
   | 'rumor'
@@ -90,6 +99,7 @@ export type EventType =
   | 'dignity'
   | 'claim'
   | 'eon_unmasked'
+  | 'eon_identity'
   | 'dignity_revealed'
   | 'inquiry'
   | 'trial_filed'
@@ -204,6 +214,25 @@ export interface JoinPreview {
   rhythm?: GameRhythm
 }
 
+/**
+ * Wishes for the arms. Tinctures and charges (`none` stands for no charge)
+ * sort into three zones: ranked (in order), last resort (`…Last`) and, for
+ * whatever is named in neither, indifferent; one choice each for the charge colour,
+ * the meuble (`none` for no meuble) and the meuble metal. Empty means
+ * indifferent.
+ */
+export interface ArmsPreferences {
+  /** Ranked tinctures, best first; the whole catalogue may be named. */
+  tinctures: Tincture[]
+  /** Tinctures only given when nothing else is free. */
+  tincturesLast: Tincture[]
+  charges: Array<Charge | 'none'>
+  chargesLast: Array<Charge | 'none'>
+  chargeColor: Metal | Tincture | ''
+  meuble: Meuble | 'none' | ''
+  meubleColor: Metal | Tincture | ''
+}
+
 /** The caller's own part of a game whose lobby is open. */
 export interface GameLobby {
   /** Seeds put to the vote; empty when the creator imposed the seed. */
@@ -212,6 +241,8 @@ export interface GameLobby {
   seedRanking: number[]
   /** House name entered so far. */
   houseName: string
+  /** Own wishes for the arms, best first; an empty list means indifferent. */
+  armsPreferences: ArmsPreferences
   /** The creator has not confirmed their own name and vote: the game waits. */
   awaitingCreator: boolean
 }
@@ -245,7 +276,10 @@ export interface GameSummary {
   turnDeadline?: string
   players: GameSlot[]
   turn: number
+  /** Calendar year (1-based); the turn number also counts the candidacy turns. */
+  year?: number
   season: Season
+  phase?: TurnPhase
   yearCount?: number
   scores?: Record<PlayerId, ScoreBreakdown>
   revision: number
@@ -301,6 +335,10 @@ export interface Order {
   nobleAssignments?: Record<string, string[]>
   liaison: LiaisonMode
   amount?: number
+  /** Troops an attack wagers (sacrifice). */
+  stake?: number
+  /** Cells of a transfer from its position to its destination, set at reception. */
+  path?: string[]
 }
 
 export interface Chain {
@@ -335,7 +373,7 @@ export interface Noble {
   dignities?: Dignity[]
   /** Highest religious title held, if any. */
   religiousTitle?: ReligiousTitle
-  /** Private identity replaced by a chevalier d'Éon; sent to its owner only. */
+  /** Private identity replaced by a D'Éon; sent to its owner only. */
   secret?: { code: string; name: string; sex: 'male' | 'female' }
   /**
    * Codes of the nobles whose assassination this noble commissioned; sent only
@@ -437,10 +475,22 @@ export interface WinterAids {
   splitSites?: SplitSite[]
   splitCostPerTerritory?: number
   rankCostPerTerritory?: number
-  /** The viewer's Witches able to perform a ritual, with the region it would hit. */
-  rituals: Array<{ noble: string; region: string }>
+  /** The viewer's ladies able to perform a ritual (one entry per ritual dignity), with the region it would hit. */
+  rituals: Array<{ noble: string; dignity: RitualDignity; region: string }>
   /** Present when the viewer holds the royal powers (king's player, or regent's). */
   royal?: { issuer: string; ordersPerWinter: number }
+}
+
+/** A candidacy declared for an election, public. */
+export interface Candidacy {
+  kind: 'bishop' | 'pope' | 'king'
+  region?: string
+  /** Seed village the orders name (bishop elections only). */
+  seat?: string
+  /** Trigram of the candidate. */
+  noble: string
+  nobleName: string
+  owner: PlayerId
 }
 
 /** An election the winter announces, read for the viewing player. */
@@ -457,9 +507,15 @@ export interface OpenElection {
   voices: number
   /** What gives the viewer those voices. */
   voiceSources: VoiceSource[]
-  /** The viewer's nobles accepted as candidates today. */
+  /**
+   * The viewer's nobles who may stand (candidacy turn), or who stand
+   * (winter, the candidacies they declared).
+   */
   candidates: Array<{ code: string; name: string; owner: PlayerId }>
-  /** Every eligible noble of any player: the pool a vote can name. */
+  /**
+   * Candidacy turn: every noble who may stand. Winter: the declared
+   * candidates only, the pool a vote can name.
+   */
   eligible: Array<{ code: string; name: string; owner: PlayerId }>
 }
 
@@ -486,12 +542,16 @@ export type Dignity =
   | 'abbess'
   | 'herbalist'
   | 'astrologer'
-  | 'chevalier_d_eon'
+  | 'd_eon'
   | 'correspondent'
   | 'spy'
   | 'poisoner'
   | 'witch'
+  | 'enchantress'
   | 'cardinal'
+
+/** The dignities that order a winter ritual (`D S`, `D E`, `D A`). */
+export type RitualDignity = 'witch' | 'enchantress' | 'astrologer'
 
 export type NobleCardKind = 'noble' | 'dignity' | 'claim'
 
@@ -514,8 +574,20 @@ export interface Territory {
   terrain: Terrain
   village: boolean
   points: Point[]
-  adjacencies: string[]
-  impassable: string[]
+  /** The border with each neighbor, tagged with what it allows. */
+  borders: MapBorder[]
+}
+
+/**
+ * What a border allows: `none` is a plain border (attack, support and
+ * manoeuvre), a marsh allows support and manoeuvre, a lake manoeuvre only and
+ * mountains nothing.
+ */
+export type BorderKind = 'none' | 'marsh' | 'lake' | 'mountains'
+
+export interface MapBorder {
+  id: string
+  kind: BorderKind
 }
 
 export interface Region {
@@ -553,12 +625,15 @@ export interface Fief {
 
 /**
  * A vertex shared by two territories that have no frontier in common: they
- * touch only at that point and are not adjacent.
+ * touch only at that point. A lake contact lets an army manoeuvre from one to
+ * the other (a shortcut), a mountains contact allows nothing.
  */
 export interface CornerContact {
   point: Point
   /** Territory codes, sorted. */
   between: [string, string]
+  /** The most restrictive kind among the pairs touching at the vertex. */
+  kind: 'lake' | 'mountains'
 }
 
 export interface MapData {
@@ -566,36 +641,95 @@ export interface MapData {
   regions?: Region[]
   /** Absent or null on maps stored before the field existed. */
   cornerContacts?: CornerContact[] | null
+  /**
+   * Mean territory area, in map pixels, the annotations are designed for.
+   * Absent on maps stored before the field existed (1000x700, 52 territories).
+   */
+  referenceMeanTerritoryArea?: number
 }
 
 /** A candidate map of the lobby: the territories holding the start castles, as a set. */
 export type CandidateMapData = MapData & { starts: string[] }
 
-export type Tincture =
-  | 'gules'
-  | 'azure'
-  | 'vert'
-  | 'purpure'
-  | 'sable'
-  | 'tenne'
-  | 'celeste'
-  | 'murrey'
-export type Metal = 'or' | 'argent'
-export type Charge =
-  | 'bend'
-  | 'fess'
-  | 'chevron'
-  | 'cross'
-  | 'saltire'
-  | 'pale'
-  | 'chief'
-  | 'bordure'
+export const TINCTURES = [
+  'gules',
+  'azure',
+  'vert',
+  'purpure',
+  'sable',
+  'tenne',
+  'celeste',
+  'murrey',
+  'pers',
+  'rose',
+  'sanguine',
+  'turquoise',
+] as const
+export type Tincture = (typeof TINCTURES)[number]
+export const METALS = ['or', 'argent'] as const
+export type Metal = (typeof METALS)[number]
+export const CHARGES = [
+  'bend',
+  'fess',
+  'chevron',
+  'cross',
+  'saltire',
+  'pale',
+  'chief',
+  'bordure',
+  'canton',
+  'pile',
+  'lozenge',
+  'pall',
+] as const
+export type Charge = (typeof CHARGES)[number]
+export const MEUBLES = [
+  'eagle',
+  'hawk',
+  'steelwing',
+  'dove',
+  'ermine',
+  'bat',
+  'fleur_de_lis',
+  'bowen_knot',
+  'triquetra',
+  'gothic_cross',
+  'scales',
+  'horseshoe',
+  'cornucopia',
+  'barbed_sun',
+  'lion',
+  'dragon',
+  'stag',
+  'wolf',
+  'bear',
+  'boar',
+  'unicorn',
+  'tower',
+] as const
+export type Meuble = (typeof MEUBLES)[number]
 
-/** A player's generated coat of arms: a field of a tincture, a charge of a metal. */
+/** What a lobby wish may name: the catalogues plus the explicit "none", and the colours of a charge or a meuble. */
+export const CHARGE_CHOICES: readonly (Charge | 'none')[] = [...CHARGES, 'none']
+export const MEUBLE_CHOICES: readonly (Meuble | 'none')[] = [...MEUBLES, 'none']
+export const COLOUR_CHOICES: readonly (Metal | Tincture)[] = [...METALS, ...TINCTURES]
+
+/**
+ * A house's coat of arms: a field of a tincture, a charge, a meuble on the
+ * shield. `metal` is the metal deduced from the field: the charge takes it
+ * unless `chargeColor` says otherwise, and the meuble unless `meubleColor`
+ * does. `charge` is absent for a plain field and `meuble` for a house without
+ * one (every game created before meubles existed).
+ */
 export interface Arms {
   field: Tincture
   metal: Metal
-  charge: Charge
+  charge?: Charge
+  /** A metal or a tincture; absent: the charge is drawn in `metal`. */
+  chargeColor?: Metal | Tincture
+  meuble?: Meuble
+  /** A metal or a tincture; absent: the meuble is drawn in `metal`. */
+  meubleColor?: Metal | Tincture
 }
 
 export interface Player {
@@ -672,6 +806,8 @@ export interface ScoreBreakdown {
   titles?: number
   /** Marriage influence bonus; absent before issue #252. */
   alliance?: number
+  /** Bonus from the titles of the hostages held. */
+  hostages?: number
   /** Share brought by the active-head spouse's house. */
   ally?: number
   total: number
@@ -724,7 +860,10 @@ export interface Marriage {
   /** Players for whom this marriage is the active head. */
   activeHeadFor?: PlayerId[]
   /** For each house this is the active head of: the marriage that would take over if it ended. */
-  headSuccessors?: Array<{ player: PlayerId; marriage?: { nobleA: string; nobleB: string } }>
+  headSuccessors?: Array<{
+    player: PlayerId
+    marriage?: { nobleA: string; nobleB: string }
+  }>
 }
 
 /** A pretension staked by `heir` on the titles of `target`. */
@@ -744,7 +883,11 @@ export interface Claim {
 
 export interface StateData {
   turn: number
+  /** Houses the current turn waits for. */
+  required?: PlayerId[]
   season: Season
+  /** Kind of turn; on the candidacy turn the season is the winter it precedes. */
+  phase: TurnPhase
   year?: number
   yearCount?: number
   scores?: Record<PlayerId, ScoreBreakdown>
@@ -771,9 +914,14 @@ export interface StateData {
   queenDowager?: boolean
   excommunicated?: Excommunication[]
   specialHand?: CardKind[]
-  /** Winter only: next calamities of the draw pile, revealed by a free astrologue. */
+  /** Winter only: next calamities of the draw pile, revealed by a free astrologue (up to 4). */
   calamityForecast?: CardKind[]
-  /** Winter only: elections open since the start of the winter. */
+  /** Candidacies declared during the candidacy turn, public and binding. */
+  candidacies?: Candidacy[]
+  /**
+   * Candidacy turn: the elections called, with the nobles who may stand.
+   * Winter: the elections with at least one declared candidate.
+   */
   openElections?: OpenElection[]
   /** Outside winter: the territories a Révolte card can be played on. */
   revoltTargets?: string[]
@@ -781,8 +929,8 @@ export interface StateData {
   appeasementCostBase?: number
   /** Winter only: the possible winter orders of the viewer. */
   winterAids?: WinterAids
-  /** Hands revealed by a spy held hostage by their owner. */
-  spiedHands?: Array<{ player: PlayerId; specialHand: CardKind[]; nobleHand: NobleCard[] }>
+  /** Troop cap, troop total and (winter) troops marked per army, of every house. */
+  troopCaps?: Record<PlayerId, TroopCapStatus>
   nobleHand?: NobleCard[]
   /** Cards left in the shared noble draw pile. */
   nobleDeckSize?: number
@@ -801,6 +949,57 @@ export interface StateData {
    */
   forecastEffects?: ForecastEffect[]
   announcements?: AnnouncementReport[]
+  /** Grid and supply line layers of the next action turn; absent in winter. */
+  supplyGrid?: SupplyGrid
+}
+
+/** Projected supply network, for every player (action turns only). */
+export interface SupplyGrid {
+  grids: Array<{
+    owner: PlayerId
+    /** Castles, villages, supply depots and the capital of the grid. */
+    nodes: string[]
+    /** Nodes and the bare territories of the owner that link them. */
+    cells: string[]
+    /** Links of two cells; `via` lists the uncontrolled territories a link crosses. */
+    links: Array<{ a: string; b: string; via?: string[] }>
+  }>
+  /** Adjacent nodes that carry no supply: two players' nodes, or a node and a neutral settlement. */
+  inactive: Array<{ a: string; b: string; via?: string[] }>
+  /**
+   * Cells that would belong to `owner`'s grid but for the army of `by`;
+   * `neighbors` are the cells of the grid the army separates from it.
+   */
+  cuts: Array<{
+    owner: PlayerId
+    node: string
+    by: PlayerId
+    /** The cell carries a node of `owner`: it stays one, cut off from every grid. */
+    isNode: boolean
+    neighbors: string[]
+  }>
+  mills: Array<{ mill: string; destination: string }>
+  lines: ArmySupplyLine[]
+}
+
+/** The supply of the army standing on `army`. */
+export interface ArmySupplyLine {
+  owner: PlayerId
+  army: string
+  /** Rations the army asks of the grid, its local rations counted; 0 when they suffice. */
+  need: number
+  /** Part of `need` the stocks in reach cannot cover. */
+  missing: number
+  /** Stocks taken from; a zero amount marks the nearest stock of an army with no need. */
+  draws: Array<PathedStock & { amount: number }>
+  /** Stocks out of reach because an army of `by` holds `at`, on the `path` from `source` to the army. */
+  cuts: Array<PathedStock & { at: string; by: PlayerId }>
+}
+
+/** A stock an army reaches along the cells of `path`, from `source` to the army. */
+export interface PathedStock {
+  source: string
+  path: string[]
 }
 
 export interface ActiveRegionEffect {
@@ -854,6 +1053,9 @@ export interface TransferLine {
   recipientArmy?: string
   path: string[]
   reachable: boolean
+  reason?: string
+  /** Cells of the path where an army of a third player would take the stock. */
+  interceptions?: string[]
   distance?: number
   reachableTerritories: string[]
 }
@@ -952,8 +1154,27 @@ export interface WinterLinePreview {
   level?: number
   noble?: string
   cost?: number
+  /** Where `cost` is taken from, in payment order (the `-X (line)` icons). */
+  debits?: Array<{ territory: string; amount: number }>
+  /** Stocks that can pay the line, nearest to its territory first. */
+  payers?: string[]
   reason?: string
   message?: string
+}
+
+/** One stock through the end of the simulated winter. */
+export interface WinterStockStep {
+  territory: string
+  before: number
+  afterSheet: number
+  /** Moved by the repatriation: negative when sent to the capital, positive when received. */
+  repatriated: number
+  /** Moved by the handout: positive when received, negative when given. */
+  handout: number
+  /** The stock the conservation divides. */
+  beforeConservation: number
+  /** What the conservation keeps. */
+  after: number
 }
 
 /** Server dry run of the current player's draft (`POST .../orders/preview`). */
@@ -965,7 +1186,25 @@ export interface OrdersPreview {
   winter: WinterLinePreview[]
   /** Card orders (`R N`, `C N`, `D N`) and malformed lines of the special orders, outside winter. */
   special?: WinterLinePreview[]
-  winterCost?: { spent: number; given?: number; available: number }
+  /** Winter only: the troop cap once the drafted sheet has run; `vanish` troops would disappear. */
+  troopCap?: {
+    cap: number
+    total: number
+    vanish: number
+    /** Troops that would vanish, by army territory. */
+    marked?: Record<string, number>
+  }
+  winterCost?: {
+    spent: number
+    given?: number
+    available: number
+    /** Player stock after the simulated winter's conservation. */
+    conserved: number
+    /** Each stock through the end of the simulated winter. */
+    stocks?: WinterStockStep[]
+    /** The winter stock divisor: a stock keeps its half, rounded up. */
+    divisor?: number
+  }
 }
 
 export interface SubmittedOrdersResponse {
@@ -981,6 +1220,8 @@ export interface OrdersResponse {
   remaining: PlayerId[]
   report?: TurnReport
   state: StateData
+  /** Houses the turn after this response waits for (as `required` of the state). */
+  required?: PlayerId[]
   revision?: number
   resolved?: boolean
   forced?: boolean
@@ -1003,7 +1244,9 @@ export interface ReceptionReport {
 export interface ReportHeader {
   year: number
   season: Season
+  /** Absolute turn, candidacy turns included. */
   turn: number
+  phase: TurnPhase
 }
 
 export interface ReportArmy {
@@ -1066,6 +1309,10 @@ export interface IncomeReport {
   villageIncome?: Array<{ territory: string; level: number; amount: number }>
   /** What the territories bring, villages apart; absent when zero. */
   territoryAmount?: number
+  /** Territories whose rent was lost to an occupation, with what each would have paid. */
+  lostRents?: Array<{ territory: string; amount: number }>
+  /** 'rent' for a fief's line, 'occupation' for an occupation income line. */
+  kind?: 'rent' | 'occupation'
   destination?: string
   fief?: string
   title?: FiefTitle
@@ -1163,6 +1410,8 @@ export interface CombatContender {
   /** Part of the force that comes from the supports received. */
   supported?: number
   nobleBonus?: number
+  /** Part of the force wagered by the attacker (sacrifice). */
+  stake?: number
   defender?: boolean
   /** The attack was carried by a tunnel card: it ignored the target's fortifications. */
   tunnel?: boolean
@@ -1186,7 +1435,39 @@ export interface CombatReport {
   outcome?: string
 }
 
-export interface OrderReport {
+/** Report of a transfer another army may intercept. */
+interface TransferInterception {
+  /** Cell where an intercepted transfer laid its stock. */
+  interceptedAt?: string
+}
+
+/**
+ * One transfer order of the turn, as a ledger entry. A delivered one debits
+ * `source` and credits `target`, or `interceptedAt` when an army of another
+ * house took the stock on the way. A failed one moved nothing (`amount` 0) and
+ * carries its `reason`. A house that only receives (the recipient, the
+ * interceptor) gets the arrival without `source`, `army`, `chain` nor
+ * `requested`.
+ */
+export interface TransferReport extends TransferInterception {
+  chain?: string
+  order?: string
+  army?: string
+  owner: PlayerId
+  source?: string
+  target?: string
+  /** The house the stock was addressed to; absent for a neutral army or an uncontrolled node. */
+  recipient?: PlayerId
+  requested?: number
+  amount: number
+  partial?: boolean
+  outcome: Outcome
+  reason?: string
+  interceptorArmy?: string
+  interceptorOwner?: PlayerId
+}
+
+export interface OrderReport extends TransferInterception {
   visibility?: 'known' | 'hidden'
   army?: string
   chain?: string
@@ -1226,7 +1507,7 @@ export interface ArmyMovement {
   reason?: string
 }
 
-export interface MoveReport {
+export interface MoveReport extends TransferInterception {
   kind: EventType
   army?: string
   otherArmy?: string
@@ -1251,6 +1532,13 @@ export interface MoveReport {
   troopsMerged?: number
 }
 
+export interface TroopCapStatus {
+  cap: number
+  total: number
+  /** Winter only: the troops marked for demobilization, by army territory. */
+  marked?: Record<string, number>
+}
+
 export interface WinterInvestmentReport {
   kind: string
   player: PlayerId
@@ -1270,17 +1558,24 @@ export interface WinterInvestmentReport {
   title?: FiefTitle
   territories?: string[]
   reason?: string
+  /** Troops of a `recruit`, `troops_demobilized` or `troops_disbanded` entry. */
+  troops?: number
+  army?: string
   order?: WinterOrder
   /** Present only for `dignity`. */
   dignity?: Dignity
   /** Present only for `claim`: the noble whose titles the heir claims. */
   claimTarget?: string
   claimTargetName?: string
+  /** Present only for `eon_identity` (private to its owner): the lady behind the male noble `nobleCode`. */
+  secretCode?: string
+  secretName?: string
 }
 
 export type WinterOrderType =
   | 'recruit_noble'
   | 'recruit_troop'
+  | 'demobilize_troop'
   | 'build'
   | 'elect_capital'
   | 'transfer_noble'
@@ -1298,12 +1593,12 @@ export type WinterOrderType =
   | 'marriage'
   | 'draw_noble'
   | 'play_dignity'
-  | 'calamity_veto'
   | 'discard_noble_card'
   | 'claim'
   | 'renounce_claim'
   | 'renounce_title'
   | 'ritual'
+  | 'buy_cardinal'
   | 'inquiry'
   | 'trial'
   | 'dissolve_marriage'
@@ -1313,6 +1608,8 @@ export interface WinterOrder {
   type: WinterOrderType
   /** Noble or dignity card code for `recruit_noble` / `play_dignity` / `discard_noble_card`. */
   cardCode?: string
+  /** Present only for `recruit_noble`: the D'Éon card is played with the noble card (`R N CCC XXX EON`). */
+  eon?: boolean
   territory?: string
   infrastructureType?: InfraType
   nobleCode?: string
@@ -1326,11 +1623,9 @@ export interface WinterOrder {
   amount?: number
   /** Present only for `found_fief`: the whole group, capital first. */
   territories?: string[]
-  /** Present only for `calamity_veto`: the struck forecast positions. */
-  indices?: number[]
-  /** Present only for `ritual`: the called calamity, or the fixed season (exclusive). */
+  /** Present only for `ritual`: the dignity that performs it and the calamity kind it targets. */
+  dignity?: RitualDignity
   calamity?: CardKind
-  season?: Season
 }
 
 export interface WinterStockReport {
@@ -1358,7 +1653,6 @@ export interface CardReport {
 }
 
 export interface RumorReport {
-  kind: CardKind
   key: string
   level?: number
 }
@@ -1377,6 +1671,8 @@ export interface SeasonEffectReport {
   troops?: number
   sizeBefore?: number
   sizeAfter?: number
+  /** Number of slaughter cards a slaughter effect settles. */
+  cards?: number
   productionLost?: number
   rationsLost?: number
   reason?: string
@@ -1391,15 +1687,18 @@ export interface SeasonEffectReport {
   commissionerName?: string
 }
 
-export interface AuguryReport {
-  year: number
-  capacities: Partial<Record<Season, number>>
-  calamities: Array<{ kind: CardKind; season: Season; region: string; ritual?: boolean }>
+/** One resource a capital handed to an empty node of its grid at the end of the winter. */
+export interface WinterHandoutReport {
+  owner?: PlayerId
+  source: string
+  destination: string
+  amount: number
 }
 
 export interface WinterReport {
   investments: WinterInvestmentReport[]
   stocks: WinterStockReport[]
+  handouts?: WinterHandoutReport[]
   cards?: CardReport[]
   rumors?: RumorReport[]
 }
@@ -1461,6 +1760,7 @@ export interface TurnReport {
   consumption: ConsumptionReport[]
   combats: CombatReport[]
   orders: OrderReport[]
+  transfers?: TransferReport[]
   movements?: ArmyMovement[]
   moves: MoveReport[]
   nobles: ReportNoble[]
@@ -1468,14 +1768,24 @@ export interface TurnReport {
   rumors?: RumorReport[]
   cards?: CardReport[]
   announcements?: AnnouncementReport[]
-  augury?: AuguryReport
   winter?: WinterReport
   fiefs?: FiefReport[]
   marriages?: MarriageReport[]
   elections?: ElectionReport[]
+  /** Candidacy turn: who stands for what, public. */
+  candidacies?: CandidacyReport[]
   discards?: OrderDiscard[]
   /** Houses that had no sealed orders when the turn resolved; public. */
   noOrders?: PlayerId[]
+  /** Hands of the houses holding a spy of the viewer hostage, at the end of the turn; private. */
+  spiedHands?: SpiedHand[]
+}
+
+/** The hand of a house seen through a spy. */
+export interface SpiedHand {
+  player: PlayerId
+  specialHand: CardKind[]
+  nobleHand: NobleCard[]
 }
 
 /** An order of a sketch the forced resolution did not read. */
@@ -1493,6 +1803,12 @@ export interface OrderDiscard {
   messageArgs?: unknown[]
 }
 
+/** A candidacy of the report: the noble is its ID, `nobleCode` its trigram. */
+export interface CandidacyReport extends Omit<Candidacy, 'noble'> {
+  noble: string
+  nobleCode: string
+}
+
 export interface ElectionCandidateReport {
   noble: string
   nobleCode: string
@@ -1503,7 +1819,14 @@ export interface ElectionCandidateReport {
   anointed?: boolean
 }
 
-/** Public outcome of one winter election: totals only, never the ballots. */
+/** Public ballot of a house: its voices and the candidate noble (none: it voted for nobody). */
+export interface ElectionBallotReport {
+  player: PlayerId
+  noble?: string
+  voices: number
+}
+
+/** Public outcome of one winter election: totals and who voted for whom. */
 export interface ElectionReport {
   kind: 'bishop' | 'pope' | 'king'
   region?: string
@@ -1514,6 +1837,8 @@ export interface ElectionReport {
   minVotes?: number
   cast: number
   candidates: ElectionCandidateReport[]
+  /** Absent from reports saved before the ballots were published. */
+  ballots?: ElectionBallotReport[]
 }
 
 /** A noble that has left the game (still named by the lineage and its marriages). */
@@ -1563,7 +1888,13 @@ export interface SimulationWarning {
  * fiefs) or `noGarrison` (nobody does).
  */
 export type SimulationAction =
-  | { type: 'kill'; noble: string; alsoKill?: string; garrison?: string; noGarrison?: boolean }
+  | {
+      type: 'kill'
+      noble: string
+      alsoKill?: string
+      garrison?: string
+      noGarrison?: boolean
+    }
   | { type: 'crown' | 'renounce_claim' | 'bastard' | 'pope'; noble: string }
   | { type: 'found_fief'; noble: string; title?: FiefTitle }
   | { type: 'dethrone' }

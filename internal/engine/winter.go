@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"sort"
 	"strconv"
 
@@ -37,8 +38,11 @@ func ResolveWinterWithDeckOrders(
 	if err := game.Validate(); err != nil {
 		return Resolution{}, fmt.Errorf("engine: resolve winter: invalid game state: %w", err)
 	}
-	if game.Season != models.SeasonWinter {
+	switch game.Phase() {
+	case models.TurnPhaseRegular:
 		return Resolution{}, fmt.Errorf("engine: resolve winter: %s state must use Resolve", game.Season)
+	case models.TurnPhaseCandidacy:
+		return Resolution{}, fmt.Errorf("engine: resolve winter: the candidacy turn must use ResolveTurn")
 	}
 	if balance.WinterStockDivisor < 1 {
 		return Resolution{}, fmt.Errorf("engine: resolve winter: winter stock divisor must be > 0")
@@ -49,13 +53,14 @@ func ResolveWinterWithDeckOrders(
 	if err := validateWinterPlayers(game, orders); err != nil {
 		return Resolution{}, err
 	}
-	if err := validateDeckOrders(game, balance, deckOrders); err != nil {
+	if err := validateDeckOrders(game, deckOrders); err != nil {
 		return Resolution{}, err
 	}
 
 	state := cloneGameState(game)
 	ctx := newResolutionContext(state, balance)
 	stockBefore := winterStocks(ctx)
+	ctx.freezeDemobilization()
 	firstNameRNG := newWinterRNG(state.Seed, state.Turn)
 	// The winter resolves in the stages of specs/hiver.md. Stage 0 freezes the
 	// registry of open elections.
@@ -70,9 +75,13 @@ func ResolveWinterWithDeckOrders(
 	// recipient's spending whatever the player identifiers are. Gifts are
 	// debited as they come but credited at the end of the pass: a donor cannot
 	// give what it receives, and the order of the G orders does not matter.
-	ctx.executeManagementOrders(orders, firstNameRNG, true)
+	ctx.executeManagementOrders(orders, firstNameRNG, transferPass)
 	ctx.creditPendingGifts()
-	ctx.executeManagementOrders(orders, firstNameRNG, false)
+	// The cardinal bids are filed and ranked before the other orders spend:
+	// only the winners are paid, so the R of a failed bid stay available.
+	ctx.executeManagementOrders(orders, firstNameRNG, cardinalBidPass)
+	ctx.resolveCardinalBids()
+	ctx.executeManagementOrders(orders, firstNameRNG, otherOrderPass)
 	// Stage 3: inquiries of cardinals and of the pope.
 	ctx.resolveInquiries(orders)
 	ctx.fileWinterTrials(orders)
@@ -87,25 +96,33 @@ func ResolveWinterWithDeckOrders(
 	ctx.investWinterTitles()
 	ctx.investPurchasedCardinals()
 	ctx.state.RefreshQueen()
-	// Assassination and justice cards are consumed before the hands are
-	// refilled; their death is applied at stage 9.
+	// Assassination and justice cards are consumed first; their death is
+	// applied at stage 9.
 	reserveWinterEventCards(ctx, deckOrders)
-	// Stage 8: end of winter (hands, vacant fiefs, stocks, prosperity).
-	resolveWinterDeckOrders(ctx, deckOrders)
-	// No calamity resolves in winter: the winter turn draws and schedules the
-	// following year's calamities but applies none.
+	// Stage 8: end of winter (calamities of the next year, vacant fiefs,
+	// stocks, prosperity).
+	resolveWinterDeckOrders(ctx)
+	// No calamity resolves in winter: the winter turn schedules the following
+	// year's calamities but applies none.
 	ctx.resolveVacantFiefsAtWinterEnd()
 	// Prosperity measures conservation loss only, not stock spent or moved by
 	// winter/deck orders above: snapshot right before conservation runs, not
 	// stockBefore (captured pre-orders, used only by emitWinterStockEvents
 	// for the whole-turn stock report).
+	// Repatriation first: each settlement outside a capital keeps its reserve
+	// and sends the rest to the capital, which then conserves it with its own
+	// stock (economie.md, "Hiver").
+	// Distribution next: the capital shares what it holds with the empty nodes
+	// of its grid, so that conservation leaves each of them a resource. It runs
+	// before the snapshot: a handout is not a conservation loss.
+	afterSheet := winterStocks(ctx)
+	ctx.repatriateWinterStocks()
+	afterRepatriation := winterStocks(ctx)
+	ctx.distributeCapitalStocks()
 	stockBeforeConservation := winterStocks(ctx)
 	ctx.conserveWinterStocks()
+	trace := winterTrace(afterSheet, afterRepatriation, stockBeforeConservation, winterStocks(ctx))
 	ctx.resolveProsperity(stockBeforeConservation)
-	// Mills pour into their castle or village first, so that settlement's
-	// repatriation carries the mill stock on to the capital.
-	ctx.pourMillStocks()
-	ctx.repatriateWinterStocks()
 	// Reported after repatriation: a capital replaced this same winter by E C
 	// still rapatriates its surplus above as the old capital before losing its
 	// anchor here (#215).
@@ -115,21 +132,44 @@ func ResolveWinterWithDeckOrders(
 	ctx.judgeWinterTrials()
 	// Still stage 9: assassinations, then justice, come after the trial verdicts.
 	ctx.resolveWinterEventCards()
+	// The troops still in excess of the cap vanish, once every order, trial
+	// and death of the winter has moved it.
+	ctx.disbandTroopsInExcess()
+	// The elections are settled: the call and the candidacies end with the winter.
+	state.ElectionCall = nil
+	state.Candidacies = nil
 
 	if err := state.Validate(); err != nil {
 		return Resolution{}, fmt.Errorf("engine: resolve winter: invalid result: %w", err)
 	}
 	return Resolution{
-		State:  state,
-		Events: append([]Event(nil), ctx.events...),
+		State:       state,
+		Events:      append([]Event(nil), ctx.events...),
+		WinterTrace: trace,
 	}, nil
 }
 
-func validateWinterPlayers(game *models.GameState, orders map[models.PlayerID][]models.WinterOrder) error {
-	players := make(map[models.PlayerID]bool, len(game.Players))
-	for _, player := range game.Players {
-		players[player.ID] = true
+// winterTrace joins the stocks of the four steps of the end of a winter, by
+// territory, for the stocks that held something at one of them.
+func winterTrace(afterSheet, afterRepatriation, beforeConservation, after map[models.TerritoryID]int) []WinterStockTrace {
+	var trace []WinterStockTrace
+	for _, territoryID := range sortedTerritoryMap(after) {
+		step := WinterStockTrace{
+			Territory:          territoryID,
+			AfterSheet:         afterSheet[territoryID],
+			AfterRepatriation:  afterRepatriation[territoryID],
+			BeforeConservation: beforeConservation[territoryID],
+			After:              after[territoryID],
+		}
+		if step.AfterSheet > 0 || step.After > 0 || step.BeforeConservation > 0 {
+			trace = append(trace, step)
+		}
 	}
+	return trace
+}
+
+func validateWinterPlayers(game *models.GameState, orders map[models.PlayerID][]models.WinterOrder) error {
+	players := playerSet(game)
 	playerIDs := make([]models.PlayerID, 0, len(orders))
 	for playerID := range orders {
 		playerIDs = append(playerIDs, playerID)
@@ -221,66 +261,167 @@ func newWinterRNG(seed string, turn int) *rand.Rand {
 	return rand.New(rand.NewPCG(lo, hi))
 }
 
-func (ctx *resolutionContext) payWinterCost(playerID models.PlayerID, targetID models.TerritoryID, cost int) (int, bool) {
-	return ctx.payFromSources(ctx.winterPaymentSources(playerID, targetID), cost)
+func (ctx *resolutionContext) payWinterCost(playerID models.PlayerID, targetID models.TerritoryID, cost int) (int, []StockDebit, bool) {
+	return ctx.payFromSources(ctx.winterPaymentSources(playerID, targetID, false), cost)
+}
+
+// payWinterCostOnGrid pays an investment on a target node from the stocks of
+// the grid that holds or reaches it (see winterPaymentSources).
+func (ctx *resolutionContext) payWinterCostOnGrid(playerID models.PlayerID, targetID models.TerritoryID, cost int) (int, []StockDebit, bool) {
+	return ctx.payFromSources(ctx.winterPaymentSources(playerID, targetID, true), cost)
 }
 
 // payFromSources spends cost across sources in order, draining each one
-// before moving to the next. It fails without spending anything when the
-// combined stock of every source falls short.
-func (ctx *resolutionContext) payFromSources(sources []models.TerritoryID, cost int) (int, bool) {
+// before moving to the next. The last resource of a castle or village is only
+// spent once every other stock is exhausted. It fails without spending
+// anything when the combined stock of every source falls short.
+func (ctx *resolutionContext) payFromSources(sources []models.TerritoryID, cost int) (int, []StockDebit, bool) {
 	if cost == 0 {
-		return 0, true
+		return 0, nil, true
 	}
 	total := 0
 	for _, sourceID := range sources {
 		total += ctx.state.TerritoryStates[sourceID].Resources
 	}
 	if total < cost {
-		return 0, false
+		return 0, nil, false
 	}
+	debits := make([]StockDebit, 0, len(sources))
+	debited := make(map[models.TerritoryID]int, len(sources))
 	remaining := cost
-	spent := 0
-	for _, sourceID := range sources {
-		if remaining == 0 {
-			break
+	for _, lastResort := range []bool{false, true} {
+		for _, sourceID := range sources {
+			if remaining == 0 {
+				break
+			}
+			state := ctx.state.TerritoryStates[sourceID]
+			available := state.Resources
+			if !lastResort && ctx.hasSettlement(sourceID) {
+				available = max(0, available-1)
+			}
+			paid := min(available, remaining)
+			state.Resources -= paid
+			ctx.state.TerritoryStates[sourceID] = state
+			remaining -= paid
+			debited[sourceID] += paid
 		}
-		state := ctx.state.TerritoryStates[sourceID]
-		paid := min(state.Resources, remaining)
-		state.Resources -= paid
-		ctx.state.TerritoryStates[sourceID] = state
-		remaining -= paid
-		spent += paid
 	}
-	return spent, true
+	for _, sourceID := range sources {
+		if amount := debited[sourceID]; amount > 0 {
+			debits = append(debits, StockDebit{Territory: sourceID, Amount: amount})
+			delete(debited, sourceID)
+		}
+	}
+	return cost, debits, true
 }
 
 // millUpgradePaymentSources is the payment order for upgrading the mill at
 // millID: its own stock first (the one exception to "only castles and
-// villages pay"), then the single settlement its production would be routed
-// to (its adjacent castle under the same control, else its adjacent village,
-// per millRecipient), then the usual winter payment network as a fallback for
-// anything farther out.
+// villages pay"), then the usual winter payment, nearest stocks first.
 func (ctx *resolutionContext) millUpgradePaymentSources(playerID models.PlayerID, millID models.TerritoryID) []models.TerritoryID {
-	sources := []models.TerritoryID{millID}
-	if recipientID := millRecipientIn(ctx, millID, ctx.controllerAtStart); recipientID != millID && !ctx.occupiedAgainstStartController(recipientID, ctx.currentArmyAt(recipientID)) {
-		sources = append(sources, recipientID)
-	}
-	seen := make(map[models.TerritoryID]bool, len(sources))
-	for _, sourceID := range sources {
-		seen[sourceID] = true
-	}
-	for _, sourceID := range ctx.winterPaymentSources(playerID, millID) {
-		if seen[sourceID] {
-			continue
-		}
-		sources = append(sources, sourceID)
-		seen[sourceID] = true
-	}
-	return sources
+	return append([]models.TerritoryID{millID}, ctx.winterPaymentSources(playerID, millID, true)...)
 }
 
-func (ctx *resolutionContext) winterPaymentSources(playerID models.PlayerID, targetID models.TerritoryID) []models.TerritoryID {
+// winterGridEntry is the grids of a player and, per grid, the cells within
+// supply_range of it, read once per winter order. The coverage of a grid is
+// filled when a target needs it (nil until then).
+type winterGridEntry struct {
+	grids    []supplyGrid
+	coverage []map[models.TerritoryID]int
+}
+
+// coverageOf is the cells within supply_range of grids[index], computed once.
+func (entry *winterGridEntry) coverageOf(ctx *resolutionContext, index int, playerID models.PlayerID) map[models.TerritoryID]int {
+	if entry.coverage[index] == nil {
+		entry.coverage[index] = ctx.gridCoverage(entry.grids[index], playerID)
+	}
+	return entry.coverage[index]
+}
+
+// winterGridEntryOf builds, or reuses until the next winter order has run, the
+// grids of playerID on the start-of-winter control and the current armies.
+func (ctx *resolutionContext) winterGridEntryOf(playerID models.PlayerID) *winterGridEntry {
+	if entry, cached := ctx.winterGridCache[playerID]; cached {
+		return entry
+	}
+	grids := ctx.playerGrids(playerID, ctx.controllerAtStart)
+	entry := &winterGridEntry{grids: grids, coverage: make([]map[models.TerritoryID]int, len(grids))}
+	if ctx.winterGridCache == nil {
+		ctx.winterGridCache = make(map[models.PlayerID]*winterGridEntry)
+	}
+	ctx.winterGridCache[playerID] = entry
+	return entry
+}
+
+// winterGrids lists the grids of playerID, on the start-of-winter control and
+// the current armies. The second result is false when the player has none (no
+// node at all): the grids then restrict nothing.
+func (ctx *resolutionContext) winterGrids(playerID models.PlayerID) ([]supplyGrid, bool) {
+	grids := ctx.winterGridEntryOf(playerID).grids
+	return grids, len(grids) > 0
+}
+
+// winterGridOf is the grid of playerID that a winter order aimed at targetID
+// draws on: the one that has it as a node, or else the first whose range
+// reaches it (a bare territory next to a village, a territory to annex). False
+// when none does: the target is outside every grid of the player.
+func (ctx *resolutionContext) winterGridOf(playerID models.PlayerID, targetID models.TerritoryID) (supplyGrid, bool) {
+	entry := ctx.winterGridEntryOf(playerID)
+	for _, grid := range entry.grids {
+		if slices.Contains(grid.nodes, targetID) {
+			return grid, true
+		}
+	}
+	for index, grid := range entry.grids {
+		if _, reached := entry.coverageOf(ctx, index, playerID)[targetID]; reached {
+			return grid, true
+		}
+	}
+	return supplyGrid{}, false
+}
+
+// winterTargetOutsideGrids reports whether a winter investment aimed at
+// targetID cannot be paid at all because the player has grids and none holds or
+// reaches the target (reason `target_outside_grids`).
+func (ctx *resolutionContext) winterTargetOutsideGrids(playerID models.PlayerID, targetID models.TerritoryID) bool {
+	if _, hasGrids := ctx.winterGrids(playerID); !hasGrids {
+		return false
+	}
+	_, inside := ctx.winterGridOf(playerID, targetID)
+	return !inside
+}
+
+// rejectIfOutsideGrids rejects an investment order aimed at targetID when no
+// grid of the player holds or reaches it (`target_outside_grids`), and reports
+// whether it did.
+func (ctx *resolutionContext) rejectIfOutsideGrids(playerID models.PlayerID, order models.WinterOrder, targetID models.TerritoryID) bool {
+	if !ctx.winterTargetOutsideGrids(playerID, targetID) {
+		return false
+	}
+	ctx.rejectWinterOrderAt(playerID, order, "target_outside_grids", targetID)
+	return true
+}
+
+// winterPaymentSources lists the stocks that pay for an investment at
+// targetID, nearest first, controlled and not occupied against their
+// controller. With onGrid they are the castles and villages of the grid that
+// holds or reaches the target; without it, or when no grid does (a territory
+// about to become a capital, a player without a node), every castle and village
+// the player controls: the fief, rank, annexation, inquiry and cardinal orders
+// pay that way.
+func (ctx *resolutionContext) winterPaymentSources(playerID models.PlayerID, targetID models.TerritoryID, onGrid bool) []models.TerritoryID {
+	var grid supplyGrid
+	restricted := false
+	if onGrid {
+		grid, restricted = ctx.winterGridOf(playerID, targetID)
+	}
+	var inGrid map[models.TerritoryID]bool
+	if restricted {
+		inGrid = make(map[models.TerritoryID]bool, len(grid.nodes))
+		for _, nodeID := range grid.nodes {
+			inGrid[nodeID] = true
+		}
+	}
 	distances := ctx.winterDistances(targetID)
 	type source struct {
 		territoryID models.TerritoryID
@@ -290,6 +431,9 @@ func (ctx *resolutionContext) winterPaymentSources(playerID models.PlayerID, tar
 	sources := make([]source, 0)
 	for _, territoryID := range sortedStateTerritoryIDs(ctx) {
 		if !ctx.controlsTerritory(playerID, territoryID) || !ctx.hasSettlement(territoryID) {
+			continue
+		}
+		if restricted && !inGrid[territoryID] {
 			continue
 		}
 		if ctx.occupiedAgainstStartController(territoryID, ctx.currentArmyAt(territoryID)) {
@@ -306,9 +450,6 @@ func (ctx *resolutionContext) winterPaymentSources(playerID models.PlayerID, tar
 		}
 		if sources[i].reachable && sources[i].distance != sources[j].distance {
 			return sources[i].distance < sources[j].distance
-		}
-		if sources[i].territoryID != sources[j].territoryID {
-			return sources[i].territoryID < sources[j].territoryID
 		}
 		return sources[i].territoryID < sources[j].territoryID
 	})
@@ -451,13 +592,10 @@ func winterStocks(ctx *resolutionContext) map[models.TerritoryID]int {
 func (ctx *resolutionContext) conserveWinterStocks() {
 	for _, territoryID := range sortedStateTerritoryIDs(ctx) {
 		state := ctx.state.TerritoryStates[territoryID]
-		if ctx.hasInfrastructure(territoryID, models.InfraTypeSupplyDepot) {
-			continue
-		}
-		// A mill conserves its stock exactly like a castle or village (see
-		// #195); pourMillStocks then pours it into the settlement its
-		// production feeds, if any (#470).
-		if !ctx.hasSettlement(territoryID) && !ctx.hasInfrastructure(territoryID, models.InfraTypeMill) {
+		// A mill or a supply depot conserves its stock exactly like a castle or
+		// village (see #195) and keeps it on its own case.
+		if !ctx.hasSettlement(territoryID) && !ctx.hasInfrastructure(territoryID, models.InfraTypeMill) &&
+			!ctx.hasInfrastructure(territoryID, models.InfraTypeSupplyDepot) {
 			state.Resources = 0
 			ctx.state.TerritoryStates[territoryID] = state
 			continue
@@ -468,18 +606,23 @@ func (ctx *resolutionContext) conserveWinterStocks() {
 }
 
 // repatriationCapital is the capital a territory's winter stock is brought
-// back to: none when the territory has no start-of-winter controller, when
-// it is occupied against that controller (its stock stays there and follows
-// the normal conservation rule, titres.md), or when the controller has no
-// capital. Shared by pourMillStocks and repatriateWinterStocks so a mill and
-// a settlement follow the same exceptions.
+// back to: the capital of its fief, or the capital of its controller outside a
+// fief. None when the territory has no start-of-winter controller, when it is
+// occupied against that controller (its stock stays there), when the controller
+// has no capital, or when that capital is itself occupied.
 func (ctx *resolutionContext) repatriationCapital(territoryID models.TerritoryID) (models.TerritoryID, bool) {
 	controllerID, controlled := ctx.controllerAtStart(territoryID)
 	if !controlled || ctx.occupiedAgainstStartController(territoryID, ctx.currentArmyAt(territoryID)) {
 		return "", false
 	}
 	capitalTerritoryID, _, hasCapital := ctx.capitalTerritory(controllerID)
-	return capitalTerritoryID, hasCapital
+	if fief := ctx.territoryFief(controllerID, territoryID); fief != nil {
+		capitalTerritoryID, hasCapital = fief.CapitalTerritoryID, true
+	}
+	if !hasCapital || ctx.occupiedAgainstStartController(capitalTerritoryID, ctx.currentArmyAt(capitalTerritoryID)) {
+		return "", false
+	}
+	return capitalTerritoryID, true
 }
 
 // moveStock moves amount resources from one territory's stock to another's.
@@ -492,41 +635,34 @@ func (ctx *resolutionContext) moveStock(fromID, toID models.TerritoryID, amount 
 	ctx.state.TerritoryStates[toID] = to
 }
 
-// pourMillStocks moves the whole stock of every mill into its recipient
-// (millRecipientIn on the start-of-winter control: the adjacent castle, else
-// village, of the same controller), so repatriateWinterStocks then carries it
-// on to the capital (#470). The stock stays on an uncontrolled or isolated
-// mill (its own recipient), and wherever repatriationCapital finds no
-// capital for the mill or its recipient.
-func (ctx *resolutionContext) pourMillStocks() {
-	for _, millID := range sortedStateTerritoryIDs(ctx) {
-		stock := ctx.state.TerritoryStates[millID].Resources
-		if stock == 0 || !ctx.hasInfrastructure(millID, models.InfraTypeMill) {
-			continue
-		}
-		recipientID := millRecipientIn(ctx, millID, ctx.controllerAtStart)
-		if recipientID == millID {
-			continue
-		}
-		if _, ok := ctx.repatriationCapital(millID); !ok {
-			continue
-		}
-		if _, ok := ctx.repatriationCapital(recipientID); !ok {
-			continue
-		}
-		ctx.moveStock(millID, recipientID, stock)
-	}
-}
-
-// repatriateWinterStocks sends each castle and village's conserved surplus
-// above its cap to its controller's capital.
+// repatriateWinterStocks leaves each castle and village outside a capital its
+// reserve (village_stock_cap, castle_stock_cap) and sends the rest to the
+// capital of its fief, or of its controller outside a fief, when that capital
+// is in the same grid: a settlement that is no node (a ruined village), or a
+// node the grid does not link to its capital (beyond supply_range, or cut by an
+// enemy army), keeps its stock. Grids are read like
+// the distribution reads them: on the start-of-winter control and the current
+// armies.
 func (ctx *resolutionContext) repatriateWinterStocks() {
+	grids := make(map[models.PlayerID][]supplyGrid)
 	for _, territoryID := range sortedStateTerritoryIDs(ctx) {
 		if !ctx.hasSettlement(territoryID) {
 			continue
 		}
 		capitalTerritoryID, ok := ctx.repatriationCapital(territoryID)
 		if !ok || capitalTerritoryID == territoryID {
+			continue
+		}
+		controllerID, _ := ctx.controllerAtStart(territoryID)
+		if ctx.isCapitalOf(controllerID, territoryID) {
+			continue
+		}
+		if _, known := grids[controllerID]; !known {
+			grids[controllerID] = ctx.playerGrids(controllerID, ctx.controllerAtStart)
+		}
+		if !slices.ContainsFunc(grids[controllerID], func(grid supplyGrid) bool {
+			return slices.Contains(grid.nodes, territoryID) && slices.Contains(grid.nodes, capitalTerritoryID)
+		}) {
 			continue
 		}
 		maximum := ctx.balance.VillageStockCap
@@ -537,6 +673,78 @@ func (ctx *resolutionContext) repatriateWinterStocks() {
 			ctx.moveStock(territoryID, capitalTerritoryID, surplus)
 		}
 	}
+}
+
+// distributeCapitalStocks hands out, one R at a time, what each capital holds
+// above 1 R to the castles, villages and supply depots of its grid that have
+// no stock, nearest first (trigram tie-break). Capitals go player by player:
+// the player's capital, then the capitals of its fiefs by trigram. The grid is
+// read on the start-of-winter control and the current armies: a node occupied
+// against its controller, or cut off from the capital by an enemy army, is not
+// part of it and receives nothing (economie.md, "Hiver").
+func (ctx *resolutionContext) distributeCapitalStocks() {
+	for _, player := range ctx.state.Players {
+		capitals := make([]models.TerritoryID, 0)
+		if capitalID, _, ok := ctx.capitalTerritory(player.ID); ok {
+			capitals = append(capitals, capitalID)
+		}
+		fiefCapitals := make([]models.TerritoryID, 0)
+		for _, fief := range ctx.state.Fiefs {
+			if fief.OwnerID == player.ID {
+				fiefCapitals = append(fiefCapitals, fief.CapitalTerritoryID)
+			}
+		}
+		sortTerritoryIDs(fiefCapitals)
+		for _, capitalID := range fiefCapitals {
+			if !slices.Contains(capitals, capitalID) {
+				capitals = append(capitals, capitalID)
+			}
+		}
+		grids := ctx.playerGrids(player.ID, ctx.controllerAtStart)
+		for _, capitalID := range capitals {
+			ctx.distributeFromCapital(player.ID, capitalID, grids)
+		}
+	}
+}
+
+// distributeFromCapital hands out the stock of capitalID to the nodes of its
+// grid among grids, the grids of ownerID at the start of the winter.
+func (ctx *resolutionContext) distributeFromCapital(ownerID models.PlayerID, capitalID models.TerritoryID, grids []supplyGrid) {
+	for _, grid := range grids {
+		if !slices.Contains(grid.nodes, capitalID) {
+			continue
+		}
+		for _, nodeID := range ctx.gridOrderFrom(grid, capitalID) {
+			if ctx.state.TerritoryStates[capitalID].Resources <= 1 {
+				return
+			}
+			if ctx.occupiedAgainstStartController(nodeID, ctx.currentArmyAt(nodeID)) {
+				// A node the player occupies against its controller receives nothing.
+				continue
+			}
+			if ctx.state.TerritoryStates[nodeID].Resources != 0 ||
+				!(ctx.hasActiveSettlement(nodeID) || ctx.hasInfrastructure(nodeID, models.InfraTypeSupplyDepot)) {
+				continue
+			}
+			ctx.moveStock(capitalID, nodeID, 1)
+			ctx.events = append(ctx.events, Event{
+				Type:           EventTypeWinterHandout,
+				Phase:          winterPhase,
+				OwnerID:        ownerID,
+				TerritoryID:    nodeID,
+				SourceID:       capitalID,
+				DestinationID:  nodeID,
+				ResourceAmount: 1,
+			})
+		}
+		return
+	}
+}
+
+// isCapitalOf reports whether territoryID is the capital of playerID.
+func (ctx *resolutionContext) isCapitalOf(playerID models.PlayerID, territoryID models.TerritoryID) bool {
+	capitalID, _, ok := ctx.capitalTerritory(playerID)
+	return ok && capitalID == territoryID
 }
 
 func (ctx *resolutionContext) emitWinterStockEvents(stockBefore map[models.TerritoryID]int) {
@@ -560,15 +768,36 @@ func (ctx *resolutionContext) emitWinterStockEvents(stockBefore map[models.Terri
 }
 
 // executeManagementOrders runs the non-royal orders of the sheets, players by
-// identifier then sheet order: only the resource transfers (G) when
-// transfers is true, every other order otherwise.
-func (ctx *resolutionContext) executeManagementOrders(orders map[models.PlayerID][]models.WinterOrder, firstNameRNG *rand.Rand, transfers bool) {
+// identifier then sheet order, restricted to one pass: the resource transfers
+// (G), the cardinal bids (N C) or every other order.
+func (ctx *resolutionContext) executeManagementOrders(orders map[models.PlayerID][]models.WinterOrder, firstNameRNG *rand.Rand, pass managementPass) {
 	for _, playerID := range sortedPlayerIDs(ctx.state.Players) {
 		for _, order := range orders[playerID] {
-			if order.Type.IsRoyal() || (order.Type == models.WinterOrderTypeTransfer) != transfers {
+			if order.Type.IsRoyal() || passOf(order) != pass {
 				continue
 			}
 			executeWinterOrder(ctx, playerID, order, firstNameRNG)
 		}
 	}
+}
+
+// managementPass splits the management orders of stage 2: the gifts first, the
+// cardinal bids next (ranked before any other spending, so that a failed bid
+// leaves its R to the remaining orders), then every other order.
+type managementPass int
+
+const (
+	transferPass managementPass = iota
+	cardinalBidPass
+	otherOrderPass
+)
+
+func passOf(order models.WinterOrder) managementPass {
+	switch order.Type {
+	case models.WinterOrderTypeTransfer:
+		return transferPass
+	case models.WinterOrderTypeBuyCardinal:
+		return cardinalBidPass
+	}
+	return otherOrderPass
 }

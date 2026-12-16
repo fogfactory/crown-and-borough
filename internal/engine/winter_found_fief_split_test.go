@@ -124,9 +124,9 @@ func TestSplitFiefTwoSplitsFromLargeDuchy(t *testing.T) {
 		for i := range state.Territories {
 			switch state.Territories[i].ID {
 			case a:
-				state.Territories[i].Adjacencies = append(state.Territories[i].Adjacencies, b)
+				state.Territories[i].Borders = append(state.Territories[i].Borders, models.Border{ID: b, Kind: models.BorderNone})
 			case b:
-				state.Territories[i].Adjacencies = append(state.Territories[i].Adjacencies, a)
+				state.Territories[i].Borders = append(state.Territories[i].Borders, models.Border{ID: a, Kind: models.BorderNone})
 			}
 		}
 	}

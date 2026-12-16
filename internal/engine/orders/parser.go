@@ -47,6 +47,18 @@ func ParseChain(text string, game *models.GameState) (models.Chain, []ParseError
 	return chain, errors
 }
 
+// FirstField is the first word of a line, comment cut, upper case: empty for a
+// blank or comment line.
+func FirstField(line string) string {
+	if comment := strings.IndexByte(line, '#'); comment >= 0 {
+		line = line[:comment]
+	}
+	if fields := strings.Fields(strings.ToUpper(line)); len(fields) > 0 {
+		return fields[0]
+	}
+	return ""
+}
+
 func normalizeLine(line string) string {
 	if comment := strings.IndexByte(line, '#'); comment >= 0 {
 		line = line[:comment]
@@ -78,8 +90,8 @@ func parseOrderLine(line string, lineNumber int, indexes gameIndexes) (models.Or
 		return models.Order{}, []ParseError{parseMessage(lineNumber, ParseCodeUnknownSymbol, "error.parse.order_symbol_missing")}
 	}
 
-	if fields[0] == "H" || fields[0] == "P" {
-		return parsePrefixOrder(fields, lineNumber, liaison, indexes)
+	if fields[0] == "P" {
+		return parsePillage(fields, lineNumber, liaison, indexes)
 	}
 	return parsePositionOrder(fields, lineNumber, liaison, indexes)
 }
@@ -95,7 +107,7 @@ func parseLiaison(line string, lineNumber int) (string, models.LiaisonMode, *Par
 	return strings.TrimSpace(line[1 : len(line)-1]), models.LiaisonModeLoop, nil
 }
 
-func parsePrefixOrder(fields []string, lineNumber int, liaison models.LiaisonMode, indexes gameIndexes) (models.Order, []ParseError) {
+func parsePillage(fields []string, lineNumber int, liaison models.LiaisonMode, indexes gameIndexes) (models.Order, []ParseError) {
 	if len(fields) == 1 {
 		return models.Order{}, []ParseError{parseMessage(lineNumber, ParseCodeMissingTarget, "error.parse.position_required", fields[0])}
 	}
@@ -106,12 +118,8 @@ func parsePrefixOrder(fields []string, lineNumber int, liaison models.LiaisonMod
 	if len(codeErrors) != 0 {
 		return models.Order{}, codeErrors
 	}
-	orderType := models.OrderTypeHold
-	if fields[0] == "P" {
-		orderType = models.OrderTypePillage
-	}
 	return models.Order{
-		Type:       orderType,
+		Type:       models.OrderTypePillage,
 		PositionID: positionID,
 		TargetIDs:  []models.TerritoryID{},
 		Liaison:    liaison,
@@ -129,15 +137,11 @@ func parsePositionOrder(fields []string, lineNumber int, liaison models.LiaisonM
 
 	switch fields[1] {
 	case "A":
-		return parseSingleTerritoryTarget(models.OrderTypeAttack, fields, lineNumber, liaison, positionID, indexes)
-	case "J":
-		return parseSingleTerritoryTarget(models.OrderTypeJoin, fields, lineNumber, liaison, positionID, indexes)
+		return parseAttack(fields, lineNumber, liaison, positionID, indexes)
 	case "S":
 		return parseSupport(fields, lineNumber, liaison, positionID, indexes)
 	case "M":
 		return parseManeuver(fields, lineNumber, liaison, positionID, indexes)
-	case "D":
-		return parseDisperse(fields, lineNumber, liaison, positionID, indexes)
 	case "T":
 		return parseTransfer(fields, lineNumber, liaison, positionID, indexes)
 	default:
@@ -169,8 +173,7 @@ func parseTransfer(fields []string, lineNumber int, liaison models.LiaisonMode, 
 	}, nil
 }
 
-func parseSingleTerritoryTarget(
-	orderType models.OrderType,
+func parseAttack(
 	fields []string,
 	lineNumber int,
 	liaison models.LiaisonMode,
@@ -180,17 +183,26 @@ func parseSingleTerritoryTarget(
 	if len(fields) == 2 {
 		return models.Order{}, []ParseError{parseMessage(lineNumber, ParseCodeMissingTarget, "error.parse.destination_required", fields[1])}
 	}
-	if len(fields) > 3 {
+	if len(fields) > 4 {
 		return models.Order{}, []ParseError{parseMessage(lineNumber, ParseCodeTooManyTargets, "error.parse.destination_only_one", fields[1])}
 	}
 	targetID, codeErrors := parseTerritory(fields[2], lineNumber, "target", indexes)
 	if len(codeErrors) != 0 {
 		return models.Order{}, codeErrors
 	}
+	stake := 0
+	if len(fields) == 4 {
+		parsed, stakeError := parsePositiveAmount(fields[3], lineNumber, "error.parse.sacrifice_stake")
+		if stakeError != nil {
+			return models.Order{}, []ParseError{*stakeError}
+		}
+		stake = parsed
+	}
 	return models.Order{
-		Type:       orderType,
+		Type:       models.OrderTypeAttack,
 		PositionID: positionID,
 		TargetIDs:  []models.TerritoryID{targetID},
+		Stake:      stake,
 		Liaison:    liaison,
 	}, nil
 }
@@ -226,36 +238,6 @@ func parseSupport(fields []string, lineNumber int, liaison models.LiaisonMode, p
 		TargetIDs:  targets,
 		Liaison:    liaison,
 	}, nil
-}
-
-func parseDisperse(fields []string, lineNumber int, liaison models.LiaisonMode, positionID models.TerritoryID, indexes gameIndexes) (models.Order, []ParseError) {
-	if len(fields) == 2 {
-		return models.Order{}, []ParseError{parseMessage(lineNumber, ParseCodeMissingTarget, "error.parse.disperse_destination_required")}
-	}
-
-	order := models.Order{
-		Type:             models.OrderTypeDisperse,
-		PositionID:       positionID,
-		TargetIDs:        make([]models.TerritoryID, 0, len(fields)-2),
-		NobleAssignments: map[models.TerritoryID][]models.NobleCode{},
-		Liaison:          liaison,
-	}
-	errors := []ParseError{}
-	for _, token := range fields[2:] {
-		territoryID, assignedCodes, tokenErrors := parseDisperseTarget(token, lineNumber, indexes)
-		if len(tokenErrors) != 0 {
-			errors = append(errors, tokenErrors...)
-			continue
-		}
-		order.TargetIDs = append(order.TargetIDs, territoryID)
-		if len(assignedCodes) != 0 {
-			order.NobleAssignments[territoryID] = append(order.NobleAssignments[territoryID], assignedCodes...)
-		}
-	}
-	if len(errors) != 0 {
-		return models.Order{}, errors
-	}
-	return order, nil
 }
 
 // parseManeuver parses "XXX M DEST [DEST ...]" where DEST is
@@ -303,26 +285,6 @@ func parseManeuver(fields []string, lineNumber int, liaison models.LiaisonMode, 
 		return models.Order{}, errors
 	}
 	return order, nil
-}
-
-func parseDisperseTarget(token string, lineNumber int, indexes gameIndexes) (models.TerritoryID, []models.NobleCode, []ParseError) {
-	parts := strings.Split(token, "*")
-	if len(parts) == 0 || parts[0] == "" {
-		return "", nil, []ParseError{parseMessage(lineNumber, ParseCodeInvalidCode, "error.parse.assignment_destination")}
-	}
-	territoryID, territoryErrors := parseTerritory(parts[0], lineNumber, "dispersion destination", indexes)
-	if len(territoryErrors) != 0 {
-		return "", nil, territoryErrors
-	}
-	if len(parts) == 1 {
-		return territoryID, nil, nil
-	}
-
-	assignedCodes, nobleErrors := parseAssignedNobles(parts[1:], lineNumber, indexes)
-	if len(nobleErrors) != 0 {
-		return "", nil, nobleErrors
-	}
-	return territoryID, assignedCodes, nil
 }
 
 // parseAssignedNobles parses the noble codes after the first "*" of a

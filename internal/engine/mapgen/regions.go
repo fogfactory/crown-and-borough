@@ -47,7 +47,7 @@ func ValidateRegions(territories []Territory, regions []models.Region) error {
 		for len(queue) > 0 {
 			current := queue[0]
 			queue = queue[1:]
-			for _, adjacent := range byID[current].Adjacencies {
+			for _, adjacent := range byID[current].Neighbors(models.ReachSupport) {
 				adjacentID := models.TerritoryID(adjacent)
 				if members[adjacentID] && !visited[adjacentID] {
 					visited[adjacentID] = true
@@ -148,7 +148,7 @@ func generateRegions(territories []Territory, seeds []models.TerritoryID) ([]mod
 		if !exists || current.distance != item.distance || current.seed != item.seed {
 			continue
 		}
-		for _, adjacent := range byID[item.territory].Adjacencies {
+		for _, adjacent := range byID[item.territory].Neighbors(models.ReachSupport) {
 			neighbor := models.TerritoryID(adjacent)
 			candidate := regionQueueItem{territory: neighbor, seed: item.seed, distance: item.distance + regionStepCost(item.territory, neighbor)}
 			previous, assigned := best[neighbor]
@@ -312,7 +312,7 @@ func betterRegionMove(candidate, current regionMove, regions []models.Region) bo
 }
 
 func hasAdjacentMember(territory Territory, target map[models.TerritoryID]bool) bool {
-	for _, adjacent := range territory.Adjacencies {
+	for _, adjacent := range territory.Neighbors(models.ReachSupport) {
 		if target[models.TerritoryID(adjacent)] {
 			return true
 		}
@@ -329,7 +329,7 @@ func removableRegionPart(byID map[models.TerritoryID]Territory, members map[mode
 	for len(queue) > 0 {
 		current := queue[0]
 		queue = queue[1:]
-		for _, adjacent := range byID[current].Adjacencies {
+		for _, adjacent := range byID[current].Neighbors(models.ReachSupport) {
 			adjacentID := models.TerritoryID(adjacent)
 			if adjacentID == removed || !members[adjacentID] || visited[adjacentID] {
 				continue

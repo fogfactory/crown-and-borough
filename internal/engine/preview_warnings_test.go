@@ -2,7 +2,6 @@ package engine
 
 import (
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/engine/orders"
@@ -65,7 +64,7 @@ func TestPreviewWarnsAChainReplacesOneUnderWay(t *testing.T) {
 	state := supportPlanState(t, "P1")
 	storeChain(t, state, "TWO\nBBB A CCC\nCCC A DDD")
 
-	warnings := previewWarningsFor(t, state, ChainSubmission{Player: "P1", Noble: "TWO", Text: "TWO\nH BBB"})
+	warnings := previewWarningsFor(t, state, ChainSubmission{Player: "P1", Noble: "TWO", Text: "TWO\nBBB M BBB+"})
 	requireWarning(t, warnings, "chain_replaced", WarningLevelWarning)
 	if warnings := previewWarningsFor(t, state); len(warnings) != 0 {
 		t.Errorf("warnings without a submission = %#v, want none: the chain under way can run", warnings)
@@ -93,7 +92,7 @@ func TestPreviewWarnsAChainUnderWayThatCannotRun(t *testing.T) {
 		t.Errorf("warning = %#v, want no line and the emitting noble", warning)
 	}
 	// A new order on the army settles it.
-	if warnings := withoutDeprecation(previewWarningsFor(t, state, ChainSubmission{Player: "P1", Noble: "TWO", Text: "TWO\nH BBB"})); len(warnings) != 1 || warnings[0].Code != "chain_replaced" {
+	if warnings := previewWarningsFor(t, state, ChainSubmission{Player: "P1", Noble: "TWO", Text: "TWO\nBBB M BBB+"}); len(warnings) != 1 || warnings[0].Code != "chain_replaced" {
 		t.Errorf("warnings after a new order = %#v, want only the replacement notice", warnings)
 	}
 }
@@ -109,13 +108,6 @@ func TestPreviewWarnsALoopedPillageWithNothingToPillage(t *testing.T) {
 
 	warnings := previewWarningsFor(t, state, ChainSubmission{Player: "P1", Noble: "TWO", Text: "TWO\n(P BBB)"})
 	requireWarning(t, warnings, "pillage_no_infrastructure", WarningLevelWarning)
-}
-
-func TestPreviewWarnsLoopedDispersionWithTooManyDestinations(t *testing.T) {
-	state := supportPlanState(t, "P1")
-
-	warnings := previewWarningsFor(t, state, ChainSubmission{Player: "P1", Noble: "TWO", Text: "TWO\n(BBB D AAA CCC AAA)"})
-	requireWarning(t, warnings, "disperse_too_many", WarningLevelWarning)
 }
 
 func TestPreviewSupportOfAnotherPlayersArmyIsANote(t *testing.T) {
@@ -136,7 +128,7 @@ func TestPreviewWarnsASupportOfOwnArmyThatAttacks(t *testing.T) {
 }
 
 func TestPreviewWarningsNeverRevealAnotherPlayersChain(t *testing.T) {
-	// P2's chain under way attacks CCC, which cancels P1's join from it.
+	// P2's chain under way attacks CCC, where P1's army stands.
 	setup := func() *models.GameState {
 		state := testState(t,
 			[]models.Territory{territory("AAA", "AAA", "CCC"), territory("CCC", "CCC", "AAA", "DDD"), territory("DDD", "DDD", "CCC")},
@@ -150,10 +142,10 @@ func TestPreviewWarningsNeverRevealAnotherPlayersChain(t *testing.T) {
 	}
 	state := setup()
 	storeChain(t, state, "TRE\nDDD A CCC")
-	join := ChainSubmission{Player: "P1", Noble: "TWO", Text: "TWO\nCCC J AAA"}
+	maneuver := ChainSubmission{Player: "P1", Noble: "TWO", Text: "TWO\nCCC M AAA+"}
 
-	withEnemy := withoutDeprecation(previewWarningsFor(t, state, join))
-	without := withoutDeprecation(previewWarningsFor(t, setup(), join))
+	withEnemy := previewWarningsFor(t, state, maneuver)
+	without := previewWarningsFor(t, setup(), maneuver)
 	if len(withEnemy) != 0 || len(without) != 0 {
 		t.Fatalf("warnings with an enemy chain = %#v, without = %#v: want none, whatever the enemy plans", withEnemy, without)
 	}
@@ -202,9 +194,9 @@ func TestPreviewWarnsAnAttackOnOwnArmyThatStaysPut(t *testing.T) {
 		}
 	}
 
-	// An army that holds, or whose own chain under way attacks nothing, stays too.
-	holding := ChainSubmission{Player: "P1", Noble: "ONE", Text: "ONE\nH AAA"}
-	requireWarning(t, previewWarningsFor(t, supportPlanState(t, "P1"), attack, holding), "attack_own_army", WarningLevelWarning)
+	// An army that maneuvers in place, or whose own chain under way attacks nothing, stays too.
+	staying := ChainSubmission{Player: "P1", Noble: "ONE", Text: "ONE\nAAA M AAA+"}
+	requireWarning(t, previewWarningsFor(t, supportPlanState(t, "P1"), attack, staying), "attack_own_army", WarningLevelWarning)
 	state := supportPlanState(t, "P1")
 	storeChain(t, state, "TWO\nBBB A AAA")
 	requireWarning(t, previewWarningsFor(t, state), "attack_own_army", WarningLevelWarning)
@@ -215,33 +207,4 @@ func TestPreviewWarnsAnAttackOnOwnArmyThatStaysPut(t *testing.T) {
 			t.Errorf("warnings = %#v, want none for an opposing army", warning)
 		}
 	}
-}
-
-func TestPreviewWarnsDeprecatedHoldJoinAndDispersion(t *testing.T) {
-	for line, symbol := range map[string]string{"H BBB": "H", "BBB J CCC": "J", "BBB D CCC": "D"} {
-		state := supportPlanState(t, "P1")
-		warnings := previewWarningsFor(t, state, ChainSubmission{Player: "P1", Noble: "TWO", Text: "TWO\n" + line})
-		warning := requireWarning(t, warnings, "deprecated_order", WarningLevelWarning)
-		if warning.Line != 2 || warning.Noble != "TWO" || !strings.Contains(warning.Message, symbol) || !strings.Contains(warning.Message, " M ") {
-			t.Errorf("%q: warning = %#v, want a line 2 notice naming %s and the M replacement", line, warning, symbol)
-		}
-	}
-	state := supportPlanState(t, "P1")
-	for _, warning := range previewWarningsFor(t, state, ChainSubmission{Player: "P1", Noble: "TWO", Text: "TWO\nBBB M CCC+"}) {
-		if warning.Code == "deprecated_order" {
-			t.Errorf("M must not be flagged as deprecated: %#v", warning)
-		}
-	}
-}
-
-// withoutDeprecation drops the deprecation notices of the fixtures that still
-// write H, J or D orders, so that the tests judge the other warnings.
-func withoutDeprecation(warnings []PreviewWarning) []PreviewWarning {
-	kept := []PreviewWarning{}
-	for _, warning := range warnings {
-		if warning.Code != "deprecated_order" {
-			kept = append(kept, warning)
-		}
-	}
-	return kept
 }

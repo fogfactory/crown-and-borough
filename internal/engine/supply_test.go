@@ -190,13 +190,15 @@ func TestResolveSupplyProductionAndStocks(t *testing.T) {
 		addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
 		addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeMill, Level: 2, TerritoryID: "BBB"})
 		addInfrastructure(state, models.Infrastructure{ID: "I3", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "CCC"})
-		// DDD's mill is never claimed: it stocks its own production (#470),
-		// never CCC's neutral village.
+		// DDD's mill is never claimed: being neutral, it feeds CCC's neutral
+		// village (same allegiance) and keeps nothing on its own case.
 		addInfrastructure(state, models.Infrastructure{ID: "I4", Type: models.InfraTypeMill, Level: 5, TerritoryID: "DDD"})
 		// No army garrisons AAA: anchor it as P1's capital so control
 		// resolution (now ahead of ravitaillement, #208) does not release it
 		// as unanchored before supply can use it as a source.
 		setCapital(state, "P1", "I1")
+		// A noble of P1 on BBB makes its occupation income flow to AAA.
+		addNoble(state, "N1", "AAB", "P1", "BBB")
 		neutralState := state.TerritoryStates["CCC"]
 		neutralState.Resources = 7
 		state.TerritoryStates["CCC"] = neutralState
@@ -212,22 +214,22 @@ func TestResolveSupplyProductionAndStocks(t *testing.T) {
 		if got := resolution.State.TerritoryStates["AAA"].Resources; got != 4 {
 			t.Errorf("controlled castle stock = %d, want territory income 2 plus adjacent mill level 2", got)
 		}
-		if got := resolution.State.TerritoryStates["CCC"].Resources; got != 8 {
-			t.Errorf("neutral village stock = %d, want persisted 7 plus its own base production only (DDD's mill stocks itself)", got)
+		if got := resolution.State.TerritoryStates["CCC"].Resources; got != 13 {
+			t.Errorf("neutral village stock = %d, want persisted 7 plus its own production 1 plus DDD's level-5 mill", got)
 		}
-		if got := resolution.State.TerritoryStates["DDD"].Resources; got != 5 {
-			t.Errorf("neutral mill stock = %d, want its own level-5 production", got)
+		if got := resolution.State.TerritoryStates["DDD"].Resources; got != 0 {
+			t.Errorf("neutral mill stock = %d, want 0 (its production went to CCC)", got)
 		}
 		event := supplyEventForSource(t, resolution.Events, "AAA")
 		if event.Production != 2 || event.Demand != 0 {
 			t.Errorf("source event = %#v, want mill production 2 (territory income is a separate event) and no demand", event)
 		}
 		neutralEvent := supplyEventForSource(t, resolution.Events, "CCC")
-		if neutralEvent.OwnerID != "" || neutralEvent.Production != 1 || neutralEvent.StockAfter != 8 {
-			t.Errorf("neutral event = %#v, want base production only, DDD's mill excluded", neutralEvent)
+		if neutralEvent.OwnerID != "" || neutralEvent.Production != 6 || neutralEvent.StockAfter != 13 {
+			t.Errorf("neutral event = %#v, want the village's 1 plus DDD's mill 5", neutralEvent)
 		}
-		if len(supplyEvents(resolution.Events)) != 3 {
-			t.Errorf("supply events = %#v, want controlled, neutral village and neutral mill events", resolution.Events)
+		if len(supplyEvents(resolution.Events)) != 2 {
+			t.Errorf("supply events = %#v, want the controlled source and the neutral village events", supplyEvents(resolution.Events))
 		}
 	})
 
@@ -266,6 +268,11 @@ func TestResolveSupplyProductionAndStocks(t *testing.T) {
 		setTerritoryResources(state, "BBB", 1)
 		setTerritoryResources(state, "EEE", 7)
 		setTerritoryResources(state, "FFF", 9)
+		// Occupation income needs a noble of the occupier on each army's territory.
+		addNoble(state, "N1", "AAB", "P1", "AAA")
+		addNoble(state, "N2", "BBA", "P1", "BBB")
+		addNoble(state, "N3", "CCA", "P1", "CCC")
+		addNoble(state, "N4", "DDA", "P1", "DDD")
 		validateTestState(t, state)
 
 		resolution, err := Resolve(state, testBalance())
@@ -277,10 +284,11 @@ func TestResolveSupplyProductionAndStocks(t *testing.T) {
 		}
 		// BBB is P1's own closest settlement for both itself and DDD (its
 		// component has no castle), so it collects both territories' income
-		// on top of its preset stock, and its lone army is fully fed by
-		// local terrain rations, leaving that income untouched.
-		if got := resolution.State.TerritoryStates["BBB"].Resources; got != 4 {
-			t.Errorf("BBB stock = %d, want preset 1 plus territory income 3", got)
+		// and its own village production (1) on top of its preset stock, and
+		// its lone army is fully fed by local terrain rations, leaving all of
+		// that untouched.
+		if got := resolution.State.TerritoryStates["BBB"].Resources; got != 5 {
+			t.Errorf("BBB stock = %d, want preset 1 plus territory income 3 plus village production 1", got)
 		}
 		if got := resolution.State.TerritoryStates["EEE"].Resources; got != 8 {
 			t.Errorf("neutral stock = %d, want persisted 7 plus production", got)
@@ -385,15 +393,15 @@ func TestNeutralVillageCaptureFeedsSupplyTheSameTurn(t *testing.T) {
 	if owner := controllerOf(resolution.State, "BBB"); owner == nil || *owner != "P1" {
 		t.Errorf("captured village owner = %v, want P1", owner)
 	}
-	// Once captured, BBB's own stock only carries its preloaded 3: as a
-	// controlled source (not a neutral one any more) its territory income
+	// BBB's own stock carries its preloaded 3 plus the village's production
+	// (1, produced into its own stock whoever holds it); its territory income
 	// routes to the still-valid capital at AAA instead, this same turn.
-	if target.Resources != 3 {
-		t.Errorf("captured village stock = %d, want preloaded 3 unchanged", target.Resources)
+	if target.Resources != 4 {
+		t.Errorf("captured village stock = %d, want preloaded 3 plus its production 1", target.Resources)
 	}
 	capturedEvent := supplyEventForSource(t, resolution.Events, "BBB")
-	if capturedEvent.OwnerID != "P1" || capturedEvent.Demand != 0 || capturedEvent.Production != 0 || capturedEvent.StockAfter != 3 {
-		t.Errorf("capture-turn supply event = %#v, want P1's controlled stock, no local production", capturedEvent)
+	if capturedEvent.OwnerID != "P1" || capturedEvent.Demand != 0 || capturedEvent.Production != 1 || capturedEvent.StockAfter != 4 {
+		t.Errorf("capture-turn supply event = %#v, want P1's controlled stock with the village's production 1", capturedEvent)
 	}
 	// AAA's own income (1) plus BBB's (2, territory + village), both credited
 	// to the capital the same turn BBB changes hands.
@@ -406,11 +414,11 @@ func TestNeutralVillageCaptureFeedsSupplyTheSameTurn(t *testing.T) {
 		t.Fatalf("Resolve after capture: %v", err)
 	}
 	controlledEvent := supplyEventForSource(t, next.Events, "BBB")
-	if controlledEvent.OwnerID != "P1" || controlledEvent.Production != 0 || controlledEvent.StockAfter != 3 {
-		t.Errorf("post-capture supply event = %#v, want no local production once controlled", controlledEvent)
+	if controlledEvent.OwnerID != "P1" || controlledEvent.Production != 1 || controlledEvent.StockAfter != 5 {
+		t.Errorf("post-capture supply event = %#v, want the village's production 1 on top of the stock", controlledEvent)
 	}
-	if got := next.State.TerritoryStates["BBB"].Resources; got != 3 {
-		t.Errorf("post-capture village stock = %d, want unchanged 3", got)
+	if got := next.State.TerritoryStates["BBB"].Resources; got != 5 {
+		t.Errorf("post-capture village stock = %d, want 4 plus a second production of 1", got)
 	}
 	if got := next.State.TerritoryStates["AAA"].Resources; got != 6 {
 		t.Errorf("capital stock before winter = %d, want turn 1's 3 plus a second turn's own income 1 plus BBB's 2", got)
@@ -426,11 +434,53 @@ func TestNeutralVillageCaptureFeedsSupplyTheSameTurn(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveWinter after capture: %v", err)
 	}
+	// BBB 5 pays the troop (1) and keeps its reserve of 1 R; its surplus 3
+	// joins the capital's 6 before conservation: ceil(9 / 2) = 5.
 	if got := winterResolution.State.TerritoryStates["BBB"].Resources; got != 1 {
-		t.Errorf("captured village stock after winter = %d, want 1 after payment and conservation", got)
+		t.Errorf("captured village stock after winter = %d, want 1 after payment and repatriation", got)
 	}
-	if got := winterResolution.State.TerritoryStates["AAA"].Resources; got != 3 {
-		t.Errorf("capital stock after winter = %d, want 3 after repatriation", got)
+	if got := winterResolution.State.TerritoryStates["AAA"].Resources; got != 5 {
+		t.Errorf("capital stock after winter = %d, want 5 after repatriation then conservation", got)
+	}
+}
+
+// TestOccupantDrawsFromTheStockOfAnOccupiedTerritory checks that a player's
+// army occupying a fief member against its holder feeds on the stock of that
+// territory, where the village keeps producing.
+func TestOccupantDrawsFromTheStockOfAnOccupiedTerritory(t *testing.T) {
+	state := testState(t,
+		[]models.Territory{
+			supplyTerritory("CCC", "CCC", models.TerrainPlain, "AAA", "EEE"),
+			supplyTerritory("AAA", "AAA", models.TerrainMountain, "CCC"),
+			supplyTerritory("EEE", "EEE", models.TerrainPlain, "CCC"),
+		},
+		// Mountain: 1 local ration, so a size-3 army (cost 4) needs 3 more.
+		[]models.Army{{ID: "A1", OwnerID: "P2", TerritoryID: "AAA", Size: 3}},
+	)
+	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "CCC"})
+	addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeVillage, Level: 1, TerritoryID: "AAA"})
+	state.Fiefs = []models.Fief{{
+		ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "CCC",
+		Territories: []models.TerritoryID{"CCC", "AAA", "EEE"}, OwnerID: "P1",
+	}}
+	setCapital(state, "P1", "I1")
+	setTerritoryResources(state, "AAA", 5)
+	validateTestState(t, state)
+
+	resolution, err := Resolve(state, testBalance())
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	if hasFamineEvent(resolution.Events, "A1") {
+		t.Errorf("events = %#v, want A1 fed by the stock of the territory it occupies", resolution.Events)
+	}
+	// 5 preset + 1 produced - 3 eaten by the occupant.
+	if got := resolution.State.TerritoryStates["AAA"].Resources; got != 3 {
+		t.Errorf("AAA stock = %d, want 5 + 1 - 3 = 3", got)
+	}
+	event := supplyEventForSource(t, resolution.Events, "AAA")
+	if event.OwnerID != "P2" || event.Demand != 3 || event.StockConsumed != 3 || event.Production != 1 {
+		t.Errorf("supply event = %#v, want P2's source covering 3 from the stock, 1 R produced", event)
 	}
 }
 
@@ -504,7 +554,7 @@ func TestResolveSupplyNetworks(t *testing.T) {
 		}
 	})
 
-	t.Run("controlled depots extend and cumulatively relay a source", func(t *testing.T) {
+	t.Run("controlled depots extend the grid that holds the stock", func(t *testing.T) {
 		state := testState(t,
 			[]models.Territory{
 				supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
@@ -512,27 +562,32 @@ func TestResolveSupplyNetworks(t *testing.T) {
 				supplyTerritory("CCC", "CCC", models.TerrainPlain, "BBB", "DDD"),
 				supplyTerritory("DDD", "DDD", models.TerrainPlain, "CCC", "EEE"),
 				supplyTerritory("EEE", "EEE", models.TerrainPlain, "DDD", "FFF"),
-				supplyTerritory("FFF", "FFF", models.TerrainPlain, "EEE", "GGG"),
-				supplyTerritory("GGG", "GGG", models.TerrainPlain, "FFF", "HHH"),
-				supplyTerritory("HHH", "HHH", models.TerrainMountain, "GGG"),
+				supplyTerritory("FFF", "FFF", models.TerrainMountain, "EEE"),
 			},
 			[]models.Army{
-				{ID: "A1", OwnerID: "P1", TerritoryID: "HHH", Size: 2},
-				// A2, A3 and A4 anchor AAA, DDD and FFF against control
+				{ID: "A1", OwnerID: "P1", TerritoryID: "FFF", Size: 2},
+				// A2, A3 and A4 anchor AAA, BBB and CCC against control
 				// resolution's unanchored release, now ahead of
 				// ravitaillement (#208), so the castle and both depots stay
-				// controlled sources for the relay this scenario is about.
-				// All three are fully fed by their own local terrain rations.
+				// connected nodes of one grid, whose range reaches FFF only
+				// through the last depot. All three are fully fed by their own
+				// local terrain rations.
 				{ID: "A2", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
-				{ID: "A3", OwnerID: "P1", TerritoryID: "DDD", Size: 1},
-				{ID: "A4", OwnerID: "P1", TerritoryID: "FFF", Size: 1},
+				{ID: "A3", OwnerID: "P1", TerritoryID: "BBB", Size: 1},
+				{ID: "A4", OwnerID: "P1", TerritoryID: "CCC", Size: 1},
 			},
 		)
-		setTerritoryOwner(state, "DDD", "P1")
-		setTerritoryOwner(state, "FFF", "P1")
+		setTerritoryOwner(state, "BBB", "P1")
+		setTerritoryOwner(state, "CCC", "P1")
 		addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
-		addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "DDD"})
-		addInfrastructure(state, models.Infrastructure{ID: "I3", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "FFF"})
+		addInfrastructure(state, models.Infrastructure{ID: "I2", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "BBB"})
+		addInfrastructure(state, models.Infrastructure{ID: "I3", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "CCC"})
+		// Nobles on the army territories make them pay their occupation income
+		// to the castle.
+		addNoble(state, "N1", "FFA", "P1", "FFF")
+		addNoble(state, "N2", "AAB", "P1", "AAA")
+		addNoble(state, "N3", "BBA", "P1", "BBB")
+		addNoble(state, "N4", "CCA", "P1", "CCC")
 		validateTestState(t, state)
 
 		resolution, err := Resolve(state, testBalance())
@@ -540,7 +595,7 @@ func TestResolveSupplyNetworks(t *testing.T) {
 			t.Fatalf("Resolve: %v", err)
 		}
 		if event := supplyEventForSource(t, resolution.Events, "AAA"); event.Demand != 1 {
-			t.Errorf("source demand = %d, want relay network to reach HHH", event.Demand)
+			t.Errorf("source demand = %d, want the grid to reach FFF through the depots", event.Demand)
 		}
 		if hasFamineEvent(resolution.Events, "A1") {
 			t.Errorf("events = %#v, want A1 supplied through both depots", resolution.Events)
@@ -714,8 +769,11 @@ func TestResolveSupplyFamineAndAutoPillage(t *testing.T) {
 		// higher-than-default pillage bonus is still needed to make saving a
 		// size-3 army's full deficit worth a positive credit.
 		balance := testBalance()
-		balance.TerritoryIncome = 0
-		balance.VillageIncome = 0
+		balance.SeigneurialRent = 0
+		balance.OccupationIncome = 0
+		balance.VillageBonus = 0
+		balance.FiefCapitalBonus = 0
+		balance.VillageProduction = 0
 		balance.PillageBonus = 4
 		resolution, err := Resolve(state, balance)
 		if err != nil {
@@ -773,28 +831,30 @@ func TestResolveSupplyFamineAndAutoPillage(t *testing.T) {
 		// This scenario is about the famine deficit order, not territory
 		// income: zeroing it out avoids AAA's, CCC's and DDD's income
 		// cascading into the deficit.
-		balance.TerritoryIncome = 0
-		balance.VillageIncome = 0
+		balance.SeigneurialRent = 0
+		balance.OccupationIncome = 0
+		balance.VillageBonus = 0
+		balance.FiefCapitalBonus = 0
+		balance.VillageProduction = 0
 		resolution, err := Resolve(state, balance)
 		if err != nil {
 			t.Fatalf("Resolve: %v", err)
 		}
-		// A2's own presence captures DDD before ravitaillement runs (control
-		// resolves first, #208), turning its mill into a self-supplied
-		// source: DDD becomes the closest source for both armies (0 for A2
-		// standing on it, 1 for A1 at neighboring CCC). The player's pool
-		// holds 2 rations (AAA's and DDD's mills). A2, the closest, is served
-		// first: it needs 3, so it starves and takes the 1 ration its
-		// supplied strength of 2 still needs. The ration left feeds A1's
-		// demand of 1. A2 then recovers through its own mill: PillageBonus 3
-		// against the 2 rations it still lacks credits 1 ration to AAA.
+		// Both mills feed AAA, the nearest castle of P1 within supply_range
+		// (DDD's mill reaches it in three steps, through A1's own cell), so
+		// the player's stock holds 2 rations, all of it at AAA. A1, 2 steps
+		// away, is served before A2, 3 steps away: A1 takes the 1 ration its
+		// demand needs, and A2 is left with the 1 ration that its supplied
+		// strength of 2 still needs. A2 then recovers through its own mill:
+		// PillageBonus 3 against the 2 rations it still lacks credits 1
+		// ration to AAA.
 		for _, event := range resolution.Events {
 			if event.Type == EventTypeFamine && event.ArmyID == "A1" {
 				t.Errorf("A1 famine event = %#v, want A1 fed by the pool A2 left", event)
 			}
 		}
 		a2Event := famineEventForArmy(t, resolution.Events, "A2")
-		if !a2Event.SavedByPillage || a2Event.ResourceCredit != 1 || a2Event.CreditTerritoryID != "AAA" || a2Event.InfrastructureID != "I3" || a2Event.SourceID != "DDD" {
+		if !a2Event.SavedByPillage || a2Event.ResourceCredit != 1 || a2Event.CreditTerritoryID != "AAA" || a2Event.InfrastructureID != "I3" || a2Event.SourceID != "AAA" {
 			t.Errorf("A2 famine event = %#v, want recovery through its own mill crediting 1 ration to AAA", a2Event)
 		}
 		if ctxInfrastructurePresent(resolution.State, "I3") {
@@ -920,8 +980,11 @@ func TestResolveAssignedFamineTieBreaks(t *testing.T) {
 	// production instead comes from the adjacent mill at DDD, exactly
 	// matching the old base-production deficit of 1.
 	balance := testBalance()
-	balance.TerritoryIncome = 0
-	balance.VillageIncome = 0
+	balance.SeigneurialRent = 0
+	balance.OccupationIncome = 0
+	balance.VillageBonus = 0
+	balance.FiefCapitalBonus = 0
+	balance.VillageProduction = 0
 	resolution, err := Resolve(state, balance)
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
@@ -1167,10 +1230,10 @@ func TestResolveSupplyIsPureAndDeterministic(t *testing.T) {
 	if event := supplyEventForSource(t, first.Events, "AAA"); !reflect.DeepEqual(event.Rations, map[models.TerritoryID]int(nil)) {
 		t.Errorf("supply event rations = %#v, want no BBB ration", event.Rations)
 	}
-	// CCC has no eligible neighbor for its mill (it has none at all), so
-	// under #195 it self-supplies: its level-1 production exactly covers
-	// A2's deficit, and no famine or auto-pillage occurs.
-	if event := supplyEventForSource(t, first.Events, "CCC"); event.Production != 1 || event.Demand != 1 || event.StockConsumed != 0 {
+	// CCC has no village or castle in range for its mill (it has no neighbor
+	// at all), so it self-supplies: its level-1 production is credited to its
+	// own stock and A2 eats it, so no famine or auto-pillage occurs.
+	if event := supplyEventForSource(t, first.Events, "CCC"); event.Production != 1 || event.Demand != 1 || event.StockConsumed != 1 {
 		t.Errorf("CCC supply event = %#v, want the isolated mill to self-supply A2", event)
 	}
 	if hasFamineEvent(first.Events, "A2") {
@@ -1329,11 +1392,11 @@ func combatContenderForce(t *testing.T, events []Event, territoryID models.Terri
 	return 0
 }
 
-// TestControlledSupplySourcesExcludesOccupiedTerritory verifies that a
+// TestSupplyPlanExcludesOccupiedTerritory verifies that a
 // controlled settlement occupied against its controller is unusable as a
 // supply source by either the controller or the occupant (titres.md,
 // economie.md#portée-de-ravitaillement, #196).
-func TestControlledSupplySourcesExcludesOccupiedTerritory(t *testing.T) {
+func TestSupplyPlanExcludesOccupiedTerritory(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
@@ -1352,19 +1415,17 @@ func TestControlledSupplySourcesExcludesOccupiedTerritory(t *testing.T) {
 	validateTestState(t, state)
 
 	ctx := newResolutionContext(cloneGameState(state), testBalance())
-	for _, source := range controlledSupplySources(ctx, "P1") {
-		if source.territoryID == "AAA" {
-			t.Fatalf("P1 sources = %#v, want AAA excluded: it is occupied against its controller", source)
-		}
+	if _, listed := newSupplyPlan(ctx, "P1").sources["AAA"]; listed {
+		t.Fatalf("P1 sources list AAA, want it excluded: it is occupied against its controller")
 	}
-	if sources := controlledSupplySources(ctx, "P2"); len(sources) != 0 {
+	if sources := newSupplyPlan(ctx, "P2").sources; len(sources) != 0 {
 		t.Fatalf("P2 sources = %#v, want none: P2 only occupies AAA, it does not control it", sources)
 	}
 }
 
 // TestAbandonedVillageKeepsNeutralProduction checks #215's decision 3: once
 // released for lack of an anchor, a village keeps its status quo neutral
-// production (village_income into its own stock) exactly like one that was
+// production (village_production into its own stock) exactly like one that was
 // never claimed -- unlike a mill (see TestUnanchoredMillProducesNothing),
 // villages are deliberately not made inert.
 func TestAbandonedVillageKeepsNeutralProduction(t *testing.T) {
@@ -1394,7 +1455,7 @@ func TestAbandonedVillageKeepsNeutralProduction(t *testing.T) {
 	// runs: AAA is neutral by then, so it only earns the neutral village's
 	// own base production (VillageIncome), not the owned territory income
 	// (TerritoryIncome plus VillageIncome) it would have kept under A1.
-	stockAfterAbandonment := balance.VillageIncome
+	stockAfterAbandonment := balance.VillageProduction
 	if got := resolution.State.TerritoryStates["AAA"].Resources; got != stockAfterAbandonment {
 		t.Fatalf("AAA stock after turn 1 = %d, want %d (test setup drifted)", got, stockAfterAbandonment)
 	}
@@ -1403,19 +1464,20 @@ func TestAbandonedVillageKeepsNeutralProduction(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve after abandonment: %v", err)
 	}
-	if got, want := next.State.TerritoryStates["AAA"].Resources, stockAfterAbandonment+balance.VillageIncome; got != want {
+	if got, want := next.State.TerritoryStates["AAA"].Resources, stockAfterAbandonment+balance.VillageProduction; got != want {
 		t.Errorf("abandoned village stock = %d, want %d (turn 1's stock plus this turn's neutral production)", got, want)
 	}
 	event := supplyEventForSource(t, next.Events, "AAA")
-	if event.OwnerID != "" || event.Production != balance.VillageIncome {
-		t.Errorf("abandoned village supply event = %#v, want neutral base production %d", event, balance.VillageIncome)
+	if event.OwnerID != "" || event.Production != balance.VillageProduction {
+		t.Errorf("abandoned village supply event = %#v, want neutral base production %d", event, balance.VillageProduction)
 	}
 }
 
-// TestIsControlledDepotUnusableWhenOccupied verifies that a depot on a
-// territory occupied against its controller extends nobody's supply range
-// (titres.md, economie.md#portée-de-ravitaillement, #196).
-func TestIsControlledDepotUnusableWhenOccupied(t *testing.T) {
+// TestDepotOccupiedIsANodeOfTheOccupantOnly verifies that a depot on a
+// territory occupied against its controller is in no grid of its controller,
+// and a node of the occupant (titres.md, economie.md#portée-de-ravitaillement,
+// #196).
+func TestDepotOccupiedIsANodeOfTheOccupantOnly(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
@@ -1432,19 +1494,22 @@ func TestIsControlledDepotUnusableWhenOccupied(t *testing.T) {
 	validateTestState(t, state)
 
 	ctx := newResolutionContext(cloneGameState(state), testBalance())
-	if ctx.isControlledDepot("AAA", "P1", ctx.controllerNow) {
-		t.Errorf("isControlledDepot(P1) = true, want false: occupied against its controller")
+	if node, _ := ctx.gridNodeState("AAA", "P1", ctx.controllerNow); node {
+		t.Errorf("AAA is a node of P1's grid, want none: occupied against its controller")
 	}
-	if ctx.isControlledDepot("AAA", "P2", ctx.controllerNow) {
-		t.Errorf("isControlledDepot(P2) = true, want false: P2 only occupies, it does not control")
+	if node, cut := ctx.gridNodeState("AAA", "P1", ctx.controllerNow); node || !cut {
+		t.Errorf("AAA for its controller P1 = %v, %v, want a node cut off every grid", node, cut)
+	}
+	// The occupant has it as a node of its own: its stock is its to eat.
+	if node, _ := ctx.gridNodeState("AAA", "P2", ctx.controllerNow); !node {
+		t.Errorf("AAA is no node of P2, want one: P2 occupies it against its controller")
 	}
 }
 
-// TestIsControlledDepotUnusableWhenUnanchored checks #215: a depot outside
-// every fief and capital, once its owner's army leaves and no anchor keeps
-// it, no longer extends anyone's supply range -- isControlledDepot already
-// requires the player to control the territory, which it no longer does.
-func TestIsControlledDepotUnusableWhenUnanchored(t *testing.T) {
+// TestDepotIsNoGridNodeWhenUnanchored checks #215: a depot outside every fief
+// and capital, once its owner's army leaves and no anchor keeps it, is no
+// longer a node of anyone's grid: nobody controls the territory any more.
+func TestDepotIsNoGridNodeWhenUnanchored(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			territory("AAA", "AAA", "BBB"),
@@ -1466,8 +1531,8 @@ func TestIsControlledDepotUnusableWhenUnanchored(t *testing.T) {
 	}
 
 	ctx := newResolutionContext(cloneGameState(resolution.State), testBalance())
-	if ctx.isControlledDepot("AAA", "P1", ctx.controllerNow) {
-		t.Errorf("isControlledDepot(P1) = true, want false: released, no fief/capital/army anchor left")
+	if node, _ := ctx.gridNodeState("AAA", "P1", ctx.controllerNow); node {
+		t.Errorf("AAA is a node of P1's grid, want none: released, no fief/capital/army anchor left")
 	}
 }
 
@@ -1501,11 +1566,11 @@ func TestResolveFleeingArmyIsFedBySourceTheSameTurn(t *testing.T) {
 	}
 }
 
-// TestResolveDispersionReducesDemandTheSameTurn covers #208's acceptance
-// case: a dispersion executed this turn already reduces the pooled demand
+// TestResolveManeuverSplitReducesDemandTheSameTurn covers #208's acceptance
+// case: a maneuver split executed this turn already reduces the pooled demand
 // this same turn's ravitaillement resolves, since it runs on post-movement
 // positions.
-func TestResolveDispersionReducesDemandTheSameTurn(t *testing.T) {
+func TestResolveManeuverSplitReducesDemandTheSameTurn(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			supplyTerritory("AAA", "AAA", models.TerrainMountain, "BBB"),
@@ -1515,9 +1580,9 @@ func TestResolveDispersionReducesDemandTheSameTurn(t *testing.T) {
 	)
 	addNoble(state, "N1", "ONE", "P1", "AAA")
 	addChain(t, state, "A1", "N1", models.Order{
-		Type:             models.OrderTypeDisperse,
-		PositionID:       "AAA",
-		TargetIDs:        []models.TerritoryID{"AAA", "BBB"},
+		Type:       models.OrderTypeManeuver,
+		PositionID: "AAA",
+		TargetIDs:  []models.TerritoryID{"AAA", "BBB"}, Counts: []int{1, 1},
 		NobleAssignments: map[models.TerritoryID][]models.NobleCode{"AAA": {"ONE"}},
 	})
 	validateTestState(t, state)
@@ -1528,15 +1593,15 @@ func TestResolveDispersionReducesDemandTheSameTurn(t *testing.T) {
 	}
 	// Split into two one-troop armies (cost 1 each, not the size-2 army's
 	// cost 2), each fed by its own mountain terrain's single ration: the
-	// dispersion's lower pooled demand already applies this same turn.
+	// split's lower pooled demand already applies this same turn.
 	if hasFamineEvent(resolution.Events, "A1") {
-		t.Errorf("events = %#v, want the carrier fed after dispersing", resolution.Events)
+		t.Errorf("events = %#v, want the carrier fed after splitting", resolution.Events)
 	}
 	if hasFamineEvent(resolution.Events, "A2") {
-		t.Errorf("events = %#v, want the dispersed splinter fed too", resolution.Events)
+		t.Errorf("events = %#v, want the split group fed too", resolution.Events)
 	}
 	if !hasArmy(resolution.State, "A2") {
-		t.Fatal("dispersion should have created a second one-troop army at BBB")
+		t.Fatal("the maneuver should have created a second one-troop army at BBB")
 	}
 }
 
@@ -1551,14 +1616,16 @@ func TestResolveTransferFeedsRecipientTheSameTurn(t *testing.T) {
 			supplyTerritory("BBB", "BBB", models.TerrainMountain, "AAA"),
 		},
 		[]models.Army{
-			{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
-			{ID: "A2", OwnerID: "P1", TerritoryID: "BBB", Size: 3},
+			{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 3},
+			{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 3},
 		},
 	)
 	addNoble(state, "N1", "ONE", "P1", "AAA")
+	addSenderGrid(state, "AAA")
 	setTerritoryResources(state, "AAA", 10)
+	// The transfer lands on BBB, where A2 eats it as the stock of its own cell.
 	addChain(t, state, "A1", "N1", models.Order{
-		Type: models.OrderTypeTransfer, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}, Amount: 1,
+		Type: models.OrderTypeTransfer, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}, Amount: 4,
 	})
 	validateTestState(t, state)
 
@@ -1601,8 +1668,11 @@ func TestResolveFaminePillageRuinsFiefCapitalAndKeepsFief(t *testing.T) {
 	// with a non-negative gain, so CAP's castle is auto-pillaged and saves
 	// A1 from losing a troop.
 	balance := testBalance()
-	balance.TerritoryIncome = 0
-	balance.VillageIncome = 0
+	balance.SeigneurialRent = 0
+	balance.OccupationIncome = 0
+	balance.VillageBonus = 0
+	balance.FiefCapitalBonus = 0
+	balance.VillageProduction = 0
 	resolution, err := Resolve(state, balance)
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
@@ -1641,13 +1711,14 @@ func TestResolveFamineRecoveryByTransferClearsStarving(t *testing.T) {
 			// turn: a second consecutive deficit would trigger auto-pillage
 			// or troop loss, unless this turn's own ravitaillement covers it.
 			{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 2, Starving: true},
-			{ID: "A2", OwnerID: "P1", TerritoryID: "BBB", Size: 1},
+			{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1},
 		},
 	)
 	setTerritoryOwner(state, "AAA", "P1")
-	setTerritoryOwner(state, "BBB", "P1")
+	setTerritoryOwner(state, "BBB", "P2")
 	setTerritoryResources(state, "BBB", 1)
-	addNoble(state, "N2", "TWO", "P1", "BBB")
+	addNoble(state, "N2", "TWO", "P2", "BBB")
+	addSenderGrid(state, "BBB")
 	// A1's demand (armyCost(2)=2) outstrips AAA's single mountain ration (1)
 	// by exactly 1: A2's transfer of its stocked resource covers that last
 	// point before ravitaillement runs.

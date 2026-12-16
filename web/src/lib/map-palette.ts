@@ -4,15 +4,19 @@
  * this module is the only production file allowed to hold hex literals
  * (enforced by ESLint).
  */
-import type { Season } from '@/types'
+import type { Metal, Season, Tincture } from '@/types'
 
 // Terrain
 
 /** Common paper of the engraved map, shared by every territory. */
 export const MAP_PAPER_FILL = '#f1e6cb'
 
-/** Water of a river frontier (cartographie.md). */
-export const RIVER_BLUE = '#3d76a6'
+/** Shallow water of a lake: the paper of the map itself. */
+export const LAKE_WATER = MAP_PAPER_FILL
+/** Depth tints of a lake, from the shallows to the middle: ever darker, drifting towards blue-grey (never red). */
+export const LAKE_DEPTHS = ['#e5e2cd', '#d3d9c9', '#bfcfc6'] as const
+/** Contour lines of the inner rings of a lake. */
+export const LAKE_LINE = '#556b70'
 
 // Map canvas and shared ink/paper tones
 
@@ -112,6 +116,14 @@ export const SEASON_VEILS: Record<Season, { color: string; opacity: number }> = 
 }
 export const SNOW_STROKE = '#f8fbff'
 export const WINTER_ERROR_COLOR = '#c43b2a'
+/** Supply line of an army that asks nothing of the grid: neutral, no house colour (`ink-500`). */
+export const SUPPLY_NEUTRAL_COLOR = '#74644d'
+/**
+ * Red of the shortage text under an army that receives less than it demands
+ * (X/Y). The only red a supply layer uses, an explicit exception to the rule
+ * that colour only distinguishes the players.
+ */
+export const SUPPLY_SHORTAGE_RED = '#b3261e'
 export const WINTER_WARNING_COLOR = '#e07a30'
 
 // Markers
@@ -128,7 +140,6 @@ export const FORTIFICATION_WALL_FILL = '#b8b8b4'
 export const NEUTRAL_MARKER_FILL = '#fbf7ee'
 /** Capital crown over a castle (`brass-700`). */
 export const MARKER_BRASS = '#7d5a1c'
-export const FAMINE_MARKER_COLOR = '#8d321e'
 
 // Game icons
 
@@ -173,3 +184,23 @@ export const SEAL_WAX_DARK = '#6d1210'
 export const SEAL_WAX_RIM = '#8f2420'
 export const SEAL_WAX_SHADOW = '#4a0b0a'
 export const SEAL_LETTER = '#f6e7d0'
+
+/**
+ * The catalogue colour and metal of every tincture (charte graphique,
+ * "Teintures"), for the lobby's wish preview only: the game itself publishes
+ * the colour and the metal of each house.
+ */
+export const TINCTURE_INFO: Record<Tincture, { color: string; metal: Metal }> = {
+  gules: { color: '#b3322b', metal: 'argent' },
+  azure: { color: '#2b5c9e', metal: 'or' },
+  vert: { color: '#3f7d3c', metal: 'argent' },
+  purpure: { color: '#6e3f8f', metal: 'or' },
+  sable: { color: '#2f2b27', metal: 'or' },
+  tenne: { color: '#c8651b', metal: 'argent' },
+  celeste: { color: '#4fa3c7', metal: 'argent' },
+  murrey: { color: '#8c2f5a', metal: 'or' },
+  pers: { color: '#14285a', metal: 'or' },
+  rose: { color: '#c24a86', metal: 'argent' },
+  sanguine: { color: '#6e1a1a', metal: 'or' },
+  turquoise: { color: '#0e5f66', metal: 'or' },
+}

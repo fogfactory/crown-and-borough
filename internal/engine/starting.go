@@ -16,7 +16,7 @@ import (
 // without importing mapgen directly.
 const MinimumStartingDistance = mapgen.MinimumStartingDistance
 
-// startingOutpostTerritories selects count passable neighbours of startID to
+// startingOutpostTerritories selects count neighbours of startID across plain borders or marshes to
 // host a starting outpost army (#203): eligible neighbours are ones whose
 // terrain ration feeds their own 1-troop garrison (armyCost(1, ...)) on its
 // own, so a fresh outpost never starves before its owner can reinforce it.
@@ -31,8 +31,8 @@ func startingOutpostTerritories(state *models.GameState, startID models.Territor
 		id     models.TerritoryID
 		ration int
 	}
-	candidates := make([]candidate, 0, len(start.Adjacencies))
-	for _, neighborID := range start.Adjacencies {
+	candidates := make([]candidate, 0, len(start.Neighbors(models.ReachSupport)))
+	for _, neighborID := range start.Neighbors(models.ReachSupport) {
 		neighbor := territoryByID(state.Territories, neighborID)
 		ration := balance.RationTerrain[neighbor.Terrain]
 		if ration < cost {

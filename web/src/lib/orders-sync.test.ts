@@ -85,6 +85,8 @@ describe('compareOrders against the server version', () => {
   })
 
   it('sees a chain emptied locally as a difference', () => {
-    expect(compareOrders({ ...local, chains: {} }, server(sealed)).chains).toEqual({ JEA: true })
+    expect(compareOrders({ ...local, chains: {} }, server(sealed)).chains).toEqual({
+      JEA: true,
+    })
   })
 })

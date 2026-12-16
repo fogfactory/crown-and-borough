@@ -25,9 +25,16 @@ import {
   validateRhythmDraft,
   type RhythmDraft,
 } from '@/lib/rhythm'
+import {
+  calendarTurn,
+  internalYear,
+  remainingTurns,
+  remainingYears,
+  turnLabel,
+} from '@/lib/game-progress'
 import { normalizeGameSummary, useGameListSubscription } from '@/lib/subscription'
 import { useLanguage } from '@/i18n/LanguageContext'
-import type { GameSummary, Season } from '@/types'
+import type { GameSummary } from '@/types'
 
 // Refresh cadence of the game list when the live listener is unavailable.
 const GAME_LIST_POLL_INTERVAL_MS = 30_000
@@ -38,28 +45,6 @@ interface Invitation {
   inviteUrl: string
 }
 
-const seasonLabels: Record<Season, string> = {
-  spring: 'Spring',
-  summer: 'Summer',
-  autumn: 'Autumn',
-  winter: 'Winter',
-}
-
-function internalYear(turn: number, finished = false, yearCount = 10): number {
-  const year = Math.floor((turn - 1) / 4) + 1
-  return finished && turn > yearCount * 4 ? yearCount : year
-}
-
-function remainingYears(turn: number, finished = false, yearCount = 10): number {
-  if (finished) return 0
-  return Math.max(0, yearCount - internalYear(turn) + 1)
-}
-
-function remainingTurns(turn: number, finished = false, yearCount = 10): number {
-  if (finished) return 0
-  return Math.max(0, yearCount * 4 - turn + 1)
-}
-
 async function copyText(value: string): Promise<boolean> {
   if (!navigator.clipboard) return false
   await navigator.clipboard.writeText(value)
@@ -68,6 +53,12 @@ async function copyText(value: string): Promise<boolean> {
 
 function GameCard({ game }: { game: GameSummary }) {
   const { t } = useLanguage()
+  const position = {
+    year: game.year,
+    season: game.season,
+    yearCount: game.yearCount,
+    finished: game.status === 'finished',
+  }
   return (
     <Card className="border-line">
       <CardHeader className="pb-3">
@@ -78,29 +69,17 @@ function GameCard({ game }: { game: GameSummary }) {
             </CardTitle>
             <CardDescription className="mt-1 text-ink-500">
               {t('online.currentTurn', {
-                turn: game.turn,
-                season: seasonLabels[game.season],
+                turn: calendarTurn(position),
+                season: turnLabel(game, t),
               })}
             </CardDescription>
             <p className="mt-1 label-caps text-2xs font-bold text-brass-700">
-              {t('app.year', {
-                year:
-                  1000 +
-                  internalYear(game.turn, game.status === 'finished', game.yearCount),
-              })}
+              {t('app.year', { year: 1000 + internalYear(position) })}
             </p>
             <p className="mt-1 text-xs text-ink-500">
               {t('app.remainingYearsTurns', {
-                years: remainingYears(
-                  game.turn,
-                  game.status === 'finished',
-                  game.yearCount,
-                ),
-                turns: remainingTurns(
-                  game.turn,
-                  game.status === 'finished',
-                  game.yearCount,
-                ),
+                years: remainingYears(position),
+                turns: remainingTurns(position),
               })}
             </p>
             <p className="mt-1 font-mono text-xs text-ink-500">
@@ -259,6 +238,9 @@ function CreateGameForm({ onCreated }: { onCreated: (invitation: Invitation) => 
             onChange={(event) => setYears(Number(event.target.value))}
             className="w-24"
           />
+          <span className="block text-xs text-ink-500">
+            {t('home.gameYearsHint', { turns: years * 4 })}
+          </span>
         </label>
       </div>
       <label

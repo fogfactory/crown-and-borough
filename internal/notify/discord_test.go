@@ -299,7 +299,7 @@ func TestDiscordMentionsComeFromTheTemplateOnly(t *testing.T) {
 }
 
 func TestRenderNeutralizesVariables(t *testing.T) {
-	vars := DiscordVars{Game: "@everyone <@&99> {url} @here", Turn: 3, Season: models.SeasonWinter, URL: "https://app.example.test/games/g1"}
+	vars := DiscordVars{Game: "@everyone <@&99> {url} @here", Calendar: models.CalendarPosition{Turn: 3, Season: models.SeasonWinter, Phase: models.TurnPhaseWinter}, URL: "https://app.example.test/games/g1"}
 	content := RenderDiscordTemplate("{game} | {season} {turn} | {url}", store.NotificationLanguageEnglish, vars)
 	if strings.Contains(content, "@everyone") || strings.Contains(content, "@here") || strings.Contains(content, "<@&99>") {
 		t.Fatalf("content = %q", content)
