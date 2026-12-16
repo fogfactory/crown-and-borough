@@ -308,6 +308,17 @@ export function SelectedTerritoryDetails({
                   )}
                 </>
               )}
+              {occupied && controller && army && (
+                <span
+                  data-stock-consumer={army.owner}
+                  className="mt-0.5 block text-xs font-normal text-vermilion-700"
+                >
+                  {t('app.stockOccupied', {
+                    occupier: displayOwner(army.owner, ''),
+                    controller: displayOwner(controller, ''),
+                  })}
+                </span>
+              )}
             </dd>
           </>
         )}
@@ -799,7 +810,7 @@ export function SelectedTerritoryDetails({
                           >
                             {transferLine.reachable
                               ? t('app.transferReachable')
-                              : t('reports.reason.transfer_path_blocked')}
+                              : t('reports.reason.transfer_out_of_range')}
                           </p>
                           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-line/40 pt-2">
                             <dt className="text-ink-500">{t('app.sourceLabel')}</dt>

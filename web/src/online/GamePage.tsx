@@ -61,13 +61,18 @@ import {
   type VictorySimulationRequest,
 } from '@/lib/use-victory-simulation'
 import { useOrdersPreview, type OrdersPreviewRequest } from '@/lib/use-orders-preview'
-import { internalYear, ownerName, totalTurns } from '@/lib/game-progress'
+import {
+  calendarTurn,
+  internalYear,
+  ownerName,
+  totalTurns,
+  turnLabel,
+} from '@/lib/game-progress'
 import { useGameIntentions } from '@/lib/use-game-intentions'
 import { useDraftedProjection } from '@/lib/use-drafted-projection'
 import { useSupplyAndTransfer } from '@/lib/use-supply-and-transfer'
-import { SEASON_LABEL_KEYS, SEASON_TINT_BG } from '@/lib/season'
+import { SEASON_TINT_BG } from '@/lib/season'
 import { useIntentionLayers } from '@/lib/use-intention-layers'
-import { useLocalStorageState } from '@/lib/storage'
 import {
   normalizeGameSummary,
   normalizeStateData,
@@ -76,6 +81,7 @@ import {
 import { firebaseConfigured } from '@/lib/firebase'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type {
+  ArmsPreferences,
   GameSummary,
   GameViewDocument,
   MapData,
@@ -218,11 +224,6 @@ function Lobby({
           {summary.players.map((player) => (
             <li key={player.id} className="rounded-md bg-paper-100 px-3 py-2 text-sm">
               <div className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="size-3 shrink-0 rounded-full border border-ink-900/30"
-                  style={{ backgroundColor: player.color }}
-                />
                 <span className="min-w-0 flex-1 truncate">
                   {player.name || t('online.emptySlot')}
                   {player.accountName && player.accountName !== player.name && (
@@ -287,11 +288,6 @@ export function GamePage() {
   const [chatUnanswered, setChatUnanswered] = useState(0)
   const desktop = useIsDesktop()
   const [activePanel, setActivePanel] = useState<Panel>(desktop ? 'orders' : 'map')
-  const [showTerritoryColors, setShowTerritoryColors] = useLocalStorageState(
-    'cb.territoryColorsOverlay',
-    false,
-  )
-  const [showRegions, setShowRegions] = useLocalStorageState('cb.regionsOverlay', true)
   const [rulesNavigation, setRulesNavigation] = useState<{
     section: RulesSection
     key: number
@@ -306,11 +302,6 @@ export function GamePage() {
   // Bumped to reload the game: once an incognito game starts, after a rename.
   const [reloadKey, setReloadKey] = useState(0)
   const intentionLayers = useIntentionLayers()
-  const [showCalamities, setShowCalamities] = useLocalStorageState(
-    'cb.calamitiesOverlay',
-    true,
-  )
-  const [showCards, setShowCards] = useLocalStorageState('cb.cardsOverlay', true)
   const lastTurn = useRef<number | null>(null)
   const hydratedTurnRef = useRef<number | null>(null)
   const submittedOrdersContextRef = useRef<string | null>(null)
@@ -860,16 +851,18 @@ export function GamePage() {
     ? (map?.territories.find((territory) => territory.id === sourceTerritoryId) ?? null)
     : null
 
-  const { intentions, winterIntentions, intentionsColor } = useGameIntentions({
-    state,
-    map,
-    playerID,
-    preview,
-    winterText: ordersBody?.winter[0]?.lines ?? '',
-    spectator,
-    submittedOrders,
-    ownOrdersSealed: serverStatus === 'submitted' && !hasUnsavedChanges,
-  })
+  const { intentions, winterIntentions, intentionsColor, troopMarks } = useGameIntentions(
+    {
+      state,
+      map,
+      playerID,
+      preview,
+      winterText: ordersBody?.winter[0]?.lines ?? '',
+      spectator,
+      submittedOrders,
+      ownOrdersSealed: serverStatus === 'submitted' && !hasUnsavedChanges,
+    },
+  )
 
   useEffect(() => {
     if (!gameId || !hasSummary || !user) return
@@ -1124,6 +1117,16 @@ export function GamePage() {
     setSummaryFromAPI(normalizeGameSummary(detail, gameId, user.uid))
   }
 
+  const saveArmsPreferences = async (preferences: ArmsPreferences) => {
+    if (!gameId || !user) return
+    const detail = await apiRequest<Record<string, unknown>>(
+      tokenProvider,
+      `/api/games/${encodeURIComponent(gameId)}/arms-preferences`,
+      { method: 'PUT', body: JSON.stringify(preferences) },
+    )
+    setSummaryFromAPI(normalizeGameSummary(detail, gameId, user.uid))
+  }
+
   // The creator's confirmation may start the game: reload it then.
   const confirmLobby = async () => {
     if (!gameId || !user) return
@@ -1214,7 +1217,7 @@ export function GamePage() {
     // Firestore summary does not carry it.
     const lobby = summaryFromAPI?.lobby
     return (
-      <div className="mx-auto max-w-5xl space-y-4 py-8">
+      <div className="relative mx-auto min-h-0 w-full max-w-5xl flex-1 space-y-4 overflow-y-auto py-8">
         <Link
           to="/"
           className="inline-flex items-center gap-2 text-sm font-semibold text-brass-700"
@@ -1267,6 +1270,7 @@ export function GamePage() {
             houseName={lobby.houseName}
             onRename={renameHouse}
             onVote={voteForSeed}
+            onArmsPreferences={saveArmsPreferences}
             onConfirm={summary.canInvite ? confirmLobby : undefined}
           />
         )}
@@ -1344,9 +1348,9 @@ export function GamePage() {
           className="min-w-0 truncate text-sm font-semibold text-ink-900"
         >
           {t(desktop ? 'app.progress' : 'app.progressShort', {
-            season: t(SEASON_LABEL_KEYS[state.season]),
+            season: turnLabel(state, t),
             year: 1000 + internalYear(state),
-            turn: state.turn,
+            turn: calendarTurn(state),
             total: totalTurns(state, summary.yearCount),
           })}
         </p>
@@ -1565,16 +1569,10 @@ export function GamePage() {
                 eventMarks={linkState.eventMarks}
                 intentions={intentions}
                 winterIntentions={winterIntentions}
+                troopMarks={troopMarks}
                 intentionsColor={intentionsColor}
-                {...intentionLayers.forSeason(state.season)}
-                showTerritoryColors={showTerritoryColors}
-                onToggleTerritoryColors={setShowTerritoryColors}
-                showRegions={showRegions}
-                onToggleRegions={setShowRegions}
-                showCalamities={showCalamities}
-                onToggleCalamities={setShowCalamities}
-                showCards={showCards}
-                onToggleCards={setShowCards}
+                {...intentionLayers.forPhase(state.phase)}
+                transferLine={transferLine}
                 specialOrders={
                   specialDraft.trim() !== '' && playerID
                     ? [{ player: playerID, text: specialDraft }]
@@ -1592,7 +1590,12 @@ export function GamePage() {
               }
               reportLabelExtra={
                 report ? (
-                  <span className="text-ink-500">· {report.header.turn}</span>
+                  <span className="text-ink-500">
+                    ·{' '}
+                    {report.header.phase === 'candidacy'
+                      ? turnLabel(report.header, t)
+                      : calendarTurn(report.header)}
+                  </span>
                 ) : null
               }
               footer={
@@ -1607,6 +1610,10 @@ export function GamePage() {
                     submitting={submitting}
                     error={actionError}
                     locked={deadlinePassed}
+                    required={
+                      summary.players.find((player) => player.id === playerID)
+                        ?.required ?? true
+                    }
                     onSketch={() => void submitOrders('sketch')}
                     onSeal={() => void submitOrders('seal')}
                     onBreakSeal={() => void submitOrders('unseal')}

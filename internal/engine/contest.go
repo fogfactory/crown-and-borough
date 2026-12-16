@@ -7,7 +7,6 @@ import "github.com/fogfactory/crown-and-borough/internal/models"
 type contestState struct {
 	active    map[models.ArmyID]bool
 	dislodged map[models.ArmyID]bool
-	vacated   map[models.ArmyID]bool
 	cuts      map[models.ArmyID]bool
 	results   map[models.TerritoryID]contestResult
 }
@@ -34,17 +33,13 @@ type dislodgedArmy struct {
 	nobleIDs         []models.NobleID
 }
 
-// resolveContests adjudicates every attack, join and dispersion of the turn
-// (see adjudicator), then records the combats, their events and the outcome
-// of every attack. Joins and dispersions are executed later from the settled
-// contest.
+// resolveContests adjudicates every attack of the turn (see adjudicator), then
+// records the combats, their events and the outcome of every attack.
 func resolveContests(ctx *resolutionContext) (err error) {
-	ctx.facts = settledFacts{ctx: ctx}
 	if len(ctx.attacks) == 0 {
 		ctx.contest = contestState{
 			active:    map[models.ArmyID]bool{},
 			dislodged: map[models.ArmyID]bool{},
-			vacated:   map[models.ArmyID]bool{},
 			cuts:      map[models.ArmyID]bool{},
 			results:   map[models.TerritoryID]contestResult{},
 		}
@@ -77,6 +72,7 @@ func resolveContests(ctx *resolutionContext) (err error) {
 	ctx.dislodgeBeatenRebels()
 	ctx.emitCombatEvents()
 	ctx.applyContestOutcomes()
+	ctx.settleSacrifices(adj)
 	return nil
 }
 
@@ -86,7 +82,6 @@ func (adj *adjudicator) settledContest() contestState {
 	contest := contestState{
 		active:    make(map[models.ArmyID]bool, len(ctx.attacks)),
 		dislodged: make(map[models.ArmyID]bool),
-		vacated:   make(map[models.ArmyID]bool),
 		cuts:      make(map[models.ArmyID]bool),
 		results:   adj.contestResults(),
 	}
@@ -97,14 +92,6 @@ func (adj *adjudicator) settledContest() contestState {
 	}
 	for _, armyID := range sortedArmyMap(ctx.attacks) {
 		contest.active[armyID] = !contest.dislodged[armyID]
-		if adj.moves(armyID) {
-			contest.vacated[armyID] = true
-		}
-	}
-	for _, armyID := range sortedArmyMap(adj.peaceful) {
-		if adj.departs(armyID) {
-			contest.vacated[armyID] = true
-		}
 	}
 	for _, supportID := range sortedArmyMap(ctx.supports) {
 		if adj.staticCuts[supportID] || contest.dislodged[supportID] {
@@ -123,14 +110,14 @@ func (adj *adjudicator) contestResults() map[models.TerritoryID]contestResult {
 	results := make(map[models.TerritoryID]contestResult, len(adj.attacksByTarget))
 	for _, territoryID := range sortedTerritoryMap(adj.attacksByTarget) {
 		defender := ctx.startArmyAt(territoryID)
-		present := defender != nil && adj.stays(defender.ID)
+		present := defender != nil && !adj.moves(defender.ID)
 		result := contestResult{territoryID: territoryID}
 		if present || !ctx.castleOwnedByAllAttackers(territoryID) {
 			result.castleBonus = ctx.fortificationBonus(territoryID)
 		}
 		result.baseDefense, result.defense = result.castleBonus, result.castleBonus
 		defenderOwnerID := models.PlayerID("")
-		if defender != nil && !adj.departs(defender.ID) && !adj.dislodged(defender.ID) {
+		if defender != nil && !adj.dislodged(defender.ID) {
 			defenderOwnerID = defender.OwnerID
 		}
 		defenderNobleBonus := 0
@@ -158,7 +145,8 @@ func (adj *adjudicator) contestResults() map[models.TerritoryID]contestResult {
 			attacker := ctx.startArmiesByID[armyID]
 			result.contenders = append(result.contenders, CombatContender{
 				ArmyID: armyID, OwnerID: attacker.OwnerID, Force: force, NobleBonus: nobleCommandBonus(ctx, attacker),
-				Supported: force - ctx.attacks[armyID].size - nobleCommandBonus(ctx, attacker),
+				Stake:     ctx.attacks[armyID].stake,
+				Supported: force - ctx.attacks[armyID].size - ctx.attacks[armyID].stake - nobleCommandBonus(ctx, attacker),
 				Tunnel:    ctx.tunneledAttacks[armyID],
 			})
 			if adj.moves(armyID) {
@@ -300,26 +288,6 @@ func (ctx *resolutionContext) applyContestOutcomes() {
 		}
 		if ctx.contest.dislodged[record.armyID] {
 			record.fail("dislodged")
-			if record.pendingDisperse {
-				ctx.clearPendingDisperse(record)
-			}
-			continue
-		}
-		executionArmyID := record.executionArmyID
-		if ctx.contest.dislodged[executionArmyID] {
-			if record.pendingDisperse {
-				record.invalidate("disperse_residual_dislodged")
-				ctx.clearPendingDisperse(record)
-				continue
-			}
-			record.fail("dislodged")
-			continue
-		}
-		if ctx.cancelledPeaceful[armyID] {
-			record.fail("attacked_origin")
-			if record.pendingDisperse {
-				ctx.clearPendingDisperse(record)
-			}
 			continue
 		}
 		attack := ctx.attacks[armyID]
@@ -333,11 +301,5 @@ func (ctx *resolutionContext) applyContestOutcomes() {
 		} else {
 			record.fail("combat_lost")
 		}
-	}
-}
-
-func (ctx *resolutionContext) clearPendingDisperse(record *orderRecord) {
-	if chain := ctx.chainsByID[record.chainID]; chain != nil {
-		chain.PendingDisperse = nil
 	}
 }

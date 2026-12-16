@@ -33,7 +33,8 @@ func TestForecastMillIncomeCreditsAdjacentSettlement(t *testing.T) {
 
 // TestForecastMillIncomeCreditsSingleDestination checks #195's fix: a mill
 // adjacent to both a controlled castle and a controlled village under the
-// same control credits its production to the castle only, never doubling up.
+// same control credits its production to the village only, never doubling up.
+// The forecast also counts the village's own production (1 R).
 func TestForecastMillIncomeCreditsSingleDestination(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
@@ -54,8 +55,8 @@ func TestForecastMillIncomeCreditsSingleDestination(t *testing.T) {
 	validateTestState(t, state)
 
 	totals := ForecastMillIncome(state, testBalance())
-	if totals["P1"] != 3 {
-		t.Fatalf("mill income = %#v, want 3 credited once, to the castle only", totals)
+	if totals["P1"] != 4 {
+		t.Fatalf("mill income = %#v, want 3 mill R credited once, to the village, plus its own 1 R", totals)
 	}
 }
 

@@ -35,15 +35,13 @@ import {
   CALAMITY_KINDS,
   formatCardLabel,
   formatCardName,
-  nobleCardHelp,
   nobleCardName,
   shortCode,
-  specialCardHelp,
 } from '@/lib/card-hand'
 import { isSettlement } from '@/lib/supply'
-import { CardPictogram } from '@/components/CardPictogram'
 import { DeckContents, type DeckCard } from '@/components/DeckContents'
 import { HandFan, type FanCard } from '@/components/HandFan'
+import { nobleCardFace, specialCardFace } from '@/components/CardFaces'
 import { SEASON_LABEL_KEYS } from '@/lib/season'
 import {
   mapPreviewErrors,
@@ -53,6 +51,7 @@ import {
   type DraftWarnings,
 } from '@/lib/draft-errors'
 import type { OrdersBody, OrdersDrafts } from '@/lib/orders-body'
+import { WinterLineDetails } from '@/components/WinterLineDetails'
 import { appendDraftLine, draftLines } from '@/lib/winter-draft'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey, Translate } from '@/i18n/messages'
@@ -68,6 +67,7 @@ import type {
   Region,
   Territory,
   StateData,
+  TroopCapStatus,
   VoiceSource,
 } from '@/types'
 
@@ -103,17 +103,18 @@ const MARRIAGE_EXCLUDED_DIGNITIES: Dignity[] = [
   'd_arc',
   'abbess',
   'herbalist',
-  'chevalier_d_eon',
+  'd_eon',
 ]
 
 // A lady dignity needs a lady; the bastard is open to any noble.
 // Dignities only their owner knows (the others see a lady without them).
 const HIDDEN_DIGNITIES: Dignity[] = [
-  'chevalier_d_eon',
+  'd_eon',
   'correspondent',
   'spy',
   'poisoner',
   'witch',
+  'enchantress',
 ]
 
 function isHiddenDignity(dignity: Dignity): boolean {
@@ -166,6 +167,65 @@ function canReceiveCardinalCard(
         fields[3] === 'CAR')
     )
   })
+}
+
+/**
+ * Troops against the cap of the house (specs/plafond-troupes.md): at rest, then
+ * after the drafted winter sheet, with the troops that would vanish.
+ */
+function TroopCapLine({
+  t,
+  status,
+  after,
+}: {
+  t: Translate
+  status?: TroopCapStatus
+  after?: {
+    cap: number
+    total: number
+    vanish: number
+    marked?: Record<string, number>
+  } | null
+}) {
+  if (!status) return null
+  const marked = Object.values(status.marked ?? {}).reduce((sum, count) => sum + count, 0)
+  const shown = after ? after : { ...status, vanish: marked }
+  const over = shown.vanish > 0
+  const list = Object.entries((after ? after.marked : status.marked) ?? {}).sort(
+    ([a], [b]) => a.localeCompare(b),
+  )
+  return (
+    <div>
+      <p
+        role="status"
+        aria-live="polite"
+        data-testid="troop-cap"
+        className={`text-xs font-semibold ${over ? 'text-vermilion-700' : 'text-success-700'}`}
+      >
+        {over
+          ? t('orders.troopCapOver', {
+              total: shown.total,
+              cap: shown.cap,
+              vanish: shown.vanish,
+            })
+          : t('orders.troopCap', { total: shown.total, cap: shown.cap })}
+      </p>
+      {list.length > 0 && (
+        <details data-testid="troop-cap-marked" className="mt-1 text-xs text-ink-700">
+          <summary className="cursor-pointer font-semibold">
+            {t('orders.troopCapMarked', { count: list.length })}
+          </summary>
+          <ul className="mt-1 list-disc pl-5">
+            {list.map(([territory, count]) => (
+              <li key={territory}>
+                {t('orders.troopCapMarkedArmy', { territory, count })}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
 }
 
 function ownedNobles(state: StateData, player: PlayerId): Noble[] {
@@ -367,6 +427,7 @@ function EditorZone({
         placeholder={placeholder}
         aria-label={ariaLabel}
         className={className}
+        lineNumbers
         suggest={suggest}
         onCodeTyped={follow}
       />
@@ -496,7 +557,9 @@ function draftMentionsCard(draft: string, code: string): boolean {
   return draftLines(draft).some((line) => {
     const fields = line.split(/\s+/)
     return (
-      (fields[0] === 'R' && fields[1] === 'N' && fields[2] === upper) ||
+      (fields[0] === 'R' &&
+        fields[1] === 'N' &&
+        (fields[2] === upper || fields[4] === upper)) ||
       (fields[0] === 'D' && fields[1] === 'N' && fields[3] === upper) ||
       (fields[0] === 'D' && fields[1] === 'C' && fields[2] === upper)
     )
@@ -519,7 +582,7 @@ function NobleCardActions({
   regions: Region[]
   winterDraft: string
   onWinterChange: (text: string) => void
-  /** Outside winter only cards can be played: no discard. */
+  /** Action seasons: the cards are played and discarded with the special orders. */
   cardsOnly?: boolean
 }) {
   const { t } = useLanguage()
@@ -529,6 +592,13 @@ function NobleCardActions({
     ? draftClaimCount(winterDraft) >= claimCardCount
     : draftMentionsCard(winterDraft, card.code)
   const isDignity = card.kind === 'dignity'
+  // The Éon card is played with the lady card it hides (`R N CCC XXX EON`),
+  // never on its own.
+  const isEon = card.dignity === 'd_eon'
+  const eonCard =
+    card.kind === 'noble' && card.sex === 'female'
+      ? (state.nobleHand ?? []).find((other) => other.dignity === 'd_eon')
+      : undefined
   const needsRegion = card.dignity === 'abbess'
   // A visible dignity can be played on any eligible noble, an opponent's
   // included (own nobles first); a claim needs one of the player's own nobles as heir.
@@ -618,7 +688,7 @@ function NobleCardActions({
           },
         ]
   const missingOptions = fields.some((field) => field.options?.length === 0)
-  const buildOrder = (values: Record<string, string>) => {
+  const buildOrder = (values: Record<string, string>, withEon = false) => {
     if (isClaim) {
       if (!values.heir || !values.target) return null
       return {
@@ -642,8 +712,8 @@ function NobleCardActions({
     }
     if (!values.territory) return null
     return {
-      line: `R N ${card.code} ${values.territory}`,
-      comment: t('orders.comment.recruit', {
+      line: `R N ${card.code} ${values.territory}${withEon ? ` ${eonCard?.code}` : ''}`,
+      comment: t(withEon ? 'orders.comment.recruitEon' : 'orders.comment.recruit', {
         name: card.name ?? card.code,
         territory: values.territory,
       }),
@@ -651,7 +721,7 @@ function NobleCardActions({
   }
   return (
     <>
-      {missingOptions ? (
+      {isEon ? null : missingOptions ? (
         <span className="text-xs italic text-ink-500">{t('hand.noTarget')}</span>
       ) : (
         <OrderLauncher
@@ -663,7 +733,17 @@ function NobleCardActions({
           onConfirm={(line) => onWinterChange(appendDraftLine(winterDraft, line))}
         />
       )}
-      {!cardsOnly && (
+      {eonCard && !missingOptions && (
+        <OrderLauncher
+          label={t('hand.playWithEon')}
+          title={t('hand.playWithEonTitle', { name: card.name ?? card.code })}
+          disabled={used || draftMentionsCard(winterDraft, eonCard.code)}
+          fields={fields}
+          buildOrder={(values) => buildOrder(values, true)}
+          onConfirm={(line) => onWinterChange(appendDraftLine(winterDraft, line))}
+        />
+      )}
+      {cardsOnly && (
         <Button
           type="button"
           variant="outline"
@@ -687,9 +767,9 @@ function NobleCardActions({
 }
 
 /**
- * Controls of a special card of the hand: in winter, play the cards played in
- * every season and discard (`D C KIND`); in an action season, the card's own
- * play orders.
+ * Controls of a special card of the hand: in an action season, the card's own
+ * play orders and its discard (`D C KIND`); in winter, only the cards played
+ * on the winter sheet.
  */
 function SpecialCardActions({
   state,
@@ -719,24 +799,44 @@ function SpecialCardActions({
   const { t } = useLanguage()
   if (cardsOnly) {
     if (specialDraft === undefined || !onSpecialChange) return null
+    const card = formatCardLabel(kind, t)
+    const code = shortCode(kind)
+    const discarded = draftDiscardCount(draftLines(specialDraft), code)
+    const cardLabel = copies > 1 ? `${card} ×${copies}` : card
     return (
-      <SpecialCardOrders
-        only={kind}
-        state={state}
-        player={player}
-        mapTerritories={mapTerritories}
-        regions={regions}
-        draft={specialDraft}
-        onChange={onSpecialChange}
-      />
+      <>
+        <SpecialCardOrders
+          only={kind}
+          state={state}
+          player={player}
+          mapTerritories={mapTerritories}
+          regions={regions}
+          draft={specialDraft}
+          onChange={onSpecialChange}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={discarded >= copies}
+          title={t('orders.discardSpecialCard', { card: cardLabel })}
+          onClick={() =>
+            onSpecialChange(
+              appendDraftLine(
+                specialDraft,
+                `D C ${code} # ${t('orders.comment.discardSpecial', { card })}`,
+              ),
+            )
+          }
+        >
+          {t('hand.discard')}
+        </Button>
+      </>
     )
   }
-  const card = formatCardLabel(kind, t)
-  const code = shortCode(kind)
-  const discarded = draftDiscardCount(draftLines(winterDraft), code)
-  const cardLabel = copies > 1 ? `${card} ×${copies}` : card
-  // The Assassination and Justice cards are played in every season, winter
-  // included: the label is the button that plays them.
+  // Only the Assassination and Justice cards are played in winter, from the
+  // winter sheet: the label is the button that plays them. Nothing is
+  // discarded or drawn in winter.
   const launcherProps = {
     state,
     t,
@@ -745,56 +845,9 @@ function SpecialCardActions({
     add: (line: string) => onWinterChange(appendDraftLine(winterDraft, line)),
     label: t('hand.play'),
   }
-  const playButton =
-    kind === 'assassination'
-      ? assassinationLauncher({ ...launcherProps, player })
-      : kind === 'justice'
-        ? justiceLauncher(launcherProps)
-        : null
-  return (
-    <>
-      {playButton}
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={discarded >= copies}
-        title={t('orders.discardSpecialCard', { card: cardLabel })}
-        onClick={() =>
-          onWinterChange(
-            appendDraftLine(
-              winterDraft,
-              `D C ${code} # ${t('orders.comment.discardSpecial', { card })}`,
-            ),
-          )
-        }
-      >
-        {t('hand.discard')}
-      </Button>
-    </>
-  )
-}
-
-/** What a special card shows, in the hand and in the deck popover alike. */
-function specialCardFace(kind: CardKind, t: Translate) {
-  return {
-    family: 'special' as const,
-    name: formatCardName(kind, t),
-    code: shortCode(kind),
-    icon: <CardPictogram kind={kind} />,
-    help: specialCardHelp(kind, t),
-  }
-}
-
-/** What a card of the noble deck shows, in the hand and in the deck popover alike. */
-function nobleCardFace(card: NobleCard, t: Translate) {
-  return {
-    family: card.kind === 'dignity' ? ('dignity' as const) : ('noble' as const),
-    name: nobleCardName(card, t),
-    code: card.code,
-    icon: <CardPictogram kind={card.kind} />,
-    help: nobleCardHelp(card, t),
-  }
+  if (kind === 'assassination') return assassinationLauncher({ ...launcherProps, player })
+  if (kind === 'justice') return justiceLauncher(launcherProps)
+  return null
 }
 
 /**
@@ -824,7 +877,7 @@ function HandSection({
   /** Action seasons: the special-card sheet, where special cards are played. */
   specialDraft?: string
   onSpecialChange?: (text: string) => void
-  /** Outside winter: play the cards of the hand, no draw nor discard. */
+  /** Action seasons: play, draw and discard with the special orders. */
   cardsOnly?: boolean
   onOpenRules?: (section: RulesSection) => void
 }) {
@@ -832,19 +885,22 @@ function HandSection({
   const hand = state.nobleHand ?? []
   const deckSize = state.nobleDeckSize ?? 0
   const specialDeckSize = state.specialDeckSize ?? 0
-  // Outside winter the card orders of the noble deck are typed with the
-  // special orders; in winter they share the winter sheet.
+  // Outside winter the card orders of the noble deck, the draw and the
+  // discards are typed with the special orders; in winter the card orders share
+  // the winter sheet and nothing is drawn nor discarded.
   const cardDraft = cardsOnly ? (specialDraft ?? '') : winterDraft
-  const onCardDraftChange = cardsOnly ? (onSpecialChange ?? onWinterChange) : onWinterChange
-  const drawn = draftHasNobleDraw(winterDraft)
+  const onCardDraftChange = cardsOnly
+    ? (onSpecialChange ?? onWinterChange)
+    : onWinterChange
+  const drawn = draftHasNobleDraw(cardDraft)
   const handLimit = state.handLimit ?? DEFAULT_HAND_LIMIT
   const specialHand = state.specialHand ?? []
   const specialKinds = [...new Set(specialHand)]
   const specialCount = specialHand.length
   const handFull =
-    specialCount + hand.length - draftNobleDiscardCount(winterDraft) >= handLimit
+    specialCount + hand.length - draftNobleDiscardCount(cardDraft) >= handLimit
   const drawDisabled = drawn || deckSize === 0 || handFull
-  const lines = draftLines(winterDraft)
+  const lines = draftLines(cardDraft)
   // The deck contents never change with a draft keystroke: build them once per
   // state and language, not on every render.
   const specialDeckCards = useMemo<DeckCard[]>(
@@ -925,17 +981,6 @@ function HandSection({
         titleClassName="font-display text-base font-semibold text-ink-700"
       />
       <CalamityWarnings state={state} />
-      {(state.spiedHands ?? []).map((spied) => (
-        <p key={spied.player} className="text-xs font-medium text-ink-700">
-          {t('orders.spiedHand', {
-            player: ownerName(spied.player, state),
-            cards: [
-              ...spied.specialHand.map((kind) => t(`card.${kind}` as MessageKey)),
-              ...spied.nobleHand.map((card) => card.name ?? card.code),
-            ].join(', '),
-          })}
-        </p>
-      ))}
       {(state.calamityForecast ?? []).length > 0 && (
         <p className="text-xs font-medium text-warning-700">
           {t('orders.calamityForecast', {
@@ -970,22 +1015,22 @@ function HandSection({
                 {t('deck.hand', { count: specialCount + hand.length, limit: handLimit })}
               </span>
             </span>
-            {!cardsOnly && (
+            {cardsOnly && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 disabled={drawDisabled}
-                onClick={() => onWinterChange(appendDraftLine(winterDraft, 'T N'))}
+                onClick={() => onCardDraftChange(appendDraftLine(cardDraft, 'T N'))}
               >
                 {t('orders.nobleDraw')}
               </Button>
             )}
-            {!cardsOnly && drawn && <span>{t('orders.nobleDrawUsed')}</span>}
-            {!cardsOnly && !drawn && deckSize === 0 && (
+            {cardsOnly && drawn && <span>{t('orders.nobleDrawUsed')}</span>}
+            {cardsOnly && !drawn && deckSize === 0 && (
               <span className="text-warning-700">{t('orders.nobleDeckEmpty')}</span>
             )}
-            {!cardsOnly && !drawn && deckSize > 0 && handFull && (
+            {cardsOnly && !drawn && deckSize > 0 && handFull && (
               <span className="text-warning-700">{t('orders.nobleHandFull')}</span>
             )}
           </div>
@@ -1021,13 +1066,20 @@ function voiceSourceLabel(source: VoiceSource, t: Translate): string {
   })
 }
 
+/**
+ * The elections of the winter. During the candidacy turn the section offers the
+ * candidacies (K) alone; in winter it offers the votes (V) alone, among the
+ * declared candidates.
+ */
 function OpenElectionsSection({
   state,
+  phase,
   winterDraft,
   onWinterChange,
   onOpenRules,
 }: {
   state: StateData
+  phase: 'candidacy' | 'vote'
   winterDraft: string
   onWinterChange: (value: string) => void
   onOpenRules?: (section: RulesSection) => void
@@ -1063,16 +1115,10 @@ function OpenElectionsSection({
           const seat = election.seat ?? ''
           const orderLine = (verb: 'K' | 'V', code: string) =>
             noSeat ? `${verb} ${kind} ${code}` : `${verb} E ${code} ${seat}`
+          // A noble stands once per election: those already in the draft are left out.
           const filable = election.candidates.filter(
             (candidate) => !lines.includes(orderLine('K', candidate.code).toUpperCase()),
           )
-          // One vote per election: the box is greyed out without a voice or
-          // once a vote is already in the draft.
-          const castsVote = (line: string) =>
-            noSeat
-              ? line.startsWith(`V ${kind} `)
-              : line.startsWith('V E ') && line.endsWith(` ${seat.toUpperCase()}`)
-          const canVote = election.voices > 0 && !lines.some(castsVote)
           return (
             <details
               key={`${election.kind}-${election.region ?? ''}`}
@@ -1094,7 +1140,16 @@ function OpenElectionsSection({
                       ? t('orders.electionPopeRule', { required: election.required ?? 0 })
                       : t('orders.electionBishopRule', { seat })}
                 </p>
-                {isKing && (
+                <p className="font-mono text-winter-700">
+                  {phase === 'candidacy'
+                    ? t('orders.electionCandidacyOrder', {
+                        order: noSeat ? `K ${kind} NNN` : `K E NNN ${seat}`,
+                      })
+                    : t('orders.electionVoteOrder', {
+                        order: noSeat ? `V ${kind} NNN` : `V E NNN ${seat}`,
+                      })}
+                </p>
+                {isKing && phase === 'vote' && (
                   <p className="text-winter-700">
                     {t('orders.electionKingClergy', {
                       count: election.voiceSources.filter((source) => source.title)
@@ -1108,119 +1163,123 @@ function OpenElectionsSection({
                     })}
                   </p>
                 )}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span
-                      tabIndex={0}
-                      className="inline-block cursor-help border-b border-dotted border-winter-700 font-medium"
-                    >
-                      {t('orders.electionVoices', { voices: election.voices })}
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent className="flex-col items-start">
-                    {election.voiceSources.length === 0 ? (
-                      <span>{t('orders.electionNoVoice')}</span>
-                    ) : (
-                      election.voiceSources.map((source, index) => (
-                        <span key={index}>{voiceSourceLabel(source, t)}</span>
-                      ))
-                    )}
-                  </TooltipContent>
-                </Tooltip>
-                <div className="flex flex-wrap gap-1.5">
-                  <OrderLauncher
-                    label={t('orders.electionCandidacyLaunch')}
-                    title={`${t('orders.electionCandidacyLaunch')} · ${
-                      isKing
-                        ? t('orders.electionKingHeading')
-                        : isPope
-                          ? t('orders.electionPopeHeading')
-                          : name
-                    }`}
-                    disabled={filable.length === 0}
-                    fields={[
-                      {
-                        key: 'noble',
-                        label: t('orders.field.candidate'),
-                        options: filable.map((candidate) => ({
-                          value: candidate.code,
-                          label: `${candidate.name} (${candidate.code})`,
-                        })),
-                      },
-                      {
-                        key: 'voteForMe',
-                        label: t('orders.electionVoteForMe'),
-                        checkbox: true,
-                        disabled: !canVote,
-                      },
-                    ]}
-                    buildOrder={(values) => {
-                      const candidate = filable.find(
-                        (entry) => entry.code === values.noble,
-                      )
-                      if (!candidate) return null
-                      return {
-                        line: orderLine('K', candidate.code),
-                        comment: t('orders.electionCandidacyComment', {
-                          name: candidate.name,
-                        }),
-                        extra:
-                          canVote && values.voteForMe === 'true'
-                            ? {
-                                line: orderLine('V', candidate.code),
-                                comment: t('orders.comment.vote', {
-                                  name: candidate.name,
-                                }),
-                              }
-                            : undefined,
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span
+                        tabIndex={0}
+                        className="inline-block cursor-help border-b border-dotted border-winter-700 font-medium"
+                      >
+                        {t('orders.electionVoices', { voices: election.voices })}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent className="flex-col items-start">
+                      {election.voiceSources.length === 0 ? (
+                        <span>{t('orders.electionNoVoice')}</span>
+                      ) : (
+                        election.voiceSources.map((source, index) => (
+                          <span key={index}>{voiceSourceLabel(source, t)}</span>
+                        ))
+                      )}
+                    </TooltipContent>
+                  </Tooltip>
+                  {phase === 'candidacy' && (
+                    <OrderLauncher
+                      label={t('orders.electionCandidacyLaunch')}
+                      title={`${t('orders.electionCandidacyLaunch')} · ${
+                        isKing
+                          ? t('orders.electionKingHeading')
+                          : isPope
+                            ? t('orders.electionPopeHeading')
+                            : name
+                      }`}
+                      disabled={filable.length === 0}
+                      fields={[
+                        {
+                          key: 'noble',
+                          label: t('orders.field.candidate'),
+                          options: filable.map((candidate) => ({
+                            value: candidate.code,
+                            label: `${candidate.name} (${candidate.code})`,
+                          })),
+                        },
+                      ]}
+                      buildOrder={(values) => {
+                        const candidate = filable.find(
+                          (entry) => entry.code === values.noble,
+                        )
+                        if (!candidate) return null
+                        return {
+                          line: orderLine('K', candidate.code),
+                          comment: t('orders.electionCandidacyComment', {
+                            name: candidate.name,
+                          }),
+                        }
+                      }}
+                      onConfirm={(line) =>
+                        onWinterChange(appendDraftLine(winterDraft, line))
                       }
-                    }}
-                    onConfirm={(line) =>
-                      onWinterChange(appendDraftLine(winterDraft, line))
-                    }
-                  />
-                  <OrderLauncher
-                    label={t('orders.electionVoteLaunch')}
-                    title={`${t('orders.electionVoteLaunch')} · ${
-                      isKing
-                        ? t('orders.electionKingHeading')
-                        : isPope
-                          ? t('orders.electionPopeHeading')
-                          : name
-                    }`}
-                    disabled={election.voices === 0 || election.eligible.length === 0}
-                    fields={[
-                      {
-                        key: 'noble',
-                        label: t('orders.field.votedCandidate'),
-                        options: election.eligible.map((candidate) => ({
-                          value: candidate.code,
-                          label: `${candidate.name} (${candidate.code}) · ${
-                            state.players.find((entry) => entry.id === candidate.owner)
-                              ?.name ?? candidate.owner
-                          }`,
-                        })),
-                      },
-                    ]}
-                    buildOrder={(values) => {
-                      const code = values.noble.trim().toUpperCase()
-                      if (!/^[A-Z]{3}$/.test(code)) return null
-                      return {
-                        line: orderLine('V', code),
-                        comment: t('orders.comment.vote', {
-                          name:
-                            state.nobles.find((noble) => noble.code === code)?.name ??
-                            code,
-                        }),
-                      }
-                    }}
-                    onConfirm={(line) =>
-                      onWinterChange(appendDraftLine(winterDraft, line))
-                    }
-                  />
+                    />
+                  )}
                 </div>
-                {election.candidates.length === 0 && (
+                {phase === 'candidacy' && election.candidates.length === 0 && (
                   <p className="text-winter-700">{t('orders.electionNoCandidate')}</p>
+                )}
+                {phase === 'vote' && (
+                  <>
+                    <p data-election-candidates className="text-winter-700">
+                      {t('orders.electionDeclared', {
+                        candidates: election.eligible
+                          .map(
+                            (candidate) =>
+                              `${candidate.name} (${candidate.code}) · ${ownerName(candidate.owner, state)}`,
+                          )
+                          .join(', '),
+                      })}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <OrderLauncher
+                        label={t('orders.electionVoteLaunch')}
+                        title={`${t('orders.electionVoteLaunch')} · ${
+                          isKing
+                            ? t('orders.electionKingHeading')
+                            : isPope
+                              ? t('orders.electionPopeHeading')
+                              : name
+                        }`}
+                        disabled={election.voices === 0 || election.eligible.length === 0}
+                        fields={[
+                          {
+                            key: 'noble',
+                            label: t('orders.field.votedCandidate'),
+                            options: election.eligible.map((candidate) => ({
+                              value: candidate.code,
+                              label: `${candidate.name} (${candidate.code}) · ${
+                                state.players.find(
+                                  (entry) => entry.id === candidate.owner,
+                                )?.name ?? candidate.owner
+                              }`,
+                            })),
+                          },
+                        ]}
+                        buildOrder={(values) => {
+                          const code = values.noble.trim().toUpperCase()
+                          if (!/^[A-Z]{3}$/.test(code)) return null
+                          return {
+                            line: orderLine('V', code),
+                            comment: t('orders.comment.vote', {
+                              name:
+                                state.nobles.find((noble) => noble.code === code)?.name ??
+                                code,
+                            }),
+                          }
+                        }}
+                        onConfirm={(line) =>
+                          onWinterChange(appendDraftLine(winterDraft, line))
+                        }
+                      />
+                    </div>
+                  </>
                 )}
               </div>
             </details>
@@ -1359,6 +1418,8 @@ function useCodeSuggesters(
       nobleCards: (state.nobleHand ?? []).map((card) => ({
         code: card.code,
         kind: card.kind,
+        sex: card.sex,
+        dignity: card.dignity,
         name: nobleCardName(card, t),
       })),
       specialCards: [...new Set(state.specialHand ?? [])].map((kind) => ({
@@ -1437,7 +1498,62 @@ export function OrdersPanel({
   )
   const suggesters = useCodeSuggesters(state, player, mapTerritories, regions)
 
-  if (state.season === 'winter') {
+  if (state.phase === 'candidacy') {
+    return (
+      <section
+        data-candidacy-turn
+        className="space-y-3 rounded-xl border border-winter-700/30 bg-winter-100/80 p-4 shadow-inner shadow-winter-700/40"
+      >
+        <SectionHeading
+          level="h3"
+          tone="winter"
+          title={
+            <>
+              <IconSnowflake aria-hidden="true" className="size-5 text-winter-700" />
+              <span>{t('orders.candidacyTitle')}</span>
+            </>
+          }
+          topic={t('orders.candidacyTitle')}
+          summary={t('orders.candidacySummary')}
+          help={t('orders.candidacyDescription')}
+          rulesSection="winter-orders"
+          onOpenRules={onOpenRules}
+          titleClassName="flex items-center gap-2 font-display text-lg font-bold text-winter-700"
+        />
+        {draftDiffers?.winter && (
+          <DraftDiffersNote
+            t={t}
+            onRestore={onRestoreFromServer && (() => onRestoreFromServer('winter'))}
+          />
+        )}
+        <OpenElectionsSection
+          state={state}
+          phase="candidacy"
+          winterDraft={winterDraft}
+          onWinterChange={onWinterChange}
+          onOpenRules={onOpenRules}
+        />
+        <EditorZone
+          value={winterDraft}
+          onChange={onWinterChange}
+          errors={draftErrors.winter}
+          suggest={suggesters.winter}
+          errorsLabel={t('orders.candidacyErrorsAria')}
+          tone="winter"
+          className="min-h-20"
+          placeholder={t('orders.candidacyPlaceholder')}
+          ariaLabel={t('orders.candidacyAria', { player: ownerName(player, state) })}
+        />
+        <PreviewWarnings
+          warnings={draftWarnings.winter}
+          label={t('orders.winterDiagnosticsAria')}
+        />
+        <RulesButton section="winter-orders" onOpenRules={onOpenRules} />
+      </section>
+    )
+  }
+
+  if (state.phase === 'winter') {
     const winterEstimate = preview?.winterCost ?? null
     return (
       <section className="space-y-3 rounded-xl border border-winter-700/30 bg-winter-100/80 p-4 shadow-inner shadow-winter-700/40">
@@ -1472,6 +1588,7 @@ export function OrdersPanel({
         />
         <OpenElectionsSection
           state={state}
+          phase="vote"
           winterDraft={winterDraft}
           onWinterChange={onWinterChange}
           onOpenRules={onOpenRules}
@@ -1507,13 +1624,21 @@ export function OrdersPanel({
                   spent: winterEstimate.spent,
                   available: winterEstimate.available,
                   given: winterEstimate.given,
+                  left: Math.max(0, winterEstimate.available - winterEstimate.spent),
                 })
               : t('orders.winterCostEstimate', {
                   spent: winterEstimate.spent,
                   available: winterEstimate.available,
+                  left: Math.max(0, winterEstimate.available - winterEstimate.spent),
                 })}
           </p>
         )}
+        <WinterLineDetails preview={preview ?? null} />
+        <TroopCapLine
+          t={t}
+          status={state.troopCaps?.[player]}
+          after={preview?.troopCap}
+        />
         <PreviewWarnings
           warnings={draftWarnings.winter}
           label={t('orders.winterDiagnosticsAria')}
@@ -1643,6 +1768,12 @@ interface SealOrdersProps {
    * order can change, so saving, sealing and breaking the seal are disabled.
    */
   locked?: boolean
+  /**
+   * The server expects orders from this house this turn. When false (nothing
+   * it can do) and nothing is sketched or sealed, the status reads "Optional";
+   * sealing stays possible.
+   */
+  required?: boolean
   /** Without it (hotseat keeps no sketch) the button is not offered. */
   onSketch?: () => void
   onSeal: () => void
@@ -1664,27 +1795,31 @@ export function SealOrders({
   submitting,
   error,
   locked = false,
+  required = true,
   onSketch,
   onSeal,
   onBreakSeal,
 }: SealOrdersProps) {
   const { t } = useLanguage()
-  const winter = state.season === 'winter'
+  const { phase } = state
   const sealed = status === 'submitted'
+  const optional = !required && status === 'pending'
   const hasUnsavedChanges = unsaved === true
   const sealedAsShown = sealed && unsaved === false
   const busy = submitting !== null || locked
   const nothingToSeal =
-    !winter &&
+    phase === 'regular' &&
     !hasEmittingNobleOf(state, player) &&
     specialDraft.trim() === '' &&
     winterDraft.trim() === ''
   const sealLabel =
     submitting === 'seal'
       ? t('orders.sending')
-      : winter
-        ? t(sealed ? 'orders.editWinter' : 'orders.submitWinter')
-        : t(sealed ? 'orders.edit' : 'orders.submit')
+      : phase === 'candidacy'
+        ? t(sealed ? 'orders.editCandidacy' : 'orders.submitCandidacy')
+        : phase === 'winter'
+          ? t(sealed ? 'orders.editWinter' : 'orders.submitWinter')
+          : t(sealed ? 'orders.edit' : 'orders.submit')
 
   return (
     <>
@@ -1696,7 +1831,7 @@ export function SealOrders({
       )}
       <p
         role="status"
-        data-orders-status={status}
+        data-orders-status={optional ? 'optional' : status}
         className="flex flex-wrap items-center gap-x-2 text-xs text-ink-500"
       >
         <span className="font-semibold">
@@ -1705,7 +1840,9 @@ export function SealOrders({
               ? 'online.submitted'
               : status === 'draft'
                 ? 'online.sketched'
-                : 'online.waiting',
+                : optional
+                  ? 'online.notRequired'
+                  : 'online.waiting',
           )}
         </span>
         {hasUnsavedChanges && (
@@ -1746,11 +1883,11 @@ export function SealOrders({
       </div>
       <Button
         type="button"
-        variant={winter ? 'outline' : 'default'}
+        variant={phase === 'regular' ? 'default' : 'outline'}
         className={
-          winter
-            ? 'w-full border-winter-700 bg-winter-100 text-winter-700 hover:bg-winter-100 hover:text-winter-700'
-            : 'w-full'
+          phase === 'regular'
+            ? 'w-full'
+            : 'w-full border-winter-700 bg-winter-100 text-winter-700 hover:bg-winter-100 hover:text-winter-700'
         }
         disabled={busy || nothingToSeal || sealedAsShown}
         onClick={onSeal}

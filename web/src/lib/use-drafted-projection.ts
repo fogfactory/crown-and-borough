@@ -29,7 +29,9 @@ export function useDraftedProjection({
   basePath = '/api',
   fetcher,
 }: UseDraftedProjectionOptions): StateData | null {
-  const [overlay, setOverlay] = useState<{ scope: string; projected: StateData } | null>(null)
+  const [overlay, setOverlay] = useState<{ scope: string; projected: StateData } | null>(
+    null,
+  )
   const draft = specialDraft.trim()
   const enabled = Boolean(
     state && playerId && draft !== '' && state.season !== 'winter' && basePath !== '/api',
@@ -45,7 +47,11 @@ export function useDraftedProjection({
       const query = new URLSearchParams({ special: specialDraft })
       fetcher<StateData>(`${basePath}/projection?${query.toString()}`, controller.signal)
         .then((projected) => {
-          if (!controller.signal.aborted && projected && Array.isArray(projected.players)) {
+          if (
+            !controller.signal.aborted &&
+            projected &&
+            Array.isArray(projected.players)
+          ) {
             setOverlay({ scope, projected })
           }
         })
@@ -79,7 +85,9 @@ export function useDraftedProjection({
       }),
       forecastEffects: projected.forecastEffects ?? [],
       fiefs: state.fiefs?.map((fief) => {
-        const next = projected.fiefs?.find((candidate) => candidate.capital === fief.capital)
+        const next = projected.fiefs?.find(
+          (candidate) => candidate.capital === fief.capital,
+        )
         return next ? { ...fief, projectedIncome: next.projectedIncome } : fief
       }),
     }

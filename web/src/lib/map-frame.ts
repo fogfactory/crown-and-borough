@@ -13,6 +13,8 @@ export interface EventMarks {
   territories: string[]
   /** Moves from one territory to another (an attack, a support, a retreat). */
   arrows?: Array<[string, string]>
+  /** Winter sheet line whose payment the order overlay draws and emphasizes. */
+  winterLine?: number
 }
 
 /** Margin of a frame on one territory: room for its neighbours. */

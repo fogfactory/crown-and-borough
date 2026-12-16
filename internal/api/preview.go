@@ -30,6 +30,18 @@ type OrdersPreviewView struct {
 	Winter     []WinterLinePreviewView `json:"winter"`
 	Special    []WinterLinePreviewView `json:"special"`
 	WinterCost *WinterCostPreviewView  `json:"winterCost,omitempty"`
+	// TroopCap is the troop cap after the drafted winter sheet (winter only).
+	TroopCap *TroopCapPreviewView `json:"troopCap,omitempty"`
+}
+
+// TroopCapPreviewView is the cap and the troops of the viewer once the drafted
+// sheet has run: Vanish troops would disappear at the end of winter.
+type TroopCapPreviewView struct {
+	Cap    int `json:"cap"`
+	Total  int `json:"total"`
+	Vanish int `json:"vanish"`
+	// Marked is the troops that would vanish, by territory of their army.
+	Marked map[models.TerritoryID]int `json:"marked,omitempty"`
 }
 
 // ChainPreviewView lists the order lines of one drafted chain that parse.
@@ -53,8 +65,13 @@ type WinterLinePreviewView struct {
 	Level          int                    `json:"level,omitempty"`
 	Noble          models.NobleCode       `json:"noble,omitempty"`
 	Cost           int                    `json:"cost,omitempty"`
-	Reason         string                 `json:"reason,omitempty"`
-	Message        string                 `json:"message,omitempty"`
+	// Debits is where Cost is taken from, in payment order: the stocks the
+	// map tags with `-X (line)`.
+	Debits []StockDebitView `json:"debits,omitempty"`
+	// Payers are the stocks that can pay the line, nearest first.
+	Payers  []models.TerritoryID `json:"payers,omitempty"`
+	Reason  string               `json:"reason,omitempty"`
+	Message string               `json:"message,omitempty"`
 }
 
 // WinterCostPreviewView compares what the winter sheet spends with the
@@ -63,6 +80,33 @@ type WinterCostPreviewView struct {
 	Spent     int `json:"spent"`
 	Given     int `json:"given,omitempty"`
 	Available int `json:"available"`
+	// Conserved is the player's stock at the end of the simulated winter,
+	// after conservation (`z` of "conservation prévue : z/(Y-X)", with
+	// Y = available and X = spent).
+	Conserved int `json:"conserved"`
+	// Stocks follows each stock of the player through the simulated winter.
+	Stocks []WinterStockView `json:"stocks,omitempty"`
+	// Divisor is the winter stock divisor: a stock keeps its half, rounded up.
+	Divisor int `json:"divisor"`
+}
+
+// WinterStockView is one stock through the end of the simulated winter: what it
+// held before, after the sheet, what the repatriation and the handout moved
+// (signed), what the conservation divided and what it kept.
+type WinterStockView struct {
+	Territory          models.TerritoryID `json:"territory"`
+	Before             int                `json:"before"`
+	AfterSheet         int                `json:"afterSheet"`
+	Repatriated        int                `json:"repatriated"`
+	Handout            int                `json:"handout"`
+	BeforeConservation int                `json:"beforeConservation"`
+	After              int                `json:"after"`
+}
+
+// StockDebitView is the part of a payment taken from one territory's stock.
+type StockDebitView struct {
+	Territory models.TerritoryID `json:"territory"`
+	Amount    int                `json:"amount"`
 }
 
 func (h *GamesHandler) preview(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
@@ -128,7 +172,7 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 	for _, chain := range preview.Chains {
 		orders := make([]OrderView, 0, len(chain.Orders))
 		for index, order := range chain.Orders {
-			orders = append(orders, projectOrder(order, legsOf(chain.Legs, index)))
+			orders = append(orders, projectOrder(order, legsOf(chain.Legs, index), pathOf(chain.Paths, index)))
 		}
 		view.Chains = append(view.Chains, ChainPreviewView{Noble: chain.Noble, Orders: orders})
 	}
@@ -139,7 +183,13 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 		view.Special = append(view.Special, winterLineView(line, language))
 	}
 	if preview.WinterCost != nil {
-		view.WinterCost = &WinterCostPreviewView{Spent: preview.WinterCost.Spent, Given: preview.WinterCost.Given, Available: preview.WinterCost.Available}
+		view.WinterCost = &WinterCostPreviewView{Spent: preview.WinterCost.Spent, Given: preview.WinterCost.Given, Available: preview.WinterCost.Available, Conserved: preview.WinterCost.Conserved, Divisor: preview.WinterCost.Divisor}
+		for _, stock := range preview.WinterCost.Stocks {
+			view.WinterCost.Stocks = append(view.WinterCost.Stocks, WinterStockView(stock))
+		}
+	}
+	if preview.TroopCap != nil {
+		view.TroopCap = &TroopCapPreviewView{Cap: preview.TroopCap.Cap, Total: preview.TroopCap.Total, Vanish: preview.TroopCap.Vanish, Marked: preview.TroopCap.Marked}
 	}
 	return view, nil
 }
@@ -174,6 +224,10 @@ func winterLineView(line engine.WinterLinePreview, language i18n.Language) Winte
 		view.Level = line.Level
 		view.Noble = order.NobleCode
 		view.Cost = line.Cost
+		for _, debit := range line.Debits {
+			view.Debits = append(view.Debits, StockDebitView(debit))
+		}
+		view.Payers = append([]models.TerritoryID(nil), line.Payers...)
 		view.Reason = line.Reason
 	}
 	return view

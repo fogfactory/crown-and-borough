@@ -7,14 +7,18 @@ import (
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
 
 func testBalance() assetgen.Balance {
 	return assetgen.Balance{
-		TerritoryIncome:    1,
-		VillageIncome:      1,
+		SeigneurialRent:    1,
+		OccupationIncome:   1,
+		VillageBonus:       1,
+		FiefCapitalBonus:   1,
+		VillageProduction:  1,
+		MillProduction:     1,
 		SupplyRange:        3,
-		DepotRangeBonus:    2,
 		CostBase:           2,
 		PillageBonus:       2,
 		NobleCommandBonus:  1,
@@ -29,7 +33,7 @@ func testBalance() assetgen.Balance {
 		},
 		WinterStockDivisor: 2,
 		VillageStockCap:    1,
-		CastleStockCap:     2,
+		CastleStockCap:     1,
 		// High enough that no unrelated winter test accidentally triggers a
 		// prosperity founding: dedicated prosperity tests override this with a
 		// small threshold (prosperity_test.go).
@@ -49,8 +53,10 @@ func testBalance() assetgen.Balance {
 		StartingNobles:    1,
 		StartingTroops:    1,
 		StartingResources: 10,
-		SpecialOrders:     assetgen.SpecialOrdersBalance{HandLimit: 4, DrawOrdersLimit: 2},
+		SpecialOrders:     assetgen.SpecialOrdersBalance{HandLimit: 4},
 		Royal:             assetgen.RoyalBalance{OrdersPerWinter: 1},
+		// A cap far above any test army: the cap tests set their own.
+		TroopCap: assetgen.TroopCapBalance{PerNoble: 100, PerTerritory: 100, FiefRank: assetgen.FiefRankCapBonus{County: 1, Marquisate: 2, Duchy: 3}},
 		Religion: assetgen.ReligionBalance{
 			CardinalCost: 8, CardinalPurchaseBase: 1, CardinalPurchasePlayersPerExtra: 6, CardinalCardBase: 1, CardinalCardPlayersPerExtra: 3, ExcommunicationsPerWinter: 1, ExcommunicationsPerTargetPlayer: 1, AppeasementSuccessRolls: 3, AppeasementDeathRolls: 1, AppeasementCostBase: 2,
 			InquiryCost: assetgen.InquiryCost{Untitled: 1, Baron: 2, Count: 3, Marquis: 4, Duke: 5, King: 5, Pope: 5, Bishop: 3, Cardinal: 4},
@@ -103,7 +109,7 @@ func keepTestArmiesSupplied(state *models.GameState) {
 		})
 		// The village has no capital or closer settlement to compete with, so
 		// it always receives its own territory income (territory + village).
-		stock := armyCost(army.Size, balance.CostBase) - (balance.TerritoryIncome + balance.VillageIncome) - 1
+		stock := armyCost(army.Size, balance.CostBase) - (balance.SeigneurialRent + balance.VillageProduction) - 1
 		if stock < 0 {
 			stock = 0
 		}
@@ -284,10 +290,10 @@ func nextArmyID(armies []models.Army) int {
 
 func territory(id, code string, neighbors ...models.TerritoryID) models.Territory {
 	return models.Territory{
-		ID:          models.TerritoryID(id),
-		Name:        code,
-		Terrain:     models.TerrainPlain,
-		Adjacencies: neighbors,
+		ID:      models.TerritoryID(id),
+		Name:    code,
+		Terrain: models.TerrainPlain,
+		Borders: modelstest.PlainBorders(neighbors...),
 	}
 }
 

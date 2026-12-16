@@ -30,7 +30,7 @@ func newDraftTestGame(t *testing.T) draftTestGame {
 		t.Fatalf("decode state: %v", err)
 	}
 	noble := state.Nobles[0]
-	text := string(noble.Code) + "\nH " + string(noble.Location)
+	text := string(noble.Code) + "\n" + string(noble.Location) + " M " + string(noble.Location) + "+"
 	encoded, err := json.Marshal(map[string]any{"chains": []map[string]any{{"noble": noble.Code, "text": text}}, "winter": []any{}})
 	if err != nil {
 		t.Fatalf("marshal chain: %v", err)

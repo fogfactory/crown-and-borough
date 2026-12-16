@@ -3,7 +3,13 @@ import { useMemo, type ReactNode } from 'react'
 import { groupBlobs, type GroupBlob } from '@/lib/territory-blob'
 import { playerDisplayName } from '@/lib/player-label'
 import { ArmyGlyph, CONTROL_REACH, ControlShield } from '@/components/MapHeraldry'
-import { FamineMarker, InfrastructureMarker, NobleMarker } from '@/components/MapMarkers'
+import { infrastructureIconAt } from '@/lib/supply-layers'
+import {
+  DemobilizedMarker,
+  FamineMarker,
+  InfrastructureMarker,
+  NobleMarker,
+} from '@/components/MapMarkers'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey } from '@/i18n/messages'
 import { armyDrawingOwner, type ResolvedArms } from '@/lib/heraldry'
@@ -406,6 +412,7 @@ export function LiveLayer({
   selectedNoble = null,
   compactArmies = false,
   labelLayouts,
+  troopMarks,
 }: {
   territories: Territory[]
   state: StateData
@@ -413,6 +420,8 @@ export function LiveLayer({
   armsByOwner: Map<string, ResolvedArms>
   nobleAttributes: Map<string, NobleAttributes>
   annotationScale: number
+  /** The troops the drafted winter sheet would still demobilize, for one house. */
+  troopMarks?: { player: string; marked: Record<string, number> }
   /** Noble whose pawn wears the selection halo. */
   selectedNoble?: string | null
   /** Overview zoom: an army shrinks to its standard-bearer. */
@@ -433,6 +442,13 @@ export function LiveLayer({
       size: army.size,
     })
   }
+
+  // Troops marked for demobilization: the drafted sheet's outcome for its house,
+  // the start-of-winter marks for the others.
+  const markedTroops = (owner: string, territoryId: string) =>
+    (troopMarks?.player === owner
+      ? troopMarks.marked[territoryId]
+      : state.troopCaps?.[owner]?.marked?.[territoryId]) ?? 0
 
   // Each territory's stock and infrastructure, and its pawns (army, nobles),
   // each with the baseline it stands on.
@@ -476,6 +492,14 @@ export function LiveLayer({
                 compact={compactArmies}
               />
             </g>
+            {markedTroops(army.owner, territory.id) > 0 && (
+              <DemobilizedMarker
+                x={armyX - 14 * annotationScale}
+                y={armyFeet - 8 * annotationScale}
+                count={markedTroops(army.owner, territory.id)}
+                scale={annotationScale}
+              />
+            )}
             {army.starving && (
               <FamineMarker
                 x={armyX + 14 * annotationScale}
@@ -551,8 +575,8 @@ export function LiveLayer({
           <InfrastructureMarker
             key={`${territory.id}-${infrastructure.type}-${index}`}
             infrastructure={infrastructure}
-            x={centerX + (index * 24 - 9) * annotationScale}
-            y={centerY - 30 * annotationScale}
+            x={infrastructureIconAt([centerX, centerY], index, annotationScale)[0]}
+            y={infrastructureIconAt([centerX, centerY], index, annotationScale)[1]}
             isCapital={
               infrastructure.type === 'castle' &&
               state.players.some((player) => player.capitalTerritory === territory.id)

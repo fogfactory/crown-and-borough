@@ -14,7 +14,7 @@ La v1 comprend :
   `(N + 1) x 4` territoires supplémentaires, portant `2 x N + 1` villages au
   total (un village dédié par territoire de départ, plus `N + 1` chefs-lieux) ;
 - les chaînes d'ordres, leur progression simultanée, les combats, les retraites,
-  les manœuvres, les jonctions, les dispersions et le pillage ;
+  les manœuvres et le pillage ;
 - le ravitaillement, la famine et la résolution des ordres d'hiver ;
 - les rapports de tour et la boucle de jeu locale ;
 - le front SVG React ;
@@ -34,18 +34,20 @@ online à réaliser et à suivre par issue.
 | Fondations | Module Go, chargement des assets CSV, balance JSON, front Vite/React/TypeScript | Fait |
 | Carte | Génération Voronoï seedée, territoires nommés par trigramme, frontières franchissables ou infranchissables, graphe connexe, villages neutres et territoires dédiés | Fait |
 | Modèle | Joueurs, territoires, armées uniques par territoire, nobles, infrastructures, stocks, chaînes | Fait |
-| Ordres | Parser texte, ordres A/S/M/P (H/J/D dépréciés), liaisons `single` et `loop`, validation et remplacement atomique des chaînes ; statuts nobles en ordres d'hiver O/P | Fait |
-| Résolution | Progression simultanée, attaques, soutiens, combats multi-contendants, bonus de commandement noble, retraites, manœuvres, jonctions, dispersions, contrôle territorial éphémère hors fief et capitale (voir [`titres.md`](titres.md#contrôle-et-occupation)) | Fait |
+| Ordres | Parser texte, ordres A/S/M/P/T, liaisons `single` et `loop`, validation et remplacement atomique des chaînes ; statuts nobles en ordres d'hiver O/P | Fait |
+| Résolution | Progression simultanée, attaques, soutiens, combats multi-contendants, bonus de commandement noble, retraites, manœuvres, contrôle territorial éphémère hors fief et capitale (voir [`titres.md`](titres.md#contrôle-et-occupation)) | Fait |
 | Logistique | Rations de terrain, ravitaillement BFS, portée, dépôts de vivres, coûts exponentiels, stocks et famine | Fait |
 | Hiver | Recrutement, constructions v1, capitale, libération des nobles, conservation et rapatriement des stocks | Fait |
 | Fiefs | Constitution (`T F`), attribution (`T A`), annexion (`T X`) et changement de rang (`T R`) par ordre d'hiver, bonus de cité, contrôle transitif et occupation, conquête réservée aux armées portant un noble libre, avec titulaire usurpateur et titre exilé restaurable ([#610](https://github.com/fogfactory/crown-and-borough/issues/610)), renonciation `T C`/`T D`, vacance avec attribution par défaut (sans dissolution faute d'attribution), dissolution par perte du château capitale, revenu vers la capitale du fief, score dédié (voir [`titres.md`](titres.md)) | Fait |
 | Royauté | Élection du roi (`K R`/`V R`, onction), mandat viager, couronne et Claim sur le couple royal, taxe et rente royales, ordres royaux `W X/R/F/G`, reine et régente, fiefs de la couronne (voir [`politique.md`](politique.md)) | Fait |
+| Appel aux candidatures | Tour inséré avant l'hiver quand une élection est ouverte et qu'un noble peut s'y présenter : feuille de candidatures `K E`/`K P`/`K R` seules, candidatures publiques et définitives, non compté dans le calendrier, votes en hiver pour les candidats déclarés (voir [`hiver.md`](hiver.md#appel-aux-candidatures), [#924](https://github.com/fogfactory/crown-and-borough/issues/924)) | Fait |
 | Boucle de jeu | Cycle printemps/été/automne/hiver, rapport de tour, partie initiale déterministe | Fait |
 | Front | Carte interactive, poste de commandement, sélection de joueur, ordres par noble, rapport et signalisation de l'hiver | Fait |
 | Online v1 | Session unique en mémoire, création/réinitialisation de partie, soumission par joueur, résolution synchrone, résolution forcée, endpoint de ravitaillement, hôte observateur sans slot | Fait |
 | Chat interne | Salon public et conversations privées entre deux maisons, signés de la maison, historique paginé, non-lus par canal, séparateurs de tour, découpage des textes longs, observateur en lecture seule, absent en hotseat (voir [`chat.md`](chat.md)) | Fait |
 | Notifications par email | Opt-in dans le profil : nouveau tour, message privé, message du salon public, option « réduire » selon l'activité récente, un email de message par lecture, SMTP configurable (voir [`online.md`](online.md)) | Fait |
 | Interface admin | Réparation d'une partie en cours côté serveur (ajout de troupes, ajout d'un moulin, ajout de ressources sur un territoire, désactivation du code d'invitation) : claim Firebase `admin`, aperçu `dryRun` par défaut, transaction unique, journal `adminLog` ([#641](https://github.com/fogfactory/crown-and-borough/issues/641), voir [`architecture.md`](architecture.md#interface-admin-de-réparation)) | Fait |
+| Armoiries des maisons | Salon online : préférences de teinture (12) et de pièce (12 + aucune) en trois zones (classées, indifférentes, dernier recours) attribuées ensemble par un appariement stable, choix partageables d'une couleur de pièce, d'un meuble (22 + aucun) et de sa couleur à la fermeture du salon par `store.ResolveArms`, métal déduit du champ ; hotseat inchangé (voir [`charte-graphique.md`](charte-graphique.md#joueurs), [#918](https://github.com/fogfactory/crown-and-borough/issues/918)). Suivi possible : une bascule « mode daltonien » (palette de teintures et pièces renforcées) | Back et spécifications faits ; interface du salon et dessins du front à suivre |
 | Webhook Discord | Webhook configuré par l'hôte, par partie : annonces du nouveau tour et du salon public sur un salon Discord, modèles de message configurables avec aperçu, mentions écrites par l'hôte seulement, URL secrète, limite de débit par partie, webhook invalide désactivé et signalé, avertissement à tous les joueurs ([#815](https://github.com/fogfactory/crown-and-borough/issues/815), voir [`online.md`](online.md)) | Fait |
 
 ## Contraintes et décisions v1
@@ -56,9 +58,9 @@ online à réaliser et à suivre par issue.
   et un village dédié par territoire de départ.
 - Les `N` châteaux de départ sont placés sur des territoires qui ne portent pas
   ces villages et qui ne sont ni une montagne ni bordés de moins de deux
-  voisins franchissables non montagneux (viabilité du premier tour, voir
+  voisins de soutien non montagneux (viabilité du premier tour, voir
   [`economie.md`](economie.md#position-de-départ)), avec au moins 4 étapes
-  franchissables entre deux départs. Le village dédié d'un territoire de
+  de soutien entre deux départs. Le village dédié d'un territoire de
   départ est à exactement 2 étapes de lui, à au moins 3 étapes de tout autre
   départ, et à au moins 2 étapes de tout autre village ; les chefs-lieux
   restent à au moins 3 étapes de tout départ et 2 étapes de tout village
@@ -83,7 +85,7 @@ online à réaliser et à suivre par issue.
   village. Les anciennes structures liées à une couche d'information ne font
   pas partie de la v1.
 - Lever une troupe exige un noble libre du joueur sur la cible ou un territoire
-  adjacent à celle-ci par une frontière franchissable ; recruter un noble
+  adjacent à celle-ci au sens du soutien ; recruter un noble
   conserve les exigences du château ou village et de l'armée sur la cible.
 
 ## Organisation des spécifications

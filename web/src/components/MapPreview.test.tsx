@@ -17,8 +17,7 @@ function territory(id: string, x: number) {
       [x + 10, 10],
       [x, 10],
     ],
-    adjacencies: [],
-    impassable: [],
+    borders: [],
   }
 }
 
@@ -47,21 +46,34 @@ describe('MapPreview', () => {
   it('draws a heavy wall on each impassable frontier only', () => {
     const walled = {
       territories: [
-        { ...territory('AAA', 0), adjacencies: ['BBB'], impassable: ['CCC'] },
-        { ...territory('BBB', 10), adjacencies: ['AAA'], impassable: [] },
-        { ...territory('CCC', 20), adjacencies: [], impassable: ['AAA'] },
+        {
+          ...territory('AAA', 0),
+          borders: [
+            { id: 'BBB', kind: 'none' },
+            { id: 'CCC', kind: 'lake' },
+          ],
+        },
+        { ...territory('BBB', 10), borders: [{ id: 'AAA', kind: 'none' }] },
+        {
+          ...territory('CCC', 20),
+          borders: [{ id: 'AAA', kind: 'lake' }],
+        },
       ],
       regions: [],
       starts: [],
     } as unknown as CandidateMapData
     // AAA and CCC do not share an edge here, so nothing is drawn; BBB-CCC share
     // one but are declared neither passable nor impassable.
-    expect(render(<MapPreview map={walled} label="x" />).container.querySelectorAll('[data-preview-wall]')).toHaveLength(0)
+    expect(
+      render(<MapPreview map={walled} label="x" />).container.querySelectorAll(
+        '[data-preview-wall]',
+      ),
+    ).toHaveLength(0)
     const adjacent = {
       territories: [
-        { ...territory('AAA', 0), impassable: ['BBB'] },
-        { ...territory('BBB', 10), impassable: ['AAA'] },
-        { ...territory('CCC', 20), adjacencies: ['BBB'] },
+        { ...territory('AAA', 0), borders: [{ id: 'BBB', kind: 'lake' }] },
+        { ...territory('BBB', 10), borders: [{ id: 'AAA', kind: 'lake' }] },
+        { ...territory('CCC', 20), borders: [{ id: 'BBB', kind: 'none' }] },
       ],
       regions: [],
       starts: [],
@@ -92,7 +104,10 @@ describe('MapPreview', () => {
 
   it('draws nothing for an empty map', () => {
     const { container } = render(
-      <MapPreview map={{ territories: [], regions: [], starts: [] } as unknown as CandidateMapData} label="x" />,
+      <MapPreview
+        map={{ territories: [], regions: [], starts: [] } as unknown as CandidateMapData}
+        label="x"
+      />,
     )
     expect(container.querySelector('svg')).toBeNull()
   })

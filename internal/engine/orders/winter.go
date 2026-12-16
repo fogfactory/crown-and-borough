@@ -2,7 +2,6 @@ package orders
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/fogfactory/crown-and-borough/internal/i18n"
@@ -16,12 +15,16 @@ func ParseWinterOrders(text string, game *models.GameState) ([]models.WinterOrde
 	indexes := indexGame(game)
 	orders := []models.WinterOrder{}
 	parseErrors := []ParseError{}
+	rituals := ritualSheet{}
 	for lineNumber, sourceLine := range strings.Split(text, "\n") {
 		line := normalizeLine(sourceLine)
 		if line == "" {
 			continue
 		}
 		order, parseError := parseWinterOrderLine(line, lineNumber+1, indexes)
+		if parseError == nil {
+			parseError = rituals.check(order, lineNumber+1)
+		}
 		if parseError != nil {
 			parseErrors = append(parseErrors, *parseError)
 			continue
@@ -38,47 +41,55 @@ func ParseWinterOrders(text string, game *models.GameState) ([]models.WinterOrde
 // ParseWinterOrdersWithDeckOrders parses one winter sheet while keeping card
 // discards in the same submission as the other winter orders.
 func ParseWinterOrdersWithDeckOrders(text string, game *models.GameState) ([]models.WinterOrder, []models.DeckOrder, []ParseError) {
-	indexes := indexGame(game)
-	winterOrders := []models.WinterOrder{}
-	deckOrders := []models.DeckOrder{}
-	parseErrors := []ParseError{}
-	for lineNumber, sourceLine := range strings.Split(text, "\n") {
-		line := normalizeLine(sourceLine)
-		if line == "" {
-			continue
-		}
-		fields := strings.Fields(line)
-		if isSpecialDiscardLine(fields) || isWinterEventCardLine(fields) {
-			order, parseError := parseDeckOrderLine(line, lineNumber+1, game)
-			if parseError != nil {
-				parseErrors = append(parseErrors, *parseError)
-				continue
-			}
-			order.ID = models.OrderID(fmt.Sprintf("O%d", len(winterOrders)+len(deckOrders)+1))
-			deckOrders = append(deckOrders, order)
-			continue
-		}
-		order, parseError := parseWinterOrderLine(line, lineNumber+1, indexes)
-		if parseError != nil {
-			parseErrors = append(parseErrors, *parseError)
-			continue
-		}
-		order.ID = models.OrderID(fmt.Sprintf("O%d", len(winterOrders)+len(deckOrders)+1))
-		winterOrders = append(winterOrders, order)
+	sheet := ParseWinterSheet(text, game)
+	if len(sheet.Errors) != 0 {
+		return nil, nil, sheet.Errors
 	}
-	if len(parseErrors) != 0 {
-		return nil, nil, parseErrors
+	return sheet.Orders, sheet.Deck, nil
+}
+
+// WinterSheet is a winter sheet parsed in one pass. The orders and the card
+// orders are numbered together in the order of the sheet; Lines holds the sheet
+// line of each winter order. The orders that parsed are kept next to the errors
+// of the lines that did not.
+type WinterSheet struct {
+	Orders []models.WinterOrder
+	Lines  []int
+	Deck   []models.DeckOrder
+	Errors []ParseError
+}
+
+// ParseWinterSheet parses one winter sheet in a single pass.
+func ParseWinterSheet(text string, game *models.GameState) WinterSheet {
+	sheet := WinterSheet{Orders: []models.WinterOrder{}, Deck: []models.DeckOrder{}, Errors: []ParseError{}}
+	for _, line := range ParseWinterSheetLines(text, game) {
+		id := models.OrderID(fmt.Sprintf("O%d", len(sheet.Orders)+len(sheet.Deck)+1))
+		switch {
+		case line.Error != nil:
+			sheet.Errors = append(sheet.Errors, *line.Error)
+		case line.Deck != nil:
+			order := *line.Deck
+			order.ID = id
+			sheet.Deck = append(sheet.Deck, order)
+		default:
+			order := *line.Winter
+			order.ID = id
+			sheet.Orders = append(sheet.Orders, order)
+			sheet.Lines = append(sheet.Lines, line.Line)
+		}
 	}
-	return winterOrders, deckOrders, nil
+	return sheet
 }
 
 // WinterSheetLine is one non-empty line of a winter sheet parsed on its own:
 // exactly one of Winter, Deck or Error is set.
 type WinterSheetLine struct {
-	Line   int
-	Winter *models.WinterOrder
-	Deck   *models.DeckOrder
-	Error  *ParseError
+	Line int
+	// Keyword is the first word of the line, upper case, whether it parsed or not.
+	Keyword string
+	Winter  *models.WinterOrder
+	Deck    *models.DeckOrder
+	Error   *ParseError
 }
 
 // ParseWinterSheetLines parses every line of a winter sheet independently, so
@@ -87,14 +98,15 @@ type WinterSheetLine struct {
 func ParseWinterSheetLines(text string, game *models.GameState) []WinterSheetLine {
 	indexes := indexGame(game)
 	lines := []WinterSheetLine{}
+	rituals := ritualSheet{}
 	for lineNumber, sourceLine := range strings.Split(text, "\n") {
 		line := normalizeLine(sourceLine)
 		if line == "" {
 			continue
 		}
-		parsed := WinterSheetLine{Line: lineNumber + 1}
 		fields := strings.Fields(line)
-		if isSpecialDiscardLine(fields) || isWinterEventCardLine(fields) {
+		parsed := WinterSheetLine{Line: lineNumber + 1, Keyword: fields[0]}
+		if isWinterEventCardLine(fields) {
 			order, parseError := parseDeckOrderLine(line, lineNumber+1, game)
 			if parseError != nil {
 				parsed.Error = parseError
@@ -103,6 +115,9 @@ func ParseWinterSheetLines(text string, game *models.GameState) []WinterSheetLin
 			}
 		} else {
 			order, parseError := parseWinterOrderLine(line, lineNumber+1, indexes)
+			if parseError == nil {
+				parseError = rituals.check(order, lineNumber+1)
+			}
 			if parseError != nil {
 				parsed.Error = parseError
 			} else {
@@ -129,6 +144,13 @@ func isWinterEventCardLine(fields []string) bool {
 	return false
 }
 
+// isHandOrderLine tells the orders that draw or discard cards (T N, D C ...):
+// they belong to the special sheet of the action seasons, never to the winter
+// sheet.
+func isHandOrderLine(fields []string) bool {
+	return len(fields) >= 2 && ((fields[0] == "T" && fields[1] == "N") || (fields[0] == "D" && fields[1] == "C"))
+}
+
 // isSpecialDiscardLine tells a special-card discard (D C KIND, a two-letter
 // kind such as BT or TX) from a noble-hand discard (D C CCC, a three-letter
 // noble trigram or dignity code): the code length decides, and no special
@@ -143,15 +165,8 @@ func isSpecialDiscardLine(fields []string) bool {
 
 func parseWinterOrderLine(line string, lineNumber int, indexes gameIndexes) (models.WinterOrder, *ParseError) {
 	fields := strings.Fields(line)
-	if len(fields) >= 2 && fields[0] == "T" && fields[1] == "N" {
-		if len(fields) != 2 {
-			error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterNobleDrawShape)
-			return models.WinterOrder{}, &error
-		}
-		return models.WinterOrder{Type: models.WinterOrderTypeDrawNoble}, nil
-	}
-	if len(fields) >= 2 && fields[0] == "D" && fields[1] == "C" && len(fields) != 3 {
-		error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterDiscardNobleShape)
+	if isHandOrderLine(fields) {
+		error := parseMessage(lineNumber, ParseCodeUnknownSymbol, i18n.WinterActionSeasonOnly)
 		return models.WinterOrder{}, &error
 	}
 	if fields[0] == "Q" {
@@ -205,30 +220,32 @@ func parseWinterOrderLine(line string, lineNumber int, indexes gameIndexes) (mod
 		if parseError == nil {
 			// The recruited noble can be targeted by the later orders of the
 			// same sheet (a dignity, a claim): its code is its card code.
-			if _, exists := indexes.noblesByCode[fields[2]]; !exists {
+			// An Éon recruit appears under a male identity unknown here.
+			if _, exists := indexes.noblesByCode[fields[2]]; !order.Eon && !exists {
 				indexes.noblesByCode[fields[2]] = ""
 			}
 		}
 		return order, parseError
 	}
-	if fields[0] == "D" && fields[1] == "C" {
-		if !isCode(fields[2]) {
-			error := parseMessage(lineNumber, ParseCodeInvalidCode, "error.winter.noble_code_format", fields[2])
+	if fields[0] == "D" && fields[1] == "T" {
+		if len(fields) != 3 {
+			error := parseMessage(lineNumber, ParseCodeTooManyTargets, "error.winter.target_only_one")
 			return models.WinterOrder{}, &error
 		}
-		return models.WinterOrder{Type: models.WinterOrderTypeDiscardNoble, CardCode: fields[2]}, nil
+		territoryID, parseError := winterTerritoryID(fields[2], lineNumber, indexes)
+		if parseError != nil {
+			return models.WinterOrder{}, parseError
+		}
+		return models.WinterOrder{Type: models.WinterOrderTypeDemobilizeTroop, TerritoryID: territoryID}, nil
 	}
 	if fields[0] == "D" && fields[1] == "N" {
 		return parseDignityOrderLine(fields, lineNumber, indexes)
 	}
+	if _, ritual := ritualDignities[fields[1]]; fields[0] == "D" && ritual {
+		return parseRitualLine(fields, lineNumber, indexes)
+	}
 	if fields[0] == "C" && fields[1] == "N" {
 		return parseClaimOrderLine(fields, lineNumber, indexes)
-	}
-	if fields[0] == "V" && fields[1] == "C" {
-		return parseCalamityVetoLine(fields, lineNumber, indexes)
-	}
-	if fields[0] == "S" {
-		return parseRitualLine(fields, lineNumber, indexes)
 	}
 	if fields[0] == "X" {
 		return parseExcommunicationLine(fields, lineNumber, indexes)
@@ -568,12 +585,13 @@ func parseMarriageOrderLine(fields []string, lineNumber int, indexes gameIndexes
 	}, nil
 }
 
-// parseRecruitNobleLine handles R N XXX YYY: XXX is the code of a noble card
-// played from the player's hand, YYY the castle or village where the noble
-// appears. Whether the card is in hand is an engine reject (the card codes of
-// the deck are not part of the public state).
+// parseRecruitNobleLine handles R N XXX YYY [EON]: XXX is the code of a noble
+// card played from the player's hand, YYY the castle or village where the
+// noble appears. The optional EON plays the D'Éon card together
+// with the noble card. Whether the cards are in hand is an engine reject (the
+// card codes of the deck are not part of the public state).
 func parseRecruitNobleLine(fields []string, lineNumber int, indexes gameIndexes) (models.WinterOrder, *ParseError) {
-	if len(fields) != 4 {
+	if len(fields) != 4 && len(fields) != 5 {
 		error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterRecruitNobleShape)
 		return models.WinterOrder{}, &error
 	}
@@ -585,10 +603,15 @@ func parseRecruitNobleLine(fields []string, lineNumber int, indexes gameIndexes)
 	if parseError != nil {
 		return models.WinterOrder{}, parseError
 	}
+	if len(fields) == 5 && fields[4] != models.DignityEonCardCode {
+		error := parseMessage(lineNumber, ParseCodeInvalidCode, i18n.WinterRecruitNobleShape)
+		return models.WinterOrder{}, &error
+	}
 	return models.WinterOrder{
 		Type:        models.WinterOrderTypeRecruitNoble,
 		CardCode:    fields[2],
 		TerritoryID: territoryID,
+		Eon:         len(fields) == 5,
 	}, nil
 }
 
@@ -620,29 +643,6 @@ func parseDignityOrderLine(fields []string, lineNumber int, indexes gameIndexes)
 		order.TerritoryID = territoryID
 	}
 	return order, nil
-}
-
-// parseCalamityVetoLine handles V C XXX I: XXX is the astrologer noble, I the
-// position (1 to 3) of the forecast calamity to strike. Ownership and the
-// dignity are engine rejects.
-func parseCalamityVetoLine(fields []string, lineNumber int, indexes gameIndexes) (models.WinterOrder, *ParseError) {
-	if len(fields) != 4 {
-		error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterCalamityVetoShape)
-		return models.WinterOrder{}, &error
-	}
-	if parseError := winterNobleCode(fields[2], lineNumber, indexes); parseError != nil {
-		return models.WinterOrder{}, parseError
-	}
-	index, err := strconv.Atoi(fields[3])
-	if err != nil || index < 1 || index > 3 {
-		error := parseMessage(lineNumber, ParseCodeInvalidCode, i18n.WinterCalamityVetoShape)
-		return models.WinterOrder{}, &error
-	}
-	return models.WinterOrder{
-		Type:      models.WinterOrderTypeCalamityVeto,
-		NobleCode: models.NobleCode(fields[2]),
-		Indices:   []int{index},
-	}, nil
 }
 
 // parseClaimOrderLine handles C N HHH CCC: HHH is one of the player's nobles,
@@ -704,21 +704,30 @@ func parseElectionOrderLine(fields []string, lineNumber int, indexes gameIndexes
 	return order, nil
 }
 
-// parseBuyCardinalLine handles N C NNN: NNN is one of the player's bishops,
-// promoted to cardinal at the investiture. Ownership, the title, the cap and
-// the cost are engine rejects.
+// parseBuyCardinalLine handles N C NNN [R]: NNN is one of the player's
+// bishops, promoted to cardinal at the investiture if the bid R wins; R
+// defaults to the price. Ownership, the title, the cap and the price are
+// engine rejects.
 func parseBuyCardinalLine(fields []string, lineNumber int, indexes gameIndexes) (models.WinterOrder, *ParseError) {
 	if fields[1] != "C" {
 		return models.WinterOrder{}, unknownWinterSubtype(lineNumber, fields[0], fields[1])
 	}
-	if len(fields) != 3 {
+	if len(fields) != 3 && len(fields) != 4 {
 		error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterBuyCardinalShape)
 		return models.WinterOrder{}, &error
 	}
 	if parseError := winterNobleCode(fields[2], lineNumber, indexes); parseError != nil {
 		return models.WinterOrder{}, parseError
 	}
-	return models.WinterOrder{Type: models.WinterOrderTypeBuyCardinal, NobleCode: models.NobleCode(fields[2])}, nil
+	order := models.WinterOrder{Type: models.WinterOrderTypeBuyCardinal, NobleCode: models.NobleCode(fields[2])}
+	if len(fields) == 4 {
+		amount, amountError := parsePositiveAmount(fields[3], lineNumber, i18n.WinterBuyCardinalBid)
+		if amountError != nil {
+			return models.WinterOrder{}, amountError
+		}
+		order.Amount = amount
+	}
+	return order, nil
 }
 
 // parseInquiryLine handles Q HHH NNN: HHH is the investigating cardinal or
@@ -782,13 +791,18 @@ func parseExcommunicationLine(fields []string, lineNumber int, indexes gameIndex
 	return models.WinterOrder{Type: orderType, NobleCode: models.NobleCode(fields[2])}, nil
 }
 
-// parseRitualLine handles S R NNN CAL (call the calamity CAL: PE, MT or FA)
-// and S R NNN N (fix the season N of next year: 1 spring, 2 summer, 3
-// autumn). NNN is the Witch; ownership and the dignity are engine rejects.
+// ritualDignities maps the letter of a ritual order (D S, D E, D A) to the
+// dignity the noble must carry.
+var ritualDignities = map[string]models.Dignity{
+	"S": models.DignityWitch,
+	"E": models.DignityEnchantress,
+	"A": models.DignityAstrologer,
+}
+
+// parseRitualLine handles D S NNN CAL (Witch), D E NNN CAL (Enchantress) and
+// D A NNN CAL (Astrologue): NNN is the noble and CAL the calamity kind (PE, MT
+// or FA). Ownership and the dignity are engine rejects.
 func parseRitualLine(fields []string, lineNumber int, indexes gameIndexes) (models.WinterOrder, *ParseError) {
-	if fields[1] != "R" {
-		return models.WinterOrder{}, unknownWinterSubtype(lineNumber, fields[0], fields[1])
-	}
 	if len(fields) != 4 {
 		error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterRitualShape)
 		return models.WinterOrder{}, &error
@@ -796,21 +810,55 @@ func parseRitualLine(fields []string, lineNumber int, indexes gameIndexes) (mode
 	if parseError := winterNobleCode(fields[2], lineNumber, indexes); parseError != nil {
 		return models.WinterOrder{}, parseError
 	}
-	order := models.WinterOrder{Type: models.WinterOrderTypeRitual, NobleCode: models.NobleCode(fields[2])}
-	switch fields[3] {
-	case "1":
-		order.Season = models.SeasonSpring
-	case "2":
-		order.Season = models.SeasonSummer
-	case "3":
-		order.Season = models.SeasonAutumn
-	default:
-		kind, parseError := parseSpecialKind(fields[3], lineNumber)
-		if parseError != nil || !kind.IsCalamity() {
-			error := parseMessage(lineNumber, ParseCodeInvalidCode, i18n.WinterRitualShape)
-			return models.WinterOrder{}, &error
-		}
-		order.Calamity = kind
+	kind, parseError := parseSpecialKind(fields[3], lineNumber)
+	if parseError != nil || !kind.IsCalamity() {
+		error := parseMessage(lineNumber, ParseCodeInvalidCode, i18n.WinterRitualShape)
+		return models.WinterOrder{}, &error
 	}
-	return order, nil
+	return models.WinterOrder{
+		Type:      models.WinterOrderTypeRitual,
+		Dignity:   ritualDignities[fields[1]],
+		NobleCode: models.NobleCode(fields[2]),
+		Calamity:  kind,
+	}, nil
+}
+
+// ritualSheet tracks the nobles that already carry a ritual on a winter
+// sheet: a noble performs one ritual per winter.
+type ritualSheet map[models.NobleCode]bool
+
+// check rejects a ritual whose noble already has one on the sheet.
+func (sheet ritualSheet) check(order models.WinterOrder, lineNumber int) *ParseError {
+	if order.Type != models.WinterOrderTypeRitual {
+		return nil
+	}
+	if sheet[order.NobleCode] {
+		error := parseMessage(lineNumber, ParseCodeRitualDuplicateNoble, i18n.WinterRitualDuplicateNoble, string(order.NobleCode))
+		return &error
+	}
+	sheet[order.NobleCode] = true
+	return nil
+}
+
+// parseDrawNobleLine parses T N, the draw of a noble card (special sheet).
+func parseDrawNobleLine(fields []string, lineNumber int) (models.WinterOrder, *ParseError) {
+	if len(fields) != 2 {
+		error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterNobleDrawShape)
+		return models.WinterOrder{}, &error
+	}
+	return models.WinterOrder{Type: models.WinterOrderTypeDrawNoble}, nil
+}
+
+// parseDiscardNobleLine parses D C CCC, the discard of a noble or dignity card
+// (special sheet).
+func parseDiscardNobleLine(fields []string, lineNumber int) (models.WinterOrder, *ParseError) {
+	if len(fields) != 3 {
+		error := parseMessage(lineNumber, ParseCodeTooManyTargets, i18n.WinterDiscardNobleShape)
+		return models.WinterOrder{}, &error
+	}
+	if !isCode(fields[2]) {
+		error := parseMessage(lineNumber, ParseCodeInvalidCode, "error.winter.noble_code_format", fields[2])
+		return models.WinterOrder{}, &error
+	}
+	return models.WinterOrder{Type: models.WinterOrderTypeDiscardNoble, CardCode: fields[2]}, nil
 }

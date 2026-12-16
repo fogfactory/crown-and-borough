@@ -22,7 +22,9 @@ describe('simulationLog', () => {
       noble: '',
       fief: 'ROC',
     })
-    expect(simulationLog({ type: 'renounce_claim', noble: 'A' }).key).toBe('sim.log.renounce_claim')
+    expect(simulationLog({ type: 'renounce_claim', noble: 'A' }).key).toBe(
+      'sim.log.renounce_claim',
+    )
   })
 
   it('reads the variants of a death', () => {

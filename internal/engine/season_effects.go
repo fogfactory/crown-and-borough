@@ -169,7 +169,7 @@ func resolveSeasonEffects(ctx *resolutionContext) {
 
 // emitFamineLosses reports what the bad harvest calamity suppresses: one
 // regional summary with the territory income and terrain rations lost,
-// followed by one detail line per controlled territory (income) or neutral
+// followed by one detail line per territory with a rent or occupation income, or neutral
 // village (its own production) producing nothing.
 func emitFamineLosses(ctx *resolutionContext) {
 	for _, seed := range sortedRegionFlags(ctx.famineRegions) {
@@ -180,20 +180,17 @@ func emitFamineLosses(ctx *resolutionContext) {
 			if territory := ctx.territoriesByID[territoryID]; territory != nil {
 				rationsLost += ctx.balance.RationTerrain[territory.Terrain]
 			}
-			_, controlled := ctx.controllerAtStart(territoryID)
 			var lost int
 			var infrastructureType models.InfraType
-			switch {
-			case controlled:
-				lost = ctx.balance.TerritoryIncome + ctx.villageProduction(territoryID)
+			for _, revenue := range ctx.territoryRevenues(territoryID) {
+				if !revenue.lost && !revenue.unmanned {
+					lost += revenue.base
+				}
+			}
+			if lost > 0 {
 				if infrastructure := ctx.infrastructureAt(territoryID); infrastructure != nil {
 					infrastructureType = infrastructure.Type
 				}
-			case ctx.hasInfrastructure(territoryID, models.InfraTypeVillage):
-				lost = ctx.villageProduction(territoryID)
-				infrastructureType = models.InfraTypeVillage
-			default:
-				continue
 			}
 			if lost == 0 {
 				continue
@@ -219,23 +216,33 @@ func emitFamineLosses(ctx *resolutionContext) {
 	}
 }
 
-// emitBadWeatherLosses reports the mill production the bad weather calamity
-// suppresses: one regional summary followed by one detail line per mill.
+// emitBadWeatherLosses reports the village and mill production the bad weather calamity
+// suppresses: one regional summary followed by one detail line per village or mill.
 func emitBadWeatherLosses(ctx *resolutionContext) {
 	for _, seed := range sortedRegionFlags(ctx.badWeatherRegions) {
 		productionLost := 0
 		details := make([]Event, 0)
 		for _, territoryID := range regionTerritories(ctx, seed) {
 			infrastructure := ctx.infrastructureAt(territoryID)
-			if infrastructure == nil || infrastructure.Type != models.InfraTypeMill {
+			if infrastructure == nil {
 				continue
 			}
-			productionLost += infrastructure.Level
+			var lost int
+			switch infrastructure.Type {
+			case models.InfraTypeMill:
+				lost = infrastructure.Level * ctx.balance.MillProduction
+			case models.InfraTypeVillage:
+				lost = ctx.villageProduction(territoryID)
+			}
+			if lost == 0 {
+				continue
+			}
+			productionLost += lost
 			details = append(details, Event{
 				Type: EventTypeBadWeatherLoss, Phase: phaseForSeason(ctx.state.Season),
 				CardKind: models.CardKindBadWeather, RegionSeed: seed, TerritoryID: territoryID,
-				InfrastructureType: models.InfraTypeMill, Level: infrastructure.Level,
-				Production: infrastructure.Level, Season: ctx.state.Season, Year: ctx.state.Year(),
+				InfrastructureType: infrastructure.Type, Level: infrastructure.Level,
+				Production: lost, Season: ctx.state.Season, Year: ctx.state.Year(),
 			})
 		}
 		if productionLost == 0 {
@@ -259,14 +266,6 @@ func sortedRegionFlags(flags map[models.TerritoryID]bool) []models.TerritoryID {
 	}
 	sort.Slice(seeds, func(i, j int) bool { return seeds[i] < seeds[j] })
 	return seeds
-}
-
-func copyTerritoryFlags(source map[models.TerritoryID]bool) map[models.TerritoryID]bool {
-	copy := make(map[models.TerritoryID]bool, len(source))
-	for territoryID, value := range source {
-		copy[territoryID] = value
-	}
-	return copy
 }
 
 func currentSeasonCalamities(ctx *resolutionContext) []models.Calamity {

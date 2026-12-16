@@ -40,11 +40,11 @@ func TestTurnReportContainsResolutionSectionsAndRoundTrips(t *testing.T) {
 	}
 	noble := game.Nobles[0]
 	start := territoryByID(game.Territories, noble.LocationID)
-	if len(start.Adjacencies) == 0 {
+	if len(start.Neighbors(models.ReachAttack)) == 0 {
 		t.Fatalf("starting territory %s has no adjacency", start.ID)
 	}
 	var target models.Territory
-	for _, adjacentID := range start.Adjacencies {
+	for _, adjacentID := range start.Neighbors(models.ReachAttack) {
 		candidate := territoryByID(game.Territories, adjacentID)
 		candidateState := game.TerritoryStates[candidate.ID]
 		if controllerOf(game, candidate.ID) == nil && candidateState.Army == nil {
@@ -65,7 +65,7 @@ func TestTurnReportContainsResolutionSectionsAndRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveTurn: %v", err)
 	}
-	if report.Header != (ReportHeader{Year: 1, Season: models.SeasonSpring, Turn: 1}) {
+	if report.Header != (models.CalendarPosition{Turn: 1, CalendarTurn: 1, Year: 1, Season: models.SeasonSpring, Phase: models.TurnPhaseRegular}) {
 		t.Errorf("report header = %#v", report.Header)
 	}
 	if len(report.Players) != 2 {
@@ -155,8 +155,8 @@ func TestBuildTurnReportKeepsCompleteOrderSyntaxFromBeforeSnapshot(t *testing.T)
 		ID: "C1", ArmyID: armyID, NobleID: "N1", CurrentIndex: 0,
 		Orders: []models.Order{
 			{
-				ID: "O1", ArmyID: armyID, Type: models.OrderTypeDisperse, PositionID: "ROS",
-				TargetIDs: []models.TerritoryID{"BRU", "CHA"},
+				ID: "O1", ArmyID: armyID, Type: models.OrderTypeManeuver, PositionID: "ROS",
+				TargetIDs: []models.TerritoryID{"BRU", "CHA"}, Counts: []int{1, 1},
 				NobleAssignments: map[models.TerritoryID][]models.NobleCode{
 					"BRU": {"JEA"},
 					"CHA": {"BOB"},
@@ -226,6 +226,34 @@ func TestBuildTurnReportMarksWinterInvestmentOutcomes(t *testing.T) {
 	}
 	if report.Winter.Investments[1].Outcome != OutcomeFailure {
 		t.Errorf("rejected winter outcome = %q, want failure", report.Winter.Investments[1].Outcome)
+	}
+}
+
+func TestBuildTurnReportListsWinterHandouts(t *testing.T) {
+	before := models.NewGameState()
+	before.Season = models.SeasonWinter
+	report := BuildTurnReport(before, nil, []Event{
+		{Type: EventTypeWinterHandout, OwnerID: "P1", SourceID: "AAA", DestinationID: "BBB", TerritoryID: "BBB", ResourceAmount: 1},
+	}, nil)
+	want := []WinterHandoutReport{{Owner: "P1", Source: "AAA", Destination: "BBB", Amount: 1}}
+	if report.Winter == nil || !reflect.DeepEqual(report.Winter.Handouts, want) {
+		t.Fatalf("handouts = %#v, want %#v", report.Winter, want)
+	}
+	if len(report.Winter.Investments) != 0 {
+		t.Errorf("a handout is no investment: %#v", report.Winter.Investments)
+	}
+}
+
+func TestBuildTurnReportTellsWhereATransferWasIntercepted(t *testing.T) {
+	before := models.NewGameState()
+	report := BuildTurnReport(before, nil, []Event{
+		{Type: EventTypeTransfer, ChainID: "C1", OrderID: "O1", ArmyID: "A1", OwnerID: "P1", SourceID: "AAA", TargetID: "CCC",
+			InterceptedAt: "BBB", ResourceAmount: 2, Outcome: OutcomeSuccess, Reason: "transferred_intercepted"},
+		{Type: EventTypeOrderOutcome, ChainID: "C1", OrderID: "O1", ArmyID: "A1", OrderType: models.OrderTypeTransfer,
+			SourceID: "AAA", TargetID: "CCC", Outcome: OutcomeSuccess, Reason: "transferred_intercepted"},
+	}, nil)
+	if len(report.Orders) != 1 || report.Orders[0].InterceptedAt != "BBB" {
+		t.Fatalf("orders = %#v, want the interception cell BBB", report.Orders)
 	}
 }
 

@@ -116,7 +116,7 @@ func TestChatMessageRouteReturnsTheStoredMessage(t *testing.T) {
 		t.Fatalf("message = %v", body)
 	}
 	turn, _ := body["turn"].(map[string]any)
-	if turn["number"] != float64(1) || turn["season"] != "spring" || turn["year"] != float64(1) {
+	if turn["turn"] != float64(1) || turn["season"] != "spring" || turn["phase"] != "regular" || turn["year"] != float64(1) {
 		t.Fatalf("turn = %v", turn)
 	}
 	for _, leak := range []string{"uid", "email", "participantUids", "bob"} {

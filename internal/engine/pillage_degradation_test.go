@@ -108,7 +108,7 @@ func TestPillageOfRuinIsInvalid(t *testing.T) {
 
 // The stock of a source that stops being one is loot on top of the bonus.
 func TestPillageLootsTheStockOfAFallenSource(t *testing.T) {
-	base := testBalance().PillageBonus + 2*testBalance().TerritoryIncome
+	base := testBalance().PillageBonus + 2*testBalance().SeigneurialRent
 	castle := pillageScenario(t, models.Infrastructure{Type: models.InfraTypeCastle, Level: 1}, 3)
 	if got := resolutionResources(castle, "BBB"); got != base+3 {
 		t.Errorf("capital stock after ruining a castle holding 3 = %d, want %d", got, base+3)
@@ -221,7 +221,7 @@ func TestRetreatAnchoringOfRuinedCastles(t *testing.T) {
 					Territories: []models.TerritoryID{"CCC", "DDD", "EEE"}, OwnerID: "P3",
 				}}
 			}
-			addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeHold, PositionID: "AAA"})
+			addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, PositionID: "AAA"})
 			addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
 			validateTestState(t, state)
 			resolution, err := Resolve(state, testBalance())

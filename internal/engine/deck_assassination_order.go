@@ -16,7 +16,7 @@ const AssassinationReason = "assassination"
 // (models.RemovedNoble); who knows the link is derived from them and from the
 // inquiry ledger (models.GameState.KnowsAssassination). The card is consumed when it is played and the death applies
 // on the spot, before supply and the army orders; in winter the card is
-// consumed before the hands are refilled and the death applies at stage 9,
+// consumed at the start of stage 8 and the death applies at stage 9,
 // after the trial verdicts (specs/hiver.md).
 type assassinationCardDefinition struct{}
 

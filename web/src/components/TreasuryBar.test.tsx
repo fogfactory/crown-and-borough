@@ -8,6 +8,7 @@ import type { StateData } from '@/types'
 const state: StateData = {
   turn: 2,
   season: 'summer',
+  phase: 'regular',
   players: [
     {
       id: 'P1',
@@ -57,8 +58,20 @@ describe('TreasuryBar', () => {
         {
           ...state.players[0],
           armiesAtRisk: [
-            { territoryId: 'ROS', size: 3, deficit: 2, suppliedStrength: 1, expectedLoss: 2 },
-            { territoryId: 'BOI', size: 1, deficit: 1, suppliedStrength: 0, expectedLoss: 1 },
+            {
+              territoryId: 'ROS',
+              size: 3,
+              deficit: 2,
+              suppliedStrength: 1,
+              expectedLoss: 2,
+            },
+            {
+              territoryId: 'BOI',
+              size: 1,
+              deficit: 1,
+              suppliedStrength: 0,
+              expectedLoss: 1,
+            },
           ],
         },
       ],
@@ -69,12 +82,9 @@ describe('TreasuryBar', () => {
     expect(risk).toHaveClass('text-warning-700')
   })
 
-  it('leaves consumption and famine out in winter', () => {
-    const { container } = renderBar({ ...state, season: 'winter' })
+  it('is hidden in winter, candidacy turn included', () => {
+    const { container } = renderBar({ ...state, season: 'winter', phase: 'winter' })
 
-    expect(container.querySelector('[data-treasury-summary]')).toHaveTextContent(
-      '20 R·+10 R / tour',
-    )
-    expect(screen.queryByText(/famine/)).toBeNull()
+    expect(container.querySelector('[data-treasury-summary]')).toBeNull()
   })
 })

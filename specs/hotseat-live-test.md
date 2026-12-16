@@ -57,5 +57,5 @@ Notes prises pendant une partie en hotseat, au fil des observations.
 
 ## Identification des territoires
 
-- Les messages d'erreur (ex. `A target "FOU" is not adjacent to "ROS"`) réutilisent les **trigrammes** affichés sur la carte. Depuis P1.9, la non-adjacence statique n'est plus rejetée à la réception : elle est reportée dans le rapport d'ordre à l'exécution (`non_adjacent_destination`, chaîne brisée) ; la réception affiche `Reçue`, pas `Perdue`.
+- Les messages d'erreur (ex. `A target "FOU" is not next to "ROS" across a border this order can cross`) réutilisent les **trigrammes** affichés sur la carte. Depuis P1.9, la non-adjacence statique n'est plus rejetée à la réception : elle est reportée dans le rapport d'ordre à l'exécution (`non_adjacent_destination`, chaîne brisée) ; la réception affiche `Reçue`, pas `Perdue`.
 - Le trigramme territorial est l'identité unique de la case dans le domaine, les contrats et les messages ; aucun matricule séquentiel ni champ `code` territorial supplémentaire ne doit apparaître.

@@ -41,8 +41,12 @@ export function normalizeOrders(body: {
   }
   return {
     chains,
-    winter: normalizeOrdersText((body.winter ?? []).map((entry) => entry.lines).join('\n')),
-    special: normalizeOrdersText((body.special ?? []).map((entry) => entry.text).join('\n')),
+    winter: normalizeOrdersText(
+      (body.winter ?? []).map((entry) => entry.lines).join('\n'),
+    ),
+    special: normalizeOrdersText(
+      (body.special ?? []).map((entry) => entry.text).join('\n'),
+    ),
   }
 }
 
@@ -50,7 +54,8 @@ export function normalizeOrders(body: {
 export function submissionBody(submission: MySubmissionResponse | null): OrdersBody {
   return {
     chains: submission?.chains ?? [],
-    winter: submission?.winter && submission.winter.lines !== '' ? [submission.winter] : [],
+    winter:
+      submission?.winter && submission.winter.lines !== '' ? [submission.winter] : [],
     special: submission?.special ?? [],
   }
 }
@@ -59,12 +64,23 @@ export function submissionBody(submission: MySubmissionResponse | null): OrdersB
  * Compares the local orders with the server version. A pending server version
  * is empty: any typed order differs from it. Independent of the status.
  */
-export function compareOrders(local: NormalizedOrders, server: NormalizedOrders): OrdersDifference {
+export function compareOrders(
+  local: NormalizedOrders,
+  server: NormalizedOrders,
+): OrdersDifference {
   const chains: Record<string, boolean> = {}
-  for (const noble of new Set([...Object.keys(local.chains), ...Object.keys(server.chains)])) {
+  for (const noble of new Set([
+    ...Object.keys(local.chains),
+    ...Object.keys(server.chains),
+  ])) {
     if ((local.chains[noble] ?? '') !== (server.chains[noble] ?? '')) chains[noble] = true
   }
   const winter = local.winter !== server.winter
   const special = local.special !== server.special
-  return { any: Object.keys(chains).length > 0 || winter || special, chains, winter, special }
+  return {
+    any: Object.keys(chains).length > 0 || winter || special,
+    chains,
+    winter,
+    special,
+  }
 }

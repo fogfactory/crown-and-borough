@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
 
 func effectTestState() *models.GameState {
@@ -13,8 +14,8 @@ func effectTestState() *models.GameState {
 	state.Seed = "effects"
 	state.Players = []models.Player{{ID: "P1", Name: "One"}, {ID: "P2", Name: "Two"}}
 	state.Territories = []models.Territory{
-		{ID: "AAA", Name: "AAA", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"BBB"}},
-		{ID: "BBB", Name: "BBB", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"AAA"}},
+		{ID: "AAA", Name: "AAA", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("BBB")},
+		{ID: "BBB", Name: "BBB", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("AAA")},
 	}
 	state.TerritoryStates = map[models.TerritoryID]models.TerritoryState{
 		"AAA": {},
@@ -117,7 +118,8 @@ func TestCardEffectsOnRationsAndProduction(t *testing.T) {
 			if got := rationProduction(ctx, "AAA"); got != tt.wantRation {
 				t.Fatalf("ration production = %d, want %d", got, tt.wantRation)
 			}
-			if got := sourceProductionBreakdown(ctx, "BBB"); got != tt.wantSource {
+			produceStocks(ctx, computeMillProduction(ctx))
+			if got := ctx.supplySources["BBB"]; got != tt.wantSource {
 				t.Fatalf("castle production = %#v, want %#v", got, tt.wantSource)
 			}
 		})
@@ -182,7 +184,7 @@ func TestResolveSeasonEffectsPlagueNobleMortalityIsDeterministic(t *testing.T) {
 				state.TerritoryStates["AAA"] = territoryState
 				chainID := models.ChainID("C1")
 				state.Armies[0].ChainID = &chainID
-				state.Chains = []models.Chain{{ID: chainID, NobleID: "N1", ArmyID: "A1", CurrentIndex: 0, Orders: []models.Order{{ID: "O1", Type: models.OrderTypeHold, ArmyID: "A1", PositionID: "AAA", Liaison: models.LiaisonModeSingle}}}}
+				state.Chains = []models.Chain{{ID: chainID, NobleID: "N1", ArmyID: "A1", CurrentIndex: 0, Orders: []models.Order{{ID: "O1", Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"AAA"}, Counts: []int{models.ManeuverRest}, ArmyID: "A1", PositionID: "AAA", Liaison: models.LiaisonModeSingle}}}}
 			}
 			balance := testBalance()
 			balance.SpecialOrders.Effects.PlagueNobleMortalityPercentage = 100
@@ -231,7 +233,7 @@ func TestEnumerateOrderRejectsBadWeatherMovementFromRegion(t *testing.T) {
 	ctx := newResolutionContext(state, testBalance())
 	resolveSeasonEffects(ctx)
 	record := &orderRecord{armyID: "A1", order: models.Order{ID: "O1", Type: models.OrderTypeAttack, PositionID: "AAA", TargetIDs: []models.TerritoryID{"BBB"}}}
-	ctx.enumerateOrder(record, state.Armies[0], false)
+	ctx.enumerateOrder(record, state.Armies[0])
 	if record.outcome != OutcomeInvalid || record.reason != "bad_weather" {
 		t.Fatalf("order record = %#v, want bad_weather invalidation", record)
 	}
@@ -291,20 +293,9 @@ func TestEnumerateOrderRejectsBadWeatherDestination(t *testing.T) {
 	ctx := newResolutionContext(state, testBalance())
 	resolveSeasonEffects(ctx)
 	record := &orderRecord{armyID: "A1", order: models.Order{ID: "O1", Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}}}
-	ctx.enumerateOrder(record, state.Armies[0], false)
+	ctx.enumerateOrder(record, state.Armies[0])
 	if record.outcome != OutcomeInvalid || record.reason != "bad_weather" {
 		t.Fatalf("order record = %#v, want bad_weather destination invalidation", record)
-	}
-}
-
-func TestBadWeatherFiltersDisperseDestinations(t *testing.T) {
-	state := effectTestState()
-	state.Regions = []models.Region{{ID: "AAA", Seed: "AAA", Territories: []models.TerritoryID{"AAA"}}, {ID: "BBB", Seed: "BBB", Territories: []models.TerritoryID{"BBB"}}}
-	setCurrentCalamity(state, models.CardKindBadWeather, "AAA")
-	ctx := newResolutionContext(state, testBalance())
-	resolveSeasonEffects(ctx)
-	if got := ctx.filterBadWeatherDisperseTargets([]models.TerritoryID{"AAA", "BBB"}); len(got) != 1 || got[0] != "BBB" {
-		t.Fatalf("filtered destinations = %#v, want [BBB]", got)
 	}
 }
 
@@ -543,8 +534,8 @@ func assertSeasonEffectCounts(t *testing.T, ctx *resolutionContext, wantCanceled
 // it, so an army can enter or leave the region.
 func plagueMovementState() *models.GameState {
 	state := effectTestState()
-	state.Territories = append(state.Territories, models.Territory{ID: "CCC", Name: "CCC", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"BBB"}})
-	state.Territories[1].Adjacencies = []models.TerritoryID{"AAA", "CCC"}
+	state.Territories = append(state.Territories, models.Territory{ID: "CCC", Name: "CCC", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("BBB")})
+	state.Territories[1].Borders = modelstest.PlainBorders("AAA", "CCC")
 	state.TerritoryStates["CCC"] = models.TerritoryState{}
 	state.Regions = append(state.Regions, models.Region{ID: "CCC", Seed: "CCC", Territories: []models.TerritoryID{"CCC"}})
 	setCurrentCalamity(state, models.CardKindPlague, "AAA")
@@ -588,5 +579,55 @@ func TestPlagueStrikesArmyLeavingRegionOnce(t *testing.T) {
 	applyArrivalPlague(ctx)
 	if got := ctx.state.Armies[0].Size; got != 2 {
 		t.Fatalf("army leaving plague region = %d, want 2", got)
+	}
+}
+
+// TestControlledVillageProducesIntoItsOwnStock checks that a controlled
+// village produces level * village_production into its own stock, doubled by
+// fair weather and stopped by bad weather, while the harvest cards leave it
+// alone.
+func TestControlledVillageProducesIntoItsOwnStock(t *testing.T) {
+	tests := []struct {
+		name       string
+		calamity   models.CardKind
+		bonus      models.CardKind
+		wantSource sourceProductionParts
+		wantStock  int
+	}{
+		{name: "no effect", wantSource: sourceProductionParts{base: 2}, wantStock: 5},
+		{name: "bad harvest does not touch it", calamity: models.CardKindFamine,
+			wantSource: sourceProductionParts{base: 2}, wantStock: 5},
+		{name: "good harvest does not touch it", bonus: models.CardKindAbundantHarvest,
+			wantSource: sourceProductionParts{base: 2}, wantStock: 5},
+		{name: "bad weather stops it", calamity: models.CardKindBadWeather,
+			wantSource: sourceProductionParts{suppressed: 2}, wantStock: 3},
+		{name: "fair weather doubles it", bonus: models.CardKindFairWeather,
+			wantSource: sourceProductionParts{base: 2, bonus: 2}, wantStock: 7},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			state := effectTestState()
+			addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeVillage, Level: 2, TerritoryID: "AAA"})
+			state.Armies = []models.Army{{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1}}
+			aaaState := state.TerritoryStates["AAA"]
+			aaaState.Army = armyPointer("A1")
+			aaaState.Resources = 3
+			state.TerritoryStates["AAA"] = aaaState
+			if tt.calamity != "" {
+				setCurrentCalamity(state, tt.calamity, "AAA")
+			}
+			ctx := newResolutionContext(state, testBalance())
+			if tt.bonus != "" {
+				ctx.deckIntents = []deckOrderIntent{{playerID: "P1", order: models.DeckOrder{ID: "O1", Kind: tt.bonus, RegionSeed: "AAA"}}}
+			}
+			resolveSeasonEffects(ctx)
+			produceStocks(ctx, computeMillProduction(ctx))
+			if got := ctx.supplySources["AAA"]; got != tt.wantSource {
+				t.Errorf("village production = %#v, want %#v", got, tt.wantSource)
+			}
+			if got := ctx.state.TerritoryStates["AAA"].Resources; got != tt.wantStock {
+				t.Errorf("village stock = %d, want %d", got, tt.wantStock)
+			}
+		})
 	}
 }

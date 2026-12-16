@@ -110,7 +110,9 @@ const MapTargetContext = createContext<string | null>(null)
  * editor keeps its clicks: the map itself, not the card laid over it.
  */
 function onMap(element: Element): boolean {
-  return Boolean(element.closest(MAP_AREA_SELECTOR)) && !element.closest('[data-map-overlay]')
+  return (
+    Boolean(element.closest(MAP_AREA_SELECTOR)) && !element.closest('[data-map-overlay]')
+  )
 }
 
 /**
@@ -172,7 +174,11 @@ export function OrderFormProvider({
       const editor = pickers.current.editor
       const element = event.target
       if (!editor || !(element instanceof Element) || onMap(element)) return
-      if (element.closest('[data-order-editor]')?.getAttribute('data-order-editor') === editor.id) return
+      if (
+        element.closest('[data-order-editor]')?.getAttribute('data-order-editor') ===
+        editor.id
+      )
+        return
       // The card's « Use for the order » button is how a phone fills the field.
       if (element.closest('[data-use-for-order]')) return
       releaseEditor(editor.id)
@@ -224,11 +230,20 @@ export const MAP_TARGET_RING = 'ring-2 ring-brass-700'
  * The line telling that a click on the map fills the ringed field. `reserve`
  * keeps its place while hidden, so that nothing below it moves.
  */
-export function MapPickHint({ visible, reserve = false }: { visible: boolean; reserve?: boolean }) {
+export function MapPickHint({
+  visible,
+  reserve = false,
+}: {
+  visible: boolean
+  reserve?: boolean
+}) {
   const { t } = useLanguage()
   if (!visible && !reserve) return null
   return (
-    <p aria-hidden={!visible} className={cn('text-2xs text-ink-500', !visible && 'invisible')}>
+    <p
+      aria-hidden={!visible}
+      className={cn('text-2xs text-ink-500', !visible && 'invisible')}
+    >
       {t('orders.form.mapPick')}
     </p>
   )
@@ -370,7 +385,10 @@ function OrderDialogBody({
                 disabled={field.disabled}
                 checked={!field.disabled && values[field.key] === 'true'}
                 onChange={(event) =>
-                  setValues({ ...values, [field.key]: event.target.checked ? 'true' : '' })
+                  setValues({
+                    ...values,
+                    [field.key]: event.target.checked ? 'true' : '',
+                  })
                 }
               />
               {field.label}

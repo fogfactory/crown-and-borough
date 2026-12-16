@@ -22,6 +22,7 @@ type winterOrderFactory func(models.WinterOrder) ExecutableOrder
 var winterOrderFactories = map[models.WinterOrderType]winterOrderFactory{
 	models.WinterOrderTypeRecruitNoble:        func(order models.WinterOrder) ExecutableOrder { return recruitNobleOrder{order: order} },
 	models.WinterOrderTypeRecruitTroop:        func(order models.WinterOrder) ExecutableOrder { return recruitTroopOrder{order: order} },
+	models.WinterOrderTypeDemobilizeTroop:     func(order models.WinterOrder) ExecutableOrder { return demobilizeTroopOrder{order: order} },
 	models.WinterOrderTypeBuild:               func(order models.WinterOrder) ExecutableOrder { return buildOrder{order: order} },
 	models.WinterOrderTypeElectCapital:        func(order models.WinterOrder) ExecutableOrder { return electCapitalOrder{order: order} },
 	models.WinterOrderTypeTransferNoble:       func(order models.WinterOrder) ExecutableOrder { return transferNobleOrder{order: order} },
@@ -36,7 +37,6 @@ var winterOrderFactories = map[models.WinterOrderType]winterOrderFactory{
 	models.WinterOrderTypeDrawNoble:           func(order models.WinterOrder) ExecutableOrder { return drawNobleOrder{order: order} },
 	models.WinterOrderTypeDignity:             func(order models.WinterOrder) ExecutableOrder { return dignityOrder{order: order} },
 	models.WinterOrderTypeClaim:               func(order models.WinterOrder) ExecutableOrder { return claimOrder{order: order} },
-	models.WinterOrderTypeCalamityVeto:        func(order models.WinterOrder) ExecutableOrder { return calamityVetoOrder{order: order} },
 	models.WinterOrderTypeCandidacy:           func(order models.WinterOrder) ExecutableOrder { return electionOrderEntry{order: order} },
 	models.WinterOrderTypeVote:                func(order models.WinterOrder) ExecutableOrder { return electionOrderEntry{order: order} },
 	models.WinterOrderTypeRitual:              func(order models.WinterOrder) ExecutableOrder { return ritualOrder{order: order} },
@@ -75,4 +75,7 @@ func executeWinterOrder(ctx *resolutionContext, playerID models.PlayerID, order 
 		season:       ctx.state.Season,
 		firstNameRNG: firstNameRNG,
 	})
+	// An order that rebuilds the indexes drops the grids by itself; annexing or
+	// founding a fief does not, and changes them too: the next order rereads them.
+	ctx.winterGridCache = nil
 }

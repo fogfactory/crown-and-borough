@@ -1,18 +1,41 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  borderContext,
   computeMapBorders,
   impassableBorderIcons,
-  impassableBorderKind,
-  lowerTerritory,
+  type SharedBorder,
 } from '@/lib/map-borders'
-import type { MapData, Terrain, Territory } from '@/types'
+import type {
+  BorderKind,
+  CornerContact,
+  MapBorder,
+  MapData,
+  Terrain,
+  Territory,
+} from '@/types'
+
+const contextOf = (sharedBorders: SharedBorder[], contacts: CornerContact[] = []) =>
+  borderContext(sharedBorders, contacts)
+
+const iconsOf = (
+  sharedBorders: SharedBorder[],
+  scale: number,
+  contacts: CornerContact[] = [],
+) => impassableBorderIcons(sharedBorders, scale, contextOf(sharedBorders, contacts))
+
+const waterOf = (sharedBorders: SharedBorder[], contacts: CornerContact[] = []) =>
+  contextOf(sharedBorders, contacts).lakeSegments
+
+const wallsOf = (sharedBorders: SharedBorder[], contacts: CornerContact[] = []) => [
+  ...contextOf(sharedBorders, contacts).walls.values(),
+]
 
 function square(
   id: string,
   x: number,
   adjacencies: string[],
-  impassable: string[],
+  impassable: MapBorder[],
   terrain: Terrain = 'plain',
 ): Territory {
   return {
@@ -26,16 +49,15 @@ function square(
       [x + 100, 110],
       [x, 110],
     ],
-    adjacencies,
-    impassable,
+    borders: [...adjacencies.map((id) => ({ id, kind: 'none' as const })), ...impassable],
   }
 }
 
 const map: MapData = {
   territories: [
     square('ROS', 10, ['BRU'], []),
-    square('BRU', 110, ['ROS'], ['VAL']),
-    square('VAL', 210, [], ['BRU']),
+    square('BRU', 110, ['ROS'], [{ id: 'VAL', kind: 'lake' }]),
+    square('VAL', 210, [], [{ id: 'BRU', kind: 'lake' }]),
   ],
 }
 
@@ -49,7 +71,7 @@ describe('computeMapBorders', () => {
   it('splits single-owner edges from shared ones', () => {
     const { outerBorders, sharedBorders } = computeMapBorders(map)
     expect(outerBorders).toHaveLength(8)
-    expect(sharedBorders.map((border) => border.passable)).toEqual([true, false])
+    expect(sharedBorders.map((border) => border.kind === 'none')).toEqual([true, false])
   })
 
   it('falls back to a unit map without territories', () => {
@@ -60,9 +82,16 @@ describe('computeMapBorders', () => {
 
 describe('impassableBorderIcons', () => {
   it('chains icons along impassable borders only, depth-sorted', () => {
-    const { sharedBorders } = computeMapBorders(map)
-    const icons = impassableBorderIcons(sharedBorders, map.territories, 1)
-    const impassableKey = sharedBorders.find((border) => !border.passable)?.key
+    const peaksMap: MapData = {
+      territories: [
+        square('ROS', 10, ['BRU'], []),
+        square('BRU', 110, ['ROS'], [{ id: 'VAL', kind: 'mountains' }]),
+        square('VAL', 210, [], [{ id: 'BRU', kind: 'mountains' }]),
+      ],
+    }
+    const { sharedBorders } = computeMapBorders(peaksMap)
+    const icons = iconsOf(sharedBorders, 1)
+    const impassableKey = sharedBorders.find((border) => border.kind !== 'none')?.key
     expect(icons.length).toBeGreaterThan(0)
     expect(icons.every((icon) => icon.key.startsWith(`${impassableKey}-`))).toBe(true)
     const ys = icons.map((icon) => icon.placement.y)
@@ -71,63 +100,209 @@ describe('impassableBorderIcons', () => {
 })
 
 describe('corner contacts', () => {
-  const quad = (id: string, x: number, y: number, terrain: Terrain): Territory => ({
-    id,
-    name: id,
-    terrain,
-    village: false,
-    points: [
-      [x, y],
-      [x + 100, y],
-      [x + 100, y + 100],
-      [x, y + 100],
-    ],
-    adjacencies: [],
-    impassable: [],
+  const contact = (kind: 'lake' | 'mountains'): CornerContact => ({
+    point: [100, 100],
+    between: ['AAA', 'BBB'],
+    kind,
   })
 
-  it('draws one icon at each corner contact the map declares', () => {
-    const territories = [
-      quad('AAA', 0, 0, 'plain'),
-      quad('BBB', 100, 100, 'plain'),
-      quad('CCC', 100, 0, 'plain'),
-    ]
-    const icons = impassableBorderIcons([], territories, 1, [
-      { point: [100, 100], between: ['AAA', 'BBB'] },
-    ])
+  it('draws a mountains contact as one mountain icon and no water', () => {
+    const contacts = [contact('mountains')]
+    const icons = iconsOf([], 1, contacts)
     expect(icons).toHaveLength(1)
-    expect(icons[0].placement).toMatchObject({ x: 100, y: 100 })
+    expect(icons[0]).toMatchObject({ kind: 'mountains', placement: { x: 100, y: 100 } })
+    expect(waterOf([], contacts)).toHaveLength(0)
+  })
+
+  it('draws a lake contact as a small lake and no icon', () => {
+    const contacts = [contact('lake')]
+    expect(iconsOf([], 1, contacts)).toHaveLength(0)
+    expect(waterOf([], contacts)).toEqual([{ from: [100, 100], to: [100, 100] }])
+  })
+
+  it('shows the most restrictive kind where several pairs touch at one vertex', () => {
+    const contacts: CornerContact[] = [
+      { ...contact('lake'), between: ['AAA', 'BBB'] },
+      { ...contact('mountains'), between: ['BBB', 'CCC'] },
+    ]
+    expect(waterOf([], contacts)).toHaveLength(0)
+    expect(iconsOf([], 1, contacts)).toHaveLength(1)
   })
 
   it('draws nothing without declared corner contacts', () => {
-    const territories = [quad('AAA', 0, 0, 'plain'), quad('BBB', 100, 0, 'plain')]
-    expect(impassableBorderIcons([], territories, 1)).toHaveLength(0)
+    expect(iconsOf([], 1)).toHaveLength(0)
   })
 })
 
-describe('impassableBorderKind', () => {
-  it('prefers the marsh, then the peaks, then the escarpment', () => {
-    expect(impassableBorderKind('swamp', 'mountain')).toBe('marsh')
-    expect(impassableBorderKind('hill', 'mountain')).toBe('peaks')
-    expect(impassableBorderKind('hill', 'plain')).toBe('cliff')
-    expect(impassableBorderKind('forest', 'forest')).toBe('cliff')
-  })
-
-  it('turns an escarpment towards the lower relief, then the larger code', () => {
-    const hill = square('ABC', 0, [], [], 'hill')
-    const plain = square('ABD', 0, [], [], 'plain')
-    expect(lowerTerritory(hill, plain).id).toBe('ABD')
-    expect(lowerTerritory(plain, hill).id).toBe('ABD')
-    expect(lowerTerritory(square('ZZZ', 0, [], []), plain).id).toBe('ZZZ')
-  })
-
-  it('faces the cliff icons into the lower territory', () => {
-    const { sharedBorders } = computeMapBorders(map)
-    const icons = impassableBorderIcons(sharedBorders, map.territories, 1)
-    expect(icons.every((icon) => icon.kind === 'cliff')).toBe(true)
-    // BRU and VAL are both plains: the cliff faces VAL, east of the border.
-    for (const { placement } of icons) {
-      expect(-Math.sin(placement.rotation)).toBeGreaterThan(0.99)
+describe('border tags', () => {
+  it('strings icons along mountain and marsh borders, as tagged', () => {
+    const tag = (kind: BorderKind): MapData => ({
+      territories: [
+        square('ROS', 10, [], [{ id: 'BRU', kind }]),
+        square('BRU', 110, [], [{ id: 'ROS', kind }]),
+      ],
+    })
+    for (const kind of ['mountains', 'marsh'] as const) {
+      const { sharedBorders } = computeMapBorders(tag(kind))
+      const icons = iconsOf(sharedBorders, 1)
+      expect(icons.length).toBeGreaterThan(0)
+      expect(icons.every((icon) => icon.kind === kind)).toBe(true)
+      expect(waterOf(sharedBorders)).toHaveLength(0)
     }
+  })
+
+  it('draws lake borders as water, not as icons', () => {
+    const { sharedBorders } = computeMapBorders(map)
+    expect(iconsOf(sharedBorders, 1)).toHaveLength(0)
+    // BRU and VAL are both plains: their impassable border is a lake.
+    expect(waterOf(sharedBorders)).toHaveLength(1)
+  })
+})
+
+describe('wall vertices', () => {
+  // Three territories meet at (100, 100): A and B share a vertical border,
+  // A and C a horizontal one, B and C the third.
+  const polygon = (points: Array<[number, number]>) => points
+  const meeting = (lakeKind: BorderKind, otherKind: BorderKind): MapData => ({
+    territories: [
+      {
+        id: 'AAA',
+        name: 'AAA',
+        terrain: 'plain',
+        village: false,
+        points: polygon([
+          [0, 0],
+          [100, 0],
+          [100, 100],
+          [0, 100],
+        ]),
+        borders: [
+          { id: 'BBB', kind: lakeKind },
+          { id: 'CCC', kind: otherKind },
+        ],
+      },
+      {
+        id: 'BBB',
+        name: 'BBB',
+        terrain: 'plain',
+        village: false,
+        points: polygon([
+          [100, 0],
+          [200, 0],
+          [200, 100],
+          [100, 100],
+        ]),
+        borders: [
+          { id: 'AAA', kind: lakeKind },
+          { id: 'CCC', kind: 'none' },
+        ],
+      },
+      {
+        id: 'CCC',
+        name: 'CCC',
+        terrain: 'plain',
+        village: false,
+        points: polygon([
+          [0, 100],
+          [100, 100],
+          [200, 100],
+          [200, 200],
+          [0, 200],
+        ]),
+        borders: [
+          { id: 'AAA', kind: otherKind },
+          { id: 'BBB', kind: 'none' },
+        ],
+      },
+    ],
+  })
+
+  it('stands a mountain on a vertex where mountains meet a lake, and leaves it room', () => {
+    const map = meeting('lake', 'mountains')
+    const { sharedBorders } = computeMapBorders(map)
+    expect(wallsOf(sharedBorders)).toEqual([[100, 100]])
+    const icons = iconsOf(sharedBorders, 1, [])
+    expect(icons).toContainEqual(
+      expect.objectContaining({
+        kind: 'mountains',
+        pinned: true,
+        placement: expect.objectContaining({ x: 100, y: 100 }),
+      }),
+    )
+  })
+
+  it('keeps marsh icons away from a vertex where mountains meet them', () => {
+    const map = meeting('marsh', 'mountains')
+    const { sharedBorders } = computeMapBorders(map)
+    const icons = iconsOf(sharedBorders, 1, [])
+    const marshes = icons.filter((icon) => icon.kind === 'marsh')
+    expect(marshes.length).toBeGreaterThan(0)
+    for (const { placement } of marshes) {
+      expect(Math.hypot(placement.x - 100, placement.y - 100)).toBeGreaterThanOrEqual(12)
+    }
+  })
+
+  it('has no wall vertex where mountains meet neither a marsh nor a lake', () => {
+    const map = meeting('lake', 'marsh')
+    const { sharedBorders } = computeMapBorders(map)
+    expect(wallsOf(sharedBorders)).toEqual([])
+    expect(iconsOf(sharedBorders, 1, []).some((icon) => icon.pinned)).toBe(false)
+  })
+
+  it('makes a point contact a wall where a mountain border ends, not a lake', () => {
+    // Four plains in a 2x2 grid meet at (100, 100). A and B share a mountain
+    // border; A and D, B and C only touch at the vertex.
+    const cell = (id: string, x: number, y: number, borders: MapBorder[]): Territory => ({
+      id,
+      name: id,
+      terrain: 'plain',
+      village: false,
+      points: [
+        [x, y],
+        [x + 100, y],
+        [x + 100, y + 100],
+        [x, y + 100],
+      ],
+      borders,
+    })
+    const territories = [
+      cell('AAA', 0, 0, [
+        { id: 'BBB', kind: 'mountains' },
+        { id: 'CCC', kind: 'none' },
+      ]),
+      cell('BBB', 100, 0, [
+        { id: 'AAA', kind: 'mountains' },
+        { id: 'DDD', kind: 'none' },
+      ]),
+      cell('CCC', 0, 100, [
+        { id: 'AAA', kind: 'none' },
+        { id: 'DDD', kind: 'none' },
+      ]),
+      cell('DDD', 100, 100, [
+        { id: 'BBB', kind: 'none' },
+        { id: 'CCC', kind: 'none' },
+      ]),
+    ]
+    const contacts = [
+      {
+        point: [100, 100] as [number, number],
+        between: ['AAA', 'DDD'] as [string, string],
+        kind: 'mountains' as const,
+      },
+      {
+        point: [100, 100] as [number, number],
+        between: ['BBB', 'CCC'] as [string, string],
+        kind: 'mountains' as const,
+      },
+    ]
+    const { sharedBorders } = computeMapBorders({ territories })
+    expect(wallsOf(sharedBorders, contacts)).toEqual([[100, 100]])
+    expect(waterOf(sharedBorders, contacts)).toEqual([])
+    const icons = iconsOf(sharedBorders, 1, contacts)
+    const atVertex = icons.filter(
+      ({ placement }) => placement.x === 100 && placement.y === 100,
+    )
+    expect(atVertex).toHaveLength(1)
+    expect(atVertex[0]).toMatchObject({ kind: 'mountains', pinned: true })
   })
 })

@@ -37,7 +37,9 @@ export function winterSheet(
   const kept = parts
     .filter(([text]) => text.trim() !== '')
     .flatMap(([text, draft]) =>
-      text.split('\n').map((line, index) => ({ text: line, origin: { draft, line: index + 1 } })),
+      text
+        .split('\n')
+        .map((line, index) => ({ text: line, origin: { draft, line: index + 1 } })),
     )
   return {
     lines: kept.map(({ text }) => text).join('\n'),

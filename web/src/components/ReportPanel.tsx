@@ -1,5 +1,6 @@
 import { ShieldIcon } from '@/components/ArmsIcons'
 import { Alert } from '@/components/ui/alert'
+import { CardsOfHand } from '@/components/CardFaces'
 import {
   BLOCK_FRAME,
   BLOCK_HEADER,
@@ -47,7 +48,8 @@ import {
 import type { EventMarks } from '@/lib/map-frame'
 import { formatOrderLabel, orderTargets } from '@/lib/order-label'
 import { joinNodes, richTranslate } from '@/lib/rich-text'
-import { formatCardLabel } from '@/lib/card-hand'
+import { formatCardLabel, RITUAL_LETTERS, shortCode } from '@/lib/card-hand'
+import { calendarTurn } from '@/lib/game-progress'
 import { SEASON_LABEL_KEYS } from '@/lib/season'
 import { useLanguage } from '@/i18n/LanguageContext'
 import { useMediaQuery } from '@/lib/use-media-query'
@@ -72,6 +74,8 @@ import type {
   ArmyMovement,
   OrderReport,
   ReceptionReport,
+  TransferReport,
+  WinterHandoutReport,
   WinterStockReport,
   ProductionReport,
   IncomeReport,
@@ -119,10 +123,9 @@ const REASON_KEYS: Record<string, MessageKey> = {
   famished_attacker: 'reports.reason.famished_attacker',
   host_disappeared: 'reports.reason.host_disappeared',
   transfer_over_capacity: 'reports.reason.transfer_over_capacity',
-  transfer_path_blocked: 'reports.reason.transfer_path_blocked',
-  transfer_target_occupied: 'reports.reason.transfer_target_occupied',
+  transfer_out_of_range: 'reports.reason.transfer_out_of_range',
+  transferred_intercepted: 'reports.reason.transferred_intercepted',
   invalid_transfer_destination: 'reports.reason.invalid_transfer_destination',
-  transfer_source_not_controlled: 'reports.reason.transfer_source_not_controlled',
   transfer_same_territory: 'reports.reason.transfer_same_territory',
   transfer_source_not_settlement: 'reports.reason.transfer_source_not_settlement',
   transfer_target_not_settlement: 'reports.reason.transfer_target_not_settlement',
@@ -135,6 +138,8 @@ const REASON_KEYS: Record<string, MessageKey> = {
   noble_deck_empty: 'reports.reason.noble_deck_empty',
   hand_limit_reached: 'reports.reason.hand_limit_reached',
   card_not_in_hand: 'reports.reason.card_not_in_hand',
+  eon_only_at_recruitment: 'reports.reason.eon_only_at_recruitment',
+  no_free_name: 'reports.reason.no_free_name',
   justice_king: 'reports.reason.justice_king',
   justice_unknown_noble: 'reports.reason.justice_unknown_noble',
   noble_already_bastard: 'reports.reason.noble_already_bastard',
@@ -147,6 +152,10 @@ const REASON_KEYS: Record<string, MessageKey> = {
   claim_against_married_eon: 'reports.reason.claim_against_married_eon',
   claim_lost_married_eon: 'reports.reason.claim_lost_married_eon',
   troop_requires_adjacent_noble: 'reports.reason.troop_requires_adjacent_noble',
+  target_outside_grids: 'reports.reason.target_outside_grids',
+  troop_cap_reached: 'reports.reason.troop_cap_reached',
+  no_army_to_demobilize: 'reports.reason.no_army_to_demobilize',
+  noble_army_last_troop: 'reports.reason.noble_army_last_troop',
   noble_not_prisoner: 'reports.reason.noble_not_prisoner',
   noble_not_held: 'reports.reason.noble_not_held',
   noble_not_controlled: 'reports.reason.noble_not_controlled',
@@ -167,22 +176,27 @@ const REASON_KEYS: Record<string, MessageKey> = {
   not_excommunicated: 'reports.reason.not_excommunicated',
   excommunication_not_liftable: 'reports.reason.excommunication_not_liftable',
   noble_not_witch: 'reports.reason.noble_not_witch',
-  ritual_already_used: 'reports.reason.ritual_already_used',
+  noble_not_enchantress: 'reports.reason.noble_not_enchantress',
   ritual_invalid_target: 'reports.reason.ritual_invalid_target',
   ritual_no_region: 'reports.reason.ritual_no_region',
   dignity_exclusive: 'reports.reason.dignity_exclusive',
   dignity_hidden_own_only: 'reports.reason.dignity_hidden_own_only',
   dignity_female_only: 'reports.reason.dignity_female_only',
   calamity_not_forecast: 'reports.reason.calamity_not_forecast',
-  calamity_veto_already_used: 'reports.reason.calamity_veto_already_used',
   noble_not_astrologer: 'reports.reason.noble_not_astrologer',
   already_cardinal: 'reports.reason.already_cardinal',
   cardinal_cap_reached: 'reports.reason.cardinal_cap_reached',
+  bid_below_price: 'reports.reason.bid_below_price',
+  cardinal_bid_tied: 'reports.reason.cardinal_bid_tied',
+  cardinal_outbid: 'reports.reason.cardinal_outbid',
+  cardinal_bid_limit: 'reports.reason.cardinal_bid_limit',
   not_cardinal: 'reports.reason.not_cardinal',
   inquiry_limit: 'reports.reason.inquiry_limit',
   trial_limit: 'reports.reason.trial_limit',
   candidate_not_eligible: 'reports.reason.candidate_not_eligible',
   candidacy_already_filed: 'reports.reason.candidacy_already_filed',
+  candidacy_turn_only: 'reports.reason.candidacy_turn_only',
+  candidacy_out_of_turn: 'reports.reason.candidacy_out_of_turn',
   unknown_candidate: 'reports.reason.unknown_candidate',
   vote_already_cast: 'reports.reason.vote_already_cast',
   no_voice: 'reports.reason.no_voice',
@@ -194,8 +208,6 @@ const REASON_KEYS: Record<string, MessageKey> = {
   noble_not_owned: 'reports.reason.noble_not_owned',
   noble_not_free: 'reports.reason.noble_not_free',
   noble_already_married: 'reports.reason.noble_already_married',
-  no_capital: 'reports.reason.no_capital',
-  no_army_at_capital: 'reports.reason.no_army_at_capital',
   structure_present: 'reports.reason.structure_present',
   village_already_fortified: 'reports.reason.village_already_fortified',
   mill_requires_productive_neighbor: 'reports.reason.mill_requires_productive_neighbor',
@@ -203,47 +215,17 @@ const REASON_KEYS: Record<string, MessageKey> = {
   attack_wins: 'reports.reason.attack_wins',
   defense_holds: 'reports.reason.defense_holds',
   standoff: 'reports.reason.standoff',
-  non_adjacent_destination: 'reports.reason.non_adjacent_destination',
-  allied_destination: 'reports.reason.allied_destination',
   combat_lost: 'reports.reason.combat_lost',
+  sacrifice_no_noble: 'reports.reason.sacrifice_no_noble',
+  sacrifice: 'reports.reason.sacrifice',
+  slaughter: 'reports.reason.slaughter',
   dislodged: 'reports.reason.dislodged',
   support_cut: 'reports.reason.support_cut',
   support_void: 'reports.reason.support_void',
-  join_move: 'reports.reason.join_move',
-  join_attack_arrival: 'reports.reason.join_attack_arrival',
-  enemy_destination: 'reports.reason.enemy_destination',
-  disperse_partial: 'reports.reason.disperse_partial',
-  disperse_complete: 'reports.reason.disperse_complete',
-  disperse_chain_discarded: 'reports.reason.disperse_chain_discarded',
-  disperse_no_residual: 'reports.reason.disperse_no_residual',
-  disperse_noble_left_behind: 'reports.reason.disperse_noble_left_behind',
   no_retreat_destination: 'reports.reason.no_retreat_destination',
   retreat_collision: 'reports.reason.retreat_collision',
   position_mismatch: 'reports.reason.position_mismatch',
-  missing_pending_disperse: 'reports.reason.missing_pending_disperse',
-  missing_disperse_residual: 'reports.reason.missing_disperse_residual',
-  join_not_terminal: 'reports.reason.join_not_terminal',
-  invalid_hold_shape: 'reports.reason.invalid_hold_shape',
-  invalid_pillage_shape: 'reports.reason.invalid_pillage_shape',
   no_infrastructure: 'reports.reason.no_infrastructure',
-  unknown_order_type: 'reports.reason.unknown_order_type',
-  invalid_target_shape: 'reports.reason.invalid_target_shape',
-  invalid_support_shape: 'reports.reason.invalid_support_shape',
-  unknown_support_target: 'reports.reason.unknown_support_target',
-  invalid_defensive_support: 'reports.reason.invalid_defensive_support',
-  invalid_offensive_support: 'reports.reason.invalid_offensive_support',
-  non_adjacent_disperse_destination: 'reports.reason.non_adjacent_disperse_destination',
-  invalid_disperse_assignment_destination:
-    'reports.reason.invalid_disperse_assignment_destination',
-  duplicate_disperse_wildcard: 'reports.reason.duplicate_disperse_wildcard',
-  invalid_disperse_noble_assignment: 'reports.reason.invalid_disperse_noble_assignment',
-  join_convergence: 'reports.reason.join_convergence',
-  join_enemy_convergence: 'reports.reason.join_enemy_convergence',
-  attacked_destination: 'reports.reason.attacked_destination',
-  attacked_origin: 'reports.reason.attacked_origin',
-  join_host: 'reports.reason.join_host',
-  join_pair: 'reports.reason.join_pair',
-  disperse_friendly_fusion: 'reports.reason.disperse_friendly_fusion',
   maneuver_complete: 'reports.reason.maneuver_complete',
   maneuver_partial: 'reports.reason.maneuver_partial',
   maneuver_failed: 'reports.reason.maneuver_failed',
@@ -263,8 +245,6 @@ const REASON_KEYS: Record<string, MessageKey> = {
   capital_castle_ruined: 'reports.reason.capital_castle_ruined',
   ruined_fief_capital_rebuild_only: 'reports.reason.ruined_fief_capital_rebuild_only',
   army_destroyed: 'reports.reason.army_destroyed',
-  held: 'reports.reason.held',
-  disperse_summary: 'reports.reason.disperse_summary',
   invalid_winter_order: 'reports.reason.invalid_winter_order',
   unknown_territory: 'reports.reason.unknown_territory',
   territory_occupied_by_other_player: 'reports.reason.territory_occupied_by_other_player',
@@ -272,9 +252,6 @@ const REASON_KEYS: Record<string, MessageKey> = {
   unknown_noble: 'reports.reason.unknown_noble',
   mill_max_level_reached: 'reports.reason.mill_max_level_reached',
   bad_weather: 'reports.reason.bad_weather',
-  disperse_residual_dislodged: 'reports.reason.disperse_residual_dislodged',
-  invalid_transfer_shape: 'reports.reason.invalid_transfer_shape',
-  no_available_first_name: 'reports.reason.no_available_first_name',
   fief_holder_not_owned: 'reports.reason.fief_holder_not_owned',
   succession_rank_blocked: 'reports.reason.succession_rank_blocked',
   fief_duplicate_territory: 'reports.reason.fief_duplicate_territory',
@@ -323,7 +300,6 @@ const RECEPTION_REASON_KEYS: Record<string, MessageKey> = {
   'error.assignment.noble_dungeon': 'reports.reason.reception.nobleDungeon',
   'error.assignment.emission_capacity': 'reports.reason.reception.emissionCapacity',
   'error.assignment.noble_unknown': 'reports.reason.reception.invalid',
-  'error.assignment.pending_disperse': 'reports.reason.reception.invalid',
   'error.assignment.chain_id_in_use': 'reports.reason.reception.invalid',
   'error.assignment.chain_validation': 'reports.reason.reception.invalid',
 }
@@ -518,7 +494,7 @@ function formatReportOrderLabel(
   const targets =
     reportOrder.targets ?? (reportOrder.target ? [reportOrder.target] : undefined)
   return formatOrderLabel({
-    type: reportOrder.type ?? 'hold',
+    type: reportOrder.type ?? 'maneuver',
     position: territoryCode(map, reportOrder.source, t),
     targets: targets?.map((target) => territoryCode(map, target, t)),
     counts: reportOrder.counts,
@@ -528,17 +504,28 @@ function formatReportOrderLabel(
   })
 }
 
+// The server may send a type this client does not know (a newer server, or a
+// type the front forgot): it is shown as an error so that players report it.
+// The callers pass a `never` so that their switches stay exhaustive at compile time.
+function unknownEventLabel(type: string, t: Translate): string {
+  return t('reports.unknownEventType', { type })
+}
+
 function winterOrderLabel(order: WinterOrder, map: MapData | null, t: Translate): string {
   const territory = territoryCode(map, order.territory, t)
   switch (order.type) {
     case 'recruit_noble':
-      return order.cardCode ? `R N ${order.cardCode} ${territory}` : `R N ${territory}`
+      return order.cardCode
+        ? `R N ${order.cardCode} ${territory}${order.eon ? ` ${DIGNITY_CARD_CODES.d_eon}` : ''}`
+        : `R N ${territory}`
     case 'draw_noble':
       return 'T N'
     case 'discard_noble_card':
       return `D C ${order.cardCode ?? '—'}`
     case 'dissolve_marriage':
       return `X D ${order.nobleCode ?? '—'}`
+    case 'buy_cardinal':
+      return `N C ${order.nobleCode ?? '—'}${order.amount ? ` ${order.amount}` : ''}`
     case 'inquiry':
       return `Q ${order.nobleCode ?? '—'} ${order.targetCode ?? '—'}`
     case 'trial':
@@ -547,12 +534,12 @@ function winterOrderLabel(order: WinterOrder, map: MapData | null, t: Translate)
       return `C N ${order.nobleCode ?? '—'} ${order.spouseCode ?? '—'}`
     case 'play_dignity':
       return `D N ${order.nobleCode ?? '—'} ${order.cardCode ?? '—'}${order.territory ? ` ${order.territory}` : ''}`
-    case 'calamity_veto':
-      return `V C ${order.nobleCode ?? '—'} ${(order.indices ?? []).join(' ')}`.trim()
     case 'ritual':
-      return `S R ${order.nobleCode ?? '—'}`
+      return `D ${RITUAL_LETTERS[order.dignity ?? 'witch']} ${order.nobleCode ?? '—'} ${order.calamity ? shortCode(order.calamity) : '—'}`
     case 'recruit_troop':
       return `R T ${territory}`
+    case 'demobilize_troop':
+      return `D T ${territory}`
     case 'build':
       return `C ${WINTER_INFRA_SYMBOLS[order.infrastructureType ?? 'mill'] ?? '?'} ${territory}`
     case 'elect_capital':
@@ -593,6 +580,10 @@ function winterOrderLabel(order: WinterOrder, map: MapData | null, t: Translate)
       return `W G ${order.nobleCode ?? '—'} ${territory} ${order.targetCode ?? '—'}`
     case 'marriage':
       return `M N ${order.nobleCode ?? '—'} ${order.spouseCode ?? '—'}`
+    default: {
+      const unhandled: never = order.type
+      return unknownEventLabel(unhandled, t)
+    }
   }
 }
 
@@ -604,11 +595,12 @@ const DIGNITY_CARD_CODES: Record<Dignity, string> = {
   abbess: 'ABB',
   herbalist: 'HRB',
   astrologer: 'AST',
-  chevalier_d_eon: 'EON',
+  d_eon: 'EON',
   correspondent: 'COR',
   spy: 'ESP',
   poisoner: 'EMP',
   witch: 'SOR',
+  enchantress: 'ENC',
   cardinal: 'CAR',
 }
 
@@ -624,6 +616,10 @@ function investmentLabel(
       return investment.nobleCode
         ? `R N ${investment.nobleCode} ${territory}`
         : `R T ${territory}`
+    case 'troops_demobilized':
+      return `D T ${territory}`
+    case 'troops_disbanded':
+      return t('reports.winterLabel.troopsDisbanded', { count: investment.troops ?? 0 })
     case 'build':
       return `C ${WINTER_INFRA_SYMBOLS[investment.type ?? 'mill'] ?? '?'} ${territory}`
     case 'upgrade':
@@ -666,8 +662,6 @@ function investmentLabel(
       return `J ${investment.nobleCode ?? '—'}`
     case 'claim':
       return `C N ${investment.nobleCode ?? '—'} ${investment.claimTarget ?? '—'}`
-    case 'ritual':
-      return `S R ${investment.nobleCode ?? '—'}`
     case 'dignity':
       return `D N ${investment.nobleCode ?? '—'} ${DIGNITY_CARD_CODES[investment.dignity ?? 'bastard']}`
     case 'prosperity_founded':
@@ -714,19 +708,29 @@ function reportReason(
   return undefined
 }
 
+/** Text of a ritual entry: the Enchantress and the Astrologue word their outcome differently from the Witch. */
+function ritualReportKey(investment: WinterInvestmentReport): MessageKey {
+  const reason = investment.reason ?? 'declared'
+  if (
+    investment.dignity === 'enchantress' &&
+    (reason === 'succeeded' || reason === 'failed')
+  ) {
+    return `reports.ritual.${reason}_enchantress`
+  }
+  if (investment.dignity === 'astrologer' && reason === 'succeeded')
+    return 'reports.ritual.succeeded_astrologer'
+  return `reports.ritual.${reason}` as MessageKey
+}
+
 function winterDetails(
   investment: WinterInvestmentReport,
   map: MapData | null,
   t: Translate,
 ): ReactNode {
   if (investment.kind === 'ritual') {
-    return richTranslate(
-      t,
-      `reports.ritual.${investment.reason ?? 'declared'}` as MessageKey,
-      {
-        region: territoryLabel(map, investment.territory, t),
-      },
-    )
+    return richTranslate(t, ritualReportKey(investment), {
+      region: territoryLabel(map, investment.territory, t),
+    })
   }
   if (investment.reason) return reportReason(investment.reason, t) ?? investment.reason
   if (investment.kind === 'claim' && investment.nobleName) {
@@ -1029,6 +1033,15 @@ function seasonEffectLine(
                 noble: nobleLabel(effect.noble, effect.nobleName),
               }),
       }
+    case 'reinforcement':
+      return {
+        key,
+        label: richTranslate(t, 'reports.reinforcement', {
+          territory: territoryLabel(map, effect.territory, t),
+          before: String(effect.sizeBefore ?? 0),
+          after: String(effect.sizeAfter ?? 0),
+        }),
+      }
     case 'ambush':
       return {
         key,
@@ -1042,6 +1055,24 @@ function seasonEffectLine(
             : richTranslate(t, 'reports.ambushVoid', {
                 source: territoryLabel(map, effect.target, t),
                 territory: territoryLabel(map, effect.territory, t),
+              }),
+      }
+    case 'slaughter':
+      return {
+        key,
+        owner: effect.victimOwner,
+        label:
+          effect.reason === 'slaughter_void'
+            ? richTranslate(t, 'reports.slaughterVoid', {
+                source: territoryLabel(map, effect.target, t),
+                territory: territoryLabel(map, effect.territory, t),
+              })
+            : richTranslate(t, 'reports.slaughter', {
+                owner: playerLabel(players, effect.victimOwner, t),
+                territory: territoryLabel(map, effect.territory, t),
+                troops: effect.troops ?? 0,
+                before: effect.sizeBefore ?? 0,
+                after: effect.sizeAfter ?? 0,
               }),
       }
     case 'assassination':
@@ -1173,6 +1204,17 @@ function seasonEffectLine(
         ),
       }
     }
+    case 'sacrifice':
+      return {
+        key,
+        owner: effect.owner,
+        label: richTranslate(t, 'reports.sacrifice', {
+          territory: territoryLabel(map, effect.territory, t),
+          troops: effect.troops ?? 0,
+          before: effect.sizeBefore ?? 0,
+          after: effect.sizeAfter ?? 0,
+        }),
+      }
     case 'army_revolt':
       return {
         key,
@@ -1268,6 +1310,8 @@ function groupSeasonEffects(
       case 'trial':
       case 'tunnel':
       case 'ambush':
+      case 'slaughter':
+      case 'reinforcement':
       case 'assassination':
       case 'justice':
       case 'assassination_revealed':
@@ -1281,6 +1325,7 @@ function groupSeasonEffects(
       case 'famine':
       case 'neutral_army_created':
       case 'army_revolt':
+      case 'sacrifice':
         flat.push(line)
         break
       default:
@@ -1299,6 +1344,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
   const consumption = report.consumption ?? []
   const winterInvestments = report.winter?.investments ?? []
   const winterStocks = report.winter?.stocks ?? []
+  const winterHandouts = report.winter?.handouts ?? []
   const rumors = report.rumors ?? report.winter?.rumors ?? []
   const cards = report.cards ?? report.winter?.cards ?? []
   const seasonEffects = report.seasonEffects ?? []
@@ -1306,13 +1352,19 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
   const fiefs = report.fiefs ?? []
   const marriages = report.marriages ?? []
   const elections = report.elections ?? []
+  const candidacies = report.candidacies ?? []
   const discards = report.discards ?? []
   const noOrders = report.noOrders ?? []
+  const spiedHands = report.spiedHands ?? []
 
   // Repetitive results fold into one summary card each; lines without
   // effect (nothing credited, a stock unchanged) are left out.
   const incomeLines = income.filter(
-    (line) => line.lost || line.credited > 0 || (line.suppressed ?? 0) > 0,
+    (line) =>
+      line.lost ||
+      line.credited > 0 ||
+      (line.suppressed ?? 0) > 0 ||
+      (line.lostRents?.length ?? 0) > 0,
   )
   const millLines = mills.filter(
     (line) => line.production > 0 || (line.suppressed ?? 0) > 0 || (line.tithed ?? 0) > 0,
@@ -1328,14 +1380,18 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
     famines.length > 0 ||
     fiefs.length > 0 ||
     marriages.length > 0 ||
+    candidacies.length > 0 ||
     elections.length > 0
+  const transfers = report.transfers ?? []
   const showEconomy =
+    transfers.length > 0 ||
     incomeLines.length > 0 ||
     millLines.length > 0 ||
     titheLines.length > 0 ||
     consumption.length > 0
   const hasEconomy = showEconomy
-  const hasWinter = winterInvestments.length > 0 || stockLines.length > 0
+  const hasWinter =
+    winterInvestments.length > 0 || stockLines.length > 0 || winterHandouts.length > 0
   const empty =
     movements.length === 0 &&
     houseLogs.length === 0 &&
@@ -1345,13 +1401,16 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
     rumors.length === 0 &&
     cards.length === 0 &&
     discards.length === 0 &&
-    noOrders.length === 0
+    noOrders.length === 0 &&
+    spiedHands.length === 0
 
   return (
     <section className="min-w-0 space-y-4">
       <div>
         <p className="text-2xs font-semibold uppercase tracking-[0.2em] text-brass-700">
-          {t('reports.title', { turn: report.header.turn })}
+          {report.header.phase === 'candidacy'
+            ? t('reports.candidacyTitle')
+            : t('reports.title', { turn: calendarTurn(report.header) })}
         </p>
         <h3 className="font-display text-xl font-semibold">
           {t('reports.resolutionComplete')}
@@ -1390,6 +1449,40 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
             ))}
             . {t('reports.noOrders.effect')}
           </p>
+        </div>
+      )}
+
+      {spiedHands.length > 0 && (
+        <div data-report-spied-hands className="space-y-2">
+          <h4 className="font-display text-base font-semibold">
+            {t('reports.spiedHands.title')}
+          </h4>
+          {spiedHands.map((spied) => {
+            const total = spied.specialHand.length + spied.nobleHand.length
+            return (
+              <div
+                key={spied.player}
+                className="space-y-1.5"
+                data-spied-hand={spied.player}
+              >
+                <p className="text-xs font-medium text-ink-700">
+                  {t('reports.spiedHands.hand', {
+                    player: playerLabel(players, spied.player, t),
+                  })}
+                  {' · '}
+                  {total === 0
+                    ? t('reports.spiedHands.empty')
+                    : t('reports.spiedHands.count', { count: total })}
+                </p>
+                {total > 0 && (
+                  <CardsOfHand
+                    specialHand={spied.specialHand}
+                    nobleHand={spied.nobleHand}
+                  />
+                )}
+              </div>
+            )
+          })}
         </div>
       )}
 
@@ -1577,12 +1670,53 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
               title={marriageLabel(marriage, players, t)}
             />
           ))}
+          {candidacies.map((candidacy, index) => {
+            const seat =
+              candidacy.kind === 'bishop' ? territoryLabel(map, candidacy.seat, t) : ''
+            return (
+              <EventCard
+                key={`${candidacy.kind}-${candidacy.region ?? ''}-${candidacy.noble}-${index}`}
+                icon={<IconBuildingChurch />}
+                owner={playerMarker(players, candidacy.owner, t)}
+                title={richTranslate(t, 'reports.candidacyLine', {
+                  noble: nobleLabel(candidacy.nobleCode, candidacy.nobleName),
+                  player: playerLabel(players, candidacy.owner, t),
+                  election:
+                    candidacy.kind === 'bishop'
+                      ? richTranslate(t, 'reports.electionBishop', { seat })
+                      : candidacy.kind === 'king'
+                        ? t('reports.electionKing')
+                        : t('reports.electionPope'),
+                })}
+                marks={candidacy.seat ? { territories: [candidacy.seat] } : undefined}
+              />
+            )
+          })}
           {elections.map((election, index) => {
             const winner = election.candidates.find(
               (candidate) => candidate.noble === election.winner,
             )
             const seat =
               election.kind === 'bishop' ? territoryLabel(map, election.seat, t) : ''
+            const ballots = election.ballots ?? []
+            const candidateNames = new Map(
+              election.candidates.map((candidate) => [
+                candidate.noble,
+                candidate.nobleName,
+              ]),
+            )
+            const ballotsLine =
+              ballots.length > 0
+                ? `${t('reports.electionBallots')} : ${ballots
+                    .map(
+                      (ballot) =>
+                        `${playerLabel(players, ballot.player, t)} (${ballot.voices}) → ${
+                          (ballot.noble && candidateNames.get(ballot.noble)) ||
+                          t('reports.electionNoBallot')
+                        }`,
+                    )
+                    .join(' · ')}`
+                : ''
             return (
               <EventCard
                 key={`${election.kind}-${election.region ?? ''}-${index}`}
@@ -1603,8 +1737,9 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
                   </>
                 }
                 detail={
-                  election.candidates.length > 0
-                    ? `${election.candidates
+                  election.candidates.length > 0 ? (
+                    <>
+                      {`${election.candidates
                         .map(
                           (candidate) =>
                             `${candidate.nobleName} (${playerLabel(players, candidate.owner, t)}) : ${candidate.votes}${
@@ -1619,8 +1754,14 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
                               count: election.required ?? election.minVotes ?? 0,
                             })}`
                           : ''
-                      }`
-                    : undefined
+                      }`}
+                      {ballotsLine && (
+                        <span data-election-ballots className="block">
+                          {ballotsLine}
+                        </span>
+                      )}
+                    </>
+                  ) : undefined
                 }
                 marks={election.seat ? { territories: [election.seat] } : undefined}
               />
@@ -1685,6 +1826,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
           <WinterHouses
             investments={winterInvestments}
             stocks={winterStocks}
+            handouts={winterHandouts}
             map={map}
             players={players}
             viewerId={viewerId}
@@ -1706,6 +1848,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
               tithes={titheLines}
               production={production}
               supply={consumption}
+              transfers={transfers}
               map={map}
               players={players}
               viewerId={viewerId}
@@ -1814,8 +1957,6 @@ function orderMeaning(order: OrderReport, map: MapData | null, t: Translate): Re
       ', ',
     )
   switch (order.type) {
-    case 'hold':
-      return richTranslate(t, 'reports.orderMeaning.hold', { source })
     case 'attack':
       return richTranslate(t, 'reports.orderMeaning.attack', { source, target: at(0) })
     case 'support':
@@ -1829,15 +1970,8 @@ function orderMeaning(order: OrderReport, map: MapData | null, t: Translate): Re
             source,
             supported: at(0),
           })
-    case 'join':
-      return richTranslate(t, 'reports.orderMeaning.join', { source, target: at(0) })
     case 'pillage':
       return richTranslate(t, 'reports.orderMeaning.pillage', { source })
-    case 'disperse':
-      return richTranslate(t, 'reports.orderMeaning.disperse', {
-        source,
-        targets: list(),
-      })
     case 'maneuver':
       return richTranslate(t, 'reports.orderMeaning.maneuver', {
         source,
@@ -1955,6 +2089,16 @@ function HouseLog({
                     {order.reason ? (
                       <span className="block max-w-36 text-2xs leading-tight">
                         {reportReason(order.reason, t)}
+                        {order.interceptedAt && (
+                          <span
+                            data-intercepted-at={order.interceptedAt}
+                            className="block"
+                          >
+                            {richTranslate(t, 'reports.interceptedAt', {
+                              territory: territoryLabel(map, order.interceptedAt, t),
+                            })}
+                          </span>
+                        )}
                       </span>
                     ) : null}
                   </span>
@@ -2093,7 +2237,7 @@ function orderArrows(
   source: string | undefined,
   targets: string[],
 ): Array<[string, string]> | undefined {
-  if (!source || !type || type === 'hold' || type === 'pillage') return undefined
+  if (!source || !type || type === 'pillage') return undefined
   if (type === 'support') {
     const [supported, destination] = targets
     if (!supported) return undefined
@@ -2474,6 +2618,7 @@ function EconomyCard({
   tithes,
   production,
   supply,
+  transfers,
   map,
   players,
   viewerId,
@@ -2485,6 +2630,7 @@ function EconomyCard({
   tithes: TitheIncomeReport[]
   production: ProductionReport[]
   supply: ConsumptionReport[]
+  transfers: TransferReport[]
   map: MapData | null
   players: Player[]
   viewerId?: PlayerId
@@ -2502,9 +2648,14 @@ function EconomyCard({
   )
   const rank = (key: string) => houseRank(key, players, viewerId)
   const houses = Array.from(
-    new Set(
-      [...income, ...mills, ...tithes, ...supply].map((line) => houseOf(line.owner)),
-    ),
+    new Set([
+      ...[...income, ...mills, ...tithes, ...supply].map((line) => houseOf(line.owner)),
+      ...transfers.flatMap((line) => [
+        houseOf(line.owner),
+        ...(line.recipient ? [line.recipient] : []),
+        ...(line.interceptorOwner ? [line.interceptorOwner] : []),
+      ]),
+    ]),
   ).sort((a, b) => rank(a) - rank(b))
   const lineTotal = (line: IncomeReport) => (line.lost ? 0 : line.credited)
   // A fair-weather mill credits its production twice: the bonus is reported apart.
@@ -2530,6 +2681,13 @@ function EconomyCard({
     const houseMills = mills.filter(own)
     const houseSupply = supply.filter(own)
     const houseTithes = tithes.filter(own)
+    const sent = transfers.filter(own)
+    // A transfer the house did not send: addressed to it, or laid on its army's cell.
+    const received = transfers.filter(
+      (line) =>
+        houseOf(line.owner) !== key &&
+        (line.recipient === key || line.interceptorOwner === key),
+    )
     const { arms, name } = houseIdentity(
       key === NEUTRAL_PLAYER_ID ? 'neutral' : 'player',
       key,
@@ -2617,6 +2775,7 @@ function EconomyCard({
 
     const incomeTitle = (line: IncomeReport): ReactNode => {
       if (line.source || line.fief) return incomeDestinationLabel(line, map, t)
+      if (line.kind === 'occupation') return t('reports.economyOccupation')
       return line.region
         ? richTranslate(t, 'reports.economyOutsideFief', {
             region: regionLabel(map, line.region, t),
@@ -2636,6 +2795,25 @@ function EconomyCard({
         <p className="text-2xs font-semibold text-vermilion-700">
           {t('reports.incomeSuppressed', { count: line.suppressed ?? 0 })}
         </p>
+      )
+      const rentLost = (line.lostRents?.length ?? 0) > 0 && (
+        <ul className="space-y-0.5">
+          {[...(line.lostRents ?? [])]
+            .sort((a, b) => byName(a.territory, b.territory))
+            .map((loss) =>
+              gainRow(
+                `lost-${loss.territory}`,
+                <IconMapPin />,
+                <>
+                  {territoryLabel(map, loss.territory, t)}{' '}
+                  <span className="text-ink-500">{t('reports.incomeRentLost')}</span>
+                </>,
+                <span className="text-vermilion-700">
+                  0 R <span className="text-ink-500">(−{loss.amount} R)</span>
+                </span>,
+              ),
+            )}
+        </ul>
       )
       const destination = line.destination && !line.fief && !line.source && (
         <>
@@ -2671,6 +2849,7 @@ function EconomyCard({
             </p>
             {mills.length > 0 && <ul className="space-y-0.5">{mills.map(millRow)}</ul>}
             {suppressed}
+            {rentLost}
           </div>
         )
       }
@@ -2707,6 +2886,7 @@ function EconomyCard({
             {mills.map(millRow)}
           </ul>
           {suppressed}
+          {rentLost}
         </div>
       )
     }
@@ -2789,6 +2969,105 @@ function EconomyCard({
       )
     }
 
+    const houseName = (id?: PlayerId) =>
+      houseIdentity(id ? 'player' : 'neutral', id ?? NEUTRAL_PLAYER_ID, players, t).name
+    const routeOf = (line: TransferReport) => (
+      <>
+        {line.source ? territoryLabel(map, line.source, t) : '—'}{' '}
+        {richTranslate(t, 'reports.economyTo', {
+          destination: territoryLabel(map, line.target, t),
+        })}
+      </>
+    )
+    // A transfer the house sent: the debit on its source, then where the
+    // credit landed, or why nothing moved.
+    const renderSent = (line: TransferReport, index: number) => {
+      const delivered = line.outcome === 'success'
+      const lines: ReactNode[] = []
+      if (delivered && line.interceptedAt) {
+        lines.push(
+          richTranslate(t, 'reports.transferIntercepted', {
+            count: line.amount,
+            territory: territoryLabel(map, line.interceptedAt, t),
+            house: houseName(line.interceptorOwner),
+          }),
+        )
+      } else if (delivered) {
+        lines.push(
+          richTranslate(t, 'reports.transferDelivered', {
+            count: line.amount,
+            territory: territoryLabel(map, line.target, t),
+          }),
+        )
+      } else {
+        lines.push(reportReason(line.reason, t))
+      }
+      if (delivered && line.partial) {
+        lines.push(t('reports.transferPartial', { requested: line.requested ?? 0 }))
+      }
+      return (
+        <li
+          key={`sent-${line.chain ?? 'x'}-${line.order ?? index}-${index}`}
+          data-transfer-sent={line.outcome}
+          className="space-y-0.5 text-xs"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="min-w-0 text-ink-700">{routeOf(line)}</span>
+            <span
+              className={`shrink-0 font-semibold ${delivered ? 'text-vermilion-700' : 'text-brass-700'}`}
+            >
+              {delivered ? cost(line.amount) : cost(0)}
+            </span>
+          </div>
+          <p
+            className={`text-2xs ${delivered ? 'text-ink-500' : 'font-semibold text-vermilion-700'}`}
+          >
+            {joinNodes(lines, ' · ')}
+          </p>
+        </li>
+      )
+    }
+    // A credit the house did not send: the stock addressed to it, or the stock
+    // it took from another house on its route.
+    const renderReceived = (line: TransferReport, index: number) => {
+      const seized = line.interceptorOwner === key && Boolean(line.interceptedAt)
+      const lost = !seized && Boolean(line.interceptedAt)
+      return (
+        <li
+          key={`received-${line.target ?? 'x'}-${index}`}
+          data-transfer-received={seized ? 'seized' : lost ? 'intercepted' : 'delivered'}
+          className="space-y-0.5 text-xs"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="min-w-0 text-ink-700">
+              {territoryLabel(map, seized ? line.interceptedAt : line.target, t)}
+            </span>
+            <span
+              className={`shrink-0 font-semibold ${lost ? 'text-brass-700' : 'text-success-700'}`}
+            >
+              {lost ? gain(0) : gain(line.amount)}
+            </span>
+          </div>
+          <p className="text-2xs text-ink-500">
+            {seized
+              ? richTranslate(t, 'reports.transferSeized', {
+                  house: houseName(line.owner),
+                })
+              : lost
+                ? richTranslate(t, 'reports.transferReceivedIntercepted', {
+                    house: houseName(line.owner),
+                    count: line.amount,
+                    territory: territoryLabel(map, line.interceptedAt, t),
+                    interceptor: houseName(line.interceptorOwner),
+                  })
+                : richTranslate(t, 'reports.transferReceived', {
+                    house: houseName(line.owner),
+                  })}
+          </p>
+        </li>
+      )
+    }
+
     const heading = 'text-2xs font-semibold uppercase tracking-wide text-ink-500'
     return (
       <li key={key} data-report-house={key}>
@@ -2865,6 +3144,15 @@ function EconomyCard({
               />
             </section>
           )}
+          {(sent.length > 0 || received.length > 0) && (
+            <section data-report-transfers className="space-y-1.5">
+              <h4 className={heading}>{t('reports.economyTransfers')}</h4>
+              <ul className="space-y-1.5 rounded-md border border-line-soft bg-paper-50 px-2 py-1.5">
+                {sent.map(renderSent)}
+                {received.map(renderReceived)}
+              </ul>
+            </section>
+          )}
           <div className="space-y-0.5 border-t border-line pt-1.5">
             <div className="flex items-center justify-between gap-3 text-sm font-semibold">
               <span className="text-ink-900">{t('reports.economyNet')}</span>
@@ -2908,7 +3196,7 @@ function EconomyCard({
 /**
  * One sentence saying what a winter order did, in the viewer's language;
  * nothing for an order the report only knows as rejected or whose own detail
- * already says it (claim, ritual).
+ * already says it (claim).
  */
 function winterDescription(
   investment: WinterInvestmentReport,
@@ -2927,6 +3215,10 @@ function winterDescription(
       return investment.nobleCode
         ? sentence('recruitNoble', { noble, territory })
         : sentence('recruit', { territory })
+    case 'troops_demobilized':
+      return sentence('demobilize', { territory })
+    case 'troops_disbanded':
+      return sentence('disbanded', { territory, count: investment.troops ?? 0 })
     case 'build':
       return investment.type ? sentence('build', { infra, territory }) : null
     case 'upgrade':
@@ -2952,6 +3244,13 @@ function winterDescription(
         amount: investment.amount ?? '—',
         source: territoryLabel(map, investment.source, t),
         target: territoryLabel(map, investment.target, t),
+      })
+    case 'ritual':
+      return sentence(`ritual_${investment.dignity ?? 'witch'}`, { noble })
+    case 'eon_identity':
+      return sentence('eon_identity', {
+        noble,
+        lady: nobleLabel(investment.secretCode, investment.secretName),
       })
     case 'marriage_refused':
     case 'inquiry':
@@ -3113,18 +3412,20 @@ function WinterOrderCard({
 function WinterHouses({
   investments,
   stocks,
+  handouts,
   map,
   players,
   viewerId,
 }: {
   investments: WinterInvestmentReport[]
   stocks: WinterStockReport[]
+  handouts: WinterHandoutReport[]
   map: MapData | null
   players: Player[]
   viewerId?: PlayerId
 }) {
   const { t } = useLanguage()
-  const houses = groupWinterReport(investments, stocks, players, viewerId)
+  const houses = groupWinterReport(investments, stocks, players, viewerId, handouts)
   const heading =
     'flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-ink-500 [&_svg]:size-3.5'
 
@@ -3174,6 +3475,29 @@ function WinterHouses({
                 ))}
               </section>
             ))}
+            {house.handouts.length > 0 && (
+              <section data-winter-group="handout" className="space-y-1">
+                <h5 className={heading}>
+                  <IconBuildingWarehouse />
+                  {t('reports.winterGroup.handout')}
+                </h5>
+                <ul className="space-y-0.5">
+                  {house.handouts.map((handout) => (
+                    <li
+                      key={`${handout.source}-${handout.destination}`}
+                      data-winter-handout={handout.destination}
+                      className="text-xs"
+                    >
+                      {richTranslate(t, 'reports.handoutLine', {
+                        source: territoryLabel(map, handout.source, t),
+                        destination: territoryLabel(map, handout.destination, t),
+                        amount: handout.amount,
+                      })}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {house.halved.length > 0 && (
               <section data-winter-group="conservation" className="space-y-1">
                 <h5 className={heading}>

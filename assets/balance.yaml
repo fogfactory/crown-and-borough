@@ -10,13 +10,22 @@
 # add related parameters here without an explicit rules decision.
 
 # Action-turn production and supply.
-territory_income: 1
+# R per territory of a fief and per action turn, paid to the fief's capital.
+seigneurial_rent: 1
+# R per occupied territory and per action turn, paid to the occupier's capital.
+occupation_income: 1
+# Flat R added to the rent or occupation income of a territory with a
+# village of level 1 or more.
+village_bonus: 1
+# Flat R added to the rent of a fief's capital.
+fief_capital_bonus: 1
 # R per village level; a village runs from level 0 (a ruin, produces
 # nothing) to village_max_level.
-village_income: 1
+village_production: 1
+# R per mill level, paid to the nearest village or castle in range.
+mill_production: 1
 village_max_level: 3
 supply_range: 3
-depot_range_bonus: 2
 cost_base: 2
 pillage_bonus: 2
 noble_command_bonus: 1
@@ -32,7 +41,7 @@ ration_terrain:
   swamp: 1
 winter_stock_divisor: 2
 village_stock_cap: 1
-castle_stock_cap: 2
+castle_stock_cap: 1
 # Every full multiple of this threshold in the map-wide winter conservation
 # loss triggers one prosperity founding (economie.md#prospérité).
 prosperity_loss_threshold: 10
@@ -56,14 +65,14 @@ costs:
 # Title-score supremacy thresholds (titres.md § Seuil de victoire et fin de
 # partie). Each threshold is the share of the game territories (8 per player)
 # a player (solo) or an alliance should hold through fiefs, divided by the
-# average fief size (a barony has 3 territories, a duchy 6 or more) and rounded
-# up. Approximate by design. The alliance share must exceed the solo share.
+# reference fief size (3 territories, the size fief splitting pushes toward)
+# and rounded up. Approximate by design. The alliance share must exceed the solo share.
 # The solo share is high enough to leave room for the mixed/secondary marriage
 # bonuses (succession.md § Poids d'alliance), which add to the title score.
 victory:
   solo_territory_percent: 75
   alliance_territory_percent: 90
-  reference_fief_size: 4
+  reference_fief_size: 3
 
 # Alliance weight (succession.md § Poids d'alliance). A noble weighs its
 # succession rank plus its title rank; a marriage weighs the weaker spouse plus
@@ -135,6 +144,27 @@ religion:
 royal:
   orders_per_winter: 1
 
+# Troop cap (specs/plafond-troupes.md): a player keeps at most
+# per_noble x nobles (a noble in a dungeon does not count, a hostage does)
+# + per_territory x territories of its fiefs or its capital + a bonus per fief
+# by rank (fief_rank) + the guard bonuses below. Excess
+# troops are marked at the start of winter and vanish at its end. per_noble
+# must stay at least 1: every free noble keeps one troop in the army it leads.
+# The king, the queen (a regent cumulates both) and the pope add their guard
+# to their house's cap on top of the noble share. To calibrate.
+troop_cap:
+  per_noble: 2
+  per_territory: 1
+  king_guard: 2
+  queen_guard: 1
+  papal_guard: 1
+  # Added per fief of the player, by title, on top of its territories.
+  fief_rank:
+    barony: 0
+    county: 1
+    marquisate: 2
+    duchy: 3
+
 # P1.7 game setup values.
 # Living nobles (free, hostage or in a dungeon) a player may own at once.
 # noble_limit is the base; game effects may raise it, never above
@@ -152,22 +182,24 @@ starting_resources: 6
 seed_candidates: 3
 
 special_orders:
-  hand_limit: 6
+  hand_limit: 3
+  # Each player hears, per report, as many hand rumors as there are players,
+  # plus or minus rumors_spread (the calamity and killing rumors come on top).
+  rumors_spread: 1
   draw_orders_limit: 2
-  # The deck grows with the table: base + per_player x players, for the bonus
-  # (event) cards and for the calamities. With 4 bonus cards in every hand, a
-  # draw of 2 cards must meet at least one calamity once in two.
-  bonus_cards_base: 6
-  bonus_cards_per_player: 6
-  calamity_cards_base: 2
-  calamity_cards_per_player: 1
-  # Calamities scheduled per season and per year: calamity_slots, plus one per
-  # full calamity_slot_players_per_extra players.
-  calamity_slots:
-    spring: 1
-    summer: 1
-    autumn: 1
-  calamity_slot_players_per_extra: 4
+  # The deck sizes are computed from these values and from hand_limit
+  # (specs/ordres-speciaux.md). Calamities: calamity_cards_per_slot per calamity slot of a
+  # season. Bonus cards: the largest count such that, when every hand is full of
+  # bonus cards, a player who draws 2 cards meets at least one calamity
+  # calamity_odds_percent % of the time, with at least bonus_cards_reserve bonus
+  # cards left to draw.
+  calamity_cards_per_slot: 9
+  calamity_odds_percent: 75
+  bonus_cards_reserve: 6
+  # Calamities scheduled per season and per year: the map has players + 1
+  # regions and one calamity may strike at most one region out of
+  # calamity_slot_region_ratio, rounded up.
+  calamity_slot_region_ratio: 2
   calamity_weights:
     plague: 1
     bad_weather: 6
@@ -179,6 +211,8 @@ special_orders:
     seigneurial_tax: 2
     tunnel: 1
     ambush: 1
+    slaughter: 1
+    reinforcement: 1
     assassination: 1
     justice: 1
   effects:
@@ -186,3 +220,5 @@ special_orders:
     plague_noble_mortality_percentage: 50
     revolt_army_min_size: 1
     revolt_army_max_size: 3
+    # Troops one Reinforcement card adds to an army (ordres-speciaux.md).
+    reinforcement_troops: 1

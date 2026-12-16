@@ -65,13 +65,13 @@ func TestThirdPartySnapshotSurvivesReplacementUntilContradiction(t *testing.T) {
 	after := clonePrivacyTestState(t, before)
 	after.Chains = []models.Chain{{
 		ID: "C2", NobleID: "N1", ArmyID: "A1", CurrentIndex: 0,
-		Orders: []models.Order{{ID: "O3", ArmyID: "A1", Type: models.OrderTypeHold, PositionID: "ROS", Liaison: models.LiaisonModeSingle}},
+		Orders: []models.Order{{ID: "O3", ArmyID: "A1", Type: models.OrderTypeManeuver, PositionID: "ROS", TargetIDs: []models.TerritoryID{"ROS"}, Counts: []int{models.ManeuverRest}, Liaison: models.LiaisonModeSingle}},
 	}}
 	newChainID := models.ChainID("C2")
 	after.Armies[0].ChainID = &newChainID
 
 	trackTurnPrivacy(before, after, engine.OrdersInput{
-		Chains: []engine.ChainSubmission{{Player: "P1", Noble: "HUG", Text: "HUG\nH ROS"}},
+		Chains: []engine.ChainSubmission{{Player: "P1", Noble: "HUG", Text: "HUG\nROS M ROS+"}},
 	}, engine.TurnReport{
 		Receptions: []engine.ReceptionReport{{Player: "P1", Noble: "HUG", Received: true}},
 	})
@@ -348,7 +348,7 @@ func TestDevGamesAPITracksPrivateChainProjection(t *testing.T) {
 		t.Fatalf("load game state: %v", err)
 	}
 	noble := snapshot.State.Nobles[0]
-	chainText := strings.ReplaceAll(noble.Code+"\n(H "+string(noble.LocationID)+")", "\n", `\n`)
+	chainText := strings.ReplaceAll(noble.Code+"\n"+string(noble.LocationID)+" M "+string(noble.LocationID)+"+\n"+string(noble.LocationID)+" M "+string(noble.LocationID)+"+", "\n", `\n`)
 	first := requestGames(t, handler, http.MethodPost, base+"/orders?player=P1",
 		`{"chains":[{"noble":"`+noble.Code+`","text":"`+chainText+`"}],"winter":[]}`)
 	if first.Code != http.StatusOK {
@@ -843,5 +843,83 @@ func TestLocalizeDiscardsFollowsTheRequestLanguage(t *testing.T) {
 	// Whole numbers that went through JSON come back as float64.
 	if got := narrowArgs([]any{float64(3), 2.5, "x"}); !reflect.DeepEqual(got, []any{3, 2.5, "x"}) {
 		t.Fatalf("narrowArgs = %#v", got)
+	}
+}
+
+func TestProjectReportShowsTheCandidaciesToEveryViewer(t *testing.T) {
+	report := engine.TurnReport{
+		Header:      models.CalendarPosition{Turn: 4, CalendarTurn: 4, Year: 1, Season: models.SeasonWinter, Phase: models.TurnPhaseCandidacy},
+		Candidacies: []engine.CandidacyReport{{Kind: models.ElectionBishop, Region: "R1", Seat: "AAA", Noble: "N1", NobleCode: "HUG", NobleName: "Hugues", Owner: "P1"}},
+	}
+	for _, viewer := range []models.PlayerID{"P1", "P2", models.SpectatorViewer} {
+		if got := projectReport(report, viewer, nil).Candidacies; !reflect.DeepEqual(got, report.Candidacies) {
+			t.Fatalf("%s candidacies = %+v, want %+v", viewer, got, report.Candidacies)
+		}
+	}
+	var old engine.TurnReport
+	if err := json.Unmarshal([]byte(`{"header":{"year":1,"season":"spring","turn":1}}`), &old); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	data, err := json.Marshal(projectReport(old, "P1", nil))
+	if err != nil || !strings.Contains(string(data), `"candidacies":[]`) {
+		t.Fatalf("json = %s, %v, want candidacies as an empty array", data, err)
+	}
+}
+
+func TestProjectReportShowsTheBallotsToEveryViewer(t *testing.T) {
+	report := engine.TurnReport{
+		Header: models.CalendarPosition{Turn: 4, CalendarTurn: 4, Year: 1, Season: models.SeasonWinter},
+		Elections: []engine.ElectionResult{{
+			Kind: models.ElectionBishop, Region: "R1", Seat: "AAA", Result: engine.ElectionElected, Winner: "N1", Cast: 3,
+			Candidates: []engine.ElectionCandidate{{Noble: "N1", NobleCode: "HUG", Owner: "P1", Votes: 3}},
+			Ballots:    []engine.ElectionBallot{{Player: "P1", Noble: "N1", Voices: 3}, {Player: "P2", Voices: 1}},
+		}},
+	}
+	for _, viewer := range []models.PlayerID{"P1", "P2", models.SpectatorViewer} {
+		if got := projectReport(report, viewer, nil).Elections; !reflect.DeepEqual(got, report.Elections) {
+			t.Fatalf("%s elections = %+v, want %+v", viewer, got, report.Elections)
+		}
+	}
+}
+
+func TestProjectReportShowsATransferToItsSenderTheReceiverAndTheInterceptor(t *testing.T) {
+	report := engine.TurnReport{
+		Orders: []engine.OrderReport{{
+			Army: "A1", Chain: "C1", Order: "O1", Owner: "P1", Type: models.OrderTypeTransfer,
+			Source: "AAA", Target: "CCC", Amount: 2, Outcome: engine.OutcomeSuccess,
+			Reason: "transferred_intercepted", InterceptedAt: "BBB",
+		}},
+		Transfers: []engine.TransferReport{{
+			Chain: "C1", Order: "O1", Army: "A1", Owner: "P1", Source: "AAA", Target: "CCC",
+			Recipient: "P2", Requested: 2, Amount: 2, Outcome: engine.OutcomeSuccess,
+			Reason: "transferred_intercepted", InterceptedAt: "BBB", InterceptorArmy: "A3", InterceptorOwner: "P3",
+		}},
+	}
+
+	sender := ProjectReport(report, "P1", nil)
+	if len(sender.Transfers) != 1 || sender.Transfers[0].Source != "AAA" || sender.Transfers[0].Requested != 2 {
+		t.Errorf("sender transfers = %#v, want the exact entry", sender.Transfers)
+	}
+	if order := sender.Orders[0]; order.Visibility != "known" || order.InterceptedAt != "BBB" {
+		t.Errorf("sender order = %#v, want a known order with its interception cell", order)
+	}
+	for _, viewer := range []models.PlayerID{"P2", "P3"} {
+		view := ProjectReport(report, viewer, nil)
+		if len(view.Transfers) != 1 {
+			t.Fatalf("%s transfers = %#v, want the credit", viewer, view.Transfers)
+		}
+		got := view.Transfers[0]
+		if got.Source != "" || got.Army != "" || got.Chain != "" || got.Requested != 0 || got.Amount != 2 || got.InterceptedAt != "BBB" || got.Owner != "P1" {
+			t.Errorf("%s transfer = %#v, want the arrival without its origin", viewer, got)
+		}
+		if view.Orders[0].Visibility != "hidden" {
+			t.Errorf("%s order = %#v, want it hidden", viewer, view.Orders[0])
+		}
+	}
+	if view := ProjectReport(report, "P4", nil); len(view.Transfers) != 0 {
+		t.Errorf("P4 transfers = %#v, want none", view.Transfers)
+	}
+	if view := ProjectReport(report, models.SpectatorViewer, nil); len(view.Transfers) != 1 || view.Transfers[0].Source != "AAA" {
+		t.Errorf("observer transfers = %#v, want the exact entry", view.Transfers)
 	}
 }

@@ -8,7 +8,7 @@ type ChainID string
 // in source order.
 type OrderID string
 
-// NobleCode preserves a noble trigram in syntax-derived dispersion assignments.
+// NobleCode preserves a noble trigram in syntax-derived maneuver assignments.
 // The value "*" represents every remaining noble.
 type NobleCode string
 
@@ -19,13 +19,10 @@ type OrderType string
 const (
 	OrderTypeAttack   OrderType = "attack"
 	OrderTypeSupport  OrderType = "support"
-	OrderTypeHold     OrderType = "hold"
-	OrderTypeJoin     OrderType = "join"
 	OrderTypePillage  OrderType = "pillage"
-	OrderTypeDisperse OrderType = "disperse"
 	OrderTypeTransfer OrderType = "transfer"
 	// OrderTypeManeuver is the M order: it splits an army into groups sent to
-	// adjacent (or the same) territories. It replaces J, D and H.
+	// adjacent (or the same) territories.
 	OrderTypeManeuver OrderType = "maneuver"
 )
 
@@ -36,8 +33,7 @@ const ManeuverRest = -1
 // IsValid reports whether the order type is known to the command model.
 func (t OrderType) IsValid() bool {
 	switch t {
-	case OrderTypeAttack, OrderTypeSupport, OrderTypeHold, OrderTypeJoin,
-		OrderTypePillage, OrderTypeDisperse, OrderTypeTransfer, OrderTypeManeuver:
+	case OrderTypeAttack, OrderTypeSupport, OrderTypePillage, OrderTypeTransfer, OrderTypeManeuver:
 		return true
 	}
 	return false
@@ -49,6 +45,7 @@ type WinterOrderType string
 const (
 	WinterOrderTypeRecruitNoble        WinterOrderType = "recruit_noble"
 	WinterOrderTypeRecruitTroop        WinterOrderType = "recruit_troop"
+	WinterOrderTypeDemobilizeTroop     WinterOrderType = "demobilize_troop"
 	WinterOrderTypeBuild               WinterOrderType = "build"
 	WinterOrderTypeElectCapital        WinterOrderType = "elect_capital"
 	WinterOrderTypeTransferNoble       WinterOrderType = "transfer_noble"
@@ -64,7 +61,6 @@ const (
 	WinterOrderTypeDignity             WinterOrderType = "play_dignity"
 	WinterOrderTypeDiscardNoble        WinterOrderType = "discard_noble_card"
 	WinterOrderTypeClaim               WinterOrderType = "claim"
-	WinterOrderTypeCalamityVeto        WinterOrderType = "calamity_veto"
 	WinterOrderTypeCandidacy           WinterOrderType = "candidacy"
 	WinterOrderTypeVote                WinterOrderType = "vote"
 	WinterOrderTypeRitual              WinterOrderType = "ritual"
@@ -97,12 +93,12 @@ func (t WinterOrderType) IsRoyal() bool {
 // IsValid reports whether a winter order type is known to the winter resolver.
 func (t WinterOrderType) IsValid() bool {
 	switch t {
-	case WinterOrderTypeRecruitNoble, WinterOrderTypeRecruitTroop, WinterOrderTypeBuild,
+	case WinterOrderTypeRecruitNoble, WinterOrderTypeRecruitTroop, WinterOrderTypeDemobilizeTroop, WinterOrderTypeBuild,
 		WinterOrderTypeElectCapital, WinterOrderTypeTransferNoble,
 		WinterOrderTypeHostage, WinterOrderTypeDungeon, WinterOrderTypeTransfer,
 		WinterOrderTypeFoundFief, WinterOrderTypeAssignFief, WinterOrderTypeAnnexTerritory, WinterOrderTypeChangeRank, WinterOrderTypeMarriage,
 		WinterOrderTypeDrawNoble, WinterOrderTypeDignity, WinterOrderTypeDiscardNoble,
-		WinterOrderTypeClaim, WinterOrderTypeCalamityVeto,
+		WinterOrderTypeClaim,
 		WinterOrderTypeCandidacy, WinterOrderTypeVote, WinterOrderTypeBuyCardinal,
 		WinterOrderTypeExcommunicate, WinterOrderTypeLiftExcommunication, WinterOrderTypeRitual, WinterOrderTypeInquiry, WinterOrderTypeTrial,
 		WinterOrderTypeRenounceClaim, WinterOrderTypeRenounceTitle,
@@ -139,20 +135,23 @@ type Order struct {
 	// PositionID comes from the explicit territory code in the order line and is
 	// required by validation and P1.4 resolution.
 	PositionID TerritoryID `json:"position"`
-	// TargetIDs come from territory codes in A, S, J, and D orders. Validation
+	// TargetIDs come from territory codes in A, S, and M orders. Validation
 	// checks them and P1.4 resolution consumes them.
 	TargetIDs []TerritoryID `json:"targets"`
 	// Counts is parallel to TargetIDs for maneuver orders: the number of
 	// troops of each destination, or ManeuverRest for "+".
 	Counts []int `json:"counts,omitempty"`
-	// NobleAssignments comes from D-order asterisks and is consumed by reception
-	// coverage checks and P1.4 dispersion resolution.
+	// NobleAssignments comes from M-order asterisks and is consumed by P1.4
+	// maneuver resolution.
 	NobleAssignments map[TerritoryID][]NobleCode `json:"nobleAssignments"`
 	// Liaison comes from parentheses around an order line and is consumed by P1.4
 	// progression after the order outcome is known.
 	Liaison LiaisonMode `json:"liaison"`
 	// Amount is used only by transfer orders and is expressed in resources.
 	Amount int `json:"amount,omitempty"`
+	// Stake is the optional sacrifice of an attack order: troops wagered to
+	// strengthen the attack (specs/sacrifice.md).
+	Stake int `json:"stake,omitempty"`
 	// Line is the source line of a freshly parsed order, used to locate
 	// submission errors. It is not persisted.
 	Line int `json:"-"`
@@ -205,6 +204,9 @@ type WinterOrder struct {
 	NobleCode    NobleCode       `json:"nobleCode,omitempty"`
 	SpouseCode   NobleCode       `json:"spouseCode,omitempty"`
 	CardCode     string          `json:"cardCode,omitempty"`
+	// Eon marks an R N order that plays the D'Éon card together
+	// with the noble card CardCode: the lady appears under a male identity.
+	Eon bool `json:"eon,omitempty"`
 	// TargetCode is the noble an inquiry investigates or a trial judges
 	// (NobleCode is then the investigating or backing cardinal or pope).
 	TargetCode NobleCode `json:"targetCode,omitempty"`
@@ -213,14 +215,12 @@ type WinterOrder struct {
 	// Status is the optional status a noble transfer gives a noble handed to
 	// another owner's army (hostage or dungeon); empty keeps its status.
 	Status NobleStatus `json:"status,omitempty"`
-	// Indices are the 1-based positions in the astrologer forecast a
-	// calamity veto removes.
-	Indices []int `json:"indices,omitempty"`
-	// Calamity and Season are the two exclusive choices of a ritual: the kind
-	// of calamity the Witch calls, or the season of the next year she fixes
-	// (specs/dames.md § Sorcière).
+	// Dignity and Calamity are the two fields of a ritual (D S, D E, D A):
+	// the dignity of the noble that performs it (Witch, Enchantress or
+	// Astrologue) and the kind of calamity it targets (specs/dames.md §
+	// Rituels et calamités).
+	Dignity  Dignity  `json:"dignity,omitempty"`
 	Calamity CardKind `json:"calamity,omitempty"`
-	Season   Season   `json:"season,omitempty"`
 }
 
 type DeckOrderType string
@@ -249,7 +249,7 @@ type DeckOrder struct {
 	// escape.
 	TargetNobleID NobleID `json:"targetNoble,omitempty"`
 	// SourceTerritoryID is, with TargetTerritoryID, the attack a tunnel or
-	// ambush card designates: from this origin to the target
+	// ambush or slaughter card designates: from this origin to the target
 	// (specs/ordres-speciaux.md § Cartes jouées sur une attaque).
 	SourceTerritoryID TerritoryID `json:"sourceTerritory,omitempty"`
 	// CommissionerNobleID is the free noble who commissions the assassination
@@ -272,16 +272,6 @@ func (t DeckOrderType) IsAppeasement() bool {
 	return t == DeckOrderTypeAppeaseRite || t == DeckOrderTypeAppeasePaid
 }
 
-// PendingDisperse records unresolved branches of a looped dispersion after
-// completed branches have already left the source army. The command chain stays
-// with its original carrier while the residual army retries these branches.
-type PendingDisperse struct {
-	ArmyID           ArmyID                      `json:"army"`
-	SourceID         TerritoryID                 `json:"source"`
-	TargetIDs        []TerritoryID               `json:"targets"`
-	NobleAssignments map[TerritoryID][]NobleCode `json:"nobleAssignments"`
-}
-
 // Chain is a received sequence of orders carried by one army.
 type Chain struct {
 	// ID is allocated by reception and remains stable while the chain exists.
@@ -299,9 +289,6 @@ type Chain struct {
 	// EmittedTurn is the game turn at which the chain was received. Chains
 	// stored before the field existed leave it zero; use EffectiveEmittedTurn.
 	EmittedTurn int `json:"emittedTurn,omitempty"`
-	// PendingDisperse is set only while a looped D retries its unresolved
-	// residual branches. It is internal resolution state, not source syntax.
-	PendingDisperse *PendingDisperse `json:"pendingDisperse,omitempty"`
 }
 
 // EffectiveEmittedTurn returns the turn at which the chain was emitted: the

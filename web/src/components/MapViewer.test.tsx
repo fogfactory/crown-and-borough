@@ -23,8 +23,7 @@ const map: MapData = {
         [50, 50],
         [0, 50],
       ],
-      adjacencies: ['BRU'],
-      impassable: [],
+      borders: [{ id: 'BRU', kind: 'none' }],
     },
     {
       id: 'BRU',
@@ -37,8 +36,7 @@ const map: MapData = {
         [100, 50],
         [50, 50],
       ],
-      adjacencies: ['ROS'],
-      impassable: [],
+      borders: [{ id: 'ROS', kind: 'none' }],
     },
   ],
 }
@@ -46,6 +44,7 @@ const map: MapData = {
 const state: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [],
   territories: [
     { id: 'ROS', owner: 'P1', resources: 0, army: null, infrastructures: [] },
@@ -218,6 +217,7 @@ describe('MapViewer winter overlay', () => {
     const winterState: StateData = {
       ...state,
       season: 'winter',
+      phase: 'winter',
       territories: state.territories.map((territory) =>
         territory.id === 'ROS'
           ? {
@@ -326,8 +326,21 @@ describe('MapViewer winter overlay', () => {
         <MapViewer
           map={map}
           state={{ ...state, season }}
-          onToggleIntentions={vi.fn()}
-          onToggleWinterOrders={vi.fn()}
+          displayToggles={[
+            {
+              id: 'intentions',
+              label: 'legend.intentions',
+              checked: true,
+              onChange: vi.fn(),
+            },
+            {
+              id: 'winterOrders',
+              label: 'legend.winterOrders',
+              checked: true,
+              onChange: vi.fn(),
+              when: (current) => current.season === 'winter',
+            },
+          ]}
         />,
       )
       fireEvent.click(screen.getByRole('button', { name: /Show legend: Display/ }))
@@ -337,7 +350,7 @@ describe('MapViewer winter overlay', () => {
   })
 
   it('toggles winter orders and army movements independently', () => {
-    const winterState: StateData = { ...state, season: 'winter' }
+    const winterState: StateData = { ...state, season: 'winter', phase: 'winter' }
     const winterIntentions: WinterIntention[] = [
       {
         kind: 'fief_found',
@@ -389,6 +402,7 @@ describe('MapViewer winter overlay', () => {
     const winterState: StateData = {
       ...state,
       season: 'winter',
+      phase: 'winter',
     }
     const winterIntentions: WinterIntention[] = [
       {
@@ -581,8 +595,7 @@ describe('MapViewer territorial overlays', () => {
             [150, 50],
             [100, 50],
           ],
-          adjacencies: ['BRU'],
-          impassable: [],
+          borders: [{ id: 'BRU', kind: 'none' }],
         },
       ],
       regions: [
@@ -682,8 +695,7 @@ describe('MapViewer territorial overlays', () => {
             [x + 50, y + 50],
             [x, y + 50],
           ] as Array<[number, number]>,
-          adjacencies: [] as string[],
-          impassable: [] as string[],
+          borders: [],
         }
       }),
       regions: [
@@ -1246,7 +1258,11 @@ describe('MapViewer territorial overlays', () => {
   })
 
   it('veils the map in the season tint and only snows in winter', () => {
-    const { svg: winterSvg } = renderMap(map, { ...state, season: 'winter' })
+    const { svg: winterSvg } = renderMap(map, {
+      ...state,
+      season: 'winter',
+      phase: 'winter',
+    })
     const winterVeil = winterSvg.querySelector('g[aria-label="Winter veil"]')
 
     expect(winterVeil).toBeInTheDocument()
@@ -1274,6 +1290,17 @@ describe('MapViewer territorial overlays', () => {
     expect(springSvg.querySelector('g[aria-label="Winter snow"]')).not.toBeInTheDocument()
   })
 
+  it('keeps the autumn veil and no snow during the candidacy turn', () => {
+    const { svg } = renderMap(map, { ...state, season: 'winter', phase: 'candidacy' })
+
+    expect(svg.querySelector('g[aria-label="Season veil"]')).toHaveAttribute(
+      'data-season-veil',
+      'autumn',
+    )
+    expect(svg.querySelector('g[aria-label="Winter veil"]')).not.toBeInTheDocument()
+    expect(svg.querySelector('g[aria-label="Winter snow"]')).not.toBeInTheDocument()
+  })
+
   it.each(['plain', 'forest', 'hill', 'mountain', 'swamp'] as const)(
     'engraves the %s terrain under the winter veil',
     (terrain) => {
@@ -1283,6 +1310,7 @@ describe('MapViewer territorial overlays', () => {
       const testState: StateData = {
         ...state,
         season: 'winter',
+        phase: 'winter',
         territories: [state.territories[0]],
       }
       const { svg } = renderMap(testMap, testState)
@@ -1311,7 +1339,7 @@ describe('MapViewer territorial overlays', () => {
     }
     const { svg } = renderMap(
       regionMap,
-      { ...state, season: 'winter' },
+      { ...state, season: 'winter', phase: 'winter' },
       vi.fn(),
       null,
       [],
@@ -1334,7 +1362,11 @@ describe('MapViewer territorial overlays', () => {
   })
 
   it('draws the brass selection above the borders and ownership badges', () => {
-    const { firstTerritory, svg } = renderMap(map, { ...state, season: 'winter' })
+    const { firstTerritory, svg } = renderMap(map, {
+      ...state,
+      season: 'winter',
+      phase: 'winter',
+    })
     const referenceMeanArea = (1000 * 700) / (8 * 4 + 4 * (4 + 1))
     const expectedScale = Math.sqrt((50 * 50) / referenceMeanArea)
     const expectedDots = `0.1 ${4.5 * expectedScale}`
@@ -1390,25 +1422,26 @@ describe('MapViewer territorial overlays', () => {
       ...map,
       territories: map.territories.map((territory) => ({
         ...territory,
-        adjacencies: [],
-        impassable: [territory.id === 'ROS' ? 'BRU' : 'ROS'],
+        borders: [{ id: territory.id === 'ROS' ? 'BRU' : 'ROS', kind: 'lake' as const }],
       })),
     }
-    const { svg } = renderMap(impassableMap, { ...state, season: 'winter' })
+    const { svg } = renderMap(impassableMap, {
+      ...state,
+      season: 'winter',
+      phase: 'winter',
+    })
     const bordersGroup = svg.querySelector('g[aria-label="Borders"]')
-    const mountainChain = bordersGroup?.querySelector('[data-impassable-chain]')
+    const lakeLayer = svg.querySelector('[data-lake-layer]')
     const winterVeil = svg.querySelector('g[aria-label="Winter veil"]')
 
-    expect(mountainChain).toBeInTheDocument()
-    // A plain against a forest: an escarpment, drawn from its shared symbol.
-    const cliffs = mountainChain?.querySelectorAll('use[data-border-kind="cliff"]') ?? []
-    expect(cliffs.length).toBeGreaterThan(0)
-    expect(cliffs[0]).toHaveAttribute('href', '#border-symbol-cliff')
-    expect(svg.querySelector('symbol#border-symbol-cliff')).toBeInTheDocument()
+    expect(lakeLayer).toBeInTheDocument()
+    // A plain against a forest: a lake, drawn as a body of water.
+    expect(lakeLayer?.querySelectorAll('[data-lake]').length).toBeGreaterThan(0)
     expect(bordersGroup?.querySelector('line[stroke-width="4"]')).toBeNull()
     expect(winterVeil).toBeInTheDocument()
-    expect(winterVeil?.compareDocumentPosition(mountainChain as Node)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
+    // Water lies under every overlay: the veil is painted over it.
+    expect(winterVeil?.compareDocumentPosition(lakeLayer as Node)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
     )
     expect(
       svg.querySelector('g[aria-label="Territorial control"] path[stroke-dasharray]'),
@@ -1609,8 +1642,20 @@ describe('MapViewer noble affiliation', () => {
 describe('MapViewer intentions overlay', () => {
   const triangleMap: MapData = {
     territories: [
-      { ...map.territories[0], adjacencies: ['BRU', 'CHA'] },
-      { ...map.territories[1], adjacencies: ['ROS', 'CHA'] },
+      {
+        ...map.territories[0],
+        borders: [
+          { id: 'BRU', kind: 'none' },
+          { id: 'CHA', kind: 'none' },
+        ],
+      },
+      {
+        ...map.territories[1],
+        borders: [
+          { id: 'ROS', kind: 'none' },
+          { id: 'CHA', kind: 'none' },
+        ],
+      },
       {
         id: 'CHA',
         name: 'Champborne',
@@ -1622,8 +1667,10 @@ describe('MapViewer intentions overlay', () => {
           [100, 100],
           [50, 100],
         ],
-        adjacencies: ['ROS', 'BRU'],
-        impassable: [],
+        borders: [
+          { id: 'ROS', kind: 'none' },
+          { id: 'BRU', kind: 'none' },
+        ],
       },
     ],
   }
@@ -1798,13 +1845,23 @@ describe('MapViewer intentions overlay', () => {
     )
   })
 
-  it('renders one arrow per disperse destination and a loop back to the origin', () => {
+  it('renders one arrow per maneuver destination and a loop back to the origin', () => {
+    const order: Order = {
+      type: 'maneuver',
+      position: 'ROS',
+      liaison: 'single',
+      legs: [
+        { target: 'ROS', troops: 1 },
+        { target: 'BRU', troops: 1 },
+        { target: 'CHA', troops: 1 },
+      ],
+    }
     const { svg } = renderMap(
       triangleMap,
       armedState,
       vi.fn(),
       null,
-      intentionsFor('HUG\nROS D BRU CHA ROS'),
+      buildIntentions(triangleMap, armedState, 'P1', { HUG: [order] }),
     )
     const group = svg.querySelector('g[aria-label="Intentions overlay"]')
 
@@ -1816,13 +1873,23 @@ describe('MapViewer intentions overlay', () => {
     )
   })
 
-  it('marks the disperse leg that carries the nobles', () => {
+  it('marks the maneuver leg that carries any nobles', () => {
+    const order: Order = {
+      type: 'maneuver',
+      position: 'ROS',
+      liaison: 'single',
+      legs: [
+        { target: 'BRU', troops: 1 },
+        { target: 'CHA', troops: 1 },
+        { target: 'ROS', troops: 1, anyNobles: true },
+      ],
+    }
     const { svg } = renderMap(
       triangleMap,
       armedState,
       vi.fn(),
       null,
-      intentionsFor('HUG\nROS D BRU CHA ROS*'),
+      buildIntentions(triangleMap, armedState, 'P1', { HUG: [order] }),
     )
     const marks = svg.querySelectorAll(
       'g[aria-label="Intentions overlay"] [data-intent-nobles]',
@@ -1858,13 +1925,22 @@ describe('MapViewer intentions overlay', () => {
     )
   })
 
-  it('labels a named noble on the disperse leg that carries it', () => {
+  it('labels a named noble on the maneuver leg that carries it', () => {
+    const order: Order = {
+      type: 'maneuver',
+      position: 'ROS',
+      liaison: 'single',
+      legs: [
+        { target: 'BRU', troops: 1, nobles: ['JEA'] },
+        { target: 'CHA', troops: 1 },
+      ],
+    }
     const { svg } = renderMap(
       triangleMap,
       armedState,
       vi.fn(),
       null,
-      intentionsFor('HUG\nROS D BRU*JEA CHA'),
+      buildIntentions(triangleMap, armedState, 'P1', { HUG: [order] }),
     )
     const mark = svg.querySelector(
       'g[aria-label="Intentions overlay"] [data-intent-nobles]',
@@ -1874,18 +1950,18 @@ describe('MapViewer intentions overlay', () => {
     expect(mark?.textContent).toContain('JEA')
   })
 
-  it('renders hold as a stationary icon badge without an arrow', () => {
+  it('renders pillage as a stationary icon badge without an arrow', () => {
     const { svg } = renderMap(
       triangleMap,
       armedState,
       vi.fn(),
       null,
-      intentionsFor('HUG\nH ROS'),
+      intentionsFor('HUG\nP ROS'),
     )
     const group = svg.querySelector('g[aria-label="Intentions overlay"]')
 
     expect(group?.querySelectorAll('line')).toHaveLength(0)
-    expect(group?.textContent).toContain('H')
+    expect(group?.textContent).toContain('P')
   })
 
   it('shows uncertain turn badges after a loop order', () => {
@@ -1894,7 +1970,7 @@ describe('MapViewer intentions overlay', () => {
       armedState,
       vi.fn(),
       null,
-      intentionsFor('HUG\nROS A BRU\n(H BRU)\nBRU A CHA'),
+      intentionsFor('HUG\nROS A BRU\n(P BRU)\nBRU A CHA'),
     )
     const group = svg.querySelector('g[aria-label="Intentions overlay"]')
     const badgeTexts = Array.from(group?.querySelectorAll('text') ?? []).map(
@@ -2109,5 +2185,62 @@ describe('MapViewer report events', () => {
 
     expect(container.querySelectorAll('[data-event-territory]')).toHaveLength(2)
     expect(container.querySelector('[data-event-arrow="ROS-BRU"]')).not.toBeNull()
+  })
+})
+
+describe('MapViewer supply layers', () => {
+  const supplyGrid = {
+    grids: [
+      {
+        owner: 'P1',
+        nodes: ['ROS', 'BRU'],
+        cells: ['ROS', 'BRU'],
+        links: [{ a: 'ROS', b: 'BRU' }],
+      },
+    ],
+    inactive: [],
+    cuts: [],
+    mills: [],
+    lines: [
+      {
+        owner: 'P1',
+        army: 'BRU',
+        need: 3,
+        missing: 0,
+        draws: [{ source: 'ROS', amount: 3, path: ['ROS', 'BRU'] }],
+        cuts: [],
+      },
+    ],
+  }
+  function renderSupply(testState: StateData, grid: boolean, lines: boolean) {
+    return render(
+      <MapViewer
+        map={map}
+        state={testState}
+        showSupplyGrid={grid}
+        showSupplyLines={lines}
+      />,
+    )
+  }
+
+  it('draws the layers an action turn asks for', () => {
+    const { container } = renderSupply({ ...state, supplyGrid }, true, true)
+    expect(container.querySelector('[data-supply-grid]')).not.toBeNull()
+    expect(container.querySelector('[data-supply-lines]')).not.toBeNull()
+    cleanup()
+    const off = renderSupply({ ...state, supplyGrid }, false, false)
+    expect(off.container.querySelector('[data-supply-grid]')).toBeNull()
+    expect(off.container.querySelector('[data-supply-lines]')).toBeNull()
+  })
+
+  it('draws the grid in winter, but no supply line', () => {
+    const { container } = renderSupply(
+      { ...state, season: 'winter', phase: 'winter', supplyGrid },
+      true,
+      true,
+    )
+    expect(container.querySelector('[data-supply-grid]')).not.toBeNull()
+    expect(container.querySelector('[data-supply-lines]')).toBeNull()
+    expect(container.querySelector('[data-supply-pastilles]')).toBeNull()
   })
 })

@@ -235,7 +235,9 @@ export function buildHouses(
         claimedBy: claimedBy.get(noble.code) ?? 0,
       }
     })
-    const dead = [...(deceasedByOwner.get(player.id) ?? [])].sort((a, b) => a.turn - b.turn)
+    const dead = [...(deceasedByOwner.get(player.id) ?? [])].sort(
+      (a, b) => a.turn - b.turn,
+    )
     for (const noble of dead) {
       members.push({
         code: noble.code,
@@ -336,7 +338,6 @@ export function buildAlliancePairs(links: LineageLink[]): AlliancePair[] {
   }
   return [...pairs.values()]
 }
-
 
 /** A claim as the tree draws it: a stem from the couple (target and spouse) down to the heir. */
 export interface ClaimRef {
@@ -593,7 +594,9 @@ export function layoutTree(
     while (parent.get(root) !== root) root = parent.get(root)!
     return root
   }
-  const neighbours = new Map<string, Set<string>>(allCodes.map((code) => [code, new Set()]))
+  const neighbours = new Map<string, Set<string>>(
+    allCodes.map((code) => [code, new Set()]),
+  )
   for (const link of usable) {
     neighbours.get(link.a)!.add(link.b)
     neighbours.get(link.b)!.add(link.a)
@@ -891,9 +894,15 @@ export function layoutTree(
         for (let j = i + 1; j < treeJoins.length; j++) {
           if (treeJoins[i].from.row !== treeJoins[j].from.row) continue
           const above =
-            treeJoins[i].from.x + treeJoins[i].fromOff - treeJoins[j].from.x - treeJoins[j].fromOff
+            treeJoins[i].from.x +
+            treeJoins[i].fromOff -
+            treeJoins[j].from.x -
+            treeJoins[j].fromOff
           const below =
-            treeJoins[i].to.x + treeJoins[i].toOff - treeJoins[j].to.x - treeJoins[j].toOff
+            treeJoins[i].to.x +
+            treeJoins[i].toOff -
+            treeJoins[j].to.x -
+            treeJoins[j].toOff
           if (above * below < 0) total++
         }
       return total
@@ -902,7 +911,8 @@ export function layoutTree(
       const keyed = rows[row].map((unit, index) => ({
         unit,
         index,
-        key: Math.round(((desired(unit, byHeirs) ?? unit.x) + unit.width / 2) * 1000) / 1000,
+        key:
+          Math.round(((desired(unit, byHeirs) ?? unit.x) + unit.width / 2) * 1000) / 1000,
       }))
       keyed.sort((p, q) => p.key - q.key || p.index - q.index)
       rows[row] = keyed.map((entry) => entry.unit)
@@ -942,7 +952,10 @@ export function layoutTree(
 
   // Shelves of trees, between the lines above and the lines below.
   const budget = Math.max(TREE_BUDGET, ...trees.map((tree) => tree.width))
-  const perLine = Math.max(1, Math.floor((budget + SIBLING_GAP) / (MEDALLION_W + SIBLING_GAP)))
+  const perLine = Math.max(
+    1,
+    Math.floor((budget + SIBLING_GAP) / (MEDALLION_W + SIBLING_GAP)),
+  )
   const lineWidth = (count: number) => count * MEDALLION_W + (count - 1) * SIBLING_GAP
   /** Lines of several houses share a row when they fit; a line wider than the budget wraps. */
   const packLines = (lines: string[][]) => {
@@ -969,7 +982,8 @@ export function layoutTree(
     return rows
   }
   const rowWidth = (row: string[][]) =>
-    row.reduce((sum, line) => sum + lineWidth(line.length), 0) + GROUP_GAP * (row.length - 1)
+    row.reduce((sum, line) => sum + lineWidth(line.length), 0) +
+    GROUP_GAP * (row.length - 1)
   const shelves: TreeBlock[][] = []
   let shelfWidth = 0
   for (const tree of trees) {
@@ -982,7 +996,8 @@ export function layoutTree(
     }
   }
   const shelfWidths = shelves.map(
-    (shelf) => shelf.reduce((sum, tree) => sum + tree.width, 0) + GROUP_GAP * (shelf.length - 1),
+    (shelf) =>
+      shelf.reduce((sum, tree) => sum + tree.width, 0) + GROUP_GAP * (shelf.length - 1),
   )
   const topRows = packLines(above)
   const bottomRows = packLines(below)
@@ -1082,7 +1097,8 @@ export function layoutTree(
     .sort((a, b) => a.index - b.index)
     .map((hang) => {
       const { claim } = hang
-      const couple = hang.couple && ([hang.couple.left, hang.couple.right] as [string, string])
+      const couple =
+        hang.couple && ([hang.couple.left, hang.couple.right] as [string, string])
       const startX = hang.couple
         ? x.get(hang.couple.left)! + MEDALLION_W + COUPLE_GAP / 2
         : x.get(claim.target)! + MEDALLION_W / 2
@@ -1209,7 +1225,7 @@ export function visibleNobles(
   }
   // A claim that stays drawn stands on its couple: the spouse is shown too, and
   // so is whatever claim that spouse then completes.
-  for (let grown = true; grown; ) {
+  for (let grown = true; grown;) {
     grown = false
     for (const claim of claims) {
       if (!shown.has(claim.heir) || !shown.has(claim.target)) continue
@@ -1299,7 +1315,10 @@ function cachedColumns(
     return known.map((id) => byId.get(id)!)
   }
   const columns = orderColumns(houses, links, focus, claims, houseOf)
-  columnCache.set(signature, columns.map((house) => house.player.id))
+  columnCache.set(
+    signature,
+    columns.map((house) => house.player.id),
+  )
   if (columnCache.size > COLUMN_CACHE_SIZE)
     columnCache.delete(columnCache.keys().next().value!)
   return columns
@@ -1506,7 +1525,8 @@ export function placeTree(
   }
 
   const rowHeight = new Array<number>(rows).fill(0)
-  for (const [code, row] of rowOf) rowHeight[row] = Math.max(rowHeight[row], heightOf(code))
+  for (const [code, row] of rowOf)
+    rowHeight[row] = Math.max(rowHeight[row], heightOf(code))
   const rowTop: number[] = []
   const channel = (row: number) => Math.max(56, 36 + TREE_LANE * (layout.lanes[row] ?? 0))
   let top = TREE_PAD_Y

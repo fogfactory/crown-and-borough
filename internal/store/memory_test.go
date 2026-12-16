@@ -487,7 +487,7 @@ func TestMemoryStoreMySubmission(t *testing.T) {
 
 	// Submit orders for P1
 	noble := created.State.Nobles[0]
-	chainText := string(noble.Code) + "\nH " + string(noble.LocationID)
+	chainText := string(noble.Code) + "\n" + string(noble.LocationID) + " M " + string(noble.LocationID) + "+"
 	_, err = gameStore.Submit(context.Background(), Actor{ID: "P1"}, created.ID, SubmitRequest{
 		Chains: []engine.ChainSubmission{{Noble: models.NobleCode(noble.Code), Text: chainText}},
 	})
@@ -671,7 +671,7 @@ func TestMemoryStoreDraftsAreNotSubmissions(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 	noble := created.State.Nobles[0]
-	chain := []engine.ChainSubmission{{Noble: models.NobleCode(noble.Code), Text: string(noble.Code) + "\nH " + string(noble.LocationID)}}
+	chain := []engine.ChainSubmission{{Noble: models.NobleCode(noble.Code), Text: string(noble.Code) + "\n" + string(noble.LocationID) + " M " + string(noble.LocationID) + "+"}}
 
 	// An unparsable draft is saved as it is; it is not a submission.
 	bad := []engine.ChainSubmission{{Noble: "ZZZ", Text: "nonsense"}}

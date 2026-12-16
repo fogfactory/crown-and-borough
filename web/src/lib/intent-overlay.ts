@@ -1,3 +1,4 @@
+import { neighborsOf, reachOfOrder, type BorderReach } from '@/lib/borders'
 import { distanceBetween, midpointOf } from '@/lib/map-gestures'
 import { pointInPolygon, polygonEdges } from '@/lib/map-svg-geometry'
 import { formatOrderLabel } from '@/lib/order-label'
@@ -9,15 +10,13 @@ import type {
   Point,
   StateData,
   Territory,
+  TransferLine,
 } from '@/types'
 
 const SYMBOLS: Record<OrderType, string> = {
   attack: 'A',
   support: 'S',
-  hold: 'H',
-  join: 'J',
   pillage: 'P',
-  disperse: 'D',
   maneuver: 'M',
   transfer: 'T',
 }
@@ -76,10 +75,14 @@ export interface IntentSegment {
   kind: IntentSegmentKind
   defensive?: DefensiveSupport
   offensive?: OffensiveSupport
-  /** Nobles riding this leg of a dispersion or maneuver (`*` stands for all the remaining ones). */
+  /** Nobles riding this leg of a maneuver (`*` stands for all the remaining ones). */
   nobles?: string[]
   /** The order sheet (the chain) follows the group of this leg: the last destination of a maneuver. */
   carriesChain?: boolean
+  /** A transfer's cells between its two ends, when the server planned its path. */
+  via?: Point[]
+  /** Cells of a transfer where an army of a third player would take the stock. */
+  interceptions?: Array<{ id: string; at: Point }>
 }
 
 export interface Intention {
@@ -176,14 +179,13 @@ function inwardNormal(from: Point, to: Point, center: Point): Point {
   return normal
 }
 
-/** The passable borders of a territory, each with its inward normal. */
-function passableBorders(map: MapData, id: string): BorderEdge[] {
+/** The borders a support can cross, each with its inward normal. */
+function supportBorders(map: MapData, id: string): BorderEdge[] {
   const territory = map.territories.find((candidate) => candidate.id === id)
   if (!territory) return []
   const center = centroid(territory.points)
   const borders: BorderEdge[] = []
-  for (const neighborId of territory.adjacencies) {
-    if (territory.impassable.includes(neighborId)) continue
+  for (const neighborId of neighborsOf(territory, reachOfOrder('S'))) {
     const neighbor = map.territories.find((candidate) => candidate.id === neighborId)
     if (!neighbor) continue
     for (const [from, to] of sharedEdges(territory, neighbor)) {
@@ -296,7 +298,7 @@ function offensiveSupportGeometry(
   }
 }
 
-/** The link of a defensive support: the passable border of the held territory the supporting army is linked to. */
+/** The link of a defensive support: the border of the held territory the supporting army is linked to. */
 function defensiveSupportGeometry(
   map: MapData,
   position: string,
@@ -305,7 +307,7 @@ function defensiveSupportGeometry(
   origin: Point,
   place: { slot: number; slots: number } = { slot: 0, slots: 1 },
 ): DefensiveSupport | null {
-  const borders = passableBorders(map, supported)
+  const borders = supportBorders(map, supported)
   const supportedArea = map.territories.find((candidate) => candidate.id === supported)
   const supporterArea = map.territories.find((candidate) => candidate.id === position)
   const touching = new Set(
@@ -476,9 +478,10 @@ export function anchorIntentions(
   })
 }
 
-function isAdjacent(map: MapData, from: string, to: string): boolean {
+/** Whether a `reach` (an attack, a support or a manoeuvre) can cross from `from` to `to`. */
+function isAdjacent(map: MapData, from: string, to: string, reach: BorderReach): boolean {
   const territory = map.territories.find((candidate) => candidate.id === from)
-  return territory?.adjacencies.includes(to) ?? false
+  return territory ? neighborsOf(territory, reach).includes(to) : false
 }
 
 function known(map: MapData, id: string): boolean {
@@ -490,40 +493,6 @@ function isInvalidLoop(map: MapData, order: Order): boolean {
     if (known(map, target) && target === order.position) return true
   }
   return false
-}
-
-/**
- * The legs of an order that splits an army: a loop for the troops that stay on
- * the origin, then one arrow per distinct destination, in order. `extras`
- * adds what a leg carries. Null when a destination is unknown or not adjacent.
- */
-function splitSegments(
-  map: MapData,
-  position: string,
-  targets: string[],
-  holdsGround: boolean,
-  extras: (target: string) => Partial<IntentSegment>,
-): IntentSegment[] | null {
-  const from = territoryCentroid(map, position)
-  if (!from) return null
-  for (const target of targets) {
-    if (!known(map, target)) return null
-    if (target !== position && !isAdjacent(map, position, target)) return null
-  }
-  const segments: IntentSegment[] = []
-  const seen = new Set<string>()
-  if (holdsGround) {
-    segments.push({ from, to: from, kind: 'loop', ...extras(position) })
-    seen.add(position)
-  }
-  for (const target of targets) {
-    if (seen.has(target)) continue
-    seen.add(target)
-    const to = territoryCentroid(map, target)
-    if (!to) return null
-    segments.push({ from, to, kind: 'movement', ...extras(target) })
-  }
-  return segments.length > 0 ? segments : null
 }
 
 function makeIntention(
@@ -565,7 +534,11 @@ function makeIntention(
   switch (order.type) {
     case 'attack': {
       const target = order.targets?.[0]
-      if (!target || !known(map, target) || !isAdjacent(map, position, target)) {
+      if (
+        !target ||
+        !known(map, target) ||
+        !isAdjacent(map, position, target, reachOfOrder('A'))
+      ) {
         return null
       }
       if (isInvalidLoop(map, order)) return null
@@ -577,16 +550,6 @@ function makeIntention(
         segments: [{ from, to, kind: 'attack' }],
       }
     }
-    case 'join': {
-      const target = order.targets?.[0]
-      if (!target || !known(map, target) || !isAdjacent(map, position, target)) {
-        return null
-      }
-      if (isInvalidLoop(map, order)) return null
-      const to = territoryCentroid(map, target)
-      if (!to) return null
-      return { ...base, type: order.type, segments: [{ from, to, kind: 'movement' }] }
-    }
     case 'support': {
       const supportValue = territoryState.size + (commanded ? 1 : 0)
       const supported = order.targets?.[0]
@@ -597,8 +560,8 @@ function makeIntention(
         // The engine asks the supporter and the supported army to touch the
         // destination, not to touch each other.
         if (!known(map, destination) || destination === position) return null
-        if (!isAdjacent(map, position, destination)) return null
-        if (!isAdjacent(map, supported, destination)) return null
+        if (!isAdjacent(map, position, destination, reachOfOrder('S'))) return null
+        if (!isAdjacent(map, supported, destination, reachOfOrder('A'))) return null
         const to =
           sharedBorderMidpoint(map, supported, destination) ??
           territoryCentroid(map, destination)
@@ -621,7 +584,7 @@ function makeIntention(
           segments: [{ from, to, kind: 'support-offensive', offensive }],
         }
       }
-      if (!isAdjacent(map, position, supported)) return null
+      if (!isAdjacent(map, position, supported, reachOfOrder('S'))) return null
       const to = territoryCentroid(map, supported)
       if (!to) return null
       const defensive = defensiveSupportGeometry(
@@ -639,20 +602,6 @@ function makeIntention(
         ],
       }
     }
-    case 'disperse': {
-      const targets = order.targets ?? []
-      const segments = splitSegments(
-        map,
-        position,
-        targets,
-        targets.includes(position) || territoryState.size > targets.length,
-        (target) => {
-          const nobles = order.nobleAssignments?.[target]
-          return nobles && nobles.length > 0 ? { nobles } : {}
-        },
-      )
-      return segments && { ...base, type: order.type, segments }
-    }
     case 'maneuver': {
       // The server plans where troops, nobles and the order sheet go.
       const segments: IntentSegment[] = []
@@ -660,7 +609,7 @@ function makeIntention(
         const stays = leg.target === position
         if (
           !known(map, leg.target) ||
-          (!stays && !isAdjacent(map, position, leg.target))
+          (!stays && !isAdjacent(map, position, leg.target, reachOfOrder('M')))
         ) {
           return null
         }
@@ -683,15 +632,66 @@ function makeIntention(
       if (!target || !known(map, target) || target === position) return null
       const to = territoryCentroid(map, target)
       if (!to) return null
-      return { ...base, type: order.type, segments: [{ from, to, kind: 'transfer' }] }
+      const via = transferVia(map, order.path)
+      return {
+        ...base,
+        type: order.type,
+        segments: [{ from, to, kind: 'transfer', ...(via && { via }) }],
+      }
     }
-    case 'hold':
     case 'pillage': {
       return { ...base, type: order.type, segments: [] }
     }
     default:
       return null
   }
+}
+
+/**
+ * The cells a transfer crosses between its source and its destination, as map
+ * points; null without a planned path or when it leaves the map.
+ */
+function transferVia(map: MapData, path: string[] | undefined): Point[] | null {
+  if (!path || path.length < 3) return null
+  const via: Point[] = []
+  for (const id of path.slice(1, -1)) {
+    const point = territoryCentroid(map, id)
+    if (!point) return null
+    via.push(point)
+  }
+  return via
+}
+
+/**
+ * Marks, on the transfer the server priced (`line`: same source and
+ * destination), the cells where another army would take the stock.
+ */
+export function markTransferInterceptions(
+  map: MapData,
+  intentions: Intention[],
+  line: Pick<TransferLine, 'source' | 'target' | 'interceptions'> | null | undefined,
+): Intention[] {
+  if (!line?.interceptions?.length) return intentions
+  const points = line.interceptions.flatMap((id) => {
+    const point = territoryCentroid(map, id)
+    return point ? [{ id, at: point }] : []
+  })
+  if (points.length === 0) return intentions
+  const destination = territoryCentroid(map, line.target)
+  return intentions.map((intention) => {
+    if (intention.type !== 'transfer' || intention.position !== line.source) {
+      return intention
+    }
+    const segments = intention.segments.map((segment) =>
+      segment.kind === 'transfer' &&
+      destination &&
+      segment.to[0] === destination[0] &&
+      segment.to[1] === destination[1]
+        ? { ...segment, interceptions: points }
+        : segment,
+    )
+    return { ...intention, segments }
+  })
 }
 
 function appendChainIntentions(

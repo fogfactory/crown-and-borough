@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -50,8 +51,48 @@ func ballot(id models.OrderID, noble models.NobleCode, seat models.TerritoryID) 
 	return order
 }
 
+// declareCandidacies plays the candidacy turn of a test: the K orders of the
+// sheets become the candidacies recorded in the state, as that turn leaves
+// them (without the eligibility checks it makes, which the winter makes again),
+// and the winter sheets keep the other orders.
+func declareCandidacies(state *models.GameState, sheets map[models.PlayerID][]models.WinterOrder) (*models.GameState, map[models.PlayerID][]models.WinterOrder) {
+	state = cloneGameState(state)
+	winter := make(map[models.PlayerID][]models.WinterOrder, len(sheets))
+	for _, player := range slices.Sorted(maps.Keys(sheets)) {
+		sheet := sheets[player]
+		for _, order := range sheet {
+			if order.Type != models.WinterOrderTypeCandidacy {
+				winter[player] = append(winter[player], order)
+				continue
+			}
+			candidacy := models.Candidacy{Kind: order.Election, PlayerID: player}
+			for _, noble := range state.Nobles {
+				if models.NobleCode(noble.Code) == order.NobleCode {
+					candidacy.NobleID = noble.ID
+				}
+			}
+			for _, region := range state.Regions {
+				if order.Election == models.ElectionBishop && region.Seed == order.TerritoryID {
+					candidacy.Region = region.ID
+				}
+			}
+			state.Candidacies = append(state.Candidacies, candidacy)
+		}
+		if _, ok := winter[player]; !ok {
+			winter[player] = nil
+		}
+	}
+	if len(state.Candidacies) != 0 {
+		state.ElectionCall = &models.ElectionCall{Turn: max(1, state.Turn-1), Elections: OpenElectionKeys(state)}
+	}
+	return state, winter
+}
+
+// resolveElectionSheets resolves the winter of a game whose candidacies are the
+// K orders of the sheets (see declareCandidacies).
 func resolveElectionSheets(t *testing.T, state *models.GameState, sheets map[models.PlayerID][]models.WinterOrder) Resolution {
 	t.Helper()
+	state, sheets = declareCandidacies(state, sheets)
 	resolution, err := ResolveWinter(state, testBalance(), sheets)
 	if err != nil {
 		t.Fatalf("ResolveWinter() = %v", err)
@@ -63,6 +104,19 @@ func electionRejections(events []Event) map[models.OrderID]string {
 	reasons := map[models.OrderID]string{}
 	for _, event := range eventsOfType(events, EventTypeRejected) {
 		reasons[event.OrderID] = event.Reason
+	}
+	return reasons
+}
+
+// withdrawnCandidacies gives the reason each candidacy declared before the
+// winter was withdrawn with at the election stage, by candidate: the stage
+// files the candidacies of the state again, which carry no order identifier.
+func withdrawnCandidacies(events []Event) map[models.NobleCode]string {
+	reasons := map[models.NobleCode]string{}
+	for _, event := range eventsOfType(events, EventTypeRejected) {
+		if event.WinterOrder != nil && event.WinterOrder.Type == models.WinterOrderTypeCandidacy {
+			reasons[event.WinterOrder.NobleCode] = event.Reason
+		}
 	}
 	return reasons
 }
@@ -97,6 +151,24 @@ func TestBishopElectionRelativeMajorityAndInvestiture(t *testing.T) {
 	report := BuildTurnReport(state, resolution.State, resolution.Events, nil)
 	if len(report.Elections) != 2 {
 		t.Fatalf("report elections = %d, want 2", len(report.Elections))
+	}
+}
+
+func TestElectionResultPublishesTheBallots(t *testing.T) {
+	state := electionTestState(t)
+	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
+		"P1": {candidacy("O1", "HUG", "AAA"), ballot("O2", "HUG", "AAA")},
+		"P2": {candidacy("O1", "LEO", "AAA")},
+	})
+	ros := eventsOfType(resolution.Events, EventTypeElectionResult)[0].Election
+	// P1 votes for HUG with its 3 voices; P2 holds 1 voice and votes for nobody.
+	want := []ElectionBallot{{Player: "P1", Noble: "N1", Voices: 3}, {Player: "P2", Voices: 1}}
+	if !slices.Equal(ros.Ballots, want) {
+		t.Fatalf("R1 ballots = %#v, want %#v", ros.Ballots, want)
+	}
+	report := BuildTurnReport(state, resolution.State, resolution.Events, nil)
+	if !slices.Equal(report.Elections[0].Ballots, want) {
+		t.Fatalf("report ballots = %#v, want %#v", report.Elections[0].Ballots, want)
 	}
 }
 
@@ -142,8 +214,8 @@ func TestElectionNotOpenWhenBishopricHasANeutralVillage(t *testing.T) {
 		"P1": {candidacy("O1", "HUG", "AAA"), ballot("O2", "HUG", "AAA")},
 	})
 	reasons := electionRejections(resolution.Events)
-	if reasons["O1"] != "election_not_open" || reasons["O2"] != "election_not_open" {
-		t.Fatalf("rejections = %#v, want election_not_open", reasons)
+	if reasons["O2"] != "election_not_open" || len(withdrawnCandidacies(resolution.Events)) != 0 {
+		t.Fatalf("rejections = %#v, want the ballot refused: no election is open", reasons)
 	}
 	if len(resolution.State.Bishops) != 0 {
 		t.Fatalf("bishops = %#v", resolution.State.Bishops)
@@ -163,8 +235,9 @@ func TestNobleCanRunInSeveralElectionsUntilElected(t *testing.T) {
 		},
 	})
 	reasons := electionRejections(resolution.Events)
-	if reasons["O1"] != "" || reasons["O3"] != "candidate_not_eligible" || reasons["O4"] != "candidacy_already_filed" || reasons["O5"] != "unknown_candidate" {
-		t.Fatalf("rejections = %#v", reasons)
+	withdrawn := withdrawnCandidacies(resolution.Events)
+	if withdrawn["HUG"] != "candidate_not_eligible" || withdrawn["OTO"] != "candidacy_already_filed" || reasons["O5"] != "unknown_candidate" || len(withdrawn) != 2 {
+		t.Fatalf("rejections = %#v, withdrawn candidacies = %#v", reasons, withdrawn)
 	}
 	if bishop, ok := resolution.State.BishopOf("R1"); !ok || bishop != "N1" {
 		t.Fatalf("bishop of R1 = %q, %v, want N1", bishop, ok)
@@ -235,9 +308,9 @@ func TestIneligibleCandidates(t *testing.T) {
 	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
 		"P1": {candidacy("O1", "HUG", "AAA"), candidacy("O2", "OTO", "AAA"), candidacy("O3", "MAR", "AAA")},
 	})
-	for _, id := range []models.OrderID{"O1", "O2", "O3"} {
-		if reason := electionRejections(resolution.Events)[id]; reason != "candidate_not_eligible" {
-			t.Errorf("order %s rejected with %q, want candidate_not_eligible", id, reason)
+	for _, code := range []models.NobleCode{"HUG", "OTO", "MAR"} {
+		if reason := withdrawnCandidacies(resolution.Events)[code]; reason != "candidate_not_eligible" {
+			t.Errorf("candidacy of %s withdrawn with %q, want candidate_not_eligible", code, reason)
 		}
 	}
 }
@@ -252,8 +325,8 @@ func TestHostageStandsForElectionLikeAFreeNoble(t *testing.T) {
 	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
 		"P1": {candidacy("O1", "OTO", "AAA")},
 	})
-	if reason := electionRejections(resolution.Events)["O1"]; reason != "" {
-		t.Fatalf("hostage candidacy rejected with %q", reason)
+	if reason := withdrawnCandidacies(resolution.Events)["OTO"]; reason != "" {
+		t.Fatalf("hostage candidacy withdrawn with %q", reason)
 	}
 }
 
@@ -301,7 +374,7 @@ func TestConclaveClosedWithoutTwoCardinals(t *testing.T) {
 	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
 		"P1": {candidacy("O1", "HUG", ""), ballot("O2", "HUG", "")},
 	})
-	if reasons := electionRejections(resolution.Events); reasons["O1"] != "election_not_open" {
+	if reasons := electionRejections(resolution.Events); reasons["O2"] != "election_not_open" {
 		t.Fatalf("rejections = %#v", reasons)
 	}
 }
@@ -391,6 +464,7 @@ func TestBishopVoicesCountInhabitedPlacesOnly(t *testing.T) {
 			state.Infrastructures[index].Ruined = true
 		}
 	}
+	state = standing(state, candidacy("K2", "HUG", "AAA"))
 	open := ForecastWinterElections(state, testBalance(), "P1")
 	if len(open) == 0 || open[0].Seat != "AAA" || open[0].Voices != 2 {
 		t.Fatalf("P1 R1 election = %+v, want only the seat (2 voices)", open)
@@ -417,7 +491,7 @@ func TestCandidacyRejectedWhenMarriedTheSameWinter(t *testing.T) {
 	if len(resolution.State.Marriages) != 1 {
 		t.Fatalf("marriages = %#v, want the marriage concluded", resolution.State.Marriages)
 	}
-	if reason := electionRejections(resolution.Events)["O2"]; reason != "candidate_not_eligible" {
-		t.Errorf("candidacy rejected with %q, want candidate_not_eligible", reason)
+	if reason := withdrawnCandidacies(resolution.Events)["HUG"]; reason != "candidate_not_eligible" {
+		t.Errorf("candidacy withdrawn with %q, want candidate_not_eligible", reason)
 	}
 }

@@ -22,7 +22,7 @@ const schemaVersion = 1
 type playerDocument struct {
 	ID      models.PlayerID `firestore:"id"`
 	Name    string          `firestore:"name"`
-	Color   string          `firestore:"color"`
+	Color   string          `firestore:"color,omitempty"`
 	ActorID string          `firestore:"actorId,omitempty"`
 	// AccountName is never written in an incognito game.
 	AccountName string `firestore:"accountName,omitempty"`
@@ -49,11 +49,16 @@ type gameDocument struct {
 	// HouseNames are the house names members entered in the lobby, by member
 	// uid, so that their uniqueness is checked on this document alone. They
 	// become public with the houses when the game starts, and are dropped then.
-	HouseNames    map[string]string                `firestore:"houseNames,omitempty"`
-	Players       []playerDocument                 `firestore:"players"`
-	Status        store.Status                     `firestore:"status"`
+	HouseNames map[string]string `firestore:"houseNames,omitempty"`
+	Players    []playerDocument  `firestore:"players"`
+	Status     store.Status      `firestore:"status"`
+	// The calendar position (see setCalendar), zero until the game starts. The
+	// turn phase has its own key: `phase` is the lifecycle phase above.
 	Turn          int                              `firestore:"turn"`
+	CalendarTurn  int                              `firestore:"calendarTurn"`
+	Year          int                              `firestore:"year"`
 	Season        models.Season                    `firestore:"season"`
+	TurnPhase     models.TurnPhase                 `firestore:"turnPhase"`
 	YearCount     int                              `firestore:"yearCount"`
 	Scores        map[string]engine.ScoreBreakdown `firestore:"scores"`
 	WinnerUID     string                           `firestore:"winnerUid,omitempty"`
@@ -75,13 +80,21 @@ type gameDocument struct {
 	UpdatedAt  time.Time      `firestore:"updatedAt"`
 }
 
-// lobbyDocument holds a member's seed ranking in the lobby of games/{id}. It
-// sits in a collection of its own, readable by the backend only, because the
-// game document is readable by every member and a vote must stay private.
+// lobbyDocument holds a member's seed ranking and arms preferences in the lobby
+// of games/{id}. It sits in a collection of its own, readable by the backend
+// only, because the game document is readable by every member and a vote or a
+// preference must stay private.
 type lobbyDocument struct {
 	SchemaVersion int    `firestore:"schemaVersion"`
 	UID           string `firestore:"uid"`
-	SeedRanking   []int  `firestore:"seedRanking,omitempty"`
+	SeedRanking   []int  `firestore:"seedRanking"`
+	// Arms are the arms preferences, one nested value rewritten as a whole.
+	Arms store.ArmsPreferences `firestore:"arms"`
+}
+
+// lobbyEntry is the private lobby entry the document holds.
+func (d lobbyDocument) lobbyEntry() store.LobbyEntry {
+	return store.LobbyEntry{SeedRanking: d.SeedRanking, Arms: d.Arms}
 }
 
 type canonicalDocument struct {
@@ -383,4 +396,9 @@ func decodeInvitationDocument(snapshot *cloudfirestore.DocumentSnapshot) (invita
 func (game gameDocument) dueAt(now time.Time) bool {
 	return game.Phase != store.PhaseLobby && game.Status != store.StatusFinished &&
 		store.DeadlinePassed(game.DeadlineAt, now)
+}
+
+// setCalendar records the calendar position of the game on the document.
+func (d *gameDocument) setCalendar(position models.CalendarPosition) {
+	d.Turn, d.CalendarTurn, d.Year, d.Season, d.TurnPhase = position.Turn, position.CalendarTurn, position.Year, position.Season, position.Phase
 }

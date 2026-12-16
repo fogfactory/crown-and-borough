@@ -17,8 +17,7 @@ const map: MapData = {
         [50, 50],
         [0, 50],
       ],
-      adjacencies: ['BRU'],
-      impassable: [],
+      borders: [{ id: 'BRU', kind: 'none' }],
     },
     {
       id: 'BRU',
@@ -31,8 +30,7 @@ const map: MapData = {
         [100, 50],
         [50, 50],
       ],
-      adjacencies: ['ROS'],
-      impassable: [],
+      borders: [{ id: 'ROS', kind: 'none' }],
     },
   ],
 }
@@ -40,6 +38,7 @@ const map: MapData = {
 const state: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [],
   territories: [
     { id: 'ROS', owner: 'P1', resources: 0, army: null, infrastructures: [] },
@@ -203,7 +202,7 @@ describe('MapViewer infrastructure ownership', () => {
   })
 
   it('whitens terrain with snowflakes in winter', () => {
-    const winterState: StateData = { ...ownedState, season: 'winter' }
+    const winterState: StateData = { ...ownedState, season: 'winter', phase: 'winter' }
     const { svg } = renderMap(vi.fn(), {}, { map, state: winterState })
 
     const snow = svg.querySelector('g[aria-label="Winter snow"]')
@@ -374,11 +373,21 @@ describe('MapViewer zoom controls', () => {
 describe('MapViewer legend overlay', () => {
   it('opens the display legend on its own and forwards intention changes', () => {
     const onToggleIntentions = vi.fn()
-    renderMap(vi.fn(), { showIntentions: true, onToggleIntentions })
+    renderMap(vi.fn(), {
+      showIntentions: true,
+      displayToggles: [
+        {
+          id: 'intentions',
+          label: 'legend.intentions',
+          checked: true,
+          onChange: onToggleIntentions,
+        },
+      ],
+    })
 
     fireEvent.click(screen.getByRole('button', { name: 'Show legend: Display' }))
     expect(screen.getByText('Army movements overlay')).toBeInTheDocument()
-    expect(screen.queryByText('Passable border')).not.toBeInTheDocument()
+    expect(screen.queryByText('Plain border')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('checkbox'))
     expect(onToggleIntentions).toHaveBeenCalledWith(false)
@@ -390,13 +399,15 @@ describe('MapViewer legend overlay', () => {
   it('opens each symbol legend separately', () => {
     renderMap()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show legend: Borders' }))
-    expect(screen.getByText('Passable border')).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Show legend: Terrain and borders' }),
+    )
+    expect(screen.getByText('Plain border')).toBeInTheDocument()
     expect(screen.queryByText('In the dungeon')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show legend: Nobles' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show legend: Players' }))
     expect(screen.getByText('In the dungeon')).toBeInTheDocument()
-    expect(screen.getByText('Passable border')).toBeInTheDocument()
+    expect(screen.getByText('Plain border')).toBeInTheDocument()
   })
 
   it('hides the display toggle when no display handler is provided', () => {

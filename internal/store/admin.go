@@ -356,15 +356,13 @@ func AdminHousesOf(state *models.GameState, slots []PlayerSlot) []AdminHouse {
 	for _, infrastructure := range state.Infrastructures {
 		territories[infrastructure.ID] = infrastructure.TerritoryID
 	}
-	colors := make(map[models.PlayerID]string, len(slots))
 	accounts := make(map[models.PlayerID]string, len(slots))
 	for _, slot := range slots {
-		colors[slot.ID] = slot.Color
 		accounts[slot.ID] = slot.AccountName
 	}
 	houses := make([]AdminHouse, 0, len(state.Players))
 	for _, player := range state.Players {
-		house := AdminHouse{Player: player.ID, Name: player.Name, Color: colors[player.ID], AccountName: accounts[player.ID]}
+		house := AdminHouse{Player: player.ID, Name: player.Name, Color: player.Color, AccountName: accounts[player.ID]}
 		if player.CapitalCastleID != nil {
 			house.Capital = territories[*player.CapitalCastleID]
 		}

@@ -38,7 +38,7 @@ describe('groupWinterReport', () => {
   it('puts the viewer first, then the players, the neutral stocks and the realm', () => {
     const houses = groupWinterReport(
       [
-        order({ player: '' , kind: 'prosperity_founded' }),
+        order({ player: '', kind: 'prosperity_founded' }),
         order({ player: 'P1' }),
         order({ player: 'P2' }),
       ],
@@ -80,8 +80,20 @@ describe('groupWinterReport', () => {
       players,
     )
     const [sender, receiver] = houses
-    expect([sender.before, sender.cost, sender.received, sender.left, sender.after]).toEqual([5, 3, 0, 2, 1])
-    expect([receiver.before, receiver.cost, receiver.received, receiver.left, receiver.after]).toEqual([0, 0, 3, 3, 2])
+    expect([
+      sender.before,
+      sender.cost,
+      sender.received,
+      sender.left,
+      sender.after,
+    ]).toEqual([5, 3, 0, 2, 1])
+    expect([
+      receiver.before,
+      receiver.cost,
+      receiver.received,
+      receiver.left,
+      receiver.after,
+    ]).toEqual([0, 0, 3, 3, 2])
   })
 
   it('ignores a failed transfer and sums several transfers into one stock', () => {
@@ -122,5 +134,15 @@ describe('groupWinterReport', () => {
     expect(house.halved.map((entry) => entry.territory)).toEqual(['AAA'])
     expect(house.before).toBe(41)
     expect(house.after).toBe(21)
+  })
+
+  it('keeps a house that only handed out resources', () => {
+    const [house] = groupWinterReport([], [], players, 'P1', [
+      { owner: 'P2', source: 'AAA', destination: 'BBB', amount: 1 },
+    ])
+    expect(house).toMatchObject({ key: 'P2', orderCount: 0 })
+    expect(house.handouts).toEqual([
+      { owner: 'P2', source: 'AAA', destination: 'BBB', amount: 1 },
+    ])
   })
 })

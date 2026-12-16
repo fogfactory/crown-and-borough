@@ -29,7 +29,7 @@ function message(
     authorHouseId: author,
     body: `body ${id}`,
     createdAt: toChatTimestamp(at) as string,
-    turn: { number: turn, season: 'spring', year: 1011 },
+    turn: { turn, season: 'spring', year: 1011, phase: 'regular' },
   }
 }
 

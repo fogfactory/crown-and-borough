@@ -1,11 +1,13 @@
 import type { ComponentType } from 'react'
 import {
   IconAward,
+  IconAxe,
   IconCoins,
   IconScale,
   IconScript,
   IconShovel,
   IconSword,
+  IconSwords,
   IconTarget,
   IconUser,
 } from '@tabler/icons-react'
@@ -14,7 +16,7 @@ import { GAME_ICON_GLYPHS } from '@/lib/game-icon-glyphs'
 import type { CardKind, NobleCardKind } from '@/types'
 
 // Calamity and bonus cards reuse the map's game-icons.net artwork (CC BY 3.0,
-// icons by Delapouite); the other cards take a Tabler icon.
+// credited in lib/credits.ts); the other cards take a Tabler icon.
 const GLYPH_NAMES: Partial<Record<CardKind, string>> = {
   fair_weather: 'sun',
   abundant_harvest: 'wheat',
@@ -30,6 +32,8 @@ const ICONS: Partial<Record<CardKind | NobleCardKind, Icon>> = {
   seigneurial_tax: IconCoins,
   tunnel: IconShovel,
   ambush: IconTarget,
+  slaughter: IconAxe,
+  reinforcement: IconSwords,
   assassination: IconSword,
   justice: IconScale,
   noble: IconUser,

@@ -43,7 +43,7 @@ type WinterAids struct {
 	// the cost per detached territory.
 	SplitSites            []SplitSite `json:"splitSites"`
 	SplitCostPerTerritory int         `json:"splitCostPerTerritory"`
-	// Rituals are the Witches of the viewer that can order a ritual, with the
+	// Rituals are the ladies of the viewer that can order a ritual, with the
 	// region (seed village) the calamity would fall on.
 	Rituals []RitualOption `json:"rituals"`
 	// Royal is set when the viewer holds the royal powers this winter, as the
@@ -66,10 +66,12 @@ type DissolvableMarriage struct {
 	Spouse models.NobleCode `json:"spouse"`
 }
 
-// RitualOption is a Witch able to perform a ritual.
+// RitualOption is a Witch, an Enchantress or an Astrologue able to perform a
+// ritual (D S, D E or D A).
 type RitualOption struct {
-	Noble  models.NobleCode   `json:"noble"`
-	Region models.TerritoryID `json:"region"`
+	Noble   models.NobleCode   `json:"noble"`
+	Dignity models.Dignity     `json:"dignity"`
+	Region  models.TerritoryID `json:"region"`
 }
 
 // ExcommunicationTarget is a noble the pope can excommunicate. Blocker is the
@@ -98,7 +100,7 @@ type FiefAid struct {
 
 // FiefSite is a connected group of territories the viewer controls, free of
 // fiefs and of foreign armies, that holds at least three territories and a
-// castle. Edges are the crossable borders inside the group.
+// castle. Edges are the support borders (plain borders and marshes) inside the group.
 type FiefSite struct {
 	Territories []models.TerritoryID `json:"territories"`
 	Castles     []models.TerritoryID `json:"castles"`
@@ -121,7 +123,7 @@ type SplitSite struct {
 	Edges       []FiefEdge           `json:"edges"`
 }
 
-// FiefEdge is a crossable border between two territories of a fief site, with
+// FiefEdge is a support border (plain or marsh) between two territories of a fief site, with
 // From < To. It is an object rather than a pair because the Firestore views
 // that carry winter aids cannot hold nested arrays.
 type FiefEdge struct {
@@ -129,9 +131,10 @@ type FiefEdge struct {
 	To   models.TerritoryID `json:"to"`
 }
 
-// ForecastWinterAids returns the aids of the viewer; nil outside winter.
+// ForecastWinterAids returns the aids of the viewer; nil outside the winter
+// sheet (the candidacy turn has none).
 func ForecastWinterAids(state *models.GameState, balance assetgen.Balance, viewer models.PlayerID) *WinterAids {
-	if state == nil || state.Season != models.SeasonWinter {
+	if state == nil || state.Phase() != models.TurnPhaseWinter {
 		return nil
 	}
 	ctx := newResolutionContext(cloneGameState(state), balance)
@@ -326,11 +329,13 @@ func (ctx *resolutionContext) royalAids(viewer models.PlayerID, aids *WinterAids
 func (ctx *resolutionContext) ritualAids(viewer models.PlayerID, aids *WinterAids) {
 	for i := range ctx.state.Nobles {
 		noble := &ctx.state.Nobles[i]
-		if noble.OwnerID != viewer || !noble.CanPerformRitual() {
+		if noble.OwnerID != viewer {
 			continue
 		}
 		if region := regionForTerritory(ctx, noble.LocationID); region != "" {
-			aids.Rituals = append(aids.Rituals, RitualOption{Noble: models.NobleCode(noble.Code), Region: region})
+			for _, dignity := range noble.RitualDignities() {
+				aids.Rituals = append(aids.Rituals, RitualOption{Noble: models.NobleCode(noble.Code), Dignity: dignity, Region: region})
+			}
 		}
 	}
 }

@@ -49,7 +49,7 @@ func nobleDeckSize(players, limitMax, maleAvailable, femaleAvailable int, oddMal
 // game seed. usedCodes are the codes already taken by the starting nobles; the
 // dignity card codes are reserved too. cardinalCards is the number of cardinal
 // cards added to the deck. One more male noble card is set aside in the deck's
-// reserve, never dealt, when a free male name is left: the Chevalier d'Éon
+// reserve, never dealt, when a free male name is left: the D'Éon
 // takes her male identity from it (see Reserve in models.NobleDeck). It returns
 // nil when no noble card can be named.
 func buildNobleDeck(seed string, players []models.Player, limitMax int, prenoms []assetgen.Asset, usedCodes map[string]bool, cardinalCards int) *models.NobleDeck {
@@ -277,7 +277,7 @@ func (ctx *resolutionContext) removeDignity(noble *models.Noble, dignity models.
 // same sex, with a name no card, noble or dead noble uses, goes to the
 // discard pile (none when no name is left); the code of the dead noble stays
 // reserved. Its dignity cards go back to the discard pile. A noble without
-// played cards (a starting noble) leaves nothing behind. A chevalier d'Éon
+// played cards (a starting noble) leaves nothing behind. A D'Éon
 // carries two noble cards, the lady's and the male identity taken from the
 // reserve: the second one is replaced inside the reserve.
 func (ctx *resolutionContext) releaseNobleCards(noble models.Noble) {
@@ -297,7 +297,7 @@ func (ctx *resolutionContext) releaseNobleCards(noble models.Noble) {
 			continue
 		}
 		deck.Cards = slices.DeleteFunc(deck.Cards, func(candidate models.NobleCard) bool { return candidate.ID == play.Card })
-		// The male identity of a chevalier d'Éon came from the reserve: its
+		// The male identity of a D'Éon came from the reserve: its
 		// replacement goes back there, so that the deck keeps a card set aside.
 		ctx.addReplacementNobleCard(card.Sex, noble.SecretCode != "" && card.Code == noble.Code)
 	}

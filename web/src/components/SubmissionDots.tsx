@@ -90,7 +90,7 @@ export function SubmissionDots({ players }: { players: SubmissionDotPlayer[] }) 
                     status === 'submitted' && 'border-ink-900/30',
                     status === 'sketched' && 'border-dotted',
                     status === 'waiting' && 'border-dashed opacity-80',
-                    status === 'notRequired' && 'border-ink-500/30 opacity-40',
+                    status === 'notRequired' && 'border-ink-500/50 opacity-60',
                   )}
                   style={dotStyle(status, player.color)}
                 />

@@ -39,10 +39,11 @@ const (
 
 // DiscordGame is what an announcement says about a game.
 type DiscordGame struct {
-	ID     store.GameID
-	Name   string
-	Turn   int
-	Season models.Season
+	ID   store.GameID
+	Name string
+	// Calendar is the position of the game; on the candidacy turn the season
+	// name says the call to candidacies in place of the winter it precedes.
+	Calendar models.CalendarPosition
 }
 
 // DiscordStatus is what a host reads back: never the URL.
@@ -140,7 +141,7 @@ func normalizeTemplates(templates store.DiscordTemplates) (store.DiscordTemplate
 func (s *DiscordService) message(config store.DiscordWebhookConfig, game DiscordGame, template string) DiscordMessage {
 	return DiscordMessage{
 		URL:     config.URL,
-		Content: RenderDiscordTemplate(template, config.Language, DiscordVars{Game: game.Name, Turn: game.Turn, Season: game.Season, URL: gameURL(s.baseURL, game.ID)}),
+		Content: RenderDiscordTemplate(template, config.Language, DiscordVars{Game: game.Name, Calendar: game.Calendar, URL: gameURL(s.baseURL, game.ID)}),
 		Mention: DiscordMentionsOf(template),
 	}
 }
@@ -243,7 +244,7 @@ func (s *DiscordService) Preview(event, language, template string) (DiscordPrevi
 		example = "Les Loups de l'Ouest"
 	}
 	content := RenderDiscordTemplate(template, language, DiscordVars{
-		Game: example, Turn: 12, Season: models.SeasonAutumn, URL: gameURL(s.baseURL, "example"),
+		Game: example, Calendar: models.CalendarPosition{Turn: 12, Season: models.SeasonAutumn, Phase: models.TurnPhaseRegular}, URL: gameURL(s.baseURL, "example"),
 	})
 	mention := DiscordMentionsOf(template)
 	preview := DiscordPreview{

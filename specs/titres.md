@@ -66,12 +66,16 @@ pas, pour ne pas noyer le rapport.
 
 Une case d'un fief occupée contre son contrôleur :
 
-- ne rapporte pas son revenu à l'occupant : le revenu continue vers la
-  capitale du fief, jamais intercepté (voir
-  [economie.md](economie.md#revenu-territorial)) ;
-- n'est plus une source de ravitaillement ni un dépôt utilisable, ni pour le
-  contrôleur ni pour l'occupant (voir
-  [economie.md](economie.md#portée-de-ravitaillement)) ;
+- ne verse aucune rente seigneuriale à son détenteur tant que l'occupation
+  dure ; lorsque c'est la capitale du fief, la rente de tout le fief est
+  perdue ; l'occupant touche un revenu d'occupation s'il a un noble sur la case
+  (voir [economie.md](economie.md#rente-seigneuriale-et-revenu-doccupation)) ;
+- garde ses stocks sur place : le contrôleur n'y a plus accès tant que
+  l'occupation dure, l'occupant peut les consommer pour nourrir ses armées ou
+  les expédier par un ordre de transfert, et ils ne migrent pas en hiver (voir
+  [economie.md](economie.md#territoire-occupé-contre-son-contrôleur)) ;
+- est une coupure de la grille de ravitaillement du contrôleur (voir
+  [economie.md](economie.md#grille-de-ravitaillement)) ;
 - rejette tout investissement d'hiver ciblé sur elle, sans prélèvement
   (motif `territory_occupied_by_other_player`) ;
 - ne peut ni payer un investissement d'hiver ni recevoir de rapatriement de
@@ -103,9 +107,9 @@ Un fief se constitue par l'**ordre d'hiver** `T F NNN XXX YYY ZZZ …` : `NNN`
 est le noble titulaire, `XXX` la **capitale du fief** (premier territoire du
 groupe), et `YYY ZZZ …` le reste du groupe. Le groupe doit :
 
-- compter au moins 3 territoires, contigus par des frontières franchissables
-  (BFS restreint au groupe, frontières géométriques non franchissables
-  exclues) ;
+- compter au moins 3 territoires, contigus par adjacence de soutien
+  (BFS restreint au groupe : frontières simples et marais, ni lacs ni
+  montagnes) ;
 - être entièrement contrôlé par le joueur ;
 - avoir un château sur sa capitale (les autres territoires du groupe peuvent
   porter d'autres châteaux, sans effet particulier) ;
@@ -167,7 +171,7 @@ Conditions, toutes vérifiées avant tout paiement :
 - tout le groupe appartient au **même fief** du joueur (`fief_not_owned`,
   `split_not_same_fief`), compte au moins 3 territoires
   (`fief_too_small`) sans doublon (`fief_duplicate_territory`), contigus par
-  des frontières franchissables (`fief_not_contiguous`) ;
+  adjacence de soutien (`fief_not_contiguous`) ;
 - `XXX` porte un château non ruiné (`fief_capital_requires_castle`,
   `fief_capital_ruined`) qui n'est **pas la capitale du fief d'origine** : le
   groupe ne contient jamais cette capitale (`split_origin_capital`) ;
@@ -192,7 +196,7 @@ ne change pas, même si son territoire fait partie du groupe détaché.
 
 Équilibrage assumé : un fief vaut 1 point quelle que soit sa taille, donc la
 scission pousse vers des fiefs de 3 territoires, alors que les seuils de
-victoire sont calibrés sur `reference_fief_size` (4) ; elle enrichit aussi le
+victoire sont calibrés sur `reference_fief_size` (3) ; elle enrichit aussi le
 roi (rente par fief) et réduit la taxe d'un fief (la carte Impôts ne double
 qu'un fief). Chaque noble titré garde une seule voix, quel que soit le nombre de ses fiefs ;
 seul un titulaire sans fief en gagne une.
@@ -272,8 +276,8 @@ sans usurpateur ni exilé et reste vacant (`T A` permet de l'attribuer). Cette
 condition de noble libre vaut aussi pour un fief vacant : sans noble libre,
 l'armée occupe seulement. Un noble seul, sans armée, ne conquiert rien. Les armées sans
 noble occupent la capitale avec les conséquences déjà décrites pour un membre
-de fief occupé (revenu du fief inchangé, case ni source de ravitaillement ni
-dépôt, investissements refusés). La capitale d'un joueur hors fief reste
+de fief occupé (revenu du fief inchangé, stocks de la case inaccessibles au
+contrôleur et consommables par l'occupant, investissements refusés). La capitale d'un joueur hors fief reste
 positionnelle.
 
 **Exilé.** Un titre exilé n'a aucun effet de jeu (ni rang, ni vote, ni
@@ -361,7 +365,7 @@ de l'impôt :
 
 - émetteur **seigneur titré** (baron, comte, duc) et cible la capitale d'un de
   ses fiefs, vacant compris : **taxe seigneuriale**. Elle double, pour le tour,
-  le revenu territorial de ce fief, village inclus. L'ordre est rejeté si
+  la rente seigneuriale de ce fief, bonus de village et de capitale inclus. L'ordre est rejeté si
   l'émetteur ne détient pas le fief ;
 - émetteur **roi** et cible la capitale de n'importe quel fief constitué :
   **taxe royale** (voir ci-dessous) ;
@@ -371,7 +375,8 @@ de l'impôt :
 
 `XXX` est donc, par exception à la règle « `TER` est le village seed d'une
 région », la capitale d'un fief ou le village seed d'un évêché. La production
-des moulins n'est jamais touchée par une taxe. Deux cartes de taxe jouées sur
+physique des villages et des moulins n'est jamais touchée par une taxe, et la
+taxe seigneuriale ne double jamais un revenu d'occupation. Deux cartes de taxe jouées sur
 le même fief le même tour ne se cumulent pas : la seconde est consommée sans
 effet, avec un rapport explicite. Dans tous les cas, jouer un impôt autorise la
 Révolte (voir [ordres-speciaux.md](ordres-speciaux.md)) sur **tout territoire
@@ -429,8 +434,24 @@ Tout autre mariage est un mariage d'influence : chaque famille gagne en bonus
 les titres détenus par le conjoint de l'autre famille (un par fief dont il est
 titulaire, +1 s'il est roi ; jamais son score bonifié), ce qui
 compte pour gagner seul ou via une autre tête. Le bonus est affiché à part
-(`alliance`). Les seuils de victoire de `assets/balance.yaml` (50 %/66 % du
-territoire) ont été relevés à 75 %/90 % pour tenir compte de ces bonus.
+(`alliance`).
+
+Un joueur gagne aussi, en bonus, les titres de chaque noble qu'il détient en
+otage (statut `hostage`, retenu par une armée du joueur sur sa case ; même
+décompte que pour un conjoint, jamais un score bonifié). Ce bonus est affiché
+à part (`hostages`).
+Les titres d'un noble comptent dans la maison de son propriétaire, dans celle
+de son conjoint (mariage d'influence) et dans celle de son détenteur s'il est
+otage ; **une même maison ne les compte qu'une fois** : un conjoint retenu en
+otage par la maison de son conjoint ne rapporte ses titres qu'une fois (au
+titre du mariage). Un noble mis au cachot (`dungeon`) ne rapporte plus rien à son détenteur :
+le prestige exige de bien traiter ses otages.
+
+Deux maisons liées par une alliance de tête comptent **comme un seul joueur**
+pour ces bonus : leurs titres s'additionnent, un noble ne compte qu'une fois
+pour le couple, et les nobles de l'une ne rapportent rien à l'autre (otage ou
+second mariage entre les deux maisons). Les bonus de mariage d'influence et
+d'otages de chacune profitent au couple.
 
 ### Seuil de victoire et fin de partie
 
@@ -460,9 +481,8 @@ instant, selon les mêmes règles de seuil et d'alliance.
 Les seuils se calculent dans `assets/balance.yaml` (bloc `victory`) à partir
 de la taille du plateau : part des territoires de jeu (8 par joueur) que le
 joueur (solo) ou l'alliance doit tenir au travers de fiefs, divisée par la
-taille moyenne d'un fief (`reference_fief_size`, 4) et arrondie au supérieur.
-Valeurs de départ : la moitié des territoires pour gagner seul, les deux tiers
-(66 %) à deux, soit 3 titres (solo seul : une alliance à deux joueurs réunirait tous les joueurs) à 2 joueurs, 5/6 à 3 joueurs, 6/8 à 4 joueurs et 9/11 à 6 joueurs.
+taille d'un fief de référence (`reference_fief_size`, 3) et arrondie au supérieur.
+Valeurs : 75 % des territoires pour gagner seul, 90 % à deux (alliance), soit 4 titres (solo seul : une alliance à deux joueurs réunirait tous les joueurs) à 2 joueurs, 6/8 à 3 joueurs, 8/10 à 4 joueurs et 12/15 à 6 joueurs.
 Le chiffre est volontairement approximatif, la taille des fiefs variant : un
 joueur qui ne tient que des baronnies (3 territoires) atteint le seuil avec
 moins de territoires, un joueur de duchés avec davantage. Le seuil d'alliance

@@ -8,8 +8,8 @@ import (
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/engine"
-	"github.com/fogfactory/crown-and-borough/internal/engine/mapgen"
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
 
 func TestProjectStateMatchesStateContract(t *testing.T) {
@@ -44,7 +44,7 @@ func TestProjectStateMatchesStateContract(t *testing.T) {
 			CurrentIndex: 1,
 			Orders: []OrderView{
 				{Type: models.OrderTypeAttack, Position: "ROS", Targets: []models.TerritoryID{"BOI"}, Liaison: models.LiaisonModeSingle},
-				{Type: models.OrderTypeDisperse, Position: "BOI", Targets: []models.TerritoryID{"BOI"}, NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BOI": {"HUG"}}, Liaison: models.LiaisonModeLoop},
+				{Type: models.OrderTypeManeuver, Position: "BOI", Targets: []models.TerritoryID{"BOI"}, Counts: []int{1}, NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BOI": {"HUG"}}, Legs: []ManeuverLegView{{Target: "BOI", Troops: 1, Nobles: []models.NobleCode{"HUG"}, CarriesChain: true}}, Liaison: models.LiaisonModeLoop},
 			},
 		}
 		if !reflect.DeepEqual(got.Chain, want) {
@@ -174,8 +174,8 @@ func TestProjectStateProjectsMillProductionAndDestination(t *testing.T) {
 			{ID: p1, Name: "Hugues", Color: "#a84632", CapitalCastleID: ptrInfraID("I1")},
 		},
 		Territories: []models.Territory{
-			{ID: "CAS", Name: "Castellan", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"MIL"}},
-			{ID: "MIL", Name: "Moulinet", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"CAS"}},
+			{ID: "CAS", Name: "Castellan", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("MIL")},
+			{ID: "MIL", Name: "Moulinet", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("CAS")},
 		},
 		NextChainID: 1,
 		NextArmyID:  2,
@@ -195,7 +195,7 @@ func TestProjectStateProjectsMillProductionAndDestination(t *testing.T) {
 		t.Fatalf("invalid fixture: %v", err)
 	}
 
-	view := projectState(state, assetgen.Balance{})
+	view := projectState(state, assetgen.Balance{MillProduction: 1, SupplyRange: 3})
 
 	viewByID := make(map[models.TerritoryID]TerritoryView, len(view.Territories))
 	for _, territory := range view.Territories {
@@ -210,6 +210,51 @@ func TestProjectStateProjectsMillProductionAndDestination(t *testing.T) {
 	}
 	if castle := viewByID["CAS"]; castle.MillProduction != 0 || castle.MillDestination != nil {
 		t.Errorf("castle mill projection = %+v, want zero value (only the mill's own territory carries it)", castle)
+	}
+	if view.SupplyGrid == nil {
+		t.Fatal("supplyGrid = nil, want the layers of an action turn")
+	}
+	if want := []engine.MillDestinationLayer{{Mill: "MIL", Destination: "CAS"}}; !reflect.DeepEqual(view.SupplyGrid.Mills, want) {
+		t.Errorf("supplyGrid mills = %#v, want %#v", view.SupplyGrid.Mills, want)
+	}
+	if len(view.SupplyGrid.Grids) != 1 || view.SupplyGrid.Grids[0].Owner != p1 || !reflect.DeepEqual(view.SupplyGrid.Grids[0].Nodes, []models.TerritoryID{"CAS"}) {
+		t.Errorf("supplyGrid grids = %#v, want P1's grid on its castle", view.SupplyGrid.Grids)
+	}
+	body, err := json.Marshal(view.SupplyGrid)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	for _, key := range []string{`"grids"`, `"cuts"`, `"mills"`, `"lines"`, `"links"`, `"nodes"`} {
+		if !strings.Contains(string(body), key) {
+			t.Errorf("supplyGrid JSON %s lacks %s", body, key)
+		}
+	}
+}
+
+func TestProjectStateSupplyGridInWinterHasNoMillNorLine(t *testing.T) {
+	state := &models.GameState{ID: "grid-winter", Seed: "grid-winter", Turn: 4, Season: models.SeasonWinter}
+	view := projectState(state, assetgen.Balance{SupplyRange: 3})
+	if view.SupplyGrid == nil {
+		t.Fatal("winter supplyGrid = nil, want the grids of the winter")
+	}
+	if len(view.SupplyGrid.Mills) != 0 || len(view.SupplyGrid.Lines) != 0 {
+		t.Errorf("winter supplyGrid = %#v, want no mill destination and no supply line", view.SupplyGrid)
+	}
+}
+
+func TestProjectOrderExposesTransferPath(t *testing.T) {
+	order := models.Order{Type: models.OrderTypeTransfer, PositionID: "AAA", Amount: 2}
+	path := []models.TerritoryID{"AAA", "BBB", "CCC"}
+	view := projectOrder(order, nil, path)
+	if !reflect.DeepEqual(view.Path, path) {
+		t.Errorf("path = %v, want %v", view.Path, path)
+	}
+	body, _ := json.Marshal(view)
+	if !strings.Contains(string(body), `"path":["AAA","BBB","CCC"]`) {
+		t.Errorf("order JSON = %s, want the path", body)
+	}
+	if body, _ := json.Marshal(projectOrder(order, nil, nil)); strings.Contains(string(body), "path") {
+		t.Errorf("order JSON = %s, want no path without a route", body)
 	}
 }
 
@@ -252,10 +297,10 @@ func projectTestState() *models.GameState {
 			{ID: p2, Name: "Aliénor", Color: "#2d5f9e"},
 		},
 		Territories: []models.Territory{
-			{ID: "ROS", Name: "Rosemont", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"BOI", "FOU"}},
-			{ID: "BOI", Name: "Boisclair", Terrain: models.TerrainForest, Adjacencies: []models.TerritoryID{"ROS", "BRU"}},
-			{ID: "BRU", Name: "Bruyères", Terrain: models.TerrainHill, Adjacencies: []models.TerritoryID{"BOI", "FOU"}},
-			{ID: "FOU", Name: "Fougères", Terrain: models.TerrainSwamp, Adjacencies: []models.TerritoryID{"BRU", "ROS"}},
+			{ID: "ROS", Name: "Rosemont", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("BOI", "FOU")},
+			{ID: "BOI", Name: "Boisclair", Terrain: models.TerrainForest, Borders: modelstest.PlainBorders("ROS", "BRU")},
+			{ID: "BRU", Name: "Bruyères", Terrain: models.TerrainHill, Borders: modelstest.PlainBorders("BOI", "FOU")},
+			{ID: "FOU", Name: "Fougères", Terrain: models.TerrainSwamp, Borders: modelstest.PlainBorders("BRU", "ROS")},
 		},
 		Nobles: []models.Noble{
 			{ID: "N1", Sex: models.SexMale, Code: "HUG", Name: "Hugues de Rosemont", OwnerID: p1, LocationID: "ROS", Status: models.NobleStatusFree},
@@ -268,7 +313,7 @@ func projectTestState() *models.GameState {
 			ID: "C1", NobleID: "N1", ArmyID: "A1", CurrentIndex: 1,
 			Orders: []models.Order{
 				{ID: "O1", Type: models.OrderTypeAttack, ArmyID: "A1", PositionID: "ROS", TargetIDs: []models.TerritoryID{"BOI"}, Liaison: models.LiaisonModeSingle},
-				{ID: "O2", Type: models.OrderTypeDisperse, ArmyID: "A1", PositionID: "BOI", TargetIDs: []models.TerritoryID{"BOI"}, NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BOI": {"HUG"}}, Liaison: models.LiaisonModeLoop},
+				{ID: "O2", Type: models.OrderTypeManeuver, ArmyID: "A1", PositionID: "BOI", TargetIDs: []models.TerritoryID{"BOI"}, Counts: []int{1}, NobleAssignments: map[models.TerritoryID][]models.NobleCode{"BOI": {"HUG"}}, Liaison: models.LiaisonModeLoop},
 			},
 		}},
 		NextChainID: 2,
@@ -412,30 +457,6 @@ func assertStateJSONTypes(t *testing.T, document map[string]any) {
 			t.Errorf("noble status JSON type = %T, want string", noble["status"])
 		}
 	}
-}
-
-func loadStateTestAssets(t *testing.T) assetgen.Assets {
-	t.Helper()
-	assets, err := assetgen.Load("../../assets")
-	if err != nil {
-		t.Fatalf("load assets: %v", err)
-	}
-	return assets
-}
-
-func generateStateTestMap(t *testing.T, assets assetgen.Assets) mapgen.MapData {
-	t.Helper()
-	mapData, err := mapgen.Generate("state-test-map", assets, mapgen.Config{
-		Width:      1000,
-		Height:     700,
-		SiteCount:  mapgen.TerritoriesPerPlayer*4 + mapgen.TerritoriesPerSeat*5,
-		StartCount: 4,
-		SeatCount:  5,
-	})
-	if err != nil {
-		t.Fatalf("generate map: %v", err)
-	}
-	return mapData
 }
 
 // An active marriage shows on both spouses as their spouse's code, with the
@@ -596,4 +617,49 @@ func TestProjectStateExposesVillageLevelZero(t *testing.T) {
 		return
 	}
 	t.Fatal("FOU territory missing from the projected state")
+}
+
+func TestProjectStateExposesTheCandidacyTurnAndTheCandidacies(t *testing.T) {
+	state := projectTestState()
+	if view := projectState(state, assetgen.Balance{}); (view.Phase == models.TurnPhaseCandidacy) || len(view.Candidacies) != 0 {
+		t.Fatalf("ordinary turn: candidacyTurn %v, candidacies %v", (view.Phase == models.TurnPhaseCandidacy), view.Candidacies)
+	}
+	// Turn 4 is the candidacy turn of year 1, turn 5 the winter after it.
+	state.Turn, state.Season, state.CandidacyTurns = 4, models.SeasonWinter, 1
+	state.ElectionCall = &models.ElectionCall{Turn: 4}
+	view := projectState(state, assetgen.Balance{})
+	if !(view.Phase == models.TurnPhaseCandidacy) || view.Year != 1 || view.Season != models.SeasonWinter || view.Turn != 4 {
+		t.Fatalf("candidacy turn: candidacyTurn %v, year %d, season %s, turn %d", (view.Phase == models.TurnPhaseCandidacy), view.Year, view.Season, view.Turn)
+	}
+	state.Turn = 5
+	state.Candidacies = []models.Candidacy{{Kind: models.ElectionKing, NobleID: "N1", PlayerID: "P1"}}
+	view = projectState(state, assetgen.Balance{})
+	want := []CandidacyView{{Kind: models.ElectionKing, Noble: "HUG", NobleName: "Sieur Hugues de Rosemont", Owner: "P1"}}
+	if (view.Phase == models.TurnPhaseCandidacy) || view.Year != 1 || !reflect.DeepEqual(view.Candidacies, want) {
+		t.Fatalf("winter after the call: candidacyTurn %v, year %d, candidacies %+v, want %+v", (view.Phase == models.TurnPhaseCandidacy), view.Year, view.Candidacies, want)
+	}
+	document, err := json.Marshal(view)
+	if err != nil || !strings.Contains(string(document), `"candidacies":[{"kind":"king","noble":"HUG","nobleName":"Sieur Hugues de Rosemont","owner":"P1"}]`) {
+		t.Fatalf("JSON = %s, %v", document, err)
+	}
+}
+
+func TestProjectStateExposesTheRouteOfAStoredTransfer(t *testing.T) {
+	state := projectTestState()
+	state.Chains[0].Orders = append(state.Chains[0].Orders, models.Order{
+		ID: "O3", Type: models.OrderTypeTransfer, ArmyID: "A1", PositionID: "ROS",
+		TargetIDs: []models.TerritoryID{"BRU"}, Amount: 1, Liaison: models.LiaisonModeSingle,
+	})
+	view := projectState(state, assetgen.Balance{SupplyRange: 3})
+	for _, territory := range view.Territories {
+		if territory.Army == nil || territory.Army.Chain == nil || territory.ID != "ROS" {
+			continue
+		}
+		orders := territory.Army.Chain.Orders
+		if len(orders) != 3 || orders[0].Path != nil || len(orders[2].Path) < 2 || orders[2].Path[0] != "ROS" || orders[2].Path[len(orders[2].Path)-1] != "BRU" {
+			t.Fatalf("chain orders = %+v, want a route ROS to BRU on the transfer only", orders)
+		}
+		return
+	}
+	t.Fatal("no chain on ROS")
 }

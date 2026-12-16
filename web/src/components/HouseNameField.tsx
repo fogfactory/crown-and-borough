@@ -17,7 +17,9 @@ export function HouseNameField({
   return (
     <>
       <label className="block space-y-1.5">
-        <span className="text-sm font-semibold text-ink-700">{t('online.houseName')}</span>
+        <span className="text-sm font-semibold text-ink-700">
+          {t('online.houseName')}
+        </span>
         <div className="flex gap-2">
           <Input
             type="text"

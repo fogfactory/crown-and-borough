@@ -23,7 +23,7 @@ const (
 	// game link.
 	worstGameRunes   = maxGameNameRunes + 1
 	worstTurnRunes   = 6
-	worstSeasonRunes = 12
+	worstSeasonRunes = 24
 	worstURLRunes    = 256
 	maxMentionRoles  = 100
 )
@@ -48,10 +48,11 @@ var (
 // DiscordVars are the values of the template variables. They hold no message,
 // author or order.
 type DiscordVars struct {
-	Game   string
-	Turn   int
-	Season models.Season
-	URL    string
+	Game string
+	// Calendar gives {turn} and {season}: on the candidacy turn {season} names
+	// the call to candidacies.
+	Calendar models.CalendarPosition
+	URL      string
 }
 
 // ValidateDiscordTemplate checks a template at save time: only the variables
@@ -91,8 +92,8 @@ func ValidateDiscordTemplate(template string) error {
 func RenderDiscordTemplate(template, language string, vars DiscordVars) string {
 	values := map[string]string{
 		"game":   neutralizeMentions(safeGameName(vars.Game)),
-		"turn":   strconv.Itoa(vars.Turn),
-		"season": seasonName(vars.Season, language),
+		"turn":   strconv.Itoa(vars.Calendar.Turn),
+		"season": seasonName(vars.Calendar, language),
 		"url":    neutralizeMentions(vars.URL),
 	}
 	content := templateVariable.ReplaceAllStringFunc(template, func(token string) string {
@@ -132,9 +133,15 @@ func DiscordMentionsOf(template string) DiscordMention {
 	return mention
 }
 
-func seasonName(season models.Season, language string) string {
+func seasonName(position models.CalendarPosition, language string) string {
 	english := language == store.NotificationLanguageEnglish
-	switch season {
+	if position.Phase == models.TurnPhaseCandidacy {
+		if english {
+			return "call to candidacies"
+		}
+		return "appel aux candidatures"
+	}
+	switch position.Season {
 	case models.SeasonSpring:
 		if english {
 			return "spring"
@@ -156,7 +163,7 @@ func seasonName(season models.Season, language string) string {
 		}
 		return "hiver"
 	}
-	return string(season)
+	return string(position.Season)
 }
 
 // DefaultDiscordTemplate is the template used when the host wrote none. It

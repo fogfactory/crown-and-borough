@@ -86,11 +86,19 @@ func ParseSpecialLines(text string, game *models.GameState) []SpecialLine {
 	return lines
 }
 
-// parseSpecialCardLine parses a noble-deck card order (R N XXX YYY, C N HHH
-// CCC, D N XXX CCC [YYY]) found in a special orders text. isCard is false for
+// parseSpecialCardLine parses a noble-deck card order (T N, D C CCC, R N XXX YYY
+// [EON], C N HHH CCC, D N XXX CCC [YYY]) found in a special orders text. isCard is false for
 // any other line, which belongs to the special-card parser.
 func parseSpecialCardLine(line string, lineNumber int, game *models.GameState) (order models.WinterOrder, parseError *ParseError, isCard bool) {
 	fields := strings.Fields(line)
+	if len(fields) >= 2 && fields[0] == "T" && fields[1] == "N" {
+		order, parseError = parseDrawNobleLine(fields, lineNumber)
+		return order, parseError, true
+	}
+	if len(fields) >= 2 && fields[0] == "D" && fields[1] == "C" && !isSpecialDiscardLine(fields) {
+		order, parseError = parseDiscardNobleLine(fields, lineNumber)
+		return order, parseError, true
+	}
 	if len(fields) < 2 || fields[1] != "N" {
 		return models.WinterOrder{}, nil, false
 	}
@@ -134,7 +142,10 @@ func parseDeckOrderLine(line string, lineNumber int, game *models.GameState) (mo
 		return parseTunnelAttackLine(fields, lineNumber, game)
 	}
 	if len(fields) == 4 && fields[0] == "P" && isAmbushCode(fields[1]) {
-		return parseAmbushLine(fields, lineNumber, game)
+		return parseAttackCardLine(models.CardKindAmbush, fields, lineNumber, game)
+	}
+	if len(fields) == 4 && fields[0] == "P" && fields[1] == "BO" {
+		return parseAttackCardLine(models.CardKindSlaughter, fields, lineNumber, game)
 	}
 	if len(fields) == 4 && fields[0] == "P" && isAssassinationCode(fields[1]) {
 		return parseAssassinationLine(fields, lineNumber, game)
@@ -171,6 +182,15 @@ func parseDeckOrderLine(line string, lineNumber int, game *models.GameState) (mo
 	}
 	target := models.TerritoryID(fields[2])
 	if kind == models.CardKindRevolt {
+		if !isTerritory(game, target) {
+			error := parseMessage(lineNumber, ParseCodeSpecialRegion, i18n.DeckOrderRegionUnknown, fields[2])
+			return models.DeckOrder{}, &error
+		}
+		return models.DeckOrder{Type: models.DeckOrderTypePlay, Kind: kind, TargetTerritoryID: target}, nil
+	}
+	if kind == models.CardKindReinforcement {
+		// "P RF TER": the army standing on TER receives the reinforcement;
+		// that TER holds an army is checked later by CanPlay.
 		if !isTerritory(game, target) {
 			error := parseMessage(lineNumber, ParseCodeSpecialRegion, i18n.DeckOrderRegionUnknown, fields[2])
 			return models.DeckOrder{}, &error
@@ -251,10 +271,11 @@ func parseTunnelAttackLine(fields []string, lineNumber int, game *models.GameSta
 
 func isAmbushCode(code string) bool { return code == "EM" || code == "AM" }
 
-// parseAmbushLine parses "P EM AAA BBB": the ambush card played on the attack
-// from AAA to BBB (specs/ordres-speciaux.md § Embuscade). Whether the player
-// really plans that attack is checked later by CanPlay.
-func parseAmbushLine(fields []string, lineNumber int, game *models.GameState) (models.DeckOrder, *ParseError) {
+// parseAttackCardLine parses "P EM AAA BBB" or "P BO AAA BBB": the ambush or
+// slaughter card played on the attack from AAA to BBB (specs/ordres-speciaux.md
+// § Embuscade, specs/boucherie.md). Whether the player really plans that
+// attack is checked later by CanPlay.
+func parseAttackCardLine(kind models.CardKind, fields []string, lineNumber int, game *models.GameState) (models.DeckOrder, *ParseError) {
 	source, target := models.TerritoryID(fields[2]), models.TerritoryID(fields[3])
 	for _, code := range []models.TerritoryID{source, target} {
 		if !isTerritory(game, code) {
@@ -262,7 +283,7 @@ func parseAmbushLine(fields []string, lineNumber int, game *models.GameState) (m
 			return models.DeckOrder{}, &error
 		}
 	}
-	return models.DeckOrder{Type: models.DeckOrderTypePlay, Kind: models.CardKindAmbush, SourceTerritoryID: source, TargetTerritoryID: target}, nil
+	return models.DeckOrder{Type: models.DeckOrderTypePlay, Kind: kind, SourceTerritoryID: source, TargetTerritoryID: target}, nil
 }
 
 func isTaxCode(code string) bool { return code == "TX" || code == "ST" }
@@ -344,8 +365,11 @@ func parseSpecialKind(value string, lineNumber int) (models.CardKind, *ParseErro
 		"TT": models.CardKindSeigneurialTax,
 		"SO": models.CardKindTunnel,
 		"TU": models.CardKindTunnel,
+		"RF": models.CardKindReinforcement,
+		"RI": models.CardKindReinforcement,
 		"EM": models.CardKindAmbush,
 		"AM": models.CardKindAmbush,
+		"BO": models.CardKindSlaughter,
 		"AS": models.CardKindAssassination,
 		"JU": models.CardKindJustice,
 	}[value]

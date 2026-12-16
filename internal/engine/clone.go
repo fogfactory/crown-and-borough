@@ -14,7 +14,7 @@ func cloneGameState(source *models.GameState) *models.GameState {
 	clone.Territories = make([]models.Territory, len(source.Territories))
 	for i, territory := range source.Territories {
 		clone.Territories[i] = territory
-		clone.Territories[i].Adjacencies = cloneSlice(territory.Adjacencies)
+		clone.Territories[i].Borders = cloneSlice(territory.Borders)
 	}
 	clone.Nobles = cloneSlice(source.Nobles)
 	for i, noble := range source.Nobles {
@@ -98,6 +98,14 @@ func cloneGameState(source *models.GameState) *models.GameState {
 	if source.Excommunications != nil {
 		clone.Excommunications = cloneSlice(source.Excommunications)
 	}
+	if source.ElectionCall != nil {
+		call := *source.ElectionCall
+		call.Elections = cloneSlice(source.ElectionCall.Elections)
+		clone.ElectionCall = &call
+	}
+	if source.Candidacies != nil {
+		clone.Candidacies = cloneSlice(source.Candidacies)
+	}
 	if source.TaxedFiefs != nil {
 		clone.TaxedFiefs = cloneSlice(source.TaxedFiefs)
 	}
@@ -126,6 +134,7 @@ func cloneSpecialDeck(source *models.SpecialDeck) *models.SpecialDeck {
 		Cards:    cloneSlice(source.Cards),
 		DrawPile: cloneSlice(source.DrawPile),
 		Discard:  cloneSlice(source.Discard),
+		SetAside: cloneSlice(source.SetAside),
 	}
 	if source.Hands != nil {
 		clone.Hands = make(map[models.PlayerID][]models.SpecialCardID, len(source.Hands))
@@ -191,14 +200,6 @@ func cloneChain(source models.Chain) models.Chain {
 	clone.Orders = make([]models.Order, len(source.Orders))
 	for i, order := range source.Orders {
 		clone.Orders[i] = cloneOrder(order)
-	}
-	if source.PendingDisperse != nil {
-		clone.PendingDisperse = &models.PendingDisperse{
-			ArmyID:           source.PendingDisperse.ArmyID,
-			SourceID:         source.PendingDisperse.SourceID,
-			TargetIDs:        cloneSlice(source.PendingDisperse.TargetIDs),
-			NobleAssignments: cloneNobleAssignments(source.PendingDisperse.NobleAssignments),
-		}
 	}
 	return clone
 }

@@ -69,7 +69,8 @@ export function draftedTaxEffects(
     const fief = fiefs.find((candidate) => candidate.capital === target)
     if (!fief) continue
     const ownsIt =
-      fief.owner === playerId && (!line.issuer || !fief.holder || fief.holder === line.issuer)
+      fief.owner === playerId &&
+      (!line.issuer || !fief.holder || fief.holder === line.issuer)
     if (ownsIt) {
       effects.seigneurial[target] = fief.projectedIncome ?? 0
     } else if (royalIssuerIsOurs && line.issuer === royalIssuer?.code) {
@@ -79,7 +80,8 @@ export function draftedTaxEffects(
   for (const target of royal) {
     if (target in effects.seigneurial) continue
     effects.royalDrafted = true
-    effects.royalSupplement += fiefs.find((fief) => fief.capital === target)?.projectedIncome ?? 0
+    effects.royalSupplement +=
+      fiefs.find((fief) => fief.capital === target)?.projectedIncome ?? 0
   }
   const tithe = draftedTitheIncome(state, playerId, specialDraft)
   effects.tithe = tithe.amount
@@ -102,12 +104,17 @@ export function draftedTitheSeeds(
   for (const raw of specialDraft.split('\n')) {
     const line = parseDraftTaxLine(raw)
     if (!line?.issuer) continue
-    const cleric = state.nobles.find((noble) => noble.code === line.issuer && noble.owner === playerId)
+    const cleric = state.nobles.find(
+      (noble) => noble.code === line.issuer && noble.owner === playerId,
+    )
     if (!cleric?.religiousTitle) continue
     if (!line.tithe) continue
     if (cleric.religiousTitle === 'pope') {
       for (const bishopric of bishoprics) seeds.add(bishopric.region)
-    } else if (line.target && bishoprics.some((bishopric) => bishopric.region === line.target)) {
+    } else if (
+      line.target &&
+      bishoprics.some((bishopric) => bishopric.region === line.target)
+    ) {
       seeds.add(line.target)
     }
   }

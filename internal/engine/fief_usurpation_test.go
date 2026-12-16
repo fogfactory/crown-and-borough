@@ -443,7 +443,7 @@ func TestClaimUsurpationByAGarrisonExilesAMaskedEonHeirUnderItsPublicIdentity(t 
 	for i := range state.Nobles {
 		if state.Nobles[i].ID == "N3" {
 			state.Nobles[i].SecretCode, state.Nobles[i].SecretName = "ZEL", "Zelie"
-			state.Nobles[i].Dignities = []models.Dignity{models.DignityChevalierDEon}
+			state.Nobles[i].Dignities = []models.Dignity{models.DignityDEon}
 		}
 	}
 	addNoble(state, "N5", "GAR", "P2", "AAA")

@@ -18,8 +18,7 @@ const map: MapData = {
         [50, 50],
         [0, 50],
       ],
-      adjacencies: ['BRU'],
-      impassable: [],
+      borders: [{ id: 'BRU', kind: 'none' }],
     },
     {
       id: 'BRU',
@@ -32,8 +31,7 @@ const map: MapData = {
         [100, 50],
         [50, 50],
       ],
-      adjacencies: ['ROS'],
-      impassable: [],
+      borders: [{ id: 'ROS', kind: 'none' }],
     },
   ],
   regions: [{ id: 'ROS', seed: 'ROS', territories: ['ROS'] }],
@@ -42,6 +40,7 @@ const map: MapData = {
 const state: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [
     { id: 'P1', name: 'Alice', color: '#a84632', capitalTerritory: 'ROS' },
     { id: 'P2', name: 'P2', color: '#2d5f9e' },
@@ -59,7 +58,7 @@ const state: StateData = {
           currentIndex: 1,
           orders: [
             { type: 'attack', position: 'ROS', targets: ['BRU'], liaison: 'single' },
-            { type: 'hold', position: 'ROS', liaison: 'loop' },
+            { type: 'pillage', position: 'ROS', liaison: 'loop' },
           ],
         },
       },
@@ -348,7 +347,7 @@ describe('SelectedTerritoryDetails', () => {
     )
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'The supply path is blocked by an enemy army.',
+      'The destination is out of range of the supply grid.',
     )
     expect(
       screen.queryByText(withText(/Rosemont \(ROS\) -> Brisecote/)),
@@ -567,6 +566,11 @@ describe('SelectedTerritoryDetails', () => {
     )
 
     expect(screen.getByText(/Occupied by Bob/)).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Only Bob, who occupies it, can consume this stock; Alice cannot.',
+      ),
+    ).toHaveAttribute('data-stock-consumer', 'P2')
   })
 
   it('omits the occupied badge when the controller owns the army present', () => {
@@ -583,6 +587,7 @@ describe('SelectedTerritoryDetails', () => {
     )
 
     expect(screen.queryByText(/Occupied by/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/can consume this stock/)).not.toBeInTheDocument()
   })
 
   it('shows a vacant fief titulaire without a badge on a non-capital territory', () => {

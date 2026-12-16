@@ -1,20 +1,69 @@
 import { GameIconGlyph } from '@/components/MapMarkers'
 import { useLanguage } from '@/i18n/LanguageContext'
 import { GAME_ICON_GLYPHS } from '@/lib/game-icon-glyphs'
+import type { LakeShape } from '@/lib/lake-shapes'
 import type { ImpassableBorderIcon } from '@/lib/map-borders'
 import type { CalamityIcon, ScatteredIcon } from '@/lib/region-effect-icons'
 import { BORDER_SYMBOL_BOX, borderSymbolId } from '@/components/MapDecorations'
-import { MAP_HALO, MAP_INK, MAP_PAPER_FILL } from '@/lib/map-palette'
+import {
+  LAKE_DEPTHS,
+  LAKE_LINE,
+  LAKE_WATER,
+  MAP_HALO,
+  MAP_INK,
+  MAP_PAPER_FILL,
+} from '@/lib/map-palette'
 
 /**
- * Icon series strung along the impassable frontiers: peaks, dense marsh or
- * escarpment, by the terrains the frontier separates.
+ * Bodies of water drawn over the lake frontiers: an ink shore around a
+ * pale water fill, then rings that darken towards the middle (depth).
+ */
+export function LakeLayer({
+  lakes,
+  annotationScale,
+}: {
+  lakes: LakeShape[]
+  annotationScale: number
+}) {
+  return (
+    <g data-lake-layer="true" pointerEvents="none">
+      {lakes.map(({ key, shore, rings }) => (
+        <g key={key} data-lake={key}>
+          <path d={shore} fill={LAKE_WATER} fillRule="evenodd" />
+          {rings.map((ring, index) => (
+            <path
+              key={index}
+              d={ring.d}
+              fill={LAKE_DEPTHS[Math.min(index, LAKE_DEPTHS.length - 1)]}
+              fillRule="evenodd"
+              stroke={LAKE_LINE}
+              strokeOpacity={ring.opacity}
+              strokeWidth={annotationScale}
+              strokeLinejoin="round"
+            />
+          ))}
+          <path
+            d={shore}
+            fill="none"
+            stroke={MAP_INK}
+            strokeWidth={1.1 * annotationScale}
+            strokeLinejoin="round"
+          />
+        </g>
+      ))}
+    </g>
+  )
+}
+
+/**
+ * Icon series strung along the impassable frontiers: peaks or dense marsh,
+ * by the terrains the frontier separates (and the lake point contacts).
  */
 export function ImpassableBorderChain({ icons }: { icons: ImpassableBorderIcon[] }) {
   return (
     <g data-impassable-chain="true">
       {icons.map(({ key, kind, placement }) =>
-        kind === 'peaks' ? (
+        kind === 'mountains' ? (
           <g key={key} data-border-kind={kind}>
             <GameIconGlyph
               glyph={GAME_ICON_GLYPHS['peaks']}

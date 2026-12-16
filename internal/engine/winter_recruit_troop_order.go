@@ -19,12 +19,19 @@ func (order recruitTroopOrder) Apply(ctx *ExecutionContext) {
 	if resolution.rejectIfOccupied(playerID, winterOrder, winterOrder.TerritoryID) {
 		return
 	}
+	if resolution.rejectIfOutsideGrids(playerID, winterOrder, winterOrder.TerritoryID) {
+		return
+	}
 	army := resolution.currentArmyAt(winterOrder.TerritoryID)
 	if !resolution.hasEligibleTroopNoble(playerID, winterOrder.TerritoryID) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "troop_requires_adjacent_noble")
 		return
 	}
-	spent, paid := resolution.payWinterCost(playerID, winterOrder.TerritoryID, resolution.balance.Costs.Troop)
+	if troopTotal(resolution.state, playerID) >= TroopCap(resolution.state, resolution.balance.TroopCap, playerID) {
+		resolution.rejectWinterOrder(playerID, winterOrder, "troop_cap_reached")
+		return
+	}
+	spent, debits, paid := resolution.payWinterCostOnGrid(playerID, winterOrder.TerritoryID, resolution.balance.Costs.Troop)
 	if !paid {
 		resolution.rejectWinterOrder(playerID, winterOrder, "insufficient_resources")
 		return
@@ -40,6 +47,7 @@ func (order recruitTroopOrder) Apply(ctx *ExecutionContext) {
 			ArmyID:        army.ID,
 			Troops:        1,
 			ResourceSpent: spent,
+			Debits:        debits,
 		})
 		return
 	}
@@ -64,6 +72,7 @@ func (order recruitTroopOrder) Apply(ctx *ExecutionContext) {
 		ArmyID:        newArmy.ID,
 		Troops:        1,
 		ResourceSpent: spent,
+		Debits:        debits,
 	})
 }
 
@@ -72,7 +81,7 @@ func (ctx *resolutionContext) hasEligibleTroopNoble(playerID models.PlayerID, ta
 		if noble.OwnerID != playerID || noble.Status != models.NobleStatusFree {
 			continue
 		}
-		if noble.LocationID == targetID || ctx.isAdjacent(noble.LocationID, targetID) {
+		if noble.LocationID == targetID || ctx.crosses(models.ReachSupport, noble.LocationID, targetID) {
 			return true
 		}
 	}

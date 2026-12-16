@@ -11,17 +11,29 @@ import {
 import { useEffect, useRef, useState } from 'react'
 
 import { getFirebaseServices } from '@/lib/firebase'
-import { DEFAULT_HAND_LIMIT } from '@/types'
+import {
+  CHARGE_CHOICES,
+  COLOUR_CHOICES,
+  DEFAULT_HAND_LIMIT,
+  MEUBLE_CHOICES,
+  TINCTURES,
+} from '@/types'
 import type {
+  ArmsPreferences,
+  Charge,
   GameLobby,
   GameRhythm,
   GameSlot,
   GameSummary,
   GameViewDocument,
+  Meuble,
+  Metal,
   OrdersStatus,
   ScoreBreakdown,
   Season,
   StateData,
+  Tincture,
+  TurnPhase,
 } from '@/types'
 import { DEFAULT_PLAYER_COLOR } from '@/lib/map-palette'
 
@@ -90,6 +102,10 @@ function seasonValue(value: unknown): Season {
     value === 'winter'
     ? value
     : 'spring'
+}
+
+function isTurnPhase(value: unknown): value is TurnPhase {
+  return value === 'regular' || value === 'candidacy' || value === 'winter'
 }
 
 function slotsFromData(data: DocumentData, currentUID?: string): GameSlot[] {
@@ -173,6 +189,42 @@ export function rhythmFromData(value: unknown): GameRhythm | undefined {
   return undefined
 }
 
+function armsPreferencesFromData(value: unknown): ArmsPreferences {
+  const source = (
+    typeof value === 'object' && value !== null ? value : {}
+  ) as DocumentData
+  // Known ids only, each once, and none already taken by an earlier list.
+  const list = <T extends string>(
+    entry: unknown,
+    allowed: readonly string[],
+    taken: readonly string[] = [],
+  ): T[] =>
+    Array.isArray(entry)
+      ? entry.filter(
+          (item, index): item is T =>
+            typeof item === 'string' &&
+            allowed.includes(item) &&
+            !taken.includes(item) &&
+            entry.indexOf(item) === index,
+        )
+      : []
+  const single = <T extends string>(
+    entry: unknown,
+    allowed: readonly string[],
+  ): T | '' => (typeof entry === 'string' && allowed.includes(entry) ? (entry as T) : '')
+  const tinctures = list<Tincture>(source.tinctures, TINCTURES)
+  const charges = list<Charge | 'none'>(source.charges, CHARGE_CHOICES)
+  return {
+    tinctures,
+    tincturesLast: list<Tincture>(source.tincturesLast, TINCTURES, tinctures),
+    charges,
+    chargesLast: list<Charge | 'none'>(source.chargesLast, CHARGE_CHOICES, charges),
+    chargeColor: single<Metal | Tincture>(source.chargeColor, COLOUR_CHOICES),
+    meuble: single<Meuble | 'none'>(source.meuble, MEUBLE_CHOICES),
+    meubleColor: single<Metal | Tincture>(source.meubleColor, COLOUR_CHOICES),
+  }
+}
+
 function lobbyFromData(value: unknown): GameLobby | undefined {
   if (typeof value !== 'object' || value === null) return undefined
   const lobby = value as DocumentData
@@ -185,9 +237,12 @@ function lobbyFromData(value: unknown): GameLobby | undefined {
         : []
     }),
     seedRanking: Array.isArray(lobby.seedRanking)
-      ? lobby.seedRanking.filter((index: unknown): index is number => typeof index === 'number')
+      ? lobby.seedRanking.filter(
+          (index: unknown): index is number => typeof index === 'number',
+        )
       : [],
     houseName: stringValue(lobby.houseName),
+    armsPreferences: armsPreferencesFromData(lobby.armsPreferences),
     awaitingCreator: lobby.awaitingCreator === true,
   }
 }
@@ -263,7 +318,13 @@ export function normalizeGameSummary(
     ...(rhythm && turnDeadline ? { turnDeadline } : {}),
     players,
     turn: numberValue(data.turn, 1),
+    ...(typeof data.year === 'number' ? { year: data.year } : {}),
     season: seasonValue(data.season),
+    // `phase` is the lifecycle phase on the Firestore document: the turn phase
+    // has its own key there, and `phase` in the REST views.
+    ...(isTurnPhase(data.turnPhase ?? data.phase)
+      ? { phase: (data.turnPhase ?? data.phase) as TurnPhase }
+      : {}),
     yearCount: numberValue(data.yearCount, 10),
     scores: scoresFromData(data.scores),
     revision: numberValue(data.revision),
@@ -291,7 +352,8 @@ export function normalizeStateData(value: unknown): StateData | null {
     ...projected,
     turn: state.turn,
     season: seasonValue(state.season),
-    year: numberValue(state.year, Math.floor((state.turn - 1) / 4) + 1),
+    phase: isTurnPhase(state.phase) ? state.phase : 'regular',
+    year: numberValue(state.year, 1),
     yearCount: numberValue(state.yearCount, 10),
     scores: scoresFromData(state.scores),
     ...(victory && typeof victory === 'object' ? { victory } : {}),

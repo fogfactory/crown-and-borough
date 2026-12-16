@@ -9,6 +9,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
 func TestParseDecisionTolerantShapes(t *testing.T) {
@@ -16,7 +18,7 @@ func TestParseDecisionTolerantShapes(t *testing.T) {
   "thoughts": "go",
   "messages": [{"to": "P2", "body": "pact?"}],
   "orders": {
-    "chains": [{"noble": "oge", "text": "CPN A CML\nCML A RBL"}, "PAY\nH CML"],
+    "chains": [{"noble": "oge", "text": "CPN A CML\nCML A RBL"}, "PAY\nCML M CML+"],
     "winter": ["R T CPN", "C D CML"],
     "special": [{"text": "P BT FAL"}, "P RA FAL"]
   },
@@ -29,7 +31,7 @@ func TestParseDecisionTolerantShapes(t *testing.T) {
 	if got := decision.Orders.Chains[0]; got.Noble != "OGE" || got.Text != "OGE\nCPN A CML\nCML A RBL" {
 		t.Errorf("first chain not normalized: %+v", got)
 	}
-	if got := decision.Orders.Chains[1]; got.Noble != "PAY" || got.Text != "PAY\nH CML" {
+	if got := decision.Orders.Chains[1]; got.Noble != "PAY" || got.Text != "PAY\nCML M CML+" {
 		t.Errorf("string chain not read: %+v", got)
 	}
 	if len(decision.Orders.Winter) != 1 || decision.Orders.Winter[0].Lines != "R T CPN\nC D CML" {
@@ -131,8 +133,7 @@ func TestOobCodeFromLink(t *testing.T) {
 }
 
 func TestRenderStateIsCompact(t *testing.T) {
-	state := map[string]any{
-		"turn": float64(3), "year": float64(1), "season": "summer",
+	state := StateView{CalendarPosition: models.CalendarPosition{Turn: 3, Year: 1, Season: models.SeasonSummer, Phase: models.TurnPhaseRegular}, Raw: map[string]any{
 		"scores":  map[string]any{"P1": map[string]any{"total": float64(1)}},
 		"players": []any{map[string]any{"id": "P1", "name": "Red", "capitalTerritory": "CPN", "projectedIncome": float64(3)}},
 		"territories": []any{
@@ -143,7 +144,7 @@ func TestRenderStateIsCompact(t *testing.T) {
 			map[string]any{"code": "OGE", "location": "CPN", "status": "free", "name": "Oger", "owner": "P1"},
 			map[string]any{"code": "AME", "location": "PYV", "status": "free", "name": "Ameline", "owner": "P2"},
 		},
-	}
+	}}
 	text := renderState(state, "P1")
 	for _, want := range []string{"Season: summer", "CPN P1 stock6 army2(P1) castle1", "Neutral and empty: ZZZ", "Yours:\n- OGE at CPN (free)"} {
 		if !strings.Contains(text, want) {
@@ -231,13 +232,12 @@ func TestNewLLMNeedsKey(t *testing.T) {
 // The mock answers by reading the rendered prompt: this fails if a change of
 // prompt.go breaks what it relies on.
 func TestMockReadsRenderedState(t *testing.T) {
-	state := map[string]any{
-		"turn": float64(1), "year": float64(1), "season": "spring",
+	state := StateView{CalendarPosition: models.CalendarPosition{Turn: 1, Year: 1, Season: models.SeasonSpring, Phase: models.TurnPhaseRegular}, Raw: map[string]any{
 		"nobles": []any{
 			map[string]any{"code": "OGE", "location": "CPN", "status": "free", "name": "Oger", "owner": "P1"},
 			map[string]any{"code": "AME", "location": "PYV", "status": "free", "name": "Ameline", "owner": "P2"},
 		},
-	}
+	}}
 	prompt := "PHASE: orders\n" + renderState(state, "P1")
 	answer, _, err := (&mockLLM{}).Complete(context.Background(), []Message{{Role: "user", Content: prompt}})
 	if err != nil {
@@ -247,7 +247,7 @@ func TestMockReadsRenderedState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(decision.Orders.Chains) != 1 || decision.Orders.Chains[0].Text != "OGE\nH CPN" {
+	if len(decision.Orders.Chains) != 1 || decision.Orders.Chains[0].Text != "OGE\nCPN M CPN+" {
 		t.Errorf("the mock must hold only its own noble: %+v", decision.Orders.Chains)
 	}
 }
@@ -259,7 +259,8 @@ func TestPromptOrderExamplesMatchPlayerRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rules := string(raw)
+	// The rules keep the spaces of the order syntax non-breaking.
+	rules := strings.ReplaceAll(string(raw), "\u00a0", " ")
 	prompt := systemPrompt("P1", "Red", Persona{}, nil, MapData{}, "")
 	// prompt example -> the syntax the rules give for it
 	cases := map[string]string{
@@ -289,13 +290,6 @@ func TestNormalizeRecipient(t *testing.T) {
 		if got := normalizeRecipient(input); got != want {
 			t.Errorf("normalizeRecipient(%q) = %q, want %q", input, got, want)
 		}
-	}
-}
-
-func TestNormalizeChainRewritesPositionHold(t *testing.T) {
-	chain := normalizeChain(ChainOrder{Noble: "AVE", Text: "AVE\nPVL H PVL\n(PGR H PGR)"})
-	if want := "AVE\nH PVL\n(H PGR)"; chain.Text != want {
-		t.Errorf("chain text = %q, want %q", chain.Text, want)
 	}
 }
 

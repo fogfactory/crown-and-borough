@@ -1,6 +1,6 @@
 import type { Translate, MessageKey } from '@/i18n/messages'
 import type { RulesSection } from '@/components/RulesPanel'
-import type { CardKind, NobleCard } from '@/types'
+import type { CardKind, NobleCard, RitualDignity } from '@/types'
 
 const CARD_KIND_ORDER: CardKind[] = [
   'fair_weather',
@@ -8,6 +8,8 @@ const CARD_KIND_ORDER: CardKind[] = [
   'seigneurial_tax',
   'tunnel',
   'ambush',
+  'slaughter',
+  'reinforcement',
   'assassination',
   'justice',
   'plague',
@@ -16,13 +18,21 @@ const CARD_KIND_ORDER: CardKind[] = [
   'famine',
 ]
 
-/** Calamities: the cards a Witch's ritual can call (`S R NNN CAL`). */
+/** Calamities: the kinds a ritual targets (`D S|E|A NNN CAL`). */
 export const CALAMITY_KINDS: CardKind[] = ['plague', 'bad_weather', 'famine']
+
+/** Letter of each ritual dignity in the order sheets (`D S`, `D E`, `D A`). */
+export const RITUAL_LETTERS: Record<RitualDignity, string> = {
+  witch: 'S',
+  enchantress: 'E',
+  astrologer: 'A',
+}
 
 /** Name of a card of the noble deck: the noble, the dignity, or a claim. */
 export function nobleCardName(card: NobleCard, t: Translate): string {
   if (card.kind === 'claim') return t('hand.claimCard')
-  if (card.kind === 'dignity') return t(`dignity.${card.dignity ?? 'bastard'}` as MessageKey)
+  if (card.kind === 'dignity')
+    return t(`dignity.${card.dignity ?? 'bastard'}` as MessageKey)
   return card.name ?? card.code
 }
 
@@ -37,6 +47,8 @@ const SHORT_CODES: Record<CardKind, string> = {
   seigneurial_tax: 'TX',
   tunnel: 'SO',
   ambush: 'EM',
+  slaughter: 'BO',
+  reinforcement: 'RF',
   assassination: 'AS',
   justice: 'JU',
 }
@@ -55,6 +67,8 @@ const CARD_SHORT_KEYS: Record<CardKind, MessageKey> = {
   seigneurial_tax: 'card.short.seigneurial_tax',
   tunnel: 'card.short.tunnel',
   ambush: 'card.short.ambush',
+  slaughter: 'card.short.slaughter',
+  reinforcement: 'card.short.reinforcement',
   assassination: 'card.short.assassination',
   justice: 'card.short.justice',
 }
@@ -69,6 +83,8 @@ const CARD_NAME_KEYS: Record<CardKind, MessageKey> = {
   seigneurial_tax: 'card.seigneurial_tax',
   tunnel: 'card.tunnel',
   ambush: 'card.ambush',
+  slaughter: 'card.slaughter',
+  reinforcement: 'card.reinforcement',
   assassination: 'card.assassination',
   justice: 'card.justice',
 }
@@ -109,6 +125,8 @@ const SPECIAL_CARD_HELP_KEYS: Record<CardKind, MessageKey> = {
   seigneurial_tax: 'cardHelp.seigneurial_tax',
   tunnel: 'cardHelp.tunnel',
   ambush: 'cardHelp.ambush',
+  slaughter: 'cardHelp.slaughter',
+  reinforcement: 'cardHelp.reinforcement',
   assassination: 'cardHelp.assassination',
   justice: 'cardHelp.justice',
 }
@@ -120,7 +138,9 @@ const SPECIAL_CARD_HELP_KEYS: Record<CardKind, MessageKey> = {
 export function specialCardHelp(kind: CardKind, t: Translate) {
   return {
     text: t(SPECIAL_CARD_HELP_KEYS[kind]),
-    section: (CALAMITY_KINDS.includes(kind) ? 'calamities' : 'bonus-cards') as RulesSection,
+    section: (CALAMITY_KINDS.includes(kind)
+      ? 'calamities'
+      : 'bonus-cards') as RulesSection,
   }
 }
 

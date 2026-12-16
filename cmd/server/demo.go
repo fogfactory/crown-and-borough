@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"net/http"
 	"os"
 
 	"github.com/fogfactory/crown-and-borough/internal/store"
@@ -25,3 +26,7 @@ func applyDemoScenario(memory *store.MemoryStore) {
 	}
 	log.Printf("demo scenario %q applied", name)
 }
+
+// demoMountForge, set by demo builds only, adds the route that forges the
+// state of an online game (see scripts/candidacy-demo.sh).
+var demoMountForge func(mux *http.ServeMux, gameStore store.GameStore)

@@ -25,31 +25,37 @@ type Message struct {
 }
 
 const (
-	ErrorChainsInWinter      = "error.chains_in_winter"
-	ErrorWinterOutOfSeason   = "error.winter_out_of_season"
-	ErrorUnknownPlayer       = "error.unknown_player"
-	ErrorPlayerRequired      = "error.player_required"
-	ErrorForeignChain        = "error.foreign_chain"
-	ErrorForeignWinter       = "error.foreign_winter"
-	ErrorNobleUnknown        = "error.unknown_noble"
-	ErrorNobleMismatch       = "error.noble_mismatch"
-	ErrorNobleNotOwned       = "error.noble_not_owned"
-	ErrorDuplicateEmission   = "error.duplicate_emission"
-	ErrorTransferPathBlocked = "error.transfer_path_blocked"
-	ErrorSupportNoAttack     = "error.support_no_attack"
+	ErrorChainsInWinter    = "error.chains_in_winter"
+	ErrorWinterOutOfSeason = "error.winter_out_of_season"
+	ErrorUnknownPlayer     = "error.unknown_player"
+	ErrorPlayerRequired    = "error.player_required"
+	ErrorForeignChain      = "error.foreign_chain"
+	ErrorForeignWinter     = "error.foreign_winter"
+	ErrorNobleUnknown      = "error.unknown_noble"
+	ErrorNobleMismatch     = "error.noble_mismatch"
+	ErrorNobleNotOwned     = "error.noble_not_owned"
+	ErrorDuplicateEmission = "error.duplicate_emission"
+	ErrorSupportNoAttack   = "error.support_no_attack"
+
+	// Candidacy turn (the call to candidacies inserted before a winter in
+	// which an election is open).
+	ErrorCandidacyTurnOnly       = "error.candidacy.turn_only"
+	ErrorCandidacyOutOfTurn      = "error.candidacy.out_of_turn"
+	ErrorCandidacyUnknownNoble   = "error.candidacy.unknown_noble"
+	ErrorCandidacyNotEligible    = "error.candidacy.not_eligible"
+	ErrorCandidacyElectionClosed = "error.candidacy.election_not_open"
+	ErrorCandidacyAlreadyFiled   = "error.candidacy.already_filed"
 
 	WarningChainReplaced         = "warning.chain_replaced"
-	WarningDeprecatedOrder       = "warning.deprecated_order"
 	WarningStarvingAttack        = "warning.starving_attack"
 	WarningStarvingSupport       = "warning.starving_support"
 	WarningStarvingTransfer      = "warning.starving_transfer"
 	WarningPillageNoInfra        = "warning.pillage_no_infrastructure"
 	WarningPillageRuin           = "warning.pillage_ruin"
-	WarningTransferSourceLost    = "warning.transfer_source_lost"
 	WarningTransferDestination   = "warning.transfer_destination"
-	WarningTransferBlocked       = "warning.transfer_blocked"
-	WarningDisperseNobles        = "warning.disperse_nobles"
-	WarningDisperseTooMany       = "warning.disperse_too_many"
+	WarningTransferOutOfRange    = "warning.transfer_out_of_range"
+	WarningTransferInterceptable = "warning.transfer_interceptable"
+	WarningManeuverNobles        = "warning.maneuver_nobles"
 	WarningSupportAttacker       = "warning.support_attacker"
 	WarningSupportNoAttack       = "warning.support_no_attack"
 	WarningSupportOpposing       = "warning.support_opposing"
@@ -73,8 +79,7 @@ const (
 	ParseOffensiveSupportDash        = "error.parse.offensive_support_dash"
 	ParseManeuverDestinationRequired = "error.parse.maneuver_destination_required"
 	ParseManeuverCount               = "error.parse.maneuver_count"
-	ParseDisperseDestinationRequired = "error.parse.disperse_destination_required"
-	ParseAssignmentDestination       = "error.parse.assignment_destination"
+	ParseSacrificeStake              = "error.parse.sacrifice_stake"
 	ParseAssignmentEmptyNoble        = "error.parse.assignment_empty_noble"
 	ParseAssignmentInvalidNoble      = "error.parse.assignment_invalid_noble"
 	ParseAssignmentUnknownNoble      = "error.parse.assignment_unknown_noble"
@@ -108,6 +113,7 @@ const (
 	WinterMarriageShape          = "error.winter.marriage_shape"
 	WinterTransferNobleShape     = "error.winter.transfer_noble_shape"
 	WinterNobleDrawShape         = "error.winter.noble_draw_shape"
+	WinterActionSeasonOnly       = "error.winter.action_season_only"
 	WinterRecruitNobleShape      = "error.winter.recruit_noble_shape"
 	WinterDignityShape           = "error.winter.dignity_shape"
 	WinterCandidacyShape         = "error.winter.candidacy_shape"
@@ -115,9 +121,10 @@ const (
 	WinterExcommunicationShape   = "error.winter.excommunication_shape"
 	WinterRitualShape            = "error.winter.ritual_shape"
 	WinterBuyCardinalShape       = "error.winter.buy_cardinal_shape"
+	WinterBuyCardinalBid         = "error.winter.buy_cardinal_bid"
 	WinterInquiryShape           = "error.winter.inquiry_shape"
 	WinterTrialShape             = "error.winter.trial_shape"
-	WinterCalamityVetoShape      = "error.winter.calamity_veto_shape"
+	WinterRitualDuplicateNoble   = "error.winter.ritual_duplicate_noble"
 	WinterClaimShape             = "error.winter.claim_shape"
 	WinterDiscardNobleShape      = "error.winter.discard_noble_shape"
 	WinterMillMaxLevelReached    = "mill_max_level_reached"
@@ -145,11 +152,13 @@ const (
 	ValidationUnexpectedNobleAssignments   = "error.validation.unexpected_noble_assignments"
 	ValidationUnknownPosition              = "error.validation.unknown_position"
 	ValidationUnknownTarget                = "error.validation.unknown_target"
-	ValidationJoinNotLast                  = "error.validation.join_not_last"
 	ValidationUnexpectedTarget             = "error.validation.unexpected_target"
 	ValidationMissingTarget                = "error.validation.missing_target"
 	ValidationTooManyTargets               = "error.validation.too_many_targets"
-	ValidationNotAdjacent                  = "error.validation.not_adjacent"
+	ValidationNotAdjacentAttack            = "error.validation.not_adjacent_attack"
+	ValidationNotAdjacentSupport           = "error.validation.not_adjacent_support"
+	ValidationNotAdjacentSupportedAttack   = "error.validation.not_adjacent_supported_attack"
+	ValidationNotAdjacentManeuver          = "error.validation.not_adjacent_maneuver"
 	ValidationSupportSamePosition          = "error.validation.support_same_position"
 	ValidationUnknownAssignmentDestination = "error.validation.unknown_assignment_destination"
 	ValidationAssignmentDestinationMissing = "error.validation.assignment_destination_missing"
@@ -157,6 +166,7 @@ const (
 	ValidationDuplicateAssignmentNoble     = "error.validation.duplicate_assignment_noble"
 	ValidationManeuverRestMisplaced        = "error.validation.maneuver_rest_misplaced"
 	ValidationManeuverCounts               = "error.validation.maneuver_counts"
+	ValidationSacrificeStake               = "error.validation.sacrifice_stake"
 	ValidationMultipleWildcards            = "error.validation.multiple_wildcards"
 	ValidationTransferAmount               = "error.validation.transfer_amount"
 	ValidationTransferShape                = "error.validation.transfer_shape"
@@ -171,7 +181,6 @@ const (
 	AssignmentEmissionCapacity = "error.assignment.emission_capacity"
 	AssignmentNoArmy           = "error.assignment.no_army"
 	AssignmentArmyNotOwned     = "error.assignment.army_not_owned"
-	AssignmentPendingDisperse  = "error.assignment.pending_disperse"
 	AssignmentChainIDInUse     = "error.assignment.chain_id_in_use"
 	ReceptionConcurrent        = "error.reception.concurrent"
 )
@@ -180,28 +189,31 @@ var supportedTags = []language.Tag{language.English, language.French}
 
 func init() {
 	register(ErrorChainsInWinter, "chains cannot be submitted during winter", "les chaînes ne peuvent pas être soumises pendant l'hiver")
-	register(ErrorWinterOutOfSeason, "the winter sheet can only be submitted in winter; the card orders R N, C N and D N go with the special orders", "la feuille d'hiver ne se soumet qu'en hiver ; les ordres de carte R N, C N et D N se saisissent avec les ordres spéciaux")
+	register(ErrorWinterOutOfSeason, "the winter sheet can only be submitted in winter; the card orders R N, C N, D N, T N and D C go with the special orders", "la feuille d'hiver ne se soumet qu'en hiver ; les ordres de carte R N, C N, D N, T N et D C se saisissent avec les ordres spéciaux")
 	register(ErrorUnknownPlayer, "player %q does not exist", "le joueur %q n'existe pas")
 	register(ErrorPlayerRequired, "one player's orders must be submitted at a time", "les ordres d'un seul joueur doivent être soumis à la fois")
 	register(ErrorForeignChain, "chain %d belongs to player %q", "la chaîne %d appartient au joueur %q")
 	register(ErrorForeignWinter, "winter submission %d belongs to player %q", "la soumission d'hiver %d appartient au joueur %q")
 	register(ErrorNobleUnknown, "chain header noble does not exist", "le noble de l'en-tête de chaîne n'existe pas")
 	register(ErrorNobleMismatch, "submission noble %q does not match chain header %q", "le noble soumis %q ne correspond pas à l'en-tête de chaîne %q")
+	register(ErrorCandidacyTurnOnly, "only candidacies (K E, K P, K R) can be declared during the call to candidacies", "seules les candidatures (K E, K P, K R) se déclarent pendant l'appel aux candidatures")
+	register(ErrorCandidacyOutOfTurn, "candidacies are declared during the call to candidacies, not on the winter sheet", "les candidatures se déclarent pendant l'appel aux candidatures, pas sur la feuille d'hiver")
+	register(ErrorCandidacyUnknownNoble, "noble %q does not exist", "le noble %q n'existe pas")
+	register(ErrorCandidacyNotEligible, "noble %q cannot stand in this election", "le noble %q ne peut pas se présenter à cette élection")
+	register(ErrorCandidacyElectionClosed, "no such election is called", "aucune élection de ce type n'est convoquée")
+	register(ErrorCandidacyAlreadyFiled, "you already declared a candidacy in this election", "vous avez déjà déclaré une candidature à cette élection")
 	register(ErrorNobleNotOwned, "noble %q belongs to player %q", "le noble %q appartient au joueur %q")
 	register(ErrorDuplicateEmission, "noble %q appears more than once", "le noble %q apparaît plusieurs fois")
-	register(ErrorTransferPathBlocked, "the transfer route from %q to %q is blocked", "la route de transfert de %q vers %q est bloquée")
-	register(WarningDeprecatedOrder, "%s is deprecated and will be removed: use the maneuver M instead (here: %s)", "%s est déprécié et sera supprimé : utilise la manœuvre M à la place (ici : %s)")
 	register(WarningChainReplaced, "this chain replaces the one under way for the army on %q, which is dropped", "cette chaîne remplace celle en cours de l'armée en %q, qui est abandonnée")
 	register(WarningStarvingAttack, "the army on %q is starving and cannot attack: this order will fail", "l'armée en %q est affamée et ne peut pas attaquer : cet ordre échouera")
 	register(WarningStarvingSupport, "the army on %q is starving and cannot support: this support will count for nothing", "l'armée en %q est affamée et ne peut pas soutenir : ce soutien ne comptera pas")
 	register(WarningStarvingTransfer, "the army on %q is starving and cannot transfer: this transfer will fail", "l'armée en %q est affamée et ne peut pas transférer : ce transfert échouera")
 	register(WarningPillageNoInfra, "there is nothing to pillage on %q", "il n'y a rien à piller en %q")
 	register(WarningPillageRuin, "the infrastructure on %q is a ruin and cannot be pillaged", "l'infrastructure de %q est une ruine et ne peut pas être pillée")
-	register(WarningTransferSourceLost, "the army on %q is not on a territory you control: it cannot send a transfer", "l'armée en %q n'est pas sur un territoire que tu contrôles : elle ne peut pas envoyer de transfert")
 	register(WarningTransferDestination, "the transfer from %q has no valid recipient: the destination does not accept it", "le transfert depuis %q n'a pas de destinataire valide : la destination ne peut pas le recevoir")
-	register(WarningTransferBlocked, "no supply route lets the transfer from %q reach its destination", "aucune route de ravitaillement ne permet au transfert depuis %q d'atteindre sa destination")
-	register(WarningDisperseNobles, "the noble assignments of the order from %q cannot be honored: the order will be invalid", "les affectations de nobles de l'ordre depuis %q ne peuvent pas être respectées : l'ordre sera invalide")
-	register(WarningDisperseTooMany, "the looped dispersion from %q lists %d destinations for %d troops: it will be invalid", "la dispersion en boucle depuis %q liste %d destinations pour %d troupes : elle sera invalide")
+	register(WarningTransferOutOfRange, "the destination of the transfer from %q is out of range of the supply grid: this transfer will fail", "la destination du transfert depuis %q est hors de portée de la grille de ravitaillement : ce transfert échouera")
+	register(WarningTransferInterceptable, "the transfer from %q crosses %q, held by an army of %q: if that army is still there when the transfer resolves, it takes the stock", "le transfert depuis %q traverse %q, où se tient une armée de %q : si elle y est encore à la résolution, elle prend le stock")
+	register(WarningManeuverNobles, "the noble assignments of the order from %q cannot be honored: the order will be invalid", "les affectations de nobles de l'ordre depuis %q ne peuvent pas être respectées : l'ordre sera invalide")
 	register(WarningSupportAttacker, "the army on %q attacks this turn: it gives up the defensive support of %q", "l'armée en %q attaque ce tour : elle renonce au soutien défensif de %q")
 	register(WarningSupportNoAttack, "the army on %q does not attack %q this turn: the support of %q has nothing to support", "l'armée en %q n'attaque pas %q ce tour : le soutien de %q n'a rien à soutenir")
 	register(WarningSupportOpposing, "this support reinforces the army on %q, which belongs to %q and not to you", "ce soutien renforce l'armée en %q, qui appartient à %q et non à toi")
@@ -225,9 +237,8 @@ func init() {
 	register(ParseSupportShape, "S accepts either one supported position or one position and attack destination", "S accepte une position soutenue, ou une position et une destination d'attaque")
 	register(ParseOffensiveSupportDash, "offensive S requires - before its attack destination", "un S offensif exige - avant sa destination d'attaque")
 	register(ParseManeuverDestinationRequired, "M requires at least one destination code", "M exige au moins un code de destination")
+	register(ParseSacrificeStake, "invalid sacrifice %q: a positive troop count is expected", "sacrifice %q invalide : un nombre de troupes positif est attendu")
 	register(ParseManeuverCount, "invalid troop count %q: expected /N with N >= 1 or +", "effectif %q invalide : /N avec N >= 1 ou + attendu")
-	register(ParseDisperseDestinationRequired, "D requires at least one destination code", "D exige au moins un code de destination")
-	register(ParseAssignmentDestination, "a noble assignment requires a destination code before *", "une affectation de nobles exige un code de destination avant *")
 	register(ParseAssignmentEmptyNoble, "a noble assignment contains an empty noble code", "une affectation de nobles contient un code de noble vide")
 	register(ParseAssignmentInvalidNoble, "invalid noble code %q in a noble assignment", "code de noble %q invalide dans une affectation de nobles")
 	register(ParseAssignmentUnknownNoble, "noble code %q does not exist", "le code de noble %q n'existe pas")
@@ -251,19 +262,21 @@ func init() {
 	register(WinterFiefFoundShape, "T F requires a noble and at least 3 territory codes, the first being the capital", "T F exige un noble et au moins 3 codes de territoire, le premier étant la capitale")
 	register(WinterTransferNobleShape, "H N requires a noble code then a territory, and optionally O or P: H N NNN XXX [O|P]", "H N exige un code de noble puis un territoire, et en option O ou P : H N NNN XXX [O|P]")
 	register(WinterMarriageShape, "M N requires two distinct noble codes: your noble, then the one it marries", "M N exige deux codes de noble distincts : votre noble, puis celui qu'il épouse")
-	register(WinterRitualShape, "S R requires your Witch and either a calamity (PE, MT, FA) or a season (1 spring, 2 summer, 3 autumn): S R NNN MT, S R NNN 2", "S R exige votre Sorcière et soit une calamité (PE, MT, FA), soit une saison (1 printemps, 2 été, 3 automne) : S R NNN MT, S R NNN 2")
+	register(WinterRitualShape, "D S, D E and D A require your Witch, Enchantress or Astrologue and a calamity (PE, MT, FA): D S NNN MT", "D S, D E et D A exigent votre Sorcière, Enchanteresse ou Astrologue et une calamité (PE, MT, FA) : D S NNN MT")
+	register(WinterRitualDuplicateNoble, "Noble %s already performs a ritual on this sheet: one ritual per noble and per winter", "La noble %s accomplit déjà un rituel sur cette feuille : un rituel par noble et par hiver")
 	register(WinterExcommunicationShape, "X E requires the noble to excommunicate; X L the noble to reinstate; X D a spouse of the marriage to dissolve: X E NNN, X L NNN, X D NNN", "X E exige le noble à excommunier ; X L le noble à réintégrer ; X D un époux du mariage à dissoudre : X E NNN, X L NNN, X D NNN")
 	register(WinterInquiryShape, "Q requires your cardinal or pope and the investigated noble: Q HHH NNN", "Q exige votre cardinal ou pape puis le noble enquêté : Q HHH NNN")
 	register(WinterTrialShape, "J requires your cardinal then the noble put on trial: J HHH NNN", "J exige votre cardinal puis le noble jugé : J HHH NNN")
-	register(WinterBuyCardinalShape, "N C requires one of your bishops", "N C exige un de vos évêques")
+	register(WinterBuyCardinalShape, "N C requires one of your bishops, optionally followed by a bid", "N C exige un de vos évêques, éventuellement suivi d'une mise")
+	register(WinterBuyCardinalBid, "bid %q must be a positive integer", "la mise %q doit être un entier positif")
 	register(WinterCandidacyShape, "K E requires your noble then the seed village of the bishopric; K P and K R require your noble", "K E exige votre noble puis le village seed de l'évêché ; K P et K R exigent votre noble")
 	register(WinterVoteShape, "V E requires the candidate then the seed village of the bishopric; V P and V R require the candidate", "V E exige le candidat puis le village seed de l'évêché ; V P et V R exigent le candidat")
+	register(WinterActionSeasonOnly, "cards are drawn and discarded (T N, D C) in the action seasons, with the special orders; nothing is drawn in winter", "les cartes se piochent et se défaussent (T N, D C) pendant les saisons d'action, avec les ordres spéciaux ; rien ne se pioche en hiver")
 	register(WinterNobleDrawShape, "T N takes no argument", "T N ne prend aucun argument")
-	register(WinterRecruitNobleShape, "R N requires a noble card code and a castle or village code", "R N exige un code de carte de noble et un code de château ou village")
+	register(WinterRecruitNobleShape, "R N requires a noble card code and a castle or village code, optionally followed by EON", "R N exige un code de carte de noble et un code de château ou village, éventuellement suivi de EON")
 	register(WinterDiscardNobleShape, "D C takes one card code from your noble hand (noble trigram or dignity code)", "D C prend un code de carte de votre main de nobles (trigramme de noble ou code de dignité)")
 	register(WinterClaimShape, "C N requires the code of one of your nobles (the heir) and the code of the noble whose titles it claims", "C N exige le code de l'un de vos nobles (l'héritier) et le code du noble dont il revendique les titres")
 	register(WinterDignityShape, "D N requires one of your noble codes and a dignity card code, then a region seed for an abbess", "D N exige un code de l'un de vos nobles et un code de carte de dignité, puis le village seed d'une région pour une abbesse")
-	register(WinterCalamityVetoShape, "V C requires one of your noble codes and one forecast position (1 to 3)", "V C exige un code de l'un de vos nobles et une position de la prévision (1 à 3)")
 	register(WinterFiefAnnexShape, "T X requires a noble, the fief capital code and the annexed territory code", "T X exige un noble, le code de la capitale du fief et le code du territoire annexé")
 	register(WinterFiefRankShape, "T R requires a noble and the fief capital code", "T R exige un noble et le code de la capitale du fief")
 	register(WinterFiefRenounceClaimShape, "T C requires the code of one of your nobles, the heir whose claim you give up", "T C exige le code de l'un de vos nobles, l'héritier dont vous abandonnez la prétention")
@@ -297,17 +310,20 @@ func init() {
 	register(ValidationUnexpectedNobleAssignments, "%s does not accept noble assignments", "%s n'accepte pas d'affectations de nobles")
 	register(ValidationUnknownPosition, "position %q does not exist", "la position %q n'existe pas")
 	register(ValidationUnknownTarget, "territory target %q does not exist", "la cible de territoire %q n'existe pas")
-	register(ValidationJoinNotLast, "J must be the last order in a chain", "J doit être le dernier ordre d'une chaîne")
 	register(ValidationUnexpectedTarget, "%s does not accept territory targets", "%s n'accepte pas de cibles de territoire")
 	register(ValidationMissingTarget, "%s requires one territory target", "%s exige une cible de territoire")
 	register(ValidationTooManyTargets, "%s accepts one territory target", "%s accepte une cible de territoire")
-	register(ValidationNotAdjacent, "%s target %q is not adjacent to %q", "la cible %s %q n'est pas adjacente à %q")
+	register(ValidationNotAdjacentAttack, "A target %q is not across a plain border from %q", "la cible A %q n'est pas de l'autre côté d'une frontière simple de %q")
+	register(ValidationNotAdjacentSupport, "S target %q is not next to %q across a plain border or a marsh", "la cible S %q n'est pas voisine de %q par une frontière simple ou un marais")
+	register(ValidationNotAdjacentSupportedAttack, "S: the supported army %q is not across a plain border from the attack destination %q", "S : l'armée soutenue %q n'est pas de l'autre côté d'une frontière simple de la destination d'attaque %q")
+	register(ValidationNotAdjacentManeuver, "M target %q is not next to %q: a maneuver crosses plain borders, marshes and lakes, not mountains", "la cible M %q n'est pas voisine de %q : la manœuvre traverse frontières simples, marais et lacs, pas les montagnes")
 	register(ValidationSupportSamePosition, "defensive S cannot support its own position", "un S défensif ne peut pas soutenir sa propre position")
 	register(ValidationUnknownAssignmentDestination, "assignment destination %q does not exist", "la destination d'affectation %q n'existe pas")
 	register(ValidationAssignmentDestinationMissing, "assignment destination %q is not listed among the order's destinations", "la destination d'affectation %q n'est pas listée parmi les destinations de l'ordre")
 	register(ValidationUnknownAssignmentNoble, "assigned noble %q does not exist", "le noble affecté %q n'existe pas")
 	register(ValidationDuplicateAssignmentNoble, "noble %q is assigned more than once", "le noble %q est affecté plusieurs fois")
 	register(ValidationManeuverRestMisplaced, "M accepts a single + and only on its last destination", "M accepte un seul + et seulement sur sa dernière destination")
+	register(ValidationSacrificeStake, "the sacrifice of an attack cannot be negative", "le sacrifice d'une attaque ne peut pas être négatif")
 	register(ValidationManeuverCounts, "M destinations need one valid troop count each", "chaque destination de M exige un effectif valide")
 	register(ValidationMultipleWildcards, "D and M accept at most one remaining-nobles wildcard", "D et M acceptent au plus un joker pour les nobles restants")
 	register(ValidationTransferAmount, "T requires a positive amount", "T exige un montant positif")
@@ -323,7 +339,6 @@ func init() {
 	register(AssignmentEmissionCapacity, "noble %q has already emitted in turn %d", "le noble %q a déjà émis au tour %d")
 	register(AssignmentNoArmy, "no army occupies receiving position %q", "aucune armée n'occupe la position de réception %q")
 	register(AssignmentArmyNotOwned, "army at receiving position %q belongs to %q, not emitting noble owner %q", "l'armée à la position de réception %q appartient à %q, et non au propriétaire du noble émetteur %q")
-	register(AssignmentPendingDisperse, "army at receiving position %q executes pending dispersion for chain %q", "l'armée à la position de réception %q exécute une dispersion en attente pour la chaîne %q")
 	register(AssignmentChainIDInUse, "next chain id %q is already in use", "le prochain identifiant de chaîne %q est déjà utilisé")
 	register(ReceptionConcurrent, "concurrent reception: army at %q was targeted by %d chains in turn %d", "réception concurrente : l'armée en %q a été ciblée par %d chaînes au tour %d")
 }

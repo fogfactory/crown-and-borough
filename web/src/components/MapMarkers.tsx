@@ -2,16 +2,13 @@ import { useId, type SVGProps } from 'react'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey, Translate } from '@/i18n/messages'
 import type { WinterIntention } from '@/lib/winter-overlay'
-import {
-  GAME_ICON_GLYPHS,
-  type GameIconGlyph as GameIconGlyphSpec,
-} from '@/lib/game-icon-glyphs'
+import { type GameIconGlyph as GameIconGlyphSpec } from '@/lib/game-icon-glyphs'
+import { StruckBreadIcon } from '@/components/MapSupplyMarks'
 import { NoblePawn } from '@/components/MapHeraldry'
 import type { ResolvedArms } from '@/lib/heraldry'
 import type { NobleAttributes } from '@/lib/noble-attributes'
 import type { Infrastructure, Noble, Point } from '@/types'
 import {
-  FAMINE_MARKER_COLOR,
   FORTIFICATION_WALL_FILL,
   INTENT_OUTLINE_COLOR,
   MAP_HALO,
@@ -24,7 +21,8 @@ import {
 } from '@/lib/map-palette'
 import { isRuined, showsLevelBadge } from '@/lib/infrastructure'
 
-// Map marker artwork from game-icons.net (CC BY 3.0, icons by Delapouite):
+// Map marker artwork from game-icons.net (CC BY 3.0; authors in lib/credits.ts,
+// shown on the /credits page):
 // https://game-icons.net/1x1/delapouite/castle.html
 // https://game-icons.net/1x1/delapouite/village.html
 // https://game-icons.net/1x1/delapouite/windmill.html
@@ -55,7 +53,7 @@ const CROWN_PATH = 'M12 6l4 6l5 -4l-2 10h-14l-2 -10l5 4l4 -6'
  * tone the source icon suggests, and not the owner color) so it reads as
  * stone architecture, not allegiance.
  */
-const FORTIFICATION_WALL_GLYPH =
+export const FORTIFICATION_WALL_GLYPH =
   'M25 41v110h462V41h-21v55h-36V41h-60v55h-36V41h-60v55h-36V41h-60v55h-36V41H82v55H46V41H25zm0 128v206h62v-46H64v-18h71v-46H96v-18h96v18h-39v46h71v18h-7v46h270V169h-30v39h-18v-39H329v39h-18v-39H201v39h-18v-39H73v39H55v-39H25zm247 78h176v18h-87v55h-18v-55h-71v-18zm-167 82v46h94v-46h-94zm-80 64v94h47.973l14.297-57.184 17.46 4.368L91.527 487h328.946l-13.203-52.816 17.46-4.368L439.027 487H487v-94H346.98l13.846 69.234-17.652 3.532L328.62 393H183.38l-14.554 72.766-17.652-3.532L165.02 393H25z'
 /** Bottom-aligned, full-width, one-third-height transform for the wall
  * overlay: squashing scaleY (not scaleX too) keeps it spanning the glyph's
@@ -342,38 +340,70 @@ export function NobleMarker({
   )
 }
 
-/** Danger red shared with every other "unfed"/risk indicator in the app
- * (command post's famine risk text, SelectedTerritoryDetails' unreachable
- * source warning). */
-
-/** Same "desert-skull" glyph as the famine calamity overlay (game-icons.net,
- * CC BY 3.0, Delapouite), reused here so a starving army reads at a glance
- * with the icon players already associate with famine elsewhere on the map. */
-const FAMINE_GLYPH = GAME_ICON_GLYPHS['desert-skull']
-
 /**
  * Small badge overlaid on an army's own marker when it is starving
- * (models.Army.Starving, issue #208): it will fight at strength 0 this turn.
- * Danger red keeps it visually distinct from every other overlay (ownership
- * shield, capital crown, fortification wall), all of which use the owner's
- * or a neutral tone rather than this shared danger red.
+ * (models.Army.Starving, issue #208): it will fight at reduced strength this
+ * turn. A crossed-out loaf on a parchment disc, in ink: colour is left to the
+ * players.
  */
 export function FamineMarker({ x, y, scale }: { x: number; y: number; scale: number }) {
   const { t } = useLanguage()
-  const size = 13 * scale
   return (
     <g data-starving-marker="true" pointerEvents="none">
       <title>{t('map.armyStarvingBadge')}</title>
-      <GameIconGlyph
-        glyph={FAMINE_GLYPH}
-        x={x - size / 2}
-        y={y - size / 2}
-        size={size}
-        fill={FAMINE_MARKER_COLOR}
-        stroke={MAP_PARCHMENT}
-        strokeWidth={20}
-        opacity={1}
+      <circle
+        cx={x}
+        cy={y}
+        r={7.5 * scale}
+        fill={MAP_PARCHMENT}
+        stroke={MAP_INK}
+        strokeWidth="1"
+        vectorEffect="non-scaling-stroke"
       />
+      <StruckBreadIcon x={x} y={y} size={10.5 * scale} />
+    </g>
+  )
+}
+
+/**
+ * Troops of an army marked for demobilization (specs/plafond-troupes.md): they
+ * vanish at the end of winter unless the cap rises or the owner dismisses troops.
+ */
+export function DemobilizedMarker({
+  x,
+  y,
+  count,
+  scale,
+}: {
+  x: number
+  y: number
+  count: number
+  scale: number
+}) {
+  const { t } = useLanguage()
+  const radius = 8 * scale
+  return (
+    <g data-demobilized-marker="true" data-count={count} pointerEvents="none">
+      <title>{t('map.armyDemobilizedBadge', { count })}</title>
+      <circle
+        cx={x}
+        cy={y}
+        r={radius}
+        fill={MAP_PARCHMENT}
+        stroke={MAP_INK}
+        strokeWidth="1"
+        vectorEffect="non-scaling-stroke"
+      />
+      <text
+        x={x}
+        y={y + 3.5 * scale}
+        textAnchor="middle"
+        fontSize={10 * scale}
+        fontWeight={700}
+        fill={MAP_INK}
+      >
+        {`−${count}`}
+      </text>
     </g>
   )
 }

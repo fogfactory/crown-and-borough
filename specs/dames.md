@@ -77,8 +77,7 @@ titre séculier, une dignité ne se rachète pas : elle se mérite en jeu.
 Chaque dignité précise si sa titulaire peut se marier **après** la
 nomination (**Libre**) ou non (**Bloqué**). Une dignité **Bloquée** ne peut
 pas être posée sur une dame mariée, comme un homme marié ne peut devenir
-évêque ; une dignité **Libre** peut l'être, à l'exception de l'Éon, qui exige
-une dame non mariée.
+évêque ; une dignité **Libre** peut l'être.
 
 Chaque dignité est **permanente** (pas de durée, pas de défausse) et confère
 un bonus fixe et/ou une action réservée. **Les bonus ne s'appliquent que
@@ -124,11 +123,12 @@ pas de sonder les dignités cachées des autres joueurs.
 | Abbesse | publique | Bloqué | non |
 | Herboriste | publique | Bloqué | non |
 | Astrologue | publique | Libre | non |
-| Chevalier d'Éon | cachée | Libre (avec une femme) | **oui, d'office** |
+| D'Éon | cachée | Libre (avec une femme) | **oui, d'office** |
 | Correspondante | cachée | Libre | non |
 | Espionne | cachée | Libre | non |
 | Empoisonneuse | cachée | Libre | non |
 | Sorcière | cachée | Libre | **oui, d'office** |
+| Enchanteresse | cachée | Libre | **oui, d'office** |
 
 #### D'Arc
 
@@ -139,11 +139,16 @@ habituels (« Dame Mahaut d'Arc », « Baronne Mahaut d'Arc »).
 
 #### Châtelaine
 
-Passif : si elle est libre ou otage, et dans un château, elle connaît **tous
-les ordres donnés sur le fief** où elle se trouve, y compris ceux qui
-ciblent des armées adverses. Angle mort : une armée venue de l'extérieur du
-fief qui y entre **sans modifier sa chaîne d'ordres** ne lui est pas
-révélée.
+Passif : si elle est libre ou otage, et dans un château, son propriétaire
+connaît, **après chaque résolution**, la chaîne d'ordres en cours de **chaque
+armée située sur un fief du propriétaire du château** où elle se trouve (pas
+seulement le fief du château), y compris les armées adverses et quel que soit
+le tour où la chaîne a été émise. Rien n'est révélé avant la résolution ; les
+chaînes qui se terminent pendant la résolution sont connues pour ce tour (le
+compte rendu les détaille). Une
+chaîne connue le reste et est rafraîchie à chaque tour, jusqu'à ce qu'elle
+devienne obsolète : l'armée ne l'a pas suivie, l'a terminée ou a reçu une
+nouvelle chaîne.
 
 Otage : ses bonus vont à la fois à son propriétaire d'origine et au joueur
 qui la détient.
@@ -176,19 +181,44 @@ minimum de 0. Aucun ordre réservé. Archétype de la « sorcière » du jeu.
 
 #### Astrologue
 
-Passif : à l'hiver, son joueur voit les **3 prochaines calamités** (toutes celles de l'année
-suivante, à trois calamités par an au maximum). L'information est
-privée à son joueur. Plusieurs astrologues dans une partie ne s'influencent
-pas. Si elle est prisonnière ou morte, la vision cesse ; si elle est
+Passif : à l'hiver, son joueur voit **4 calamités** (leur kind) : 3 parmi celles
+mises de côté pour l'année suivante, tirées par la graine de partie, et 1 parmi
+les prochaines de la pioche (la pioche complète si moins de 3 sont mises de
+côté). Son rituel `D A NNN CAL` raye une de ces calamités ([Rituels et
+calamités](#rituels-et-calamités)). L'information est privée à son joueur.
+Si elle est prisonnière ou morte, la vision cesse ; si elle est
 otage, le joueur qui la détient en profite aussi (voir la Châtelaine).
 
-#### Chevalier d'Éon [cachée]
+#### D'Éon [cachée]
 
-Cette dignité ne peut pas être jouée sur une noble mariée. À la pose, le nom
-de la noble est **masculinisé silencieusement**, sans rumeur : le joueur
-dispose dès lors d'un noble homme avec toutes ses prérogatives — évêque,
-cardinal, pape, et même roi s'il est titré. Il se marie comme un homme,
-donc avec une femme.
+Passif : s'il est libre ou otage, et dans un château ou un village, son
+propriétaire connaît, après chaque résolution, la chaîne d'ordres en cours de
+**chaque armée présente dans les territoires de la région** où il se trouve,
+selon le même mécanisme que la Châtelaine (les chaînes qui se terminent
+pendant la résolution sont connues pour ce tour). Il ne voit rien depuis un cachot.
+
+Cette carte ne se joue **qu'avec la carte de noble de la dame qu'elle
+masque**, au recrutement : `R N CCC XXX EON`, où `CCC` est une carte de noble
+**femme** de la main et `EON` la carte de dignité, aussi en main. Les deux
+cartes quittent la main et le noble apparaît sur `XXX` directement sous une
+**identité masculine**, sans rumeur : les autres joueurs ne voient qu'un noble
+homme, jamais la dame ni la dignité. Son propriétaire dispose d'un noble
+homme avec toutes ses prérogatives — évêque, cardinal, pape, et même roi s'il
+est titré. Il se marie comme un homme, donc avec une femme.
+
+Le code et le prénom de l'homme sont ceux de la carte mise de côté dans la
+réserve du deck de nobles ([succession.md](succession.md#deck-de-nobles)) ;
+sans carte en réserve, ils sont tirés des prénoms d'hommes inutilisés ; sans
+prénom d'homme libre, l'ordre est rejeté (`no_free_name`). Le nom complet suit
+la règle de tout recrutement (« Prénom de Territoire »). Le joueur reçoit
+dans son rapport un message privé qui lui révèle la dame cachée derrière le
+noble ; le rapport public annonce seulement le recrutement de l'homme.
+
+Les autres conditions du recrutement s'appliquent (contrôle du territoire,
+peuplement, armée du joueur, plafond de nobles). Une carte de noble homme est
+rejetée (`dignity_female_only`), de même qu'une carte `EON` absente de la main
+(`card_not_in_hand`). La carte ne peut pas être jouée sur un noble déjà en jeu :
+`D N NNN EON` est rejeté (`eon_only_at_recruitment`).
 
 Il est **démasqué** si :
 
@@ -205,14 +235,17 @@ procès (voir [Procès](#procès)).
 
 #### Correspondante [cachée]
 
-Passif : elle voit tous les ordres donnés par le joueur chez qui elle est
+Passif : elle voit les ordres donnés ce tour par le joueur chez qui elle est
 hébergée en otage, sauf si elle est prisonnière. Une enquête peut la cibler.
 Révélée, elle conserve ses bonus et n'est pas excommuniée.
 
 #### Espionne [cachée]
 
-Passif : si elle est hébergée en otage chez un joueur, son propriétaire voit
-la **main complète** de ce joueur (cartes d'événements et de personnages).
+Passif : si elle est hébergée en otage chez un joueur, son propriétaire lit
+la **main complète** de ce joueur (cartes d'événements et de personnages) dans
+le **rapport de tour**, section « Mains vues par votre espionne » : la main
+telle qu'elle est à la fin du tour résolu, dessinée avec ses cartes. Aucun
+autre joueur ne la lit, et la feuille d'ordres ne la montre pas.
 
 Révélée par une enquête ou une capture, elle conserve ses bonus et n'est pas
 excommuniée ; la règle générale du procès s'applique à elle.
@@ -235,28 +268,58 @@ excommuniée ; la règle générale du procès s'applique à elle.
 #### Sorcière [cachée]
 
 Sa magie est dangereuse : elle ne protège pas de la peste. Elle se pratique
-par un **rituel** d'hiver, un seul par hiver, que son propriétaire commande
-tant qu'elle n'est pas au donjon :
-
-- `S R NNN CAL` : la Sorcière `NNN` **appelle une calamité** (`PE` peste, `MT`
-  mauvais temps, `FA` famine). Si une calamité de ce type est tirée pour
-  l'année suivante, elle frappe la **région où se trouve la Sorcière** ; sinon
-  le rituel échoue. La saison reste tirée au hasard ;
-- `S R NNN N` : la Sorcière `NNN` **fixe la saison** de l'année suivante
-  (`1` printemps, `2` été, `3` automne). La première calamité tirée cet hiver
-  prend cette saison et frappe la **région où se trouve la Sorcière**. Le type
-  de la calamité reste celui du tirage. Si la saison n'est pas libre, le
-  rituel échoue.
-
-Les deux effets s'excluent : un rituel appelle une calamité ou fixe une
-saison, jamais les deux. L'ordre est privé ; l'issue (réussite ou échec) n'est
-rapportée qu'à son propriétaire. Une calamité déviée est annoncée aux autres
-joueurs avec une formulation légèrement inhabituelle (« de curieux
-présages »), sans autre précision. Le rituel est résolu à la fin de l'hiver,
-lors du tirage des calamités de l'année suivante ; il ne dévie jamais une
-calamité déjà programmée ([hiver.md](hiver.md#ordre-de-résolution)).
+par un **rituel** d'hiver, `D S NNN CAL`, un seul par hiver, que son
+propriétaire commande même quand elle est au donjon : si une calamité de kind
+`CAL` (`PE` peste, `MT` mauvais temps, `FA` famine) est parmi celles mises de
+côté pour l'année suivante, elle frappera la **région où se trouve la
+Sorcière** au moment du rituel ; sinon le rituel échoue. La saison est tirée
+ensuite, au hasard, parmi les places libres. La Sorcière pourra quitter la
+région après le rituel. Si plusieurs calamités du kind sont mises de côté, la
+première par ordre de mise de côté est détournée. L'ordre est privé ; l'issue
+n'est rapportée qu'à son propriétaire. Une calamité détournée est annoncée aux
+autres joueurs avec une formulation légèrement inhabituelle (« de curieux
+présages »), sans autre précision.
 
 Révélée, elle est **excommuniée d'office**.
+
+#### Enchanteresse [cachée]
+
+L'inverse de la Sorcière. Son rituel d'hiver `D E NNN CAL` fait que, si une
+calamité de kind `CAL` est mise de côté pour l'année suivante, elle **ne
+frappera pas** la région où se trouve l'Enchanteresse au moment du rituel (sa
+région est tirée au hasard parmi les autres) ; sinon le rituel échoue. Elle se
+pose comme toute dignité cachée, sur une noble du joueur, et peut être au
+donjon. Révélée, elle est **excommuniée d'office**. Elle a le même nombre de
+cartes que la Sorcière dans le deck de nobles.
+
+#### Rituels et calamités
+
+Chaque dignité des dames n'existe qu'en un exemplaire dans le deck de nobles :
+une partie compte au plus une Sorcière, une Enchanteresse et une Astrologue.
+
+Les ordres de dignité ont la famille `D`, suivie de la lettre de la dignité,
+de la noble `NNN` qui la porte et de la calamité visée `CAL` (`PE`, `MT`, `FA`) :
+
+| Ordre | Dignité de `NNN` | Effet |
+|---|---|---|
+| `D S NNN CAL` | Sorcière | fixe la première calamité mise de côté de kind `CAL` sur sa région |
+| `D E NNN CAL` | Enchanteresse | écarte la première calamité mise de côté de kind `CAL` de sa région |
+| `D A NNN CAL` | Astrologue | raye la première des 4 calamités visibles de l'Astrologue de kind `CAL` (celles mises de côté d'abord) ; une calamité mise de côté rayée est remplacée par la prochaine calamité de la pioche (les cartes bonus sont sautées), qui compte comme mise de côté ; une calamité de la pioche rayée est défaussée |
+
+Un rituel par noble et par hiver : une feuille d'hiver qui contient deux
+rituels sur la même noble (par exemple une Astrologue qui est aussi Sorcière)
+est **rejetée entièrement à la validation**, à la soumission
+(`ritual_duplicate_noble`), et l'interface affiche l'erreur. Le noble appartient
+au joueur qui soumet l'ordre. L'Astrologue prisonnière ou morte perd sa vision.
+
+Résolution d'hiver : Astrologue, puis Enchanteresse, puis Sorcière, puis tirage
+des saisons et des régions des calamités restantes
+([ordres-speciaux.md](ordres-speciaux.md#calamités)). En cas de conflit (même
+région, même kind), la **Sorcière l'emporte** : son rituel réussit, celui de
+l'Enchanteresse échoue ; la Sorcière apprend que « des forces bénéfiques sont à
+l'œuvre », l'Enchanteresse que « des forces maléfiques sont à l'œuvre ». La
+calamité de remplacement de l'Astrologue peut être visée par l'Enchanteresse et
+la Sorcière.
 
 ### Statut d'implémentation (#259)
 
@@ -266,7 +329,7 @@ Abandonnés (voir les notes « Abandonné » ci-dessus) : l'ordre d'hiver de la
 Châtelaine et l'ordre « Infiltrer » de l'Espionne — seuls leurs passifs
 respectifs sont livrés. Le démasquage par enquête (`Q HHH NNN`, voir
 [religieux.md § Enquête](religieux.md#enquête)) est livré pour toutes les
-dignités cachées, avec l'excommunication d'office de l'Éon et de la Sorcière. La voix d'élection et le calme des
+dignités cachées, avec l'excommunication d'office de l'Éon, de la Sorcière et de l'Enchanteresse. La voix d'élection et le calme des
 révoltes de l'Abbesse sont livrés.
 
 Précisions retenues :
@@ -277,19 +340,19 @@ Précisions retenues :
   provenance ; prisonnière = au `dungeon`. Une dame otage conserve ses bonus
   et son geôlier en profite aussi ; les dames cachées Correspondante et
   Espionne n'agissent que lorsqu'elles sont otages ;
-- l'Astrologue voit les **3 prochaines cartes calamité de la pioche** des
-  ordres spéciaux, en hiver, à son seul joueur, et en raye une seule avec
-  `V C NNN I`, une fois par hiver ; les cartes rayées vont à la défausse
-  et les calamités suivantes les remplacent ;
-- l'Éon remplace la dame par un noble homme, au prénom et au code de la carte
-  de noble mise de côté dans la réserve du deck de nobles
-  ([succession.md](succession.md#deck-de-nobles)) ; sans carte en réserve, ils
-  sont tirés des prénoms inutilisés ; l'identité de la dame (code, prénom, sexe) n'est connue
-  que de son propriétaire ;
+- l'Astrologue voit 4 calamités en hiver, à son seul joueur, et en raye une
+  seule avec `D A NNN CAL`, une fois par hiver ([Rituels et calamités](#rituels-et-calamités)) ;
+- l'Éon se recrute avec la carte de la dame (`R N CCC XXX EON`) : le noble
+  apparaît sous le prénom et le code de la carte de noble mise de côté dans la
+  réserve du deck de nobles ([succession.md](succession.md#deck-de-nobles)) ;
+  sans carte en réserve, ils sont tirés des prénoms d'hommes inutilisés ;
+  l'identité de la dame (code, prénom, sexe) n'est connue que de son
+  propriétaire ;
 - le geôlier d'une otage profite des bonus passifs, jamais des ordres : seul
   le propriétaire de l'Astrologue peut rayer des calamités ;
-- la Châtelaine ne voit que les chaînes émises ce tour : une armée qui entre
-  dans le fief sans modifier sa chaîne reste cachée ;
+- la Châtelaine et l'Éon reçoivent l'information après la résolution ; les
+  chaînes qu'elles révèlent restent connues et sont rafraîchies chaque tour
+  jusqu'à devenir obsolètes ;
 - l'Herboriste réduit la demande de ravitaillement de l'armée de son
   bénéficiaire sur sa case ; l'Empoisonneuse augmente de 1 celle des armées d'un
   autre propriétaire dans sa région (les alliances n'existent pas encore).
@@ -378,5 +441,5 @@ Ces dignités dépendent de pouvoirs à spécifier dans
 - **Dissolution de mariage** : le pape peut dissoudre un mariage à la demande
   d'un des époux, sans retirer les Claims éventuels.
 - **Enquête** (`Q HHH NNN`, coût proportionnel au titre de la cible, voir religieux.md § Enquête) : ordre de cardinal ou de pape, qui cible un noble ou une dame
-  et révèle une dignité cachée (Éon, Correspondante, Espionne, Empoisonneuse, Sorcière).
+  et révèle une dignité cachée (Éon, Correspondante, Espionne, Empoisonneuse, Sorcière, Enchanteresse).
 - **Calme des révoltes** : pouvoir d'évêque, partagé avec l'Abbesse.

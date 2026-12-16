@@ -56,7 +56,7 @@ func (order claimOrder) Apply(ctx *ExecutionContext) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "card_not_in_hand")
 		return
 	}
-	if target.Has(models.DignityChevalierDEon) {
+	if target.Has(models.DignityDEon) {
 		resolution.discardHandCard(playerID, handIndex)
 		resolution.loseClaimToMarriedEon(playerID, winterOrder, heir, target, marriage)
 		return
@@ -81,8 +81,8 @@ func (order claimOrder) Apply(ctx *ExecutionContext) {
 	})
 }
 
-// loseClaimToMarriedEon resolves a Claim played against a married chevalier
-// d'Éon (specs/dames.md § Chevalier d'Éon): the target becomes a bastard, the
+// loseClaimToMarriedEon resolves a Claim played against a married D'Éon
+// (specs/dames.md § D'Éon): the target becomes a bastard, the
 // Éon is unmasked, the marriage that justified the Claim is annulled, and the
 // Claim itself is lost (its card was already consumed; no Claim is recorded).
 func (ctx *resolutionContext) loseClaimToMarriedEon(playerID models.PlayerID, order models.WinterOrder, heir, target *models.Noble, marriage models.Marriage) {

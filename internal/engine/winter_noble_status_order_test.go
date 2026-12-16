@@ -31,11 +31,11 @@ func TestNobleStatusOrdersApply(t *testing.T) {
 	}
 }
 
-func TestDungeonOrderUnmasksChevalierDEon(t *testing.T) {
+func TestDungeonOrderUnmasksDEon(t *testing.T) {
 	state := winterTestState(t, []models.Territory{territory("AAA", "AAA")}, []models.Army{{ID: "A1", OwnerID: "P2", TerritoryID: "AAA", Size: 1}})
 	addNoble(state, "N1", "NOB", "P1", "AAA")
 	state.Nobles[0].Sex = models.SexFemale
-	state.Nobles[0].Dignities = []models.Dignity{models.DignityChevalierDEon}
+	state.Nobles[0].Dignities = []models.Dignity{models.DignityDEon}
 	setNobleStatus(state, "N1", models.NobleStatusHostage)
 	ctx := newResolutionContext(state, testBalance())
 	dungeonOrder{order: models.WinterOrder{ID: "O1", NobleCode: "NOB"}}.Apply(&ExecutionContext{resolution: ctx, playerID: "P2"})
@@ -51,7 +51,7 @@ func TestUnmaskedEonIsExcommunicatedAndLosesReligiousTitles(t *testing.T) {
 	state := winterTestState(t, []models.Territory{territory("AAA", "AAA")}, []models.Army{{ID: "A1", OwnerID: "P2", TerritoryID: "AAA", Size: 1}})
 	addNoble(state, "N1", "NOB", "P1", "AAA")
 	state.Nobles[0].Sex = models.SexFemale
-	state.Nobles[0].Dignities = []models.Dignity{models.DignityChevalierDEon}
+	state.Nobles[0].Dignities = []models.Dignity{models.DignityDEon}
 	state.Regions = []models.Region{{ID: "ROS", Territories: []models.TerritoryID{"AAA"}}}
 	pope := models.NobleID("N1")
 	state.Bishops = []models.Bishop{{Region: "ROS", Noble: "N1"}}

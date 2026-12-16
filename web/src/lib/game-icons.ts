@@ -11,7 +11,7 @@ function glyph(name: string): GameIconGlyph {
 
 /**
  * Map artwork for the calamity overlay, from game-icons.net
- * (CC BY 3.0, icons by Delapouite). Glyphs are inline SVG paths so each
+ * (CC BY 3.0, credited in lib/credits.ts). Glyphs are inline SVG paths so each
  * calamity can carry its own fill and outline.
  */
 export interface CalamityIconStyle {
@@ -51,7 +51,7 @@ export const CALAMITY_ICONS: Record<
 
 /**
  * Map artwork for the card-order overlay, from game-icons.net
- * (CC BY 3.0, icons by Delapouite).
+ * (CC BY 3.0, credited in lib/credits.ts).
  */
 export interface CardIconStyle {
   glyph: GameIconGlyph
@@ -123,9 +123,7 @@ const SPECIAL_KIND_CODES: Record<string, CardIconKind> = {
  * placements. Discards (`D C KIND`) and malformed lines are ignored: the
  * overlay only shows cards about to be played.
  */
-export function parseSpecialOrderPlacements(
-  lines: string,
-): SpecialOrderPlacement[] {
+export function parseSpecialOrderPlacements(lines: string): SpecialOrderPlacement[] {
   const placements: SpecialOrderPlacement[] = []
   for (const rawLine of lines.split('\n')) {
     // Like the server: the `#` comment the order helpers append is dropped,

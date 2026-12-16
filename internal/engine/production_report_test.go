@@ -92,6 +92,10 @@ func TestConsumptionReportSplitsLocalAndTransfer(t *testing.T) {
 	)
 	setTerritoryOwner(state, "AAA", "P1")
 	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
+	// The capital pays its own occupation income and CCC, held by A2 with a
+	// noble, pays its own to the capital.
+	setCapital(state, "P1", "I1")
+	addNoble(state, "N1", "AAA", "P1", "CCC")
 	state.Regions = []models.Region{{ID: "AAA", Seed: "AAA", Territories: []models.TerritoryID{"AAA", "BBB", "CCC"}}}
 	validateTestState(t, state)
 	resolution, err := Resolve(state, testBalance())

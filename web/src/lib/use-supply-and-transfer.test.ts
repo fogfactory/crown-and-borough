@@ -8,6 +8,7 @@ import type { StateData, SupplyLine, TransferLine } from '@/types'
 const state: StateData = {
   turn: 1,
   season: 'spring',
+  phase: 'regular',
   players: [{ id: 'P1', name: 'One', color: '#a84632' }],
   territories: [
     {
@@ -118,7 +119,7 @@ describe('useSupplyAndTransfer', () => {
   it('skips loading outside the supply seasons', async () => {
     const fetcher = vi.fn() as unknown as SupplyFetcher
     const { result } = buildHook(fetcher, {
-      state: { ...state, season: 'winter' },
+      state: { ...state, season: 'winter', phase: 'winter' },
     })
 
     expect(fetcher).not.toHaveBeenCalled()

@@ -93,7 +93,7 @@ func (order appeaseOrder) Apply(ctx *ExecutionContext) {
 	}
 	if order.order.Type == models.DeckOrderTypeAppeasePaid {
 		cost := appeasementCost(resolution.balance.Religion.AppeasementCostBase, rebels.Size)
-		if _, paid := resolution.payFromSources(resolution.winterPaymentSources(order.playerID, territoryID), cost); !paid {
+		if _, _, paid := resolution.payFromSources(resolution.winterPaymentSources(order.playerID, territoryID, false), cost); !paid {
 			resolution.rejectDeckOrderReason(order.playerID, order.order, "appeasement_insufficient_resources")
 			return
 		}
@@ -183,7 +183,7 @@ var appeasementMessageKeys = map[string]string{
 // simply ignores it (appeaseOrder.Apply).
 func ValidateAppeasements(game *models.GameState, balance assetgen.Balance, input OrdersInput) []InputError {
 	var found []InputError
-	if game == nil {
+	if game == nil || game.Phase() == models.TurnPhaseCandidacy {
 		return found
 	}
 	ctx := newResolutionContext(game, balance)

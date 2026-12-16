@@ -116,67 +116,41 @@ export const EngravedTerrainLayer = memo(function EngravedTerrainLayer({
 })
 
 /**
- * Border icons drawn in a 16-unit box centred on the origin. The frontier
- * runs along x; a cliff faces +y, towards the lower territory.
+ * Border icons drawn in a 16-unit box centred on the origin. Lakes are not
+ * icons: they are drawn as bodies of water (`LakeLayer`).
  */
-const BORDER_SYMBOL_PATHS: Record<
-  Exclude<ImpassableBorderKind, 'peaks'>,
-  { stroke?: string; fill?: string }
-> = {
-  river: {
-    stroke: 'M-7.5 0 Q-5.6 -2.2 -3.75 0 T0 0 T3.75 0 T7.5 0',
-  },
-  marsh: {
-    stroke:
-      'M-7 3 L-1.6 3 M1 3 L7 3 M-4.4 5.6 L4.6 5.6 M-4.4 1.6 L-6 -3.6 M-4.4 1.6 L-4.4 -5 M-4.4 1.6 L-2.8 -3.6 M0 1.6 L-1.6 -4.2 M0 1.6 L0 -5.8 M0 1.6 L1.6 -4.2 M4.4 1.6 L2.8 -3.6 M4.4 1.6 L4.4 -5 M4.4 1.6 L6 -3.6',
-  },
-  cliff: {
-    stroke: 'M-7.5 -2.5 L7.5 -2.5',
-    fill: 'M-7.2 -2.5 L-6 3.4 L-4.8 -2.5 Z M-3.6 -2.5 L-2.4 4.6 L-1.2 -2.5 Z M0 -2.5 L1.2 3.8 L2.4 -2.5 Z M3.6 -2.5 L4.8 4.8 L6 -2.5 Z',
-  },
+type MarshKind = Exclude<ImpassableBorderKind, 'mountains' | 'lake'>
+
+const BORDER_SYMBOL_PATHS: Record<MarshKind, string> = {
+  marsh:
+    'M-7 3 L-1.6 3 M1 3 L7 3 M-4.4 5.6 L4.6 5.6 M-4.4 1.6 L-6 -3.6 M-4.4 1.6 L-4.4 -5 M-4.4 1.6 L-2.8 -3.6 M0 1.6 L-1.6 -4.2 M0 1.6 L0 -5.8 M0 1.6 L1.6 -4.2 M4.4 1.6 L2.8 -3.6 M4.4 1.6 L4.4 -5 M4.4 1.6 L6 -3.6',
 }
 
 export const BORDER_SYMBOL_BOX = 16
 
-export function borderSymbolId(kind: ImpassableBorderKind): string {
+export function borderSymbolId(kind: MarshKind): string {
   return `border-symbol-${kind}`
 }
 
 /**
  * One impassable-border icon with its paper halo, so it stays legible over
- * the terrain symbols. The river is the only colored series.
+ * the terrain symbols.
  */
-export function BorderGlyph({
-  kind,
-  color,
-}: {
-  kind: Exclude<ImpassableBorderKind, 'peaks'>
-  color: string
-}) {
-  const { stroke, fill } = BORDER_SYMBOL_PATHS[kind]
-  const width = kind === 'river' ? 1.8 : 1.1
+export function BorderGlyph({ kind }: { kind: MarshKind }) {
+  const path = BORDER_SYMBOL_PATHS[kind]
+  const width = 1.1
   return (
     <g strokeLinecap="round" strokeLinejoin="round">
-      {stroke && (
-        <path d={stroke} fill="none" stroke={MAP_HALO} strokeWidth={width + 2.4} />
-      )}
-      {fill && <path d={fill} fill={MAP_HALO} stroke={MAP_HALO} strokeWidth={2.4} />}
-      {stroke && <path d={stroke} fill="none" stroke={color} strokeWidth={width} />}
-      {fill && <path d={fill} fill={color} />}
+      <path d={path} fill="none" stroke={MAP_HALO} strokeWidth={width + 2.4} />
+      <path d={path} fill="none" stroke={MAP_INK} strokeWidth={width} />
     </g>
   )
 }
 
-export function BorderSymbol({
-  kind,
-  color,
-}: {
-  kind: Exclude<ImpassableBorderKind, 'peaks'>
-  color: string
-}) {
+export function BorderSymbol({ kind }: { kind: MarshKind }) {
   return (
     <symbol id={borderSymbolId(kind)} overflow="visible">
-      <BorderGlyph kind={kind} color={color} />
+      <BorderGlyph kind={kind} />
     </symbol>
   )
 }

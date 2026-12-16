@@ -238,18 +238,18 @@ func (s *FirestoreStore) joinLobby(transaction *cloudfirestore.Transaction, acto
 	game.MemberUIDs = append(game.MemberUIDs, actorID)
 	game.Revision++
 	game.UpdatedAt = s.now().UTC()
-	var ranking []int
+	var private store.LobbyEntry
 	if step.Entry != nil {
-		ranking = step.Entry.SeedRanking
+		private = *step.Entry
 		if step.Entry.HouseName != "" {
 			game.HouseNames = withHouseName(game.HouseNames, actorID, step.Entry.HouseName)
 		}
-		if len(ranking) > 0 {
-			if err := s.writeSeedRanking(transaction, id, actorID, ranking); err != nil {
+		if len(private.SeedRanking) > 0 || !private.Arms.Empty() {
+			if err := s.writeLobbyEntry(transaction, id, actorID, private); err != nil {
 				return lobbyJoinResult{}, err
 			}
-			// The ranking was just written: the start reads it from here.
-			inputs.entries = withEntry(inputs.entries, actorID, store.LobbyEntry{SeedRanking: ranking})
+			// The entry was just written: the start reads it from here.
+			inputs.entries = withEntry(inputs.entries, actorID, private)
 		}
 	}
 	if !step.Final {
@@ -257,7 +257,7 @@ func (s *FirestoreStore) joinLobby(transaction *cloudfirestore.Transaction, acto
 			return lobbyJoinResult{}, err
 		}
 		s.recordWrites(1)
-		return lobbyJoinResult{snapshot: s.buildLobbySnapshot(actor, game, ranking), player: step.Slots[step.Seat].ID}, nil
+		return lobbyJoinResult{snapshot: s.buildLobbySnapshot(actor, game, private), player: step.Slots[step.Seat].ID}, nil
 	}
 	return s.startLobby(transaction, actor, game, step.Slots, inputs, step.Slots[step.Seat].ID)
 }
@@ -406,16 +406,12 @@ func (s *FirestoreStore) ConfirmLobby(ctx context.Context, actor store.Actor, id
 		if game.Phase != store.PhaseLobby {
 			return store.ErrGameStarted
 		}
-		var ranking []int
-		if game.FixedSeed == "" {
-			document, err := transaction.Get(lobbyRef(s.client, id, actorID))
-			s.recordReads(1)
-			if ranking, err = decodeSeedRanking(document, err); err != nil {
-				return err
-			}
+		private, err := s.readLobbyEntry(transaction, id, actorID)
+		if err != nil {
+			return err
 		}
 		if !game.AwaitingCreator {
-			result = lobbyJoinResult{snapshot: s.buildLobbySnapshot(actor, game, ranking), player: playerID}
+			result = lobbyJoinResult{snapshot: s.buildLobbySnapshot(actor, game, private), player: playerID}
 			return nil
 		}
 		slots := playerSlots(game.Players)
@@ -437,7 +433,7 @@ func (s *FirestoreStore) ConfirmLobby(ctx context.Context, actor store.Actor, id
 			return err
 		}
 		s.recordWrites(1)
-		result = lobbyJoinResult{snapshot: s.buildLobbySnapshot(actor, game, ranking), player: playerID}
+		result = lobbyJoinResult{snapshot: s.buildLobbySnapshot(actor, game, private), player: playerID}
 		return nil
 	})
 	if err != nil {
@@ -456,7 +452,7 @@ func withHouseName(names map[string]string, uid, name string) map[string]string 
 	return result
 }
 
-// readLobbyEntries reads the seed rankings of every member's lobby document,
+// readLobbyEntries reads the seed rankings and arms preferences of every member's lobby document,
 // by uid.
 func (s *FirestoreStore) readLobbyEntries(transaction *cloudfirestore.Transaction, id store.GameID) (map[string]store.LobbyEntry, error) {
 	entries := make(map[string]store.LobbyEntry)
@@ -474,7 +470,7 @@ func (s *FirestoreStore) readLobbyEntries(transaction *cloudfirestore.Transactio
 		if err := document.DataTo(&entry); err != nil {
 			return nil, fmt.Errorf("decode lobby entry %s: %w", document.Ref.Path, err)
 		}
-		entries[entry.UID] = store.LobbyEntry{SeedRanking: entry.SeedRanking}
+		entries[entry.UID] = entry.lobbyEntry()
 	}
 }
 
@@ -507,18 +503,26 @@ func (s *FirestoreStore) loadDisplayNames(transaction *cloudfirestore.Transactio
 	return names, nil
 }
 
-// writeSeedRanking records a member's seed ranking in their lobby document; an
-// empty ranking withdraws the vote.
-func (s *FirestoreStore) writeSeedRanking(transaction *cloudfirestore.Transaction, id store.GameID, uid string, ranking []int) error {
-	if ranking == nil {
-		ranking = []int{}
-	}
+// readLobbyEntry reads a member's own lobby document in the transaction (an
+// absent document is an empty entry).
+func (s *FirestoreStore) readLobbyEntry(transaction *cloudfirestore.Transaction, id store.GameID, uid string) (store.LobbyEntry, error) {
+	document, err := transaction.Get(lobbyRef(s.client, id, uid))
+	s.recordReads(1)
+	return decodeLobbyEntry(document, err)
+}
+
+// writeLobbyEntry records a member's whole private entry (seed ranking and arms
+// preferences) in their lobby document. The document is written as a whole, never
+// merged, so that a withdrawn or shortened list leaves nothing behind; callers
+// therefore write the entry they have just read and changed.
+func (s *FirestoreStore) writeLobbyEntry(transaction *cloudfirestore.Transaction, id store.GameID, uid string, entry store.LobbyEntry) error {
 	s.recordWrites(1)
-	return transaction.Set(lobbyRef(s.client, id, uid), map[string]any{
-		"schemaVersion": schemaVersion,
-		"uid":           uid,
-		"seedRanking":   ranking,
-	}, cloudfirestore.MergeAll)
+	return transaction.Set(lobbyRef(s.client, id, uid), lobbyDocument{
+		SchemaVersion: schemaVersion,
+		UID:           uid,
+		SeedRanking:   append([]int{}, entry.SeedRanking...),
+		Arms:          entry.Arms.Normalized(),
+	})
 }
 
 // writeStartedProjections writes, in the transaction, everything that follows
@@ -527,13 +531,14 @@ func (s *FirestoreStore) writeSeedRanking(transaction *cloudfirestore.Transactio
 func (s *FirestoreStore) writeStartedProjections(transaction *cloudfirestore.Transaction, game gameDocument, canonical canonicalDocument, state *models.GameState) error {
 	id := game.ID
 	revision := store.Revision(game.Revision)
-	views, err := s.viewProjections(id, game.Players, revision, state, game.UpdatedAt)
+	forecast := api.ForecastSupply(state, s.balance)
+	views, err := s.viewProjections(id, game.Players, revision, state, forecast, game.UpdatedAt)
 	if err != nil {
 		return err
 	}
 	var observer *observerDocument
 	if game.SpectatorUID != "" {
-		document, err := s.observerDocument(id, game.SpectatorUID, revision, state, game.UpdatedAt, max(0, game.Turn-1))
+		document, err := s.observerDocument(id, game.SpectatorUID, revision, state, forecast, game.UpdatedAt, max(0, game.Turn-1))
 		if err != nil {
 			return err
 		}
@@ -603,13 +608,9 @@ func (s *FirestoreStore) RenameHouse(ctx context.Context, actor store.Actor, id 
 			if err != nil {
 				return err
 			}
-			var ranking []int
-			if game.FixedSeed == "" {
-				document, err := transaction.Get(lobbyRef(s.client, id, uid))
-				s.recordReads(1)
-				if ranking, err = decodeSeedRanking(document, err); err != nil {
-					return err
-				}
+			private, err := s.readLobbyEntry(transaction, id, uid)
+			if err != nil {
+				return err
 			}
 			previous = pending
 			game.HouseNames = withHouseName(game.HouseNames, uid, pending)
@@ -618,7 +619,7 @@ func (s *FirestoreStore) RenameHouse(ctx context.Context, actor store.Actor, id 
 				return err
 			}
 			s.recordWrites(1)
-			snapshot := s.buildLobbySnapshot(actor, game, ranking)
+			snapshot := s.buildLobbySnapshot(actor, game, private)
 			lobbySnapshot = &snapshot
 			return nil
 		}
@@ -1014,8 +1015,7 @@ func (s *FirestoreStore) commitResolution(ctx context.Context, claim resolutionC
 		canonical.SubmittedUIDs = []string{}
 		canonical.Resolution = nil
 		canonical.UpdatedAt = updatedAt
-		game.Turn = report.State.Turn
-		game.Season = report.State.Season
+		game.setCalendar(report.State.Calendar())
 		game.YearCount = report.State.YearCount
 		game.Scores = scoreDocuments(engine.ComputeScores(report.State, s.balance))
 		game.Revision = canonical.Revision
@@ -1047,11 +1047,13 @@ func (s *FirestoreStore) commitResolution(ctx context.Context, claim resolutionC
 			Privacy:       privacyMap,
 			CreatedAt:     updatedAt,
 		}
+		forecast := api.ForecastSupply(report.State, s.balance)
 		views, err := s.viewProjections(
 			snapshot.ID,
 			game.Players,
 			store.Revision(canonical.Revision),
 			report.State,
+			forecast,
 			updatedAt,
 		)
 		if err != nil {
@@ -1073,6 +1075,7 @@ func (s *FirestoreStore) commitResolution(ctx context.Context, claim resolutionC
 				game.SpectatorUID,
 				store.Revision(canonical.Revision),
 				report.State,
+				forecast,
 				updatedAt,
 				rawReport.Turn,
 			)
@@ -1239,7 +1242,7 @@ func (s *FirestoreStore) Restore(ctx context.Context) ([]store.GameSnapshot, err
 var passthroughErrors = []error{
 	store.ErrRevisionConflict, store.ErrUnknownGame, store.ErrNotMember, store.ErrGameFull,
 	store.ErrInvalidInvitation, store.ErrInvitationInactive, store.ErrSpectator, store.ErrGameFinished,
-	store.ErrProfileNotFound, store.ErrGameNotStarted, store.ErrGameStarted, store.ErrInvalidSeedRanking,
+	store.ErrProfileNotFound, store.ErrGameNotStarted, store.ErrGameStarted, store.ErrInvalidSeedRanking, store.ErrInvalidArmsPreferences,
 	store.ErrInvalidCandidate, store.ErrNameLocked, store.ErrHouseNameTaken, store.ErrInvalidDisplayName,
 	store.ErrResolutionEngaged, errNotDue,
 }
@@ -1454,10 +1457,13 @@ func progressFromUIDs(game gameDocument, state *models.GameState, uids []string)
 	})
 }
 
-// SetSeedVote records the actor's ranking of the candidate seeds while the
-// lobby is open; an empty ranking withdraws the vote. The vote lives in the
-// backend-only lobby document, never on the member-readable game document.
-func (s *FirestoreStore) SetSeedVote(ctx context.Context, actor store.Actor, id store.GameID, ranking []int) (store.GameSnapshot, error) {
+// updateLobbyEntry is the transaction shared by the lobby edits of a member's
+// private entry (the seed vote, the arms preferences): it checks the actor is a
+// member of a game whose lobby is open, reads their lobby document, lets change
+// validate and edit the entry, writes it back and returns the member's view.
+// Read budget: the game document and the member's own lobby document, one
+// write; the lobby documents of the other members are never read.
+func (s *FirestoreStore) updateLobbyEntry(ctx context.Context, actor store.Actor, id store.GameID, change func(*store.LobbyEntry) error) (store.GameSnapshot, error) {
 	if err := s.requireClient(); err != nil {
 		return store.GameSnapshot{}, err
 	}
@@ -1485,16 +1491,38 @@ func (s *FirestoreStore) SetSeedVote(ctx context.Context, actor store.Actor, id 
 		if game.Phase != store.PhaseLobby {
 			return store.ErrGameStarted
 		}
-		if err := store.ValidateSeedRanking(ranking, s.balance.SeedCandidateCount()); err != nil {
+		private, err := s.readLobbyEntry(transaction, id, uid)
+		if err != nil {
 			return err
 		}
-		snapshot = s.buildLobbySnapshot(actor, game, ranking)
-		return s.writeSeedRanking(transaction, id, uid, ranking)
+		if err := change(&private); err != nil {
+			return err
+		}
+		snapshot = s.buildLobbySnapshot(actor, game, private)
+		return s.writeLobbyEntry(transaction, id, uid, private)
 	})
 	if err != nil {
 		return store.GameSnapshot{}, wrapTransactionResult(err)
 	}
 	return snapshot, nil
+}
+
+// SetSeedVote records the actor's ranking of the candidate seeds while the
+// lobby is open; an empty ranking withdraws the vote. The vote lives in the
+// backend-only lobby document, never on the member-readable game document.
+func (s *FirestoreStore) SetSeedVote(ctx context.Context, actor store.Actor, id store.GameID, ranking []int) (store.GameSnapshot, error) {
+	return s.updateLobbyEntry(ctx, actor, id, func(entry *store.LobbyEntry) error {
+		return entry.SetSeedVote(ranking, s.balance.SeedCandidateCount())
+	})
+}
+
+// SetArmsPreferences records the actor's arms preferences while the lobby is
+// open; empty preferences withdraw them. Like the vote they live in the
+// backend-only lobby document, never on the member-readable game document.
+func (s *FirestoreStore) SetArmsPreferences(ctx context.Context, actor store.Actor, id store.GameID, preferences store.ArmsPreferences) (store.GameSnapshot, error) {
+	return s.updateLobbyEntry(ctx, actor, id, func(entry *store.LobbyEntry) error {
+		return entry.SetArms(preferences)
+	})
 }
 
 // JoinPreview describes a game to a member or to the holder of its invitation

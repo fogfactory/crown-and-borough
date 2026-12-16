@@ -1,8 +1,6 @@
 package engine
 
 import (
-	"fmt"
-
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/engine/orders"
 	"github.com/fogfactory/crown-and-borough/internal/i18n"
@@ -69,7 +67,6 @@ func previewChainWarnings(game *models.GameState, balance assetgen.Balance, play
 		if !found || noble.OwnerID != playerID || orders.ValidateReceivingArmyOwnership(working, chain, playerID) != nil {
 			continue
 		}
-		warnings = append(warnings, deprecatedOrderWarnings(playerID, models.NobleCode(noble.Code), chain)...)
 		if army == nil || targets[army.ID] != 1 {
 			continue
 		}
@@ -142,18 +139,12 @@ func orderWarnings(ctx *resolutionContext, playerID models.PlayerID, army models
 			return inapplicable("pillage_no_infrastructure", i18n.WarningPillageNoInfra, territory)
 		case "ruined_infrastructure":
 			return inapplicable("pillage_ruin", i18n.WarningPillageRuin, territory)
-		case "transfer_source_not_controlled":
-			return inapplicable("transfer_source_lost", i18n.WarningTransferSourceLost, territory)
-		case "invalid_transfer_destination", "transfer_target_occupied":
+		case "invalid_transfer_destination":
 			return inapplicable("transfer_destination", i18n.WarningTransferDestination, territory)
-		case "transfer_path_blocked":
-			if isSubmitted {
-				// Already refused at submission.
-				return nil
-			}
-			return inapplicable("transfer_blocked", i18n.WarningTransferBlocked, territory)
-		case "invalid_disperse_noble_assignment", "invalid_maneuver_noble_assignment":
-			return inapplicable("disperse_nobles", i18n.WarningDisperseNobles, territory)
+		case "transfer_out_of_range":
+			return inapplicable("transfer_out_of_range", i18n.WarningTransferOutOfRange, territory)
+		case "invalid_maneuver_noble_assignment":
+			return inapplicable("maneuver_nobles", i18n.WarningManeuverNobles, territory)
 		}
 		return nil
 	}
@@ -168,14 +159,42 @@ func orderWarnings(ctx *resolutionContext, playerID models.PlayerID, army models
 		if ctx.famished[army.ID] {
 			return inapplicable("starving_transfer", i18n.WarningStarvingTransfer, territory)
 		}
-	case models.OrderTypeDisperse:
-		if order.Liaison == models.LiaisonModeLoop && len(order.TargetIDs) > army.Size {
-			return inapplicable("disperse_too_many", i18n.WarningDisperseTooMany, territory, len(order.TargetIDs), army.Size)
-		}
+		return transferInterceptionWarnings(ctx, playerID, army, isSubmitted, noble, line)
 	case models.OrderTypeSupport:
 		return supportWarnings(ctx, playerID, army, record, isSubmitted, noble, line)
 	}
 	return nil
+}
+
+// transferInterceptionWarnings tells, for a transfer that can run, which armies
+// of other houses stand on its route as the positions of the start of the turn
+// stand: the first of them would take the stock (see interceptionCells). The
+// army may move before the transfer resolves, so it only warns.
+func transferInterceptionWarnings(ctx *resolutionContext, playerID models.PlayerID, army models.Army, isSubmitted bool, noble models.NobleCode, line int) []PreviewWarning {
+	intent := ctx.transfers[army.ID]
+	if intent == nil {
+		return nil
+	}
+	cells := ctx.interceptionCells(intent.path, playerID, intent)
+	if len(cells) == 0 {
+		return nil
+	}
+	if !isSubmitted {
+		line = 0
+	}
+	holder := ctx.currentArmyAt(cells[0])
+	return []PreviewWarning{newPreviewWarning(playerID, noble, line, "transfer_interceptable", i18n.WarningTransferInterceptable,
+		string(army.TerritoryID), string(cells[0]), ctx.playerName(holder.OwnerID))}
+}
+
+// playerName is the display name of a player, the identifier when unknown.
+func (ctx *resolutionContext) playerName(playerID models.PlayerID) string {
+	for _, player := range ctx.state.Players {
+		if player.ID == playerID {
+			return player.Name
+		}
+	}
+	return string(playerID)
 }
 
 // inapplicableOrder is the warning of an order that cannot run. On a submitted
@@ -253,18 +272,15 @@ func knownOrder(ctx *resolutionContext, playerID models.PlayerID, army models.Ar
 	return &record.order, true
 }
 
-// armyMoves reports whether the order of an army of the player moves it: an
-// attack, a join or a dispersion that can run. An army without an order, or
-// holding, supporting, pillaging or transferring, stays on its territory.
+// armyMoves reports whether the order of an army of the player moves it during
+// the combats: an attack that can run. An army without an order, or
+// supporting, pillaging or transferring, stays on its territory, and a
+// maneuver only leaves once the combats are settled.
 func armyMoves(record *orderRecord) bool {
 	if record == nil || record.outcome == OutcomeInvalid || record.outcome == OutcomeFailure {
 		return false
 	}
-	switch record.order.Type {
-	case models.OrderTypeAttack, models.OrderTypeJoin, models.OrderTypeDisperse:
-		return true
-	}
-	return false
+	return record.order.Type == models.OrderTypeAttack
 }
 
 // chainKnownTo reports whether playerID has learned the chain under way of
@@ -293,14 +309,8 @@ func orderSymbol(orderType models.OrderType) string {
 		return "A"
 	case models.OrderTypeSupport:
 		return "S"
-	case models.OrderTypeHold:
-		return "H"
-	case models.OrderTypeJoin:
-		return "J"
 	case models.OrderTypePillage:
 		return "P"
-	case models.OrderTypeDisperse:
-		return "D"
 	case models.OrderTypeManeuver:
 		return "M"
 	case models.OrderTypeTransfer:
@@ -334,32 +344,6 @@ func rejectedWinterWarnings(playerID models.PlayerID, lines []WinterLinePreview,
 			Level:      level,
 		}
 		warnings = append(warnings, warning)
-	}
-	return warnings
-}
-
-// deprecatedOrderWarnings flags every line of a submitted chain that uses a
-// deprecated order (H, J, D), with the maneuver (M) that replaces it. Unlike
-// the other warnings it checks all the lines, since it depends on the syntax
-// only.
-func deprecatedOrderWarnings(playerID models.PlayerID, noble models.NobleCode, chain models.Chain) []PreviewWarning {
-	var warnings []PreviewWarning
-	for _, order := range chain.Orders {
-		var example string
-		switch order.Type {
-		case models.OrderTypeHold:
-			example = fmt.Sprintf("%s M %s+", order.PositionID, order.PositionID)
-		case models.OrderTypeJoin:
-			example = fmt.Sprintf("%s M %s+", order.PositionID, order.TargetIDs[0])
-		case models.OrderTypeDisperse:
-			example = fmt.Sprintf("%s M", order.PositionID)
-			for _, targetID := range order.TargetIDs {
-				example += " " + string(targetID)
-			}
-		default:
-			continue
-		}
-		warnings = append(warnings, newPreviewWarning(playerID, noble, order.Line, "deprecated_order", i18n.WarningDeprecatedOrder, orderSymbol(order.Type), example))
 	}
 	return warnings
 }

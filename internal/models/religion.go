@@ -60,7 +60,7 @@ func (k ElectionKind) IsValid() bool {
 type ExcommunicationReason string
 
 const (
-	// ExcommunicationExOfficio is automatic (a revealed chevalier d'Éon or
+	// ExcommunicationExOfficio is automatic (a revealed D'Éon or
 	// Sorcière): it is not counted in the pope's limits and cannot be lifted.
 	ExcommunicationExOfficio ExcommunicationReason = "ex_officio"
 	// ExcommunicationPapal is pronounced by the pope and ends with the pope's

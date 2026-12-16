@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
+	"github.com/fogfactory/crown-and-borough/internal/models/modelstest"
 )
 
 // claimTestState: P1's man HUG (N1) is married to P2's woman ANN (N2) since
@@ -153,8 +154,8 @@ func TestBastardDignityOnHeirVoidsClaimButNotOnParent(t *testing.T) {
 
 func TestClaimAgainstMarriedEonUnmasksHerAndVoidsTheClaim(t *testing.T) {
 	state := claimTestState(t)
-	// ANN (N2), married to HUG, is secretly a chevalier d'Éon.
-	state.Nobles[1].Dignities = []models.Dignity{models.DignityChevalierDEon}
+	// ANN (N2), married to HUG, is secretly a D'Éon.
+	state.Nobles[1].Dignities = []models.Dignity{models.DignityDEon}
 	resolution := resolveNobleDeckWinter(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {claimSheetOrder("O1", "KID", "ANN")}})
 	if reasons := rejectionReasons(resolution.Events); len(reasons) != 0 {
 		t.Fatalf("rejections = %v, want none", reasons)
@@ -200,8 +201,8 @@ func TestMarriageCoveringBounds(t *testing.T) {
 func claimDeathState(t *testing.T) *models.GameState {
 	t.Helper()
 	state := effectTestState()
-	state.Territories = append(state.Territories, models.Territory{ID: "CCC", Name: "CCC", Terrain: models.TerrainPlain, Adjacencies: []models.TerritoryID{"BBB"}})
-	state.Territories[1].Adjacencies = append(state.Territories[1].Adjacencies, "CCC")
+	state.Territories = append(state.Territories, models.Territory{ID: "CCC", Name: "CCC", Terrain: models.TerrainPlain, Borders: modelstest.PlainBorders("BBB")})
+	state.Territories[1].Borders = append(state.Territories[1].Borders, models.Border{ID: "CCC", Kind: models.BorderNone})
 	state.TerritoryStates["CCC"] = models.TerritoryState{}
 	// One plague region per territory: only the lord on AAA dies.
 	state.Regions = []models.Region{
@@ -364,7 +365,7 @@ func outsideWinterTwoPlayerState(t *testing.T) *models.GameState {
 	state := actionSeasonClaimState(t)
 	// A second living player keeps the game from being finished.
 	state.Territories = append(state.Territories, territory("BBB", "Bbb", "AAA"))
-	state.Territories[0].Adjacencies = append(state.Territories[0].Adjacencies, "BBB")
+	state.Territories[0].Borders = append(state.Territories[0].Borders, models.Border{ID: "BBB", Kind: models.BorderNone})
 	state.Armies = append(state.Armies, models.Army{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 1})
 	state.TerritoryStates["BBB"] = models.TerritoryState{Army: armyPointer("A2")}
 	state.NextArmyID = 3
@@ -384,7 +385,7 @@ func TestResolveTurnAcceptsCardOrdersOfTheSpecialBoxOutsideWinter(t *testing.T) 
 
 func TestResolveTurnRejectsTheWinterSheetOutsideWinter(t *testing.T) {
 	state := outsideWinterTwoPlayerState(t)
-	for _, line := range []string{"C N KID ANN", "C M AAA", "R T AAA", "T N", "D C CLM"} {
+	for _, line := range []string{"C N KID ANN", "C M AAA", "R T AAA"} {
 		_, err := ResolveTurn(state, testBalance(), OrdersInput{Winter: []WinterSubmission{{Player: "P1", Lines: line}}})
 		var inputErrors *InputErrors
 		if !errors.As(err, &inputErrors) {

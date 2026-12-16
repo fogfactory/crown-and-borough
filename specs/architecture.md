@@ -159,8 +159,10 @@ La carte est statique pour une partie et commune à tous les clients :
       "terrain": "plain",
       "village": true,
       "points": [[0, 0], [100, 0], [100, 80]],
-      "adjacencies": ["BOI"],
-      "impassable": ["FOU"]
+      "borders": [
+        { "id": "BOI", "kind": "none" },
+        { "id": "FOU", "kind": "marsh" }
+      ]
     }
   ],
   "regions": [
@@ -171,20 +173,33 @@ La carte est statique pour une partie et commune à tous les clients :
       "territories": ["ROS", "BOI"]
     }
   ],
+  "referenceMeanTerritoryArea": 13472.5,
   "cornerContacts": [
-    { "point": [100, 80], "between": ["BOI", "FOU"] }
+    { "point": [100, 80], "between": ["BOI", "FOU"], "kind": "lake" }
   ]
 }
 ```
 
 - `regions[].name` est le nom de l'évêché : la commune de son chef-lieu ;
 - `cornerContacts` liste les sommets où deux territoires se touchent sans
-  frontière commune (aucune arête partagée, ni adjacence ni frontière
-  infranchissable) : la carte y pose une icône de non-adjacence ;
+  arête commune. Chaque paire est aussi une entrée de `borders` des deux
+  territoires, de `kind` `lake` (manœuvre possible, un raccourci) ou
+  `mountains` (rien ne passe) ; `kind` du contact est le plus restrictif des
+  paires du sommet, et la carte y pose un petit lac ou une montagne ;
+- `referenceMeanTerritoryArea` est la surface moyenne d'un territoire (en px²
+  de carte) pour laquelle sont dessinés les marqueurs, étiquettes et icônes :
+  le front en déduit leur échelle sur une carte plus ou moins dense. Absent
+  des cartes antérieures au champ (le front suppose alors 1000 x 700 px,
+  52 territoires) ;
 - `points` décrit le polygone SVG ;
-- `adjacencies` contient les frontières géométriques franchissables ;
-- `impassable` contient les frontières géométriques infranchissables ;
-- les deux listes sont triées, symétriques et disjointes ;
+- `borders` contient la frontière géométrique avec chaque voisin, étiquetée
+  par son `kind` (voir [frontieres.md](frontieres.md)) : `none` autorise
+  l'attaque, le soutien et la manœuvre ; `marsh` le soutien et la manœuvre ;
+  `lake` la manœuvre seule ; `mountains` rien. Le serveur fixe l'étiquette une
+  fois ; le front dessine d'après elle et le moteur en déduit les voisins par
+  ordre ;
+- la liste est triée par code et symétrique (la même étiquette des deux
+  côtés) ;
 - `village` décrit le point de génération, aussi bien pour un chef-lieu que
   pour le village dédié d'un territoire de départ : les deux sont des
   infrastructures identiques dans `map.json` et `state.json` ; seul
@@ -288,8 +303,9 @@ le plus haut). Un noble au cachot ou excommunié ne vote pas et n'exerce pas
 ses titres ; le cachot se lit sur `status`, l'excommunication dans
 `excommunicated`.
 
-`projectedIncome` est le revenu territorial (`territory_income` +
-`village_income` éventuel) que rapporterait ce joueur ou ce territoire au
+`projectedIncome` est la rente seigneuriale ou le revenu d'occupation (bonus de
+village et de capitale de fief éventuels, noble requis pour l'occupation, voir
+[economie.md](economie.md#rente-seigneuriale-et-revenu-doccupation)) que rapporterait ce joueur ou ce territoire au
 prochain tour d'action, calamité déjà annoncée pour la saison comprise
 (famine, mauvais temps) ; les cartes bonus du brouillon du joueur n'y figurent
 que via `GET …/projection` ; il vaut `0` en hiver. Le revenu
@@ -300,15 +316,14 @@ tel qu'il serait **si aucune armée ne bougeait d'ici la résolution**, sans
 anticiper l'effet des ordres en cours de rédaction sur les captures de
 territoire.
 `incomeDestination` est le territoire qui recevra ce revenu (la capitale du
-joueur, à défaut le château contrôlé le plus proche, à défaut le village
+fief ou du joueur, à défaut le château contrôlé le plus proche, à défaut le village
 contrôlé le plus proche) ; il est absent si le revenu est perdu faute de
-destination. `projectedMillIncome` est la somme de la production que
+destination. `projectedMillIncome` est la somme de la production physique que
 recevront les propres installations de ce joueur (ses châteaux, villages et
-moulins isolés) au même tour ; distincte de `projectedIncome` car un moulin ne
-passe pas par la capitale et, depuis
-[#195](https://github.com/fogfactory/crown-and-borough/issues/195), ne
-crédite plus qu'une seule destination (voir la section Moulins) ; il vaut `0`
-en hiver.
+moulins dont la production reste sur place) au même tour ; distincte de
+`projectedIncome` car la production physique ne passe pas par la capitale et
+ne crédite qu'une seule destination (voir « Moulin » dans
+[economie.md](economie.md#moulin)) ; il vaut `0` en hiver.
 
 `forecastEffects` explique les écarts de ces projections : la liste (vide en
 hiver) des effets météo qu'elles appliquent, par région et triée par région —
@@ -316,8 +331,8 @@ hiver) des effets météo qu'elles appliquent, par région et triée par région
 et `bad_weather_canceled` (annulée par une carte Récolte abondante ou Beau
 temps), `abundant_harvest` et `fair_weather` (bonus). `income` et `rations`
 donnent, pour le joueur qui consulte, ce que l'effet lui retire (négatif) ou lui
-ajoute (positif) dans la région : revenu des territoires, villages et moulins
-qu'il contrôle, et rations de terrain ; ils sont absents pour une calamité
+ajoute (positif) dans la région : rente, revenu d'occupation, production des villages et des
+moulins qu'il contrôle, et rations de terrain ; ils sont absents pour une calamité
 annulée. `GET /api/games/{id}/projection?special=…` renvoie le même corps avec
 les cartes bonus du brouillon.
 
@@ -332,10 +347,51 @@ joueur.
 `millProduction` et `millDestination` ne sont présents que sur la case d'un
 moulin : `millProduction` est sa production projetée (harmonisée avec la
 météo, calamité annoncée comprise ; cartes bonus du brouillon via `GET …/projection`), et
-`millDestination` le territoire qui la recevra (le château adjacent du même
-contrôleur, sinon le village adjacent du même contrôleur, sinon le moulin
-lui-même). `millDestination` est donc identique à `id` lorsque le moulin est
-isolé.
+`millDestination` le territoire qui la recevra (le village actif le plus
+proche, sinon le château actif le plus proche, de même allégeance, à au plus
+`supply_range` cases sans traverser une armée adverse, le départage se faisant
+au trigramme ; une armée adverse peut occuper la case d'arrivée, dont le stock
+revient alors à l'occupant ; sinon le moulin lui-même). `millDestination` est donc identique à
+`id` lorsque le moulin produit sur sa propre case.
+
+`supplyGrid` alimente les couches de carte « grille » et « lignes de
+ravitaillement » ([economie.md](economie.md#couches-de-carte)) ; il porte les
+données de **tous** les joueurs, rejoue la production et l'allocation de la
+résolution sur les positions actuelles (comme `projectedConsumption`) et est
+absent en hiver :
+
+- `grids` : `{ owner, nodes, cells, links }`, une entrée par grille connexe ;
+  `nodes` (châteaux, villages, dépôts, capitale) et `cells` (les nœuds et les
+  territoires nus qui les relient) sont des trigrammes triés, `links` des liens
+  `{ a, b, via? }` entre nœuds (chaque lien une fois, `a < b` ; `via` liste, de
+  `a` à `b`, les territoires de la chaîne d'au plus `supply_range` cases qui les
+  joint ; un lien dont les segments sont déjà couverts par des liens plus courts
+  n'est pas listé ; chaque chaîne de même longueur entre les mêmes nœuds donne un lien) ;
+- `inactive` : les liens `{ a, b, via? }` entre le nœud d'un joueur et celui d'un
+  autre joueur ou une place neutre à au plus `supply_range` cases, sans autre
+  nœud entre eux ; Le stock d'un nœud est `resources` du
+  territoire ;
+- `cuts` : `{ owner, node, by, isNode, neighbors }`, une case qui appartiendrait
+  à la grille de `owner` sans l'armée de `by` qui l'occupe (`isNode` : elle porte
+  un nœud, qui reste un nœud de `owner` hors de toute grille ; `neighbors` : les
+  territoires voisins sur les chaînes interrompues) ;
+- `mills` : `{ mill, destination }`, un par moulin (même valeur que
+  `millDestination`) ;
+- `lines` : `{ owner, army, need, missing, draws, cuts }`, une entrée par armée
+  qui prélève, manque de rations, a une ligne coupée ou a un stock à portée ;
+  `army` est la case de l'armée, `need` les rations qu'elle demande à la grille
+  (0 si la ration locale suffit : `draws` porte alors un prélèvement nul sur le
+  stock le plus proche) et `missing` la part que les stocks à portée ne couvrent
+  pas. `draws` liste
+  `{ source, amount, path }` (le stock entamé, les rations prises et la route
+  de `source` à l'armée) ; `cuts` liste `{ source, at, path }` : un stock qui
+  serait atteint si les armées adverses étaient ignorées mais ne l'est pas, `at`
+  étant la case adverse qui bloque et `path` la route de `source` jusqu'à `at`.
+
+Un ordre de transfert (`type: "transfer"`) porte `path`, la route de la case
+émettrice à la destination ; elle est calculée par le moteur à chaque
+projection (ordres d'une chaîne enregistrée ou d'un brouillon), jamais stockée
+avec l'ordre.
 
 Une entrée d'`infrastructures` ne porte `fortified: true` que sur un village
 fortifié par `C C` (economie.md#village-fortifié) ; le champ est absent
@@ -394,13 +450,35 @@ mauvais temps. La carte se contente de dessiner ces tronçons.
 `capitalTerritory` désigne le territoire du château actuellement choisi comme
 capitale par le joueur ; le champ est absent lorsqu'il n'a pas de capitale.
 
-`color` est la teinture héraldique du siège et `arms` ses armoiries générées
-à la création de la partie ([charte-graphique.md](charte-graphique.md#joueurs)) :
-`field` vaut `gules`, `azure`, `vert`, `purpure`, `sable`, `tenne`, `celeste`
-ou `murrey` ; `metal` vaut `or` ou `argent` ; `charge` vaut `bend`, `fess`,
-`chevron`, `cross`, `saltire`, `pale`, `chief` ou `bordure`. Le champ est
-absent pour une partie créée sans armoiries : l'interface dessine alors un
-champ plein de la couleur du joueur.
+`color` est toujours la couleur hexadécimale de la teinture du champ de la maison
+(`engine.TinctureColor(arms.field)`, sans autre source : `engine.SeatPlayer` la
+en déduit, pour un siège hotseat comme pour des armoiries résolues) et `arms` ses
+armoiries, publiées à la création de la partie
+([charte-graphique.md](charte-graphique.md#joueurs)) ; le front ne les
+recalcule jamais. `field` est l'une des douze teintures : `gules`, `azure`,
+`vert`, `purpure`, `sable`, `tenne`, `celeste`, `murrey`, `pers`, `rose`,
+`sanguine`, `turquoise` (`store`/`engine` : `models.Tinctures()`,
+`engine.TinctureColor`). `metal` vaut `or` ou `argent`. `charge` vaut `bend`,
+`fess`, `chevron`, `cross`, `saltire`, `pale`, `chief`, `bordure`, `canton`,
+`pile`, `lozenge` ou `pall` ; il est **absent** pour une maison sans pièce
+(une seule par partie online). `meuble` vaut `lion`, `eagle`, `stag`,
+l'un des vingt-deux ids `eagle`, `hawk`, `steelwing`, `dove`, `ermine`, `bat`,
+`fleur_de_lis`, `bowen_knot`, `triquetra`, `gothic_cross`, `scales`,
+`horseshoe`, `cornucopia`, `barbed_sun`, `lion`, `dragon`, `stag`, `wolf`,
+`bear`, `boar`, `unicorn`, `tower` ; il est absent pour une maison sans meuble,
+peut être partagé par plusieurs maisons, et se dessine sur l'écu seulement.
+`metal` est toujours présent : le métal déduit du champ, couleur de la pièce
+par défaut. `chargeColor` (`or`, `argent` ou un id de teinture) n'est présent
+que si la pièce est dessinée d'une autre couleur que `metal` (il n'est jamais
+égal au champ) ; absent, la pièce prend `metal`. `meubleColor` (même
+domaine que `chargeColor`, jamais égal au champ) n'est présent que pour une
+maison qui a un meuble dessiné d'une autre couleur que `metal` ; absent, le
+front prend `metal`. Les armoiries d'une partie hotseat n'ont ni l'un ni l'autre. Le champ `arms`
+est absent pour une partie créée sans armoiries : l'interface dessine alors un
+champ plein de la couleur du joueur. Les catalogues ne sont pas servis par
+l'API : les identifiants ci-dessus et leur dessin
+(charte graphique) sont le contrat, et les valeurs des préférences du salon
+en sont tirées.
 
 `fiefs` liste les fiefs constitués (voir [titres.md](titres.md)). Un fief est
 adressé par sa capitale (`capital`) ; **aucun identifiant interne** n'est
@@ -410,7 +488,7 @@ constitution, capitale en premier. `holder` est le code du noble titulaire, ou
 absent lorsque le fief est vacant. `crown` vaut `true` pour un fief de la
 couronne (vacant, revenu à la couronne, voir [politique.md](politique.md)).
 `projectedIncome` somme le revenu
-territorial prévisionnel (`engine.ForecastTerritoryIncome`) de tous les
+prévisionnel (rente seigneuriale) (`engine.ForecastTerritoryIncome`) de tous les
 membres du fief, capitale comprise : la projection du fief lui-même, distincte
 de celle de la seule case capitale.
 
@@ -435,6 +513,59 @@ développement. La politique de divulgation est la suivante :
 Le filtrage de cette vue est fait côté serveur, avec l'identité du joueur. Le
 front ne reçoit jamais les détails masqués et ne fait qu'afficher la variante
 retournée par l'API.
+
+### Appel aux candidatures (calendrier et contrat)
+
+Avant un hiver où une élection est ouverte et où un noble au moins peut se
+présenter, le moteur insère un tour, l'**appel aux candidatures**
+([hiver.md](hiver.md#appel-aux-candidatures)). `GameState` porte :
+
+- `ElectionCall` (`electionCall`) : le registre figé des élections convoquées
+  (`turn` de l'appel, puis `elections[]` : `kind`, et pour un évêché `region` et
+  `seat`, le village seed que nomment les ordres), conservé jusqu'à la fin de
+  l'hiver suivant ;
+- `Candidacies` (`candidacies`) : les candidatures déclarées (`kind`, `region`,
+  `noble`, `player`), publiques et définitives ; effacées avec `ElectionCall` à
+  la fin de l'hiver ;
+- `CandidacyTurns` (`candidacyTurns`) : le nombre d'appels commencés. `Turn`
+  avance à chaque appel (c'est un vrai tour : échéance, rythme, scellement,
+  révision), mais l'**index du calendrier** `CalendarTurn()` = `Turn` −
+  `CandidacyTurns`, plus 1 pendant l'appel lui-même, ne le compte pas. `Year()`
+  et `SeasonForTurn` se lisent sur `CalendarTurn()` : l'appel porte la saison
+  (`winter`) et l'année de l'hiver qu'il précède, et `yearCount` ne compte aucun
+  appel.
+
+  La position dans le calendrier est **un seul type**, `models.CalendarPosition`
+  (`GameState.Calendar()`) : `turn` (absolu, clé des stockages Firestore),
+  `calendarTurn`, `year`, `season` et `phase`. `phase` (`models.TurnPhase`,
+  `GameState.Phase()`) vaut `regular` (printemps, été, automne), `candidacy`
+  (`ElectionCall.turn == turn` ; la saison reste `winter`) ou `winter` (l'hiver
+  réel) : c'est elle, et non `season == winter`, que testent les gardes « vrai
+  hiver ». Ajouter un tour inséré ou un champ de calendrier se règle à cet
+  endroit. La même structure est reprise telle quelle (aplatie) par l'état
+  (`GET /state`), le détail et la liste des parties, le document de partie
+  Firestore, l'en-tête d'un rapport et le `turn` d'un message de chat, par les
+  notifications et le webhook Discord et par le client `botleague`. Le front
+  nomme l'appel « Appel aux candidatures » (`turnLabel`) au lieu de lui
+  donner un numéro.
+
+`Resolve` d'un appel (`resolveCandidacyTurn`) ne change que `Candidacies`, `Turn`
+et le calendrier ; sa feuille (`winter`) n'accepte que des lignes `K`, les
+chaînes et les ordres `special` sont rejetés (`candidacy_turn_only`).
+`CandidacyEligibleHouses` donne les maisons attendues ; les autres n'ont pas à
+sceller.
+
+Contrat HTTP : la liste des parties, le détail, `GET /state`, les réponses de
+`POST /orders` et `POST /resolve` et le document de partie Firestore portent
+la position du calendrier (`turn`, `calendarTurn`, `year`, `season`, `phase`) ;
+dans le document Firestore, la phase du tour est sous la clé `turnPhase`
+(`phase` y désigne le cycle de vie de la partie, `lobby` ou `started`) ;
+`year` est l'année du calendrier du tour courant. `state.json` porte `candidacies`
+(`kind`, `region`, `noble`, `nobleName`, `owner`), publics ; `openElections`
+annonce les élections convoquées pendant l'appel. Le rapport de tour de l'appel
+porte `candidacies` (tableau, vide hors appel). Le rapport d'hiver porte `elections[]`, publiques pour tous les lecteurs : `candidates` (le total de voix par candidat) et `ballots` (qui a voté pour qui : `player`, `noble`, `voices`, sans `noble` pour une maison qui détient des voix et ne vote pour personne). Les messages de chat portent
+la position du calendrier dans `turn` ; les notifications et le webhook Discord nomment le tour
+« appel aux candidatures » (`{season}`).
 
 ### Vues privées des rapports
 
@@ -482,6 +613,14 @@ Le rapport porte enfin `noOrders` (toujours un tableau, vide à défaut ; un
 ancien rapport sans le champ se relit `[]`) : les maisons attendues
 (`turn.Progress`) qui n'avaient aucun ordre scellé à la résolution, donc qui ont
 joué sans ordres. Liste publique, sans filtrage par la projection.
+
+Le rapport porte aussi `spiedHands` (toujours un tableau, vide à défaut ; un
+ancien rapport sans le champ se relit `[]`) : pour chaque joueur qui détient en
+otage une Espionne du lecteur, sa main à la fin du tour (`player`,
+`specialHand` : les genres de cartes spéciales, `nobleHand` : les cartes du
+deck de nobles, de même forme que `nobleHand` de l'état). Le moteur conserve
+les mains de toutes les Espionnes ; la projection ne garde que celles du
+lecteur, et l'observateur n'en reçoit aucune. La vue d'état ne les porte pas.
 
 La connaissance privée ne doit pas être déduite uniquement de l'état courant.
 Le serveur conserve des métadonnées par partie, joueur, chaîne et combat. Le
@@ -657,10 +796,11 @@ global lorsqu'une autre partie est déjà active.
 | `GET` | `/api/games/{id}` | Renvoie le statut, les slots, le tour et la saison ; le code d'invitation est privé au créateur. `discordWebhook` (booléen) dit si la partie annonce sur un webhook Discord, pour que chaque joueur le sache ; l'URL n'est jamais exposée. `rhythm` et `turnDeadline` (UTC, RFC 3339) y figurent quand la partie a un rythme et un tour en cours. |
 | `POST` | `/api/games/{id}/house-name` | Corps : `{ "name": "..." }`. Nomme la maison du joueur connecté (même normalisation que le nom affiché, 1 à 32 caractères). Dans le salon (`started: false`) le nom est seulement enregistré, sans message ; une fois la partie commencée il renomme la maison (slot et joueur de l'état, révision incrémentée, vues Firestore rafraîchies) et écrit dans le salon public un message système (`kind: "house_renamed"`, `body` = nouveau nom, `previousName`, auteur = la maison, sans limite de débit ni notification email). Le nom doit différer, sans tenir compte de la casse, de celui des autres maisons (`409 house_name_taken`) ; il se change tant que la maison n'a rien soumis (`PlayerSlot.NameLocked`, exposé en `nameLocked`, posé par la première soumission ; ensuite `409 house_name_locked`) ; `400 invalid_house_name`. Réponse : le détail de la partie et le slot `player` (vide dans le salon). |
 | `POST` | `/api/games/{id}/confirm` | Confirmation du créateur (voir « Confirmation du créateur »). Réponse : comme `join` ; la partie démarre si tous les slots sont pris. |
+| `PUT` | `/api/games/{id}/arms-preferences` | Corps : `{ "tinctures": ["pers", "rose"], "tincturesLast": ["gules"], "charges": ["none", "bend"], "chargesLast": ["pale"], "chargeColor": "pers", "meuble": "lion", "meubleColor": "or" }`, `tinctures` et `charges` (listes classées), `tincturesLast` et `chargesLast` (dernier recours) facultatives, de toute longueur, sans doublon dans un même axe (`none` admis pour les pièces) ; `chargeColor` (`or`, `argent`, un id de teinture), `meuble` (un id ou `none`) et `meubleColor` (comme `chargeColor`) facultatifs (`400 invalid_arms_preferences` ; `400 invalid_arms_preferences_request` pour un corps mal formé) ; un corps `{}` retire les préférences. Réservé aux membres, tant que le salon est ouvert (`409 game_started` ensuite). Réponse : le détail de la partie, dont `lobby.armsPreferences` (celles du seul appelant : les quatre listes jamais `null`, `chargeColor`, `meuble` et `meubleColor` à `""` si indifférents). |
 | `PUT` | `/api/games/{id}/seed-vote` | Corps : `{ "ranking": [2, 0, 1] }`, les indices des graines candidates, de la préférée à la moins aimée ; une permutation des candidates (`400 invalid_seed_ranking`) ou une liste vide qui retire le vote. Réservé aux membres, tant que le salon est ouvert (`409 game_started` ensuite). Réponse : le détail de la partie, dont `lobby.seedRanking` (le classement du seul appelant). |
 | `GET` | `/api/games/{id}/seed-candidates/{index}/map[?inviteCode=…]` | Membres, ou porteur d'un code d'invitation actif de la partie (`403 invalid_invitation` sinon). `map.json` de la graine candidate `index`, générée pour le nombre de joueurs de la partie (`engine.GenerateMap`), mis en cache par (partie, indice), déjà sérialisé, avec `ETag` et `Cache-Control: private, no-cache` (l'autorisation est revérifiée à chaque appel, `304` sur `If-None-Match`) ; ne révèle que la carte et, dans `starts`, l'ensemble trié des territoires portant un château de départ (jamais la maison qui en reçoit un). `404` pour un indice inconnu. |
 | `GET` | `/api/games/{id}/invite` | Renvoie le lien d'invitation au créateur uniquement. |
-| `POST` | `/api/games/{id}/join` | Rejoint un slot avec le code d'invitation ; l'UID Firebase courant est l'identité du membre. Corps : `inviteCode` et, facultatifs, `houseName` et `seedRanking` (mêmes validations que `POST /house-name` et `PUT /seed-vote` en salon : `409 house_name_taken`, `400 invalid_house_name` / `invalid_seed_ranking`). Ils sont appliqués dans la même transaction (mémoire : même verrou) **avant** le plan de démarrage : le dernier arrivant vote et nomme sa maison comme les autres. Une entrée invalide fait échouer le join sans prendre le slot. Ignorés si l'appelant est déjà membre. Quand ce join prend le dernier slot (`JoinResult.Started`), la réponse est écrite et vidée puis la notification « nouveau tour » est envoyée (`Notifier.TurnStarted`). `store.InvitationGameStore.Join` porte ces options (`JoinOptions{}` pour un join sans entrée). Les opérations propres au salon (`JoinPreview`, `SetSeedVote`, `SeedCandidateMap`) forment `store.LobbyStore`, que l'API découvre par assertion de type. |
+| `POST` | `/api/games/{id}/join` | Rejoint un slot avec le code d'invitation ; l'UID Firebase courant est l'identité du membre. Corps : `inviteCode` et, facultatifs, `houseName`, `seedRanking` et `armsPreferences` (mêmes validations que `POST /house-name`, `PUT /seed-vote` et `PUT /arms-preferences` en salon : `409 house_name_taken`, `400 invalid_house_name` / `invalid_seed_ranking` / `invalid_arms_preferences`). Ils sont appliqués dans la même transaction (mémoire : même verrou) **avant** le plan de démarrage : le dernier arrivant vote et nomme sa maison comme les autres. Une entrée invalide fait échouer le join sans prendre le slot. Ignorés si l'appelant est déjà membre. Quand ce join prend le dernier slot (`JoinResult.Started`), la réponse est écrite et vidée puis la notification « nouveau tour » est envoyée (`Notifier.TurnStarted`). `store.InvitationGameStore.Join` porte ces options (`JoinOptions{}` pour un join sans entrée). Les opérations propres au salon (`JoinPreview`, `SetSeedVote`, `SetArmsPreferences`, `SeedCandidateMap`) forment `store.LobbyStore`, que l'API découvre par assertion de type. |
 | `GET` | `/api/games/{id}/join-preview?inviteCode=…` | Membre, ou porteur d'un code d'invitation actif de cette partie (sinon `403 invalid_invitation`) : `name`, `players`, `seated`, `incognito`, `started`, `member` et `seedCandidates` (`[{index, seed}]`, vide si la partie a démarré ou si la graine est imposée). De quoi préparer un nom et un vote avant de rejoindre ; rien d'autre de la partie. Porte aussi `rhythm` quand la partie en a un (jamais `turnDeadline` : le salon n'a pas d'échéance). |
 | `GET` | `/api/games/{id}/map` | Renvoie le `map.json` commun, dont `territories[].id` est le trigramme. |
 | `GET` | `/api/games/{id}/state` | Renvoie la projection privée du joueur connecté ; un hôte observateur reçoit la projection complète ; aucun `?player=` public. Avec `revision`, il porte `rhythm` et `turnDeadline` quand la partie a un rythme. |
@@ -668,7 +808,7 @@ global lorsqu'une autre partie est déjà active.
 | `GET` | `/api/games/{id}/projection?special=…` | Même corps que `GET state`, dont les prévisions de revenu, de moulins et de ravitaillement tiennent compte des cartes bonus (Beau temps, Bonne récolte) du brouillon `special` du joueur connecté : une carte qui annule la calamité annoncée de sa région en retire l'effet. Un brouillon illisible ou une carte absente de la main sont ignorés. |
 | `GET` | `/api/games/{id}/supply?territory=ROS&target=BOI` | Estime la route d'un transfert d'action vers `BOI`. |
 | `POST` | `/api/games/{id}/orders` | Remplace les ordres du joueur courant (`chains`, `winter`, `special`) avec le statut `status` : `submitted` (défaut, scellement avec validation moteur) ou `draft` (esquisse enregistrée telle quelle, **sans validation moteur** ; seule la révision attendue est contrôlée). Une esquisse enregistrée sur des ordres scellés les descelle (« rompre le sceau » : renvoyer le même contenu avec `status: "draft"` et la `revision` attendue) ; sceller supprime l'esquisse. `status` autre que `draft`/`submitted`, ou `draft` avec `force` : `400 invalid_orders_status`. Réponse : `status` vaut `draft` (esquisse enregistrée), `pending` (scellé, tour ouvert) ou `resolved` ; `submitted` / `remaining` ne comptent que les ordres scellés. Hors hiver, `winter` doit rester vide (`winter_out_of_season`) : les ordres de carte du deck de nobles `R N` / `C N` / `D N` s'écrivent dans `special[].text`, avec les ordres de cartes spéciales, et s'appliquent au début du tour, avant les mouvements ; en hiver, `special` reste vide et `winter[].lines` porte la feuille entière. Seuls les ordres scellés sont lus par la résolution et comptent comme « a joué » ; le tour se résout automatiquement lorsque tous les joueurs attendus ont scellé : un joueur éliminé n'est jamais attendu et, en saison d'action, un joueur sans noble libre ou otage non plus. Un hôte observateur ne peut pas envoyer d'ordres. Le corps ne contient aucun identifiant joueur. Une esquisse ne verrouille pas le nom de maison (`nameLocked`) ; un scellement le verrouille (y compris celui d’un brouillon par la résolution de l’hôte) ; rompre le sceau au premier tour de la partie le déverrouille, plus tard le nom reste verrouillé. Les esquisses sont écartées à la résolution du tour. Une fois l'échéance du tour passée (`now >= turnDeadline`), toute écriture d'ordres (esquisse, scellement, rupture de sceau) est refusée en `409 resolution_engaged`, avant le contrôle de révision ; le client envoie toujours la `revision` qu'il connaît. Les réponses portent `rhythm` et le `turnDeadline` du tour où en est la partie après l'appel. |
-| `POST` | `/api/games/{id}/orders/preview` | Résolution à blanc du brouillon du joueur courant, sans rien enregistrer : erreurs (syntaxe, adjacence, réception ; chacune porte sa `source` — `chain`, `winter` ou `special` —, son noble pour une chaîne et sa ligne dans le texte soumis), avertissements (`warnings`, même forme que les erreurs plus un `level` : `warning` pour un ordre qui ne s'exécutera pas comme écrit, `note` pour une situation peut-être voulue, comme un soutien à l'armée d'un autre joueur ; la soumission reste acceptée. Les lignes d'hiver que la simulation rejette y figurent aussi, avec la `source` `winter`, le `code` égal à la raison de rejet du moteur (que le client formule) et le niveau `error` (`warning` pour `insufficient_resources`). Les autres portent sur l'ordre courant des armées du joueur — chaînes soumises et chaînes en cours que la soumission laisse en place, sans ligne pour ces dernières — et ne lisent que l'état de début de tour et ses propres ordres, jamais la chaîne d'un autre joueur, sauf celle qu'émet un noble otage qu'il détient et qu'il peut lire), ordres parsés de chaque chaîne, issue simulée de chaque ligne d'hiver (`winter`), issue simulée de chaque ordre de carte de noble ou ligne mal formée des ordres spéciaux (`special`, hors hiver, avec la `source` `special` pour ses avertissements) et coût d'hiver. Le client l'appelle pendant la saisie et ne réimplémente aucune règle d'ordre. |
+| `POST` | `/api/games/{id}/orders/preview` | Résolution à blanc du brouillon du joueur courant, sans rien enregistrer : erreurs (syntaxe, adjacence, réception ; chacune porte sa `source` — `chain`, `winter` ou `special` —, son noble pour une chaîne et sa ligne dans le texte soumis), avertissements (`warnings`, même forme que les erreurs plus un `level` : `warning` pour un ordre qui ne s'exécutera pas comme écrit, `note` pour une situation peut-être voulue, comme un soutien à l'armée d'un autre joueur ; la soumission reste acceptée. Les lignes d'hiver que la simulation rejette y figurent aussi, avec la `source` `winter`, le `code` égal à la raison de rejet du moteur (que le client formule) et le niveau `error` (`warning` pour `insufficient_resources`). Les autres portent sur l'ordre courant des armées du joueur — chaînes soumises et chaînes en cours que la soumission laisse en place, sans ligne pour ces dernières — et ne lisent que l'état de début de tour et ses propres ordres, jamais la chaîne d'un autre joueur, sauf celle qu'émet un noble otage qu'il détient et qu'il peut lire), ordres parsés de chaque chaîne, issue simulée de chaque ligne d'hiver (`winter`), issue simulée de chaque ordre de carte de noble ou ligne mal formée des ordres spéciaux (`special`, hors hiver, avec la `source` `special` pour ses avertissements) et coût d'hiver (`winterCost` : `spent`, `given`, `available` et `conserved`, le stock du joueur à l'issue de l'hiver simulé, conservation comprise ; chaque ligne d'hiver payante porte aussi `debits`, les `{ territory, amount }` prélevés dans l'ordre de paiement, que la carte étiquette `-X (ligne)`). Le client l'appelle pendant la saisie et ne réimplémente aucune règle d'ordre. |
 | `POST` | `/api/games/{id}/victory/simulate` | Simulation de victoire sur un état hypothétique, sans rien enregistrer. Corps : `actions`, liste ordonnée appliquée à une copie de l'état — `kill` (`noble`, avec en option `alsoKill` : second noble mort dans le même règlement, `garrison` : noble supposé en garnison sur la capitale des fiefs transmis à un héritier, ou `noGarrison: true` : personne ne garnit, l'un excluant l'autre), `marry` / `divorce` (`noble`, `other` ; `divorce` garde le mariage dans la lignée, marqué terminé), `claim` (`noble` héritier, `other` cible : prétention posée, honorée à la mort de la cible), `rank` (`fief`, capitale du fief : +1 rang comme un ordre `T R`, sans coût, sous réserve de la ligne de succession), `crown` (`noble` couronné, remplace le roi en place), `dethrone` (trône vacant, roi toujours en vie : hypothèse sans équivalent en jeu, puisque le mandat est viager et qu'un roi capturé garde la couronne), `conquer` (`noble` libre d'une autre maison, supposé avec une armée sur la capitale `fief` : conquête, ou restauration si sa maison est celle de l'exilé), `restore` (`fief` : la maison de l'exilé reprend la capitale), `renounce_title` (`noble`, `fief` : `T D`), `renounce_claim` (`noble` héritier : `T C`), `bastard` (`noble` reçoit la dignité de bâtard), `pope` (`noble`, évêque ou cardinal éligible, devient pape et remplace le pape en place), `found_fief` (`noble` titulaire d'un nouveau fief de rang `title`, baronnie par défaut, sur une capitale imaginaire `X1`, `X2`… : ni carte, ni taille, ni coût) et `recruit` (`owner` maison, `sex` `male` par défaut ou `female` : nouveau noble, dernier de sa ligne, codé `S1`, `S2`…). La tête active, le poids d'alliance et le score sont relus sur l'état projeté. Un décès retire le noble (mariage rompu, dignités perdues) et règle ses fiefs comme le moteur : héritier vivant d'une prétention (ou usurpateur de garnison), restauration de l'exilé à la mort de l'usurpateur, usurpateur officiel ou nouvel exilé à la mort de l'exilé, fief vacant sinon ou si les deux titulaires meurent ensemble. Les armées et les positions ne sont pas simulées. Réponse : `warnings` (actions appliquées bien que le jeu les refuserait, par exemple `pope_in_dungeon`), `current` et `projected` (par joueur : score, seuil et mode, statut `major`/`minor`/`failure`/`ongoing`, points manquants) et `state`, l'état projeté servi comme `state.json`, que la vue Lignée affiche telle quelle. Action impossible : `422`. |
 | `GET` | `/api/games/{id}/my-submission` | Renvoie les ordres enregistrés du joueur connecté pour le tour courant (chaînes, hiver, `special`) pour réhydrater les formulaires après refresh ou depuis un autre appareil : `{ "turn", "season", "status", "chains", "winter?", "special?" }` avec `status` = `pending` (rien d'enregistré, listes vides), `draft` (l'esquisse) ou `submitted` (les ordres scellés). Remplace l'ancien booléen `submitted`. Seul l'auteur lit le contenu de son esquisse. |
 | `GET` | `/api/games/{id}/submitted-orders` | Renvoie les ordres déjà soumis du tour courant à l'hôte observateur uniquement, avec leur résolution à blanc (`preview`), afin d'afficher la couche d'intentions ; les joueurs ne peuvent pas lire les ordres des autres. |
@@ -714,7 +854,28 @@ chat répondent `409 game_not_started`.
   classements vivent dans `games/{id}/lobby/{uid}`, collection fermée aux
   clients par les règles (le document de partie est lisible par tous les
   membres, un vote ne doit pas l'être). Les vues exposent `lobby` (`seedCandidates` `[{index, seed}]`,
-  `seedRanking`, `houseName`) au seul appelant, tant que le salon est ouvert.
+  `seedRanking`, `houseName`, `armsPreferences`) au seul appelant, tant que le salon est ouvert.
+- **Préférences d'armoiries.** `LobbyEntry.Arms` (`store.ArmsPreferences`) :
+  pour les teintures et les pièces, un ordre du catalogue entier en trois
+  zones : une liste classée (`tinctures`, `charges`, de toute longueur, du plus
+  au moins souhaité), les valeurs non nommées (indifférentes : des listes vides
+  veulent dire « tout m'est égal ») et une liste de dernier recours
+  (`tincturesLast`, `chargesLast`) ; une valeur ne figure qu'une fois par axe,
+  listes classée et de dernier recours confondues. Trois choix uniques s'y
+  ajoutent :
+  `chargeColor` (`or`, `argent` ou un id de teinture), `meuble` (un des
+  vingt-deux ids ou `none`) et `meubleColor` (même domaine que `chargeColor`). Listes vides et
+  choix vides (`""`) signifient « indifférent ». `charges` et `chargesLast` acceptent en plus
+  `none` (« aucune pièce »), `meuble` accepte `none` (« aucun meuble », un vrai
+  choix), `tinctures` aucun des deux. Même
+  stockage que le classement des graines : en mémoire dans l'entrée du salon ;
+  en Firestore dans `games/{id}/lobby/{uid}`, champ imbriqué `arms` (les sept
+  valeurs de `store.ArmsPreferences`) à côté de `seedRanking` : le document est
+  réécrit en entier à chaque modification, de sorte qu'une liste raccourcie ou
+  retirée ne laisse rien derrière elle ; jamais sur le document de partie, donc sous la règle
+  `lobby/{uid}` de `firestore.rules` (lecture et écriture fermées aux clients,
+  aucun changement des règles). Nul ne voit les préférences des autres et
+  aucune disponibilité n'est exposée : rien ne se décide avant le démarrage.
 - **Candidates.** `store.SeedCandidates(gameID, n, assets)` : seeds lisibles `prenom-de-commune` (comme celui proposé par défaut à la création), tirés de `mapgen.NewRNG(gameID, "candidate-"+i)` dans les prénoms et communes des assets (`assetgen.ReadableSeed`), distincts entre eux.
   `n` = `seed_candidates` de `balance.yaml` (3 par défaut, 8 au plus).
   Une graine imposée à la création (`seed` non vide) supprime les candidates.
@@ -735,9 +896,38 @@ chat répondent `409 game_not_started`.
   candidate 0) ; (2) dans une partie incognito, répartit les membres sur les
   slots par un mélange dérivé de la graine (`SeatIncognitoPlayers`, indépendant
   de l'ordre d'arrivée) ; sinon chacun garde son slot ; (3) nomme les maisons ;
-  (4) génère la carte et l'état. Firestore écrit alors, dans cette même
+  (4) attribue les armoiries (`store.ResolveArms`, voir ci-dessous) ;
+  (5) génère la carte et l'état. Firestore écrit alors, dans cette même
   transaction, le document de partie (`phase: started`, `houseNames` retiré), le document canonique, la
   carte, les vues joueur et la vue observateur : rien de tout cela n'existe avant.
+- **Armoiries.** `store.ResolveArms(gameID, houses, prefs)` est déterministe et
+  ne dépend ni de l'ordre d'arrivée ni de l'ordre des slots (identifiants de
+  slot, après le tirage incognito). Teintures et pièces (`none` en pièce est
+  une valeur unique comme les autres) forment chacune, indépendamment, un
+  appariement stable par acceptation différée, les maisons proposant
+  (`stableMatch`). Liste de la maison, sur tout le catalogue : valeurs classées
+  dans l'ordre, puis non nommées (classe 1), puis dernier recours (classe 2),
+  ces deux zones dans l'ordre de `sha256(gameID|arms|axe|maison|valeur)` (l'axe
+  vaut `tincture` ou `charge`), puis, pour les pièces, `none` s'il n'est pas
+  nommé (classe 3). Préférence de la valeur sur les maisons : classe (classée
+  = 0, indifférente = 1, dernier recours = 2, `none` non nommé = 3), puis,
+  pour les maisons qui l'ont classée, la position dans leur liste, puis
+  `sha256(gameID|arms|axe|match|maison|valeur)`. Le résultat est stable,
+  optimal pour les maisons, sans dépendance à un ordre des maisons ; douze
+  maisons au plus : toutes sont servies. Le meuble ne se dispute pas :
+  choisi, il est donné tel quel (`none` donne un écu sans meuble) et plusieurs
+  maisons peuvent le partager ; indifférent, il est tiré parmi les vingt-deux
+  meubles, jamais `none` (un écu sans meuble est un choix explicite), par le
+  premier de `sha256(gameID|arms|meuble|maison|valeur)`.
+  `chargeColor` et `meubleColor` choisis sont donnés tels quels (partageables,
+  indépendants l'un de l'autre), sauf s'ils égalent le
+  champ résolu de la maison, s'il égale le métal déduit (rien n'est alors
+  publié) ou s'il n'y a pas de pièce (resp. de meuble) : la pièce (le meuble) prend alors `metal`
+  (`engine.PlayerArms`). Le métal est déduit du champ (`engine.MetalFor`). `PlanStart` passe le
+  résultat à `engine.PlayerInit.Arms` (jamais lu depuis le JSON) ; la couleur en
+  découle. Une partie hotseat garde `engine.SeatArms`. `PlayerSlot` n'a pas de
+  couleur : `PlayerSlotView.color` (détail de la partie) la lit dans l'état et
+  reste vide dans le salon.
 - **Nom de maison et nom de compte.** Deux notions distinctes. `PlayerSlot.Name`
   (et `players[].name` de l'état) est le **nom de maison** : celui du lobby si le
   membre en a saisi un, sinon le nom du profil (partie non incognito), sinon le
@@ -925,9 +1115,9 @@ des chaînes de nobles et des investissements d'hiver. Les ordres de cartes sont
 validés et consommés avant les phases militaires ; leurs effets sont agrégés par
 région avant l'énumération des intentions. `Resolve` enchaîne ensuite les
 intentions, les soutiens, les combats, les déplacements, les retraites, les
-manœuvres (appliquées après les retraites), les jonctions, les dispersions, les transferts de ressources et la progression des
+manœuvres (appliquées après les retraites), les transferts de ressources et la progression des
 chaînes, met à jour le contrôle territorial, puis résout le ravitaillement de
-fin de tour (revenu territorial, moulins, rations, famine) sur les positions et
+fin de tour (rente seigneuriale, revenu d'occupation, production des villages et des moulins, rations, famine) sur les positions et
 le contrôle ainsi obtenus, territoires tout juste capturés compris
 ([#208](https://github.com/fogfactory/crown-and-borough/issues/208)). Une
 armée en déficit à cette étape est marquée affamée : elle se défend à une force plafonnée à sa valeur ravitaillée moins un,
@@ -978,7 +1168,7 @@ tour ou de l'hiver.
 
 La réception des chaînes est immédiate et atomique. La validation est en une
 seule couche : `orders.ValidateChain` porte toutes les règles statiques
-(forme, références, adjacence, jonction en dernier, affectations de nobles…)
+(forme, références, adjacence, affectations de nobles…)
 et `ResolveTurn` refuse la soumission sur la moindre de ces erreurs, avec sa
 ligne source. `AssignChain` ne vérifie plus que les conditions de réception
 (noble apte, armée présente et possédée), et l'exécution que les conditions
@@ -990,25 +1180,14 @@ Plusieurs chaînes ciblant la même armée au même tour constituent une récept
 concurrente : elles sont toutes rejetées avant la résolution et aucune nouvelle
 chaîne n'est attachée à cette armée. Une chaîne déjà portée reste inchangée.
 
-L'adjudication des attaques, jonctions et dispersions (`adjudicator.go`) est
-un graphe de décisions booléennes : une attaque atteint sa destination, une
-jonction ou une dispersion vide son origine, une armée restée en place est
+L'adjudication des attaques (`adjudicator.go`) est un graphe de décisions
+booléennes : une attaque atteint sa destination, une armée restée en place est
 délogée. Chaque décision est une fonction pure des autres ; l'équation de
 mouvement et les forces (attaque, maintien, défense, prévention) suivent
 « The Math of Adjudication » de Lucas Kruijswijk, référence des Diplomacy
-Adjudicator Test Cases, avec les forces de Crown & Borough (§5 du GDD). Avant
-que ce graphe ne soit construit, toute jonction ou dispersion dont l'origine
-est la cible d'une attaque, quel qu'en soit l'auteur et quelle qu'en soit
-l'issue, est annulée (une manœuvre `M` n'est jamais annulée pour ce motif : elle
-est planifiée hors du graphe et appliquée après les retraites) (`cancelAttackedOriginPeaceful`) : son armée reste sur
-place comme si elle tenait, et `applyContestOutcomes` en rapporte la raison
-(`attacked_origin`) une fois les délogements connus, pour ne pas écraser un
-délogement par cette raison. Cette règle générale élimine toute dépendance
-d'un combat envers un départ pacifique, ce qui ne laisse plus que les cycles
-d'attaques (rotation, jonction croisant une attaque) que les jonctions et
-dispersions restantes évaluent par les règles pacifiques existantes, sur le
-groupe d'ordres pacifiques qui partagent leurs territoires, en lisant les
-combats à travers ces décisions. Le graphe statique des dépendances est
+Adjudicator Test Cases, avec les forces de Crown & Borough (§5 du GDD). Une
+manœuvre `M` n'entre pas dans ce graphe : elle est planifiée hors du graphe et
+appliquée après les retraites. Le graphe statique des dépendances est
 découpé en composantes fortement connexes (Tarjan), résolues dans l'ordre
 topologique. Un cycle est résolu par recherche en profondeur : chaque ordre,
 dans un ordre fixe, réussit dès qu'une résolution cohérente le permet, ce qui
@@ -1043,25 +1222,28 @@ BRI A ATL
 BRI S ATL - NOR
 (BRI S ATL)
 (ATL A NOR)
-H BRI
-BRI J ROS
+BRI M BRI+
+BRI M ROS+
 P BRI
-BRI D BRI ATL NOR
+BRI M ATL/2 NOR+
 ```
 
-Les ordres d'hiver v1 comprennent `A N`, `T N` (piocher une carte du deck de nobles), `R N CCC XXX` (jouer la carte de noble `CCC` de la main pour recruter sur `XXX`), `C N HHH CCC` (consomme une carte de prétention `CLM` ; prétention de l'héritier `HHH` sur `CCC`, type `claim`, événement `claim`, état `claims`, tour de pose `placedTurn` des nobles), `D N NNN CCC` (jouer la carte de dignité `CCC` sur le noble `NNN`), `D C CCC` (défausser la carte de noble ou de dignité `CCC` de la main de nobles, type `discard_noble_card`, événement public `noble_discard` sans nom de carte ; le code à trois lettres le distingue de `D C KIND`), `R T`, `C M`, `C C`, `C D`, `E C`,
+Les ordres d'hiver v1 comprennent `A N`, `R N CCC XXX [EON]` (jouer la carte de noble `CCC` de la main pour recruter sur `XXX` ; `EON` joue aussi la carte D'Éon, champ `eon` de l'ordre, et émet un événement privé `eon_identity` révélant la dame à son propriétaire, `secretCode`/`secretName`), `C N HHH CCC` (consomme une carte de prétention `CLM` ; prétention de l'héritier `HHH` sur `CCC`, type `claim`, événement `claim`, état `claims`, tour de pose `placedTurn` des nobles), `D N NNN CCC` (jouer la carte de dignité `CCC` sur le noble `NNN`), `D S NNN CAL`, `D E NNN CAL` et `D A NNN CAL` (rituels de la Sorcière, de l'Enchanteresse et de l'Astrologue, validés à la soumission : `ritual_duplicate_noble`), `R T`, `C M`, `C C`, `C D`, `E C`,
 `O N`, `P N`, `H N`, `G XXX YYY N`, `T F NNN XXX YYY ZZZ …` (constituer un
 fief) et `T A NNN XXX` (attribuer un fief vacant), `M N XXX YYY` (marier deux nobles de
-deux joueurs, ordre symétrique), les ordres religieux de [religieux.md](religieux.md) (`K E NNN BBB` / `K P NNN` candidature, `V E NNN BBB` / `V P NNN` vote, `X E NNN` excommunication, `X L NNN` levée, `J HHH NNN` procès à deux cardinaux, `Q HHH NNN` enquête ; le premier ordre valide d'un joueur est retenu par élection), avec `D C KIND` pour les
-défausses de cartes bonus.
-Une soumission `special` séparée contient les ordres jouables du deck : `P KIND TER`
-au printemps, en été et en automne. En hiver, la main est reconstituée
-automatiquement après les ordres d'hiver et les défausses : elle pioche
-`special_orders.draw_orders_limit` cartes au plus, moins une si le joueur a
-pioché une carte de noble (`T N`) cet hiver, sans dépasser les places libres de
-la main partagée (`hand_limit` moins les cartes d'ordres spéciaux, de noble et
-de dignité détenues) ; il n'existe pas d'ordre de pioche spécial. `T N` est
-rejeté (`hand_limit_reached`) quand la main partagée est pleine. Aucun de ces ordres n'exige de noble et ils ne sont jamais intégrés à la
+deux joueurs, ordre symétrique), les ordres religieux de [religieux.md](religieux.md) (`K E NNN BBB` / `K P NNN` candidature, `V E NNN BBB` / `V P NNN` vote, `X E NNN` excommunication, `X L NNN` levée, `J HHH NNN` procès à deux cardinaux, `Q HHH NNN` enquête ; le premier ordre valide d'un joueur est retenu par élection).
+Une soumission `special` séparée contient les ordres jouables du deck, `P KIND TER`,
+ainsi que les défausses (`D C KIND` pour une carte bonus, `D C CCC` pour une carte
+de noble ou de dignité, type `discard_noble_card`, événement public
+`noble_discard` sans nom de carte) et la pioche de nobles `T N`, aux tours
+de printemps, d'été et d'automne. La pioche d'événements est automatique : après
+les défausses et les cartes jouées, chaque joueur pioche
+`special_orders.draw_orders_limit` cartes au plus, moins une s'il a pioché une
+carte de noble (`T N`) ce tour, sans dépasser les places libres de la main
+partagée (`hand_limit` moins les cartes d'ordres spéciaux, de noble et de dignité
+détenues) ; il n'existe pas d'ordre de pioche d'événements. `T N` est rejeté
+(`hand_limit_reached`) quand la main partagée est pleine. Il n'y a aucun tirage
+en hiver. Aucun de ces ordres n'exige de noble et ils ne sont jamais intégrés à la
 grammaire des chaînes de nobles. Les infrastructures absentes du modèle v1 ne
 possèdent ni symbole de parser ni coût dans `balance.yaml`.
 
@@ -1074,7 +1256,7 @@ tirés : `joueurs × (noble_limit_max + 1)` cartes de noble, réduit pour que ch
 reçoive un nom libre de `prenoms.csv`, réparties à parts égales entre les
 sexes, plus `2 × joueurs` cartes de bâtard (code `BAS`), et une carte de noble
 homme de plus mise de côté dans `reserve`, jamais distribuée : le Chevalier
-d'Éon y prend l'identité masculine de sa noble. Une carte jouée passe dans `played`, liée au noble sur lequel elle
+d'Éon y prend l'identité masculine de la dame recrutée avec lui. Une carte jouée passe dans `played`, liée au noble sur lequel elle
 agit (`{card, noble}`), tant que celui-ci vit. À la mort du noble, sa carte de
 noble sort de `cards` et une nouvelle carte de noble du même sexe, prise dans
 `namePool` (les prénoms que ni une carte, ni un noble, ni un noble mort

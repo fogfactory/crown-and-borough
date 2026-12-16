@@ -6,7 +6,6 @@ une issue par phase (voir [Phasage](#phasage)).
 **Dépend de :** [architecture.md](architecture.md) pour la stack front et les
 contrats `map.json` / `state.json` ; [titres.md](titres.md#contrôle-et-occupation)
 pour les notions de territoire contrôlé et occupé ;
-[cartographie.md](cartographie.md) pour les futures rivières ;
 [politique.md](politique.md) et [succession.md](succession.md) pour la
 couronne, la lignée et les prétentions.
 
@@ -60,7 +59,7 @@ peuvent être amendés en revue sans remettre en cause le choix qu'ils servent.
 | 4 | Couleur d'action | Laiton ; vermillon réservé aux erreurs ; aucun joueur en or | Encre seule, vert-de-gris, rouge sceau |
 | 5 | Contrôle | Blason sur chaque territoire contrôlé, grisé quand une armée d'un autre joueur ou rebelle l'occupe ; l'occupation se lit à l'armée présente | Lavis, liseré intérieur, vues à bascule, bannière |
 | 6 | Terrain | Carte gravée : symboles d'encre sur un papier commun | Aquarelle, aplats pastel, tuiles de plateau |
-| 7 | Frontières infranchissables | Série d'icônes choisie selon les terrains adjacents : montagnes, escarpement, marais dense, rivière | Lignes stylisées (crête hachurée, rempart, fleuve dessiné en trait) |
+| 7 | Frontières infranchissables | Série d'icônes choisie selon les terrains adjacents : montagnes, marais dense ; lac en plan d'eau | Lignes stylisées (crête hachurée, rempart, fleuve dessiné en trait) |
 | 8 | Évêchés | Cadre, liseré et calque | Tiret-point et blason |
 | 9 | Armées | Paquet de figurines casquées (six au plus, des ombres au-delà) et fanion chiffré | Écu chiffré, bloc de régiment, meeple, pile de jetons |
 | 10 | Nobles | Pion simple, enrichi d'attributs cumulatifs selon les titres | Sceau de cire, blason personnel, pastille |
@@ -156,41 +155,215 @@ Le thème sombre n'est pas retenu : `web/src/index.css` ne définit aucun bloc
 
 ### Joueurs
 
-Chaque joueur reçoit une teinture et des armoiries simples : un champ de sa
-teinture et une pièce en métal. Le champ donne la couleur du joueur sur la
-carte ; la pièce le distingue encore en niveaux de gris et pour un daltonien.
+Chaque maison porte des armoiries : un **champ** (une teinture), une **pièce**
+géométrique en métal et, facultativement, un **meuble** (une figure). Le champ
+donne la couleur de la maison sur la carte ; la pièce la distingue en niveaux
+de gris et pour un daltonien ; le meuble est une parure de l'écu.
 
-| Siège | Teinture | Valeur | Métal | Pièce | Blasonnement |
+#### Teintures
+
+Le catalogue compte douze teintures, ordonnées. Les huit premières sont celles
+des sièges d'une partie hotseat, dans l'ordre des sièges ; les quatre
+suivantes complètent le catalogue des parties online (douze maisons au plus,
+une teinture par maison). L'or n'est jamais une teinture : il n'apparaît
+qu'en métal.
+
+| N° | Id | Teinture | Valeur | Métal (online) | Siège hotseat |
 |---|---|---|---|---|---|
-| P1 | Gueules | `#b3322b` | Or | Bande | De gueules à la bande d'or |
-| P2 | Azur | `#2b5c9e` | Argent | Fasce | D'azur à la fasce d'argent |
-| P3 | Sinople | `#3f7d3c` | Or | Chevron | De sinople au chevron d'or |
-| P4 | Pourpre | `#6e3f8f` | Argent | Croix | De pourpre à la croix d'argent |
-| P5 | Sable | `#2f2b27` | Or | Sautoir | De sable au sautoir d'or |
-| P6 | Tenné | `#c8651b` | Argent | Pal | De tenné au pal d'argent |
-| P7 | Céleste | `#4fa3c7` | Or | Chef | De céleste au chef d'or |
-| P8 | Mûre | `#8c2f5a` | Argent | Bordure | De mûre à la bordure d'argent |
+| 1 | `gules` | Gueules | `#b3322b` | Argent | P1 |
+| 2 | `azure` | Azur | `#2b5c9e` | Or | P2 |
+| 3 | `vert` | Sinople | `#3f7d3c` | Argent | P3 |
+| 4 | `purpure` | Pourpre | `#6e3f8f` | Or | P4 |
+| 5 | `sable` | Sable | `#2f2b27` | Or | P5 |
+| 6 | `tenne` | Tenné | `#c8651b` | Argent | P6 |
+| 7 | `celeste` | Céleste | `#4fa3c7` | Argent | P7 |
+| 8 | `murrey` | Mûre | `#8c2f5a` | Or | P8 |
+| 9 | `pers` | Pers | `#14285a` | Or | |
+| 10 | `rose` | Rose | `#c24a86` | Argent | |
+| 11 | `sanguine` | Sanguine | `#6e1a1a` | Or | |
+| 12 | `turquoise` | Turquoise | `#0e5f66` | Or | |
 
-- Métaux : or `#d8ab35`, argent `#f1ede3`. L'or n'est jamais une teinture de
-  joueur ; il n'apparaît qu'en métal, dans une pièce.
-- Au-delà de huit joueurs (le hotseat va jusqu'à seize), le siège `P(n)`
-  reprend la teinture de `P(n − 8)`, inverse le métal et décale la pièce de
-  quatre rangs : P9 porte de gueules au sautoir d'argent, P10 d'azur au pal
-  d'or, et ainsi de suite.
+- **Métaux.** Or `#d8ab35`, argent `#f1ede3`. Le **métal par
+  défaut** d'une maison (`arms.metal`) se déduit de son champ : d'or quand le rapport de
+  contraste WCAG entre l'or et la couleur du champ atteint 3 (luminance
+  relative, `(L₁ + 0,05) / (L₂ + 0,05)`), d'argent sinon ; la colonne « Métal
+  (online) » du tableau en donne le résultat. `engine.MetalFor` implémente la
+  règle ; le front ne la recalcule pas : il lit `arms.metal`. La pièce porte ce
+  métal, sauf si la maison a choisi une autre couleur de pièce (voir plus bas).
+- **Choix des quatre teintures ajoutées.** Elles évitent les jaunes (qui se
+  confondent avec l'or), les gris (le cendré des rebelles, `#7d766a`, est
+  réservé) et gardent assez de contraste avec l'argent (au moins 3,8 : pers
+  12,1 ; rose 3,9 ; sanguine 9,8 ; turquoise 6,3) pour qu'une pièce
+  reste lisible. La distance minimale en CIELAB (ΔE76) entre chacune d'elles
+  et les huit teintures d'origine, le cendré compris, est mesurée en vision
+  normale et simulée en deutéranopie et en protanopie (matrices de Machado,
+  2009) : pers 23,6 / 19,8 / 18,1 ; rose 18,6 / 11,2 / 13,1 ; sanguine
+  25,9 / 19,1 / 11,2 ; turquoise 30,3 / 13,1 / 10,3. Le couple le plus proche
+  du catalogue d'origine, azur et pourpre, est à 8,2 (deutéranopie) et 6,7
+  (protanopie) : les nouvelles teintures ne dégradent pas la lisibilité du
+  catalogue. Une bascule « mode daltonien » n'existe pas ; c'est un suivi
+  possible (voir [roadmap.md](roadmap.md)).
 - Les rebelles (`NEUTRAL`) sont cendrés (`#7d766a`), sur un blason, un surcot
-  et un fanion pleins, sans pièce.
-- L'ordre d'attribution suit l'ordre des sièges, dans la palette
-  d'`internal/engine/game.go`.
-- Le moteur attribue la teinture du siège dans `players[].color` et publie
-  les armoiries (champ, métal, pièce) dans `players[].arms` dès la création
-  de la partie ([architecture.md](architecture.md#statejson)) ; le front ne
-  les recalcule pas. Une partie sans armoiries montre un champ plein de la
-  couleur du joueur.
-- **Deux étapes.** D'abord, chaque joueur reçoit les armoiries générées
-  ci-dessus. Ensuite, un joueur pourra choisir son propre blason (champ,
-  pièce, meuble) dans son profil ; ce choix se superpose aux armoiries
-  générées et reste soumis aux mêmes règles (teinture en champ, métal en
-  pièce, pas d'or en teinture, pas de doublon dans une partie).
+  et un fanion pleins, sans pièce ni meuble.
+
+#### Pièces
+
+Douze pièces, ordonnées (les huit premières sont celles des sièges hotseat),
+plus l'absence de pièce. La pièce est **unique par partie** et c'est le canal
+d'accessibilité : elle est dessinée sur le blason de fief, la tunique du noble,
+le surcot de l'armée et le fanion. Les géométries sont données dans le
+rectangle de l'écu (`x, y, largeur w, hauteur h`, origine en haut à gauche) ;
+`bande` = 0,3 × min(`w`, `h`), `milieu` = centre du rectangle.
+
+| Id | Pièce | Géométrie | Blasonnement |
+|---|---|---|---|
+| `bend` | Bande | Trait de (`x`, `y`) à (`x + w`, `y + h`), épaisseur `bande` | à la bande |
+| `fess` | Fasce | Trait horizontal à `y + h/2`, épaisseur `bande` | à la fasce |
+| `chevron` | Chevron | Ligne brisée (`x`, `y + 0,9h`), (`x + w/2`, `y + 0,38h`), (`x + w`, `y + 0,9h`), épaisseur 0,9 `bande` | au chevron |
+| `cross` | Croix | Trait vertical au milieu et trait horizontal à `y + 0,42h`, épaisseur 0,85 `bande` | à la croix |
+| `saltire` | Sautoir | Les deux diagonales, épaisseur 0,8 `bande` | au sautoir |
+| `pale` | Pal | Trait vertical à `x + w/2`, épaisseur `bande` | au pal |
+| `chief` | Chef | Rectangle plein de (`x`, `y`) à (`x + w`, `y + 0,32h`) | au chef |
+| `bordure` | Bordure | Contour de l'écu en trait d'épaisseur 0,9 `bande`, la moitié intérieure seule visible (découpe) | à la bordure |
+| `canton` | Canton | Rectangle plein de (`x`, `y`) à (`x + 0,42w`, `y + 0,36h`) : le coin supérieur gauche | au canton |
+| `pile` | Pile | Triangle plein (`x + 0,18w`, `y`), (`x + 0,82w`, `y`), (`x + w/2`, `y + 0,82h`) : un coin pointe en bas | à la pile |
+| `lozenge` | Losange | Losange plein (`x + w/2`, `y + 0,14h`), (`x + 0,86w`, `y + h/2`), (`x + w/2`, `y + 0,86h`), (`x + 0,14w`, `y + h/2`) | au losange |
+| `pall` | Pairle | Trois traits d'épaisseur 0,85 `bande`, bouts droits, réunis au point (`x + w/2`, `y + 0,45h`) : vers (`x`, `y`), vers (`x + w`, `y`) et vers (`x + w/2`, `y + h`) : un Y | au pairle |
+
+L'absence de pièce (`charge` absent de `arms`) est un champ plein ; elle
+n'est donnée qu'à une seule maison par partie. Les rebelles n'ont pas de
+pièce non plus, mais ils portent un blason cendré qui ne se confond avec
+aucune maison.
+
+#### Meubles
+
+Vingt-deux meubles, plus l'absence de meuble. Un meuble **n'est pas unique** :
+plusieurs maisons peuvent porter le même, ou n'en avoir aucun. Il se dessine
+**sur l'écu seulement** (blasons de fief et de capitale, fiche de territoire,
+aperçu du salon), jamais sur une tunique, un surcot ou un fanion : seule la
+pièce y porte l'identité d'accessibilité.
+
+| Famille | Ids |
+|---|---|
+| Oiseaux et ailes | `eagle`, `hawk`, `steelwing`, `dove`, `bat` |
+| Emblèmes | `fleur_de_lis`, `bowen_knot`, `triquetra`, `gothic_cross`, `scales`, `horseshoe`, `cornucopia`, `barbed_sun`, `tower` |
+| Bêtes | `ermine`, `lion`, `dragon`, `stag`, `wolf`, `bear`, `boar`, `unicorn` |
+
+Les dessins sont les glyphes de [game-icons.net](https://game-icons.net)
+(licence CC BY 3.0 : l'attribution de leurs auteurs figure dans la page
+publique `/credits`, qui recense toutes les icônes game-icons.net du jeu
+(marqueurs de carte, cartes et calamités, meubles) ; son inventaire est
+`web/src/lib/credits.ts`). Le front les tire en silhouette pleine, d'une seule couleur, dans
+une boîte carrée ; il ne les redessine pas.
+
+- **Placement.** Le meuble est toujours **centré sur l'écu**, que la maison
+  porte une pièce ou non. Sa boîte est un carré de côté 0,56 × la largeur de
+  l'écu, centré en (`x + w/2`, `y + 0,46h`).
+- **Couleur et liseré.** Le meuble est rempli de `arms.meubleColor` (`or`,
+  `argent` ou une teinture ; repli sur `arms.metal` s'il manque) et cerné d'un
+  **liseré** d'encre (`ink-900`). Il fait 4 % de la boîte du glyphe (environ 0,022 × la
+  largeur de l'écu) et suit le contour du glyphe. Le liseré, et non l'écart avec le champ ou avec la pièce, garde le meuble
+  lisible, y compris quand il est d'une teinture, sur le champ comme sur la
+  pièce : le meuble peut se poser sur la pièce sans autre contrainte.
+- Tout écu de l'interface porte le meuble de sa maison : la carte, la fiche d'un
+  territoire, la légende, le tableau des scores, le chat, les rapports et l'arbre
+  des lignées, quelle que soit sa taille d'affichage. Le meuble n'est dessiné
+  que si la boîte de l'écu fait au moins 8 unités de large (ce que fait toujours
+  l'écu, de 12 unités) ; chaque glyphe est défini une seule fois par page et les
+  écus le référencent. Les tenues et les
+  drapeaux n'en portent jamais. Dans la version grisée de l'écu, le meuble et
+  son liseré sont grisés de même.
+- **Couleur du meuble.** `arms.meubleColor` est `or`, `argent` ou un id de
+  teinture ; il n'est présent que pour une maison qui a un meuble dessiné d'une
+  autre couleur que `arms.metal`, et n'est jamais la teinture du champ. Sans
+  souhait, le meuble prend le métal déduit du champ (même règle que pour la
+  pièce). La couleur du meuble n'est pas contrainte par celle de la pièce.
+
+#### Préférences et attribution
+
+- **Sièges hotseat.** Une partie hotseat garde les armoiries de ses sièges : le
+  siège `P(n)` porte la teinture n du catalogue, sa pièce de même rang, et
+  alterne l'or et l'argent d'un siège à l'autre (P1 d'or, P2 d'argent...). Il n'y
+  a pas de meuble. Au-delà de huit joueurs (le hotseat va jusqu'à seize), le
+  siège `P(n)` reprend la teinture de `P(n − 8)`, inverse le métal et décale la
+  pièce de quatre rangs : P9 porte de gueules au sautoir d'argent, P10 d'azur au
+  pal d'or, et ainsi de suite (blasonnements : *De gueules à la bande d'or*,
+  *D'azur à la fasce d'argent*, *De sinople au chevron d'or*, *De pourpre à la
+  croix d'argent*, *De sable au sautoir d'or*, *De tenné au pal d'argent*, *De
+  céleste au chef d'or*, *De mûre à la bordure d'argent*).
+- **Parties online.** Chaque membre du salon indique, en privé, ses
+  préférences :
+  - pour les **teintures** de champ et pour les **pièces** (« aucune pièce » en
+    est une valeur), un **ordre du catalogue entier en trois zones** : une
+    liste **classée**, de la plus à la moins souhaitée (de toute longueur) ;
+    les valeurs **indifférentes**, c'est-à-dire toutes celles que le membre ne
+    nomme pas (des préférences vides signifient donc « tout m'est égal »,
+    sans ordre) ; et une liste de **dernier recours**, les valeurs qu'il
+    préfère éviter, qui ne lui sont données que si rien d'autre n'est libre ;
+  - une **couleur de pièce** : `or`, `argent` ou l'une des douze teintures ;
+  - un **meuble** : l'un des vingt-deux, ou « aucun meuble » ;
+  - une **couleur de meuble** : `or`, `argent` ou l'une des douze teintures.
+
+  Une valeur ne figure qu'une fois par axe (liste classée et liste de dernier
+  recours confondues). Une teinture de champ n'est donnée qu'à une maison, une
+  pièce aussi (l'absence de pièce compte comme une valeur : une seule maison
+  par partie n'en a pas). La couleur de pièce, le meuble et la couleur du
+  meuble ne se disputent pas : plusieurs maisons peuvent faire le même choix.
+  Rien ne se décide premier arrivé, premier servi : les préférences se
+  modifient jusqu'à la fermeture du salon, aucune disponibilité n'est
+  affichée, et chacun ne voit que les siennes.
+- **Attribution.** À la fermeture du salon, `store.ResolveArms` donne à chaque
+  maison ses armoiries, de façon déterministe et indépendante de l'ordre
+  d'arrivée. Les teintures d'une part, les pièces d'autre part (« aucune
+  pièce » étant une valeur unique parmi les autres), forment chacune un
+  **appariement stable** entre les maisons et les valeurs, obtenu par
+  acceptation différée, les maisons proposant :
+  - une maison parcourt sa **liste de priorité** : ses valeurs classées dans
+    l'ordre, puis ses valeurs indifférentes dans l'ordre du hachage SHA-256 de
+    `partie | axe | maison | valeur`, puis ses valeurs de dernier recours dans
+    le même ordre de hachage, enfin « aucune pièce » si elle ne l'a pas nommée
+    (elle ne se donne qu'à qui l'accepte) ;
+  - une valeur préfère les maisons qui l'ont classée à celles pour qui elle est
+    indifférente, puis à celles qui l'ont mise en dernier recours ; entre
+    maisons qui l'ont classée, elle préfère celle qui l'a classée le plus haut ;
+    le reste est départagé par le hachage SHA-256 de
+    `partie | axe | valeur | maison`, un tirage fixé par la partie.
+
+  Une valeur va donc à la maison qui l'a classée le mieux, et nul ne peut
+  prendre une valeur à une maison qui l'avait classée plus haut : une maison
+  indifférente ne prend jamais une valeur qu'une autre a classée tant qu'une
+  autre valeur est libre. Aucune maison et aucune valeur ne préféreraient être
+  ensemble plutôt qu'avec ce qu'elles ont reçu, et chaque maison obtient le
+  meilleur résultat possible parmi les appariements de cette sorte. Douze
+  maisons au plus, donc douze teintures et douze pièces suffisent toujours :
+  chaque maison est servie.
+  - **Meuble.** Choisi, il est donné tel quel (« aucun meuble » donne un écu
+    sans meuble). Indifférent, il est tiré au sort (hachage de la partie et de
+    la maison) parmi les vingt-deux meubles : « aucun meuble » n'est donné qu'à
+    qui le choisit.
+  - **Couleur du meuble.** Comme la couleur de la pièce : donnée telle quelle,
+    sauf si elle est la teinture du champ obtenu (le meuble prend alors le métal
+    déduit) ; indifférente, c'est le métal déduit. Elle ne dépend pas de la
+    couleur de la pièce.
+  - **Couleur de la pièce.** Le champ n'est connu qu'après l'attribution. Une
+    couleur choisie qui est la teinture du champ obtenu par la maison ne peut
+    pas servir (une pièce se distingue toujours de son champ) : la pièce prend
+    alors le métal déduit. Indifférente, la couleur est le métal déduit ; l'or et
+    l'argent ne sont pas des teintures et ne peuvent donc jamais égaler un champ.
+    Sans pièce, la couleur de pièce est sans objet.
+  - Le métal déduit du champ (`arms.metal`) est toujours renseigné.
+- Le moteur publie la couleur dans `players[].color` et les armoiries
+  complètes (champ, métal, pièce, couleur de pièce éventuelle, meuble, métal du
+  meuble) dans `players[].arms` dès la
+  création de la partie ([architecture.md](architecture.md#statejson)) ; le front ne les
+  recalcule pas. Une partie sans armoiries montre un champ plein de la
+  couleur du joueur ; une maison sans pièce montre un champ plein, sans
+  pièce ; une maison sans meuble n'en dessine pas. La pièce se remplit de
+  `arms.chargeColor` quand il est présent (`or`, `argent` ou un id de
+  teinture, rempli de la couleur de cette teinture), sinon de `arms.metal`.
+- `players[].color` est toujours la couleur de la teinture du champ de
+  `players[].arms` ; elle n'a pas d'autre source. Avant le démarrage, aucune
+  couleur de maison n'est décidée : le salon n'en publie pas.
 
 ### Évêchés
 
@@ -306,10 +479,108 @@ De bas en haut :
 6. Zone de ravitaillement.
 7. Frontières franchissables, frontières infranchissables, contour extérieur.
 8. Sélection, au-dessus des frontières pour ne jamais être masquée.
-9. Ligne de ravitaillement, calamités et cartes jouées.
-10. Pièces : bâtiments, blasons, armées, nobles.
+9. Ligne de ravitaillement du tracé de l'armée sélectionnée, puis, quand elles
+   sont activées, les lignes de ravitaillement **secondaires** (tours d'action),
+   la couche « Grille » (tours d'action et hiver), puis les lignes de
+   ravitaillement **principales** (tours d'action) avec
+   leurs pastilles ; les lignes secondaires sont donc masquées quand la grille
+   est affichée, les principales restent visibles au-dessus d'elle. Viennent
+   ensuite les calamités et les cartes jouées.
+10. Pièces : bâtiments, blasons, armées, nobles, puis, au-dessus d'elles pour
+    ne jamais être masquées, les pastilles de la couche « Lignes de
+    ravitaillement » (reçu sous chaque armée, prélevé sous chaque nœud).
 11. Étiquettes : noms, codes, chefs-lieux.
 12. Intentions, ordres d'hiver et événement du rapport sélectionné.
+
+Les couches « Grille » et « Lignes de ravitaillement » se règlent chacune depuis
+la légende. « Grille » existe à tous les tours, hiver compris (la grille est
+calculée sur l'état de l'hiver : c'est elle que suivent le rapatriement et la
+répartition) ; « Lignes de ravitaillement » n'existe qu'aux tours d'action, car
+rien n'est ravitaillé en hiver. En hiver la grille se lit sous la couche des
+ordres d'hiver (étiquettes `-X (Y)` et estimations, couche 12), qui reste
+au-dessus ; la grille n'y montre ni destination de moulin ni quantité. Leur légende (bloc « Grille et
+lignes de ravitaillement », dans sa propre section « Ravitaillement », distincte
+d'Affichage) montre une miniature de chaque motif tant que la couche est active.
+
+**Règle : la couleur ne distingue que les joueurs.** Sur la carte, la teinture
+dit à quelle maison appartient un tracé ; jamais un état de jeu. Les états se
+lisent au motif (plein, creux, points), à l'épaisseur du trait et à des
+marqueurs (pastilles, icônes) à la teinture du joueur ou en `ink-900` neutre. Ni
+rouge ni ambre ne signale un danger, une coupure ou une famine.
+**Exception explicite, demandée pour ce seul cas : le texte « X/Y » de la
+pastille d'une armée qui reçoit moins qu'elle ne demande (X < Y) et le liseré de
+cette pastille sont en rouge** (`SUPPLY_SHORTAGE_RED`). Ce rouge ne sert à rien
+d'autre dans les couches de ravitaillement.
+
+« Grille » montre la grille de **tous** les joueurs :
+
+- **Lien actif** (deux nœuds du même joueur, joints par une chaîne d'au plus
+  `supply_range` territoires, quel que soit leur contrôleur) : **courbe** lisse qui passe
+  par chaque territoire de la chaîne (le centre du territoire, ou l'icône du
+  nœud), trait **plein** à la teinture du
+  joueur, cerné d'`ink-900`.
+- **Lien inactif** (entre le nœud d'un joueur et celui d'un autre, ou une place
+  neutre, à au plus `supply_range` territoires) : courbe **creuse**, double filet `ink-900` ouvert sur `paper-map`, un peu plus
+  large que les frontières, aux extrémités arrondies.
+- **Lien coupé** par un territoire qu'occupe une armée d'un autre joueur ou une
+  armée neutre (le contrôle seul ne coupe jamais) : le lien est interrompu de part et d'autre de ce territoire, avec une
+  **barre perpendiculaire** à chaque extrémité, à la teinture du joueur qui coupe
+  (gris `ink-500` pour une armée neutre).
+- **Pas de doublon** : un lien dont les segments sont déjà tracés par des liens
+  plus courts (chaîne qui passe par un autre nœud, tracé qui longe une chaîne
+  plus courte) n'est pas dessiné ; les lignes ne s'empilent pas. Les chaînes de
+  même longueur entre les mêmes nœuds sont toutes dessinées. Un lien
+  inactif vers une place neutre se dessine même s'il est le seul lien entre deux
+  nœuds.
+- **Nœud** (château, village, dépôt de vivres, capitale hors fief ; jamais un
+  territoire nu ni un moulin seul) : point plein à la teinture du joueur sur
+  l'icône du bâtiment, sans quantité (la carte montre déjà les stocks) ; un nœud
+  occupé par une armée adverse garde son point, sans lien qui le traverse ; le
+  château, village ou dépôt qu'une armée du joueur occupe contre son contrôleur
+  porte aussi le point du joueur (deux points se superposent alors sur la case) ;
+  **destination d'un moulin** : flèche en tirets à la teinture du joueur.
+
+« Lignes de ravitaillement » trace **toujours** la ligne de chaque armée, **en
+points** (aucun tiret) le long d'une **courbe** lisse qui passe par chaque
+territoire de la route (l'icône du nœud à la source, le centre des territoires
+traversés, l'icône de l'armée au bout), comme les liens de la grille, à la teinture de son joueur, qu'elle ait besoin de
+ravitaillement ou non ; le remplissage des points (pleins, creux, fins gris) dit son état,
+d'après `need` et `missing` de la projection. La **ligne principale** va du
+stock le plus proche de ceux où l'armée puise jusqu'à l'**icône de l'armée** (et
+non au centre du territoire) :
+
+- **Ravitaillée** : points **pleins**, cernés d'`ink-900`, pastille « X/Y » en
+  `ink-900` (X rations reçues, Y demandées) sous l'icône de l'armée, liserée à
+  la teinture du joueur.
+- **Rations manquantes** (X < Y, famine possible) : les **mêmes** points, mais
+  **creux** (anneaux à la teinture du joueur, centre `paper-map`), et sous
+  l'icône une pastille « X/Y » **en rouge** (texte et liseré), précédée du pain
+  barré : une miche vue de trois quarts en plongée, ovale, entaillée de
+  quelques coups de lame et montrant un peu de sa tranche, barrée d'un trait.
+- **Sans besoin** (la ration locale suffit) : points très fins, **gris**
+  (`ink-500`, sans cerne) et pastille creuse grise ; c'est la seule ligne
+  principale qui ne porte pas la teinture du joueur, puisque l'armée ne demande
+  rien à la grille.
+- **Lignes secondaires** : quand l'armée puise aussi dans d'autres stocks, une
+  ligne de points plus fins et plus clairs, à la teinture du joueur, va de
+  chacun d'eux à l'armée ; elles se dessinent **sous** la grille.
+- **Prélèvement** : chaque stock où des armées puisent porte, juste **sous**
+  l'icône du nœud (entre l'icône et le nom du territoire), une pastille signée
+  « -N » de ce que les armées prélèvent sur **ce** nœud (la somme de leurs
+  prélèvements sur lui, jamais un total sur plusieurs nœuds) ; c'est la seule
+  pastille de nœud (la couche « Grille » seule n'en montre aucune).
+- **Ligne coupée** : la ligne est interrompue de part et d'autre du territoire
+  que tient l'armée adverse, avec une petite barre perpendiculaire à chaque
+  extrémité, à la teinture du joueur qui coupe (gris `ink-500` pour une armée
+  neutre).
+
+Les liens de la grille et les lignes de ravitaillement relient les **icônes**
+des nœuds (château, village, dépôt, moulin) quand le territoire en porte une, et
+le centre du territoire sinon. Un point de ligne est cerné d'`ink-900` de points
+comme lui : le cerne ne comble pas les vides. Le pain barré (pastille « X/Y » d'une armée en manque, fanion d'une armée
+affamée) est tracé en `ink-900` sur `paper-map`. Le
+chemin d'un ordre de transfert (calculé à la saisie) apparaît dans la surcouche
+d'intentions ; sa croix d'interception est en `ink-900`.
 
 ### Terrain gravé
 
@@ -337,26 +608,42 @@ limiter la taille du DOM.
 
 - **Franchissable :** pointillé rond `ink-900` à 75 %, 1,7 px.
 - **Infranchissable :** une série d'icônes posées le long de la frontière,
-  en chaîne de pics, jamais une ligne stylisée. L'icône dépend
-  des deux territoires qu'elle sépare, dans cet ordre :
-  1. si la frontière appartient à une rivière (voir ci-dessous), **rivière** :
-     tronçons d'eau ondulés bleus (`#3d76a6`) ;
-  2. sinon, si l'un des territoires est un marécage, **marais dense** :
-     touffes de roseaux serrées sur des traits d'eau ;
-  3. sinon, si l'un est une montagne, **montagnes** : la chaîne de pics
-     (glyphe `peaks`), dessinée à l'encre `ink-900` ;
-  4. sinon, **escarpement** : une ligne de crête dont les dents de falaise
-     tombent vers le territoire le plus bas (montagne > colline > forêt >
-     plaine > marécage ; à égalité, vers le trigramme le plus grand).
+  en chaîne de pics, jamais une ligne stylisée, sauf le lac. La variante est
+  l'étiquette que le serveur pose sur la frontière (voir
+  [frontieres.md](frontieres.md)) :
+  1. `mountains`, **montagnes** : la chaîne de pics (glyphe `peaks`), dessinée
+     à l'encre `ink-900` ;
+  2. `marsh`, **marais dense** : touffes de roseaux serrées sur des traits
+     d'eau ;
+  3. `lake`, **lac** : un plan d'eau d'un seul tenant le long de la suite de
+     frontières de lac qui se touchent. Rives à l'encre `ink-900` (1,1 px)
+     irrégulières, eau de la teinte du papier de la carte, et trois contours
+     concentriques visibles à l'intérieur des rives, remplis de teintes de
+     papier de plus en plus sombres vers le milieu pour suggérer la
+     profondeur. La forme se calcule dans `web/src/lib/lake-shapes.ts`
+     (contour d'un champ signé : corps qui se dilate et s'étrangle le long des
+     frontières, extrémités larges et arrondies, bruit lissé, quelques
+     bourgeons — des lobes larges fondus en douceur — qui s'avancent dans les
+     territoires) et ne change pas d'un rendu à l'autre. Un contact par un
+     point (coin) se dessine d'après le `kind` du serveur : un petit lac
+     irrégulier, fondu dans les lacs qui s'y terminent, ou une montagne ; jamais
+     un marais. Les
+     extrémités des lacs et les lacs ponctuels ont le plus souvent des coins
+     (losange, carré incliné, octogone), jamais des pics ; l'eau est dessinée
+     sous les voiles, régions et sélections, au-dessus des terrains, et masque
+     les pointillés des frontières franchissables qu'elle recouvre. Les
+     montagnes sont toujours dessinées par-dessus les marais. À un sommet où des
+     montagnes rencontrent un marais, un lac ou un contact par un point, la frontière la plus
+     contraignante est celle qui se voit : aucun lac n'entre dans un rayon de 13 px
+     autour du sommet (à l'échelle 1), les icônes de marais s'écartent et une montagne se dresse
+     sur le sommet, pour ne pas laisser croire qu'on peut attaquer par la
+     frontière la moins contraignante.
 - **Contour extérieur :** `ink-900`, 2,2 px.
 
 **Précision.** Les icônes gardent l'espacement, la taille et la rotation de
 `ImpassableBorderChain` (`web/src/components/MapIconLayers.tsx`),
 avec un halo `paper-map` pour rester lisibles sur les symboles de terrain.
-Toutes sont monochromes à l'encre, sauf la rivière. Les rivières de
-[cartographie.md](cartographie.md) (suites de frontières infranchissables
-reliées à un bord) n'existent pas encore ; en attendant, la règle commence au
-marais.
+Montagnes et marais sont monochromes à l'encre ; le lac seul est coloré.
 
 ### Évêchés
 
@@ -555,7 +842,7 @@ du bâtiment, et la légende rappelle que R désigne les ressources ; aucun
 - **Sélection :** halo `brass-400` de 8 unités à 30 % et trait `brass-700`
   de 2,5 px.
 - **Ravitaillement :** zone en hachures `ink-900` à 35 % ; ligne en tirets
-  à la teinture du joueur.
+  à la teinture du joueur (motifs ci-dessous, « Ordre des calques »).
 - **Intentions :** flèches à la teinture du joueur, cernées d'`ink-900`. Le
   rendu dit l'état des ordres : des ordres **scellés** sont dessinés en
   opacité pleine ; des ordres **en brouillon** gardent la même flèche à 60 %
@@ -626,8 +913,8 @@ les cinq terrains, les icônes de frontière infranchissable et le pointillé
 franchissable, le blason, le blason grisé, le blason couronné d'un fief,
 l'armée (figurines et fanion), le pion
 de noble (libre, otage, au cachot, excommunié, et ses attributs de titre) et
-les bâtiments. Les boutons des calques (intentions, couleurs des joueurs, évêchés,
-calamités, cartes) accompagnent la légende.
+les bâtiments. Les boutons des calques (intentions, grille, lignes de ravitaillement,
+couleurs des joueurs, évêchés, calamités, cartes) accompagnent la légende.
 
 ## Écrans et composants
 
@@ -710,7 +997,7 @@ La carte occupe toute la largeur ; les panneaux passent dans un tiroir :
 
 - **Barre du haut, fine et sur une ligne :** sceau et « Crown & Borough » en
   Cinzel ; saison, année et tour en texte (« Automne 1002 · tour 7 sur 40 ») ;
-  scores (voir [Scores et victoire](#scores-et-victoire)) ; lignée ; pastilles de statut des ordres (« En attente » : cercle en tirets ; « Esquissé » : cercle à moitié plein ; « Scellé » : cercle plein, à la teinture de la maison ; la même information, en toutes lettres, dans l'infobulle et la liste des joueurs) ; joueur actif en hotseat ; navigation
+  scores (voir [Scores et victoire](#scores-et-victoire)) ; lignée ; pastilles de statut des ordres (« En attente » : cercle en tirets ; « Esquissé » : cercle à moitié plein ; « Scellé » : cercle plein, à la teinture de la maison ; « Rien à sceller » : cercle plein estompé, pour une maison qui n'a rien à sceller (sceller reste possible) ; la même information, en toutes lettres, dans l'infobulle et la liste des joueurs) ; joueur actif en hotseat ; navigation
   Règles et FAQ ; un menu « Partie » qui regroupe la création d'une partie
   (joueurs, graine, années), la résolution forcée et la langue, et porte en
   pied la version et l'icône du dépôt GitHub (`GithubLink`, lien externe). En
@@ -805,6 +1092,14 @@ La saisie reste textuelle, assistée :
 
 - **Coloration :** trigrammes, verbes et quantités ont chacun leur style
   (IBM Plex Mono ; verbe en `brass-700`, trigramme sur fond `paper-100`).
+- **Numéros de ligne :** chaque ligne du texte porte à gauche son numéro, en
+  petit et en `ink-500`, sur la première rangée de la ligne (une ligne
+  repliée ne le montre qu'une fois) ; ce sont les numéros de ligne du texte,
+  à partir de 1, que reprennent les étiquettes `-X (Y)`, l'estimation et le
+  détail « Ligne N » de la feuille d'hiver. Les numéros sont dessinés dans le
+  miroir de coloration, dans une gouttière de même largeur sur le champ et sur
+  le miroir : ils ne décalent jamais le texte, ne se sélectionnent ni ne se
+  copient, et sont masqués aux lecteurs d'écran.
 - **Autocomplétion :** les trigrammes proposés sont ceux que la position
   rend plausibles (territoires adjacents d'abord), avec le nom de la commune.
 - **Lien avec la carte :** cliquer un territoire insère son trigramme à la
@@ -838,8 +1133,8 @@ viennent d'abord, puis ceux du joueur, puis les autres, douze au plus ; sans
 lettre, seuls les premiers s'affichent. Dans une chaîne, la place se lit d'après
 les lignes précédentes : en tête de ligne, la position de l'armée (au premier
 ordre, chaque armée, celles du joueur d'abord) et ses voisins ; après un
-déplacement, une jonction ou un soutien, les voisins franchissables ; dans une
-dispersion, la position et ses voisins. Dans la feuille d'hiver et les cartes
+déplacement ou un soutien, les voisins franchissables ; dans une
+manœuvre, la position et ses voisins. Dans la feuille d'hiver et les cartes
 spéciales, chaque ordre a ses places : une carte de noble puis un château ou un
 village du joueur pour `R N`, un noble d'un autre joueur pour `O N`, les cartes
 de la main après `P`, puis la cible de chaque carte (le village seed d'une
@@ -886,6 +1181,21 @@ utilisés par la surcouche d'intentions (`web/src/lib/intent-overlay.ts`).
   actif du tiroir.
 - En hiver s'ajoutent la neige et le panneau d'ordres d'hiver en
   `winter-100` et `winter-700`.
+- Sous la feuille d'ordres d'hiver, deux sections repliables, fermées au départ
+  avec un résumé d'une ligne : « Qui paie chaque ligne » dit pour chaque ligne
+  qui dépense ou demande un stock quelles cases la paient, par ordre de
+  proximité (case, quantité prélevée, ce qui reste) ou, quand le moteur la
+  refuse, quelles cases auraient pu la payer et la raison (par exemple « cible
+  hors de toutes vos grilles ») ; « Conservation de fin d'hiver » suit chaque
+  stock à travers le rapatriement, la répartition et la division
+  (`⌈avant/2⌉ = conservé`) et donne les totaux, avec la raison pour laquelle le
+  total conservé peut dépasser la moitié du reste (arrondi à l'unité supérieure
+  par stock, 1 R minimum par nœud). Survoler ou focaliser une ligne de « Qui paie
+  chaque ligne » ne surligne aucune zone de la grille : la couche des ordres
+  d'hiver de la carte (couche 12) dessine seulement, tant que la ligne est
+  survolée, les lignes de paiement (points fins, courbes `ink-900` de chaque case
+  qui paie vers la cible) et agrandit en `ink-900` les étiquettes `-X (Y)` de
+  cette ligne ; aucune couleur ne porte cet état.
 - La saison, l'année et le tour restent écrits en toutes lettres dans la
   barre du haut, pour ne jamais dépendre de la couleur seule.
 
@@ -981,6 +1291,16 @@ spéciales et cartes de noble dans un seul éventail, en toute saison ; les
 commandes de la carte choisie (« Jouer », « Défausser », ou les ordres d'une
 carte spéciale en saison d'action) s'affichent sous l'éventail. Une carte
 spéciale en plusieurs exemplaires porte un « ×2 » en coin.
+
+**Dépenses d'hiver.** Sur la carte, chaque stock débité par la feuille d'hiver
+porte une étiquette de parchemin `-X (Y)` : `X` R dépensées, `Y` numéro de la
+ligne d'ordre (une étiquette par ligne si plusieurs), et le stock restant du
+village. Le titre de l'étiquette détaille la ligne. La feuille d'ordres écrit,
+une ligne d'estimation `X/Y R dépensées · reste Y-X R en stock` (`Y` le stock
+payeur avant ordres), avec « dont N données » quand un don `G` y est prélevé ;
+elle se met à jour à chaque ordre saisi. Le détail de la conservation (arrondi
+à l'unité supérieure, 1 R minimum par nœud) n'est pas dans cette ligne : il est
+dans la section repliable « Conservation de fin d'hiver ».
 
 ### Marque-page Royaume
 
@@ -1432,8 +1752,6 @@ les cartes d'ordres.
 - **Pages annexes :** accueil, invitation, profil, règles et FAQ ne sont
   couverts que par les tests ; à contrôler à l'œil avec une session connectée
   (l'accueil et les règles sont hors de la démo hotseat).
-- **Rivières** ([cartographie.md](cartographie.md)) : le symbole de fleuve est
-  prévu ; le dessin des ponts reste à définir.
 - **Niveau de détail des étiquettes :** le seuil de 10 px convient à la carte
   à 4 joueurs ; il reste à vérifier sur une carte à 12 joueurs (près
   de 150 territoires, voir [Étiquettes](#étiquettes)).

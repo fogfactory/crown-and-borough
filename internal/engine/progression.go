@@ -75,12 +75,6 @@ func (ctx *resolutionContext) progressRecord(record *orderRecord) (int, int, Pro
 		}
 		return ctx.advanceChain(record.chainID, before)
 	case OutcomeFailure:
-		if record.partialD {
-			if record.order.Liaison == models.LiaisonModeSingle {
-				return ctx.advanceChain(record.chainID, before)
-			}
-			return before, before, ProgressionRetried
-		}
 		if record.order.Liaison == models.LiaisonModeLoop {
 			return before, before, ProgressionRetried
 		}
@@ -313,8 +307,6 @@ func (ctx *resolutionContext) clearCapitalOnControlLoss(previousOwnerID models.P
 // loop moves on as soon as it holds no more.
 func (ctx *resolutionContext) loopStaysOnOrder(record *orderRecord) bool {
 	switch record.order.Type {
-	case models.OrderTypeHold:
-		return true
 	case models.OrderTypeSupport:
 		return ctx.freezeLoopSupport(record.armyID)
 	case models.OrderTypeTransfer:

@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
 // Bot is one house played by one language model.
@@ -165,7 +167,7 @@ func (b *Bot) chatView(ctx context.Context) (string, []string) {
 }
 
 // userPrompt assembles the situation of one call.
-func (b *Bot) userPrompt(ctx context.Context, phase string, state map[string]any, report string) (string, []string) {
+func (b *Bot) userPrompt(ctx context.Context, phase string, state StateView, report string) (string, []string) {
 	b.mu.Lock()
 	memory := b.memory
 	history := strings.Join(b.history, "\n")
@@ -192,8 +194,10 @@ func (b *Bot) userPrompt(ctx context.Context, phase string, state map[string]any
 	case strings.HasPrefix(phase, "negotiation"):
 		p.WriteString("## Your task\nThis is a negotiation round. Read the chat, answer proposals, open the talks your plan needs. Send messages only: orders sent now are ignored. The other houses answer before the order round. Update your memory with deals and impressions. Answer with the JSON object.")
 	default:
-		season := asString(state["season"])
-		if season == "winter" {
+		phase := state.Phase
+		if phase == models.TurnPhaseCandidacy {
+			p.WriteString("## Your task\nThis is the call to candidacies before the winter elections: write only candidacy lines (K E NNN BBB, K P NNN, K R NNN) in orders.winter for the elections listed in openElections where one of your nobles may stand, or leave orders empty to stand nowhere. Candidacies are public and binding. No chain, no vote, no card. You may send last messages. Answer with the JSON object.")
+		} else if phase == models.TurnPhaseWinter {
 			p.WriteString("## Your task\nIt is winter: write your winter investment lines (orders.winter) and any card orders (orders.special). You may send last messages. Answer with the JSON object.")
 		} else {
 			p.WriteString("## Your task\nWrite this season's orders: one chain per noble you want to use (orders.chains), card orders in orders.special. Re-read the newest chat messages first: a counter-offer may change your plan. You may send messages. Answer with the JSON object.")
@@ -259,10 +263,10 @@ func (b *Bot) markSeen(ids []string) {
 }
 
 // Negotiate runs a message-only round.
-func (b *Bot) Negotiate(ctx context.Context, round, rounds int, state map[string]any, report string) error {
+func (b *Bot) Negotiate(ctx context.Context, round, rounds int, state StateView, report string) error {
 	phase := fmt.Sprintf("negotiation %d/%d", round, rounds)
 	prompt, ids := b.userPrompt(ctx, phase, state, report)
-	label := fmt.Sprintf("t%02d-%s-n%d", asInt(state["turn"]), asString(state["season"]), round)
+	label := fmt.Sprintf("t%02d-%s-n%d", state.Turn, state.Season, round)
 	decision, _, err := b.ask(ctx, []Message{{Role: "system", Content: b.system}, {Role: "user", Content: prompt}}, label)
 	if err != nil {
 		return err
@@ -275,10 +279,10 @@ func (b *Bot) Negotiate(ctx context.Context, round, rounds int, state map[string
 
 // PlayOrders runs the order round and submits, repairing rejected orders.
 // It returns the one-line summary of what was submitted.
-func (b *Bot) PlayOrders(ctx context.Context, state map[string]any, report string) (string, error) {
+func (b *Bot) PlayOrders(ctx context.Context, state StateView, report string) (string, error) {
 	g := b.league
 	prompt, ids := b.userPrompt(ctx, "orders", state, report)
-	label := fmt.Sprintf("t%02d-%s-orders", asInt(state["turn"]), asString(state["season"]))
+	label := fmt.Sprintf("t%02d-%s-orders", state.Turn, state.Season)
 	conversation := []Message{{Role: "system", Content: b.system}, {Role: "user", Content: prompt}}
 	decision, answer, err := b.ask(ctx, conversation, label)
 	if err != nil {

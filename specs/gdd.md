@@ -28,6 +28,17 @@ ravitaillement.
 Une année comprend quatre tours : printemps, été, automne et hiver. Le compteur
 `turn` progresse d'une unité à chaque saison, hiver compris.
 
+**Appel aux candidatures.** Avant l'hiver, quand au moins une élection (évêché,
+conclave ou trône) est ouverte et qu'au moins un noble peut s'y présenter, un
+tour supplémentaire est inséré après l'automne. C'est un vrai tour pour
+l'échéance et le rythme (il se résout automatiquement à l'échéance), mais le
+calendrier ne le compte pas : il n'entre ni dans le nombre de tours de la
+partie, ni dans ses années ou ses saisons, et il porte la saison et l'année de
+l'hiver qu'il précède. Sa feuille ne contient que des candidatures `K E`,
+`K P` et `K R` : ni chaîne, ni carte, ni autre ordre. Le chat reste ouvert. Les
+candidatures sont publiques et définitives. Les maisons sans noble éligible
+n'ont pas à sceller. Le détail est dans [hiver.md](hiver.md#appel-aux-candidatures).
+
 ### Statuts des ordres d'un tour
 
 Les ordres d'une maison pour le tour courant ont un statut, visible de tous
@@ -118,13 +129,14 @@ Au printemps, en été et en automne :
 3. Le moteur consomme et agrège les cartes valides, puis applique leurs effets
    avant l'énumération des intentions d'armée.
 4. Le moteur résout simultanément les intentions, les soutiens, les combats,
-   les déplacements, les retraites, les manœuvres, les jonctions, les dispersions, les
+   les déplacements, les retraites, les manœuvres, les
    transferts de ressources et la progression des chaînes.
 5. Le contrôle territorial et les déplacements de nobles sont mis à jour à
    partir des positions et des résultats de cette résolution.
 6. Le moteur résout le ravitaillement de fin de tour sur ces positions et ce
-   contrôle définitifs, territoires tout juste capturés compris : revenu
-   territorial, production des moulins et rations, puis famine (section 5).
+   contrôle définitifs, territoires tout juste capturés compris : rente
+   seigneuriale, revenu d'occupation, production des villages et des moulins, rations, puis famine
+   (section 5).
 7. Le serveur construit un rapport de tour typé à partir des événements de la
    résolution.
 
@@ -138,14 +150,14 @@ L'hiver est une trêve de gestion : aucune chaîne d'action, aucun mouvement,
 aucun combat et aucun ravitaillement ne sont résolus. Le joueur soumet une
 liste d'investissements directs, traités dans l'ordre saisi :
 
-- `T N` — piocher une carte dans le deck de nobles (une fois par hiver) ; les ordres qui jouent une carte du deck de nobles (`R N`, `C N`, `D N`) se soumettent aussi pendant les saisons d'action, dans le champ `special` (la feuille d'hiver, champ `winter`, n'existe qu'en hiver) ;
-- `R N CCC XXX` — jouer la carte de noble `CCC` de la main pour recruter ce noble sur `XXX` ;
+- les cartes du deck de nobles se piochent (`T N`) et se défaussent (`D C CCC`) pendant les saisons d'action, dans le champ `special` ; les ordres qui les jouent (`R N`, `C N`, `D N`) se soumettent en toute saison. La feuille d'hiver, champ `winter`, n'existe qu'en hiver ;
+- `R N CCC XXX [EON]` — jouer la carte de noble `CCC` de la main pour recruter ce noble sur `XXX` ; avec `EON`, `CCC` est une dame et la carte D'Éon est jouée avec elle : le noble apparaît sous une identité masculine (voir `specs/dames.md`) ;
 - `C N HHH CCC` — consomme une carte de prétention : l'héritier `HHH` (noble du joueur posé pendant un mariage de `CCC`) réclame les titres de fief du noble `CCC` d'un autre joueur ([succession.md](succession.md#prétentions-claims)) ;
-- `D N NNN CCC` — jouer la carte de dignité `CCC` (`BAS` : bâtard ; `ARC`, `CTL`, `ABB`, `HRB`, `AST`, `EON`, `COR`, `ESP`, `EMP`, `SOR` : dignités des dames ; `D N NNN ABB TER` pour l'Abbesse, voir `specs/dames.md`) de la main sur le noble `NNN` ;
-- `S R NNN CAL` / `S R NNN N` — rituel de la Sorcière `NNN` : appeler la calamité `CAL` (`PE`, `MT`, `FA`) ou fixer la saison `N` (`1` à `3`) d'une calamité de l'année suivante, sur la région de la Sorcière ([dames.md](dames.md#sorcière-cachée)) ;
-- `D C CCC` — défausser sans la jouer la carte `CCC` (trigramme de noble ou code de dignité) de la main de nobles, gratuit et sans limite par hiver ;
+- `D N NNN CCC` — jouer la carte de dignité `CCC` (`BAS` : bâtard ; `ARC`, `CTL`, `ABB`, `HRB`, `AST`, `COR`, `ESP`, `EMP`, `SOR`, `ENC` : dignités des dames ; `D N NNN ABB TER` pour l'Abbesse, voir `specs/dames.md`) de la main sur le noble `NNN` ;
+- `D S NNN CAL` / `D E NNN CAL` / `D A NNN CAL` — rituels de la Sorcière, de l'Enchanteresse et de l'Astrologue `NNN` : fixer sur la région de la Sorcière, écarter de la région de l'Enchanteresse, ou rayer une calamité de kind `CAL` (`PE`, `MT`, `FA`) mise de côté pour l'année suivante ([dames.md](dames.md#rituels-et-calamités)) ;
 - `A N XXX` — annoblir gratuitement une armée sur `XXX` lorsque le joueur n'a plus aucun noble ;
-- `R T XXX` — recruter une troupe sur `XXX` ;
+- `R T XXX` — recruter une troupe sur `XXX` (refusé au plafond de troupes, `troop_cap_reached`) ;
+- `D T XXX` — licencier une troupe de l'armée de `XXX`, sans remboursement (`no_army_to_demobilize` sans armée du joueur ; `noble_army_last_troop` pour la dernière troupe d'une armée commandée par un noble libre) ;
 - `C M XXX` — construire ou améliorer un moulin sur `XXX` ;
 - `C C XXX` — construire un château sur `XXX` vide, ou fortifier le village
   de `XXX` ([economie.md](economie.md#village-fortifié)) ;
@@ -174,8 +186,11 @@ liste d'investissements directs, traités dans l'ordre saisi :
 - `T D NNN XXX` — renoncer gratuitement, pour le noble `NNN` du joueur, au
   titre exilé ou usurpé qu'il porte sur le fief de capitale `XXX`
   ([titres.md](titres.md#conquête-dun-fief-par-un-noble)).
-- `K R NNN` / `V R NNN` — présenter la candidature du noble `NNN` au trône, ou
-  voter pour un candidat déclaré ([politique.md](politique.md#élection)) ;
+- `K R NNN` — présenter la candidature du noble `NNN` au trône ; elle se
+  déclare pendant l'appel aux candidatures, avant l'hiver
+  ([hiver.md](hiver.md#appel-aux-candidatures)) ;
+- `V R NNN` — voter, en hiver, pour un candidat déclaré
+  ([politique.md](politique.md#élection)) ;
 - `W X KKK XXX YYY`, `W R KKK XXX`, `W F KKK XXX`, `W G KKK XXX NNN` — ordres
   royaux gratuits du roi ou de la régente : accord d'annexion, de rang,
   octroi gratuit de fief, octroi d'un fief de la couronne
@@ -185,7 +200,7 @@ liste d'investissements directs, traités dans l'ordre saisi :
   le même hiver (voir [succession.md](succession.md#conclusion-dun-mariage)).
 
 `XXX` est le trigramme du territoire ciblé, sauf pour `O N`, `P N` et
-`M N`, qui ciblent des nobles. La feuille d'hiver peut aussi contenir `D C KIND` pour
+`M N`, qui ciblent des nobles. Le champ `special` des saisons d'action contient aussi `D C KIND` pour
 défausser une carte bonus (voir « Cartes bonus et calamités » ci-dessous).
 
 Les investissements territoriaux exigent le contrôle du territoire ciblé et
@@ -193,18 +208,36 @@ qu'il ne soit pas **occupé contre son contrôleur** (titres.md) : une armée
 adverse ou une révolte y stationnant rejette l'ordre sans prélèvement
 (`territory_occupied_by_other_player`). Le recrutement d'une troupe exige en
 outre un noble libre du joueur, situé sur la cible ou sur un territoire
-adjacent à celle-ci par une frontière franchissable.
+adjacent à celle-ci au sens du soutien (voir « Génération et graphe »).
+**Plafond de troupes.** Un joueur entretient au plus
+`troop_cap.per_noble` troupes par noble (les nobles au cachot ne comptent pas,
+les otages comptent pour leur maison), plus `troop_cap.per_territory` par
+territoire de ses fiefs ou de sa capitale (occupé ou non), plus un bonus par
+fief selon son rang (`troop_cap.fief_rank` : baronnie, comté, marquisat,
+duché), plus la garde du roi, de la reine et du pape quand sa maison
+les possède hors du cachot (`troop_cap.king_guard`, `queen_guard`, `papal_guard` ;
+une régente cumule les gardes de la reine et du roi, une reine douairière sans
+régence n'en a pas). Le plafond est recalculé à chaque lecture, jamais stocké. Au
+début de l'hiver, les troupes en excès sont marquées (état projeté, publiques
+comme les armées) ; les ordres de la feuille d'hiver (`R N`, fief, dignité,
+`D T XXX`) recalculent le plafond à chaque ordre ; à la fin de l'hiver, après les
+procès et les morts, les troupes encore en excès disparaissent sans devenir
+neutres. Ordre de démobilisation : armées sans noble avant armées commandées par
+un noble ; dans chaque groupe, distance décroissante à la grille de
+ravitaillement (`∞` hors de portée), à la capitale du fief, à la capitale de la
+maison, puis trigramme du territoire ; une armée commandée par un noble garde au
+moins une troupe, donc ne disparaît jamais.
 Les nobles se recrutent depuis un deck de nobles partagé par tous les
 joueurs et généré de façon déterministe à partir de la seed de partie : des
 cartes de noble (nom, trigramme et sexe, à parts égales entre hommes et
 femmes) et des cartes de dignité (le bâtard et, en plus de la taille de base, une carte par dignité des dames). `T N` ajoute la carte du dessus
-à la main du joueur, une fois par joueur et par hiver (`noble_draw_already_used`
+à la main du joueur, une fois par joueur et par tour d'action (`noble_draw_already_used`
 au-delà ; `hand_limit_reached` quand la main partagée — ordres spéciaux, cartes
 de noble et de dignité — atteint `special_orders.hand_limit` ; `noble_deck_empty` quand la pioche et la défausse sont vides ; une
 pioche vide est reconstituée en mélangeant la défausse). `D C CCC` défausse une carte
 de la main de nobles sans la jouer : elle rejoint la défausse du deck telle quelle,
 libère une place de main et n'est pas nommée dans le rapport public
-(`card_not_in_hand` si elle n'est pas en main). `R N CCC XXX` joue une
+(`card_not_in_hand` si elle n'est pas en main). `R N CCC XXX [EON]` joue une
 carte de noble de la main : le noble apparaît sur `XXX`, qui exige une
 infrastructure de peuplement (château ou village) et une armée du joueur, et
 le joueur ne doit pas déjà posséder 4 nobles vivants (libres, otages ou au
@@ -213,7 +246,7 @@ main est rejetée (`card_not_in_hand`). Le noble recruté suit l'armée sur laqu
 même saison (manœuvre comprise), il l'accompagne selon ses marqueurs de noble,
 sinon jusqu'au dernier territoire de la feuille d'ordres. Il ne peut donner
 ses propres ordres qu'à partir de la saison suivante. Les ordres suivants de la même feuille
-(`D N`, `C N`, `M N`) peuvent viser le noble que `R N` vient de recruter. Chaque noble porteur de la dignité de
+(`D N`, `C N`, `M N`) peuvent viser le noble que `R N` vient de recruter, sauf D'Éon, dont le code masculin n'est connu qu'à la résolution. Chaque noble porteur de la dignité de
 **bâtard** relève ce plafond de 1 (6 au plus), quel que soit son statut ;
 ce noble est toujours le dernier de la ligne de succession, ne reçoit un
 nouveau titre que s'il est le dernier de sa lignée, garde celui qu'il détient, ne peut pas être roi, est placé
@@ -247,37 +280,38 @@ sur un moulin déjà au niveau 3 est rejeté avec le motif
 déjà présents dans une partie restent valides et productifs ; cette limite ne
 bloque que les nouvelles améliorations.
 
-Les coûts sont prélevés d'abord sur le stock de la case ciblée, puis sur la
-source contrôlée la plus proche. Si la réserve totale est insuffisante, aucun
-prélèvement partiel n'est effectué.
+Les coûts sont prélevés avec les stocks **les plus proches de la cible** : le
+stock de la case ciblée, puis les sources contrôlées de la grille qui porte ou
+atteint la cible, par distance croissante (départage par trigramme), qu'elle
+contienne ou non une capitale ; un ordre de construction ou de recrutement hors
+de toutes les grilles du joueur est refusé (`target_outside_grids`). La dernière ressource d'un village ou d'un château
+n'est consommée qu'en dernier recours. Si la réserve totale est insuffisante,
+aucun prélèvement partiel n'est effectué.
 
 Seuls les stocks de châteaux et villages contrôlés, **non occupés contre leur
 contrôleur**, sont des réserves de paiement en hiver ; les caches ordinaires
 et les dépôts ne paient pas les investissements. Un moulin fait exception à
 cette règle pour sa propre amélioration (`C M`) : il puise d'abord sur son
-propre stock, puis sur celui de l'infrastructure qui recevrait sa production
-(château en priorité, sinon village), avant de recourir au paiement d'hiver
-habituel (voir [economie.md](economie.md#amélioration-dun-moulin)) — sous la
-même réserve : une infrastructure occupée contre son contrôleur ne fait
-jamais partie de ces sources.
+propre stock, avant de recourir au paiement d'hiver habituel (voir
+[economie.md](economie.md#amélioration-dun-moulin)).
 
-À la fin de l'hiver :
+À la fin de l'hiver, dans cet ordre :
 
-- chaque stock restant d'un château, d'un village ou d'un moulin est conservé à
-  hauteur de `ceil(stock / 2)` ;
-- un stock situé dans un dépôt de vivres est conservé intégralement ;
+- chaque village et chaque château hors capitale conserve 1 R ; le reste est
+  rapatrié vers la capitale de son fief (vers la capitale du joueur pour un
+  village hors fief) lorsque cette capitale est dans la même grille ; un
+  village ou un château que la grille ne relie pas à sa capitale, ou un village en ruine (qui n'est pas
+  un nœud), garde son stock.
+  Un territoire occupé contre son contrôleur ne rapatrie rien ; une capitale remplacée par `E C` ce même hiver rapatrie encore son
+  surplus en tant qu'ancienne capitale avant de perdre son ancrage (voir
+  [titres.md](titres.md#contrôle-et-occupation)) ;
+- le stock qui reste dans la capitale est ensuite distribué, 1 R à la fois, aux
+  châteaux, villages et dépôts de vivres vides de sa grille, du plus proche au
+  plus éloigné de la capitale le long des liens de la grille, jusqu'à ce qu'aucun ne soit vide ou que la
+  capitale n'ait plus que 1 R (voir [economie.md](economie.md#hiver)) ;
+- chaque stock d'un château, d'un village, d'un moulin ou d'un dépôt de vivres
+  est conservé à hauteur de `ceil(stock / 2)` ;
 - tout stock situé hors château, village, moulin ou dépôt est perdu ;
-- le stock d'un moulin contrôlé est versé en entier à l'infrastructure qui
-  reçoit sa production (château adjacent du même contrôleur, sinon village,
-  voir [economie.md](economie.md#moulins)) ; il reste sur le moulin si
-  celui-ci est isolé, si le moulin ou cette infrastructure est occupé contre
-  son contrôleur, ou si le joueur n'a pas de capitale ;
-- les stocks des châteaux et villages sont ensuite rapatriés vers la
-  capitale, en laissant au maximum 1 R par village et 2 R par château hors
-  capitale ; une colonie occupée contre son contrôleur ne rapatrie pas son
-  stock, qui y reste et suit la conservation normale ; une capitale remplacée par `E C` ce même hiver
-  rapatrie encore son surplus en tant qu'ancienne capitale avant de perdre son
-  ancrage (voir [titres.md](titres.md#contrôle-et-occupation)) ;
 - sans capitale, les stocks restent sur place ;
 - un territoire contrôlé hors fief qui ne porte plus d'ancre (ni la capitale
   du joueur, ni une armée du joueur) redevient neutre à la fin de l'hiver,
@@ -305,9 +339,10 @@ les suivantes changeront. Contrôle, occupation et appartenance régionale sont
 ceux du début de l'hiver pendant toutes les étapes.
 
 0. **Instantané** — fige le contrôle, l'occupation, les statuts, les mariages et
-   les titres, et établit le registre des élections ouvertes : un siège vacant
-   dont la condition de déclenchement est vraie au début de l'hiver. Un siège
-   rendu vacant pendant l'hiver n'est électable qu'à l'hiver suivant.
+   les titres. Le registre des élections ouvertes (un siège vacant dont la
+   condition de déclenchement est vraie) est figé au début de l'appel aux
+   candidatures quand il y en a un, sinon au début de l'hiver. Un siège rendu
+   vacant pendant l'hiver n'est électable qu'à l'hiver suivant.
 1. **Sanctions pontificales** — `X E NNN` (excommunier) et `X L NNN` (lever),
    dans l'ordre de la feuille du pape.
 2. **Ordres de gestion** — les ordres listés ci-dessus, ainsi que l'achat de
@@ -323,16 +358,19 @@ ceux du début de l'hiver pendant toutes les étapes.
    procès `J HHH NNN` (jugés à l'étape 9).
 4. **Dissolutions de mariage** — `X D NNN`, par couple.
 5. **Mariages** — ordres `M N` réciproques.
-6. **Élections** — candidatures `K E` / `K P` / `K R` et votes `V E` / `V P` /
-   `V R` : les évêchés par identifiant de région croissant, puis le conclave,
+6. **Élections** — les candidatures `K E` / `K P` / `K R` déclarées à l'appel
+   sont revérifiées (un candidat devenu inéligible est écarté), puis les votes
+   `V E` / `V P` / `V R` portent sur les seuls candidats déclarés ; une
+   élection sans candidat déclaré se termine sans vainqueur, ce que le rapport
+   note : les évêchés par identifiant de région croissant, puis le conclave,
    puis l'élection royale. Les voix se
    lisent toutes sur l'instantané des titres ; seule l'éligibilité dépend de
    l'ordre (un noble élu à un évêché n'est plus éligible aux évêchés suivants du
    même hiver).
 7. **Investiture** — les élus deviennent évêque, pape ou roi ; les achats de cardinal
    prennent effet.
-8. **Fin d'hiver** — défausses et remplissage des mains, fiefs vacants attribués
-   par défaut, conservation et rapatriement des stocks, prospérité, territoires
+8. **Fin d'hiver** — saisons et régions des calamités mises de côté, fiefs vacants attribués
+   par défaut, rapatriement, répartition et conservation des stocks, prospérité, territoires
    sans ancre redevenus neutres, rapports (voir ci-dessous).
 9. **Jugement des procès** — les procès `J` déposés à l'étape 3 sont jugés dans
     l'ordre croissant du code de la cible. Avec les cartes Assassinat et Justice
@@ -365,7 +403,7 @@ est dans [politique.md](politique.md).
 - **Élection.** Quand le trône est vacant au début de l'hiver, qu'au moins 3
   nobles titrés peuvent voter et que le clergé peut oindre, l'élection est
   ouverte (réévaluée chaque hiver tant que ces conditions tiennent). Un
-  candidat `K R NNN` est un homme (libre ou otage), non excommunié, non bâtard, ni
+  candidat `K R NNN` (déclaré à l'appel aux candidatures) est un homme (libre ou otage), non excommunié, non bâtard, ni
   évêque, ni cardinal, ni pape, ni élu évêque ou pape cet hiver, qui détient au moins un fief. Chaque noble titré donne
   une voix (`V R NNN`), une seule quel que soit son nombre de titres ; les
   voix se lisent sur l'instantané des titres. Pour être élu, un candidat doit
@@ -410,42 +448,31 @@ est dans [politique.md](politique.md).
 
 ### Cartes bonus et calamités
 
-Chaque joueur détient une main de cartes bonus. Pendant l'hiver, la feuille
-d'hiver peut contenir `D C KIND` pour défausser une carte, sans noble requis ;
-la main est ensuite reconstituée automatiquement, après les ordres d'hiver et
-les défausses. La limite de main (`special_orders.hand_limit`) est partagée
-avec les cartes du deck de nobles (nobles et dignités), et un joueur pioche au
-plus `special_orders.draw_orders_limit` cartes par hiver tous decks confondus,
-dont au plus une du deck de nobles : le remplissage n'excède ni ce plafond,
-diminué de la pioche de noble éventuelle, ni les places libres de la main
-partagée. Il n'existe pas d'ordre de
-pioche (`T C`). Les cartes jouables passent par une soumission `special`
-distincte des chaînes : `P KIND TER` est autorisé au printemps, en été et en
-automne.
+Chaque joueur détient une main de cartes. À chaque tour d'action, les défausses
+(`D C KIND` pour une carte bonus) et les cartes jouées sont appliquées avant le
+tirage ; le joueur pioche ensuite au plus `special_orders.draw_orders_limit`
+cartes, tous decks confondus, dont au plus une du deck de nobles, sans dépasser
+les places libres de la main partagée (`special_orders.hand_limit` = 3, cartes
+de noble et de dignité comprises). Il n'y a aucun tirage en hiver et il
+n'existe pas d'ordre de pioche d'événements (`T C`). Les cartes jouables passent
+par une soumission `special` distincte des chaînes : `P KIND TER` est autorisé au
+printemps, en été et en automne.
 
-La limite de main, le remplissage automatique, la taille et la composition du
-deck, ainsi que les capacités des slots de calamité, sont chargées depuis
-`assets/balance.yaml`. La génération initiale du deck est déterministe à partir
-de la seed de partie.
+La limite de main, la taille et la composition du deck, ainsi que les places de
+calamité, sont chargées depuis `assets/balance.yaml`. La génération initiale du
+deck est déterministe à partir de la seed de partie.
 
-Le deck grandit avec le nombre de joueurs `N` : `bonus_cards_base +
-bonus_cards_per_player × N` cartes bonus (6 + 6 N) et `calamity_cards_base +
-calamity_cards_per_player × N` calamités (2 + N), soit 22 cartes à 2 joueurs et
-64 à 8 ; chaque famille est répartie selon `bonus_weights` et
-`calamity_weights`, chaque kind de poids positif figurant au moins une fois (la
-peste existe même à 2 joueurs ; le kind le plus fourni cède la carte). Le
-calibrage tient deux invariants : avec 4 cartes bonus en main chez chaque
-joueur, un joueur qui pioche 2 cartes rencontre au moins une
-calamité une fois sur deux ; et il reste au moins 6 cartes bonus à piocher même
-quand toutes les mains sont pleines (`hand_limit` cartes chacune). Les places
-de calamité par saison valent `calamity_slots` plus une par tranche de
-`calamity_slot_players_per_extra` joueurs (4) : une par saison à 2–3 joueurs,
-deux à 4–7, trois à 8. La vue d'état expose `specialDeckSize`, le nombre de
-cartes (bonus et calamités) qui restent dans la pioche, affiché dans le
-compteur de main du panneau d'ordres avec celui du deck de nobles. Chaque calamité tirée est programmée sur une saison de
-l'année suivante tirée au hasard parmi celles dont les slots ne sont pas
-pleins. Au printemps, l'augure révèle le kind, la saison et la
-région de toutes les calamités de l'année ; les augures futures restent cachées.
+Les calamités sont mélangées aux cartes bonus. Une calamité rencontrée pendant
+une pioche est mise de côté pour l'année suivante ; à l'hiver, après les
+rituels des dignités, sa saison puis sa région sont tirées au hasard. La carte
+compte `N + 1` régions et une saison frappe au plus une région sur
+`calamity_slot_region_ratio` (2), arrondi au supérieur. Les tailles du deck
+(18 calamités et 24 cartes bonus à 2 joueurs, 45 et 69 à 8, 63 et 99 à 12),
+leur calibrage, les rumeurs d'augure et la publication des calamités de chaque
+saison sont détaillés dans [`ordres-speciaux.md`](ordres-speciaux.md#calamités).
+La vue d'état expose `specialDeckSize`, le nombre de cartes (bonus et
+calamités) qui restent dans la pioche, affiché dans le compteur de main du
+panneau d'ordres avec celui du deck de nobles.
 
 Les calamités et les cartes bonus sont appliquées avant la résolution
 simultanée des ordres d'armée :
@@ -455,11 +482,25 @@ simultanée des ordres d'armée :
   compris par retraite) une fois mouvements et retraites réglés ; une armée ou
   un noble n'est frappé qu'une fois par tour ;
 - le mauvais temps bloque les déplacements provenant de sa région et arrête
-  ses moulins ; le Beau temps double leur production ;
-- la famine supprime les rations de terrain de sa région et son revenu
-  territorial ; la Récolte abondante les double ;
+  ses moulins et ses villages ; le Beau temps double leur production ;
+- la famine supprime les rations de terrain de sa région, sa rente
+  seigneuriale et son revenu d'occupation ; la Récolte abondante les double ;
+- le Renfort (`P RF TER`) ajoute `special_orders.effects.reinforcement_troops`
+  troupe(s) à n'importe quelle armée, y compris neutre, sur `TER`, sans coût
+  en ressources et sans égard au plafond de troupes
+  ([`ordres-speciaux.md`](ordres-speciaux.md#renfort)) ;
 - la révolte est une carte bonus conditionnelle qui crée des armées `NEUTRAL`
   sur un territoire, ou qui rend `NEUTRAL` une armée affamée (section 5).
+
+La boucherie (`P BO AAA BBB`) est une carte bonus jouée sur une attaque, sans
+mise ni noble exigés : avec les pertes du sacrifice et avant les retraites,
+chaque adversaire de l'attaque (le défenseur et les autres armées qui attaquent
+la case, hors soutiens et armées de l'attaquant) perd au moins une troupe, plus
+une par boucherie supplémentaire sur la même attaque. Les pertes valent celles
+du sacrifice de l'attaquant s'il l'emporte, la moitié arrondie à l'inférieur
+sinon. Une armée réduite à zéro est détruite sans retraite ; ses nobles libres
+sont capturés par l'armée attaquante, ou meurent si elle a disparu dans la même
+résolution. Détail dans [`boucherie.md`](boucherie.md).
 
 Le détail des cartes est suivi dans [`ordres-speciaux.md`](ordres-speciaux.md).
 
@@ -467,11 +508,11 @@ Le détail des cartes est suivi dans [`ordres-speciaux.md`](ordres-speciaux.md).
 
 Une partie accepte de 2 à 12 joueurs, en ligne comme en local. Chaque joueur commence sur un territoire distinct qui
 n'est ni un village ni une montagne, et qui compte au moins deux voisins
-franchissables eux-mêmes non montagneux : cette réserve garantit à la fois que
+de soutien eux-mêmes non montagneux : cette réserve garantit à la fois que
 la garnison de départ ne meurt jamais de faim et qu'il existe assez de
 territoires voisins viables pour y placer les avant-postes de départ. Les
-territoires de départ sont séparés d'au moins quatre étapes dans le graphe des
-frontières franchissables. Parmi les placements valides, la génération retient
+territoires de départ sont séparés d'au moins quatre étapes dans le graphe de
+soutien. Parmi les placements valides, la génération retient
 le plus équitable : celui qui laisse au joueur le moins bien servi la plus
 grande part de la carte, mesurée en territoires au moins aussi proches de son
 départ que de tout autre (une égalité de distance partage le territoire). Aucun
@@ -484,15 +525,15 @@ partie sur autant de territoires voisins non montagneux distincts de sa
 capitale, retenus en priorité pour leur ration de terrain la plus élevée.
 
 Chaque territoire de départ possède un village dédié, situé à exactement deux
-étapes de lui dans le graphe franchissable, à au moins trois étapes de tout
+étapes de lui dans le graphe de soutien, à au moins trois étapes de tout
 autre territoire de départ, et à au moins deux étapes de tout autre village :
 aucun village n'est adjacent à un territoire de départ. La carte porte en
 outre `N + 1` chefs-lieux neutres, séparés d'au moins trois étapes de tout
 territoire de départ et d'au moins deux étapes de tout village dédié. Un
 chef-lieu et un village dédié sont des infrastructures identiques en jeu (même
 revenu, même possibilité de fortification) ; seul le chef-lieu sert de seed à
-la partition régionale statique, calculée par BFS multi-source sur les
-frontières franchissables et publiée avec la carte via `regions[].seed`. Les
+la partition régionale statique, calculée par BFS multi-source sur le
+graphe de soutien et publiée avec la carte via `regions[].seed`. Les
 chefs-lieux sont placés pour que les évêchés soient disputés : parmi les
 placements admissibles, la génération retient celui où le moins de joueurs
 occupent seuls leur évêché, chaque évêché touchant le bord de la carte sur une
@@ -518,30 +559,59 @@ polygones nommés par une commune de `communes.csv` ; le trigramme de la
 commune est l'identifiant unique du territoire, exactement trois lettres
 majuscules, unique et stable pour une seed donnée.
 
-Chaque frontière géométrique commune à deux territoires est conservée et
-qualifiée :
+Chaque frontière géométrique commune à deux territoires est conservée et porte
+un type, fixé par le générateur de carte :
 
-- une frontière franchissable appartient au graphe des déplacements ;
-- une frontière infranchissable reste visible mais ne permet pas le passage ;
-- il n'existe pas de liaison artificielle sans frontière commune ;
+| Type | Attaque | Soutien | Manœuvre |
+|---|---|---|---|
+| Simple | oui | oui | oui |
+| Marais | non | oui | oui |
+| Lac | non | non | oui |
+| Montagnes | non | non | non |
+
+Chaque ordre ou règle qui regarde un voisin utilise l'une de ces trois portées.
+L'attaque (`A`) ne traverse que les frontières simples. Le soutien traverse
+aussi les marais : c'est la portée des soutiens, mais aussi des
+retraites, du ravitaillement, des distances d'hiver, des moulins, de la règle de
+prospérité, du recrutement d'une troupe, de la protection contre la peste, du
+contrôle et des fiefs. Seule la manœuvre (`M`) traverse aussi les lacs.
+« Adjacent », sans précision, désigne l'adjacence de soutien ; l'attaque et la
+manœuvre précisent la leur. Le détail est dans [frontieres.md](frontieres.md).
+
+La carte respecte ces invariants :
+
+- il n'existe pas de liaison artificielle sans frontière commune, hormis les
+  contacts par un point ci-dessous ;
 - une frontière visible mesure au moins 24 px sur la carte de référence
-  (quatre joueurs, 1000 x 700 px), seuil proportionnel à la taille moyenne des
-  territoires sur les autres cartes : deux territoires qui ne se touchent que
-  par un point ou par un contact plus court n'ont aucune frontière commune ;
-  la carte marque ce point de contact d'une icône de non-adjacence ;
-- le graphe franchissable est connexe ;
-- le graphe franchissable compte au plus deux points d'articulation (des
-  verrous) : hors d'eux, toute paire de territoires est reliée par au moins
-  deux chemins sans territoire intermédiaire commun ;
-- le degré franchissable de chaque territoire est compris entre 2 et le maximum
-  du terrain : 3 en montagne, 4 en marécage ou colline, 5 en plaine ou forêt.
+  (quatre joueurs, carte carrée de 837 x 837 px), seuil proportionnel à la
+  taille moyenne des territoires sur les autres cartes : deux territoires qui ne
+  se touchent que par un point ou par un contact plus court n'ont aucune
+  frontière commune. Ce contact est un lac (seule la manœuvre le traverse, ce
+  qui crée un raccourci) ou des montagnes (rien ne passe) ; les montagnes
+  s'imposent si l'un des territoires est une montagne, si une frontière de
+  montagnes aboutit au même sommet ou si un lac dépasserait le plafond de
+  manœuvre ;
+- le graphe d'attaque est connexe ;
+- le graphe de soutien est connexe, sans territoire à moins de deux voisins de
+  soutien, et compte au plus deux points d'articulation (des verrous) : hors
+  d'eux, toute paire de territoires est reliée par au moins deux chemins sans
+  territoire intermédiaire commun ;
+- chaque territoire respecte, selon son terrain, un nombre maximal de voisins
+  pour chaque portée :
 
-Lors de l'élagage des frontières, une frontière montagne/montagne ou
-montagne/marécage est supprimée avec une probabilité de 40 %. Les autres
-frontières non plain/plain ont une probabilité de suppression de 10 % et les
-frontières plain/plain restent franchissables ; aucune suppression n'est
-acceptée si elle rompt la connexité ou porte à plus de deux le nombre de points
-d'articulation.
+  | Terrain | Manœuvre | Soutien | Attaque |
+  |---|---|---|---|
+  | Montagne | 4 | 3 | 3 |
+  | Marécage | 4 | 3 | 3 |
+  | Colline | 4 | 4 | 3 |
+  | Forêt | 5 | 4 | 4 |
+  | Plaine | 5 | 5 | 4 |
+
+  (un contact par un point peut ajouter un voisin de manœuvre).
+
+Le générateur tire le type de chaque frontière selon les terrains qu'elle
+sépare (marais près des marécages, montagnes près des montagnes, lacs sinon),
+sans jamais rompre ces invariants.
 
 Les armées se déplacent d'une case adjacente au plus par résolution, quelle que
 soit la nature du terrain. Le terrain influence la production de rations et les
@@ -566,31 +636,42 @@ Récolte abondante les double. La table est dans `assets/balance.yaml`
 
 Une case ne porte qu'une seule infrastructure.
 
-C'est le territoire contrôlé, et non l'infrastructure bâtie, qui produit la
-ressource `R` stockable : chaque saison d'action (jamais en hiver), chaque
-territoire contrôlé rapporte `territory_income` R, plus `village_income` R
-par niveau du village qu'il porte (voir `assets/balance.yaml`). Ce revenu est crédité en
-fin de tour, avec le reste du ravitaillement (section 5), sur le contrôle
-final du tour : un territoire capturé pendant le tour verse son revenu à son
-nouveau contrôleur, pas à celui du début de tour. Un territoire membre d'un
-fief le verse à la **capitale du fief** plutôt qu'à la capitale du joueur, y
-compris lorsque le territoire producteur ou la capitale du fief elle-même est
-occupée par une armée adverse : ce revenu n'est jamais intercepté par
-l'occupant (voir [titres.md](titres.md#contrôle-et-occupation)). Hors fief, il
-est versé directement au stock de la capitale du joueur ; sans capitale, le
-revenu de chaque territoire va au château contrôlé le plus proche, sinon au
-village contrôlé le plus proche, sinon il est perdu. La famine supprime ce
-revenu dans la région du territoire qui le produit ; la Récolte abondante le
-double, comme pour les rations.
+Deux flux distincts alimentent la ressource `R`, détaillés dans
+[economie.md](economie.md#rente-seigneuriale-et-revenu-doccupation) :
+
+- **les revenus directs**, versés directement à une capitale à chaque saison
+  d'action (jamais en hiver), en fin de tour (section 5), sans pouvoir être
+  interceptés :
+  - la **rente seigneuriale** : un territoire d'un fief rapporte
+    `seigneurial_rent` R à la **capitale du fief**, plus un bonus à plat de
+    `village_bonus` R s'il porte un village de niveau 1 ou plus et de
+    `fief_capital_bonus` R s'il est la capitale du fief. Un territoire de fief
+    occupé contre son détenteur ne verse aucune rente tant que l'occupation
+    dure, et la rente de tout le fief est perdue tant qu'une armée adverse
+    occupe sa capitale ;
+  - le **revenu d'occupation** : un territoire occupé par une armée rapporte
+    `occupation_income` R, plus le bonus de village, à la capitale du joueur
+    occupant, seulement si un de ses nobles est présent ; il ne s'applique pas
+    aux territoires d'un fief du joueur occupant. La capitale du joueur hors
+    fief rapporte à sa propre capitale sans noble tant qu'aucune armée adverse
+    ne l'occupe. Sans capitale, le revenu de chaque territoire va au château
+    contrôlé le plus proche, sinon au village contrôlé le plus proche, sinon il
+    est perdu.
+  La famine supprime ces revenus dans la région du territoire qui les produit ;
+  la Récolte abondante les double ;
+- **la production physique** : un village de niveau `L` produit `L` R
+  (`village_production` par niveau) dans son propre stock ; un moulin de niveau
+  `N` produit `N` R (`mill_production` par niveau) versés au village le plus
+  proche à portée de ravitaillement, sinon au château le plus proche, hors ruines, de même
+  allégeance, sinon sur sa propre case. Cette production reste en stock sur
+  place : elle ne se déplace que par le ravitaillement des armées, un ordre de
+  transfert ou l'hiver. Le mauvais temps l'arrête, le Beau temps la double.
 
 Un village est une infrastructure rare et neutre à la génération ; il ne
 peut pas être construit. Il a un niveau de 0 à `village_max_level` (3) ; les
 villages générés sont de niveau 1, et un village de niveau 0 est en ruine :
-il ne produit rien. Neutre, un village produit `village_income` R par niveau
-et par tour dans son propre stock, qu'un joueur ne peut utiliser qu'après sa
-capture. Contrôlé,
-il ne produit plus rien localement : son revenu suit la règle ci-dessus. Un
-château construit sur un village le remplace et conserve le stock de la case.
+il ne produit rien. Un château construit sur un village le remplace et
+conserve le stock de la case.
 
 ## 4. Information et divulgation par joueur
 
@@ -633,7 +714,7 @@ Une armée est l'unique entité de force d'un territoire. Elle porte un
 propriétaire et une taille abstraite en troupes. Toutes les troupes d'une armée
 partagent la même chaîne ; il n'existe pas d'ordres mixtes au sein d'une armée.
 
-Une attaque est un déplacement vers une case adjacente. Deux attaques qui
+Une attaque est un déplacement vers une case de l'autre côté d'une frontière simple. Deux attaques qui
 convergent vers une même case restent des contendantes distinctes, même si
 elles appartiennent au même joueur. Pour cumuler des forces, il faut un soutien
 explicite.
@@ -642,6 +723,17 @@ Les règles de combat sont les suivantes :
 
 - la force d'attaque est la taille de l'armée attaquante, augmentée de `+1` si
   elle est commandée par un noble ;
+- une attaque d'une armée commandée par un noble libre de sa couleur peut
+  porter une **mise** (`XXX A YYY n`) : `n` troupes sacrifiées, plafonnées à la
+  taille de l'armée (le rapport le signale), qui
+  s'ajoutent à la force d'attaque de cette armée seule, pas à ses soutiens. Si
+  l'attaque n'aboutit pas, l'armée perd les `n` troupes ; si elle l'emporte,
+  elle ne perd que celles qui étaient nécessaires, soit
+  `min(n, max(0, F + 1 − B))` où `F` est la force du plus fort adversaire et `B`
+  la force d'attaque sans la mise (zéro si la victoire n'en avait pas besoin).
+  Une armée réduite à zéro disparaît : son noble est capturé par l'armée
+  attaquée si elle tient sa case et porte un noble, et meurt sinon. Sans noble
+  libre, la mise est refusée (`sacrifice_no_noble`) ;
 - la force d'un soutien est la taille de l'armée soutenante, augmentée de `+1`
   si elle est commandée par un noble ;
 - la défense d'une armée inclut le même bonus de commandement de `+1`, en plus
@@ -651,6 +743,11 @@ Les règles de combat sont les suivantes :
   d'un soutien offensif, la case tenue d'un soutien défensif), même si
   l'attaque échoue ; un soutien est aussi coupé lorsque l'armée soutenante est
   délogée ;
+- un soutien exige que l'armée soutenante soit adjacente (soutien) à l'armée
+  soutenue ; un soutien offensif exige de plus que l'attaque soutenue soit
+  possible, donc que `YYY` et `ZZZ` soient séparés par une frontière simple ;
+- une attaque ne coupe un soutien que si elle est possible : un ennemi séparé de
+  l'armée soutenante par un marais, un lac ou des montagnes ne le coupe pas ;
 - toutes les intentions sont calculées ensemble avant les déplacements ;
 - la plus haute force strictement unique gagne ;
 - une égalité au sommet produit un statu quo, y compris sur une case vide ;
@@ -697,12 +794,11 @@ Les règles de combat sont les suivantes :
   groupe sur l'origine ; des groupes de propriétaires différents vers une même
   case vide n'arrivent pas, ceux d'un même propriétaire s'empilent. Les arrivées
   s'ajoutent à l'armée présente après ses propres départs ;
-- une jonction et une dispersion (dépréciées, voir `M`) ont une puissance de déplacement pacifique,
-  n'attaquent pas et sont repoussées par une destination contestée. Une jonction
-  ou une troupe dispersée peut toutefois fusionner avec l'attaquant allié qui
-  remporte le combat sur sa destination ; les attaques adverses qui perdent ce
-  combat ne l'empêchent pas d'arriver. Si aucun attaquant n'atteint la case, la
-  destination reste contestée et le mouvement pacifique est repoussé. Une destination est contestée
+- un groupe de manœuvre n'attaque pas et est repoussé par une destination
+  contestée. Il peut toutefois fusionner avec l'attaquant allié qui remporte le
+  combat sur sa destination ; les attaques adverses qui perdent ce combat ne
+  l'empêchent pas d'arriver. Si aucun attaquant n'atteint la case, la
+  destination reste contestée et le groupe est repoussé. Une destination est contestée
   lorsqu'au moins une attaque, quel qu'en soit l'auteur, y participe et qu'aucune armée
   attaquante ne remporte le combat (statu quo ou défense conservée) ;
 - un château, ou un village fortifié ([economie.md](economie.md#village-fortifié)),
@@ -716,10 +812,6 @@ Les règles de combat sont les suivantes :
   supérieur, sans cumul avec le bonus de château (voir
   [titres.md](titres.md#constitution-dun-fief)) — un village fortifié ne peut
   jamais être la capitale d'un fief, qui exige un château ;
-- une jonction ou une dispersion (dépréciées) dont l'origine est visée par une attaque,
-  quel qu'en soit l'auteur (allié, ennemi, ou une attaque à force nulle faute
-  de vivres), est annulée d'emblée : aucune de ses troupes ne part, qu'elle
-  gagne ou perde ce combat ;
 - lorsque des ordres dépendent les uns des autres en cycle, les mouvements
   réussissent dès qu'une résolution cohérente avec ces règles le permet
   (mouvement circulaire).
@@ -728,8 +820,8 @@ Les règles de combat sont les suivantes :
 
 Le ravitaillement est résolu en fin de tour d'action (voir section 2), sur les
 positions et le contrôle territorial définitifs du tour, territoires tout
-juste capturés compris : revenu territorial, production des moulins, rations
-de terrain, puis famine. Une armée de `N` troupes sur une case demande :
+juste capturés compris : rente seigneuriale, revenu d'occupation, production des villages et des
+moulins, rations de terrain, puis famine. Une armée de `N` troupes sur une case demande :
 
 `coût = 2^(N - 1)`
 
@@ -737,16 +829,27 @@ La production vivrière de la case est consommée par l'armée qui l'occupe,
 jusqu'à hauteur de sa demande. Le surplus est perdu ; le reste constitue la
 demande à ravitailler.
 
-Les châteaux, villages et caches contrôlés contenant un stock positif sont les
-sources de ravitaillement. Un château ou un village en ruine (section 7) n'en
-est pas une, sauf le château capitale d'un fief. Une armée consomme en priorité le stock de sa case.
-Le flux traverse les cases alliées, neutres ou contrôlées par un autre joueur et
-ne s'arrête que devant une case occupée par une armée adverse. Un château, un
-village ou un dépôt adverse sans armée ne bloque donc pas le flux. Une case
-**occupée contre son contrôleur** (titres.md) n'est en revanche plus
-elle-même une source ni un dépôt utilisable, ni pour le contrôleur ni pour
-l'occupant. La portée de base est de 3 cases ; chaque dépôt de vivres
-contrôlé, non occupé, rencontré sur le trajet ajoute 2 cases.
+La **grille** d'un joueur est l'ensemble de ses nœuds (châteaux et villages
+actifs, dépôts de vivres, capitale hors fief ; jamais une armée) reliés entre eux
+par des chaînes d'au plus `supply_range` territoires adjacents, quel que soit
+leur contrôleur ; seule une case occupée par une armée qui n'est pas la sienne
+coupe la chaîne (voir [economie.md](economie.md#grille-de-ravitaillement)).
+Les stocks de ses châteaux, villages et moulins forment les sources de
+ravitaillement ; une armée à portée d'une case de la grille tire sur **tous les
+stocks de la grille**, du plus proche au plus lointain. Un château ou un
+village en ruine (section 7) n'est pas une source, sauf le château capitale
+d'un fief. Une armée consomme en priorité le stock de sa case lorsqu'elle la
+contrôle. Le flux traverse les cases quel que soit leur contrôleur et
+n'est arrêté que par une armée qui n'est pas celle du joueur : la case qu'elle
+occupe n'est ni atteinte ni traversée, et elle **coupe** en deux une grille dont
+elle tient une case. Un château, un village ou un dépôt qu'une armée du joueur
+occupe contre son contrôleur est un nœud du joueur. Les stocks
+d'une case **occupée contre son contrôleur** (titres.md) restent sur place :
+le contrôleur n'y a plus accès, et ils servent de source à l'occupant, au plus
+proche. La portée de ravitaillement est de 3 cases (`supply_range`) depuis
+chaque nœud de la grille ; un dépôt de vivres contrôlé, non occupé et relié à la
+grille en est un nœud, alors qu'un territoire nu ou qui ne porte qu'un moulin
+n'en est pas un.
 
 La **valeur ravitaillée** `s` d'une armée est la plus grande taille dont le coût
 `2^(s - 1)` tient dans les rations qu'elle atteint (`s = 0` si elle n'en
@@ -824,11 +927,10 @@ BRI A ATL
 BRI S ATL - NOR
 (BRI S ATL)
 (ATL A NOR)
-H BRI
+BRI M BRI+
 BRI M ATL/2 NOR+
-BRI J ROS
 P BRI
-BRI D BRI ATL NOR
+BRI M ROS/2 ATL+
 ```
 
 Une ligne entre parenthèses est une transition `loop`. Une ligne sans
@@ -838,20 +940,17 @@ Les ordres sont :
 
 | Symbole | Syntaxe | Effet |
 |---|---|---|
-| `A` | `XXX A YYY` | Déplacement ou attaque vers `YYY` adjacente. |
+| `A` | `XXX A YYY [n]` | Déplacement ou attaque vers `YYY`, de l'autre côté d'une frontière simple ; `n` est la mise de troupes sacrifiées d'une armée commandée par un noble (voir section 5). |
 | `S` | `XXX S YYY` ou `XXX S YYY - ZZZ` | Soutien défensif de `YYY`, ou soutien offensif de l'attaque `YYY` vers `ZZZ`. |
-| `M` | `XXX M DEST [DEST …]` | Manœuvre : répartit l'armée en groupes envoyés vers des destinations adjacentes ou vers `XXX` elle-même, sans combattre (voir ci-dessous). |
-| `H` | `H XXX` | **Déprécié, voir `M`.** Maintien sur `XXX`. |
-| `J` | `XXX J YYY` | **Déprécié, voir `M`.** Déplacement pacifique et jonction ; doit être le dernier ordre de la chaîne. Si une attaque alliée remporte le combat sur `YYY`, la jonction fusionne avec son vainqueur. |
+| `M` | `XXX M DEST [DEST …]` | Manœuvre : déplace pacifiquement l'armée, la répartit en groupes envoyés vers des destinations voisines (frontière simple, marais ou lac) ou la maintient sur `XXX`, sans combattre (voir ci-dessous). |
 | `P` | `P XXX` | Pille l'infrastructure de la case occupée (la dégrade ou la détruit, voir section 7) et crédite le bonus de pillage à la source alliée la plus proche. En boucle, `(P XXX)` pille à chaque saison tant que la case porte une infrastructure pillable. |
-| `D` | `XXX D XXX YYY ...` | **Déprécié, voir `M`.** Dispersion pacifique : les destinations sont traitées dans leur ordre d'apparition, peuvent se répéter et reçoivent au plus une unité chacune ; les unités arrivées sur une même case sont empilées dans une seule armée, y compris lorsqu'elles viennent de plusieurs armées alliées. |
-| `T` | `XXX T YYY N` | Transfert d'action vers un château, un village ou une armée adverse via le réseau de ravitaillement. `N` est plafonné à `2^(taille - 1)`. |
+| `T` | `XXX T YYY N` | Transfert d'action vers un nœud (château ou village actif, dépôt de vivres) ou une armée d'un autre propriétaire, à portée de la grille de ravitaillement (voir [economie.md](economie.md#transfert-de-ressources)). `N` est plafonné à `2^(taille - 1)`. |
 
 **Manœuvre.**
 
 Syntaxe : `XXX M DEST [DEST …]`, avec `DEST = TER[/N|+][*NOB…|*]`.
 
-- `TER` est adjacent à `XXX` ou égal à `XXX`. `TER` seul vaut `TER/1`.
+- `TER` est voisin de `XXX` par une frontière simple, un marais ou un lac, ou égal à `XXX`. `TER` seul vaut `TER/1`.
 - `TER/N` envoie `N` troupes (`N ≥ 1`) ; `TER+` envoie toutes les troupes non
   affectées aux autres destinations (le reste peut être nul). Un seul `+` est
   permis, sur la dernière destination.
@@ -889,7 +988,9 @@ reste sur l'armée d'origine jusqu'à ce que tous les groupes soient livrés (un
 `+` sans troupe disponible compte pour fait), puis suit le dernier groupe.
 Exemple : `YYY/2` livré, `ZZZ+` non livré, l'ordre de la saison suivante est
 `XXX M ZZZ+`. Une manœuvre en boucle menée à son terme fait avancer la chaîne :
-`(XXX M XXX+)` ne met pas l'armée en veille.
+`(XXX M XXX+)` ne met pas l'armée en veille. Pour attendre plusieurs tours
+sur place avant d'agir, la chaîne enchaîne des maintiens :
+`XXX M XXX+`, `XXX M XXX+`, `XXX A YYY` attaque YYY au troisième tour.
 
 `M` est soumis au mauvais temps comme les autres ordres de mouvement : armée
 source dans une région touchée, ordre invalide (la chaîne attend) ; groupes dont
@@ -916,11 +1017,10 @@ Raisons de rapport propres à `M` : `maneuver_complete`, `maneuver_partial`,
 
 Un soutien peut viser toute nationalité. Un soutien défensif renforce l'armée
 présente sur sa case au début du tour tant qu'elle y reste, quel que soit son
-ordre (maintien, soutien, pillage, transfert, jonction ou dispersion, ou Sans
-Ordre), sauf une attaque : comme dans Diplomacy, une armée qui attaque renonce
+ordre (manœuvre, soutien, pillage, transfert, ou Sans Ordre), sauf une attaque : comme dans Diplomacy, une armée qui attaque renonce
 à tout soutien défensif, même si son attaque échoue. Le soutien défensif est
 aussi sans effet si la case est vide au début du tour ou si l'armée la quitte
-par une jonction ou une dispersion complète ; il n'empêche alors pas une armée
+par une manœuvre qui emmène toute l'armée ; il n'empêche alors pas une armée
 adverse d'entrer sur la case libérée. Un soutien offensif renforce une attaque
 précise et ne produit aucun effet si l'armée soutenue n'effectue pas cette
 attaque. Un soutien offensif en boucle attend sur le même ordre tant que cette
@@ -932,7 +1032,7 @@ cours n'est pas l'attaque soutenue (`support_no_attack`).
 Un soutien défensif est toujours un succès (`support_applied`, `support_cut` ou
 `support_void`) : en boucle, la chaîne reste sur le même ordre tant que l'armée
 soutenue occupe la case soutenue, et avance dès qu'elle ne l'occupe plus (armée
-partie par une jonction, une dispersion complète, une manœuvre ou une attaque
+partie par une manœuvre complète ou une attaque
 réussie, armée délogée ou détruite, case vide au début du tour), même si une
 autre armée y entre. Si aucun ordre ne suit, la chaîne est consommée. Un soutien
 défensif coupé ou sans effet n'interrompt pas la boucle, et le mauvais temps ne
@@ -948,34 +1048,14 @@ quand il n'y a plus rien à piller (ruine ou case sans infrastructure). Une
 chaîne prend
 aussi fin sur un ordre invalide à l'exécution (hors mauvais temps), la
 destruction de l'armée qui porte la chaîne, son remplacement par une nouvelle
-chaîne ou son abandon lors d'une fusion de chaînes. Un maintien en boucle met
-l'armée en veille jusqu'à la réception d'une nouvelle chaîne. Une dispersion traite chaque destination dans
-son ordre d'apparition, sans introduire d'attaque : une destination occupée par
-une armée ennemie, contestée ou sans unité disponible ne consomme pas d'unité et
-les unités restantes demeurent à l'origine. Une destination occupée par une
-armée alliée, ou prise par l'attaquant allié qui y remporte le combat, reçoit
-la troupe et la fusionne avec cette armée. En mode
-`single`, les destinations non traitées font progresser la chaîne avec une
-dispersion partielle. En mode `loop`, le résidu retente jusqu'à l'arrivée d'une
-armée sur toutes les destinations ; une liste qui épuise l'armée avant d'avoir
-traité toutes ses destinations est invalide à l'exécution.
+chaîne ou son abandon lors d'une fusion de chaînes.
 
-Les nobles d'une dispersion qu'aucune destination ne réclame restent sur la case d'origine tant qu'une troupe y demeure ; si toutes les troupes partent, ils suivent le groupe de la dernière destination qui reçoit une troupe. Un noble affecté à une destination que sa troupe n'atteint pas rend la dispersion invalide (`disperse_noble_left_behind`).
-
-Une fois la dispersion terminée, la chaîne continue avec l'armée présente sur
-la dernière destination de la liste qui a reçu une troupe : le prochain ordre
-part de cette case. Une dispersion en boucle dont le résidu retente garde la
-chaîne sur ce résidu, et une armée qui porte déjà une autre chaîne la conserve, et la chaîne de la dispersion est alors abandonnée (le rapport l'indique, `disperse_chain_discarded`).
-
-Une destination occupée par une armée alliée peut recevoir une dispersion : les
-unités s'y empilent avec l'armée présente. Plusieurs dispersions d'un même joueur
-peuvent donc converger vers une destination vide ou alliée et produisent une
-seule armée. Une dispersion adverse ne peut ni entrer dans cette pile ni partager
-la destination ; si des propriétaires différents la contestent, aucune de ces
-arrivées pacifiques ne s'effectue.
-
-Un transfert qui manque de ressources n'a aucun effet et n'interrompt pas la
-chaîne. En boucle, un transfert vide le reliquat du stock par une livraison
+Un transfert est résolu après les combats et les manœuvres, le long d'un chemin
+calculé à la saisie de l'ordre ; une armée tierce (ni l'émetteur ni le
+receveur) postée sur ce chemin l'intercepte : les ressources sont posées sur la
+première case ainsi tenue. Une destination hors de portée rend l'ordre
+invalide. Un transfert qui manque de ressources n'a aucun effet et n'interrompt
+pas la chaîne. En boucle, un transfert vide le reliquat du stock par une livraison
 partielle avant de progresser. Une armée affamée (section 5) ne peut pas
 émettre de transfert. Les stocks présents sur les cases
 ordinaires sont des sources de ravitaillement pendant les tours d'action ;
@@ -984,9 +1064,7 @@ l'armée locale les consomme en priorité.
 Une armée sans chaîne est Sans Ordre : elle n'exécute aucune action
 automatique et tient sa case.
 Toute erreur statique d'une chaîne est contrôlée au scellement : syntaxe,
-forme d'un ordre, codes inconnus, non-adjacence, jonction qui n'est pas le
-dernier ordre, soutien défensif de sa propre case, transfert vers sa propre
-position, affectation de nobles invalide dans une dispersion ou manœuvre mal
+forme d'un ordre, codes inconnus, non-adjacence, soutien défensif de sa propre case, transfert vers une armée ou un territoire de l'émetteur, manœuvre mal
 formée (plusieurs `+`, `+` hors de la dernière destination, `N = 0`, noble
 inconnu). Le scellement
 est alors refusé avec la ligne fautive à corriger, et aucune partie de la
@@ -1014,7 +1092,7 @@ inversement. `hostage` est l'état par défaut après capture, sauf pour un nobl
 porteur de la dignité de bâtard, qui est placé directement au `dungeon`.
 
 Les nobles chevauchent les armées : ils suivent les déplacements et les
-retraites. Une manœuvre ou une dispersion peut affecter explicitement les nobles présents, avec
+retraites. Une manœuvre peut affecter explicitement les nobles présents, avec
 `*` pour tous les nobles restants ou `*NNN` pour un noble précis.
 
 - Manœuvre : les nobles qu'aucune destination ne réclame suivent le groupe qui
@@ -1024,10 +1102,7 @@ retraites. Une manœuvre ou une dispersion peut affecter explicitement les noble
   troupes de l'origine ; si aucune troupe n'y reste, il suit le groupe qui porte
   la chaîne, ou à défaut le dernier groupe arrivé. La manœuvre n'est jamais
   invalidée pour ce motif.
-- Dispersion : les nobles non mentionnés restent à l'origine tant qu'une troupe
-  y demeure ; si toutes les troupes quittent l'origine et qu'un noble présent
-  n'a pas de groupe produit, l'ordre est invalide à l'exécution.
- Un noble ne compte ni dans le ravitaillement
+Un noble ne compte ni dans le ravitaillement
 ni dans les pertes d'un combat ; un noble libre commandant fournit uniquement le
 bonus fixe de `+1` décrit à la section 5.
 
@@ -1115,10 +1190,10 @@ détail figure dans [titres.md](titres.md#conquête-dun-fief-par-un-noble).
 
 | Infrastructure | Condition | Effet v1 | Coût |
 |---|---|---|---:|
-| Moulin | Construction sur case vide contrôlée, adjacente à un château ou village (voisinage requis pour la construction seulement, pas pour l'amélioration) | `N` R par niveau, versés à une seule infrastructure : le château adjacent du même contrôleur, sinon le village adjacent du même contrôleur, sinon la case du moulin elle-même ; un moulin sans contrôleur produit toujours sur sa propre case, comme un village neutre (voir [economie.md](economie.md#moulins)) | 3 / 5 / 7 |
-| Dépôt de vivres | Aucune condition structurelle | +2 cases de portée de ravitaillement, seulement lorsqu'il est ancré ou occupé (voir ci-dessus) ; inerte sinon | 3 |
-| Château | Aucune | +1 défense tant qu'il reste ancré ou occupé (voir ci-dessus), sinon inerte ; verse le revenu territorial (§3) lorsqu'il est contrôlé ; devient une cité (+2 défense au lieu de +1) lorsqu'il est la capitale d'un fief ([titres.md](titres.md#constitution-dun-fief)) ; en ruine, il n'apporte plus aucune défense (voir « Pillage et ruines ») | 10 |
-| Village | Généré neutre, non constructible ; niveau de 0 à `village_max_level` (3), niveau 1 à la génération | Verse le revenu territorial, majoré de `village_income` R par niveau, une fois contrôlé ; produit `village_income` R par niveau et par tour dans son propre stock tant qu'il reste neutre, qu'il n'ait jamais été tenu ou qu'il vienne d'être abandonné (comme le moulin, il ne devient jamais inerte) ; un village de niveau 0 est en ruine et ne produit rien | — |
+| Moulin | Construction sur case vide contrôlée, adjacente à un château ou village (voisinage requis pour la construction seulement, pas pour l'amélioration) | `N` R par niveau, versés à une seule infrastructure : le village le plus proche, sinon le château le plus proche, de même allégeance, sinon la case du moulin elle-même (voir [economie.md](economie.md#moulin)) | 3 / 5 / 7 |
+| Dépôt de vivres | Aucune condition structurelle | Nœud de la grille de ravitaillement, seulement lorsqu'il est ancré ou occupé (voir ci-dessus) ; inerte sinon ; reçoit une ressource à la répartition d'hiver | 3 |
+| Château | Aucune | +1 défense tant qu'il reste ancré ou occupé (voir ci-dessus), sinon inerte ; reçoit la rente seigneuriale de son fief lorsqu'il en est la capitale (§3) ; devient une cité (+2 défense au lieu de +1) lorsqu'il est la capitale d'un fief ([titres.md](titres.md#constitution-dun-fief)) ; en ruine, il n'apporte plus aucune défense (voir « Pillage et ruines ») | 10 |
+| Village | Généré neutre, non constructible ; niveau de 0 à `village_max_level` (3), niveau 1 à la génération | Produit `village_production` R par niveau et par tour dans son propre stock (comme le moulin, il ne devient jamais inerte) ; ajoute le bonus de village à la rente ou au revenu d'occupation de son territoire ; un village de niveau 0 est en ruine et ne produit rien | — |
 
 ### Pillage et ruines
 
@@ -1143,7 +1218,7 @@ un château neuf, ce château reconstruit devient la capitale de son joueur
 s'il n'en a pas. Sur le château en ruine capitale d'un fief, seul `C C` est
 accepté : toute autre construction y est refusée. Un
 château ou un village en ruine n'est pas une source de ravitaillement et ne
-reçoit plus ni le revenu territorial ni la production d'un moulin voisin, sauf si c'est le château capitale d'un fief : celui-ci reste capitale,
+reçoit ni rente, ni revenu d'occupation, ni la production d'un moulin, sauf si c'est le château capitale d'un fief : celui-ci reste capitale,
 le fief n'est pas dissous, la capitale du joueur est conservée si c'était
 elle, et il reste source de ravitaillement et point d'ancrage pour les
 retraites, mais sans valeur défensive.
@@ -1154,18 +1229,17 @@ s'ajoute au butin du pillage : il est crédité, avec le bonus de pillage
 fief mis en ruine garde son stock. Un château en ruine qui n'est la capitale
 d'aucun fief cesse d'être la capitale de son joueur.
 
-Un moulin isolé (sans château ni village adjacent du même contrôleur) produit
-sur sa propre case ; cette case devient alors elle-même une source de
-ravitaillement pour son contrôleur. Un moulin sans contrôleur (hors fief et
-hors capitale, sans armée d'un joueur) produit lui aussi sur sa propre case,
-jamais pour un voisin, et y accumule son stock d'un tour à l'autre. L'armée
-qui en prend ensuite le contrôle trouve ce stock sur place : il la ravitaille
-comme toute source, elle peut l'expédier par un ordre de transfert (`T`), et
-il rejoint la capitale en fin d'hiver par le château ou le village qui reçoit
-la production du moulin (§2, « Phase d'hiver »). La contrainte de voisinage
+Un moulin dont l'infrastructure la plus proche est d'une autre allégeance (ou
+qui n'a aucune infrastructure) produit sur sa propre case ; cette case devient
+alors elle-même une source pour l'armée qui la tient. Un moulin sans contrôleur
+(hors fief et hors capitale, sans armée d'un joueur) alimente l'infrastructure
+neutre la plus proche, sinon produit sur sa propre case, et y accumule son
+stock d'un tour à l'autre. L'armée qui en prend ensuite le contrôle trouve ce
+stock sur place : il la ravitaille comme toute source et elle peut l'expédier
+par un ordre de transfert (`T`). La contrainte de voisinage
 productif ne s'applique qu'à la construction d'un nouveau moulin : un moulin déjà bâti peut
 toujours être amélioré, même isolé, en payant sur son propre stock (voir
-[economie.md](economie.md#moulins)). Une construction remplace la structure
+[economie.md](economie.md#moulin)). Une construction remplace la structure
 existante uniquement lorsque la règle de l'ordre le prévoit : un château
 construit sur un village remplace le village et conserve le stock de la case.
 
@@ -1220,7 +1294,7 @@ Voir [titres.md § Score de titres](titres.md#score-de-titres) pour le détail.
 Deux seuils sont fixés dans `assets/balance.yaml` (bloc `victory`) en fonction
 du nombre de joueurs : une part des territoires de jeu (8 par joueur) que le
 joueur ou l'alliance doit tenir au travers de fiefs, divisée par la taille
-moyenne d'un fief (4) et arrondie au supérieur.
+d'un fief de référence (3 territoires, la taille vers laquelle pousse la scission des fiefs) et arrondie au supérieur.
 
 - **Seuil solo** (75 % des territoires) : score requis pour un joueur sans tête
   active.
@@ -1229,8 +1303,8 @@ moyenne d'un fief (4) et arrondie au supérieur.
 
 | Joueurs | 2 | 3 | 4 | 6 |
 |---|---:|---:|---:|---:|
-| Seuil solo (titres) | 3 | 5 | 6 | 9 |
-| Seuil d'alliance (titres) | — | 6 | 8 | 11 |
+| Seuil solo (titres) | 4 | 6 | 8 | 12 |
+| Seuil d'alliance (titres) | — | 8 | 10 | 15 |
 
 À deux joueurs, une alliance réunirait tous les joueurs : seul le seuil solo a
 un sens.

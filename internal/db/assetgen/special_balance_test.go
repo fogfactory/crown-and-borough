@@ -15,10 +15,10 @@ func TestLoadSpecialOrdersBalance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadBalance = %v", err)
 	}
-	if balance.SpecialOrders.HandLimit != 4 || balance.SpecialOrders.DrawOrdersLimit != 2 || balance.SpecialOrders.DeckSize(2) != 22 {
+	if balance.SpecialOrders.HandLimit != 4 || balance.SpecialOrders.DrawOrdersLimit != 2 || balance.SpecialOrders.DeckSize(2) != 31 {
 		t.Fatalf("special order limits = %#v", balance.SpecialOrders)
 	}
-	if balance.SpecialOrders.CalamitySlots[models.SeasonAutumn] != 1 || balance.SpecialOrders.CalamityWeights[models.CardKindPlague] != 1 {
+	if balance.SpecialOrders.CalamitySlotsFor(2) != 2 || balance.SpecialOrders.CalamityWeights[models.CardKindPlague] != 1 {
 		t.Fatalf("special order weights/slots = %#v", balance.SpecialOrders)
 	}
 }
@@ -29,18 +29,21 @@ func TestLoadSpecialOrdersBalanceRejectsInvalidValues(t *testing.T) {
 		edit func(string) string
 		want string
 	}{
-		{name: "unknown season", edit: func(value string) string {
-			return strings.Replace(value, "    autumn: 1\n", "    autumn: 1\n    flood: 1\n", 1)
-		}, want: "invalid season"},
-		{name: "no bonus cards", edit: func(value string) string {
-			return strings.Replace(strings.Replace(value, "bonus_cards_base: 6", "bonus_cards_base: 0", 1), "bonus_cards_per_player: 6", "bonus_cards_per_player: 0", 1)
-		}, want: "must not both be zero"},
-		{name: "negative calamity base", edit: func(value string) string {
-			return strings.Replace(value, "calamity_cards_base: 2", "calamity_cards_base: -1", 1)
-		}, want: "calamity_cards_base"},
-		{name: "zero slot players per extra", edit: func(value string) string {
-			return strings.Replace(value, "calamity_slot_players_per_extra: 4", "calamity_slot_players_per_extra: 0", 1)
-		}, want: "calamity_slot_players_per_extra"},
+		{name: "missing cards per slot", edit: func(value string) string {
+			return strings.Replace(value, "  calamity_cards_per_slot: 4.5\n", "", 1)
+		}, want: "special_orders.calamity_cards_per_slot"},
+		{name: "zero cards per slot", edit: func(value string) string {
+			return strings.Replace(value, "calamity_cards_per_slot: 4.5", "calamity_cards_per_slot: 0", 1)
+		}, want: "calamity_cards_per_slot"},
+		{name: "odds of 100 percent", edit: func(value string) string {
+			return strings.Replace(value, "calamity_odds_percent: 62", "calamity_odds_percent: 100", 1)
+		}, want: "calamity_odds_percent"},
+		{name: "odds no deck can give", edit: func(value string) string {
+			return strings.Replace(value, "calamity_odds_percent: 62", "calamity_odds_percent: 99", 1)
+		}, want: "no bonus card count gives"},
+		{name: "zero slot region ratio", edit: func(value string) string {
+			return strings.Replace(value, "calamity_slot_region_ratio: 2", "calamity_slot_region_ratio: 0", 1)
+		}, want: "calamity_slot_region_ratio"},
 		{name: "negative weight", edit: func(value string) string { return strings.Replace(value, "    plague: 1", "    plague: -1", 1) }, want: "must be >= 0"},
 		{name: "zero weights", edit: func(value string) string {
 			return strings.Replace(value, "    plague: 1\n    bad_weather: 6\n    famine: 6", "    plague: 0\n    bad_weather: 0\n    famine: 0", 1)
@@ -107,29 +110,10 @@ func TestWeightedCountsKeepsEveryWeightedKind(t *testing.T) {
 	}
 }
 
-// The rules table writes one number when the three seasons share their calamity
-// slots, and "spring / summer / autumn" when they differ.
-func TestCalamitySlotsCell(t *testing.T) {
-	config := SpecialOrdersBalance{
-		CalamitySlots: map[models.Season]int{
-			models.SeasonSpring: 1, models.SeasonSummer: 1, models.SeasonAutumn: 1,
-		},
-		CalamitySlotPlayersPerExtra: 4,
-	}
-	if got := calamitySlotsCell(config, 3); got != "1" {
-		t.Errorf("3 players = %q, want %q", got, "1")
-	}
-	if got := calamitySlotsCell(config, 4); got != "2" {
-		t.Errorf("4 players = %q, want %q", got, "2")
-	}
-	config.CalamitySlots[models.SeasonAutumn] = 2
-	if got := calamitySlotsCell(config, 4); got != "2 / 2 / 3" {
-		t.Errorf("4 players with a bigger autumn = %q, want %q", got, "2 / 2 / 3")
-	}
-}
-
-// The deck grows with the table: 6 + 6 bonus cards and 2 + 1 calamities per
-// player, and one more calamity slot per season for every 4 players.
+// The deck grows with the table (specs/ordres-speciaux.md): 9 calamities per
+// calamity slot, the bonus cards the odds of meeting a calamity allow, and a
+// slot per season for at most one region out of two, the map having
+// players + 1 regions.
 func TestSpecialOrdersScaleWithPlayers(t *testing.T) {
 	balance, err := LoadBalance("../../../assets")
 	if err != nil {
@@ -137,7 +121,7 @@ func TestSpecialOrdersScaleWithPlayers(t *testing.T) {
 	}
 	special := balance.SpecialOrders
 	for _, test := range []struct{ players, bonus, calamities, slots int }{
-		{2, 18, 4, 1}, {3, 24, 5, 1}, {4, 30, 6, 2}, {6, 42, 8, 2}, {8, 54, 10, 3}, {12, 78, 14, 4},
+		{2, 24, 18, 2}, {3, 27, 18, 2}, {4, 39, 27, 3}, {6, 54, 36, 4}, {8, 69, 45, 5}, {12, 99, 63, 7},
 	} {
 		if got := special.BonusCardCount(test.players); got != test.bonus {
 			t.Errorf("BonusCardCount(%d) = %d, want %d", test.players, got, test.bonus)
@@ -148,34 +132,54 @@ func TestSpecialOrdersScaleWithPlayers(t *testing.T) {
 		if got := special.DeckSize(test.players); got != test.bonus+test.calamities {
 			t.Errorf("DeckSize(%d) = %d, want %d", test.players, got, test.bonus+test.calamities)
 		}
-		if got := special.CalamitySlotsFor(models.SeasonSummer, test.players); got != test.slots {
-			t.Errorf("CalamitySlotsFor(summer, %d) = %d, want %d", test.players, got, test.slots)
+		if got := special.CalamitySlotsFor(test.players); got != test.slots {
+			t.Errorf("CalamitySlotsFor(%d) = %d, want %d", test.players, got, test.slots)
 		}
 	}
 }
 
-// With 4 bonus cards in every hand, a player who draws 2 cards meets at least
-// one calamity once in two, whatever the number of players: the criterion the
-// deck sizes were chosen for.
-func TestSpecialDeckCalamityOddsWithFourCardHands(t *testing.T) {
+// With every hand full of bonus cards, a player who draws 2 cards meets at
+// least one calamity three times in four, whatever the number of players: the
+// criterion the deck sizes were chosen for.
+func TestSpecialDeckCalamityOddsWithFullHands(t *testing.T) {
 	balance, err := LoadBalance("../../../assets")
 	if err != nil {
 		t.Fatalf("LoadBalance = %v", err)
 	}
 	special := balance.SpecialOrders
 	for players := models.MinimumGamePlayers; players <= models.MaximumGamePlayers; players++ {
-		bonus := special.BonusCardCount(players) - 4*players
+		bonus := special.BonusCardCount(players) - special.HandLimit*players
 		calamities := special.CalamityCardCount(players)
-		if bonus <= 0 {
-			t.Fatalf("%d players: no bonus card left in the pile with 4-card hands", players)
+		if bonus < special.BonusCardsReserve {
+			t.Fatalf("%d players: %d bonus cards left in the pile with full hands, want at least %d", players, bonus, special.BonusCardsReserve)
 		}
 		total := bonus + calamities
 		noCalamity := float64(bonus*(bonus-1)) / float64(total*(total-1))
-		if noCalamity > 0.5 {
-			t.Errorf("%d players: P(no calamity in 2 draws) = %.2f, want <= 0.50", players, noCalamity)
+		if noCalamity > 0.25 {
+			t.Errorf("%d players: P(no calamity in 2 draws) = %.2f, want <= 0.25", players, noCalamity)
 		}
-		if reserve := special.BonusCardCount(players) - special.HandLimit*players; reserve < 6 {
-			t.Errorf("%d players: %d bonus cards left with full hands, want at least 6", players, reserve)
-		}
+	}
+}
+
+// The deck sizes follow the balance: a smaller hand lets the pile hold fewer
+// bonus cards, a higher ratio of regions per slot gives fewer slots and so
+// fewer calamities.
+func TestSpecialDeckSizesFollowTheBalance(t *testing.T) {
+	balance, err := LoadBalance("../../../assets")
+	if err != nil {
+		t.Fatalf("LoadBalance = %v", err)
+	}
+	special := balance.SpecialOrders
+	smallerHand := special
+	smallerHand.HandLimit = special.HandLimit - 1
+	if smallerHand.BonusCardCount(4) >= special.BonusCardCount(4) {
+		t.Errorf("a hand of %d gives %d bonus cards, want fewer than the %d of a hand of %d",
+			smallerHand.HandLimit, smallerHand.BonusCardCount(4), special.BonusCardCount(4), special.HandLimit)
+	}
+	fewerSlots := special
+	fewerSlots.CalamitySlotRegionRatio = 3
+	if fewerSlots.CalamitySlotsFor(8) >= special.CalamitySlotsFor(8) || fewerSlots.CalamityCardCount(8) >= special.CalamityCardCount(8) {
+		t.Errorf("a ratio of 3 gives %d slots and %d calamities, want fewer than %d and %d",
+			fewerSlots.CalamitySlotsFor(8), fewerSlots.CalamityCardCount(8), special.CalamitySlotsFor(8), special.CalamityCardCount(8))
 	}
 }

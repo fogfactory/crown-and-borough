@@ -246,6 +246,12 @@ func TestFoundFiefOrderRejections(t *testing.T) {
 			wantTerritory: "AAA",
 		},
 		{
+			name:   "linked only by a lake",
+			mutate: func(state *models.GameState) { setBorderKind(state, "AAA", "BBB", models.BorderLake) },
+			order:  models.WinterOrder{NobleCode: "HUG", TerritoryID: "AAA", TerritoryIDs: []models.TerritoryID{"AAA", "BBB", "CCC"}},
+			reason: "fief_not_contiguous",
+		},
+		{
 			name:   "not contiguous",
 			order:  models.WinterOrder{NobleCode: "HUG", TerritoryID: "AAA", TerritoryIDs: []models.TerritoryID{"AAA", "CCC", "DDD"}},
 			reason: "fief_not_contiguous",
