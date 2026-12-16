@@ -147,6 +147,11 @@ func renderRules(document []byte, balance Balance) ([]byte, error) {
 		"religion.appeasement_cost_base":              stringValue(balance.Religion.AppeasementCostBase),
 		"religion.cardinal_cost":                      stringValue(balance.Religion.CardinalCost),
 	}
+	for key, value := range allianceRuleValues(balance.Alliance) {
+		values[key] = value
+	}
+	values["special_orders.effects.plague_noble_mortality_percentage"] =
+		stringValue(balance.SpecialOrders.Effects.PlagueNobleMortalityPercentage)
 	for index, cost := range balance.Costs.MillLevels {
 		values[fmt.Sprintf("costs.mill_levels.%d", index)] = stringValue(cost)
 	}
@@ -180,6 +185,42 @@ func specialDeckRows(config SpecialOrdersBalance) string {
 			stringValue(config.CalamitySlotsFor(players))))
 	}
 	return strings.Join(rows, "\n")
+}
+
+// allianceRuleValues holds the placeholders of the alliance weights and of the
+// worked example of the player rules: a couple whose spouses both sit at the
+// third line position or later and hold a county (the head marriage), a couple
+// holding a barony, and a spouse with no title. Each couple gains the density
+// bonus for the other marriage between the same two houses.
+func allianceRuleValues(alliance AllianceBalance) map[string]string {
+	later := successionRank(alliance, 2)
+	county := later + alliance.TitleRanks[models.FiefTitleCounty]
+	barony := later + alliance.TitleRanks[models.FiefTitleBarony]
+	return map[string]string{
+		"alliance.succession_rank.first":  stringValue(successionRank(alliance, 0)),
+		"alliance.succession_rank.second": stringValue(successionRank(alliance, 1)),
+		"alliance.succession_rank.other":  stringValue(later),
+		"alliance.title_rank.barony":      stringValue(alliance.TitleRanks[models.FiefTitleBarony]),
+		"alliance.title_rank.county":      stringValue(alliance.TitleRanks[models.FiefTitleCounty]),
+		"alliance.title_rank.marquisate":  stringValue(alliance.TitleRanks[models.FiefTitleMarquisate]),
+		"alliance.title_rank.duchy":       stringValue(alliance.TitleRanks[models.FiefTitleDuchy]),
+		"alliance.crown_rank":             stringValue(alliance.CrownRank),
+		"alliance.density_bonus":          stringValue(alliance.DensityBonus),
+		"alliance.weight_county":          stringValue(county),
+		"alliance.weight_barony":          stringValue(barony),
+		"alliance.weight_head":            stringValue(county + alliance.DensityBonus),
+		"alliance.weight_second":          stringValue(barony + alliance.DensityBonus),
+		"alliance.weight_untitled":        stringValue(later + alliance.DensityBonus),
+	}
+}
+
+// successionRank is the alliance weight of the noble at the given line
+// position; the last configured weight applies to every later position.
+func successionRank(alliance AllianceBalance, position int) int {
+	if len(alliance.SuccessionRanks) == 0 {
+		return 0
+	}
+	return alliance.SuccessionRanks[min(position, len(alliance.SuccessionRanks)-1)]
 }
 
 func stringValue(value int) string {

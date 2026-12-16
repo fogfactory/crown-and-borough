@@ -1,10 +1,15 @@
 # Game Rules — Crown & Borough
 
+> Ambitious families, a land to conquer, history to write. Negotiate, betray,
+> scheme for titles and honors. Beware of daggers hidden in the thickets and
+> of alliances of convenience: politics can be a bigger gamble than force of
+> arms.
+
 Crown & Borough is a turn-based medieval strategy game played on a map of
-territories. Everyone writes their orders in secret, then all of them are
-resolved **at the same time**, season after season. The numbers quoted here
-come from the server configuration; when in doubt, the engine is the
-reference.
+territories. Each turn, players negotiate as needed in the game chat —
+promises, threats, alliances — then write their orders in secret, to help or
+strike allies and enemies alike. Everything is then resolved **at the same
+time**, season after season.
 
 ---
 
@@ -13,42 +18,89 @@ reference.
 ![The map and the command post in spring](/rules/en/overview.webp)
 
 - **You win with titles.** Each fief, the crown and the papacy is worth
-  1 influence point. Territories, armies and gold score nothing by
-  themselves: they are how you found and hold fiefs.
-- **Reach the goal before the end.** The game stops as soon as a player, or
-  an allied couple, reaches their influence goal. Otherwise the best score
-  in the last year wins.
-- **Your nobles give the orders.** Each noble writes a single order chain per
-  season for one of your armies. The more nobles you have, the more you can
-  do.
-- **A big army is very expensive.** Its food cost doubles with every extra
-  troop, and an army cut off from its supply goes famished.
-- **Winter is for building.** There is no fighting in winter: you build,
-  found fiefs, marry your nobles and elect bishops, popes and kings.
-- **Marriage is a weapon.** A head marriage joins two houses for a shared
-  victory; your other marriages bring you the influence of your spouse's titles.
+  1 influence point; territories, armies and gold only serve to found and
+  hold them.
+- **End of the game.** It stops when a player or an allied couple meets the
+  victory conditions, otherwise after the number of years set when the game
+  was created.
+- **Your nobles give the orders.** Each noble passes their orders to one army
+  per season: more nobles, more possibilities.
+- **Troops are limited, and diplomacy is not optional.** The food cost doubles
+  with every extra troop, an army cut off from its supply goes famished, and the
+  number of troops a house can keep is capped: force alone is not enough.
+- **Three seasons of movement, one of management.** Spring, summer and
+  autumn: you move and fight. Winter: you build, found, marry and elect.
+- **Marriage opens a victory for two.** A head marriage joins two houses,
+  which win together.
 
 ---
 
-## 1. A year in four seasons
+## 1. The world and the seasons
 
-A game lasts 1 to 50 years (10 by default). Each year has four turns:
-**spring, summer, autumn** (the action seasons) and **winter**. The interface
-shows the historical year `1000 + year`.
+### Reading the map
 
-**The call to candidacies.** When, at the start of winter, an election
-(bishopric, conclave or throne) is open and at least one noble can stand in it,
-an extra turn is inserted between autumn and winter. It is a real turn: it has
-its deadline and resolves by itself at the deadline. But it counts neither among
-the turns, nor among the years or seasons of the game; it carries the season and
-the year of the winter it precedes. Its sheet holds only candidacy lines `K E`,
-`K P` and `K R`: no chain, no card, no other order. Candidacies are public to
-everyone and binding: they cannot be withdrawn. The chat stays open to bargain
-for votes. A house with no eligible noble need not seal, but it is told about the
-turn (with its number of voices in the called elections if you turned
-notifications on). See section 7 for the elections.
+![Terrains and borders of the map](/rules/en/map-reading.webp)
 
-**Setup.** A game seats 2 to 12 players. Each player starts with:
+*Plain (TPR, VLP), forest (ORM), hill (VAV, RVN), mountain (MDL, MOT), swamp (LSA). Dotted lines are plain borders. Dense reeds between PRA and VLP: dense marsh; a lake between TPR and CIR; a chain of peaks between CIR and GPM: mountains.*
+
+- **A territory** bears the name of a town and a three-letter code, its
+  trigram (`ROS`, `BOI`…), which orders use.
+- **Terrain** is read from the symbols drawn on the territory: grass tufts for
+  **plain**, trees for **forest**, arcs for **hill**, peaks for **mountain**,
+  reeds for **swamp**. It feeds the army standing there (section 4).
+- **A dotted border** is a **plain border**: attack, support and maneuver cross
+  it, one territory at most per season, whatever the terrain.
+- **A border decorated with icons** limits what crosses it: **dense marsh**
+  (tight reeds), **lake** or **mountains** (chain of peaks). The table in
+  ["Borders"](#rules-borders) (section 3) gives the details.
+
+<a id="rules-regions"></a>
+
+### The regions
+
+The map is divided into **regions** of comparable size, one more than there are
+players. Each region has a **seat**, a neutral village far from the starting
+capitals, whose name it takes: it is also a **bishopric**. A territory belongs
+to exactly one region, fief or not.
+
+- Calamities and bonus cards strike or affect a whole region
+  ([section 10](#rules-calamities)).
+- Bishops are elected region by region ([section 9](#rules-church)).
+
+![The five regions of the map and their seats](/rules/en/regions.webp)
+
+*Regional borders layer, which draws the limits of the regions and names each one at the edge of the map. The name of a seat is written in color: Montpierre (`MPI`), Mont-Rouge (`MRB`), Bléfort (`BFL`), Prégrand (`PGR`) and Montperdu (`MPD`). The region of Montpierre has three villages, Châteaubois (`CBO`), Sylveverte (`SVT`) and its seat Montpierre, as well as the castle of Préchamp (`PCH`).*
+
+<a id="rules-infrastructures"></a>
+
+### Infrastructure
+
+A territory carries at most one infrastructure:
+
+| Icon | Infrastructure |
+|---|---|
+| <img src="/rules/icons/castle.webp" width="44" alt=""> | **Castle**: it defends (+{{castle_defense_bonus}}) and acts as a supply point. The castle of a fief's capital becomes a **city**. |
+| <img src="/rules/icons/castle-capital.webp" width="44" alt=""> | **Capital**: a player's starting castle, topped with a crown. |
+| <img src="/rules/icons/castle-ruin.webp" width="44" alt=""> | **Ruined castle**: it no longer defends and can no longer be pillaged. |
+| <img src="/rules/icons/village.webp" width="44" alt=""> <img src="/rules/icons/village-3.webp" width="44" alt=""> | **Village**: level 1 to {{village_max_level}} (the number), it produces {{village_production}} R per level. |
+| <img src="/rules/icons/village-ruin.webp" width="44" alt=""> | **Ruined village** (level 0): it produces nothing. |
+| <img src="/rules/icons/village-fortified.webp" width="44" alt=""> | **Fortified village**: it defends like a castle. |
+| <img src="/rules/icons/mill.webp" width="44" alt=""> <img src="/rules/icons/mill-3.webp" width="44" alt=""> | **Mill**: level 1 to 3 (the number), it produces `N` R per action season. |
+| <img src="/rules/icons/depot.webp" width="44" alt=""> | **Supply depot**: a supply point that extends the grid. |
+
+A castle, a fortified village and a supply depot only work while **active**:
+members of a fief, a player's capital, or held by an army. Otherwise they are
+**inert**. A **ruin** produces nothing. Infrastructure is built in winter
+([section 5](#rules-winter)) and pillaged ([section 4](#rules-pillage)).
+
+<a id="rules-houses"></a>
+
+### Players and houses
+
+Each player leads a **house**, recognizable by its color and its crest, and
+bearing a family name (section 13).
+
+**Setup.** Each house starts with:
 
 - a **capital**: a castle on a non-mountain territory, with
   {{starting_resources}} R in stock and an army of {{starting_troops}}
@@ -56,171 +108,198 @@ notifications on). See section 7 for the elections.
 - {{starting_nobles}} free nobles;
 - {{starting_outposts}} one-troop outposts on neighboring territories.
 
+![Fiefs and occupations of four houses, with the player colors layer](/rules/en/houses.webp)
+
+*Player colors layer. A solid fill marks a controlled territory: the fiefs of Préchamp (purple: `PCH`, `PRA`, `CBO`) and Moulinpré (green: `MOU`, `MAR`, `RVN`), and the capitals of Bléclair (red) and Étangrond (blue). Stripes mark occupation by an army: Terrelongue and Vergers by the reds, Joncvaux and Saulaie by the blues, and Châteaubois, which belongs to the purple fief, by a blue army (blue stripes on a purple ground).*
+
+A house has **nobles**, who give the orders ([section 2](#rules-orders)), and
+**armies** ([section 3](#rules-combat)), whose number of troops is
+[capped](#rules-troop-cap). It holds fiefs
+([section 7](#rules-fiefs)), keeps cards in hand
+([section 10](#rules-bonus-cards)) and accumulates an **influence score**
+([section 11](#rules-victory)). It is **eliminated** when it has no fief, no
+capital and no army left.
+
+| Icon | Meaning |
+|---|---|
+| <img src="/rules/icons/shield.webp" width="44" alt=""> | **Crest** of the house: the territory is controlled. |
+| <img src="/rules/icons/shield-fief.webp" width="44" alt=""> | **Crowned crest**: capital of a fief, with its trigram. |
+| <img src="/rules/icons/shield-grey.webp" width="44" alt=""> | **Greyed crest**: the territory is occupied by another player's army. |
+| <img src="/rules/icons/noble.webp" width="44" alt=""> | Free **noble**, in the colors of the house. |
+| <img src="/rules/icons/noble-fief.webp" width="44" alt=""> | **Fief holder**: crown and a surcoat in the house's arms. |
+| <img src="/rules/icons/bishop.webp" width="44" alt=""> <img src="/rules/icons/cardinal.webp" width="44" alt=""> <img src="/rules/icons/pope.webp" width="44" alt=""> | **Bishop** (mitre and crosier), **cardinal** (scarlet hat and mozzetta) and **pope** (tiara). |
+| <img src="/rules/icons/army.webp" width="44" alt=""> | **Army**: a banner shows its number of troops. |
+
+<a id="rules-hand"></a>
+
+### Cards
+
+Each house keeps **cards in hand**, {{special_orders.hand_limit}} at most, all
+decks combined. They come from two decks shared by all players:
+
+- the **noble deck**: nobles to recruit and dignity cards
+  ([section 6](#rules-noble-deck));
+- the **event deck**: bonus cards you play for your own benefit or against a
+  rival, and calamities that strike a region
+  ([section 10](#rules-bonus-cards)).
+
+**Drawing.** At the end of each action turn the hand refills by itself: you
+draw up to {{special_orders.draw_orders_limit}} cards, as long as there is room. These cards come from the
+event deck; a noble card is only drawn with the `T N` order
+([section 6](#rules-noble-deck)), which then counts as one of the turn's
+{{special_orders.draw_orders_limit}} cards. Calamities are mixed in with the bonus cards, so the more you draw
+from the event deck, the more likely you are to meet one
+([section 10](#rules-calamities)).
+
+![A house's hand in the order sheet](/rules/en/hand.webp)
+
+*A house's hand (2 cards out of {{special_orders.hand_limit}}), under the box of upcoming calamities.
+Noble, claim and bastard cards stand apart from bonus cards. The "?" on each
+card opens the associated rule; you play them by typing them with the special orders.*
+
+> **Note.** The counters under the hand (**Nobles**, **Events**) give the size
+> of the decks. Click one to unroll every card it holds, with its number of
+> copies: this content is public, only the order of the draw is random.
+>
+> ![The content of the noble deck and of the event deck](/rules/en/decks.webp)
+
+### Calamities
+
+A **calamity** is a card of the event deck that strikes a whole **region** for
+one season: **plague**, **bad weather** or **bad harvest** (effects in
+[section 10](#rules-calamities)). They are announced before they strike: the
+list is in the "Upcoming calamities" box of the hand, and you can use your
+cards to divert or cancel them.
+
+The calamities layer shows them on the map: the calamity's icons hover over the
+region it strikes.
+
+![A bad harvest on the Bléfort region, with the regions and calamities layers](/rules/en/calamity.webp)
+
+*Regions and calamities layers. The spring bad harvest (`BH`) strikes the
+Bléfort region: cattle skulls cover its territories and a `BH` badge marks
+its chief town.*
+
+<a id="rules-seasons"></a>
+
+### A year in four seasons
+
+The number of years in a game is set when it is created. Each year has four
+turns: **spring, summer, autumn** (the action seasons) and **winter**.
+
+> **Note.** When an election is open in winter, a turn is inserted before
+> winter to carry the candidate nobles (section 9).
+
 **An action season** goes like this:
 
-1. you write one order chain per noble, and play your cards;
-2. the engine resolves everyone together: supports, combats, moves, retreats
-   and transfers;
+1. you give your orders through your nobles, play your cards, then **seal**
+   your orders ([appendix C](#rules-sealing));
+2. maneuvers and combats are resolved for everyone at the same time, dirty
+   tricks included;
 3. territory control is updated;
-4. supply is computed on these final positions: income, production, rations
-   and famine;
-5. everyone receives their turn report.
+4. income and army supply are computed on these final positions;
+5. you find your turn report at the start of the next season.
 
-**Your house's orders** have three states, visible to every player, house by
-house:
-
-| State | Meaning |
-|---|---|
-| **Pending** | you have recorded and sealed nothing this turn |
-| **Sketched** | a sketch is saved on the server; you find it again after a refresh or from another device |
-| **Sealed** | your orders are sealed: only sealed orders are read by the resolution and count to say your house has played |
-
-- **Save the sketch** keeps your orders as they are, even incomplete or
-  invalid, without checking anything. Nothing is saved automatically.
-- **Seal the orders** checks them: an error gets them refused whole (see
-  below). You can seal again over orders that are already sealed.
-- **Break the seal** turns your sealed orders back into an intact sketch
-  until the turn is resolved and, if the game has a rhythm, until its deadline
-  has passed: the resolution does not read them until you seal them again.
-- Only you read the content of your sketch; the other players see only the
-  state of your house.
-- When the turn is resolved, unsealed sketches are discarded. If the host
-  triggers the resolution before everyone has sealed, or if the deadline of the
-  turn arrives, your sketch is sealed for you, but only with its valid lines: an
-  invalid chain is discarded whole, an invalid line of your winter sheet or of
-  your special orders is discarded alone. If nothing valid remains, or if you
-  recorded nothing (Pending), your house plays with no orders this turn.
-  Whatever is set aside appears in the turn report, as an error, in an "Orders
-  set aside" block that only your house reads: each chain or line set aside with
-  the reason, or your whole sketch if nothing could be read. The report also
-  names, for every player, the houses that had no sealed orders when the turn
-  was resolved ("No orders this turn"); their orders were not read.
-
-**The rhythm of the game.** The creator can give the game a rhythm, which every
-player knows from the invitation. In every case, a turn is resolved as soon
-as all houses have sealed, and the host can force the resolution at any time.
-Without a rhythm, the game has no deadline. With a rhythm, each turn has a
-**deadline**, shown to everyone with the time left:
-
-- **Daily**: a fixed time (for example 18:00, in the creator's time zone),
-  every 1 to 7 days. The deadline is the next occurrence of that time. If a
-  turn is resolved before its deadline (everyone sealed, or the host
-  resolved), and for the first turn of the game, the next occurrence is
-  skipped: the deadline of the following turn is the one after it.
-- **Sliding**: a maximum duration per turn, from 1 hour to 30 days, counted
-  from the start of the turn.
-
-At the deadline, the resolution is forced: sketches are sealed in place of their authors, Pending houses
-play with no orders, then the server resolves the turn, with nobody needing to
-be connected. If all houses seal before the deadline, the turn is resolved at
-once. Once the deadline has passed, the automatic resolution is engaged (the
-interface says so): you cannot save the sketch, seal the orders or break
-the seal.
-
-**Winter** is a truce: no chains, no moves, no combat. You invest, and
-manage your nobles and titles (section 5).
+**Winter** is a management season: no moves, no combat. You invest, make
+various purchases, draw cards, marry your nobles, and this is where elections
+(bishops, pope, king) take place. See [section 5](#rules-winter).
 
 **What is public, what is secret.** The map, armies, stocks, infrastructure
 and noble positions are visible to everyone. Your **intentions** stay
-secret: online, only the participants in a chain or a combat see its
-details. Everyone else sees only the outcome.
+secret: others see only the outcome. But some games of power — hostages,
+spies… — can hand others what you thought only you knew.
 
-> Appendix D walks through a full turn on an example.
+> [Appendix D](#rules-worked-example) walks through a full turn on an example.
 
 ---
+
+<a id="rules-orders"></a>
 
 ## 2. Commanding: nobles and chains
 
 ### The order chain
 
-A **chain** is a sequence of orders written in advance for **a whole army**.
-Each free or hostage noble issues **one per season**, for any army of their
-player, even a distant one. The interface adds the noble's name at the top
-for you: you only write the order lines, one per line, in the form
-`POSITION SYMBOL [targets]`.
+Each action season (spring, summer, autumn), each free or hostage noble can
+send orders to **one army** of their player, even a distant one. These orders
+form a **chain**, or order sheet, written in advance: one line per order, in
+the form `POSITION SYMBOL [targets]` (where the army is, what it does, toward
+where).
 
-![Two chains being written, and their arrows on the map](/rules/en/chain.webp)
+![Two chains being written, an attack and a maneuver, and their arrows on the map](/rules/en/chain.webp)
 
-- **One line per season.** An army carries out a single line each action
-  season: with `ROS A BOI` then `BOI A ATL`, it reaches BOI this season and
-  ATL the next. The chain stays attached to the army until it ends.
-- **single or loop.** A plain line breaks the chain if it fails. A line in
-  parentheses, `(…)`, stays on its order until it is done, then the chain moves on to the next line. A failing order is retried; a pillage repeats while the territory still carries an infrastructure that can be pillaged.
-- **A new chain replaces the old one.** If two of your nobles target the
-  same army in the same season, neither chain is received.
-- **Without a chain, the army has "No Orders".** It stays put and defends
-  normally.
-- **Errors are refused up front.** Faulty orders (syntax, territories
-  that are not adjacent, and so on) cannot be sealed: they are rejected whole,
-  with the line to fix. The interface flags these while you type.
-- **Warnings block nothing.** The interface also flags an accepted order that
-  will not run as written: a starving army that attacks, supports or
-  transfers, a pillage with nothing to pillage, a transfer without a
-  recipient, an invalid maneuver, an attack on one of your own armies that stays in place, a support that brings nothing to one of
-  your armies, or a chain that replaces one under way. A chain under way whose
-  order cannot run this season is flagged the same way: send the army a new
-  order, or it risks losing its chain. Supporting another player's army is
-  only recalled by a note, unless you can read its chain because one of its nobles
-  is your hostage: the support is then judged as for your own armies.
+*Two chains being written: an attack (`A` arrows) and a maneuver (`M` arrows), drawn on the map.*
+
+The army applies **one line per season**, in order. Each line starts from the
+position the army must be in at that moment. As soon as a line becomes invalid
+(the army is not at the expected position), the chain is dropped and the army
+stays put, with "No Orders".
+
+> **Example.** An army in ROS receives this chain:
+>
+> ```orders
+> ROS A BOI   # ROS attacks BOI
+> BOI A ATL   # then BOI attacks ATL
+> P ATL       # then pillages ATL
+> ```
+>
+> | Season | Successful run | Interrupted run |
+> |---|---|---|
+> | Spring | `ROS A BOI`: the army attacks BOI, an empty territory, and settles there. | `ROS A BOI`: <span style="color:#b3261e">the attack fails</span> (defender too strong, tie), or the army is dislodged. It is not in BOI. |
+> | Summer | `BOI A ATL`: it attacks ATL and enters it. | <span style="color:#b3261e">`BOI A ATL`: invalid, the army is not in BOI. The chain is dropped.</span> |
+> | Autumn | `P ATL`: it pillages ATL. | *No order: the army stays put.* |
+
+**Loops.** A line in parentheses, `(…)`, is retried every season instead of
+breaking the chain, until the loop ends; the chain then moves on to the next
+order. How it ends depends on the order (last column of the table below).
+
+```orders
+(ROS A BOI)   # retries BOI every season until it succeeds
+BOI A ATL     # then attacks ATL
+```
+
+If the attack fails in spring and again in summer, it is retried; it succeeds
+in autumn, and `BOI A ATL` is played the following spring.
 
 ### The orders
 
-| Order | Syntax | Effect |
+| Order | Effect | Loop `(…)` ends |
 |---|---|---|
-| Attack | `XXX A YYY` or `XXX A YYY n` | Enters `YYY` across a plain border, fighting if needed. With a free noble leading the army, `n` troops can be sacrificed to strengthen the attack (see below). |
-| Defensive support | `XXX S YYY` | Strengthens the army that stays on `YYY`. |
-| Offensive support | `XXX S YYY - ZZZ` | Strengthens the attack from `YYY` to `ZZZ`. |
-| Maneuver | `XXX M DEST1 DEST2 …` | Peacefully moves the army, splits it among destinations or keeps it in place, without fighting (see below). |
-| Pillage | `P XXX` | Degrades the territory's infrastructure and yields {{pillage_bonus}} R. Looped, `(P XXX)` pillages every season while the territory still carries an infrastructure that can be pillaged, then the chain moves on to the next order. |
-| Transfer | `XXX T YYY N` | Sends `N` R to a node or an army within reach of your grid. |
+| `XXX A YYY`<br>`XXX A YYY n` | **Attack.** Enters `YYY`, across a [plain border](#rules-borders), fighting if needed. An army that attacks receives no defensive support, even if its attack fails. With a free noble leading the army, `n` troops can be [sacrificed](#rules-sacrifice) to strengthen the attack. | At the first success. |
+| `XXX S YYY` | **Defensive support.** Strengthens the army that stays on `YYY`, provided it does not attack, whoever owns it. Cancelled if `XXX` is attacked (even if the attack fails), dislodged or starving. | When the supported army leaves `YYY` (moved or dislodged). A cancelled support does not end the loop: it is retried the next season. |
+| `XXX S YYY - ZZZ` | **Offensive support.** Strengthens the attack from `YYY` to `ZZZ`, whoever owns it. `XXX` must be adjacent to `ZZZ`. Cancelled if `XXX` is attacked (unless from `ZZZ`), dislodged or starving. | When the supported attack succeeds, or there is no longer an army on `YYY`. A cancelled support is retried the next season. |
+| `XXX M DEST1 DEST2 …` | **Maneuver.** Moves the army peacefully, splits it among destinations (`TER/N`: N troops, `TER+`: all remaining troops, `TER`: one troop) or keeps it in place, without fighting, across a plain border, a marsh or a lake. Groups leave at the end of the turn; the chain follows the group of the last destination ([details in appendix C](#rules-maneuver)). | When all its groups are delivered. |
+| `P XXX` | **Pillage.** Degrades the territory's infrastructure and yields {{pillage_bonus}} R. With no infrastructure to pillage, the order is invalid. | When the territory has no infrastructure left to pillage. |
+| `XXX T YYY N` | **Transfer.** Sends `N` R taken from the stock of the army's territory to an active castle or village, a supply depot, or an army of another owner, within {{supply_range}} territories of the sender's [supply grid](#rules-supply-network). Runs after combats and maneuvers; the army does nothing else that turn ([details in appendix C](#rules-edge-cases)). | When the stock is no longer enough (it then sends what is left). |
 
-What to remember:
-
-- **An attack** targets a neighboring territory across a plain border; **a
-  maneuver** one across a plain border, a marsh or a lake. A maneuver never
-  fights: a group that arrives on a contested territory is sent back to its
-  starting territory.
-- **A support** strengthens an army of any player. A defensive support only
-  counts if the supported army stays on its territory and does not attack.
-  An attack on the supporting army, coming from anywhere but the target,
-  **cuts** the support. A looping support, `(XXX S YYY)`, does not stop on a
-  failure: a defensive support stays active while the supported army is on
-  `YYY`, even if the support is cut or has no effect or the weather is bad, and
-  the chain moves on to the next order as soon as the supported army has
-  left `YYY` (moved away, dislodged or destroyed). A looping offensive support
-  waits for the supported attack until it succeeds, or until the supported army
-  has left `YYY`.
-- **A maneuver** moves an army, or splits it into groups, without fighting: each
-  destination is written `TER/N` (N troops) or `TER+` (all remaining troops),
-  a bare `TER` meaning `TER/1`. Unassigned troops stay behind. Its groups only
-  leave at the end of the turn; meanwhile the army has the strength of its
-  remaining troops alone. The chain follows the group of the last listed
-  destination. `BRI M ATL+` sends the whole army to ATL, `BRI M BRI+` keeps it
-  in place. A chain starts its attack later by keeping the army in place first:
-  `BRI M BRI+`, `BRI M BRI+`, `BRI A ATL` attacks ATL on the third turn.
-- **A transfer** sends resources to a castle, a village or a supply depot, or
-  to the army of another owner, within {{supply_range}} territories of your grid
-  (the recipient's grid also counts when it is within {{supply_range}}
-  territories of yours). The shortest path is computed as soon as you enter the
-  order and drawn on the map; the transfer runs after the combats and the
-  maneuvers. An army that is neither yours nor the recipient's and holds a
-  territory of the path intercepts the convoy: the R are laid on the first such
-  territory, where they form an ordinary stock. When you enter the order, a
-  non-blocking warning (the army may move) flags a third army that already
-  holds a territory of the path. The turn report details each transfer: the
-  amount debited and credited, the interception territory and the house that
-  holds it, or the reason it failed. The recipient and the house holding the
-  interception territory see the arrival. An army that transfers does nothing
-  else that turn.
-- **A maneuver is not cancelled by an attack** on its starting territory: its
-  remaining troops defend the territory, the departing ones do not count.
-
-The details (nobles in a maneuver, transfer caps, edge cases) are in
-appendix C.
+The details (maneuvers, nobles, transfer caps, edge cases) are in
+[appendix C](#rules-edge-cases).
 
 ---
 
+<a id="rules-combat"></a>
+
 ## 3. Combat
+
+### What triggers a combat
+
+A territory never holds more than one army. An army that **attacks** a
+neighboring territory (across a plain border, see "Borders") held by another army triggers a combat; toward an empty
+territory, it simply advances.
+
+The armies on territories neighboring the attacked one can **support** either
+side: the attacker (offensive support) or the defender (defensive support).
+Their strength adds to that of the army they support.
+
+![An attack with support against a defense with support, drawn on the map by three houses](/rules/en/combat.webp)
+
+> **Example.** Red orders `GFO A TPR`: the 2-troop army of Grangefort attacks
+> Terrepierre, held by 2 blue troops. Red supports it with the 2-troop army of
+> Bléfort (`BFL S GFO - TPR`); green, another player, supports the blue defense
+> with the 2-troop army of Préal (`PRA S TPR`). A noble accompanies each of the
+> armies of Grangefort, Bléfort and Préal; Terrepierre has none. Each support is
+> worth 2 troops + 1 for the noble = `+3`.
+
+<a id="rules-borders"></a>
 
 ### Borders
 
@@ -235,79 +314,119 @@ what crosses it:
 | Mountains | no | no | no |
 
 - **An attack** (`A`) only crosses a plain border.
-- **Support** also crosses a marsh. It applies to supports, but also to the
-  the retreat, supply, troop recruitment, plague
-  protection, mills and fiefs: a fief does not extend across a lake or across
-  mountains.
+- **Support** also crosses a marsh: it is the default adjacency, which also
+  applies to retreats, supply, troop recruitment, plague protection, mills and
+  fiefs (a fief does not extend across a lake or across mountains).
 - **The maneuver** (`M`) is the only order that crosses a lake.
 - Two territories that touch only at a point are linked by a lake (only the
-  maneuver crosses it: a shortcut) or by mountains (nothing crosses).
+  maneuver crosses it: they are neighbors for it, a shortcut) or by mountains
+  (nothing crosses). A lone icon marks that point.
 
 Below, "neighbor" means a territory reached by support (a plain border or a
 marsh); the attack and the maneuver state their own neighborhood.
 
 ### Who wins
 
-A territory never holds more than one army. Its **strength** is:
+The **strength** of an army, attacking or defending, is the sum of:
 
-- its **size** in troops;
-- **+{{noble_command_bonus}}** if one of your free nobles stands on its
-  territory;
-- **+ each support**, worth the size of the supporting army (with the same
-  noble bonus);
-- in defense only, **+{{castle_defense_bonus}}** for an active castle or
-  fortified village, and **+{{city_defense_bonus}}** for a city, the castle
-  of a fief capital.
+- its size in troops;
+- **+{{noble_command_bonus}}** if one of your free nobles accompanies it;
+- the size of each army supporting it (noble bonus included);
+- in attack only, the troops [sacrificed](#rules-sacrifice);
+- in defense only, **+{{castle_defense_bonus}}** with an active castle or
+  fortified village, **+{{city_defense_bonus}}** with a city (the castle of a
+  fief capital).
 
-**The strongest wins, provided it is alone at the top.** A tie at the top is
-a standoff: nobody gets in.
+The strongest wins if it is alone at the top. In a tie, **the defense has the
+edge**: the attacking army stays where it is. The beaten army is
+**dislodged**: it retreats (see below) and the attacker enters its territory.
 
+> **Example (the attack wins).** At Grangefort, the attack weighs 2 troops,
+> plus 1 for the noble, plus 3 of support: **6**. At Terrepierre, the defense
+> weighs 2 troops, plus 3 of support: **5**. The attack wins: the army of
+> Terrepierre is dislodged and the army of Grangefort enters.
+
+> **Example (tie).** If the noble of Bléfort is absent, its support is only
+> worth `+2` and the attack weighs 5, like the defense: the defense has the
+> edge and the army of Grangefort stays where it is.
+
+![Two tied attacks on Terrepierre, drawn on the map](/rules/en/combat-tie.webp)
+
+> **Example (two tied attacks).** Terrepierre is empty. Red orders `GFO A TPR` (1 troop from
+> Grangefort) with the support `BFL S GFO - TPR` (1 troop from Bléfort): the
+> attack weighs 1 + 1 = **2**. Blue orders `VLP A TPR` (2 troops from
+> Vergerlong): **2** as well. No noble is present. A tie: nobody enters
+> Terrepierre, the armies stay where they are.
+
+- Several attacks tied on the same territory: none of them gets in.
 - Two armies attacking each other: the stronger dislodges the other.
 - Attacks in a circle (A→B, B→C, C→A) all succeed if nothing stands in the
   way.
-- An attack on your own army that stays in place is resolved like any other:
-  if it is strictly the strongest, the attacked army is dislodged and
-  retreats. Two of your armies attacking each other both fail.
+- Attacking your own army is a combat like any other. Two of your armies
+  attacking each other both fail.
+- An army that enters a territory **occupies** it: see [Control and
+  occupation](#rules-control).
+
+<a id="rules-sacrifice"></a>
+
+### Sacrificing troops
+
+An army led by a free noble can **wager** `n` more troops on its attack
+(`GFO A TPR 2`), at most the size of the army.
+
+- The stake adds to the attack's strength, but not to its supports'.
+- If the attack fails (a tie included), the `n` troops are lost.
+- If it wins, only the troops needed to win are lost, at most `n`: none if the
+  attack would have won without the stake.
+- An army reduced to zero troops disappears. Its noble is captured by the
+  attacked army if it holds its territory and has a noble; otherwise they die.
+
+> **Example.** Without the support of Bléfort, the attack from Grangefort only
+> weighs 2 troops + 1 for the noble = 3, against 5. With `GFO A TPR 2`, it
+> weighs 5, tied with the defense: it fails, the 2 sacrificed troops are lost and
+> the army disappears. Terrepierre having no noble to capture them, the noble of
+> Grangefort dies.
 
 ### Retreating
 
-The beaten army falls back whole to a neighboring territory, in this order
-of preference:
+An army that is **dislodged**, driven off its territory by a winning attack,
+falls back whole to a neighboring territory. An attack that fails does not
+move. The retreat territory is chosen as follows:
 
-1. an empty territory **anchored** to you: a member of one of your fiefs, or
-   your capital;
-2. another empty territory, with no active castle, that was not attacked
-   this turn;
-3. one of your neighboring armies, which absorbs it: the host army gains
-   `N − 1` troops (1 if the beaten army has only one), so one troop is lost
-   in the merge. Armies that are not famished come first, then the smallest.
+1. an empty territory controlled by the player (a member of one of their
+   fiefs, or their capital), even if it is attacked this turn;
+2. another empty territory, with no active castle, not attacked this turn;
+3. a neighboring army of the same player, which absorbs the dislodged army.
+   Non-famished armies are chosen first, then the smallest. The absorbing army
+   gains `N − 1` troops (1 if the dislodged army has only one): one troop is
+   lost in the merge.
 
-With nowhere to go, the army is **destroyed**. Its nobles are then captured
-by the enemy army there, and become its hostages.
+With nowhere to go, the army is **destroyed**. Tie-breaks are in
+[appendix C](#rules-retreats).
 
-> **Tip.** A fief always offers a safe fallback, even on a territory fought
-> over this turn. The full tie-breaks are in appendix C.
+> **Note.** All the combats of a turn are resolved at the same time, retreats
+> included. Two dislodged armies whose only way out is the same empty territory
+> are therefore both destroyed if they belong to different players.
 
-### Control and occupation
+### Nobles and armies
 
-- **Outside a fief, control is ephemeral.** A territory is yours as long as
-  one of your armies stands on it. As soon as it leaves, the territory turns
-  neutral again.
-- **A fief is solid.** Its members stay yours even if an enemy army stops
-  there: it **occupies** them without taking them. Only conquering the **fief's
-  capital** brings down the whole fief at once, and only an army carrying a
-  **free noble** conquers it (see "Fiefs"). An army without a noble occupies
-  the capital without taking it.
-- **A territory occupied by the enemy** cuts your supply grid and accepts no
-  winter investment. Its stocks stay in place: you cannot reach them, and the
-  occupier can consume them. In a fief, it pays no rent.
-- **Your capital** stays yours, even when empty.
+A noble always accompanies an army, which acts as their escort and which they
+follow in all its moves. A free noble gives the army that accompanies them:
 
-### Nobles in combat
+- **+{{noble_command_bonus}}** strength;
+- the ability to [sacrifice troops](#rules-sacrifice) when attacking;
+- the ability to conquer the capital of a fief (see
+  ["Fiefs"](#rules-fiefs)).
 
-Nobles follow their army in all its moves. They count neither in losses nor
-in supply. The command bonus only comes from a noble **present** on the
-territory: commanding from afar gives none.
+These advantages do not stack: several nobles on the same army give them only
+once. Some nobles offer others through their dignities (see
+["Dignities"](#rules-dignities)). Nobles count neither in losses nor in supply.
+
+When an army is **destroyed**, its nobles are captured and become hostages of
+the army of another player holding the territory; otherwise, they die.
+
+A noble can send orders to any army of their player (section 2), but only the
+one who accompanies it gives the bonus.
 
 ---
 
@@ -316,7 +435,7 @@ territory: commanding from afar gives none.
 ### The cost of an army
 
 Supply is computed **at the end of every action season**, never in winter.
-An army of `N` troops needs `{{cost_base}}^(N − 1)` rations:
+A single troop needs one ration, and every extra troop doubles the need:
 
 | Size | 1 | 2 | 3 | 4 | 5 |
 |---|---:|---:|---:|---:|---:|
@@ -324,59 +443,68 @@ An army of `N` troops needs `{{cost_base}}^(N − 1)` rations:
 
 ### Where the food comes from
 
+<a id="rules-supply-network"></a>
+
 1. **The territory's terrain** feeds the army standing on it: plain
    {{ration_terrain.plain}}, forest {{ration_terrain.forest}}, hill
    {{ration_terrain.hill}}, mountain {{ration_terrain.mountain}}, swamp
    {{ration_terrain.swamp}}.
-2. **The rest comes from your grid.** Your grid is the set of your
-   **nodes** (active castles and villages, supply depots, your capital outside a
-   fief) linked together. A bare territory, or one holding only a mill, is not a
-   node. An army is never a node. Two nodes are linked by a chain of at most
-   **{{supply_range}} adjacent territories**, whoever controls them. Only a
-   territory occupied by an army that is not yours (another player's or a
-   neutral army) cuts the chain, and the same army stops the range. An army within **{{supply_range}} territories** of a node
-   draws on **every stock of the grid**, nearest first; the range is the same
-   from every node. A node the enemy occupies stays your node but belongs to no
-   grid; a castle, village or depot that one of your armies occupies in enemy land is a
-   node of yours too. An army first eats the stock of the territory it controls.
+2. **The rest comes from the supply grid.** It links the supply points of a
+   player (active castles and villages, supply depots, the capital outside a
+   fief) that are at most **{{supply_range}} territories** apart. An army within
+   **{{supply_range}} territories** of one of them draws on **every stock of the
+   grid**, nearest first. An enemy or neutral army cuts the link and stops the
+   range; a point the enemy occupies leaves the grid, while a castle, village or
+   depot that an army occupies in enemy land joins its occupier's. An army first
+   eats the stock of the territory it occupies.
 
-![A territory card: resources, army, nobles present](/rules/en/territory.webp)
+![A fief whose grid is cut by an enemy army: one army is supplied, the other starves](/rules/en/territory.webp)
 
-Select an army or a source to see its supply line or zone. The treasury
-summary shows the projected famine risk. The "Grid" and "Supply lines" layers of
-the legend show every player's grid and, for each army, where its rations come
-from; the line, made of dots, ends on the army icon: filled dots mean the army is supplied, hollow dots that it is short of rations (a received/demanded pastille in red and a crossed-out loaf), fine grey dots that it needs no supply, and a cut line is interrupted on both sides of the enemy army, with a bar at each end. Colour only tells the house.
+*"Grid" and "Supply lines" layers. The red fief (BLA, FGR, SVT) has 12 R in stock
+at Sylveverte, enough to feed the army of Vergers. But a blue army at Fougères
+cuts the grid (link interrupted, with a bar at each end): those stocks are out of
+reach. The castle of Bléclair alone feeds the army of Terrelongue (filled dots,
+`2/2`), but not the one of Vergers (hollow dots, red pastille with a crossed-out
+loaf: 6 rations out of 14).*
+
+A thick line in a house's colour links two points of its grid. The treasury
+summary shows the projected famine risk.
 
 ### Income and production
 
-- **Seigneurial rent.** Each action season, a territory of your fief yields
-  {{seigneurial_rent}} R, +1 R if it carries a village, +1 R if it is the
-  fief's capital. It is paid directly **onto the fief's capital**: it cannot be
-  intercepted. A fief territory occupied by the enemy pays no rent while the
-  occupation lasts; if an adversary occupies the **fief's capital**, the whole
-  fief's rent is lost. It is doubled by the seigneurial tax and by an Abundant
-  harvest, and removed by the Bad harvest calamity.
-- **Occupation income.** A territory occupied by one of your armies yields
-  {{seigneurial_rent}} R (+1 R if it carries a village) to your capital,
-  **if one of your nobles** is present on it. It also applies to an enemy
-  fief's territory or an enemy capital you occupy; it does not add to the rent
-  of a territory of your own fief. Your capital outside a fief pays without a
-  noble as long as no enemy army occupies it. It is not doubled by the tax; it
-  is doubled by an Abundant harvest and removed by the Bad harvest calamity.
-- **Production.** Villages and mills produce each action season **into their
-  own stock**, without reaching any capital. It is doubled by Fair weather and
-  removed by the Bad weather calamity. Stocks are part of production: they only
-  move to feed an army, through a transfer order (`T`) or in winter. When an
-  army occupies a territory, it can consume or ship the stock there, whoever
-  owns the territory; it does not move in winter, and the territory's owner
-  cannot reach it while the occupation lasts.
-  - **Villages.** A village has a level from 0 (ruin) to
-    {{village_max_level}}. It produces {{village_production}} R per level.
-  - **Mills.** A level `N` mill produces `N` R. It pours its output into the
-    nearest village, otherwise the nearest castle, **ruins excluded**, within
-    {{supply_range}} territories, provided it has the same allegiance (yours,
-    or neutral for a neutral mill). Otherwise it keeps it on its own territory.
-    The tithe diverts it.
+- **Seigneurial rent** (fief territories):
+  - Each action season, a fief territory yields {{seigneurial_rent}} R, +1 R
+    with a village, +1 R for the fief's capital.
+  - It is paid directly onto the fief's capital: it cannot be intercepted.
+  - A territory occupied by the enemy pays nothing; if the fief's capital is
+    occupied, the whole fief's rent is lost.
+  - The [seigneurial tax](#rules-bonus-cards) doubles it for a fief.
+  - An [Abundant harvest](#rules-bonus-cards) card doubles the income of the
+    fief's territories in the region concerned.
+  - The [Bad harvest](#rules-calamities) calamity removes the income of the
+    fief's territories in the region concerned.
+- **Occupation income** (occupied territories):
+  - A territory occupied by an army yields {{seigneurial_rent}} R (+1 R with a
+    village) to its occupier's capital, if a noble of theirs is present on it.
+  - It also applies to an enemy fief's territory or an enemy capital, but does
+    not add to the rent of a fief of the same player.
+  - A capital outside a fief pays without a noble as long as no enemy army
+    occupies it.
+  - It is doubled by an [Abundant harvest](#rules-bonus-cards) and removed by
+    the [Bad harvest](#rules-calamities) calamity, but not doubled by the tax.
+- **Production** (villages and mills):
+  - Each produces every action season into its own stock, without reaching any
+    capital. Production is doubled by [Fair weather](#rules-bonus-cards) and
+    removed by the [Bad weather](#rules-calamities) calamity.
+  - Stocks only move to feed an army: through a transfer (`T`) or in winter.
+  - An army that occupies a territory can consume or ship the stock there,
+    whoever owns it; the owner cannot reach it.
+  - **Village**: level from 0 (ruin) to {{village_max_level}}, it produces
+    {{village_production}} R per level.
+  - **Mill** of level `N`: it produces `N` R, poured into the nearest village,
+    otherwise the nearest castle (ruins excluded, within {{supply_range}}
+    territories, of the same allegiance: the same player, or neutral for a
+    neutral mill), otherwise kept in place. The tithe diverts it.
 
 ### Famine
 
@@ -386,7 +514,7 @@ army:
 
 - defends at strength `s − 1`, without noble bonus;
 - **cannot attack, support or transfer** (it can receive a transfer);
-- can be targeted by a Revolt card (section 8).
+- can be targeted by a Revolt card (section 10).
 
 If it is still hungry at the next supply, it first pillages the
 infrastructure on its territory. If that is not enough, it **loses troops**
@@ -398,11 +526,12 @@ with it.
 > maneuver creates stay famished until the next supply, but each one, being smaller,
 > is easier to feed.
 
+<a id="rules-pillage"></a>
+
 ### Infrastructure and pillage
 
-A territory carries a single infrastructure. A castle, a fortified village
-and a supply depot only work while **active**: members of a fief, a player's
-capital, or held by an army. Otherwise they are **inert**.
+A territory carries a single infrastructure, active or inert (see
+[Infrastructure](#rules-infrastructures)).
 
 | Infrastructure | Role | If pillaged |
 |---|---|---|
@@ -417,201 +546,230 @@ infrastructure is added to the pillager's loot.
 
 ---
 
+<a id="rules-winter"></a>
+
 ## 5. Winter: build and invest
 
-![The winter orders panel](/rules/en/winter.webp)
+### Winter orders
 
-In winter, you fill in a sheet of direct orders, without chains. The main
-investments:
+In winter, you fill in a sheet of direct orders, without chains. The interface
+offers helpers for most orders, but you can also write them by hand. The main
+investments (the full list is in [appendix B](#rules-winter-orders)):
 
-| To… | Order | Cost |
+| Order | Description | Cost |
 |---|---|---|
-| Recruit a troop | `R T XXX` | {{costs.troop}} R |
-| Dismiss a troop | `D T XXX` | free |
-| Build or upgrade a mill | `C M XXX` | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} R |
-| Build a castle, or fortify a village | `C C XXX` | {{costs.castle}} R |
-| Build a supply depot | `C D XXX` | {{costs.supply_depot}} R |
-| Found a fief | `T F NNN XXX YYY ZZZ…` | {{costs.fief_per_territory}} R per territory |
-| Split a fief | `T F NNN XXX YYY ZZZ…` on territories of one of your fiefs | {{costs.split_per_territory}} R per detached territory |
-| Annex a territory to a fief | `T X NNN XXX YYY` | {{costs.annex_per_territory}} R |
-| Raise a fief by one rank | `T R NNN XXX` | {{costs.rank_per_territory}} R per territory |
-| Renounce a claim | `T C HHH` | free |
-| Renounce an exiled or usurped title | `T D NNN XXX` | free |
-| Designate your capital | `E C XXX` | free |
-| Send R to another player | `G XXX YYY N` | free |
+| `R T XXX` | **Recruit a troop.** | {{costs.troop}} R |
+| `D T XXX` | **Dismiss a troop.** | free |
+| `C M XXX` | **Mill.** Builds or upgrades a mill. | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} R |
+| `C C XXX` | **Castle.** Builds a castle, or fortifies a village. | {{costs.castle}} R |
+| `C D XXX` | **Supply depot.** | {{costs.supply_depot}} R |
+| `T F NNN XXX YYY ZZZ…` | **Found a fief**, or **split** it on territories of one of your fiefs. | {{costs.fief_per_territory}} R per territory (split: {{costs.split_per_territory}} R per detached territory) |
+| `T X NNN XXX YYY` | **Annex** a territory to a fief. | {{costs.annex_per_territory}} R |
+| `T R NNN XXX` | **Raise a fief by one rank.** | {{costs.rank_per_territory}} R per territory |
+| `T C HHH` | **Renounce** a claim. | free |
+| `T D NNN XXX` | **Renounce** an exiled or usurped title. | free |
+| `E C XXX` | **Designate your capital.** | free |
+| `G XXX YYY N` | **Give** R to another player. | free |
 
-The full list is in appendix B. What you need to know:
+- **Payment** is taken from the stock of the target territory, then from the
+  stocks of the supply grid that reaches the target, nearest first; the last
+  resource of a village or castle is taken only as a last resort. If the total
+  falls short, or the target is outside all of your grids, the order is refused
+  and nothing is taken.
+- **You only build at home**: the territory must be controlled by you and not
+  occupied by the enemy.
+- **Gifts go first.** The R given only arrive once every gift has been paid: they
+  fund their recipient's spending, but cannot be given again on the same winter.
 
-- **You pay with the stocks nearest to the target.** The cost is taken from the
-  stock of the target territory, then from the sources of the grid that holds or
-  reaches the target (with or without a capital) by increasing distance; a node
-  of another grid pays nothing, and a build or recruit order whose target is
-  outside all of your grids is refused;
-  the last resource of a village or castle is taken only as a last resort. If
-  the total falls short, the order is refused and nothing is taken.
-- **You only build at home.** The territory must be controlled by you, and
-  not occupied by the enemy.
-- **Gifts go first.** All `G` orders are paid before the other management
-  orders, and the R given only arrive once every `G` has been paid: a gift
-  funds its recipient's spending, but cannot be given on the same winter.
-- **Stocks go to the capital, then melt.** Each village and each castle other
-  than the capital keeps 1 R; the rest goes to its fief's capital (or to your
-  capital outside a fief) if it is in the same grid; a castle or village that
-  your grid does not link to its capital, or a ruined village, keeps its stock. The capital's stock is then handed out, 1 R at a
-  time, to the empty castles, villages and depots of your grid, nearest first,
-  so that each keeps a resource (until the capital has only 1 R left). Each
-  castle, village, mill and depot finally keeps only its stock divided by
-  {{winter_stock_divisor}}, rounded up (5 R becomes 3 R). A territory occupied
-  by the enemy neither receives nor sends anything back, and neither does a node
-  outside the capital's grid.
-- **The map shows the spending.** Each debited stock carries a `-X (Y)` tag
-  (`X` R spent, `Y` the order line number), and the order sheet writes
-  `X/Y R spent · Y-X R left in stock`; two collapsible sections detail who pays
-  each line and what becomes of each stock at the end of the winter (repatriation,
-  handout, half rounded up).
-- **Prosperity is born from losses.** Every {{prosperity_loss_threshold}} R
-  lost over the winter, across the whole map, founds or grows a village near
-  where the stock was lost.
-- **The troop cap bounds your army.** You keep at most {{troop_cap.per_noble}}
-  troops per noble, plus {{troop_cap.per_territory}} per territory of your fiefs
-  or your capital (occupied or not), plus a bonus per fief by rank ({{troop_cap.fief_rank.barony}} for a barony,
-  {{troop_cap.fief_rank.county}} for a county, {{troop_cap.fief_rank.marquisate}}
-  for a marquisate, {{troop_cap.fief_rank.duchy}} for a duchy), plus
-  the guard of the king ({{troop_cap.king_guard}}), of the queen
-  ({{troop_cap.queen_guard}}) and of the pope ({{troop_cap.papal_guard}}) when your
-  house owns them and they are out of the dungeon. Hostages count for their own
-  house, nobles in a dungeon count for nobody; a regent cumulates the queen's and
-  the king's guard. A troop beyond the cap cannot be recruited (`R T` is refused,
-  `troop_cap_reached`). The `troops/cap` counter appears in the treasury bar and
-  on the winter sheet, where it follows what you type.
-- **Troops in excess are marked, then vanish.** If your total exceeds the cap
-  when winter opens (a noble dead or jailed, a fief lost), the troops in excess
-  are marked on the map, visible to everyone. During the winter you can raise the
-  cap (recruit a noble with `R N`, found or annex a territory, play a royal or
-  papal dignity) or dismiss troops yourself with `D T XXX` (one line per troop,
-  no refund; the last troop of an army led by a free noble cannot be dismissed):
-  you can dismiss on one side then recruit on the other, in the order of the
-  sheet. On the map, an army's "−n" badge follows your sheet (what would still be
-  demobilized), a "+X" or "−X" badge sums up the recruitments and dismissals of a
-  territory, and the sheet lists the armies concerned. At the end of winter the troops still in excess vanish, without
-  turning neutral. They are taken in this order: armies without a noble first,
-  the farthest from your supply grid first, then the farthest from the capital of
-  their fief, then from your capital, then by territory trigram; armies led by a
-  noble come last and always keep one troop.
+![Four winter orders and their spending on the map](/rules/en/winter.webp)
 
-Candidacies for elections are not declared on the winter sheet but during the
-call to candidacies, which comes before it (section 1). Winter takes only the
-votes: a `K` line is refused there.
+*Winter orders layer: two recruitments (`R T BLA`, `R T TLP`), a mill
+(`C M VER`) and a supply depot (`C D TLP`). The `-X (Y)` tags on the stock of
+Bléclair show what line `Y` takes from it (`X` R). The sheet totals the spending,
+8 R out of 40, and what will be left in stock.*
+
+<a id="rules-troop-cap"></a>
+
+### Troop cap and demobilization
+
+The number of troops a house can keep is capped. The cap is the sum of:
+
+- {{troop_cap.per_noble}} troops per noble of the house (hostages count for
+  their own house, nobles in a dungeon for nobody);
+- {{troop_cap.per_territory}} troops per territory of its fiefs or capital,
+  occupied or not;
+- a bonus per fief by rank: {{troop_cap.fief_rank.barony}} for a barony,
+  {{troop_cap.fief_rank.county}} for a county,
+  {{troop_cap.fief_rank.marquisate}} for a marquisate,
+  {{troop_cap.fief_rank.duchy}} for a duchy;
+- the guard of the king ({{troop_cap.king_guard}}), of the queen
+  ({{troop_cap.queen_guard}}) and of the pope ({{troop_cap.papal_guard}}), when the
+  house owns them and they are out of the dungeon (a regent cumulates the queen's
+  and the king's guard).
+
+A troop beyond the cap cannot be recruited. Troops exceeding it when winter opens
+vanish at its end, unless the house raises the cap or dismisses troops itself
+(`D T XXX`).
+
+![The winter sheet and the map facing an exceeded troop cap](/rules/en/troop-cap.webp)
+
+*The winter sheet shows `troops/cap`: here 15/10, with a dismissal already
+written (`D T VER`, "−1" badge on Vergers), so 5 troops would still vanish at
+the end of winter. An army's "−n" badge ("−4" at Vergers, "−1" at Terrelongue)
+shows what would be demobilized: armies without a noble first, the farthest from
+the supply grid first. An army led by a noble always keeps one troop.*
+
+### Elections
+
+Winter is also when votes are cast in elections, when candidates have declared
+themselves: see [section 9](#rules-church).
+
+### Resolving the winter
 
 Winter orders resolve in steps, in a fixed order: the pope's sanctions,
 royal orders, management, inquiries and filed trials, dissolutions,
 marriages, elections, investiture, end of winter, then judgments and
-assassinations. The details are in appendix B.
+assassinations. The details are in [appendix B](#rules-winter-orders).
+
+<a id="rules-winter-stocks"></a>
+
+### Keeping the stocks
+
+The end of winter reduces the stocks in three steps:
+
+1. **Repatriation.** Each village and each castle other than the capital keeps
+   1 R; the rest joins its fief's capital (or the house's capital outside a
+   fief) if the grid links it. A point the grid does not link to its capital, and
+   a ruined village, keep their stock.
+2. **Handout.** The capital's stock is handed out, 1 R at a time, to the empty
+   castles, villages and depots of the grid, nearest first, until each keeps a
+   resource or the capital has only 1 R left.
+3. **Keeping.** Each castle, village, mill and depot keeps only its stock
+   divided by {{winter_stock_divisor}}, rounded up (5 R becomes 3 R). What is
+   lost feeds [prosperity](#rules-prosperity).
+
+A territory occupied by the enemy neither receives nor sends anything back, and
+neither does a supply point outside the capital's grid.
+
+<a id="rules-prosperity"></a>
+
+### Prosperity
+
+Every {{prosperity_loss_threshold}} R lost over the winter, across the whole map,
+founds or grows a village near where the stock was lost.
 
 ---
 
-## 6. Nobles, fiefs and the crown
+## 6. Nobles, marriages and dignities
 
 <a id="rules-noble-deck"></a>
 
 ### The noble deck
 
 Nobles are drawn from a **deck shared** by all players, which mixes noble
-cards (a first name, a sex) and dignity cards.
+cards (a first name, a sex) and dignity cards (see
+[Cards](#rules-hand)).
 
-- **Draw**: `T N`, once per action season (in the special cards field).
-- **Recruit**: `R N CCC XXX` brings the noble of card `CCC` onto `XXX`, which
-  must be a castle or village of yours, with one of your armies. The noble
-  can give orders from the next season on. He arrives with the army: if that
-  army is ordered to move (a maneuver included) the same season, the noble
-  follows it, according to his noble markers if he has any, otherwise to the
-  last territory of the maneuver. With `R N CCC XXX EON` you play the
-  D'Éon card at the same time: `CCC` must be a lady, who appears
-  under a male identity (see "Dignities").
-- **Cap**: you own at most {{noble_limit}} living nobles. Each bastard raises
-  this cap by 1, up to {{noble_limit_max}}.
-- **Hand**: {{special_orders.hand_limit}} cards at most, all decks combined.
-  `D C CCC` discards a card.
+| Order | Description | Cost |
+|---|---|---|
+| `T N` | **Draw** a noble card, once per turn, as long as the hand is not full. | free |
+| `R N CCC XXX` | **Recruit** the noble of card `CCC` onto `XXX`, a castle or village of yours where one of your armies stands. The noble can give orders from the next season on. He arrives with the army: if it is ordered to move (a maneuver included) the same season, he follows it, according to his noble markers if he has any, otherwise to the last territory of the maneuver. | free |
+| `R N CCC XXX EON` | **Recruit a lady under a male identity**, playing the D'Éon card at the same time: `CCC` must be a lady (see [Dignities](#rules-dignities)). | free |
+| `D C CCC` | **Discard** a card from the hand. | free |
 
-Noble cards (`R N`), claim cards (`C N`) and dignity cards (`D N`) can be
+You own at most {{noble_limit}} living nobles; each bastard raises this cap by
+1, up to {{noble_limit_max}}.
+
+Noble cards (`R N`), claim cards (`C N`) and dignity cards (`D N`) can be
 played in any season: in spring, summer and autumn you write them in the
 special orders box; in winter, on the winter sheet. They take effect at the
 start of the turn, before any movement.
 
 ### Hostages and prisoners
 
-A captured noble becomes a **hostage** of the army that took them. A bastard
-goes straight to the **dungeon**. In winter, the captor can switch a
-prisoner between hostage and dungeon (`O N` / `P N`), hand them over or
-return them (`H N`).
+A captured noble is held by the player whose army took them, either as a
+**hostage** or in the **dungeon**. The captor chooses, and can change their
+mind each winter.
 
 - A **hostage** can still issue a chain for their player, but their captor
   reads it.
-- In the **dungeon**, they command nothing, and their dignities and religious
+- In the **dungeon**, nothing is commanded: the prisoner's dignities and religious
   titles are suspended.
 
-### Fiefs
+A captured noble becomes a hostage by default; only a **bastard** goes straight
+to the dungeon.
 
-A **fief** is founded in winter with `T F`: at least 3 controlled,
-contiguous territories, the first of which, the **capital**, carries a
-castle. Its title follows its size: **barony** (3), **county** (4),
-**marquisate** (5), **duchy** (6 or more). The capital's castle becomes a
-**city**.
+These winter orders manage prisoners, and a free noble can also be entrusted to
+another player:
 
-- A fief is worth **1 influence point**, whatever its rank.
-- Its members stay yours even when occupied. Only conquering its capital
-  brings it down (section 3).
-- You expand it with `T X` and raise it one rank with `T R`, once per
-  winter.
-- You can **split** it with `T F NNN XXX YYY ZZZ…`: the detached group (3 or
-  more connected territories, never the fief's capital) forms a new fief whose
-  capital `XXX`, a castle, becomes a city, for {{costs.split_per_territory}} R
-  per detached territory. The new fief must rank strictly below the original
-  one (a county yields a fief of 3 territories, a marquisate 3 or 4, a duchy 3
-  to 5), and the original fief keeps at least 3 connected territories. The
-  original fief's title does not change.
-- If its holder dies, the fief becomes **vacant** and stays with your player.
-  It still produces and still counts. Name a new holder with `T A`, otherwise
-  the first noble of your line receives it at the end of winter. A vacant fief
-  that is conquered passes to the conqueror, still vacant.
-
-**Conquering a fief.** Only an army carrying a **free noble** (neither hostage
-nor prisoner) takes a fief's capital; without a noble, it occupies it. The whole
-fief passes to its player: the noble becomes the **usurper** and the previous
-holder the **exile**, whose title has no effect. Retaking the capital with an
-army, with or without a noble, restores the exile. `T D NNN XXX` renounces an
-exiled or usurped title for free. Details in the FAQ.
-
-**The line of succession** is the order in which you recruited your nobles,
-bastards always last. A noble only receives a title if the nobles **of the
-same sex** ahead of them already hold a title at least as high. Clergy block
-no one.
+| Order | Description | Cost |
+|---|---|---|
+| `O N NNN` | **Hostage**: puts the prisoner `NNN` in hostage status. | free |
+| `P N NNN` | **Dungeon**: puts the prisoner `NNN` in the dungeon. | free |
+| `H N NNN XXX [O\|P]` | **Hand over** the noble `NNN` to another player's army standing on `XXX`, who need not accept. A prisoner keeps their status, and is freed if the army is their owner's: that is how you return one. One of your own free nobles becomes that other player's hostage, a pledge useful in negotiations, a marriage for instance. The `O` or `P` option forces hostage or dungeon status; without it, the status is kept. | free |
 
 ### Marriages and alliances
 
-![The lineage and alliances tree](/rules/en/lineage.webp)
-
 Two free, unmarried nobles of different sexes and of two different players
-marry in winter if **each player** writes the order: `M N NNN MMM` on one
-side, `M N MMM NNN` on the other. Without the matching order, the marriage
-is refused.
+marry in winter if **each player** writes the matching order. Without it, the
+marriage is refused.
+
+| Order | Description | Cost |
+|---|---|---|
+| `M N NNN MMM` | **Marry** your noble `NNN` to the noble `MMM` of another player. The other player must write `M N MMM NNN` the same winter. | free |
 
 A bishop, a cardinal or the pope cannot marry while holding the title.
 Marriages are concluded before elections: a man who is both betrothed
 (matching orders) and a candidate is married first, his candidacy is withdrawn
 and the votes backing him are lost.
 
-Each marriage has a **weight**: that of the weaker spouse, based on their
-rank in the line and their title, plus 1 for each other marriage between the
-same two houses.
+Each marriage has a **weight**: that of the weaker spouse, plus
+{{alliance.density_bonus}} for each other marriage between the same two
+houses. A noble's weight adds up:
 
-- **The head marriage** is the heaviest marriage for both houses. It forms a
-  **full alliance**: the two scores add up toward a **shared victory**, but
-  neither house can win alone.
-- **The other marriages** are **influence marriages**: each house gains as
-  many points as the titles held by the other house's spouse: 1 per fief
-  they hold, plus 1 if they are king.
+- their **succession rank** in their house: {{alliance.succession_rank.first}}
+  for the first, {{alliance.succession_rank.second}} for the second,
+  {{alliance.succession_rank.other}} for the following ones;
+- the rank of their **highest title**: baron {{alliance.title_rank.barony}},
+  count {{alliance.title_rank.county}}, marquis {{alliance.title_rank.marquisate}},
+  duke {{alliance.title_rank.duchy}}, king {{alliance.crown_rank}}.
+
+Marriages are ranked by weight, the oldest first when tied:
+
+- **The head marriage** is the best ranked for both of its houses. It serves to
+  **win together**: it forms a **full alliance**, whose two scores add up
+  toward a **shared victory**. Neither house can win alone.
+- **The other marriages** are **influence marriages**. Between allies, they
+  **strengthen the alliance**: each extra marriage between the same two houses
+  adds {{alliance.density_bonus}} to the weight, so a marriage with another
+  family is less likely to take the head marriage's place. With another house,
+  they **earn points**: each house gains as many points as the titles held by
+  the other house's spouse (1 per fief they hold, plus 1 if they are king).
 - A bastard's marriage is not an alliance.
+
+> **Example.** The blue house and the red house are joined by two marriages:
+> Comte Baudouin (3rd of his house) with Comtesse Alix (5th), and Baron
+> Bertrand (4th) with Baronne Aliénor (6th).
+>
+> - Baudouin and Alix each weigh {{alliance.succession_rank.other}} +
+>   {{alliance.title_rank.county}} (succession rank + county) =
+>   {{alliance.weight_county}}. The couple weighs {{alliance.weight_county}} +
+>   {{alliance.density_bonus}} (the other marriage) = **{{alliance.weight_head}}**.
+> - Bertrand and Aliénor each weigh {{alliance.succession_rank.other}} +
+>   {{alliance.title_rank.barony}} (succession rank + barony) =
+>   {{alliance.weight_barony}}. The couple weighs {{alliance.weight_barony}} +
+>   {{alliance.density_bonus}} = **{{alliance.weight_second}}**.
+>
+> The first marriage is the head marriage of both houses; the second is an
+> influence marriage. The weaker spouse is what counts: with no title, Alix
+> would weigh only {{alliance.succession_rank.other}}, the first marriage
+> {{alliance.weight_untitled}} and the second would become the head marriage.
+>
+> ![Two marriages between the blue house and the red house, with simulated titles](/rules/en/marriages.webp)
+>
+> *Simulation in the "Lineage and alliances" view: the head marriage carries
+> the golden ornament, the other a plain circle. The titles (counties and
+> baronies) are founded as a hypothesis.*
 
 The **Lineage and alliances** view shows the families, marriages and claims,
 and offers a victory simulator.
@@ -620,24 +778,42 @@ and offers a victory simulator.
 
 ### Claims
 
-One of your nobles recruited during a marriage between one of yours and
-another player's noble `CCC` can claim `CCC`'s titles: `C N HHH CCC`, with a
-claim card (`CLM`). When `CCC` dies, their fiefs pass to the first living
-heir, from the oldest Claim to the most recent. A Claim is public.
+A noble recruited during a marriage between one of a player's nobles and
+a fief-holding noble or king of another player can claim the latter's titles,
+with a claim card (`CLM`). When the targeted noble dies, their fiefs pass to the
+first living heir, from the oldest Claim to the most recent. A Claim is public.
 
-- If, when `CCC` dies, the fief's capital carries an army with a free noble
+- If, at that moment, the fief's capital carries an army with a free noble
   (the former owner's garrison included), that noble usurps the fief and the
   heir receives the **exiled** title; otherwise the heir becomes the holder.
-- `T C HHH` renounces a Claim for free: the card returns to the discard pile.
-  Details in the FAQ.
+
+| Order | Description | Cost |
+|---|---|---|
+| `C N HHH CCC` | **Claim** the titles of the noble `CCC` of another player for the heir `HHH`, with a `CLM` card. | free |
+| `T C HHH` | **Renounce** the Claim of the heir `HHH`: the card returns to the discard pile. | free |
+
+Details in [appendix C](#rules-claims-details).
 
 <a id="rules-dignities"></a>
 
 ### Dignities
 
-A dignity card is played with `D N NNN CCC` on any noble, yours or someone
-else's; the D'Éon card is the exception: it is played with the
-lady's noble card, at recruitment. A dignity is worth no influence point: its value lies in its effects.
+A dignity card is played on any noble, yours or someone else's; the D'Éon card
+is the exception: it is played with the lady's noble card, at recruitment. A
+dignity is worth no influence point: its value lies in its effects, of two
+kinds:
+
+- **permanent effects**: a bonus, a protection or a piece of information that
+  holds as long as the dignity is carried (D'Arc, Castellan, Abbess,
+  Herbalist, D'Éon, Correspondent, Spy, Poisoner);
+- **special orders**: one ritual per noble and per winter (Astrologer, Witch,
+  Enchantress).
+
+| Order | Description | Cost |
+|---|---|---|
+| `D N NNN CCC` | **Confer** the dignity of card `CCC` on the noble `NNN` (`ABB` also names a region). | free |
+| `R N CCC XXX EON` | **Recruit** the lady of card `CCC` under a male identity, with the D'Éon dignity (same order as recruitment, see [The noble deck](#rules-noble-deck)). | free |
+| `D A NNN CAL` · `D S NNN CAL` · `D E NNN CAL` | **Ritual** of the Astrologer (strikes an announced calamity), the Witch (steers it to her region) or the Enchantress (turns it away from her region); `CAL` is the calamity type. One ritual per noble and per winter. | free |
 
 - **The bastard** (`BAS`) is played on any noble. It raises your noble cap,
   closes the line of succession, cannot be king, and its marriage is not an
@@ -652,125 +828,311 @@ lady's noble card, at recruitment. A dignity is worth no influence point: its va
 | Castellan | `CTL` | Free | In a castle, after each resolution, reveals the current chain of every army on the fiefs of the castle's owner; the chain stays known and is refreshed each turn until it is obsolete; a chain that ends during the resolution is known for that turn. |
 | Abbess | `ABB` | Blocked | Tied to a region: reveals the chains issued there. |
 | Herbalist | `HRB` | Blocked | Shields her territory and its neighbors from plague; her army eats 2 rations less. |
-| Astrologer | `AST` | Free | Shows 4 upcoming calamities; `D A NNN CAL` strikes one off per winter. |
-| D'Éon | `EON` | Free (with a woman) | Hidden: played with the lady's card (`R N CCC XXX EON`), she appears as a man; only you know her identity. In a castle or a village, after each resolution she reveals the current chain of every army in her region (same mechanism as the Castellan). |
+| Astrologer | `AST` | Free | Shows 4 upcoming calamities; `D A NNN CAL` strikes one off per winter. |
+| D'Éon | `EON` | Free (with a woman) | Hidden: played with the lady's card (`R N CCC XXX EON`), she appears as a man; only you know her identity. In a castle or a village, after each resolution she reveals the current chain of every army in her region (same mechanism as the Castellan). |
 | Correspondent | `COR` | Free | Hidden: as a player's hostage, reveals the orders they give this turn. |
 | Spy | `ESP` | Free | Hidden: as a player's hostage, she shows you their whole hand in the turn report ("Hands seen by your spy" section). |
 | Poisoner | `EMP` | Free | Hidden: enemy armies in her region eat 1 ration more. |
-| Witch | `SOR` | Free | Hidden: `D S NNN CAL` steers a calamity toward her region. |
-| Enchantress | `ENC` | Free | Hidden: `D E NNN CAL` keeps a calamity away from her region. |
+| Witch | `SOR` | Free | Hidden: `D S NNN CAL` steers a calamity toward her region. |
+| Enchantress | `ENC` | Free | Hidden: `D E NNN CAL` keeps a calamity away from her region. |
 
 Hidden dignities are known only to their player, until an inquiry, a capture
 or a trial reveals them. The finer rules of each dignity are in appendix C.
 
-### The crown
+---
 
-**The king** is a man, not a bastard, who cannot be pope. The crown is worth
-**1 influence point**, on top of his fiefs. The king reigns for life and
-keeps his powers as a hostage. If he is in the dungeon, the **queen** rules
-as regent in his place.
+## 7. Fiefs, control and occupation
 
-- **Royal orders** (`W X`, `W R`, `W F`, `W G`): authorize annexing a
-  territory of another fief, make a rank raise or a fief foundation free,
-  grant a crown fief. Each type can be used at most
-  {{royal.orders_per_winter}} time(s) per winter.
-- **Royal rent**: 1 R per fief on the map each action season; the queen
-  receives half.
-- **Royal tax**: the Tax card played by the king on a fief that is not his
-  (section 8).
+<a id="rules-fiefs"></a>
 
-**Electing a king.** If the throne is vacant, at least 3 titled nobles can
-vote and the clergy can anoint, an election opens. Put forward a candidate
-with `K R NNN` during the call to candidacies (a man, free or hostage, holding a fief, not excommunicated, neither bishop, cardinal nor pope), then vote in winter with
-`V R NNN`, for a declared candidate. With no declared candidate, the election does not take place and the throne stays vacant. Each titled noble gives one vote to their player. The winner must
-be alone at the top, with **at least 3 votes**, including the
-**anointing**: two bishops' votes, or one vote from a cardinal or the pope.
+### Fiefs
 
-**When the king dies**, his first eligible Claim heir receives the crown.
-Otherwise the queen rules as regent and the throne is vacant.
+A **fief** is a group of a player's territories, held by a titled noble.
+
+- Its title follows its size: **barony** (3 territories), **county** (4),
+  **marquisate** (5), **duchy** (6 or more).
+- The castle of its capital becomes a **city**.
+- It is worth **1 influence point**, whatever its rank.
+
+**Founding a fief** is done in winter with `T F`, in two ways:
+
+- **on free territories**: at least 3 contiguous territories, controlled by the
+  player but outside any fief, with no enemy army; the first, the **capital**,
+  carries a castle;
+- **by splitting a fief** the player owns: you detach from a single fief a group
+  of at least 3 contiguous territories, never the original fief's capital,
+  whose new capital carries a castle. Conditions:
+  - the new fief ranks strictly below the original one (a county yields a fief
+    of 3 territories, a marquisate 3 or 4, a duchy 3 to 5);
+  - the original fief keeps at least 3 territories in one piece;
+  - its title does not change.
+
+If its holder dies, the fief passes to the heir of a claim if there is one
+([Claims](#rules-claims)). Without an heir, it becomes **vacant** and stays with
+your player: it still produces and still counts. Name a new holder with `T A`,
+otherwise the first noble of your line receives it at the end of winter.
+
+![Simulation: Dame Alix's death passes her fief to Dame Mathilde](/rules/en/succession-death.webp)
+
+*Simulation in the "Lineage and alliances" view ("hypothesis": nothing is
+committed). Dames Zoé (no. 3), Astrid (no. 4) and Alix (no. 5) each found a
+barony, in the order of the line of succession. Dame Alix dies: her barony
+passes to Dame Mathilde, who had a claim on her titles (dotted line from the
+couple to their heir). Without that claim, the barony would have become vacant.*
+
+**Occupying, then conquering a fief.** An enemy army that occupies a fief's
+capital only **occupies** it: its territories stay with its player
+([Control and occupation](#rules-control)). The fief is **conquered** only if
+that army carries a **free noble** (neither hostage nor prisoner): the whole
+fief then passes to the conqueror, the noble becomes the **usurper** and the
+previous holder the **exile**, whose title has no effect. A vacant fief that is
+conquered passes to the conqueror with no usurper or exile, and stays vacant.
+Retaking the capital with an army, with or without a noble, restores the exile.
+Details in [appendix C](#rules-usurpation).
+
+**The line of succession** is the order in which you recruited your nobles,
+bastards always last. A noble only receives a title if the nobles **of the
+same sex** ahead of them already hold a title at least as high. Clergy block
+no one.
+
+![A house's nobles and their succession rank](/rules/en/succession.webp)
+
+*The number in the badge is the succession rank. Here, Dame Alix (no. 5) can
+only receive a title if Dame Zoé (no. 3) and Dame Astrid (no. 4), the ladies
+ahead of her, already hold one at least as high; nobles no. 1 and no. 2 do not
+count, since they are men. No. 1 is the pope and no. 2 a bishop: clergy block no
+one, so these two nobles can receive a title without distinction.*
+
+| Order | Description | Cost |
+|---|---|---|
+| `T F NNN XXX YYY ZZZ…` | **Found** a fief held by `NNN`, with capital `XXX` (a castle), on free territories of the player or, to **split** it, on territories of a single one of their fiefs. | {{costs.fief_per_territory}} R per territory (split: {{costs.split_per_territory}} R per detached territory) |
+| `T X NNN XXX YYY` | **Annex** the neighboring territory `YYY` to the fief whose capital is `XXX`; the king's agreement is required if it lies in another fief. | {{costs.annex_per_territory}} R |
+| `T R NNN XXX` | **Raise** the fief one rank, once per winter, no higher than duchy. | {{costs.rank_per_territory}} R per territory |
+| `T A NNN XXX` | **Assign** a vacant fief to the noble `NNN`. | free |
+| `T D NNN XXX` | **Renounce** the exiled or usurped title of `NNN` on the fief `XXX`. | free |
+
+<a id="rules-control"></a>
+
+### Control and occupation
+
+The **control** of a territory belongs to the player who leads the fief it is
+part of. **Occupation** is the presence of an army on the territory, whether it
+is neutral or controlled.
+
+- **Outside a fief**, a territory is yours as long as one of your armies
+  stands on it; it turns neutral again as soon as it leaves.
+- **A fief is solid.** Its members stay yours even when occupied by the
+  enemy. Only conquering the **fief's capital** brings it down, and that
+  takes an army accompanied by a free noble (see "Fiefs" above). Without a noble,
+  the army occupies the capital without taking it.
+- **A territory occupied by the enemy** cuts your supply grid and accepts no
+  winter investment. Its stocks stay in place: you cannot reach them, and
+  the occupier can consume them. In a fief, it pays no rent. An occupied
+  castle, village or depot joins the occupier's grid
+  ([supply](#rules-supply-network)).
+- **Your capital** stays yours, even when empty.
 
 ---
 
-## 7. The Church
+## 8. Royalty
 
-![The Realm bookmark: pope, cardinals and bishops](/rules/en/realm.webp)
+### <img src="/rules/icons/king.webp" width="28" alt=""> The crown
 
-The map is divided into **bishoprics**, the same regions as the calamities.
+The **king** is a man, not a bastard, who cannot be pope. He reigns for life.
+The crown is worth **1 influence point** to his house, on top of its fiefs. His
+wife is the **queen**.
+
+### The royal election
+
+An election opens at the start of winter when the throne is vacant and:
+
+- **at least 3 titled nobles** can vote (see "Votes");
+- the clergy can give the **anointing**: there are at least **two bishops, or a
+  cardinal or the pope**, holding the title and not in the dungeon.
+
+It is reassessed every winter as long as these conditions hold. It follows the
+[call to candidacies](#rules-candidacies).
+
+- **Candidacy**: a man, free or hostage (not in the dungeon), not a bastard, not
+  excommunicated, who holds at least one fief, and who is neither bishop,
+  cardinal nor pope, nor elected bishop or pope this winter. His marital status
+  is irrelevant. One candidacy per player. With no declared candidate, the
+  election does not take place and the throne stays vacant.
+- **Votes**: each titled noble gives **one vote** to their player, who casts it
+  on a declared candidate. Titled nobles are the holders of a fief (a vacant
+  fief excluded), a bishopric, the cardinalate or the papacy, ladies included
+  for fiefs; a noble with several titles votes only once. A title won this
+  winter does not vote, an excommunicated noble has lost their religious titles,
+  a noble in the dungeon does not vote, and a hostage's vote goes back to their
+  house.
+- **Winner**: alone at the top, with **at least 3 votes**, including the
+  **anointing**: two bishops' votes, or one vote from a cardinal or the pope.
+  Without the anointing, nobody is elected (the runner-up does not take his
+  place) and the throne stays vacant until the next winter. The winner is
+  crowned at the investiture, at the end of winter: the crown gives no vote and
+  no power before the next winter.
+
+| Order | Description | Cost |
+|---|---|---|
+| `K R NNN` | **Candidacy** of the noble `NNN` for the throne, during the call to candidacies. | free |
+| `V R NNN` | **Vote** for the declared candidate `NNN`, in winter. | free |
+
+**When the king dies**, his first eligible Claim heir receives the crown, with no
+election. Otherwise the queen rules as regent and the throne is vacant.
+
+### The king, the queen and the regent
+
+The king keeps his powers as a hostage. If he is in the dungeon, the queen rules
+as **regent** in his place, with his powers.
+
+- **Royal rent**: 1 R per fief on the map (vacant ones included) each action
+  season, paid to the capital of the king's house, even when he is captured. The
+  queen receives half; with the throne vacant, the regent receives the king's
+  rent on top of her own.
+- **Guard**: on top of the [troop cap](#rules-troop-cap), the house keeps
+  {{troop_cap.king_guard}} troops for the king and {{troop_cap.queen_guard}} for
+  the queen, as long as they are not in the dungeon (a regent gets both).
+- **Royal tax**: the Tax card played by the king on a fief that is not his
+  ([section 10](#rules-bonus-cards)).
+- **Royal orders**: the king or regent issues at most
+  {{royal.orders_per_winter}} of each type per winter, free, resolved before the
+  management orders. `KKK` is the noble of the king or regent. An order whose
+  authorized order is absent this winter is consumed with no effect.
+
+| Order | Description | Cost |
+|---|---|---|
+| `W X KKK XXX YYY` | **Authorize the annexation**: the fief with capital `XXX` may annex the territory `YYY` of another fief. Goes with its owner's `T X`, the same winter. | free |
+| `W R KKK XXX` | **Make free** the rank raise (`T R`) of the fief with capital `XXX`, requested the same winter by its holder. | free |
+| `W F KKK XXX` | **Make free** the foundation (`T F`) of the fief with capital `XXX`, requested the same winter. | free |
+| `W G KKK XXX NNN` | **Grant** the crown fief with capital `XXX` to the noble `NNN`, of any house (the king may serve himself). A crown fief is a fief whose house has no living noble left: it returns to the crown, is never assigned by default, and stays vacant until this order. `NNN` must respect the line of succession. | free |
+
+---
+
+<a id="rules-church"></a>
+
+## 9. The Church
+
+The map is divided into **bishoprics**, the same [regions](#rules-regions) as
+the calamities.
 The **papacy** is worth **1 influence point**; bishops and cardinals score no
 points, but they bring votes and powers.
 
-### Bishops
+<a id="rules-candidacies"></a>
 
-A bishopric without a bishop opens an election in winter as soon as **each
-of its villages and castles** is held by a player.
+### The call to candidacies
 
-- **Candidacy**: `K E NNN BBB` during the call to candidacies, where `BBB` is
-  the bishopric's seed village. The candidate is an unmarried,
-  non-excommunicated man, free or hostage (not in a dungeon). One candidacy per
-  election and per player. If a candidate marries, is captured or is
-  excommunicated during winter, his candidacy is withdrawn.
-- **Vote**: `V E NNN BBB` in winter, for a declared candidate. Your player weighs 1 vote per village or castle held in
-  the bishopric (2 for the seed village), plus 1 per bishop, 2 per cardinal,
-  3 for the pope and 1 per abbess of that bishopric.
-- The best-placed candidate wins, if alone at the top. Otherwise, or if nobody
-  declared, the seat stays vacant until the next winter; the report notes it.
+Candidates are declared during the **call to candidacies**, the extra turn
+inserted before winter ([section 1](#rules-seasons)), whose sheet holds only `K`
+lines.
 
-### Cardinals and the pope
+The conditions depend on the election:
 
-A **cardinal** is a promoted bishop, in one of two ways: through the `CAR`
-card (`D N NNN CAR`), effective at once, or through the bid `N C NNN [R]`,
-effective at the end of winter. The minimum price is {{religion.cardinal_cost}} R,
-and you may bid more (`N C NNN 12`), once per winter. The number of cardinals is capped according
-to the number of players: the highest bids take the free places and each winner
-pays its own bid. If equal bids contest the last place, they all fail, nothing
-is paid, and the place stays vacant.
+- **Bishop**: a bishopric without a bishop opens an election as soon as **each
+  of its villages and castles** (ruins included) is controlled or occupied by a
+  player. The candidate is an unmarried, non-excommunicated man, free or
+  hostage (not in the dungeon), who is not already a bishop.
+- **Pope**: a **conclave** opens when the papal throne is empty and **at least 2
+  cardinals** are in play. The candidate is a bishop or a cardinal, under the
+  same conditions of celibacy, freedom and communion as for a bishop, and cannot
+  be king.
 
-As soon as 2 cardinals are in play and the papal throne is empty, a
-**conclave** opens. Candidates are bishops or cardinals (`K P NNN`, declared
-during the call to candidacies). Only cardinals vote in winter, one vote each
-(`V P NNN`), for a declared candidate. The winner needs **more than half**
-of all cardinals.
+| Order | Description | Cost |
+|---|---|---|
+| `K E NNN BBB` | **Candidacy** of the noble `NNN` for the bishopric whose seed village is `BBB`. | free |
+| `K P NNN` | **Candidacy** of the noble `NNN`, a bishop or cardinal, for the conclave. | free |
 
-Votes are public: the winter report gives, for each election, the votes of
-each candidate and, for each house holding votes, the candidate it chose (or
-that it did not vote).
+One candidacy per player and per election. Candidacies are public and binding.
 
-A title won in winter only serves from the next winter on. A religious title
-is lost on death or through excommunication, never through capture.
+### The vote
 
-### The Church's powers
+All of a house's votes go to the **same candidate**, declared in the same
+election, of its house or not.
 
-| Power | Who | Order | Effect |
-|---|---|---|---|
-| Excommunicate / lift | Pope | `X E NNN` / `X L NNN` | Strips the noble of votes and candidacy; a bishop or cardinal loses the title. One per winter, one excommunicated noble at a time per player. |
-| Inquiry | Cardinal or pope | `Q HHH NNN` | Reveals `NNN`'s hidden dignity to everyone, and to you alone the commissioner of an assassination. Costs 1 to 5 R depending on the target's rank. |
-| Trial | Two cardinals | `J HHH NNN` each | Executes an unmarried lady who carries a dignity (except the Abbess), an excommunicated noble, or an assassination commissioner. The king escapes it. |
-| Dissolve a marriage | Pope, at a spouse's request | `X D NNN` from both sides | The spouses are single again. |
-| Tithe | Bishop, cardinal or pope | `P DI HHH XXX` | Tax card: diverts a bishopric's mill output (section 8). |
-| Appease a revolt | Cleric or abbess | `P FQ HHH TER` / `P PQ HHH TER` | Removes a rebel army (section 8). |
+- **Bishop**: a player weighs 1 vote per village or castle they control or occupy
+  in the bishopric (2 for the seed village), plus 1 per bishop, 2 per cardinal,
+  3 for the pope (only the highest title of each noble counts) and 1 per abbess
+  of that bishopric. The best-placed candidate wins, if alone at the top.
+  Otherwise, or if nobody declared, the seat stays vacant until the next winter.
+- **Pope**: only cardinals vote, **one vote each**. The winner needs **more than
+  half** of all cardinals, including those whose vote is suspended in the
+  dungeon. Otherwise the papal throne stays vacant and the conclave is reassessed
+  every winter.
+
+| Order | Description | Cost |
+|---|---|---|
+| `V E NNN BBB` | **Vote** for the candidate `NNN` for the bishopric whose seed village is `BBB`. | free |
+| `V P NNN` | **Vote** for the candidate `NNN` for the conclave. One of the player's cardinals carries the vote of each of their cardinals. | free |
+
+Votes are public: the winter report gives, for each election, the votes of each
+candidate and, for each house holding votes, the candidate it chose (or that it
+did not vote).
+
+A religious title is lost on death or through excommunication, never through
+capture: a hostage bishop or cardinal keeps votes and powers, and in the dungeon
+keeps them suspended.
+
+### <img src="/rules/icons/bishop.webp" width="28" alt=""> Bishops
+
+- **Advantages**: 1 vote in elections, the royal one included (two bishops give
+  the anointing). The tithe on their own bishopric, and the appeasement of
+  revolts.
+- **Constraints**: a bishop cannot marry while keeping the title. They score no
+  influence point.
+
+| Order | Description | Cost |
+|---|---|---|
+| `P DI HHH XXX` | **Tithe**: the Tax card played by the bishop `HHH` on their bishopric (`XXX` is its seed village) diverts the mill output of the bishopric to the player's capital ([section 10](#rules-bonus-cards)). | a Tax card |
+| `P FQ HHH TER` · `P PQ HHH TER` | **Appease a revolt**: removes the rebel army from `TER`, through a free rite (a die roll, with a risk of death) or a paid, risk-free one ([section 10](#rules-bonus-cards)). | free · {{religion.appeasement_cost_base}} R for one rebel troop, double for each more |
+
+### <img src="/rules/icons/cardinal.webp" width="28" alt=""> Cardinals
+
+A **cardinal** is a promoted bishop: through a card or a purchase (see the
+orders below). Each way has its own cap, set by the number of players.
+
+- **Advantages**: 2 votes in bishop elections, and their vote alone gives the
+  king's anointing. They vote in the conclave. They inquire, judge, and lay the
+  tithe on any bishopric.
+- **Constraints**: the same celibacy as a bishop, and no influence point.
+
+| Order | Description | Cost |
+|---|---|---|
+| `D N NNN CAR` | **Promote by the card**: the `CAR` card is played on one of your bishops `NNN`, who is a cardinal at once (their votes count this winter). The deck holds only a few. | free |
+| `N C NNN [R]` | **Promote by bid**, in winter: `NNN` is one of your bishops. The bid `R` cannot be below the minimum price (which is the default). One bid per player and per winter, and a limited number of places: the highest bids take them and each winner pays their own bid; if equal bids contest the last place, they all fail at no cost. The title is conferred at the end of winter. | {{religion.cardinal_cost}} R min. |
+| `Q HHH NNN` | **Inquire**: the hidden dignity of `NNN` is revealed to all players. The inquiry also reveals, to you alone, the commissioner of an assassination. One inquiry per cardinal and per winter. | 1 to 5 R depending on the target's rank |
+| `J HHH NNN` | **Trial**: two distinct cardinals write the same order on the same target (one is not enough, even with the pope) and execute them. A cardinal carries only one trial per winter. Possible targets: an unmarried lady who carries a dignity, public or hidden (except the Abbess); an assassination commissioner; any other noble, but excommunicated beforehand by the pope. The king escapes it. | free |
+| `P DI HHH XXX` | **Tithe** on any bishopric. | a Tax card |
+
+### <img src="/rules/icons/pope.webp" width="28" alt=""> The pope
+
+- **Advantages**: the papacy is worth **1 influence point**, and 3 votes in bishop
+  elections. The pope excommunicates, dissolves marriages, inquires, and their
+  tithe applies to every bishopric (a bishop's, then a cardinal's, take
+  precedence over it).
+- **Constraints**: they cannot marry or be king. They cannot excommunicate
+  themselves, and their death ends all their excommunications.
+
+| Order | Description | Cost |
+|---|---|---|
+| `X E NNN` · `X L NNN` | **Excommunicate** the noble `NNN`, or **lift** their excommunication. The excommunicated noble neither votes nor stands as a candidate; a bishop or cardinal loses the title. One per winter, and one excommunicated noble at a time per opposing player. | free |
+| `X D NNN` | **Dissolve** a marriage, at a spouse's request: both players write the order, and the spouses are single again. | free |
+| `Q HHH NNN` | **Inquire** (see the cardinal). | 1 to 5 R |
+| `P DI HHH` | **Tithe** of every bishopric, with no target. | a Tax card |
 
 ---
 
-## 8. Special cards and calamities
+## 10. Special cards and calamities
 
-Cards are played in spring, summer or autumn, in the **special cards**
-field, without a noble. They resolve before army orders. Then your hand refills
-by itself, up to {{special_orders.draw_orders_limit}} cards per action season
-across all decks, after your discards (`D C`) and the cards played. Nothing is
-drawn in winter.
+Cards in hand are played in the **special cards** field, without a noble, in
+spring, summer and autumn, and resolve before army orders. Drawing is described
+in [section 1](#rules-hand).
 
-The deck grows with the table: its sizes are given below.
+The deck grows with the table. A season strikes at most one region out of
+{{special_orders.slot_region_ratio}} (the map has one more region than players,
+rounded up).
 
 | Players | Bonus cards | Calamities | Deck | Calamities per season (max) |
 |---|---|---|---|---|
 {{special_orders.deck_rows}}
-
-Bonus cards held in hand are out of the draw pile: the deck is sized so that
-bonus cards always remain to draw. The number of calamities that can be
-scheduled per season is at most one region out of
-{{special_orders.slot_region_ratio}}, the map having one more region than
-players (rounded up). Every type of card appears at
-least once in the deck, even at a small table.
 
 <a id="rules-calamities"></a>
 
@@ -778,16 +1140,23 @@ least once in the deck, even at a small table.
 
 | | Calamity | Effect on its region |
 |---|---|---|
-| <img src="/icons/reaper-scythe.svg" width="22" alt=""> | Plague | Divides armies by {{special_orders.effects.plague_army_divisor}} and can kill nobles. |
+| <img src="/icons/reaper-scythe.svg" width="22" alt=""> | Plague | Divides armies by {{special_orders.effects.plague_army_divisor}} (one troop at least), and each noble present has a {{special_orders.effects.plague_noble_mortality_percentage}}% chance of dying. |
 | <img src="/icons/raining.svg" width="22" alt=""> | Bad weather | Blocks moves leaving or entering the region (except defensive support); mills and villages produce nothing. |
 | <img src="/icons/desert-skull.svg" width="22" alt=""> | Bad harvest | Removes terrain rations, seigneurial rent and occupation income. |
 
-A calamity met while drawing is set aside for the following year, within the
-slots of the year (three times the slots of a season, see the table above);
-beyond that it is discarded. In winter each calamity set aside receives its
-season and its region, which you do not know in advance: at the start of each
-action season only the calamities striking that season are announced, so that
-you can cancel them with your cards.
+**The life cycle of a calamity.**
+
+- **Set aside**: a calamity met while drawing is kept for the following year,
+  within the slots of the year (three times the slots of a season); beyond that
+  it is discarded. The first year therefore suffers no calamity.
+- **Scheduling**: in winter, each calamity set aside receives, at random, a season
+  of the following year that still has a free slot, and a region (never two
+  calamities of the same type on the same region in the same season). A region
+  can suffer several different calamities in the same season. The Astrologer,
+  Witch and Enchantress dignities act at this moment (section 6).
+- **Announcement**: at the start of each action turn, the calamities striking the
+  season are public (type and region), so that you can cancel them with bonus
+  cards. Those of later seasons stay unknown.
 
 <a id="rules-bonus-cards"></a>
 
@@ -795,16 +1164,16 @@ you can cancel them with your cards.
 
 | | Card | Order | Effect |
 |---|---|---|---|
-| <img src="/icons/sun.svg" width="22" alt=""> | Fair weather | `P FW XXX` | Cancels bad weather; otherwise doubles the region's mill and village output. |
-| <img src="/icons/wheat.svg" width="22" alt=""> | Abundant harvest | `P AH XXX` | Cancels a bad harvest; otherwise doubles the region's rations, seigneurial rent and occupation income. |
-| <img src="/icons/uprising.svg" width="22" alt=""> | Revolt | `P RV TER` | Raises rebels, or turns a famished army (see below). |
-| | Tax | `P TX …` / `P DI …` | Seigneurial tax, royal tax or tithe. |
-| | Tunnel | `P SO …` | Frees a noble, or lets an attack ignore walls. |
-| | Ambush | `P EM AAA BBB` | If the attack wins, captures a noble of the beaten army. |
-| | Slaughter | `P BO AAA BBB` | The adversaries of the attack lose troops, whether it succeeds or not. |
-| | Reinforcement | `P RF TER` | Adds {{special_orders.effects.reinforcement_troops}} troop(s) to the army on `TER`, yours, an opponent's or a neutral army. Free, applied before the orders resolve; ignores the troop cap. |
-| | Assassination | `P AS HHH NNN` | Kills `NNN`, in secret. Also playable in winter. |
-| | Justice | `P JU HHH` | Executes `HHH` if they commissioned an assassination. Also playable in winter. |
+| <img src="/icons/sun.svg" width="22" alt=""> | Fair weather | `P FW XXX` | Cancels bad weather; otherwise doubles the region's mill and village output. |
+| <img src="/icons/wheat.svg" width="22" alt=""> | Abundant harvest | `P AH XXX` | Cancels a bad harvest; otherwise doubles the region's rations, seigneurial rent and occupation income. |
+| <img src="/icons/uprising.svg" width="22" alt=""> | Revolt | `P RV TER` | Raises rebels, or turns a famished army (see below). |
+| | Tax | `P TX …` / `P DI …` | Seigneurial tax, royal tax or tithe. |
+| | Tunnel | `P SO …` | Frees a noble, or lets an attack ignore walls. |
+| | Ambush | `P EM AAA BBB` | If the attack wins, captures a noble of the beaten army. |
+| | Slaughter | `P BO AAA BBB` | The adversaries of the attack lose troops, whether it succeeds or not. |
+| | Reinforcement | `P RF TER` | Adds {{special_orders.effects.reinforcement_troops}} troop(s) to the army on `TER`, yours, an opponent's or a neutral army. Free, applied before the orders resolve; ignores the troop cap. |
+| | Assassination | `P AS HHH NNN` | Kills `NNN`, in secret. Also playable in winter. |
+| | Justice | `P JU HHH` | Executes `HHH` if they commissioned an assassination. Also playable in winter. |
 
 For Fair weather and Abundant harvest, `XXX` is the region's seed village.
 The bonus applies only once per region and per season.
@@ -830,11 +1199,11 @@ nobles die.
 
 **Tax.** The same card has three uses:
 
-- **Seigneurial tax** (`P TX XXX`, or `P TX HHH XXX` by the holder): doubles
+- **Seigneurial tax** (`P TX XXX`, or `P TX HHH XXX` by the holder): doubles
   the seigneurial rent of one of your fiefs for the season.
-- **Royal tax** (`P TX KKK XXX`, by the king): creates for you the same amount
+- **Royal tax** (`P TX KKK XXX`, by the king): creates for you the same amount
   as the rent of a fief that is not yours.
-- **Tithe** (`P DI HHH XXX`, or `P DI HHH` for the pope over every
+- **Tithe** (`P DI HHH XXX`, or `P DI HHH` for the pope over every
   bishopric): diverts the bishopric's mill output to your capital. A bishop
   can only tithe their own bishopric; a cardinal can tithe any bishopric,
   even another player's, whatever the lord of the fief that contains it
@@ -846,12 +1215,12 @@ Any tax makes the fief or bishopric eligible for Revolt for two seasons.
 **Appeasement.** A cleric removes a rebel army, without a card, once per
 season:
 
-- `P FQ HHH TER`, the free rite, in their region: a d6 succeeds on 1 to 3,
+- `P FQ HHH TER`, the free rite, in their region: a d6 succeeds on 1 to 3,
   fails on 4 or 5, and kills the cleric on 6;
-- `P PQ HHH TER`, the paid, risk-free appeasement:
+- `P PQ HHH TER`, the paid, risk-free appeasement:
   {{religion.appeasement_cost_base}}^size R.
 
-**Slaughter.** `P BO AAA BBB` designates the attack from `AAA` to `BBB`, yours
+**Slaughter.** `P BO AAA BBB` designates the attack from `AAA` to `BBB`, yours
 or that of another player's army; it needs no stake and no noble. Every
 adversary of the attack, that is the defender and the other armies attacking
 `BBB` (supporters and armies of the attacker's own house excluded), loses
@@ -876,7 +1245,9 @@ every turn, always joined by the one about calamities.
 
 ---
 
-## 9. End of game and victory
+<a id="rules-victory"></a>
+
+## 11. End of game and victory
 
 ![The scores panel and each player's goal](/rules/en/scores.webp)
 
@@ -923,7 +1294,7 @@ eliminated. Nobles alone do not keep a player in the game.
 
 ---
 
-## 10. Messages between houses
+## 12. Messages between houses
 
 The game chat lets houses write to one another without going through orders.
 It exists in online games only: it is absent in hotseat.
@@ -975,7 +1346,7 @@ It exists in online games only: it is absent in hotseat.
 
 ---
 
-## 11. Lobby, map vote and house names
+## 13. Lobby, map vote and house names
 
 An online game starts in a **lobby**. It has no map and no houses while a seat
 is still free: the lobby shows how many players have arrived ("2/4 players
@@ -1060,40 +1431,40 @@ card. Army orders are free.
 
 | Syntax | Order |
 |---|---|
-| `XXX A YYY` | Attack or move to a territory across a plain border |
-| `XXX A YYY n` | Attack with a sacrifice of `n` troops |
-| `XXX S YYY` | Defensive support of the army on `YYY` |
-| `XXX S YYY - ZZZ` | Offensive support of the attack `YYY` → `ZZZ` |
-| `XXX M DEST1 DEST2 …` | Maneuver: `DEST` = `TER`, `TER/N` or `TER+`, then `*` or `*NNN` to send nobles there |
-| `P XXX` | Pillage |
-| `XXX T YYY N` | Transfer of `N` R |
+| `XXX A YYY` | Attack or move to a territory across a plain border |
+| `XXX A YYY n` | Attack with a sacrifice of `n` troops |
+| `XXX S YYY` | Defensive support of the army on `YYY` |
+| `XXX S YYY - ZZZ` | Offensive support of the attack `YYY` → `ZZZ` |
+| `XXX M DEST1 DEST2 …` | Maneuver: `DEST` = `TER`, `TER/N` or `TER+`, then `*` or `*NNN` to send nobles there |
+| `P XXX` | Pillage |
+| `XXX T YYY N` | Transfer of `N` R |
 | `( … )` | Loop line: stays on its order until it is done |
 
 **Noble cards** (any season)
 
 | Syntax | Order |
 |---|---|
-| `R N CCC XXX [EON]` | Recruit the noble of card `CCC` on `XXX` (with `EON`: the lady `CCC` appears under a male identity) |
-| `C N HHH CCC` | `HHH` claims `CCC`'s titles (`CLM` card) |
-| `D N NNN CCC` | Grant dignity `CCC` to `NNN` (`ABB` also takes a region) |
+| `R N CCC XXX [EON]` | Recruit the noble of card `CCC` on `XXX` (with `EON`: the lady `CCC` appears under a male identity) |
+| `C N HHH CCC` | `HHH` claims `CCC`'s titles (`CLM` card) |
+| `D N NNN CCC` | Grant dignity `CCC` to `NNN` (`ABB` also takes a region) |
 
 **Special cards** (spring, summer, autumn)
 
 | Syntax | Card |
 |---|---|
-| `T N` | Draw a noble card (once per turn, hand not full) |
-| `D C KIND` · `D C CCC` | Discard a special card · a noble or dignity card from your hand |
-| `P FW XXX` · `P AH XXX` | Fair weather · Abundant harvest, on a region's seed village |
-| `P RV TER` | Revolt |
-| `P TX XXX` · `P TX HHH XXX` · `P TX KKK XXX` | Seigneurial tax · by the holder · royal tax |
-| `P DI HHH XXX` · `P DI HHH` | Tithe on a bishopric · the pope's tithe |
-| `P FQ HHH TER` · `P PQ HHH TER` | Appeasement: free rite · paid |
-| `P SO NNN` · `P SO AAA - BBB` | Tunnel: escape · attack under the walls |
-| `P EM AAA BBB` | Ambush |
-| `P BO AAA BBB` | Slaughter |
-| `P RF TER` | Reinforcement |
-| `P AS HHH NNN` | Assassination (also in winter) |
-| `P JU HHH` | Justice (also in winter) |
+| `T N` | Draw a noble card (once per turn, hand not full) |
+| `D C KIND` · `D C CCC` | Discard a special card · a noble or dignity card from your hand |
+| `P FW XXX` · `P AH XXX` | Fair weather · Abundant harvest, on a region's seed village |
+| `P RV TER` | Revolt |
+| `P TX XXX` · `P TX HHH XXX` · `P TX KKK XXX` | Seigneurial tax · by the holder · royal tax |
+| `P DI HHH XXX` · `P DI HHH` | Tithe on a bishopric · the pope's tithe |
+| `P FQ HHH TER` · `P PQ HHH TER` | Appeasement: free rite · paid |
+| `P SO NNN` · `P SO AAA - BBB` | Tunnel: escape · attack under the walls |
+| `P EM AAA BBB` | Ambush |
+| `P BO AAA BBB` | Slaughter |
+| `P RF TER` | Reinforcement |
+| `P AS HHH NNN` | Assassination (also in winter) |
+| `P JU HHH` | Justice (also in winter) |
 
 ---
 
@@ -1103,38 +1474,38 @@ card. Army orders are free.
 
 | Syntax | Order | Main condition | Cost |
 |---|---|---|---|
-| `R N CCC XXX [EON]` | Recruit a noble | castle or village of yours, with one of your armies; `EON`: a lady and the `EON` card in hand | 0 |
-| `C N HHH CCC` | Claim | `CLM` card; `HHH` recruited during a marriage with `CCC` | 0 |
-| `D N NNN CCC` | Grant a dignity | card in hand | 0 |
-| `R T XXX` | Recruit a troop | one of your free nobles on `XXX` or next to it | {{costs.troop}} |
-| `D T XXX` | Dismiss a troop of the army on `XXX` | one of your armies on `XXX`, which keeps one troop if a free noble leads it | 0 |
-| `C M XXX` | new: empty territory next to a castle or village; level 3 at most | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} |
-| `C C XXX` | Castle, or fortify a village | — | {{costs.castle}} |
-| `C D XXX` | Supply depot | — | {{costs.supply_depot}} |
-| `E C XXX` | Designate your capital | one of your castles | 0 |
-| `G XXX YYY N` | Send R to another player | from your castle or village to theirs | 0 |
-| `O N NNN` · `P N NNN` | Prisoner as hostage · in the dungeon | a prisoner you hold | 0 |
-| `H N NNN XXX [O\|P]` | Hand a noble to another player's army | your noble, or a prisoner you hold | 0 |
-| `T F NNN XXX YYY ZZZ…` | Found a fief | 3 or more contiguous territories of yours, capital with a castle | {{costs.fief_per_territory}} / territory |
-| `T A NNN XXX` | Assign a vacant fief | — | 0 |
-| `T X NNN XXX YYY` | Annex `YYY` to fief `XXX` | `YYY` adjacent, held by your army; the king's consent if it belongs to another fief | {{costs.annex_per_territory}} |
-| `T R NNN XXX` | Raise the fief one rank | once per winter, no higher than duchy | {{costs.rank_per_territory}} / territory |
-| `T C HHH` | Renounce heir `HHH`'s Claim | `HHH` holds a Claim of yours | 0 |
-| `T D NNN XXX` | Renounce `NNN`'s exiled or usurped title on fief `XXX` | `NNN` holds that title | 0 |
-| `M N NNN MMM` | Marriage | matching order from the other player | 0 |
-| `W X` · `W R` · `W F` · `W G` | Royal orders | king or regent | 0 |
-| `K R NNN` | Candidacy for the throne (call to candidacies) | vacant throne | 0 |
-| `K E NNN BBB` | Candidacy for a bishopric (call to candidacies) | vacant bishopric | 0 |
-| `K P NNN` | Candidacy in the conclave (call to candidacies) | at least 2 cardinals | 0 |
-| `V R NNN` · `V E NNN BBB` · `V P NNN` | Vote for a declared candidate (throne, bishopric, conclave) | open election | 0 |
-| `N C NNN [R]` | Bid to promote your bishop to cardinal | bid `R` (optional) | {{religion.cardinal_cost}} min. |
-| `X E NNN` · `X L NNN` | Excommunicate · lift the excommunication | pope | 0 |
-| `X D NNN` | Dissolve a marriage | pope and a spouse's request | 0 |
-| `Q HHH NNN` | Inquiry | cardinal or pope, one per winter | 1 to 5 |
-| `J HHH NNN` | Trial | two cardinals on the same target | 0 |
-| `D A NNN CAL` | Strike off an announced calamity | Astrologer, one ritual per noble and per winter | 0 |
-| `D S NNN CAL` | Witch's ritual | one ritual per noble and per winter | 0 |
-| `D E NNN CAL` | Enchantress's ritual | one ritual per noble and per winter | 0 |
+| `R N CCC XXX [EON]` | Recruit a noble | castle or village of yours, with one of your armies; `EON`: a lady and the `EON` card in hand | 0 |
+| `C N HHH CCC` | Claim | `CLM` card; `HHH` recruited during a marriage with `CCC` | 0 |
+| `D N NNN CCC` | Grant a dignity | card in hand | 0 |
+| `R T XXX` | Recruit a troop | one of your free nobles on `XXX` or next to it | {{costs.troop}} |
+| `D T XXX` | Dismiss a troop of the army on `XXX` | one of your armies on `XXX`, which keeps one troop if a free noble leads it | 0 |
+| `C M XXX` | new: empty territory next to a castle or village; level 3 at most | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} |
+| `C C XXX` | Castle, or fortify a village | — | {{costs.castle}} |
+| `C D XXX` | Supply depot | — | {{costs.supply_depot}} |
+| `E C XXX` | Designate your capital | one of your castles | 0 |
+| `G XXX YYY N` | Send R to another player | from your castle or village to theirs | 0 |
+| `O N NNN` · `P N NNN` | Prisoner as hostage · in the dungeon | a prisoner you hold | 0 |
+| `H N NNN XXX [O\|P]` | Hand a noble to another player's army | your noble, or a prisoner you hold | 0 |
+| `T F NNN XXX YYY ZZZ…` | Found a fief | 3 or more contiguous territories of yours, capital with a castle | {{costs.fief_per_territory}} / territory |
+| `T A NNN XXX` | Assign a vacant fief | — | 0 |
+| `T X NNN XXX YYY` | Annex `YYY` to fief `XXX` | `YYY` adjacent, held by your army; the king's consent if it belongs to another fief | {{costs.annex_per_territory}} |
+| `T R NNN XXX` | Raise the fief one rank | once per winter, no higher than duchy | {{costs.rank_per_territory}} / territory |
+| `T C HHH` | Renounce heir `HHH`'s Claim | `HHH` holds a Claim of yours | 0 |
+| `T D NNN XXX` | Renounce `NNN`'s exiled or usurped title on fief `XXX` | `NNN` holds that title | 0 |
+| `M N NNN MMM` | Marriage | matching order from the other player | 0 |
+| `W X` · `W R` · `W F` · `W G` | Royal orders | king or regent | 0 |
+| `K R NNN` | Candidacy for the throne (call to candidacies) | vacant throne | 0 |
+| `K E NNN BBB` | Candidacy for a bishopric (call to candidacies) | vacant bishopric | 0 |
+| `K P NNN` | Candidacy in the conclave (call to candidacies) | at least 2 cardinals | 0 |
+| `V R NNN` · `V E NNN BBB` · `V P NNN` | Vote for a declared candidate (throne, bishopric, conclave) | open election | 0 |
+| `N C NNN [R]` | Bid to promote your bishop to cardinal | bid `R` (optional) | {{religion.cardinal_cost}} min. |
+| `X E NNN` · `X L NNN` | Excommunicate · lift the excommunication | pope | 0 |
+| `X D NNN` | Dissolve a marriage | pope and a spouse's request | 0 |
+| `Q HHH NNN` | Inquiry | cardinal or pope, one per winter | 1 to 5 |
+| `J HHH NNN` | Trial | two cardinals on the same target | 0 |
+| `D A NNN CAL` | Strike off an announced calamity | Astrologer, one ritual per noble and per winter | 0 |
+| `D S NNN CAL` | Witch's ritual | one ritual per noble and per winter | 0 |
+| `D E NNN CAL` | Enchantress's ritual | one ritual per noble and per winter | 0 |
 
 **Resolution order.** Each step sees the outcome of the previous ones:
 
@@ -1159,84 +1530,168 @@ the order of your sheet.
 
 ---
 
+<a id="rules-edge-cases"></a>
+
 ## Appendix C — Edge cases
+
+<a id="rules-sealing"></a>
+
+### Sealing your orders
+
+Your house's orders have three states, visible to every player, house by
+house:
+
+| State | Meaning |
+|---|---|
+| **Pending** | you have recorded and sealed nothing this turn |
+| **Sketched** | a sketch is saved on the server; you find it again after a refresh or from another device |
+| **Sealed** | your orders are sealed: only sealed orders are read by the resolution and count to say your house has played |
+
+- **Save the sketch** keeps your orders as they are, even incomplete or
+  invalid, without checking anything. Nothing is saved automatically.
+- **Seal the orders** checks them: an error gets them refused whole (see
+  section 2). You can seal again over orders that are already sealed.
+- **Break the seal** turns your sealed orders back into an intact sketch
+  until the turn is resolved and, if the game has a rhythm, until its deadline
+  has passed: the resolution does not read them until you seal them again.
+- Only you read the content of your sketch; the other players see only the
+  state of your house.
+- When the turn is resolved, unsealed sketches are discarded. If the host
+  triggers the resolution before everyone has sealed, or if the deadline of the
+  turn arrives, your sketch is sealed for you, but only with its valid lines: an
+  invalid chain is discarded whole, an invalid line of your winter sheet or of
+  your special orders is discarded alone. If nothing valid remains, or if you
+  recorded nothing (Pending), your house plays with no orders this turn.
+  Whatever is set aside appears in the turn report, as an error, in an "Orders
+  set aside" block that only your house reads: each chain or line set aside with
+  the reason, or your whole sketch if nothing could be read. The report also
+  names, for every player, the houses that had no sealed orders when the turn
+  was resolved ("No orders this turn"); their orders were not read.
+
+**The rhythm of the game.** The creator can give the game a rhythm, which every
+player knows from the invitation. In every case, a turn is resolved as soon
+as all houses have sealed, and the host can force the resolution at any time.
+Without a rhythm, the game has no deadline. With a rhythm, each turn has a
+**deadline**, shown to everyone with the time left:
+
+- **Daily**: a fixed time (for example 18:00, in the creator's time zone),
+  every 1 to 7 days. The deadline is the next occurrence of that time. If a
+  turn is resolved before its deadline (everyone sealed, or the host
+  resolved), and for the first turn of the game, the next occurrence is
+  skipped: the deadline of the following turn is the one after it.
+- **Sliding**: a maximum duration per turn, from 1 hour to 30 days, counted
+  from the start of the turn.
+
+At the deadline, the resolution is forced: sketches are sealed in place of their authors, Pending houses
+play with no orders, then the server resolves the turn, with nobody needing to
+be connected. If all houses seal before the deadline, the turn is resolved at
+once. Once the deadline has passed, the automatic resolution is engaged (the
+interface says so): you cannot save the sketch, seal the orders or break
+the seal.
 
 ### Chains and orders
 
 - **Offensive support of one of your armies.** If it opens the chain, your
   supported army must have the announced attack as its current order.
+- **Supporting another player's army.** It is only recalled by a note, unless
+  you can read its chain because one of its nobles is your hostage: the
+  support is then judged as for your own armies.
+- **Cut support.** An attack cuts a support as soon as it targets the
+  supporting army, even if it fails, unless it comes from the supported
+  territory (`YYY` for a defensive support, `ZZZ` for an offensive one). Only
+  another player's attack cuts: an attack from your own army does not cut the
+  support, unless it dislodges the supporting army.
+- **Looping supports.** `(XXX S YYY)` does not stop on a failure. A defensive
+  support stays active while the supported army is on `YYY`, even if it is cut,
+  has no effect or the weather is bad, and the chain moves on to the next order
+  as soon as the supported army has left `YYY` (moved away, dislodged or
+  destroyed). A looping offensive support waits for the supported attack until
+  it succeeds, or until there is no longer an army on `YYY`. If `YYY` is empty
+  from the start, the chain moves on to the next order at once.
 - **Defensive support.** Any army that does not leave its territory receives
   it, including an army maneuvering in place, supporting, pillaging or with No Orders. An
   army that attacks gives it up, even if its attack fails.
-- **Maneuver.** `XXX M DEST [DEST …]`, where `DEST` is written `TER`,
-  `TER/N` or `TER+`, optionally followed by `*NNN` (one noble) or `*` (all
-  remaining nobles). `TER` is across a plain border, a marsh or a lake from `XXX`, or equal to `XXX`. A bare `TER`
-  means `TER/1`, `TER/N` sends `N` troops (`N ≥ 1`), `TER+` sends all the
-  troops not assigned to the other destinations. Only one `+` is allowed, on
-  the last destination. Unassigned troops stay behind when there is no `+`; a
-  repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
-  `BRI M ATL+` (the whole army), `BRI M ATL/2` (two troops, the rest stays),
-  `BRI M ATL/2 BRI+` (the chain stays with the rest), `BRI M ATL/2*HUG NOR+`
-  (HUG leaves with the two troops sent to ATL).
-  - *Strength during the turn.* The order is planned at the start of the turn:
-    the troops that stay make up the army's strength for the whole turn
-    (defense, defensive supports received, the `+1` command bonus only if a
-    noble stays). Departing troops have no effect on combat. An army that
-    leaves entirely has no troops of its own to defend with, but the defensive
-    supports it receives still apply, so supporters can cover the territory
-    while the army redeploys; without support only a castle's fixed bonus
-    defends it, and keeping one troop (`BRI M BRI/1 ATL+`) also gives it a
-    defender. It neither attacks nor supports. A dislodged army retreats whole and does not maneuver. An attack
-    on the starting territory does not cancel the maneuver.
-  - *Arrival.* At the end of the turn, after retreats, the groups arrive
-    simultaneously. An empty, uncontested territory receives the group, which
-    settles there. A territory held by an allied army (including one that just
-    defended or the winning allied attacker) merges the group with it. A
-    territory held by the enemy, taken by an enemy attacker, or empty but
-    contested sends the group back to its starting territory. Groups of
-    different owners heading for the same empty territory do not arrive; from
-    the same owner they stack. Reinforcements that reach an army that is
-    maneuvering do not leave with it.
-  - *Nobles.* Unassigned nobles follow the group that carries the chain;
-    `*NNN` and `*` send them elsewhere. A noble assigned to a group that does
-    not arrive stays with the troops on the origin; if no troop stays, it
-    follows the group that carries the chain (otherwise the last group to
-    arrive): a noble never stays alone on an empty territory.
-  - *On the map.* Each group is an arrow marked `M`. Two badges say what
-    travels with it:
-    <img src="/icons/intent-nobles.svg" width="22" alt="pawn"> the nobles that go with this group (their code is written beside it, `*` for "all the remaining ones") and
-    <img src="/icons/intent-chain.svg" width="22" alt="sheet"> the chain's order sheet, which follows the group of the last listed destination.
-    The nobles you do not name travel with that sheet, unless a `*` takes them all.
-
-    ![XXX M YYY/2*HUG ZZZ+: 2 troops and HUG to YYY, the rest and the order sheet to ZZZ](/rules/maneuver-example.svg)
-
-    Here `XXX M YYY/2*HUG ZZZ+` sends 2 troops and HUG to YYY; the other 4
-    troops and the order sheet go to ZZZ.
-  - *Chain.* It follows the group of the last listed destination (not
-    necessarily the last to arrive); if that group does not arrive or gets no
-    troop, the chain is dropped. `M` need not be the last order of the chain.
-    When a maneuver chain meets another chain (allied host army, converging
-    groups) and at least one of them has orders left for the next turn, only
-    the most recently emitted chain continues; if both were emitted the same
-    turn, both are cancelled. The report mentions the dropping of a chain that
-    still had orders.
-  - *Loop.* `(XXX M …)` rewrites the order each season: destinations already
-    carried out disappear, `+` is recomputed from the current size, and the
-    chain stays on the original army until every group is delivered (a `+`
-    with no troop left counts as done), then follows the last group. If `YYY/2`
-    is delivered and `ZZZ+` is not, next season the order becomes `XXX M ZZZ+`.
-  - *Bad weather.* A starting army in a hit region makes the order invalid
-    (the chain waits); groups whose destination is hit are dropped; if none
-    is left, the order is invalid.
 - **Self-capture.** An army can attack your own empty castle to move in,
   without the castle's defense pushing it back.
 - **Transfer.** The recipient is an active castle or village, a supply depot,
   or the army of another owner (player or neutral); your own armies and
-  territories are refused. Out of range, the order is invalid. The amount is capped at
-  `{{cost_base}}^(N − 1)` for an army of `N` troops. As a loop, a short stock
+  territories are refused. Out of range, the order is invalid. An army that is neither the sender's nor the recipient's and holds a
+  territory on the path intercepts the convoy: the R are dropped on the first
+  territory so held. The amount is capped at
+  the supply cost of an army of that size (section 4). As a loop, a short stock
   sends what is left and ends the order.
 - **Bad weather.** A move blocked by bad weather does not break the chain:
   the line waits for the next season.
+
+<a id="rules-maneuver"></a>
+
+### Maneuvers
+
+`XXX M DEST [DEST …]`, where `DEST` is written `TER`,
+`TER/N` or `TER+`, optionally followed by `*NNN` (one noble) or `*` (all
+remaining nobles). `TER` is a neighbor of `XXX` across a plain border, a marsh or a lake, or equal to `XXX`. A bare `TER`
+means `TER/1`, `TER/N` sends `N` troops (`N ≥ 1`), `TER+` sends all the
+troops not assigned to the other destinations. Only one `+` is allowed, on
+the last destination. Unassigned troops stay behind when there is no `+`; a
+repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
+
+| Order | Effect |
+|---|---|
+| `BRI M ATL+` | The whole army leaves for ATL. |
+| `BRI M ATL/2` | Two troops leave for ATL, the rest stays. |
+| `BRI M ATL/2 BRI+` | Same, and the chain stays with the rest. |
+| `BRI M ATL/2*HUG NOR+` | HUG leaves with the two troops sent to ATL; the rest, with the chain, goes to NOR. |
+
+- *Strength during the turn.* The order is planned at the start of the turn:
+  the troops that stay make up the army's strength for the whole turn
+  (defense, defensive supports received, the `+1` command bonus only if a
+  noble stays). Departing troops have no effect on combat. An army that
+  leaves entirely has no troops of its own to defend with, but the defensive
+  supports it receives still apply, so supporters can cover the territory
+  while the army redeploys; without support only a castle's fixed bonus
+  defends it, and keeping one troop (`BRI M BRI/1 ATL+`) also gives it a
+  defender. It neither attacks nor supports. A dislodged army retreats whole and does not maneuver. An attack
+  on the starting territory does not cancel the maneuver.
+- *Arrival.* At the end of the turn, after retreats, the groups arrive
+  simultaneously. An empty, uncontested territory receives the group, which
+  settles there. A territory held by an allied army (including one that just
+  defended or the winning allied attacker) merges the group with it. A
+  territory held by the enemy, taken by an enemy attacker, or empty but
+  contested sends the group back to its starting territory. Groups of
+  different owners heading for the same empty territory do not arrive; from
+  the same owner they stack. Reinforcements that reach an army that is
+  maneuvering do not leave with it.
+- *Nobles.* Unassigned nobles follow the group that carries the chain;
+  `*NNN` and `*` send them elsewhere. A noble assigned to a group that does
+  not arrive stays with the troops on the origin; if no troop stays, it
+  follows the group that carries the chain (otherwise the last group to
+  arrive): a noble never stays alone on an empty territory.
+- *On the map.* Each group is an arrow marked `M`. Two badges say what
+  travels with it:
+  <img src="/icons/intent-nobles.svg" width="22" alt="pawn"> the nobles that go with this group (their code is written beside it, `*` for "all the remaining ones") and
+  <img src="/icons/intent-chain.svg" width="22" alt="sheet"> the chain's order sheet, which follows the group of the last listed destination.
+  The nobles you do not name travel with that sheet, unless a `*` takes them all.
+
+  ![XXX M YYY/2*HUG ZZZ+: 2 troops and HUG to YYY, the rest and the order sheet to ZZZ](/rules/maneuver-example.svg)
+
+  Here `XXX M YYY/2*HUG ZZZ+` sends 2 troops and HUG to YYY; the other 4
+  troops and the order sheet go to ZZZ.
+- *Chain.* It follows the group of the last listed destination (not
+  necessarily the last to arrive); if that group does not arrive or gets no
+  troop, the chain is dropped. `M` need not be the last order of the chain.
+  When a maneuver chain meets another chain (allied host army, converging
+  groups) and at least one of them has orders left for the next turn, only
+  the most recently emitted chain continues; if both were emitted the same
+  turn, both are cancelled. The report mentions the dropping of a chain that
+  still had orders.
+- *Loop.* `(XXX M …)` rewrites the order each season: destinations already
+  carried out disappear, `+` is recomputed from the current size, and the
+  chain stays on the original army until every group is delivered (a `+`
+  with no troop left counts as done), then follows the last group. If `YYY/2`
+  is delivered and `ZZZ+` is not, next season the order becomes `XXX M ZZZ+`.
+- *Bad weather.* A starting army in a hit region makes the order invalid
+  (the chain waits); groups whose destination is hit are dropped; if none
+  is left, the order is invalid.
 
 ### Combat
 
@@ -1244,13 +1699,10 @@ the order of your sheet.
 - A repelled attack still blocks its destination, unless it lost a
   head-to-head.
 - A ruined castle gives no defense, even as a fief capital.
-- **Sacrifice** (`XXX A YYY n`): an army led by one of your free nobles can
-  wager `n` troops (at most the army size, otherwise the stake is cut to that
-  size with a warning). They add to the attack's force, but not to its supports'.
-  If the attack fails, the `n` troops are lost. If it wins, you lose only the
-  troops needed to win, at most `n`: none if the attack would have won without
-  the stake. An army reduced to zero disappears; its noble is captured by the
-  attacked army if it holds its territory and has a noble, and dies otherwise.
+- **Sacrifice.** A stake larger than the size of the army is cut to that size,
+  with a warning.
+
+<a id="rules-retreats"></a>
 
 ### Retreats
 
@@ -1258,8 +1710,9 @@ the order of your sheet.
   villages wins, then the lowest trigram.
 - A host army must be yours and must not have been dislodged. It gains
   `N − 1` troops (or 1 if `N = 1`).
-- The attacker's starting territory is always excluded. An anchored castle,
-  of any player, blocks a retreat; an inert castle does not.
+- The attacker's starting territory is always excluded. A fief or capital
+  castle, whoever owns it, blocks a retreat; an inert castle (outside a fief
+  and not a capital) does not.
 - Two armies with no other way out than the same empty territory are
   destroyed if they have different owners. Otherwise the first (origin
   territory with the lowest trigram) occupies the territory and the others
@@ -1289,15 +1742,28 @@ the order of your sheet.
 
 ### Ruins and capitals
 
-- `C C` on a ruined castle rebuilds it. On any other ruin, any building
+- `C C` on a ruined castle rebuilds it. On any other ruin, any building
   replaces it.
 - The ruined castle of a fief capital remains the capital: the fief holds,
-  without defense, and only `C C` can be built there.
+  without defense, and only `C C` can be built there.
 - A famished army that pillages its territory can bring a fief capital to
   ruin.
 
 ### Nobles, titles and dignities
 
+<a id="rules-claims-details"></a>
+
+- **Claims**: an heir carries only one claim, and a bastard cannot be an heir.
+  Claims stack, ranked by age. A claim on a usurper has no effect on that fief;
+  a claim on the exile applies at the exile's death: the heir becomes the new
+  exile. Without a fief or a living heir, claims lapse.
+<a id="rules-usurpation"></a>
+
+- **Usurpation**: it only lasts while both the usurper and the exile live. If the
+  usurper dies, the exile recovers the title and the fief returns to its owner.
+  If the exile dies, the usurper becomes the official holder, unless a claim
+  targets the exile. If both belong to the same player, retaking the capital
+  changes nothing: only the death of one of them, or `T D`, settles it.
 - **Bastard**: they only receive a new fief if they are the last of your
   line. A bastard card played on an heir cancels their Claim.
 - **Dignities**: their bonuses are suspended in the dungeon. A hostage lady
@@ -1305,10 +1771,10 @@ the order of your sheet.
 - **D'Éon**: recruited with the lady's card, she appears as a man.
   Once unmasked (by capture, inquiry, or a Claim
   targeting her marriage), she is excommunicated ex officio.
-- **Witch**: `D S NNN CAL` makes the first calamity of kind `CAL` (`PE`,
+- **Witch**: `D S NNN CAL` makes the first calamity of kind `CAL` (`PE`,
   `MT` or `FA`) drawn this winter strike her region; she acts even from a
   dungeon. Once unmasked, she is excommunicated.
-- **Enchantress**: `D E NNN CAL` keeps the first calamity of kind `CAL` drawn
+- **Enchantress**: `D E NNN CAL` keeps the first calamity of kind `CAL` drawn
   this winter away from her region; she acts even from a dungeon. If the Witch
   targets the same region and kind, the Witch wins. Once unmasked, she is
   excommunicated.
@@ -1316,7 +1782,7 @@ the order of your sheet.
   a widow, and loses it if she remarries. As regent, she issues the royal
   orders and the royal tax.
 - **Crown fief**: a fief whose player has no noble left passes to the crown,
-  if there is a king. Only `W G` grants it.
+  if there is a king. Only `W G` grants it.
 - **Marriage and elections**: a married noble cannot become bishop or pope.
   He can become king.
 - **Inquiry on a dead noble**: it costs the price of the title they held at
@@ -1344,6 +1810,8 @@ the order of your sheet.
 - Card resolution order: Tunnel, then Assassination, then Justice.
 
 ---
+
+<a id="rules-worked-example"></a>
 
 ## Appendix D — A turn, start to finish
 

@@ -114,3 +114,26 @@ func TestShippedRulesHaveNoUnresolvedPlaceholders(t *testing.T) {
 		}
 	}
 }
+
+func TestAllianceRuleValuesFollowTheBalance(t *testing.T) {
+	alliance := AllianceBalance{
+		SuccessionRanks: []int{3, 2, 1},
+		TitleRanks:      map[models.FiefTitle]int{models.FiefTitleBarony: 1, models.FiefTitleCounty: 2},
+		DensityBonus:    1,
+	}
+	values := allianceRuleValues(alliance)
+	for key, want := range map[string]string{
+		"alliance.succession_rank.first": "3",
+		"alliance.succession_rank.other": "1",
+		"alliance.weight_county":         "3",
+		"alliance.weight_barony":         "2",
+		"alliance.weight_head":           "4",
+		"alliance.weight_second":         "3",
+		"alliance.weight_untitled":       "2",
+		"alliance.title_rank.marquisate": "0",
+	} {
+		if values[key] != want {
+			t.Errorf("%s = %q, want %q", key, values[key], want)
+		}
+	}
+}
