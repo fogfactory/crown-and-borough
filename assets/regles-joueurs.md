@@ -151,7 +151,7 @@ tous decks confondus. Elles viennent de deux decks communs à tous les joueurs :
 **Piocher.** À la fin de chaque tour d'action, la main se complète d'elle-même :
 on pioche jusqu'à {{special_orders.draw_orders_limit}} cartes, tant qu'il reste de la place. Ces
 cartes viennent du deck d'événements ; une carte de noble ne se pioche qu'avec
-l'ordre `T N` ([section 6](#rules-noble-deck)), qui compte alors pour l'une des
+l'ordre `T N` ([section 6](#rules-noble-deck)), qui compte alors pour l'une des
 {{special_orders.draw_orders_limit}} cartes du tour. Les calamités étant mêlées aux cartes bonus, plus on
 pioche dans le deck d'événements, plus on risque d'en rencontrer une
 ([section 10](#rules-calamities)).
@@ -518,7 +518,7 @@ résumé du trésor affiche le risque de famine prévu.
   - Les stocks ne bougent que pour nourrir une armée : par un transfert (`T`)
     ou en hiver.
   - Une armée qui occupe un territoire peut consommer ou expédier le stock qui
-    s'y trouve, quel qu'en soit le propriétaire, qui n'y a plus accès.
+    s'y trouve, quel qu'en soit le propriétaire, qui n'y a pas accès.
   - **Village** : niveau de 0 (ruine) à {{village_max_level}}, il produit
     {{village_production}} R par niveau.
   - **Moulin** de niveau `N` : il produit `N` R, versés au village le plus
@@ -606,8 +606,8 @@ L'interface propose des aides pour la plupart des ordres, mais on peut aussi les
 
 ![Quatre ordres d'hiver et leurs dépenses sur la carte](/rules/fr/winter.webp)
 
-*Calque des ordres d'hiver : deux recrutements (`R T BLA`, `R T TLP`), un moulin
-(`C M VER`) et un dépôt de vivres (`C D TLP`). Les étiquettes `-X (Y)` sur le
+*Calque des ordres d'hiver : deux recrutements (`R T BLA`, `R T TLP`), un moulin
+(`C M VER`) et un dépôt de vivres (`C D TLP`). Les étiquettes `-X (Y)` sur le
 stock de Bléclair indiquent ce que la ligne `Y` y prélève (`X` R). La feuille
 totalise la dépense, 8 R sur 40, et ce qu'il restera en stock.*
 
@@ -638,7 +638,7 @@ licencie elle-même (`D T XXX`).
 ![La feuille d'hiver et la carte face à un plafond de troupes dépassé](/rules/fr/troop-cap.webp)
 
 *La feuille d'hiver affiche `troupes/plafond` : ici 15/10, avec un licenciement
-déjà écrit (`D T VER`, pastille « −1 » sur Vergers), donc 5 troupes
+déjà écrit (`D T VER`, pastille « −1 » sur Vergers), donc 5 troupes
 disparaîtraient encore à la fin de l'hiver. La pastille « −n » d'une armée
 (« −4 » à Vergers, « −1 » à Terrelongue) montre ce qui serait démobilisé : les
 armées sans noble d'abord, les plus éloignées de la grille de ravitaillement en
@@ -765,7 +765,7 @@ Les mariages se classent par poids, le plus ancien d'abord à égalité :
 - **Le mariage de tête** est le mieux classé pour ses deux maisons. Il sert à
   **gagner ensemble** : il forme une **alliance complète**, dont les deux scores
   s'additionnent pour une **victoire commune**. Aucune des deux maisons ne peut
-  plus gagner seule.
+  gagner seule.
 - **Les autres mariages** sont des **mariages d'influence**. Entre alliés, ils
   **renforcent l'alliance** : chaque mariage de plus entre les deux mêmes
   maisons ajoute {{alliance.density_bonus}} au poids, si bien qu'un mariage avec
@@ -902,7 +902,7 @@ titulaire.
 Si son titulaire meurt, le fief passe à l'héritier d'une prétention s'il y en a
 un ([Prétentions](#rules-claims)). En l'absence d'héritier, il devient
 **vacant** et reste à son joueur : il produit et compte toujours. Un nouveau
-titulaire se désigne avec `T A`, sinon le premier noble de la lignée le reçoit
+titulaire se désigne avec `T A`, sinon le premier noble de la lignée le reçoit
 en fin d'hiver.
 
 ![Simulation : la mort de Dame Alix transmet son fief à Dame Mathilde](/rules/fr/succession-death.webp)
@@ -961,8 +961,8 @@ qu'il soit neutre ou contrôlé.
   l'armée occupe la capitale sans la prendre.
 - **Une case occupée par l'ennemi** coupe la grille de ravitaillement de son
   propriétaire et n'accepte aucun investissement d'hiver. Ses stocks restent sur
-  place : le propriétaire n'y a plus accès, et l'occupant peut les consommer. Dans un fief, elle ne verse
-  plus de rente. Un château, un village ou un dépôt ainsi occupé rejoint la
+  place : le propriétaire n'y a pas accès, et l'occupant peut les consommer. Dans un fief, elle ne verse
+  pas de rente. Un château, un village ou un dépôt ainsi occupé rejoint la
   grille de l'occupant ([ravitaillement](#rules-supply-network)).
 - **La capitale** d'un joueur reste à lui, même vide.
 
@@ -1536,7 +1536,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 | `E C XXX` | Désigner sa capitale | un de ses châteaux | 0 |
 | `G XXX YYY N` | Envoyer des R à un autre joueur | de son château ou village vers celui du destinataire | 0 |
 | `O N NNN` · `P N NNN` | Prisonnier en otage · au donjon | un prisonnier détenu | 0 |
-| `H N NNN XXX [O\|P]` | Remettre un noble à l'armée d'un autre joueur | un de ses nobles, ou un prisonnier détenu | 0 |
+| `H N NNN XXX [O\|P]` | Remettre un noble à l'armée d'un autre joueur | un de ses nobles, ou un prisonnier détenu | 0 |
 | `T F NNN XXX YYY ZZZ…` | Fonder un fief | 3 territoires contigus ou plus, au joueur, capitale avec château | {{costs.fief_per_territory}} / territoire |
 | `T A NNN XXX` | Attribuer un fief vacant | — | 0 |
 | `T X NNN XXX YYY` | Annexer `YYY` au fief `XXX` | `YYY` voisin, tenu par une armée du joueur ; accord du roi s'il est dans un autre fief | {{costs.annex_per_territory}} |
@@ -1671,8 +1671,8 @@ rompre le sceau.
   armées et territoires de l'émetteur sont refusés. Hors de portée, l'ordre est
   invalide. Une armée qui n'est ni celle de l'émetteur ni celle du destinataire
   et qui tient une case du chemin intercepte le convoi : les R sont posés sur la
-  première case ainsi tenue. Le montant est plafonné à
-  `{{cost_base}}^(N − 1)` pour une armée de `N` troupes. En boucle, un stock
+  première case ainsi tenue. Le montant est plafonné au coût
+  de ravitaillement d'une armée de cette taille (section 4). En boucle, un stock
   insuffisant envoie ce qui reste et termine l'ordre.
 - **Mauvais temps.** Un mouvement bloqué par le mauvais temps ne casse pas la
   chaîne : la ligne attend la saison suivante.

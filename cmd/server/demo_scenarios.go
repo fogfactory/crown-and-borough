@@ -2986,19 +2986,15 @@ func forgeCombat(state *models.GameState) error { return forgeCombatWith(state, 
 // the same on it (P2's army on the fourth neighbor attacks it) and keeps every
 // noble away from them.
 func forgeCombatWith(state *models.GameState, tie bool) error {
-	isFree := func(id models.TerritoryID) bool {
-		_, controlled := state.TerritoryController(id)
-		return !controlled && state.TerritoryStates[id].Army == nil
-	}
 	var target models.TerritoryID
 	var around []models.TerritoryID
 	for _, territory := range state.Territories {
-		if !isFree(territory.ID) || state.TerritoryStates[territory.ID].Infrastructures != nil {
+		if !demoVacant(state, territory.ID) || state.TerritoryStates[territory.ID].Infrastructures != nil {
 			continue
 		}
 		var free []models.TerritoryID
 		for _, id := range territory.Neighbors(models.ReachAttack) {
-			if isFree(id) {
+			if demoVacant(state, id) {
 				free = append(free, id)
 			}
 		}
@@ -3182,9 +3178,8 @@ func forgeWorld(state *models.GameState) error {
 		if next == len(kinds) {
 			break
 		}
-		_, controlled := state.TerritoryController(territory.ID)
 		territoryState := state.TerritoryStates[territory.ID]
-		if controlled || territoryState.Army != nil || territoryState.Infrastructures != nil {
+		if !demoVacant(state, territory.ID) || territoryState.Infrastructures != nil {
 			continue
 		}
 		kind := kinds[next]

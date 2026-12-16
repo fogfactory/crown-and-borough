@@ -145,7 +145,7 @@ decks combined. They come from two decks shared by all players:
 
 **Drawing.** At the end of each action turn the hand refills by itself: you
 draw up to {{special_orders.draw_orders_limit}} cards, as long as there is room. These cards come from the
-event deck; a noble card is only drawn with the `T N` order
+event deck; a noble card is only drawn with the `T N` order
 ([section 6](#rules-noble-deck)), which then counts as one of the turn's
 {{special_orders.draw_orders_limit}} cards. Calamities are mixed in with the bonus cards, so the more you draw
 from the event deck, the more likely you are to meet one
@@ -498,7 +498,7 @@ summary shows the projected famine risk.
     removed by the [Bad weather](#rules-calamities) calamity.
   - Stocks only move to feed an army: through a transfer (`T`) or in winter.
   - An army that occupies a territory can consume or ship the stock there,
-    whoever owns it; the owner can no longer reach it.
+    whoever owns it; the owner cannot reach it.
   - **Village**: level from 0 (ruin) to {{village_max_level}}, it produces
     {{village_production}} R per level.
   - **Mill** of level `N`: it produces `N` R, poured into the nearest village,
@@ -583,8 +583,8 @@ investments (the full list is in [appendix B](#rules-winter-orders)):
 
 ![Four winter orders and their spending on the map](/rules/en/winter.webp)
 
-*Winter orders layer: two recruitments (`R T BLA`, `R T TLP`), a mill
-(`C M VER`) and a supply depot (`C D TLP`). The `-X (Y)` tags on the stock of
+*Winter orders layer: two recruitments (`R T BLA`, `R T TLP`), a mill
+(`C M VER`) and a supply depot (`C D TLP`). The `-X (Y)` tags on the stock of
 Bléclair show what line `Y` takes from it (`X` R). The sheet totals the spending,
 8 R out of 40, and what will be left in stock.*
 
@@ -614,7 +614,7 @@ vanish at its end, unless the house raises the cap or dismisses troops itself
 ![The winter sheet and the map facing an exceeded troop cap](/rules/en/troop-cap.webp)
 
 *The winter sheet shows `troops/cap`: here 15/10, with a dismissal already
-written (`D T VER`, "−1" badge on Vergers), so 5 troops would still vanish at
+written (`D T VER`, "−1" badge on Vergers), so 5 troops would still vanish at
 the end of winter. An army's "−n" badge ("−4" at Vergers, "−1" at Terrelongue)
 shows what would be demobilized: armies without a noble first, the farthest from
 the supply grid first. An army led by a noble always keeps one troop.*
@@ -738,7 +738,7 @@ Marriages are ranked by weight, the oldest first when tied:
 
 - **The head marriage** is the best ranked for both of its houses. It serves to
   **win together**: it forms a **full alliance**, whose two scores add up
-  toward a **shared victory**. Neither house can win alone any more.
+  toward a **shared victory**. Neither house can win alone.
 - **The other marriages** are **influence marriages**. Between allies, they
   **strengthen the alliance**: each extra marriage between the same two houses
   adds {{alliance.density_bonus}} to the weight, so a marriage with another
@@ -926,8 +926,8 @@ is neutral or controlled.
   takes an army accompanied by a free noble (see "Fiefs" above). Without a noble,
   the army occupies the capital without taking it.
 - **A territory occupied by the enemy** cuts your supply grid and accepts no
-  winter investment. Its stocks stay in place: you can no longer reach them, and
-  the occupier can consume them. In a fief, it no longer pays rent. An occupied
+  winter investment. Its stocks stay in place: you cannot reach them, and
+  the occupier can consume them. In a fief, it pays no rent. An occupied
   castle, village or depot joins the occupier's grid
   ([supply](#rules-supply-network)).
 - **Your capital** stays yours, even when empty.
@@ -1485,7 +1485,7 @@ card. Army orders are free.
 | `E C XXX` | Designate your capital | one of your castles | 0 |
 | `G XXX YYY N` | Send R to another player | from your castle or village to theirs | 0 |
 | `O N NNN` · `P N NNN` | Prisoner as hostage · in the dungeon | a prisoner you hold | 0 |
-| `H N NNN XXX [O\|P]` | Hand a noble to another player's army | your noble, or a prisoner you hold | 0 |
+| `H N NNN XXX [O\|P]` | Hand a noble to another player's army | your noble, or a prisoner you hold | 0 |
 | `T F NNN XXX YYY ZZZ…` | Found a fief | 3 or more contiguous territories of yours, capital with a castle | {{costs.fief_per_territory}} / territory |
 | `T A NNN XXX` | Assign a vacant fief | — | 0 |
 | `T X NNN XXX YYY` | Annex `YYY` to fief `XXX` | `YYY` adjacent, held by your army; the king's consent if it belongs to another fief | {{costs.annex_per_territory}} |
@@ -1618,7 +1618,7 @@ the seal.
   territories are refused. Out of range, the order is invalid. An army that is neither the sender's nor the recipient's and holds a
   territory on the path intercepts the convoy: the R are dropped on the first
   territory so held. The amount is capped at
-  `{{cost_base}}^(N − 1)` for an army of `N` troops. As a loop, a short stock
+  the supply cost of an army of that size (section 4). As a loop, a short stock
   sends what is left and ends the order.
 - **Bad weather.** A move blocked by bad weather does not break the chain:
   the line waits for the next season.
