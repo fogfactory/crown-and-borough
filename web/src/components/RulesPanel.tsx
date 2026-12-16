@@ -1,6 +1,7 @@
 import {
   Children,
   isValidElement,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -70,6 +71,34 @@ interface TocEntry {
   id: string
   text: string
   level: 1 | 2
+  /** Line of the heading in the Markdown source (1-based). */
+  line: number
+}
+
+/** Lists the `##` and `###` headings of a Markdown document, code blocks excluded. */
+function parseHeadings(markdown: string): TocEntry[] {
+  const entries: TocEntry[] = []
+  let inFence = false
+  markdown.split('\n').forEach((line, index) => {
+    if (line.startsWith('```')) {
+      inFence = !inFence
+      return
+    }
+    const match = !inFence && /^(#{2,3}) +(.+?) *$/.exec(line)
+    if (!match) return
+    // Inline HTML (the pawns beside a title) and emphasis marks are not text.
+    const text = match[2]
+      .replace(/<[^>]*>/g, '')
+      .replace(/[*_`]/g, '')
+      .trim()
+    entries.push({
+      id: `rules-toc-${entries.length}`,
+      text,
+      level: match[1].length === 2 ? 1 : 2,
+      line: index + 1,
+    })
+  })
+  return entries
 }
 
 interface RulesPanelProps {
@@ -91,7 +120,6 @@ export function RulesPanel({
   const [rulesMarkdown, setRulesMarkdown] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const rulesContainerRef = useRef<HTMLDivElement>(null)
-  const [toc, setToc] = useState<TocEntry[]>([])
   const getIdToken = tokenProvider?.getIdToken
 
   useEffect(() => {
@@ -132,27 +160,18 @@ export function RulesPanel({
     return () => controller.abort()
   }, [gameId, getIdToken, language, t])
 
-  // The table of contents is read back from the rendered headings (the section
-  // titles and their subsections), which receive an id to scroll to.
-  useEffect(() => {
-    const container = rulesContainerRef.current
-    if (!container || !rulesMarkdown) {
-      setToc([])
-      return
-    }
-    setToc(
-      Array.from(container.querySelectorAll<HTMLElement>('h3, h4')).map(
-        (heading, index) => {
-          heading.id = `rules-toc-${index}`
-          return {
-            id: heading.id,
-            text: heading.textContent?.trim() ?? '',
-            level: heading.tagName === 'H3' ? 1 : 2,
-          }
-        },
-      ),
-    )
-  }, [rulesMarkdown])
+  // The table of contents lists the section and subsection headings of the
+  // document; each heading is given the id of its entry by its source line.
+  const toc = useMemo(() => parseHeadings(rulesMarkdown ?? ''), [rulesMarkdown])
+  const tocIdByLine = useMemo(
+    () => new Map(toc.map((entry) => [entry.line, entry.id])),
+    [toc],
+  )
+  const headingId = useCallback(
+    (node: { position?: { start: { line: number } } } | undefined) =>
+      tocIdByLine.get(node?.position?.start.line ?? 0),
+    [tocIdByLine],
+  )
 
   useEffect(() => {
     if (!targetSection || !rulesMarkdown) return
@@ -188,12 +207,19 @@ export function RulesPanel({
       h1: ({ children }) => (
         <h2 className="mb-4 font-display text-2xl font-bold text-ink-900">{children}</h2>
       ),
-      h2: ({ children }) => (
-        <h3 className="mt-7 border-t border-line/60 pt-4 font-display text-lg font-medium text-ink-900 first:mt-0 first:border-t-0 first:pt-0">
+      h2: ({ node, children }) => (
+        <h3
+          id={headingId(node)}
+          className="mt-7 border-t border-line/60 pt-4 font-display text-lg font-medium text-ink-900 first:mt-0 first:border-t-0 first:pt-0"
+        >
           {children}
         </h3>
       ),
-      h3: ({ children }) => <h4 className="mt-5 font-bold text-ink-700">{children}</h4>,
+      h3: ({ node, children }) => (
+        <h4 id={headingId(node)} className="mt-5 font-bold text-ink-700">
+          {children}
+        </h4>
+      ),
       p: ({ children }) => <p className="mt-2 first:mt-0">{children}</p>,
       ul: ({ children }) => <ul className="mt-2 list-disc space-y-1 pl-5">{children}</ul>,
       ol: ({ children }) => (
@@ -284,7 +310,7 @@ export function RulesPanel({
         <strong className="font-semibold text-ink-900">{children}</strong>
       ),
     }),
-    [],
+    [headingId],
   )
 
   return (
@@ -312,7 +338,10 @@ export function RulesPanel({
               <summary className="cursor-pointer font-semibold text-ink-900">
                 {t('rules.toc')}
               </summary>
-              <nav aria-label={t('rules.toc')} className="mt-2 max-h-72 overflow-y-auto">
+              <nav
+                aria-label={t('rules.toc')}
+                className={variant === 'page' ? 'mt-2' : 'mt-2 max-h-72 overflow-y-auto'}
+              >
                 <ul className="space-y-0.5">
                   {toc.map((entry) => (
                     <li

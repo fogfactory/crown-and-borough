@@ -3077,7 +3077,11 @@ func forgeCombatWith(state *models.GameState, tie bool) error {
 		third = models.Order{Type: models.OrderTypeAttack, PositionID: fourthAt, TargetIDs: []models.TerritoryID{target}}
 	}
 	addChain(state.Nobles[hostage], thirdID, third)
-	fmt.Printf("demo combat: F=%s; P1 attacks from %s, supported from %s; the third army stands on %s\n", target, attackerAt, supporterAt, map[bool]models.TerritoryID{false: thirdAt, true: fourthAt}[tie])
+	thirdArmyAt := thirdAt
+	if tie {
+		thirdArmyAt = fourthAt
+	}
+	fmt.Printf("demo combat: F=%s; P1 attacks from %s, supported from %s; the third army stands on %s\n", target, attackerAt, supporterAt, thirdArmyAt)
 	return nil
 }
 
@@ -3091,37 +3095,8 @@ func forgeSupply(state *models.GameState) error {
 	if capitalID == "" {
 		return fmt.Errorf("P1 has no capital castle")
 	}
-	free := func(id models.TerritoryID) bool {
-		_, controlled := state.TerritoryController(id)
-		return !controlled && state.TerritoryStates[id].Army == nil && state.TerritoryStates[id].Infrastructures == nil
-	}
-	neighbors := func(id models.TerritoryID) []models.TerritoryID {
-		for _, territory := range state.Territories {
-			if territory.ID == id {
-				return territory.Neighbors(models.ReachSupport)
-			}
-		}
-		return nil
-	}
-	var middle, far models.TerritoryID
-	for _, candidate := range neighbors(capitalID) {
-		if !free(candidate) {
-			continue
-		}
-		for _, next := range neighbors(candidate) {
-			if next == capitalID || state.TerritoryStates[next].Army != nil {
-				continue
-			}
-			if _, controlled := state.TerritoryController(next); controlled {
-				continue
-			}
-			infrastructure := state.TerritoryStates[next].Infrastructures
-			if far == "" || (infrastructure != nil && state.TerritoryStates[far].Infrastructures == nil) {
-				middle, far = candidate, next
-			}
-		}
-	}
-	if far == "" {
+	middle, far, found := freeRowFrom(state, capitalID, "")
+	if !found {
 		return fmt.Errorf("no row of free territories next to %s", capitalID)
 	}
 	if state.TerritoryStates[far].Infrastructures == nil {
@@ -3172,7 +3147,7 @@ func forgeWorld(state *models.GameState) error {
 		if capitalID == "" || len(holders) == 0 {
 			return fmt.Errorf("%s has no capital or noble", player)
 		}
-		middle, far, found := freeRowFrom(state, capitalID)
+		middle, far, found := freeRowFrom(state, capitalID, player)
 		if !found {
 			return fmt.Errorf("no row of free territories next to %s", capitalID)
 		}
@@ -3226,26 +3201,34 @@ func forgeWorld(state *models.GameState) error {
 	return nil
 }
 
-// freeRowFrom finds two free territories in a row next to capitalID: a middle
-// one and a far one, the far one with a village when possible.
-func freeRowFrom(state *models.GameState, capitalID models.TerritoryID) (middle, far models.TerritoryID, found bool) {
+// freeRowFrom finds two territories in a row next to capitalID that the owner
+// can fold into a fief: a middle one and a far one, the far one with a village
+// when possible. A territory qualifies when it is free or held by the owner's own
+// outpost, and no foreign army stands on it; with no owner, only free
+// territories qualify.
+func freeRowFrom(state *models.GameState, capitalID models.TerritoryID, owner models.PlayerID) (middle, far models.TerritoryID, found bool) {
 	free := func(id models.TerritoryID) bool {
-		_, controlled := state.TerritoryController(id)
-		return !controlled && state.TerritoryStates[id].Army == nil
-	}
-	neighbors := func(id models.TerritoryID) []models.TerritoryID {
-		for _, territory := range state.Territories {
-			if territory.ID == id {
-				return territory.Neighbors(models.ReachSupport)
+		controller, controlled := state.TerritoryController(id)
+		if controlled && controller != owner {
+			return false
+		}
+		army := state.TerritoryStates[id].Army
+		if army == nil {
+			return true
+		}
+		for _, candidate := range state.Armies {
+			if candidate.ID == *army {
+				return candidate.OwnerID == owner
 			}
 		}
-		return nil
+		return false
 	}
-	for _, candidate := range neighbors(capitalID) {
+	adjacency := demoAdjacency(state, models.ReachSupport)
+	for _, candidate := range adjacency[capitalID] {
 		if !free(candidate) || state.TerritoryStates[candidate].Infrastructures != nil {
 			continue
 		}
-		for _, next := range neighbors(candidate) {
+		for _, next := range adjacency[candidate] {
 			if next == capitalID || !free(next) {
 				continue
 			}

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { RulesPanel } from '@/components/RulesPanel'
@@ -57,6 +57,44 @@ describe('RulesPanel', () => {
     expect(within(toc).getByRole('link', { name: '1. Le monde' })).toBeInTheDocument()
     expect(within(toc).getByRole('link', { name: 'Les régions' })).toBeInTheDocument()
     expect(within(toc).getByRole('link', { name: '2. Commander' })).toBeInTheDocument()
+  })
+
+  it('scrolls to the heading a table of contents link points to', async () => {
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView
+    const scrollIntoView = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          text: async () =>
+            '# Règles\n\n## 1. Le monde\n\n```\n## pas un titre\n```\n\n### Les régions\n\nTexte.\n',
+        } as Response),
+      ),
+    )
+
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <RulesPanel />
+      </LanguageProvider>,
+    )
+
+    const toc = await screen.findByRole('navigation', { name: 'Table des matières' })
+    expect(within(toc).getAllByRole('link')).toHaveLength(2)
+    const link = within(toc).getByRole('link', { name: 'Les régions' })
+    const heading = screen.getByRole('heading', { name: 'Les régions' })
+    expect(heading.id).toBe(link.getAttribute('href')?.slice(1))
+    fireEvent.click(link)
+    expect(scrollIntoView).toHaveBeenCalled()
+    expect(scrollIntoView.mock.instances[0]).toBe(heading)
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: originalScrollIntoView,
+    })
   })
 
   it('shows a loading error', async () => {
@@ -127,7 +165,7 @@ describe('RulesPanel', () => {
         <RulesPanel />
       </LanguageProvider>,
     )
-    await screen.findByText('4. Aide-mémoire des ordres')
+    await screen.findByRole('heading', { name: '4. Aide-mémoire des ordres' })
 
     rerender(
       <LanguageProvider initialLanguage="fr">
