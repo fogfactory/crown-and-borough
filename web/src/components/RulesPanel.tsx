@@ -1,5 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import ReactMarkdown from 'react-markdown'
+import {
+  Children,
+  isValidElement,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
 import remarkGfm from 'remark-gfm'
 
@@ -18,6 +26,51 @@ export const RULE_SECTION_IDS = {
 } as const
 
 export type RulesSection = keyof typeof RULE_SECTION_IDS
+
+// An order sheet written in the rules (```orders block), drawn like the order
+// editor: monospace, bold order symbols, `#` comments muted.
+function OrdersSheet({ text }: { text: string }) {
+  return (
+    <pre className="mt-3 overflow-x-auto rounded-lg border border-line/60 bg-paper-50 p-3 font-mono text-xs leading-relaxed text-ink-900">
+      {text
+        .replace(/\n$/, '')
+        .split('\n')
+        .map((line, index) => {
+          const hash = line.indexOf('#')
+          const order = hash < 0 ? line : line.slice(0, hash)
+          const comment = hash < 0 ? '' : line.slice(hash)
+          return (
+            <div key={index}>
+              {order.split(/(\s+)/).map((token, tokenIndex) =>
+                /^[A-Z]$/.test(token) ? (
+                  <strong key={tokenIndex} className="font-bold text-brass-700">
+                    {token}
+                  </strong>
+                ) : (
+                  token
+                ),
+              )}
+              {comment && <span className="italic text-ink-500">{comment}</span>}
+            </div>
+          )
+        })}
+    </pre>
+  )
+}
+
+function ordersSheetText(children: ReactNode): string | null {
+  const child = Children.toArray(children)[0]
+  if (!isValidElement<{ className?: string; children?: ReactNode }>(child)) return null
+  if (!child.props.className?.includes('language-orders')) return null
+  return Children.toArray(child.props.children).join('')
+}
+
+/** A section (level 1) or subsection (level 2) heading of the rules. */
+interface TocEntry {
+  id: string
+  text: string
+  level: 1 | 2
+}
 
 interface RulesPanelProps {
   variant?: 'panel' | 'page'
@@ -38,6 +91,7 @@ export function RulesPanel({
   const [rulesMarkdown, setRulesMarkdown] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const rulesContainerRef = useRef<HTMLDivElement>(null)
+  const [toc, setToc] = useState<TocEntry[]>([])
   const getIdToken = tokenProvider?.getIdToken
 
   useEffect(() => {
@@ -78,6 +132,28 @@ export function RulesPanel({
     return () => controller.abort()
   }, [gameId, getIdToken, language, t])
 
+  // The table of contents is read back from the rendered headings (the section
+  // titles and their subsections), which receive an id to scroll to.
+  useEffect(() => {
+    const container = rulesContainerRef.current
+    if (!container || !rulesMarkdown) {
+      setToc([])
+      return
+    }
+    setToc(
+      Array.from(container.querySelectorAll<HTMLElement>('h3, h4')).map(
+        (heading, index) => {
+          heading.id = `rules-toc-${index}`
+          return {
+            id: heading.id,
+            text: heading.textContent?.trim() ?? '',
+            level: heading.tagName === 'H3' ? 1 : 2,
+          }
+        },
+      ),
+    )
+  }, [rulesMarkdown])
+
   useEffect(() => {
     if (!targetSection || !rulesMarkdown) return
 
@@ -106,6 +182,111 @@ export function RulesPanel({
     }
   }, [navigationKey, rulesMarkdown, targetSection])
 
+  // Stable components: a new object per render would remount the whole document.
+  const markdownComponents = useMemo<Components>(
+    () => ({
+      h1: ({ children }) => (
+        <h2 className="mb-4 font-display text-2xl font-bold text-ink-900">{children}</h2>
+      ),
+      h2: ({ children }) => (
+        <h3 className="mt-7 border-t border-line/60 pt-4 font-display text-lg font-medium text-ink-900 first:mt-0 first:border-t-0 first:pt-0">
+          {children}
+        </h3>
+      ),
+      h3: ({ children }) => <h4 className="mt-5 font-bold text-ink-700">{children}</h4>,
+      p: ({ children }) => <p className="mt-2 first:mt-0">{children}</p>,
+      ul: ({ children }) => <ul className="mt-2 list-disc space-y-1 pl-5">{children}</ul>,
+      ol: ({ children }) => (
+        <ol className="mt-2 list-decimal space-y-1 pl-5">{children}</ol>
+      ),
+      li: ({ children }) => <li className="pl-1">{children}</li>,
+      blockquote: ({ children }) => (
+        <blockquote className="mt-3 border-l-4 border-brass-700/50 bg-paper-100 px-3 py-2 italic text-ink-500">
+          {children}
+        </blockquote>
+      ),
+      code: ({ children }) => (
+        <code className="rounded bg-paper-100 px-1.5 py-0.5 font-mono text-[0.85em] text-vermilion-700">
+          {children}
+        </code>
+      ),
+      pre: ({ children }) => {
+        const sheet = ordersSheetText(children)
+        if (sheet !== null) return <OrdersSheet text={sheet} />
+        return (
+          <pre className="mt-3 overflow-x-auto rounded-lg border border-line/60 bg-ink-900 p-3 font-mono text-xs leading-relaxed text-paper-50">
+            {children}
+          </pre>
+        )
+      },
+      table: ({ children }) => (
+        <div className="mt-3 overflow-x-auto rounded-lg border border-line/60">
+          <table className="min-w-full border-collapse text-left text-xs">
+            {children}
+          </table>
+        </div>
+      ),
+      th: ({ children }) => (
+        <th className="border-b border-line/70 bg-paper-100 px-2.5 py-2 font-semibold text-ink-900">
+          {children}
+        </th>
+      ),
+      td: ({ children }) => (
+        <td className="border-b border-line/40 px-2.5 py-2 align-top last:border-b-0">
+          {children}
+        </td>
+      ),
+      hr: () => <hr className="my-5 border-line/60" />,
+      img: ({ src, alt, width }) =>
+        width ? (
+          <img
+            src={src}
+            alt={alt ?? ''}
+            width={width}
+            className="inline-block align-text-bottom"
+          />
+        ) : (
+          <img
+            src={src}
+            alt={alt ?? ''}
+            loading="lazy"
+            className="mx-auto mt-3 block h-auto max-h-[32rem] w-auto max-w-full rounded-lg border border-line/60"
+          />
+        ),
+      a: ({ children, href, id }) =>
+        href?.startsWith('#') ? (
+          <a
+            href={href}
+            onClick={(event) => {
+              event.preventDefault()
+              rulesContainerRef.current
+                ?.querySelector<HTMLElement>(`#${CSS.escape(href.slice(1))}`)
+                ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+            }}
+            className="font-medium text-vermilion-700 underline decoration-brass-700/40 underline-offset-2 hover:text-brass-700"
+          >
+            {children}
+          </a>
+        ) : href ? (
+          <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-vermilion-700 underline decoration-brass-700/40 underline-offset-2 hover:text-brass-700"
+          >
+            {children}
+          </a>
+        ) : (
+          // Anchor of a rules section (`<a id="rules-…"></a>` in the markdown).
+          <span id={id}>{children}</span>
+        ),
+      strong: ({ children }) => (
+        <strong className="font-semibold text-ink-900">{children}</strong>
+      ),
+    }),
+    [],
+  )
+
   return (
     <section aria-label={t('app.rules')} className="min-w-0">
       <div className="mb-4 flex items-start justify-between gap-3">
@@ -126,98 +307,42 @@ export function RulesPanel({
               : 'max-h-[70vh] overflow-y-auto pr-1 text-sm leading-relaxed text-ink-700'
           }
         >
+          {toc.length > 0 && (
+            <details className="mb-4 rounded-lg border border-line/60 bg-paper-100 px-3 py-2">
+              <summary className="cursor-pointer font-semibold text-ink-900">
+                {t('rules.toc')}
+              </summary>
+              <nav aria-label={t('rules.toc')} className="mt-2 max-h-72 overflow-y-auto">
+                <ul className="space-y-0.5">
+                  {toc.map((entry) => (
+                    <li
+                      key={entry.id}
+                      className={
+                        entry.level === 1 ? 'mt-1.5 font-medium' : 'pl-4 text-xs'
+                      }
+                    >
+                      <a
+                        href={`#${entry.id}`}
+                        onClick={(event) => {
+                          event.preventDefault()
+                          rulesContainerRef.current
+                            ?.querySelector<HTMLElement>(`#${entry.id}`)
+                            ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+                        }}
+                        className="text-vermilion-700 underline decoration-brass-700/40 underline-offset-2 hover:text-brass-700"
+                      >
+                        {entry.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </details>
+          )}
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             rehypePlugins={[rehypeRaw]}
-            components={{
-              h1: ({ children }) => (
-                <h2 className="mb-4 font-display text-2xl font-bold text-ink-900">
-                  {children}
-                </h2>
-              ),
-              h2: ({ children }) => (
-                <h3 className="mt-7 border-t border-line/60 pt-4 font-display text-lg font-medium text-ink-900 first:mt-0 first:border-t-0 first:pt-0">
-                  {children}
-                </h3>
-              ),
-              h3: ({ children }) => (
-                <h4 className="mt-5 font-bold text-ink-700">{children}</h4>
-              ),
-              p: ({ children }) => <p className="mt-2 first:mt-0">{children}</p>,
-              ul: ({ children }) => (
-                <ul className="mt-2 list-disc space-y-1 pl-5">{children}</ul>
-              ),
-              ol: ({ children }) => (
-                <ol className="mt-2 list-decimal space-y-1 pl-5">{children}</ol>
-              ),
-              li: ({ children }) => <li className="pl-1">{children}</li>,
-              blockquote: ({ children }) => (
-                <blockquote className="mt-3 border-l-4 border-brass-700/50 bg-paper-100 px-3 py-2 italic text-ink-500">
-                  {children}
-                </blockquote>
-              ),
-              code: ({ children }) => (
-                <code className="rounded bg-paper-100 px-1.5 py-0.5 font-mono text-[0.85em] text-vermilion-700">
-                  {children}
-                </code>
-              ),
-              pre: ({ children }) => (
-                <pre className="mt-3 overflow-x-auto rounded-lg border border-line/60 bg-ink-900 p-3 font-mono text-xs leading-relaxed text-paper-50">
-                  {children}
-                </pre>
-              ),
-              table: ({ children }) => (
-                <div className="mt-3 overflow-x-auto rounded-lg border border-line/60">
-                  <table className="min-w-full border-collapse text-left text-xs">
-                    {children}
-                  </table>
-                </div>
-              ),
-              th: ({ children }) => (
-                <th className="border-b border-line/70 bg-paper-100 px-2.5 py-2 font-semibold text-ink-900">
-                  {children}
-                </th>
-              ),
-              td: ({ children }) => (
-                <td className="border-b border-line/40 px-2.5 py-2 align-top last:border-b-0">
-                  {children}
-                </td>
-              ),
-              hr: () => <hr className="my-5 border-line/60" />,
-              img: ({ src, alt, width }) =>
-                width ? (
-                  <img
-                    src={src}
-                    alt={alt ?? ''}
-                    width={width}
-                    className="inline-block align-text-bottom"
-                  />
-                ) : (
-                  <img
-                    src={src}
-                    alt={alt ?? ''}
-                    loading="lazy"
-                    className="mx-auto mt-3 block h-auto max-h-[32rem] w-auto max-w-full rounded-lg border border-line/60"
-                  />
-                ),
-              a: ({ children, href, id }) =>
-                href ? (
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-medium text-vermilion-700 underline decoration-brass-700/40 underline-offset-2 hover:text-brass-700"
-                  >
-                    {children}
-                  </a>
-                ) : (
-                  // Anchor of a rules section (`<a id="rules-…"></a>` in the markdown).
-                  <span id={id}>{children}</span>
-                ),
-              strong: ({ children }) => (
-                <strong className="font-semibold text-ink-900">{children}</strong>
-              ),
-            }}
+            components={markdownComponents}
           >
             {rulesMarkdown}
           </ReactMarkdown>

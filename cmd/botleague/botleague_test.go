@@ -259,7 +259,8 @@ func TestPromptOrderExamplesMatchPlayerRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rules := string(raw)
+	// The rules keep the spaces of the order syntax non-breaking.
+	rules := strings.ReplaceAll(string(raw), "\u00a0", " ")
 	prompt := systemPrompt("P1", "Red", Persona{}, nil, MapData{}, "")
 	// prompt example -> the syntax the rules give for it
 	cases := map[string]string{

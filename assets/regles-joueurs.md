@@ -1,10 +1,16 @@
 # Règles du jeu — Crown & Borough
 
+> Des familles ambitieuses, un territoire à conquérir, l'histoire à écrire.
+> On négocie, on trahit, on complote pour obtenir titres et honneurs, en se
+> méfiant des poignards cachés dans les fourrés et des alliances de
+> circonstance : la politique est parfois plus hasardeuse que la force des
+> armes.
+
 Crown & Borough est un jeu de stratégie médiévale au tour par tour, sur une
-carte de territoires. Chacun écrit ses ordres en secret, puis tout le monde
-est résolu **en même temps**, saison après saison. Les nombres cités viennent
-de la configuration du serveur ; en cas de doute, c'est le moteur qui fait
-foi.
+carte de territoires. À chaque tour, les joueurs négocient si besoin dans le
+chat de la partie — promesses, menaces, alliances —, puis écrivent leurs ordres
+en secret, pour aider ou frapper alliés et ennemis. Tout est ensuite résolu
+**en même temps**, saison après saison.
 
 ---
 
@@ -13,44 +19,93 @@ foi.
 ![La carte et le poste de commandement au printemps](/rules/fr/overview.webp)
 
 - **On gagne avec des titres.** Chaque fief, la couronne et la papauté
-  rapportent 1 point d'influence. Les territoires, les armées et l'or ne
-  rapportent rien par eux-mêmes : ils servent à fonder et à tenir des fiefs.
-- **Atteins l'objectif avant la fin.** La partie s'arrête dès qu'un joueur, ou
-  un couple allié, atteint son objectif d'influence. Sinon, c'est le meilleur
-  score à la dernière année qui l'emporte.
-- **Tes nobles donnent les ordres.** Chaque noble écrit une seule chaîne
-  d'ordres par saison pour l'une de tes armées. Plus tu as de nobles, plus tu
-  peux agir.
-- **Une grosse armée coûte très cher.** Le coût en vivres double à chaque
-  troupe supplémentaire, et une armée coupée de son ravitaillement s'affame.
-- **L'hiver, on bâtit.** Pas de combat en hiver : on y construit, on fonde des
-  fiefs, on marie ses nobles et on élit évêques, pape et roi.
-- **Le mariage est une arme.** Un mariage de tête unit deux maisons pour une
-  victoire commune ; les autres mariages t'apportent l'influence des titres de ton
-  conjoint.
+  rapportent 1 point d'influence ; territoires, armées et or ne servent qu'à
+  les fonder et les tenir.
+- **Fin de partie.** Elle s'arrête quand un joueur ou un couple allié remplit
+  les conditions de victoire, sinon au terme du nombre d'années fixé à la
+  création de la partie.
+- **Les nobles donnent les ordres.** Chaque noble communique ses ordres à une
+  armée par saison : plus de nobles, plus de possibilités.
+- **Les troupes sont limitées, la diplomatie n'est pas optionnelle.** Le coût
+  en vivres double à chaque troupe supplémentaire, une armée coupée de son
+  ravitaillement s'affame, et le nombre de troupes qu'une maison peut entretenir
+  est plafonné : la force seule ne suffit pas.
+- **Trois saisons de mouvement, une de gestion.** Printemps, été et automne :
+  on déplace et on combat. Hiver : on bâtit, on fonde, on marie et on élit.
+- **Le mariage ouvre une victoire à deux.** Un mariage de tête unit deux
+  maisons, qui gagnent ensemble.
 
 ---
 
-## 1. Une année en quatre saisons
+## 1. Le monde et les saisons
 
-Une partie dure de 1 à 50 années (10 par défaut). Chaque année compte quatre
-tours : **printemps, été, automne** (les saisons d'action) et **hiver**.
-L'interface affiche l'année historique `1000 + année`.
+### Lire la carte
 
-**L'appel aux candidatures.** Quand, au début de l'hiver, une élection (évêché,
-conclave ou trône) est ouverte et qu'au moins un noble peut s'y présenter, un
-tour supplémentaire s'insère entre l'automne et l'hiver. C'est un vrai tour :
-il a son échéance et se résout tout seul à l'échéance. Mais il ne compte ni
-parmi les tours, ni parmi les années ou les saisons de la partie ; il porte la
-saison et l'année de l'hiver qu'il précède. Sa feuille ne contient que des
-lignes de candidature `K E`, `K P` et `K R` : ni chaîne, ni carte, ni autre
-ordre. Les candidatures sont publiques à tous et définitives : elles ne se
-retirent pas. Le chat reste ouvert pour négocier les voix. Une maison sans noble
-éligible n'a pas besoin de sceller, mais elle est prévenue du tour (avec son
-nombre de voix dans les élections convoquées si tu as activé les
-notifications). Voir la section 7 pour les élections.
+![Terrains et frontières de la carte](/rules/fr/map-reading.webp)
 
-**Mise en place.** Une partie réunit de 2 à 12 joueurs. Chacun démarre avec :
+*Plaine (TPR, VLP), forêt (ORM), colline (VAV, RVN), montagne (MDL, MOT), marécage (LSA). Les pointillés sont des frontières simples. Roseaux serrés entre PRA et VLP : marais dense ; lac entre TPR et CIR ; chaîne de pics entre CIR et GPM : montagnes.*
+
+- **Un territoire** porte le nom d'une commune et un code de trois lettres, son
+  trigramme (`ROS`, `BOI`…), que les ordres utilisent.
+- **Le terrain** se lit aux symboles dessinés sur la case : touffes d'herbe
+  pour la **plaine**, arbres pour la **forêt**, arcs pour la **colline**, pics
+  pour la **montagne**, roseaux pour le **marécage**. Il nourrit l'armée qui
+  s'y trouve (section 4).
+- **Une frontière en pointillé** est une **frontière simple** : l'attaque, le
+  soutien et la manœuvre la traversent, d'une case au plus par saison, quel que
+  soit le terrain.
+- **Une frontière ornée d'icônes** limite ce qui la traverse : **marais dense**
+  (roseaux serrés), **lac** ou **montagnes** (chaîne de pics). Le tableau de
+  [« Les frontières »](#rules-borders) (section 3) donne le détail.
+
+<a id="rules-regions"></a>
+
+### Les régions
+
+La carte est divisée en **régions** de taille comparable, une de plus que de
+joueurs. Chaque région a un **chef-lieu**, un village neutre éloigné des
+capitales de départ, dont elle prend le nom : c'est aussi un **évêché**. Un
+territoire appartient à une seule région, qu'il soit en fief ou non.
+
+- Les calamités et les cartes bonus touchent une région entière
+  ([section 10](#rules-calamities)).
+- Les évêques sont élus région par région ([section 9](#rules-church)).
+
+![Les cinq régions de la carte et leurs chefs-lieux](/rules/fr/regions.webp)
+
+*Calque des frontières régionales, qui trace les limites des régions et nomme chacune au bord de la carte. Le nom d'un chef-lieu est écrit en couleur : Montpierre (`MPI`), Mont-Rouge (`MRB`), Bléfort (`BFL`), Prégrand (`PGR`) et Montperdu (`MPD`). La région de Montpierre compte trois villages, Châteaubois (`CBO`), Sylveverte (`SVT`) et son chef-lieu Montpierre, ainsi que le château de Préchamp (`PCH`).*
+
+<a id="rules-infrastructures"></a>
+
+### Les infrastructures
+
+Une case porte au plus une infrastructure :
+
+| Icône | Infrastructure |
+|---|---|
+| <img src="/rules/icons/castle.webp" width="44" alt=""> | **Château** : il défend (+{{castle_defense_bonus}}) et sert de point de ravitaillement. Le château de la capitale d'un fief devient une **cité**. |
+| <img src="/rules/icons/castle-capital.webp" width="44" alt=""> | **Capitale** : le château de départ d'un joueur, surmonté d'une couronne. |
+| <img src="/rules/icons/castle-ruin.webp" width="44" alt=""> | **Château en ruine** : il ne défend plus et ne peut plus être pillé. |
+| <img src="/rules/icons/village.webp" width="44" alt=""> <img src="/rules/icons/village-3.webp" width="44" alt=""> | **Village** : niveau de 1 à {{village_max_level}} (le chiffre), il produit {{village_production}} R par niveau. |
+| <img src="/rules/icons/village-ruin.webp" width="44" alt=""> | **Village en ruine** (niveau 0) : il ne produit rien. |
+| <img src="/rules/icons/village-fortified.webp" width="44" alt=""> | **Village fortifié** : il défend comme un château. |
+| <img src="/rules/icons/mill.webp" width="44" alt=""> <img src="/rules/icons/mill-3.webp" width="44" alt=""> | **Moulin** : niveau de 1 à 3 (le chiffre), il produit `N` R par saison d'action. |
+| <img src="/rules/icons/depot.webp" width="44" alt=""> | **Dépôt de vivres** : point de ravitaillement qui étend la grille. |
+
+Un château, un village fortifié et un dépôt de vivres ne fonctionnent que s'ils
+sont **actifs** : membres d'un fief, capitale d'un joueur, ou tenus par une
+armée. Sinon ils sont **inertes**. Une **ruine** ne produit rien. Les
+infrastructures se bâtissent en hiver ([section 5](#rules-winter)) et se pillent
+([section 4](#rules-pillage)).
+
+<a id="rules-houses"></a>
+
+### Les joueurs et leurs maisons
+
+Chaque joueur dirige une **maison**, reconnaissable à sa couleur et à son
+blason, et qui porte un nom de famille (section 13).
+
+**Mise en place.** Chaque maison démarre avec :
 
 - une **capitale** : un château sur un territoire non montagneux, avec
   {{starting_resources}} R de stock et une armée de {{starting_troops}}
@@ -58,178 +113,214 @@ notifications). Voir la section 7 pour les élections.
 - {{starting_nobles}} nobles libres ;
 - {{starting_outposts}} avant-postes d'une troupe sur des territoires voisins.
 
+![Fiefs et occupations de quatre maisons, avec le calque des couleurs de joueur](/rules/fr/houses.webp)
+
+*Calque des couleurs de joueur. Un aplat marque un territoire contrôlé : les fiefs de Préchamp (violet : `PCH`, `PRA`, `CBO`) et de Moulinpré (vert : `MOU`, `MAR`, `RVN`), et les capitales de Bléclair (rouge) et d'Étangrond (bleu). Les hachures marquent l'occupation par une armée : Terrelongue et Vergers par les rouges, Joncvaux et Saulaie par les bleus, et Châteaubois, qui appartient au fief violet, par une armée bleue (hachures bleues sur fond violet).*
+
+Une maison compte des **nobles**, qui donnent les ordres
+([section 2](#rules-orders)), et des **armées** ([section 3](#rules-combat)),
+dont le nombre de troupes est [plafonné](#rules-troop-cap).
+Elle possède des fiefs ([section 7](#rules-fiefs)), garde des cartes en main
+([section 10](#rules-bonus-cards)) et cumule un **score d'influence**
+([section 11](#rules-victory)). Elle est **éliminée** quand elle n'a plus ni fief,
+ni capitale, ni armée.
+
+| Icône | Signification |
+|---|---|
+| <img src="/rules/icons/shield.webp" width="44" alt=""> | **Blason** de la maison : le territoire est contrôlé. |
+| <img src="/rules/icons/shield-fief.webp" width="44" alt=""> | **Blason couronné** : capitale d'un fief, avec son trigramme. |
+| <img src="/rules/icons/shield-grey.webp" width="44" alt=""> | **Blason grisé** : le territoire est occupé par l'armée d'un autre joueur. |
+| <img src="/rules/icons/noble.webp" width="44" alt=""> | **Noble** libre, aux couleurs de la maison. |
+| <img src="/rules/icons/noble-fief.webp" width="44" alt=""> | **Noble titulaire d'un fief** : couronne et surcotte aux armes de la maison. |
+| <img src="/rules/icons/bishop.webp" width="44" alt=""> <img src="/rules/icons/cardinal.webp" width="44" alt=""> <img src="/rules/icons/pope.webp" width="44" alt=""> | **Évêque** (mitre et crosse), **cardinal** (chapeau et mozzetta écarlates) et **pape** (tiare). |
+| <img src="/rules/icons/army.webp" width="44" alt=""> | **Armée** : une bannière indique son nombre de troupes. |
+
+<a id="rules-hand"></a>
+
+### Les cartes
+
+Chaque maison garde des **cartes en main**, au plus {{special_orders.hand_limit}}
+tous decks confondus. Elles viennent de deux decks communs à tous les joueurs :
+
+- le **deck de nobles** : des nobles à recruter et des cartes de dignité
+  ([section 6](#rules-noble-deck)) ;
+- le **deck d'événements** : des cartes bonus que l'on joue pour son profit ou
+  contre un rival, et des calamités qui frappent une région
+  ([section 10](#rules-bonus-cards)).
+
+**Piocher.** À la fin de chaque tour d'action, la main se complète d'elle-même :
+on pioche jusqu'à {{special_orders.draw_orders_limit}} cartes, tant qu'il reste de la place. Ces
+cartes viennent du deck d'événements ; une carte de noble ne se pioche qu'avec
+l'ordre `T N` ([section 6](#rules-noble-deck)), qui compte alors pour l'une des
+{{special_orders.draw_orders_limit}} cartes du tour. Les calamités étant mêlées aux cartes bonus, plus on
+pioche dans le deck d'événements, plus on risque d'en rencontrer une
+([section 10](#rules-calamities)).
+
+![La main d'une maison dans la feuille d'ordres](/rules/fr/hand.webp)
+
+*La main d'une maison (2 cartes sur {{special_orders.hand_limit}}), sous l'encadré des calamités à
+venir. Les cartes de noble, de prétention et de bâtard se distinguent des cartes
+bonus. Le « ? » de chaque carte ouvre la règle associée ; on les joue en les saisissant
+avec les ordres spéciaux.*
+
+> **À noter.** Les compteurs sous la main (**Nobles**, **Événements**) donnent la
+> taille des decks. Un clic sur l'un d'eux déroule toutes les cartes qu'il contient,
+> avec leur nombre d'exemplaires : ce contenu est public, seul l'ordre de la pioche
+> est aléatoire.
+>
+> ![Le contenu du deck de nobles et celui du deck d'événements](/rules/fr/decks.webp)
+
+### Les calamités
+
+Une **calamité** est une carte du deck d'événements qui frappe une **région**
+entière pour une saison : **peste**, **mauvais temps** ou **mauvaise récolte**
+(effets en [section 10](#rules-calamities)). Elles sont annoncées avant de
+frapper : la liste figure dans l'encadré « Calamités à venir » de la main, et
+l'on peut agir avec ses cartes pour les détourner ou les annuler.
+
+Le calque des calamités les montre sur la carte : les icônes de la calamité
+survolent la région touchée.
+
+![Une mauvaise récolte sur la région de Bléfort, avec le calque des régions et celui des calamités](/rules/fr/calamity.webp)
+
+*Calques des régions et des calamités. La mauvaise récolte (`MR`) du printemps
+frappe la région de Bléfort : des crânes de bétail couvrent ses territoires et
+une pastille `MR` marque son chef-lieu.*
+
+<a id="rules-seasons"></a>
+
+### Une année en quatre saisons
+
+Le nombre d'années d'une partie est fixé à sa création. Chaque année compte
+quatre tours : **printemps, été, automne** (les saisons d'action) et **hiver**.
+
+> **À noter.** Quand une élection est ouverte à l'hiver, un tour s'intercale
+> avant l'hiver pour porter les nobles candidats (section 9).
+
 **Une saison d'action**, c'est :
 
-1. tu écris une chaîne d'ordres par noble, et tu joues tes cartes ;
-2. le moteur résout tout le monde ensemble : soutiens, combats, mouvements,
-   retraites et transferts ;
+1. les joueurs donnent leurs ordres par l'intermédiaire de leurs nobles, jouent
+   leurs cartes, puis **scellent** leurs ordres ([annexe C](#rules-sealing)) ;
+2. manœuvres et combats sont résolus pour tout le monde en même temps, coups
+   fourrés compris ;
 3. le contrôle des territoires est mis à jour ;
-4. le ravitaillement est calculé sur ces positions finales : revenus,
-   production, rations et famine ;
-5. chacun reçoit son rapport de tour.
+4. les revenus et l'approvisionnement des armées sont calculés sur ces
+   positions finales ;
+5. le rapport de tour est disponible au début de la saison suivante.
 
-**Les ordres de ta maison** ont trois états, visibles de tous les joueurs
-maison par maison :
+**L'hiver** est une saison de gestion : pas de mouvement ni de combat. On y
+investit, on fait divers achats, on tire des cartes, on marie ses nobles, et
+c'est là que se tiennent les élections (évêques, pape, roi). Voir la
+[section 5](#rules-winter).
 
-| État | Sens |
-|---|---|
-| **En attente** | tu n'as rien enregistré ni scellé ce tour-ci |
-| **Esquissé** | une esquisse est enregistrée sur le serveur ; tu la retrouves après un rafraîchissement ou depuis un autre appareil |
-| **Scellé** | tes ordres sont scellés : seuls des ordres scellés sont lus par la résolution et comptent pour dire que ta maison a joué |
+**Ce qui est public, ce qui est secret.** La carte, les armées, les stocks, les
+infrastructures et la position des nobles sont visibles par tous. Les
+**intentions** de chacun restent secrètes : les autres ne voient que le
+résultat. Mais certains jeux de pouvoir — otages, espions… — peuvent livrer à
+d'autres ce que l'on croyait être le seul à savoir.
 
-- **Enregistrer l'esquisse** garde tes ordres tels quels, même incomplets ou
-  invalides, sans rien vérifier. Rien n'est enregistré automatiquement.
-- **Sceller les ordres** les vérifie : une erreur les fait refuser en entier
-  (voir plus bas). Tu peux resceller par-dessus des ordres déjà scellés.
-- **Rompre le sceau** rend tes ordres scellés à l'état d'esquisse, intacts, tant
-  que le tour n'est pas résolu et, si la partie a un rythme, que son échéance
-  n'est pas passée : ils ne sont plus lus par la résolution tant que tu ne les
-  as pas rescellés.
-- Seul toi lis le contenu de ton esquisse ; les autres joueurs voient
-  uniquement l'état de ta maison.
-- Quand le tour est résolu, les esquisses non scellées sont écartées. Si
-  l'hôte déclenche la résolution avant que tout le monde ait scellé, ou si
-  l'échéance du tour arrive, ton esquisse est scellée à ta place, mais
-  seulement avec ses lignes valides : une chaîne invalide est écartée tout
-  entière, une ligne invalide de ta feuille d'hiver ou de tes ordres spéciaux
-  est écartée seule. Si rien de valide ne reste, ou si tu n'as rien enregistré
-  (En attente), ta maison joue sans ordres ce tour-ci. Ce qui est écarté
-  apparaît dans le rapport du tour, en erreur, dans un bloc « Ordres écartés »
-  que seule ta maison lit : chaque chaîne ou ligne écartée avec la raison, ou
-  ton esquisse entière si rien n'a pu être lu. Le rapport nomme aussi, pour
-  tous les joueurs, les maisons qui n'avaient aucun ordre scellé à la
-  résolution (« Sans ordres ce tour ») ; leurs ordres n'ont pas été lus.
-
-**Le rythme de la partie.** Le créateur peut donner un rythme à la partie, que
-tous les joueurs connaissent dès l'invitation. Dans tous les cas, un tour se
-résout dès que toutes les maisons ont scellé, et l'hôte peut forcer la
-résolution à tout moment. Sans rythme, la partie n'a pas d'échéance. Avec un
-rythme, chaque tour a une **échéance**, affichée à tous avec le temps restant :
-
-- **Quotidien** : une heure fixe (par exemple 18:00, dans le fuseau horaire du
-  créateur), tous les 1 à 7 jours. L'échéance est la prochaine occurrence de
-  cette heure. Si un tour est résolu avant son échéance (tout le monde a scellé,
-  ou l'hôte a résolu), et pour le premier tour de la partie, la prochaine
-  occurrence est sautée : l'échéance du tour suivant est celle d'après.
-- **Glissant** : une durée maximale par tour, de 1 heure à 30 jours, comptée
-  depuis le début du tour.
-
-À l'échéance, la résolution est forcée : les esquisses sont scellées à la place de leurs auteurs, les
-maisons En attente jouent sans ordres, puis le tour est résolu par le serveur,
-sans que personne ait besoin d'être connecté. Si toutes les maisons scellent
-avant l'échéance, le tour est résolu aussitôt. Une fois l'échéance passée, la
-résolution automatique est engagée (l'interface l'indique) : tu ne peux plus
-enregistrer l'esquisse, sceller les ordres ni rompre le sceau.
-
-**L'hiver** est une trêve : pas de chaîne, pas de mouvement, pas de combat.
-Tu y investis, tu y gères tes nobles et tes titres (section 5).
-
-**Ce qui est public, ce qui est secret.** La carte, les armées, les stocks,
-les infrastructures et la position des nobles sont visibles par tous. Tes
-**intentions** restent secrètes : en ligne, seuls les participants d'une
-chaîne ou d'un combat en voient le détail. Les autres ne voient que le
-résultat.
-
-> L'annexe D déroule un tour complet sur un exemple.
+> [L'annexe D](#rules-worked-example) déroule un tour complet sur un exemple.
 
 ---
+
+<a id="rules-orders"></a>
 
 ## 2. Commander : nobles et chaînes
 
 ### La chaîne d'ordres
 
-Une **chaîne** est une suite d'ordres écrite à l'avance pour **une armée
-entière**. Chaque noble libre ou otage en émet **une par saison**, pour
-n'importe quelle armée de son joueur, même éloignée. L'interface ajoute
-d'elle-même le nom du noble en tête : tu n'écris que les lignes d'ordres, une
-par ligne, sous la forme `POSITION SYMBOLE [cibles]`.
+Chaque saison d'action (printemps, été, automne), chaque noble libre ou otage
+peut envoyer des ordres à **une armée** de son joueur, même éloignée. Ces
+ordres forment une **chaîne**, ou feuille d'ordres, écrite à l'avance : une
+ligne par ordre, sous la forme `POSITION SYMBOLE [cibles]` (où est l'armée,
+ce qu'elle fait, vers où).
 
-![Deux chaînes en saisie, et leurs flèches sur la carte](/rules/fr/chain.webp)
+![Deux chaînes en saisie, une attaque et une manœuvre, et leurs flèches sur la carte](/rules/fr/chain.webp)
 
-- **Une ligne par saison.** Une armée exécute une seule ligne à chaque saison
-  d'action : avec `ROS A BOI` puis `BOI A ATL`, elle atteint BOI cette saison
-  et ATL la suivante. La chaîne reste attachée à l'armée jusqu'à son terme.
-- **single ou loop.** Une ligne simple casse la chaîne si elle échoue. Une
-  ligne entre parenthèses, `(…)`, reste sur son ordre jusqu'à ce qu'il soit
-  accompli, puis la chaîne passe à la ligne suivante. Un ordre qui échoue est
-  retenté ; un pillage se répète tant que la case porte une infrastructure
-  pillable.
-- **Une nouvelle chaîne remplace l'ancienne.** Si deux de tes nobles visent la
-  même armée la même saison, aucune des deux chaînes n'est reçue.
-- **Sans chaîne, l'armée est « Sans Ordre ».** Elle reste sur place et se
-  défend normalement.
-- **Les erreurs sont refusées d'emblée.** Des ordres erronés (syntaxe,
-  cases non adjacentes, etc.) ne peuvent pas être scellés : ils sont rejetés
-  en entier, avec la ligne à corriger. L'interface les signale pendant la
-  saisie.
-- **Les avertissements ne bloquent rien.** L'interface signale aussi un ordre
-  accepté qui ne s'exécutera pas comme écrit : armée affamée qui attaque,
-  soutient ou transfère, pillage sans cible, transfert sans destinataire,
-  manœuvre invalide, attaque d'une de tes armées qui reste en place, soutien qui n'apporte rien à l'une de tes armées, ou
-  chaîne qui en remplace une en cours. Une chaîne en cours dont l'ordre ne peut
-  plus s'exécuter ce tour-ci est signalée de la même façon : envoie un nouvel
-  ordre à l'armée, sinon elle risque de perdre sa chaîne. Un soutien à l'armée
-  d'un autre joueur n'est rappelé que par une note, sauf si tu lis sa chaîne parce qu'un de ses nobles est ton otage : le soutien est alors jugé comme pour tes propres armées.
+*Deux chaînes en saisie : une attaque (flèches `A`) et une manœuvre (flèches `M`), tracées sur la carte.*
+
+L'armée applique **une ligne par saison**, dans l'ordre. Chaque ligne part de
+la position où l'armée doit se trouver à ce moment-là. Dès qu'une ligne
+devient invalide (l'armée n'est pas à la position attendue), la chaîne est
+abandonnée et l'armée reste sur place, « Sans Ordre ».
+
+> **Exemple.** Une armée en ROS reçoit cette chaîne :
+>
+> ```orders
+> ROS A BOI   # ROS attaque BOI
+> BOI A ATL   # puis BOI attaque ATL
+> P ATL       # puis pille ATL
+> ```
+>
+> | Saison | Exécution réussie | Exécution interrompue |
+> |---|---|---|
+> | Printemps | `ROS A BOI` : l'armée attaque BOI, une case vide, et s'y installe. | `ROS A BOI` : <span style="color:#b3261e">l'attaque échoue</span> (défenseur trop fort, égalité), ou l'armée est délogée. Elle n'est pas en BOI. |
+> | Été | `BOI A ATL` : elle attaque ATL et y entre. | <span style="color:#b3261e">`BOI A ATL` : invalide, l'armée n'est pas en BOI. La chaîne est abandonnée.</span> |
+> | Automne | `P ATL` : elle pille ATL. | *Sans ordre : l'armée reste sur place.* |
+
+**Boucles.** Une ligne entre parenthèses, `(…)`, est retentée chaque saison
+au lieu de casser la chaîne, jusqu'à ce que la boucle prenne fin ; la chaîne
+passe alors à l'ordre suivant. La fin dépend de l'ordre (dernière colonne du
+tableau ci-dessous).
+
+```orders
+(ROS A BOI)   # retente BOI chaque saison jusqu'à réussir
+BOI A ATL     # puis attaque ATL
+```
+
+Si l'attaque échoue au printemps puis à l'été, elle est retentée ; elle
+réussit à l'automne, et `BOI A ATL` est joué au printemps suivant.
 
 ### Les ordres
 
-| Ordre | Syntaxe | Effet |
+| Ordre | Effet | Fin de la boucle `(…)` |
 |---|---|---|
-| Attaque | `XXX A YYY` ou `XXX A YYY n` | Entre sur `YYY`, de l'autre côté d'une frontière simple, en combattant si besoin. Avec un noble libre à la tête de l'armée, `n` troupes peuvent être sacrifiées pour renforcer l'attaque (voir ci-dessous). |
-| Soutien défensif | `XXX S YYY` | Renforce l'armée qui reste sur `YYY`. |
-| Soutien offensif | `XXX S YYY - ZZZ` | Renforce l'attaque de `YYY` vers `ZZZ`. |
-| Manœuvre | `XXX M DEST1 DEST2 …` | Déplace pacifiquement l'armée, la répartit entre des destinations ou la garde sur place, sans combattre (voir ci-dessous). |
-| Pillage | `P XXX` | Dégrade l'infrastructure de la case et rapporte {{pillage_bonus}} R. En boucle, `(P XXX)` pille chaque saison tant que la case porte une infrastructure pillable, puis la chaîne passe à l'ordre suivant. |
-| Transfert | `XXX T YYY N` | Envoie `N` R à un nœud ou à une armée à portée de ta grille. |
+| `XXX A YYY`<br>`XXX A YYY n` | **Attaque.** Entre sur `YYY`, de l'autre côté d'une [frontière simple](#rules-borders), en combattant si besoin. Une armée qui attaque ne reçoit aucun soutien défensif, même si son attaque échoue. Avec un noble libre à la tête de l'armée, `n` troupes peuvent être [sacrifiées](#rules-sacrifice) pour renforcer l'attaque. | À la première réussite. |
+| `XXX S YYY` | **Soutien défensif.** Renforce l'armée qui reste sur `YYY`, à condition qu'elle n'attaque pas, quel que soit son joueur. Annulé si `XXX` subit une attaque (même ratée), est délogée ou affamée. | Quand l'armée soutenue quitte `YYY` (déplacée ou délogée). Un soutien annulé ne met pas fin à la boucle : il est retenté la saison suivante. |
+| `XXX S YYY - ZZZ` | **Soutien offensif.** Renforce l'attaque de `YYY` vers `ZZZ`, quel que soit son joueur. `XXX` doit être adjacente à `ZZZ`. Annulé si `XXX` subit une attaque (sauf depuis `ZZZ`), est délogée ou affamée. | Quand l'attaque soutenue réussit, ou qu'il n'y a plus d'armée sur `YYY`. Un soutien annulé est retenté la saison suivante. |
+| `XXX M DEST1 DEST2 …` | **Manœuvre.** Déplace pacifiquement l'armée, la répartit entre des destinations (`TER/N` : N troupes, `TER+` : toutes les troupes restantes, `TER` : une troupe) ou la garde sur place, sans combattre, par une frontière simple, un marais ou un lac. Les groupes partent en fin de tour ; la chaîne suit celui de la dernière destination ([détail en annexe C](#rules-maneuver)). | Quand tous ses groupes sont livrés. |
+| `P XXX` | **Pillage.** Dégrade l'infrastructure de la case et rapporte {{pillage_bonus}} R. Sans infrastructure pillable, l'ordre est invalide. | Quand la case n'a plus d'infrastructure pillable. |
+| `XXX T YYY N` | **Transfert.** Envoie `N` R pris sur le stock de la case de l'armée vers un château ou un village actif, un dépôt de vivres, ou une armée d'un autre propriétaire, à {{supply_range}} cases ou moins de la [grille de ravitaillement](#rules-supply-network) de l'émetteur. Exécuté après les combats et les manœuvres ; l'armée ne fait rien d'autre ce tour-là ([détail en annexe C](#rules-edge-cases)). | Quand le stock ne suffit plus (il envoie alors ce qui reste). |
 
-L'essentiel à retenir :
-
-- **Une attaque** vise une case voisine par une frontière simple ; **une
-  manœuvre** une case voisine par une frontière simple, un marais ou un lac.
-  Une manœuvre ne combat jamais : le groupe qui arrive sur une case disputée
-  est renvoyé sur la case de départ.
-- **Un soutien** renforce une armée de n'importe quel joueur. Le soutien
-  défensif ne compte que si l'armée soutenue reste sur sa case et n'attaque
-  pas. Une attaque contre l'armée qui soutient, venue d'ailleurs que de la
-  cible, **coupe** le soutien. Un soutien en boucle, `(XXX S YYY)`, ne
-  s'arrête pas sur un échec : un soutien défensif reste actif tant que l'armée
-  soutenue est sur `YYY`, même si le soutien est coupé ou sans effet ou si le
-  temps est mauvais, et la chaîne passe à l'ordre suivant dès que l'armée
-  soutenue a quitté `YYY` (partie, délogée ou détruite). Un soutien offensif en
-  boucle attend l'attaque soutenue jusqu'à ce qu'elle réussisse, ou que l'armée
-  soutenue ait quitté `YYY`.
-- **Une manœuvre** déplace une armée, ou la répartit en groupes, sans combattre : chaque
-  destination est écrite `TER/N` (N troupes) ou `TER+` (toutes les troupes
-  restantes), `TER` seul valant `TER/1`. Les troupes non affectées restent sur
-  place. Ses groupes ne partent qu'à la fin du tour ; l'armée garde pendant ce
-  temps la force de ses seules troupes restantes. La chaîne suit le groupe de la
-  dernière destination listée. `BRI M ATL+` envoie toute l'armée à ATL, `BRI M BRI+`
-  la garde sur place. Une chaîne démarre son attaque plus tard en gardant
-  d'abord l'armée sur place : `BRI M BRI+`, `BRI M BRI+`, `BRI A ATL` attaque
-  ATL au troisième tour.
-- **Un transfert** envoie des ressources à un château, un village ou un dépôt
-  de vivres, ou à une armée d'un autre propriétaire, à {{supply_range}} cases ou
-  moins de ta grille (la grille du destinataire compte aussi quand elle est à
-  {{supply_range}} cases ou moins de la tienne). Le chemin le plus court est
-  calculé dès la saisie et dessiné sur la carte ; le transfert s'exécute après
-  les combats et les manœuvres. Une armée qui n'est ni la tienne ni celle du
-  destinataire et qui tient une case du chemin intercepte le convoi : les R sont
-  posés sur la première case ainsi tenue, où ils forment un stock ordinaire. À
-  la saisie, un avertissement (non bloquant : l'armée peut bouger) signale une
-  armée tierce qui tient déjà une case du chemin. Le rapport de tour détaille
-  chaque transfert : montant débité et crédité, case d'interception et maison
-  qui la tient, ou raison de l'échec. Le destinataire et la maison qui tient la
-  case d'interception en voient l'arrivée. Une armée qui transfère ne fait
-  rien d'autre ce tour-là.
-- **Une manœuvre n'est pas annulée par une attaque** sur sa case de départ :
-  ses troupes restantes défendent la case, celles qui partent ne comptent pas.
-
-Les détails (nobles dans une manœuvre, plafonds de transfert, cas limites)
-sont en annexe C.
+Les détails (manœuvres, nobles, plafonds de transfert, cas limites) sont en
+[annexe C](#rules-edge-cases).
 
 ---
 
+<a id="rules-combat"></a>
+
 ## 3. Combattre
+
+### Ce qui déclenche un combat
+
+Une case ne porte jamais qu'une seule armée. Une armée qui **attaque** une case
+voisine (par une frontière simple, voir « Les frontières ») occupée par une autre armée déclenche un combat ; vers une case libre,
+elle ne fait qu'avancer.
+
+Les armées des cases voisines de la case attaquée peuvent **soutenir** l'une
+des deux : l'attaquant (soutien offensif) ou le défenseur (soutien défensif).
+Leur force s'ajoute à celle de l'armée soutenue.
+
+![Une attaque soutenue contre une défense soutenue, tracées sur la carte par trois maisons](/rules/fr/combat.webp)
+
+> **Exemple.** Rouge ordonne `GFO A TPR` : l'armée de 2 troupes de
+> Grangefort attaque Terrepierre, tenue par 2 troupes bleues. Rouge la soutient
+> avec l'armée de 2 troupes de Bléfort (`BFL S GFO - TPR`) ; vert, un autre
+> joueur, soutient la défense bleue avec l'armée de 2 troupes de Préal
+> (`PRA S TPR`). Un noble accompagne chacune des armées de Grangefort, Bléfort
+> et Préal ; Terrepierre n'en a pas. Chaque soutien vaut 2 troupes + 1 de
+> noble = `+3`.
+
+![Deux attaques à égalité sur Terrepierre, tracées sur la carte](/rules/fr/combat-tie.webp)
+
+> **Exemple (deux attaques à égalité).** Terrepierre est vide. Rouge ordonne `GFO A TPR` (1 troupe de
+> Grangefort) avec le soutien `BFL S GFO - TPR` (1 troupe de Bléfort) :
+> l'attaque pèse 1 + 1 = **2**. Bleu ordonne `VLP A TPR` (2 troupes de
+> Vergerlong) : **2** aussi. Aucun noble n'est présent. Égalité : personne
+> n'entre à Terrepierre, les armées restent sur place.
+
+
+<a id="rules-borders"></a>
 
 ### Les frontières
 
@@ -244,82 +335,113 @@ décide ce qui la traverse :
 | Montagnes | non | non | non |
 
 - **L'attaque** (`A`) ne passe que par une frontière simple.
-- **Le soutien** passe aussi par un marais. Il vaut pour les soutiens, mais
-  aussi pour la retraite, le ravitaillement, le
-  recrutement d'une troupe, la protection contre la peste, les moulins et les
-  fiefs : un fief ne s'étend ni à travers un lac ni à travers des montagnes.
+- **Le soutien** passe aussi par un marais : c'est l'adjacence par défaut, qui
+  vaut aussi pour la retraite, le ravitaillement, le recrutement d'une troupe,
+  la protection contre la peste, les moulins et les fiefs (un fief ne s'étend ni
+  à travers un lac ni à travers des montagnes).
 - **La manœuvre** (`M`) est la seule à traverser un lac.
 - Deux territoires qui ne se touchent que par un point sont reliés par un lac
-  (seule la manœuvre le traverse : un raccourci) ou par des montagnes (rien ne
-  passe).
+  (seule la manœuvre le traverse : ils sont voisins pour elle, un raccourci) ou
+  par des montagnes (rien ne passe). Une icône isolée marque ce point.
 
 Dans la suite, « voisin » désigne un territoire joint par le soutien (frontière
 simple ou marais) ; l'attaque et la manœuvre précisent leur propre voisinage.
 
 ### Qui l'emporte
 
-Une case ne porte jamais qu'une seule armée. Sa **force** se calcule ainsi :
+La **force** d'une armée, en attaque comme en défense, est la somme de :
 
-- sa **taille** en troupes ;
-- **+{{noble_command_bonus}}** si un de tes nobles libres est sur sa case ;
-- **+ chaque soutien**, qui pèse la taille de l'armée qui soutient (avec le
-  même bonus de noble) ;
-- en défense seulement, **+{{castle_defense_bonus}}** pour un château ou un
-  village fortifié actif, et **+{{city_defense_bonus}}** pour une cité, le
-  château d'une capitale de fief.
+- sa taille en troupes ;
+- **+{{noble_command_bonus}}** si un noble libre de la maison l'accompagne ;
+- la taille de chaque armée qui la soutient (bonus de noble compris) ;
+- en attaque seulement, les troupes [sacrifiées](#rules-sacrifice) ;
+- en défense seulement, **+{{castle_defense_bonus}}** avec un château ou un
+  village fortifié actif, **+{{city_defense_bonus}}** avec une cité (le
+  château d'une capitale de fief).
 
-**La plus forte l'emporte, à condition d'être seule en tête.** Une égalité au
-sommet produit un statu quo : personne n'entre.
+La plus forte l'emporte si elle est seule en tête. En cas d'égalité, **avantage
+à la défense** : l'armée attaquante reste sur place. L'armée vaincue est
+**délogée** : elle bat en retraite (voir ci-dessous) et l'attaquante entre sur
+sa case.
 
+> **Exemple (victoire de l'attaque).** À Grangefort, l'attaque pèse 2 troupes,
+> plus 1 de noble, plus 3 de soutien : **6**. À Terrepierre, la défense pèse
+> 2 troupes, plus 3 de soutien : **5**. L'attaque l'emporte : l'armée de
+> Terrepierre est délogée et l'armée de Grangefort y entre.
+
+> **Exemple (égalité).** Si le noble de Bléfort est absent, son soutien ne
+> vaut plus que `+2` et l'attaque pèse 5, comme la défense : avantage à la
+> défense, l'armée de Grangefort reste sur place.
+
+
+- Plusieurs attaques à égalité sur une même case : aucune n'y entre.
 - Deux armées qui s'attaquent mutuellement : la plus forte déloge l'autre.
 - Des attaques en cercle (A→B, B→C, C→A) réussissent toutes si rien ne s'y
   oppose.
-- Une attaque contre ta propre armée qui reste en place se résout comme
-  n'importe quelle autre : si elle est strictement la plus forte, l'armée
-  attaquée est délogée et bat en retraite. Deux de tes armées qui s'attaquent
-  mutuellement échouent toutes les deux.
+- Attaquer sa propre armée est un combat comme un autre.
+- Une armée qui entre sur une case l'**occupe** : voir [Contrôle et
+  occupation](#rules-control).
+
+<a id="rules-sacrifice"></a>
+
+### Sacrifier des troupes
+
+Une armée commandée par un noble libre peut **parier** `n` troupes de plus sur
+son attaque (`GFO A TPR 2`), au plus la taille de l'armée.
+
+- La mise s'ajoute à la force de l'attaque, mais pas à celle de ses soutiens.
+- Si l'attaque échoue (égalité comprise), les `n` troupes sont perdues.
+- Si elle l'emporte, on ne perd que les troupes qu'il fallait pour vaincre, au
+  plus `n` : aucune si l'attaque l'aurait emporté sans la mise.
+- Une armée réduite à zéro troupe disparaît. Son noble est capturé par l'armée
+  attaquée si elle tient sa case et porte un noble ; sinon il meurt.
+
+> **Exemple.** Sans le soutien de Bléfort, l'attaque de Grangefort ne pèse que
+> 2 troupes + 1 de noble = 3, contre 5. Avec `GFO A TPR 2`, elle pèse 5, à
+> égalité avec la défense : elle échoue, les 2 troupes sacrifiées sont perdues et
+> l'armée disparaît. Terrepierre n'ayant pas de noble pour le capturer, le noble
+> de Grangefort meurt.
 
 ### Battre en retraite
 
-L'armée vaincue recule en entier vers une case voisine, dans cet ordre de
-préférence :
+Une armée **délogée**, chassée de sa case par une attaque victorieuse, recule
+en entier vers une case voisine. Une attaque qui échoue ne bouge pas. Le choix
+du territoire de retraite suit la logique suivante :
 
-1. une case vide **ancrée** chez toi : un membre de l'un de tes fiefs, ou ta
-   capitale ;
-2. une autre case vide, sans château actif, qui n'a pas été attaquée ce
-   tour ;
-3. une de tes armées voisines, qui l'absorbe : l'armée hôte gagne `N − 1`
-   troupes (1 si l'armée vaincue n'en compte qu'une), donc une troupe se perd
-   dans la fusion. Les armées qui ne sont pas affamées passent en premier,
-   puis la plus petite.
+1. une case vide contrôlée par le joueur (membre de l'un de ses fiefs, ou sa
+   capitale), même si elle est attaquée ce tour ;
+2. une autre case vide, sans château actif, non attaquée ce tour ;
+3. une armée voisine du même joueur, qui absorbe l'armée délogée. On choisit
+   d'abord parmi les armées non affamées, puis la plus petite. La taille des armées 
+   s'aditionne, moins une troupe qui se perds dans la fusion.
 
-Sans destination possible, l'armée est **détruite**. Ses nobles sont alors
-capturés par l'armée ennemie présente, et deviennent ses otages.
+Sans destination possible, l'armée est **détruite**. Les départages sont en
+[annexe C](#rules-retreats).
 
-> **Astuce.** Un fief offre toujours un repli sûr, même sur une case
-> combattue ce tour-ci. Les tie-breaks complets sont en annexe C.
+> **À noter.** Tous les combats du tour sont résolus en même temps, retraites
+> comprises. Deux armées délogées dont la seule issue est la même case vide sont
+> donc détruites si elles appartiennent à des joueurs différents.
 
-### Contrôle et occupation
+### Les nobles et les armées
 
-- **Hors fief, le contrôle est éphémère.** Une case est à toi tant qu'une de
-  tes armées y stationne. Dès qu'elle part, la case redevient neutre.
-- **Un fief est solide.** Ses membres restent à toi même si une armée ennemie
-  s'y arrête : elle les **occupe** sans les prendre. Seule la conquête de la
-  **capitale du fief** fait tomber tout le fief d'un coup, et seule une armée
-  qui porte un **noble libre** la conquiert (voir « Les fiefs »). Une armée
-  sans noble occupe la capitale sans la prendre.
-- **Une case occupée par l'ennemi** coupe ta grille de ravitaillement et
-  n'accepte aucun investissement d'hiver. Ses stocks restent sur place : tu n'y
-  as plus accès, l'occupant peut les consommer. Dans un fief, elle ne verse
-  plus de rente.
-- **Ta capitale** reste à toi, même vide.
+Un noble accompagne toujours une armée, qui lui sert d'escorte et qu'il suit
+dans tous ses mouvements. Un noble libre apporte à l'armée qui l'accompagne :
 
-### Les nobles au combat
+- **+{{noble_command_bonus}}** de force ;
+- la possibilité de [sacrifier des troupes](#rules-sacrifice) à l'attaque ;
+- la possibilité de conquérir la capitale d'un fief (voir
+  [« Les fiefs »](#rules-fiefs)).
 
-Les nobles suivent leur armée dans tous ses mouvements. Ils ne comptent ni
-dans les pertes ni dans le ravitaillement. Le bonus de commandement ne vient
-que d'un noble **présent** sur la case : commander à distance n'en donne
-aucun.
+Ces avantages ne se cumulent pas : plusieurs nobles sur une même armée ne les
+donnent qu'une fois. Certains nobles en offrent d'autres par leurs dignités
+(voir [« Les dignités »](#rules-dignities)). Les nobles ne comptent ni dans les
+pertes ni dans le ravitaillement.
+
+Quand une armée est **détruite**, ses nobles sont capturés et deviennent les
+otages de l'armée d'un autre joueur qui tient la case ; sinon, ils meurent.
+
+Un noble peut envoyer des ordres à n'importe quelle armée de son joueur
+(section 2), mais seul celui qui l'accompagne lui donne le bonus.
 
 ---
 
@@ -328,7 +450,8 @@ aucun.
 ### Le coût d'une armée
 
 Le ravitaillement est calculé **à la fin de chaque saison d'action**, jamais
-en hiver. Une armée de `N` troupes demande `{{cost_base}}^(N − 1)` rations :
+en hiver. Une troupe seule demande une ration, et chaque troupe supplémentaire
+double le besoin :
 
 | Taille | 1 | 2 | 3 | 4 | 5 |
 |---|---:|---:|---:|---:|---:|
@@ -336,64 +459,72 @@ en hiver. Une armée de `N` troupes demande `{{cost_base}}^(N − 1)` rations :
 
 ### D'où vient la nourriture
 
+<a id="rules-supply-network"></a>
+
 1. **Le terrain de la case** nourrit l'armée qui s'y trouve : plaine
    {{ration_terrain.plain}}, forêt {{ration_terrain.forest}}, colline
    {{ration_terrain.hill}}, montagne {{ration_terrain.mountain}}, marécage
    {{ration_terrain.swamp}}.
-2. **Le reste vient de ta grille.** Ta grille est l'ensemble de tes
-   **nœuds** (châteaux et villages actifs, dépôts de vivres, capitale hors fief)
-   reliés entre eux. Un territoire nu ou qui ne porte qu'un moulin n'est pas un
-   nœud. Une armée n'est jamais un nœud. Deux nœuds sont reliés par une chaîne
-   d'au plus **{{supply_range}} cases** de territoires adjacents, quel que soit
-   leur contrôleur. Seul un territoire occupé par une armée qui n'est pas la
-   tienne (armée d'un autre joueur ou armée neutre) coupe la chaîne, et la même
-   armée arrête la portée. Une armée située à
-   **{{supply_range}} cases** ou moins d'un nœud puise dans **tous les stocks de
-   la grille**, du plus proche au plus lointain ; la portée est la même depuis
-   chaque nœud. Un nœud que l'ennemi occupe reste ton nœud, mais n'appartient
-   plus à aucune grille ; un château, un village ou un dépôt que l'une de tes armées occupe en terre ennemie est aussi un nœud à toi. Une armée mange d'abord le stock de la case
-   qu'elle contrôle.
+2. **Le reste vient de la grille de ravitaillement.** Elle relie les points de
+   ravitaillement d'un joueur (châteaux et villages actifs, dépôts de vivres,
+   capitale hors fief) distants d'au plus **{{supply_range}} cases**. Une armée
+   située à **{{supply_range}} cases** ou moins de l'un d'eux puise dans **tous
+   les stocks de la grille**, du plus proche au plus lointain. Une armée
+   adverse ou neutre coupe la liaison et arrête la portée ; un point occupé par
+   l'ennemi sort de la grille, alors qu'un château, un village ou un dépôt
+   qu'une armée occupe en terre ennemie rejoint celle de son occupant. Une armée
+   mange d'abord le stock de la case qu'elle occupe.
 
-![Fiche d'un territoire : ressources, armée, nobles présents](/rules/fr/territory.webp)
+![Un fief dont la grille est coupée par une armée ennemie : une armée est ravitaillée, l'autre s'affame](/rules/fr/territory.webp)
 
-Sélectionne une armée ou une source pour voir sa ligne ou sa zone de
-ravitaillement. Les calques « Grille » et « Lignes de ravitaillement » de la
-légende montrent la grille de chaque joueur et, pour chaque armée, d'où vient sa
-ration ; la ligne, en points, finit sur l'icône de l'armée : les points pleins disent que l'armée est ravitaillée, les points creux qu'elle manque de rations (pastille « reçu/demandé » en rouge et pain barré), des points gris fins qu'elle n'a pas besoin de ravitaillement, et une ligne coupée est interrompue de part et d'autre de l'armée adverse, avec une barre à chaque bout. La couleur ne désigne que la maison. Le résumé du trésor affiche le risque de famine prévu.
+*Calques « Grille » et « Lignes de ravitaillement ». Le fief rouge (BLA, FGR,
+SVT) a 12 R en stock à Sylveverte, de quoi nourrir l'armée de Vergers. Mais une
+armée bleue à Fougères coupe la grille (lien interrompu, avec une barre à chaque
+bout) : ces stocks sont hors de portée. Le château de Bléclair nourrit seul
+l'armée de Terrelongue (points pleins, `2/2`), mais pas celle de Vergers (points
+creux, pastille rouge au pain barré : 6 rations sur 14).*
+
+Un trait épais de la couleur d'une maison relie deux points de sa grille. Le
+résumé du trésor affiche le risque de famine prévu.
 
 ### Revenus et production
 
-- **Rente seigneuriale.** Chaque saison d'action, un territoire de ton fief
-  rapporte {{seigneurial_rent}} R, +1 R s'il porte un village, +1 R s'il est la
-  capitale du fief. Elle est versée directement **sur la capitale du fief** :
-  on ne peut pas l'intercepter. Un territoire de fief occupé par l'ennemi ne
-  verse aucune rente tant que l'occupation dure ; si un adversaire occupe la
-  **capitale du fief**, la rente de tout le fief est perdue. Elle est doublée
-  par la taxe seigneuriale et par une Récolte abondante, supprimée par la
-  calamité Mauvaise récolte.
-- **Revenu d'occupation.** Un territoire occupé par une de tes armées rapporte
-  {{seigneurial_rent}} R (+1 R s'il porte un village) à ta capitale, **si un de
-  tes nobles** est présent sur la case. Il vaut aussi pour un territoire de
-  fief adverse ou une capitale ennemie que tu occupes ; il ne s'ajoute pas à la
-  rente d'un territoire de ton propre fief. Ta capitale hors fief rapporte sans
-  noble tant qu'aucune armée adverse ne l'occupe. Il n'est pas doublé par la
-  taxe ; il est doublé par une Récolte abondante et supprimé par la calamité
-  Mauvaise récolte.
-- **Production.** Villages et moulins produisent chaque saison d'action, **dans
-  leur propre stock**, sans rejoindre aucune capitale. Elle est doublée par
-  le Beau temps et supprimée par la calamité Mauvais temps. Les stocks font
-  partie de la production : ils ne se déplacent que pour nourrir une armée, par
-  un ordre de transfert (`T`) ou en hiver. Quand une armée occupe un territoire,
-  elle peut consommer ou expédier le stock qui s'y trouve, quel qu'en soit le
-  propriétaire ; il ne migre pas en hiver, et le propriétaire du territoire n'y
-  a plus accès tant que l'occupation dure.
-  - **Villages.** Un village a un niveau de 0 (ruine) à {{village_max_level}}.
-    Il produit {{village_production}} R par niveau.
-  - **Moulins.** Un moulin de niveau `N` produit `N` R. Il verse sa production
-    au village le plus proche, sinon au château le plus proche, **hors ruines**,
-    à moins de {{supply_range}} cases, à condition qu'il soit de même allégeance
-    (à toi, ou neutre pour un moulin neutre). Sinon il la garde sur sa propre
-    case. La dîme la détourne.
+- **Rente seigneuriale** (territoires de fief) :
+  - Chaque saison d'action, un territoire de fief rapporte
+    {{seigneurial_rent}} R, +1 R avec un village, +1 R pour la capitale du fief.
+  - Elle est versée directement sur la capitale du fief : on ne peut pas
+    l'intercepter.
+  - Un territoire occupé par l'ennemi ne verse rien ; si la capitale du fief
+    est occupée, la rente de tout le fief est perdue.
+  - La [taxe seigneuriale](#rules-bonus-cards) la double pour un fief.
+  - Une carte [Récolte abondante](#rules-bonus-cards) double les revenus des
+    territoires du fief sur la région concernée.
+  - La calamité [Mauvaise récolte](#rules-calamities) supprime les revenus des
+    territoires du fief sur la région concernée.
+- **Revenu d'occupation** (territoires occupés) :
+  - Un territoire occupé par une armée rapporte {{seigneurial_rent}} R (+1 R
+    avec un village) à la capitale de son occupant, si un noble de celui-ci est
+    présent sur la case.
+  - Il vaut aussi pour un territoire de fief adverse ou une capitale ennemie,
+    mais ne s'ajoute pas à la rente d'un fief du même joueur.
+  - La capitale d'un joueur hors fief rapporte sans noble tant qu'aucune armée
+    ennemie ne l'occupe.
+  - Il est doublé par la [Récolte abondante](#rules-bonus-cards) et supprimé par
+    la [Mauvaise récolte](#rules-calamities), mais la taxe ne le double pas.
+- **Production** (villages et moulins) :
+  - Chacun produit chaque saison d'action dans son propre stock, sans rejoindre
+    aucune capitale. La production est doublée par le [Beau temps](#rules-bonus-cards)
+    et supprimée par le [Mauvais temps](#rules-calamities).
+  - Les stocks ne bougent que pour nourrir une armée : par un transfert (`T`)
+    ou en hiver.
+  - Une armée qui occupe un territoire peut consommer ou expédier le stock qui
+    s'y trouve, quel qu'en soit le propriétaire, qui n'y a plus accès.
+  - **Village** : niveau de 0 (ruine) à {{village_max_level}}, il produit
+    {{village_production}} R par niveau.
+  - **Moulin** de niveau `N` : il produit `N` R, versés au village le plus
+    proche, sinon au château le plus proche (hors ruines, à moins de
+    {{supply_range}} cases, de même allégeance : au même joueur, ou neutre pour
+    un moulin neutre), sinon gardés sur place. La dîme les détourne.
 
 ### La famine
 
@@ -404,23 +535,24 @@ aurait pu nourrir. Une armée affamée :
 - se défend à la force `s − 1`, sans bonus de noble ;
 - **ne peut ni attaquer, ni soutenir, ni transférer** (elle peut recevoir un
   transfert) ;
-- peut être visée par une carte Révolte (section 8).
+- peut être visée par une carte Révolte (section 10).
 
 Si elle a encore faim au ravitaillement suivant, elle pille d'abord
 l'infrastructure de sa case. Si ce n'est pas assez, elle **perd des troupes**
 jusqu'à revenir à `s`. À `s = 0`, elle disparaît et ses nobles meurent avec
 elle.
 
-> **Bon à savoir.** Tu as toujours une saison complète pour réagir :
-> rapproche l'armée d'une source, divise-la, ou envoie-lui des vivres. Les
+> **Bon à savoir.** On a toujours une saison complète pour réagir :
+> rapprocher l'armée d'une source, la diviser, ou lui envoyer des vivres. Les
 > groupes nés d'une manœuvre restent affamés jusqu'au ravitaillement
 > suivant, mais chacun, plus petit, se nourrit plus facilement.
 
+<a id="rules-pillage"></a>
+
 ### Infrastructures et pillage
 
-Une case porte une seule infrastructure. Un château, un village fortifié et un
-dépôt de vivres ne fonctionnent que s'ils sont **actifs** : membres d'un fief,
-capitale d'un joueur, ou tenus par une armée. Sinon ils sont **inertes**.
+Une case porte une seule infrastructure, active ou inerte (voir
+[Les infrastructures](#rules-infrastructures)).
 
 | Infrastructure | Rôle | Si elle est pillée |
 |---|---|---|
@@ -435,210 +567,237 @@ infrastructure pillée s'ajoute au butin du pilleur.
 
 ---
 
+<a id="rules-winter"></a>
+
 ## 5. L'hiver : bâtir et investir
 
-![Le panneau des ordres d'hiver](/rules/fr/winter.webp)
+### Les ordres d'hiver
 
-L'hiver, tu remplis une feuille d'ordres directs, sans chaîne. Les principaux
-investissements :
+L'hiver, chaque joueur remplit une feuille d'ordres directs, sans chaîne.
+L'interface propose des aides pour la plupart des ordres, mais on peut aussi les
+écrire à la main. Les principaux investissements (la liste complète est en
+[annexe B](#rules-winter-orders)) :
 
-| Pour… | Ordre | Coût |
+| Ordre | Description | Coût |
 |---|---|---|
-| Recruter une troupe | `R T XXX` | {{costs.troop}} R |
-| Licencier une troupe | `D T XXX` | gratuit |
-| Construire ou améliorer un moulin | `C M XXX` | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} R |
-| Construire un château, ou fortifier un village | `C C XXX` | {{costs.castle}} R |
-| Construire un dépôt de vivres | `C D XXX` | {{costs.supply_depot}} R |
-| Fonder un fief | `T F NNN XXX YYY ZZZ…` | {{costs.fief_per_territory}} R par territoire |
-| Scinder un fief | `T F NNN XXX YYY ZZZ…` sur des territoires d'un de tes fiefs | {{costs.split_per_territory}} R par territoire détaché |
-| Annexer un territoire à un fief | `T X NNN XXX YYY` | {{costs.annex_per_territory}} R |
-| Monter un fief d'un rang | `T R NNN XXX` | {{costs.rank_per_territory}} R par territoire |
-| Renoncer à une prétention | `T C HHH` | gratuit |
-| Renoncer à un titre exilé ou usurpé | `T D NNN XXX` | gratuit |
-| Désigner ta capitale | `E C XXX` | gratuit |
-| Envoyer des R à un autre joueur | `G XXX YYY N` | gratuit |
+| `R T XXX` | **Recruter une troupe.** | {{costs.troop}} R |
+| `D T XXX` | **Licencier une troupe.** | gratuit |
+| `C M XXX` | **Moulin.** Construit ou améliore un moulin. | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} R |
+| `C C XXX` | **Château.** Construit un château, ou fortifie un village. | {{costs.castle}} R |
+| `C D XXX` | **Dépôt de vivres.** | {{costs.supply_depot}} R |
+| `T F NNN XXX YYY ZZZ…` | **Fonder un fief**, ou le **scinder** sur des territoires d'un de ses fiefs. | {{costs.fief_per_territory}} R par territoire (scission : {{costs.split_per_territory}} R par territoire détaché) |
+| `T X NNN XXX YYY` | **Annexer** un territoire à un fief. | {{costs.annex_per_territory}} R |
+| `T R NNN XXX` | **Monter un fief d'un rang.** | {{costs.rank_per_territory}} R par territoire |
+| `T C HHH` | **Renoncer** à une prétention. | gratuit |
+| `T D NNN XXX` | **Renoncer** à un titre exilé ou usurpé. | gratuit |
+| `E C XXX` | **Désigner sa capitale.** | gratuit |
+| `G XXX YYY N` | **Donner** des R à un autre joueur. | gratuit |
 
-La liste complète est en annexe B. Ce qu'il faut savoir :
+- **Le paiement** se prend sur le stock de la case visée, puis sur les stocks de
+  la grille de ravitaillement qui atteint la cible, du plus proche au plus
+  lointain ; la dernière ressource d'un village ou d'un château n'est prise
+  qu'en dernier recours. Si le total ne suffit pas, ou si la cible est hors de
+  toute grille du joueur, l'ordre est refusé sans rien prélever.
+- **On ne bâtit que chez soi** : le territoire doit être contrôlé ou occupé par le joueur
+  et non occupé par l'ennemi.
+- **Les dons passent en premier.** Les R donnés n'arrivent qu'une fois tous les
+  dons payés : ils financent les dépenses de leur destinataire, mais ne peuvent
+  pas être redonnés le même hiver.
 
-- **On paie avec les stocks les plus proches de la cible.** Le coût est pris sur
-  le stock de la case visée, puis sur les sources de la grille qui porte
-  ou atteint la cible (avec ou sans capitale) par distance croissante ; un nœud
-  d'une autre grille ne paie rien, et un ordre de construction ou de recrutement
-  dont la cible est hors de toutes tes grilles est refusé. La
-  dernière ressource d'un village ou d'un château n'est prise qu'en dernier
-  recours. Si le total ne suffit pas, l'ordre est refusé sans rien prélever.
-- **On ne bâtit que chez soi.** Le territoire doit être contrôlé par toi, et
-  non occupé par l'ennemi.
-- **Les dons passent en premier.** Tous les ordres `G` sont payés avant les
-  autres ordres de gestion, et les R donnés n'arrivent qu'une fois tous les `G`
-  payés : un don finance les dépenses de son destinataire, mais ne peut pas
-  être redonné le même hiver.
-- **Les stocks rejoignent la capitale, puis fondent.** Chaque village et chaque
-  château hors capitale garde 1 R ; le reste part vers la capitale de son fief
-  (ou vers ta capitale hors fief) s'il est dans la même grille ; un château ou un
-  village que ta grille ne relie pas à sa capitale, ou un village en ruine, garde son stock. Le stock de la capitale est ensuite distribué,
-  1 R à la fois, aux châteaux, villages et dépôts vides de ta grille, du plus
-  proche au plus éloigné, pour que chacun garde une ressource (jusqu'à ce que la
-  capitale n'ait plus que 1 R). Chaque château, village, moulin et dépôt ne garde
-  enfin que son stock divisé par {{winter_stock_divisor}}, arrondi au supérieur
-  (5 R deviennent 3 R). Un territoire occupé par l'ennemi ne reçoit ni ne
-  rapatrie rien, pas plus qu'un nœud hors de la grille de la capitale.
-- **La carte montre la dépense.** Chaque stock débité porte une étiquette
-  `-X (Y)` (`X` R dépensées, `Y` numéro de la ligne d'ordre), et la feuille
-  d'ordres écrit `X/Y R dépensées · reste Y-X R en stock` ; deux sections repliables
-  détaillent qui paie chaque ligne et ce que devient chaque stock en fin d'hiver
-  (rapatriement, répartition, moitié arrondie au supérieur).
-- **La prospérité naît des pertes.** Chaque tranche de
-  {{prosperity_loss_threshold}} R perdue pendant l'hiver, sur toute la carte,
-  fait naître ou grandir un village près de là où le stock a été perdu.
-- **Le plafond de troupes borne ton armée.** Tu entretiens au plus
-  {{troop_cap.per_noble}} troupes par noble, plus {{troop_cap.per_territory}} par
-  territoire de tes fiefs ou de ta capitale (occupé ou non), plus un bonus par
-  fief selon son rang ({{troop_cap.fief_rank.barony}} pour une baronnie,
-  {{troop_cap.fief_rank.county}} pour un comté,
+![Quatre ordres d'hiver et leurs dépenses sur la carte](/rules/fr/winter.webp)
+
+*Calque des ordres d'hiver : deux recrutements (`R T BLA`, `R T TLP`), un moulin
+(`C M VER`) et un dépôt de vivres (`C D TLP`). Les étiquettes `-X (Y)` sur le
+stock de Bléclair indiquent ce que la ligne `Y` y prélève (`X` R). La feuille
+totalise la dépense, 8 R sur 40, et ce qu'il restera en stock.*
+
+<a id="rules-troop-cap"></a>
+
+### Plafond de troupes et démobilisation
+
+Le nombre de troupes qu'une maison peut entretenir est plafonné. Le plafond est
+la somme de :
+
+- {{troop_cap.per_noble}} troupes par noble de la maison (les otages comptent
+  pour leur maison, les nobles au cachot pour personne) ;
+- {{troop_cap.per_territory}} troupes par territoire de ses fiefs ou de sa
+  capitale, occupé ou non ;
+- un bonus par fief selon son rang : {{troop_cap.fief_rank.barony}} pour une
+  baronnie, {{troop_cap.fief_rank.county}} pour un comté,
   {{troop_cap.fief_rank.marquisate}} pour un marquisat,
-  {{troop_cap.fief_rank.duchy}} pour un duché), plus la garde du roi
-  ({{troop_cap.king_guard}}), de la reine ({{troop_cap.queen_guard}}) et du pape
-  ({{troop_cap.papal_guard}}) quand ta maison les possède et qu'ils ne sont pas
-  au cachot. Les otages comptent pour
-  leur maison, les nobles au cachot ne comptent pour personne ; une régente
-  cumule la garde de la reine et celle du roi. Une troupe de plus que le plafond
-  ne se recrute pas (`R T` est refusé, `troop_cap_reached`). Le compteur
-  `troupes/plafond` s'affiche dans la barre de trésorerie et sur la feuille
-  d'hiver, où il se met à jour pendant la saisie.
-- **Les troupes en trop sont marquées, puis disparaissent.** Si ton total
-  dépasse le plafond au début de l'hiver (un noble mort ou emprisonné, un fief
-  perdu), les troupes en excès sont marquées sur la carte, visibles de tous. Tu
-  peux relever le plafond pendant l'hiver (recruter un noble avec `R N`, fonder ou
-  annexer un territoire, jouer une dignité royale ou papale) ou licencier toi-même
-  avec `D T XXX` (une ligne par troupe, sans remboursement ; la dernière troupe
-  d'une armée commandée par un noble libre ne se licencie pas) : tu peux ainsi
-  licencier d'un côté puis recruter de l'autre, dans l'ordre de la feuille. Sur
-  la carte, la pastille « −n » d'une armée suit ta feuille (ce qui serait encore
-  démobilisé), une pastille « +X » ou « −X » résume les recrutements et
-  licenciements d'un territoire, et la feuille liste les armées concernées. À la
-  fin de l'hiver, les troupes encore en excès disparaissent, sans devenir
-  neutres. On les prend dans cet ordre : d'abord les armées sans noble, les plus
-  éloignées de ta grille de ravitaillement d'abord, puis les plus éloignées de la
-  capitale de leur fief, puis de ta capitale, puis par trigramme du territoire ;
-  les armées commandées par un noble ne viennent qu'ensuite et gardent toujours une
-  troupe.
+  {{troop_cap.fief_rank.duchy}} pour un duché ;
+- la garde du roi ({{troop_cap.king_guard}}), de la reine
+  ({{troop_cap.queen_guard}}) et du pape ({{troop_cap.papal_guard}}), quand la
+  maison les possède et qu'ils ne sont pas au cachot (une régente cumule la garde
+  de la reine et celle du roi).
 
-Les candidatures aux élections ne se déclarent pas sur la feuille d'hiver mais
-pendant l'appel aux candidatures, qui la précède (section 1). L'hiver ne reçoit
-que les votes : une ligne `K` y est refusée.
+Une troupe au-delà du plafond ne se recrute pas. Celles qui le dépassent au
+début de l'hiver disparaissent à la fin, sauf si la maison relève le plafond ou
+licencie elle-même (`D T XXX`).
+
+![La feuille d'hiver et la carte face à un plafond de troupes dépassé](/rules/fr/troop-cap.webp)
+
+*La feuille d'hiver affiche `troupes/plafond` : ici 15/10, avec un licenciement
+déjà écrit (`D T VER`, pastille « −1 » sur Vergers), donc 5 troupes
+disparaîtraient encore à la fin de l'hiver. La pastille « −n » d'une armée
+(« −4 » à Vergers, « −1 » à Terrelongue) montre ce qui serait démobilisé : les
+armées sans noble d'abord, les plus éloignées de la grille de ravitaillement en
+premier. Une armée commandée par un noble garde toujours une troupe.*
+
+### Les élections
+
+L'hiver sert aussi à voter dans les élections lorsque des candidats se sont
+déclarés : voir la [section 9](#rules-church).
+
+### La résolution de l'hiver
 
 Les ordres d'hiver se résolvent par étapes, dans un ordre fixe : sanctions du
 pape, ordres royaux, gestion, enquêtes et procès déposés, dissolutions,
 mariages, élections, investiture, fin d'hiver, puis les jugements et les
-assassinats. Le détail est en annexe B.
+assassinats. Le détail est en [annexe B](#rules-winter-orders).
+
+<a id="rules-winter-stocks"></a>
+
+### La conservation des stocks
+
+La fin d'hiver réduit les stocks en trois temps :
+
+1. **Rapatriement.** Chaque village et chaque château hors capitale garde 1 R ;
+   le reste rejoint la capitale de son fief (ou la capitale de la maison hors
+   fief) s'il est relié par la grille. Un point que la grille ne relie pas à sa
+   capitale, et un village en ruine, gardent leur stock.
+2. **Répartition.** Le stock de la capitale est distribué, 1 R à la fois, aux
+   châteaux, villages et dépôts vides de la grille, du plus proche au plus
+   éloigné, jusqu'à ce que chacun garde une ressource ou que la capitale n'ait
+   plus que 1 R.
+3. **Conservation.** Chaque château, village, moulin et dépôt ne garde que son
+   stock divisé par {{winter_stock_divisor}}, arrondi au supérieur (5 R
+   deviennent 3 R). Ce qui est perdu nourrit la [prospérité](#rules-prosperity).
+
+Un territoire occupé par l'ennemi ne reçoit ni ne rapatrie rien, pas plus qu'un
+point de ravitaillement hors de la grille de la capitale.
+
+<a id="rules-prosperity"></a>
+
+### La prospérité
+
+Chaque tranche de {{prosperity_loss_threshold}} R perdue pendant l'hiver, sur
+toute la carte, fait naître ou grandir un village près de là où le stock a été
+perdu.
 
 ---
 
-## 6. Nobles, fiefs et couronne
+## 6. Nobles, mariages et dignités
 
 <a id="rules-noble-deck"></a>
 
 ### Le deck de nobles
 
 Les nobles se piochent dans un **deck commun** à tous les joueurs, qui mêle
-des cartes de noble (un prénom, un sexe) et des cartes de dignité.
+des cartes de noble (un prénom, un sexe) et des cartes de dignité (voir
+[Les cartes](#rules-hand)).
 
-- **Piocher** : `T N`, une fois par tour d'action (dans le champ des cartes
-  spéciales).
-- **Recruter** : `R N CCC XXX` fait apparaître le noble de la carte `CCC` sur
-  `XXX`, qui doit être un château ou un village à toi, avec une de tes armées.
-  Le noble peut donner des ordres à partir de la saison suivante. Il arrive
-  avec l'armée : si cette armée reçoit un ordre de déplacement (manœuvre
-  comprise) la même saison, le noble la suit, selon ses marqueurs de noble
-  s'il en a, sinon jusqu'au dernier territoire de la manœuvre. Avec
-  `R N CCC XXX EON`, tu joues en même temps la carte D'Éon :
-  `CCC` doit être une dame, qui apparaît sous une identité masculine (voir
-  « Les dignités »).
-- **Plafond** : tu possèdes au plus {{noble_limit}} nobles vivants. Chaque
-  bâtard relève ce plafond de 1, jusqu'à {{noble_limit_max}}.
-- **Main** : {{special_orders.hand_limit}} cartes au plus, tous decks
-  confondus. `D C CCC` défausse une carte.
+| Ordre | Description | Coût |
+|---|---|---|
+| `T N` | **Piocher** une carte de noble, une fois par tour, tant que la main n'est pas pleine. | gratuit |
+| `R N CCC XXX` | **Recruter** le noble de la carte `CCC` sur `XXX`, un château ou un village du joueur où se trouve l'une de ses armées. Il donne des ordres dès la saison suivante. Il arrive avec l'armée : si elle reçoit un ordre de déplacement (manœuvre comprise) la même saison, il la suit, selon ses marqueurs de noble s'il en a, sinon jusqu'au dernier territoire de la manœuvre. | gratuit |
+| `R N CCC XXX EON` | **Recruter une dame sous identité masculine**, en jouant en même temps la carte D'Éon : `CCC` doit être une dame (voir [Les dignités](#rules-dignities)). | gratuit |
+| `D C CCC` | **Défausser** une carte de la main. | gratuit |
 
-Les cartes de noble (`R N`), de prétention (`C N`) et de dignité (`D N`) se
-jouent en toute saison : au printemps, en été et en automne, tu les écris dans
+Un joueur possède au plus {{noble_limit}} nobles vivants ; chaque bâtard relève
+ce plafond de 1, jusqu'à {{noble_limit_max}}.
+
+Les cartes de noble (`R N`), de prétention (`C N`) et de dignité (`D N`) se
+jouent en toute saison : au printemps, en été et en automne, on les écrit dans
 la zone des ordres spéciaux ; en hiver, sur la feuille d'hiver. Elles prennent
 effet au début du tour, avant les mouvements.
 
 ### Otages et prisonniers
 
-Un noble capturé devient **otage** de l'armée qui l'a pris. Un bâtard va
-directement au **donjon**. En hiver, le geôlier peut basculer un prisonnier
-entre otage et donjon (`O N` / `P N`), le céder ou le rendre (`H N`).
+Un noble capturé est détenu par le joueur dont l'armée l'a pris, soit comme
+**otage**, soit au **donjon**. Le geôlier choisit, et peut changer d'avis chaque hiver.
 
 - Un **otage** peut toujours émettre une chaîne pour son joueur, mais son
   geôlier la lit.
-- Au **donjon**, il ne commande rien, et ses dignités et ses titres
-  religieux sont suspendus.
+- Au **donjon**, rien n'est commandé : les dignités et les titres religieux du
+  prisonnier sont suspendus.
 
-### Les fiefs
+Un noble capturé devient otage par défaut ; seul le **bâtard** va directement au
+donjon.
 
-Un **fief** se fonde l'hiver avec `T F` : au moins 3 territoires contrôlés et
-contigus, dont le premier, la **capitale**, porte un château. Son titre suit
-sa taille : **baronnie** (3), **comté** (4), **marquisat** (5), **duché** (6
-et plus). Le château de la capitale devient une **cité**.
+Ces ordres d'hiver gèrent les prisonniers, et un noble libre peut aussi être
+confié à un autre joueur :
 
-- Un fief vaut **1 point d'influence**, quel que soit son rang.
-- Ses membres restent à toi même occupés. Seule la conquête de sa capitale le
-  fait tomber (section 3).
-- Tu l'agrandis avec `T X` et le fais monter d'un rang avec `T R`, une fois
-  par hiver.
-- Tu peux le **scinder** avec `T F NNN XXX YYY ZZZ…` : le groupe détaché
-  (3 territoires connexes ou plus, à l'exclusion de la capitale du fief) forme
-  un nouveau fief dont `XXX`, un château, devient la capitale (une cité), pour
-  {{costs.split_per_territory}} R par territoire détaché. Le nouveau fief doit
-  avoir un titre strictement inférieur à celui du fief d'origine (un comté
-  donne un fief de 3 territoires, un marquisat de 3 ou 4, un duché de 3 à 5),
-  et le fief d'origine garde au moins 3 territoires connexes. Le titre du fief
-  d'origine ne change pas.
-- Si son titulaire meurt, le fief devient **vacant** et reste à ton joueur.
-  Il produit et compte toujours. Désigne un nouveau titulaire avec `T A`,
-  sinon le premier noble de ta lignée le reçoit en fin d'hiver. Un fief vacant
-  conquis passe au conquérant, toujours vacant.
-
-**Conquérir un fief.** Seule une armée qui porte un **noble libre** (ni otage ni
-prisonnier) prend la capitale d'un fief ; sans noble, elle l'occupe. Le fief
-passe tout entier à son joueur : le noble devient **usurpateur** et l'ancien
-titulaire **exilé**, dont le titre est sans effet. Reprendre la capitale
-avec une armée, noble ou non, restaure l'exilé. `T D NNN XXX` renonce
-gratuitement à un titre exilé ou usurpé. Détails dans la FAQ.
-
-**La ligne de succession** est l'ordre de recrutement de tes nobles, les
-bâtards toujours en dernier. Un noble ne reçoit un titre que si les nobles
-**du même sexe** placés avant lui détiennent déjà un titre au moins
-équivalent. Le clergé ne bloque personne.
+| Ordre | Description | Coût |
+|---|---|---|
+| `O N NNN` | **Otage** : place le prisonnier `NNN` en otage. | gratuit |
+| `P N NNN` | **Donjon** : place le prisonnier `NNN` au donjon. | gratuit |
+| `H N NNN XXX [O\|P]` | **Remettre** le noble `NNN` à l'armée d'un autre joueur présente sur `XXX`, sans que celui-ci ait à l'accepter. Un prisonnier garde son statut, et est libéré si l'armée est celle de son propriétaire : c'est ainsi qu'on le rend. L'un de ses nobles libres devient otage de cet autre joueur, un gage utile pour négocier, un mariage par exemple. L'option `O` ou `P` impose le statut otage ou donjon ; sans elle, le statut est conservé. | gratuit |
 
 ### Mariages et alliances
 
-![L'arbre de lignée et alliances](/rules/fr/lineage.webp)
-
 Deux nobles libres et célibataires, de sexe différent et de deux joueurs
-différents, se marient l'hiver si **chaque joueur** écrit l'ordre :
-`M N NNN MMM` d'un côté, `M N MMM NNN` de l'autre. Sans réciproque, le
-mariage est refusé.
+différents, se marient l'hiver si **chaque joueur** écrit l'ordre réciproque. Sans
+réciproque, le mariage est refusé.
+
+| Ordre | Description | Coût |
+|---|---|---|
+| `M N NNN MMM` | **Marier** son noble `NNN` au noble `MMM` d'un autre joueur. Il faut que l'autre joueur écrive `M N MMM NNN` le même hiver. | gratuit |
 
 Un évêque, un cardinal ou le pape ne peut pas se marier tant qu'il garde son
 titre. Les mariages se concluent avant les élections : un homme à la fois
 fiancé (ordre réciproque) et candidat est marié d'abord, sa candidature est
 écartée et les voix qui le soutenaient sont perdues.
 
-Chaque mariage a un **poids** : celui de l'époux le plus faible, d'après son
-rang dans la lignée et son titre, plus 1 pour chaque autre mariage entre les
-deux mêmes maisons.
+Chaque mariage a un **poids** : celui de l'époux le plus faible, plus
+{{alliance.density_bonus}} pour chaque autre mariage entre les deux mêmes
+maisons. Le poids d'un noble additionne :
 
-- **Le mariage de tête** est celui de plus grand poids pour les deux
-  maisons. Il forme une **alliance complète** : les deux scores
-  s'additionnent pour une **victoire commune**, mais aucune des deux maisons
-  ne peut gagner seule.
-- **Les autres mariages** sont des **mariages d'influence** : chaque maison
-  gagne autant de points que les titres détenus par le conjoint de l'autre
-  maison : 1 par fief dont il est titulaire, +1 s'il est roi.
+- son **rang de succession** dans sa maison : {{alliance.succession_rank.first}}
+  pour le premier, {{alliance.succession_rank.second}} pour le deuxième,
+  {{alliance.succession_rank.other}} pour les suivants ;
+- le rang de son **plus haut titre** : baron {{alliance.title_rank.barony}},
+  comte {{alliance.title_rank.county}}, marquis {{alliance.title_rank.marquisate}},
+  duc {{alliance.title_rank.duchy}}, roi {{alliance.crown_rank}}.
+
+Les mariages se classent par poids, le plus ancien d'abord à égalité :
+
+- **Le mariage de tête** est le mieux classé pour ses deux maisons. Il sert à
+  **gagner ensemble** : il forme une **alliance complète**, dont les deux scores
+  s'additionnent pour une **victoire commune**. Aucune des deux maisons ne peut
+  plus gagner seule.
+- **Les autres mariages** sont des **mariages d'influence**. Entre alliés, ils
+  **renforcent l'alliance** : chaque mariage de plus entre les deux mêmes
+  maisons ajoute {{alliance.density_bonus}} au poids, si bien qu'un mariage avec
+  une autre famille a moins de chances de prendre la place du mariage de tête.
+  Avec une autre maison, ils **rapportent des points** : chaque maison gagne
+  autant de points que les titres détenus par le conjoint de l'autre maison
+  (1 par fief dont il est titulaire, +1 s'il est roi).
 - Le mariage d'un bâtard n'est pas une alliance.
+
+> **Exemple.** La maison bleue et la maison rouge sont unies par deux mariages :
+> Comte Baudouin (3<sup>e</sup> de sa maison) avec Comtesse Alix (5<sup>e</sup>), et Baron
+> Bertrand (4<sup>e</sup>) avec Baronne Aliénor (6<sup>e</sup>).
+>
+> - Baudouin et Alix pèsent chacun {{alliance.succession_rank.other}} +
+>   {{alliance.title_rank.county}} (rang de succession + comté) =
+>   {{alliance.weight_county}}. Le couple pèse {{alliance.weight_county}} +
+>   {{alliance.density_bonus}} (l'autre mariage) = **{{alliance.weight_head}}**.
+> - Bertrand et Aliénor pèsent chacun {{alliance.succession_rank.other}} +
+>   {{alliance.title_rank.barony}} (rang de succession + baronnie) =
+>   {{alliance.weight_barony}}. Le couple pèse {{alliance.weight_barony}} +
+>   {{alliance.density_bonus}} = **{{alliance.weight_second}}**.
+>
+> Le premier mariage est le mariage de tête des deux maisons ; le second est un
+> mariage d'influence. C'est l'époux le plus faible qui compte : sans titre,
+> Alix ne pèserait que {{alliance.succession_rank.other}}, le premier mariage
+> {{alliance.weight_untitled}} et le second deviendrait le mariage de tête.
+>
+> ![Deux mariages entre la maison bleue et la maison rouge, avec des titres simulés](/rules/fr/marriages.webp)
+>
+> *Simulation dans la vue « Lignée et alliances » : le mariage de tête porte
+> l'ornement doré, l'autre un simple cercle. Les titres (comtés et baronnies)
+> sont fondés en hypothèse.*
 
 La vue **Lignée et alliances** montre les familles, les mariages, les
 prétentions, et propose un simulateur de victoire.
@@ -647,27 +806,45 @@ prétentions, et propose un simulateur de victoire.
 
 ### Prétentions (Claims)
 
-Un de tes nobles recruté pendant un mariage entre l'un des tiens et le noble
-`CCC` d'un autre joueur peut réclamer les titres de `CCC` : `C N HHH CCC`, avec une
-carte de prétention (`CLM`). À la mort de `CCC`, ses fiefs passent au premier
-héritier vivant, du Claim le plus ancien au plus récent. Un Claim est public.
+Un noble recruté pendant un mariage entre l'un des nobles d'un joueur et un noble
+fieffé ou roi d'un autre joueur peut réclamer les titres de ce dernier, avec une
+carte de prétention (`CLM`). À la mort du noble visé, ses fiefs passent au
+premier héritier vivant, du Claim le plus ancien au plus récent. Un Claim est
+public.
 
-- Si la capitale du fief porte, à la mort de `CCC`, une armée avec un noble
+- Si la capitale du fief porte, à ce moment, une armée avec un noble
   libre (garnison de l'ancien propriétaire comprise), ce noble usurpe le fief et
   l'héritier reçoit le titre **exilé** ; sinon l'héritier devient titulaire.
-- `T C HHH` renonce gratuitement à un Claim : la carte retourne à la défausse.
-  Détails dans la FAQ.
+
+| Ordre | Description | Coût |
+|---|---|---|
+| `C N HHH CCC` | **Réclamer** les titres du noble `CCC` d'un autre joueur pour l'héritier `HHH`, avec une carte `CLM`. | gratuit |
+| `T C HHH` | **Renoncer** au Claim de l'héritier `HHH` : la carte retourne à la défausse. | gratuit |
+
+Détails en [annexe C](#rules-claims-details).
 
 <a id="rules-dignities"></a>
 
 ### Les dignités
 
-Une carte de dignité se joue avec `D N NNN CCC` sur n'importe quel noble, le
-tien ou un autre ; la carte D'Éon fait exception : elle se joue
-avec la carte de noble de la dame, au recrutement. Une dignité ne rapporte aucun point d'influence : elle vaut
-par ses effets.
+Une carte de dignité se joue sur n'importe quel noble, le sien ou celui d'un
+autre joueur ; la carte D'Éon fait exception : elle se joue avec la carte de
+noble de la dame, au recrutement. Une dignité ne rapporte aucun point
+d'influence : elle vaut par ses effets, de deux sortes :
 
-- **Le bâtard** (`BAS`) se joue sur tout noble. Il relève ton plafond de
+- **les effets permanents** : un bonus, une protection ou une information qui
+  tient tant que la dignité est portée (D'Arc, Châtelaine, Abbesse, Herboriste,
+  D'Éon, Correspondante, Espionne, Empoisonneuse) ;
+- **les ordres spéciaux** : un rituel par noble et par hiver (Astrologue,
+  Sorcière, Enchanteresse).
+
+| Ordre | Description | Coût |
+|---|---|---|
+| `D N NNN CCC` | **Conférer** la dignité de la carte `CCC` au noble `NNN` (`ABB` précise en plus une région). | gratuit |
+| `R N CCC XXX EON` | **Recruter** la dame de la carte `CCC` sous identité masculine, avec la dignité D'Éon (même ordre que le recrutement, voir [Le deck de nobles](#rules-noble-deck)). | gratuit |
+| `D A NNN CAL` · `D S NNN CAL` · `D E NNN CAL` | **Rituel** de l'Astrologue (raye une calamité annoncée), de la Sorcière (l'oriente vers sa région) ou de l'Enchanteresse (l'écarte de sa région) ; `CAL` est le type de la calamité. Un rituel par noble et par hiver. | gratuit |
+
+- **Le bâtard** (`BAS`) se joue sur tout noble. Il relève le plafond de
   nobles, ferme la ligne de succession, ne peut pas être roi, et son mariage
   n'est pas une alliance.
 - **Les dignités de dame** ne se jouent que sur une dame, qui en porte au plus
@@ -680,129 +857,316 @@ par ses effets.
 | Châtelaine | `CTL` | Libre | Dans un château, après chaque résolution, révèle la chaîne en cours de chaque armée sur les fiefs du propriétaire du château ; la chaîne reste connue et est rafraîchie chaque tour jusqu'à ce qu'elle soit obsolète ; une chaîne qui se termine pendant la résolution est connue pour ce tour. |
 | Abbesse | `ABB` | Bloquée | Liée à une région : révèle les chaînes émises dans cette région. |
 | Herboriste | `HRB` | Bloquée | Protège de la peste sa case et ses voisines ; son armée mange 2 rations de moins. |
-| Astrologue | `AST` | Libre | Montre 4 calamités à venir ; `D A NNN CAL` en raye une par hiver. |
-| D'Éon | `EON` | Libre (avec une femme) | Cachée : jouée avec la carte de la dame (`R N CCC XXX EON`), elle apparaît comme un homme ; toi seul connais son identité. Dans un château ou un village, révèle après chaque résolution la chaîne en cours de chaque armée de sa région (même mécanisme que la Châtelaine). |
+| Astrologue | `AST` | Libre | Montre 4 calamités à venir ; `D A NNN CAL` en raye une par hiver. |
+| D'Éon | `EON` | Libre (avec une femme) | Cachée : jouée avec la carte de la dame (`R N CCC XXX EON`), elle apparaît comme un homme ; seul son joueur connaît son identité. Dans un château ou un village, révèle après chaque résolution la chaîne en cours de chaque armée de sa région (même mécanisme que la Châtelaine). |
 | Correspondante | `COR` | Libre | Cachée : otage d'un joueur, révèle les ordres qu'il donne ce tour. |
-| Espionne | `ESP` | Libre | Cachée : otage d'un joueur, elle te révèle toute sa main dans le rapport de tour (section « Mains vues par votre espionne »). |
+| Espionne | `ESP` | Libre | Cachée : otage d'un joueur, elle révèle toute sa main à son joueur dans le rapport de tour (section « Mains vues par votre espionne »). |
 | Empoisonneuse | `EMP` | Libre | Cachée : les armées adverses de sa région mangent 1 ration de plus. |
-| Sorcière | `SOR` | Libre | Cachée : `D S NNN CAL` oriente une calamité vers sa région. |
-| Enchanteresse | `ENC` | Libre | Cachée : `D E NNN CAL` écarte une calamité de sa région. |
+| Sorcière | `SOR` | Libre | Cachée : `D S NNN CAL` oriente une calamité vers sa région. |
+| Enchanteresse | `ENC` | Libre | Cachée : `D E NNN CAL` écarte une calamité de sa région. |
 
 Les dignités cachées ne sont connues que de leur joueur, jusqu'à ce qu'une
 enquête, une capture ou un procès les révèle. Les règles fines de chaque
 dignité sont en annexe C.
 
-### La couronne
+---
 
-**Le roi** est un homme, non bâtard, qui ne peut pas être pape. La couronne
-vaut **1 point d'influence**, en plus de ses fiefs. Le roi règne à vie et
-garde ses pouvoirs s'il est otage. S'il est au donjon, la **reine** exerce
-la régence à sa place.
+## 7. Fiefs, contrôle et occupation
 
-- **Ordres royaux** (`W X`, `W R`, `W F`, `W G`) : autoriser l'annexion d'un
-  territoire d'un autre fief, rendre gratuite une montée de rang ou une
-  fondation de fief, octroyer un fief de la couronne. Chaque type sert au plus
-  {{royal.orders_per_winter}} fois par hiver.
-- **Rente royale** : 1 R par fief de la carte à chaque saison d'action ; la
-  reine en touche la moitié.
-- **Taxe royale** : la carte Impôts jouée par le roi sur un fief qui n'est pas
-  le sien (section 8).
+<a id="rules-fiefs"></a>
 
-**Élire un roi.** Si le trône est vacant, que 3 nobles titrés au moins
-peuvent voter et que le clergé peut oindre, une élection s'ouvre. Présente un
-candidat avec `K R NNN` pendant l'appel aux candidatures (un homme, libre ou otage, détenteur d'un fief, non excommunié, ni évêque, ni cardinal, ni pape),
-puis vote en hiver avec `V R NNN`, pour un candidat déclaré. Sans candidat déclaré, l'élection n'a pas lieu et le trône reste vacant. Chaque noble titré donne une voix à son joueur.
-L'élu doit être seul en tête, avec **3 voix au moins**, dont l'**onction** :
-deux voix d'évêques, ou une voix de cardinal ou de pape.
+### Les fiefs
 
-**À la mort du roi**, son premier héritier de Claim éligible reçoit la
-couronne. Sinon, la reine assure la régence et le trône est vacant.
+Un **fief** est un groupe de territoires du joueur, détenu par un noble
+titulaire.
+
+- Son titre suit sa taille : **baronnie** (3 territoires), **comté** (4),
+  **marquisat** (5), **duché** (6 et plus).
+- Le château de sa capitale devient une **cité**.
+- Il vaut **1 point d'influence**, quel que soit son rang.
+
+**Fonder un fief** se fait l'hiver avec `T F`, de deux façons :
+
+- **sur des territoires libres** : au moins 3 territoires contigus, contrôlés par
+  le joueur mais hors de tout fief, sans armée adverse ; le premier, la
+  **capitale**, porte un château ;
+- **en scindant un fief** que le joueur possède : on détache d'un même fief un
+  groupe d'au moins 3 territoires contigus, sans la capitale du fief d'origine,
+  dont la nouvelle capitale porte un château. Conditions :
+  - le nouveau fief a un titre strictement inférieur à celui du fief d'origine
+    (un comté donne un fief de 3 territoires, un marquisat de 3 ou 4, un duché
+    de 3 à 5) ;
+  - le fief d'origine garde au moins 3 territoires d'un seul tenant ;
+  - son titre ne change pas.
+
+Si son titulaire meurt, le fief passe à l'héritier d'une prétention s'il y en a
+un ([Prétentions](#rules-claims)). En l'absence d'héritier, il devient
+**vacant** et reste à son joueur : il produit et compte toujours. Un nouveau
+titulaire se désigne avec `T A`, sinon le premier noble de la lignée le reçoit
+en fin d'hiver.
+
+![Simulation : la mort de Dame Alix transmet son fief à Dame Mathilde](/rules/fr/succession-death.webp)
+
+*Simulation dans la vue « Lignée et alliances » (« hypothèse » : rien n'est
+engagé). Dames Zoé (n° 3), Astrid (n° 4) et Alix (n° 5) fondent chacune une
+baronnie, dans l'ordre de la ligne de succession. Dame Alix meurt : sa
+baronnie passe à Dame Mathilde, qui avait une prétention sur ses titres (trait
+pointillé du couple vers son héritière). Sans cette prétention, la baronnie
+serait devenue vacante.*
+
+**Occuper, puis conquérir un fief.** Une armée adverse qui occupe la capitale
+d'un fief **l'occupe** seulement : ses territoires restent à son joueur
+([Contrôle et occupation](#rules-control)). Le fief n'est **conquis** que si cette
+armée porte un **noble libre** (ni otage ni prisonnier) : il passe alors tout
+entier au conquérant, le noble devient **usurpateur** et l'ancien titulaire
+**exilé**, dont le titre est sans effet. Un fief vacant conquis passe au
+conquérant sans usurpateur ni exilé, et reste vacant. Reprendre la capitale avec
+une armée, noble ou non, restaure l'exilé. Détails en [annexe C](#rules-usurpation).
+
+**La ligne de succession** est l'ordre de recrutement des nobles d'un joueur, les
+bâtards toujours en dernier. Un noble ne reçoit un titre que si les nobles
+**du même sexe** placés avant lui détiennent déjà un titre au moins
+équivalent. Le clergé ne bloque personne.
+
+![Les nobles d'une maison et leur rang de succession](/rules/fr/succession.webp)
+
+*Le numéro dans la pastille est le rang de succession. Ici, Dame Alix (n° 5) ne
+peut recevoir un titre que si Dame Zoé (n° 3) et Dame Astrid (n° 4), les dames
+qui la précèdent, en détiennent déjà un au moins équivalent ; les nobles n° 1 et
+n° 2 ne comptent pas, puisqu'ils sont des hommes. Le n° 1 est pape et le n° 2
+évêque : le clergé ne bloque personne, donc ces deux nobles peuvent recevoir un
+titre sans distinction.*
+
+| Ordre | Description | Coût |
+|---|---|---|
+| `T F NNN XXX YYY ZZZ…` | **Fonder** un fief de titulaire `NNN`, de capitale `XXX` (un château), sur des territoires libres du joueur ou, pour le **scinder**, sur des territoires d'un même de ses fiefs. | {{costs.fief_per_territory}} R par territoire (scission : {{costs.split_per_territory}} R par territoire détaché) |
+| `T X NNN XXX YYY` | **Annexer** le territoire voisin `YYY` au fief de capitale `XXX` ; l'accord du roi est requis s'il est dans un autre fief. | {{costs.annex_per_territory}} R |
+| `T R NNN XXX` | **Monter** le fief d'un rang, une fois par hiver, pas au-delà du duché. | {{costs.rank_per_territory}} R par territoire |
+| `T A NNN XXX` | **Attribuer** un fief vacant au noble `NNN`. | gratuit |
+| `T D NNN XXX` | **Renoncer** au titre exilé ou usurpé de `NNN` sur le fief `XXX`. | gratuit |
+
+<a id="rules-control"></a>
+
+### Contrôle et occupation
+
+Le **contrôle** d'un territoire appartient au joueur qui dirige le fief dont il
+fait partie. L'**occupation** est la présence d'une armée sur le territoire,
+qu'il soit neutre ou contrôlé.
+
+- **Hors fief**, une case est à un joueur tant qu'une de ses armées y stationne ;
+  elle redevient neutre dès qu'elle part.
+- **Un fief est solide.** Ses membres restent à leur propriétaire même occupés par l'ennemi.
+  Seule la conquête de la **capitale du fief** le fait tomber, et il y faut
+  une armée accompagnée d'un noble libre (voir « Les fiefs » ci-dessus). Sans noble,
+  l'armée occupe la capitale sans la prendre.
+- **Une case occupée par l'ennemi** coupe la grille de ravitaillement de son
+  propriétaire et n'accepte aucun investissement d'hiver. Ses stocks restent sur
+  place : le propriétaire n'y a plus accès, et l'occupant peut les consommer. Dans un fief, elle ne verse
+  plus de rente. Un château, un village ou un dépôt ainsi occupé rejoint la
+  grille de l'occupant ([ravitaillement](#rules-supply-network)).
+- **La capitale** d'un joueur reste à lui, même vide.
 
 ---
 
-## 7. L'Église
+## 8. La royauté
 
-![Le marque-page Royaume : pape, cardinaux et évêques](/rules/fr/realm.webp)
+### <img src="/rules/icons/king.webp" width="28" alt=""> La couronne
 
-La carte est divisée en **évêchés**, les mêmes régions que celles des
-calamités. La **papauté** vaut **1 point d'influence** ; les évêques et les
+Le **roi** est un homme, non bâtard, qui ne peut pas être pape. Il règne à vie.
+La couronne vaut **1 point d'influence** à sa maison, en plus de ses fiefs. Son
+épouse est la **reine**.
+
+### L'élection royale
+
+Une élection s'ouvre au début de l'hiver quand le trône est vacant et que :
+
+- **3 nobles titrés au moins** peuvent voter (voir « Voix ») ;
+- le clergé peut donner l'**onction** : il compte au moins **deux évêques, ou un
+  cardinal ou le pape**, en titre et pas au donjon.
+
+Elle est réévaluée à chaque hiver tant que ces conditions tiennent. Elle suit
+l'[appel aux candidatures](#rules-candidacies).
+
+- **Candidature** : un homme, libre ou otage (pas au donjon), non bâtard, non
+  excommunié, qui détient au moins un fief, et qui n'est ni évêque, ni cardinal,
+  ni pape, ni élu évêque ou pape cet hiver. Son état civil est indifférent. Une
+  candidature par joueur. Sans candidat déclaré, l'élection n'a pas lieu et le
+  trône reste vacant.
+- **Voix** : chaque noble titré donne **une voix** à son joueur, qui la porte sur
+  un candidat déclaré. Sont titrés les détenteurs d'un fief (hors fief vacant),
+  d'un évêché, du cardinalat ou de la papauté, dames comprises pour les fiefs ;
+  un noble qui cumule plusieurs titres ne vote qu'une fois. Un titre gagné cet
+  hiver ne vote pas, un excommunié a perdu ses titres religieux, un noble au
+  donjon ne vote pas, et la voix d'un otage revient à sa maison.
+- **Élu** : il est seul en tête, avec **3 voix au moins**, dont l'**onction** :
+  deux voix d'évêques, ou une voix de cardinal ou du pape. Sans onction, personne
+  n'est élu (le deuxième ne prend pas sa place) et le trône reste vacant jusqu'à
+  l'hiver suivant. L'élu est couronné à l'investiture, en fin d'hiver : sa
+  couronne ne donne ni voix ni pouvoir avant l'hiver suivant.
+
+| Ordre | Description | Coût |
+|---|---|---|
+| `K R NNN` | **Candidature** du noble `NNN` au trône, pendant l'appel aux candidatures. | gratuit |
+| `V R NNN` | **Voter** pour le candidat déclaré `NNN`, en hiver. | gratuit |
+
+**À la mort du roi**, son premier héritier de Claim éligible reçoit la couronne,
+sans élection. Sinon, la reine assure la régence et le trône est vacant.
+
+### Le roi, la reine et la régente
+
+Le roi garde ses pouvoirs s'il est otage. S'il est au donjon, la reine exerce la
+**régence** à sa place, avec ses pouvoirs.
+
+- **Rente royale** : 1 R par fief de la carte (vacants compris) à chaque saison
+  d'action, versé à la capitale de la maison du roi, même capturé. La reine en
+  touche la moitié ; trône vacant, la régente touche la rente du roi en plus de
+  la sienne.
+- **Garde** : en plus du [plafond de troupes](#rules-troop-cap), la maison garde
+  {{troop_cap.king_guard}} troupes pour le roi et {{troop_cap.queen_guard}} pour
+  la reine, tant qu'ils ne sont pas au donjon (une régente cumule les deux).
+- **Taxe royale** : la carte Impôts jouée par le roi sur un fief qui n'est pas
+  le sien ([section 10](#rules-bonus-cards)).
+- **Ordres royaux** : le roi ou la régente en émet au plus
+  {{royal.orders_per_winter}} de chaque type par hiver, gratuits, résolus avant
+  les ordres de gestion. `KKK` est le noble du roi ou de la régente. Un ordre
+  qui n'a pas l'ordre qu'il autorise cet hiver est consommé sans effet.
+
+| Ordre | Description | Coût |
+|---|---|---|
+| `W X KKK XXX YYY` | **Autoriser l'annexion** : le fief de capitale `XXX` peut annexer le territoire `YYY` d'un autre fief. Accompagne le `T X` de son propriétaire, le même hiver. | gratuit |
+| `W R KKK XXX` | **Rendre gratuite** la montée d'un rang (`T R`) du fief de capitale `XXX`, demandée le même hiver par son titulaire. | gratuit |
+| `W F KKK XXX` | **Rendre gratuite** la fondation (`T F`) du fief de capitale `XXX`, demandée le même hiver. | gratuit |
+| `W G KKK XXX NNN` | **Octroyer** le fief de la couronne de capitale `XXX` au noble `NNN`, de n'importe quelle maison (le roi peut se servir). Un fief de la couronne est un fief dont la maison n'a plus aucun noble vivant : il revient à la couronne, n'est jamais attribué par défaut, et reste vacant jusqu'à cet ordre. `NNN` doit respecter la ligne de succession. | gratuit |
+
+---
+
+<a id="rules-church"></a>
+
+## 9. L'Église
+
+La carte est divisée en **évêchés**, les mêmes [régions](#rules-regions) que
+celles des calamités. La **papauté** vaut **1 point d'influence** ; les évêques et les
 cardinaux ne rapportent aucun point, mais ils donnent des voix et des
 pouvoirs.
 
-### Évêques
+<a id="rules-candidacies"></a>
 
-Un évêché sans évêque ouvre une élection en hiver dès que **chacun de ses
-villages et châteaux** est tenu par un joueur.
+### L'appel aux candidatures
 
-- **Candidature** : `K E NNN BBB` pendant l'appel aux candidatures, où `BBB` est
-  le chef-lieu de l'évêché. Le candidat est un homme célibataire, non
-  excommunié, libre ou otage (pas au cachot). Une seule candidature par
-  élection et par joueur. Si un candidat se marie, est capturé ou est
-  excommunié pendant l'hiver, sa candidature est écartée.
-- **Vote** : `V E NNN BBB` en hiver, pour un candidat déclaré. Ton joueur pèse 1 voix par village ou château tenu dans
-  l'évêché (2 pour le chef-lieu), plus 1 par évêque, 2 par cardinal, 3 pour
-  le pape et 1 par abbesse de cet évêché.
-- Le mieux placé l'emporte, s'il est seul en tête. Sinon, ou si personne ne
-  s'est déclaré, le siège reste vacant jusqu'à l'hiver suivant ; le rapport le
-  note.
+Les candidats se déclarent pendant l'**appel aux candidatures**, le tour
+supplémentaire inséré avant l'hiver ([section 1](#rules-seasons)), dont la
+feuille ne contient que des lignes `K`.
 
-### Cardinaux et pape
+Les conditions dépendent de l'élection :
 
-Un **cardinal** est un évêque promu, de deux façons : par la carte `CAR`
-(`D N NNN CAR`), effective aussitôt, ou par l'enchère `N C NNN [R]`, effective
-à la fin de l'hiver. Le prix minimum est de {{religion.cardinal_cost}} R, et tu
-peux miser plus (`N C NNN 12`), une seule fois par hiver. Le nombre de cardinaux est plafonné selon le
-nombre de joueurs : les mises les plus hautes obtiennent les places libres et
-chaque gagnant paie sa propre mise. Si des mises égales se disputent la
-dernière place, elles échouent toutes, sans rien payer, et la place reste
-vacante.
+- **Évêque** : un évêché sans évêque ouvre une élection dès que **chacun de ses
+  villages et châteaux** (ruines comprises) est contrôlé ou occupé par un
+  joueur. Le candidat est un homme célibataire, non excommunié, libre ou otage
+  (pas au donjon), qui n'est pas déjà évêque.
+- **Pape** : un **conclave** s'ouvre quand le trône pontifical est vide et que
+  **2 cardinaux au moins** sont en jeu. Le candidat est un évêque ou un
+  cardinal, dans les mêmes conditions de célibat, de liberté et de communion
+  que pour un évêque, et ne peut pas être roi.
 
-Dès que 2 cardinaux sont en jeu et que le trône pontifical est vide, un
-**conclave** s'ouvre. Les candidats sont des évêques ou des cardinaux
-(`K P NNN`, déclaré pendant l'appel aux candidatures). Seuls les cardinaux votent
-en hiver, avec une voix chacun (`V P NNN`), pour un candidat déclaré.
-L'élu doit obtenir **plus de la moitié** de tous les cardinaux.
+| Ordre | Description | Coût |
+|---|---|---|
+| `K E NNN BBB` | **Candidature** du noble `NNN` à l'évêché dont le chef-lieu est `BBB`. | gratuit |
+| `K P NNN` | **Candidature** du noble `NNN`, évêque ou cardinal, au conclave. | gratuit |
+
+Une seule candidature par joueur et par élection. Les candidatures sont
+publiques et définitives.
+
+### Le vote
+
+Toutes les voix d'une maison vont au **même candidat**, déclaré à la même
+élection, de sa maison ou non.
+
+- **Évêque** : un joueur pèse 1 voix par village ou château qu'il contrôle ou
+  occupe dans l'évêché (2 pour le chef-lieu), plus 1 par évêque, 2 par
+  cardinal, 3 pour le pape (le titre le plus haut de chaque noble compte seul)
+  et 1 par abbesse de cet évêché. Le mieux placé l'emporte, s'il est seul en
+  tête. Sinon, ou si personne ne s'est déclaré, le siège reste vacant jusqu'à
+  l'hiver suivant.
+- **Pape** : seuls les cardinaux votent, à raison d'**une voix chacun**. L'élu
+  doit obtenir **plus de la moitié** de tous les cardinaux, y compris ceux dont
+  la voix est suspendue au donjon. Sinon le trône pontifical reste vacant et le
+  conclave est réévalué à chaque hiver.
+
+| Ordre | Description | Coût |
+|---|---|---|
+| `V E NNN BBB` | **Voter** pour le candidat `NNN` à l'évêché dont le chef-lieu est `BBB`. | gratuit |
+| `V P NNN` | **Voter** pour le candidat `NNN` au conclave. Un cardinal du joueur porte la voix de chacun de ses cardinaux. | gratuit |
 
 Les votes sont publics : le rapport d'hiver donne, pour chaque élection, les
 voix de chaque candidat et, pour chaque maison qui détient des voix, le candidat
 qu'elle a choisi (ou l'absence de vote).
 
-Un titre gagné en hiver ne sert qu'à partir de l'hiver suivant. Un titre
-religieux se perd à la mort ou par excommunication, jamais par capture.
+Un titre religieux se perd à la mort ou par excommunication, jamais par
+capture : un évêque ou un cardinal otage garde ses voix et ses pouvoirs, au
+donjon il les garde suspendus.
 
-### Les pouvoirs de l'Église
+### <img src="/rules/icons/bishop.webp" width="28" alt=""> Les évêques
 
-| Pouvoir | Qui | Ordre | Effet |
-|---|---|---|---|
-| Excommunier / lever | Pape | `X E NNN` / `X L NNN` | Prive le noble de vote et de candidature ; un évêque ou un cardinal perd son titre. Une par hiver, un excommunié à la fois par joueur. |
-| Enquêter | Cardinal ou pape | `Q HHH NNN` | Révèle à tous la dignité cachée de `NNN`, et à toi seul le commanditaire d'un assassinat. Coûte de 1 à 5 R selon le rang de la cible. |
-| Procès | Deux cardinaux | `J HHH NNN` chacun | Exécute une dame non mariée qui porte une dignité (hors Abbesse), un excommunié ou un commanditaire d'assassinat. Le roi y échappe. |
-| Dissoudre un mariage | Pape, à la demande d'un époux | `X D NNN` des deux côtés | Les époux redeviennent célibataires. |
-| Dîme | Évêque, cardinal ou pape | `P DI HHH XXX` | Carte Impôts : détourne la production des moulins d'un évêché (section 8). |
-| Apaiser une révolte | Ecclésiastique ou abbesse | `P AG HHH TER` / `P AP HHH TER` | Retire une armée rebelle (section 8). |
+- **Avantages** : 1 voix aux élections, y compris royale (deux évêques donnent
+  l'onction). La dîme sur son évêché, et l'apaisement des révoltes.
+- **Contraintes** : un évêque ne peut pas se marier tant qu'il garde son titre.
+  Il ne rapporte aucun point d'influence.
+
+| Ordre | Description | Coût |
+|---|---|---|
+| `P DI HHH XXX` | **Dîme** : la carte Impôts jouée par l'évêque `HHH` sur son évêché (`XXX` est son chef-lieu) détourne la production des moulins de l'évêché vers la capitale du joueur ([section 10](#rules-bonus-cards)). | une carte Impôts |
+| `P AG HHH TER` · `P AP HHH TER` | **Apaiser une révolte** : retire l'armée rebelle de `TER`, par un rite gratuit (au dé, avec un risque de mort) ou payant et sans risque ([section 10](#rules-bonus-cards)). | gratuit · {{religion.appeasement_cost_base}} R pour une troupe rebelle, le double par troupe de plus |
+
+### <img src="/rules/icons/cardinal.webp" width="28" alt=""> Les cardinaux
+
+Un **cardinal** est un évêque promu : par une carte ou par un achat (voir les
+ordres ci-dessous). Les deux voies ont chacune leur plafond, fixé selon le nombre
+de joueurs.
+
+- **Avantages** : 2 voix aux élections épiscopales, et son seul suffrage donne l'onction
+  du roi. Il vote au conclave. Il enquête, juge, et pose la dîme sur n'importe quel
+  évêché.
+- **Contraintes** : même célibat que l'évêque, et aucun point d'influence.
+
+| Ordre | Description | Coût |
+|---|---|---|
+| `D N NNN CAR` | **Promouvoir par la carte** : la carte `CAR` se joue sur l'un de ses évêques `NNN`, qui est cardinal aussitôt (ses voix comptent dès cet hiver). Le deck n'en contient qu'un petit nombre. | gratuit |
+| `N C NNN [R]` | **Promouvoir par l'enchère**, en hiver : `NNN` est l'un de ses évêques. La mise `R` ne peut pas être inférieure au prix minimum (qui vaut par défaut). Une mise par joueur et par hiver, et un nombre limité de places : les mises les plus hautes les prennent et chaque gagnant paie sa propre mise ; si des mises égales se disputent la dernière place, toutes échouent sans rien coûter. Le titre est conféré en fin d'hiver. | {{religion.cardinal_cost}} R min. |
+| `Q HHH NNN` | **Enquêter** : la dignité cachée de `NNN` est révélée à tous les joueurs. L'enquête révèle aussi, à vous seul, le commanditaire d'un assassinat. Une enquête par cardinal et par hiver. | 1 à 5 R selon le rang de la cible |
+| `J HHH NNN` | **Procès** : deux cardinaux distincts écrivent le même ordre sur la même cible (un seul ne suffit pas, même avec le pape) et l'exécutent. Un cardinal ne porte qu'un procès par hiver. Cibles possibles : une dame non mariée qui porte une dignité, publique ou cachée (hors Abbesse) ; un commanditaire d'assassinat ; tout autre noble, mais excommunié au préalable par le pape. Le roi y échappe. | gratuit |
+| `P DI HHH XXX` | **Dîme** sur n'importe quel évêché. | une carte Impôts |
+
+### <img src="/rules/icons/pope.webp" width="28" alt=""> Le pape
+
+- **Avantages** : la papauté vaut **1 point d'influence**, et 3 voix aux
+  élections épiscopales. Le pape excommunie, dissout les mariages, enquête, et sa
+  dîme s'applique à tous les évêchés (celle de l'évêque, puis celle d'un
+  cardinal, passent avant la sienne).
+- **Contraintes** : il ne peut pas se marier ni être roi. Il ne peut pas
+  s'excommunier lui-même, et sa mort met fin à toutes ses excommunications.
+
+| Ordre | Description | Coût |
+|---|---|---|
+| `X E NNN` · `X L NNN` | **Excommunier** le noble `NNN`, ou **lever** son excommunication. L'excommunié ne vote pas et n'est pas candidat ; un évêque ou un cardinal perd son titre. Une par hiver, et un excommunié à la fois par joueur adverse. | gratuit |
+| `X D NNN` | **Dissoudre** un mariage, à la demande d'un époux : les deux joueurs écrivent l'ordre, et les époux redeviennent célibataires. | gratuit |
+| `Q HHH NNN` | **Enquêter** (voir le cardinal). | 1 à 5 R |
+| `P DI HHH` | **Dîme** de tous les évêchés, sans cible. | une carte Impôts |
 
 ---
 
-## 8. Cartes spéciales et calamités
+## 10. Cartes spéciales et calamités
 
-Les cartes se jouent au printemps, en été ou en automne, dans le champ
-**cartes spéciales**, sans noble. Elles sont résolues avant les ordres
-d'armée. Ensuite, ta main se complète d'elle-même, jusqu'à
-{{special_orders.draw_orders_limit}} cartes par tour d'action tous decks confondus, après
-tes défausses (`D C`) et les cartes jouées. Rien ne se pioche en hiver.
+Les cartes de la main se jouent dans le champ **cartes spéciales**, sans noble,
+au printemps, en été et en automne, et sont résolues avant les ordres d'armée.
+La pioche est décrite en [section 1](#rules-hand).
 
-Le deck grandit avec la table : ses effectifs sont donnés ci-dessous.
+Le deck grandit avec la table. Une saison frappe au plus une région sur
+{{special_orders.slot_region_ratio}} (la carte compte une région de plus que de
+joueurs, arrondi au supérieur).
 
 | Joueurs | Cartes bonus | Calamités | Deck | Calamités max par saison |
 |---|---|---|---|---|
 {{special_orders.deck_rows}}
-
-Les cartes bonus que les joueurs gardent en main ne sont plus dans la pioche :
-le deck est calibré pour qu'il reste toujours des cartes bonus à piocher. Le
-nombre de calamités programmables par saison est d'au plus une région sur
-{{special_orders.slot_region_ratio}}, la carte comptant une région de plus que de
-joueurs (arrondi au supérieur). Chaque type de carte figure au
-moins une fois dans le deck, même à petite table.
 
 <a id="rules-calamities"></a>
 
@@ -810,16 +1174,24 @@ moins une fois dans le deck, même à petite table.
 
 | | Calamité | Effet sur sa région |
 |---|---|---|
-| <img src="/icons/reaper-scythe.svg" width="22" alt=""> | Peste | Divise les armées par {{special_orders.effects.plague_army_divisor}} et peut tuer des nobles. |
+| <img src="/icons/reaper-scythe.svg" width="22" alt=""> | Peste | Divise les armées par {{special_orders.effects.plague_army_divisor}} (une troupe au moins), et chaque noble présent a {{special_orders.effects.plague_noble_mortality_percentage}} % de chances de mourir. |
 | <img src="/icons/raining.svg" width="22" alt=""> | Mauvais temps | Bloque les mouvements qui partent de la région ou y entrent (sauf le soutien défensif) ; les moulins et les villages ne produisent rien. |
 | <img src="/icons/desert-skull.svg" width="22" alt=""> | Mauvaise récolte | Supprime les rations de terrain, la rente seigneuriale et le revenu d'occupation. |
 
-Une calamité rencontrée en piochant est mise de côté pour l'année suivante, dans la
-limite des places de l'année (trois fois les places d'une saison, voir le tableau
-ci-dessus) ; au-delà, elle est défaussée. À l'hiver, chaque calamité mise de
-côté reçoit sa saison et sa région, que tu ne connais pas à l'avance : au début
-de chaque tour d'action, seules les calamités qui frappent la saison sont
-annoncées, pour que tu puisses les annuler avec tes cartes.
+**Le cycle d'une calamité.**
+
+- **Mise de côté** : une calamité rencontrée en piochant est gardée pour l'année
+  suivante, dans la limite des places de l'année (trois fois les places d'une
+  saison) ; au-delà, elle est défaussée. La première année ne subit donc aucune
+  calamité.
+- **Programmation** : à l'hiver, chaque calamité mise de côté reçoit au hasard
+  une saison de l'année suivante qui a encore une place, et une région (jamais
+  deux calamités du même type sur la même région la même saison). Une région
+  peut subir plusieurs calamités différentes la même saison. Les dignités
+  d'Astrologue, de Sorcière et d'Enchanteresse agissent à ce moment (section 6).
+- **Annonce** : au début de chaque tour d'action, les calamités qui frappent la
+  saison sont publiques (type et région), pour qu'on puisse les annuler avec les
+  cartes bonus. Celles des saisons suivantes restent inconnues.
 
 <a id="rules-bonus-cards"></a>
 
@@ -827,16 +1199,16 @@ annoncées, pour que tu puisses les annuler avec tes cartes.
 
 | | Carte | Ordre | Effet |
 |---|---|---|---|
-| <img src="/icons/sun.svg" width="22" alt=""> | Beau temps | `P BT XXX` | Annule le mauvais temps ; sinon, double la production des moulins et des villages de la région. |
-| <img src="/icons/wheat.svg" width="22" alt=""> | Bonne récolte | `P RA XXX` | Annule la mauvaise récolte ; sinon, double les rations, la rente seigneuriale et le revenu d'occupation de la région. |
-| <img src="/icons/uprising.svg" width="22" alt=""> | Révolte | `P RE TER` | Lève des rebelles, ou retourne une armée affamée (voir ci-dessous). |
-| | Impôts | `P TX …` / `P DI …` | Taxe seigneuriale, taxe royale ou dîme. |
-| | Souterrain | `P SO …` | Fait évader un noble, ou fait ignorer les murailles à une attaque. |
-| | Embuscade | `P EM AAA BBB` | Si l'attaque gagne, capture un noble de l'armée vaincue. |
-| | Boucherie | `P BO AAA BBB` | Les adversaires de l'attaque perdent des troupes, qu'elle réussisse ou non. |
-| | Renfort | `P RF TER` | Ajoute {{special_orders.effects.reinforcement_troops}} troupe(s) à l'armée de `TER`, la tienne, celle d'un adversaire ou une armée neutre. Gratuit, avant la résolution des ordres ; ignore le plafond de troupes. |
-| | Assassinat | `P AS HHH NNN` | Tue `NNN`, en secret. Jouable aussi en hiver. |
-| | Justice | `P JU HHH` | Exécute `HHH` s'il a commandité un assassinat. Jouable aussi en hiver. |
+| <img src="/icons/sun.svg" width="22" alt=""> | Beau temps | `P BT XXX` | Annule le mauvais temps ; sinon, double la production des moulins et des villages de la région. |
+| <img src="/icons/wheat.svg" width="22" alt=""> | Bonne récolte | `P RA XXX` | Annule la mauvaise récolte ; sinon, double les rations, la rente seigneuriale et le revenu d'occupation de la région. |
+| <img src="/icons/uprising.svg" width="22" alt=""> | Révolte | `P RE TER` | Lève des rebelles, ou retourne une armée affamée (voir ci-dessous). |
+| | Impôts | `P TX …` / `P DI …` | Taxe seigneuriale, taxe royale ou dîme. |
+| | Souterrain | `P SO …` | Fait évader un noble, ou fait ignorer les murailles à une attaque. |
+| | Embuscade | `P EM AAA BBB` | Si l'attaque gagne, capture un noble de l'armée vaincue. |
+| | Boucherie | `P BO AAA BBB` | Les adversaires de l'attaque perdent des troupes, qu'elle réussisse ou non. |
+| | Renfort | `P RF TER` | Ajoute {{special_orders.effects.reinforcement_troops}} troupe(s) à l'armée de `TER`, la sienne, celle d'un adversaire ou une armée neutre. Gratuit, avant la résolution des ordres ; ignore le plafond de troupes. |
+| | Assassinat | `P AS HHH NNN` | Tue `NNN`, en secret. Jouable aussi en hiver. |
+| | Justice | `P JU HHH` | Exécute `HHH` s'il a commandité un assassinat. Jouable aussi en hiver. |
 
 Pour Beau temps et Bonne récolte, `XXX` est le chef-lieu de la région. Le
 bonus ne s'applique qu'une fois par région et par saison.
@@ -863,12 +1235,12 @@ devient neutre et ses nobles libres meurent.
 
 **Impôts.** La même carte a trois usages :
 
-- **Taxe seigneuriale** (`P TX XXX`, ou `P TX HHH XXX` par le titulaire) :
-  double la rente seigneuriale d'un de tes fiefs pendant la saison.
-- **Taxe royale** (`P TX KKK XXX`, par le roi) : crée pour toi le même
-  montant que la rente d'un fief qui n'est pas le tien.
-- **Dîme** (`P DI HHH XXX`, ou `P DI HHH` pour le pape sur tous les
-  évêchés) : détourne vers ta capitale la production des moulins de
+- **Taxe seigneuriale** (`P TX XXX`, ou `P TX HHH XXX` par le titulaire) :
+  double la rente seigneuriale d'un de ses fiefs pendant la saison.
+- **Taxe royale** (`P TX KKK XXX`, par le roi) : crée pour le roi le même
+  montant que la rente d'un fief qui n'est pas le sien.
+- **Dîme** (`P DI HHH XXX`, ou `P DI HHH` pour le pape sur tous les
+  évêchés) : détourne vers la capitale du joueur la production des moulins de
   l'évêché. Un évêque ne la lève que sur son propre évêché ; un cardinal
   peut la lever sur n'importe quel évêché, même celui d'un autre joueur, sans
   que le suzerain du fief qui le contient puisse s'y opposer. En revanche,
@@ -881,12 +1253,12 @@ saisons.
 **Apaisement.** Un ecclésiastique retire une armée rebelle, sans carte, une
 fois par saison :
 
-- `P AG HHH TER`, le rite gratuit, dans sa région : un d6 réussit sur 1 à 3,
+- `P AG HHH TER`, le rite gratuit, dans sa région : un d6 réussit sur 1 à 3,
   échoue sur 4 ou 5, et tue l'ecclésiastique sur 6 ;
-- `P AP HHH TER`, l'apaisement payant et sans risque :
+- `P AP HHH TER`, l'apaisement payant et sans risque :
   {{religion.appeasement_cost_base}}^taille R.
 
-**Boucherie.** `P BO AAA BBB` désigne l'attaque de `AAA` vers `BBB`, la tienne
+**Boucherie.** `P BO AAA BBB` désigne l'attaque de `AAA` vers `BBB`, celle du joueur
 ou celle d'une armée d'un autre joueur ; elle ne demande ni mise ni noble.
 Chaque adversaire de l'attaque, c'est-à-dire le défenseur et les autres armées
 qui attaquent `BBB` (soutiens et armées de la maison de l'attaquant exclus),
@@ -912,22 +1284,24 @@ calamités.
 
 ---
 
-## 9. Fin de partie et victoire
+<a id="rules-victory"></a>
+
+## 11. Fin de partie et victoire
 
 ![Le panneau des scores et l'objectif de chacun](/rules/fr/scores.webp)
 
-**Influence.** Ton score d'influence est la somme :
+**Influence.** Le score d'influence d'un joueur est la somme :
 
-- de tes **titres** : 1 point par fief (vacant compris), 1 pour la couronne
+- de ses **titres** : 1 point par fief (vacant compris), 1 pour la couronne
   et 1 pour la papauté ;
-- de tes **mariages d'influence** : les titres détenus par le conjoint de chaque maison
+- de ses **mariages d'influence** : les titres détenus par le conjoint de chaque maison
   alliée par un mariage secondaire ;
-- de tes **otages** : les titres détenus par chaque noble que tu retiens en
+- de ses **otages** : les titres détenus par chaque noble qu'il retient en
   otage. Un noble ne compte qu'une fois pour une même maison : le conjoint
-  d'une maison que tu retiens en otage ne te rapporte ses titres qu'une fois.
-  Un noble mis au cachot ne te rapporte plus rien : le prestige exige de bien
+  d'une maison retenu en otage ne rapporte ses titres qu'une fois. Un noble mis
+  au cachot ne rapporte plus rien : le prestige exige de bien
   traiter ses otages ;
-- de l'influence de ton **allié de tête**, si tu en as un : vous comptez
+- de l'influence de son **allié de tête**, s'il en a un : ils comptent
   alors comme un seul joueur, et un noble ne rapporte ses titres qu'une fois
   au couple.
 
@@ -962,34 +1336,34 @@ Une partie où personne ne détient de titre n'a aucun vainqueur.
 
 ---
 
-## 10. Messages entre maisons
+## 12. Messages entre maisons
 
 Le chat de la partie permet aux maisons de s'écrire sans passer par les
 ordres. Il n'existe qu'en partie online : il est absent en hotseat.
 
 - **Les canaux.** Le **salon public** réunit toutes les maisons. Une
   **conversation privée** relie deux maisons, et chaque paire de maisons n'en
-  a qu'une ; il n'y a pas de groupe. Tu peux ouvrir une nouvelle conversation
+  a qu'une ; il n'y a pas de groupe. On peut ouvrir une nouvelle conversation
   avec toute maison encore en jeu, et continuer celles qui existent même si
   l'interlocutrice est éliminée. Un joueur éliminé peut toujours écrire.
 - **L'appel aux candidatures.** C'est un tour comme un autre pour le chat, qui
   reste ouvert.
-- **La signature.** Chaque message est signé du nom de ta maison, avec son
-  blason et sa couleur. Ton compte n'apparaît jamais.
+- **La signature.** Chaque message est signé du nom de la maison, avec son
+  blason et sa couleur. Le compte du joueur n'apparaît jamais.
 - **Qui lit quoi.** Tout le monde lit le salon public. Une conversation privée
   n'est lue que par ses deux maisons. L'**hôte qui ne joue aucune maison**,
   l'observateur, lit le salon et toutes les conversations privées, et peut
   voir la partie comme n'importe quelle maison, telle qu'elle la voit. Il peut
   aussi décider d'agir au nom d'une maison : ses ordres et ses messages
-  apparaissent alors comme ceux de la maison. Si tu joues dans une partie, sache
-  que ce que tu écris en privé peut être lu par cet hôte. Un hôte qui joue une maison lit comme les autres.
+  apparaissent alors comme ceux de la maison. Dans une partie avec un tel hôte,
+  ce que l'on écrit en privé peut être lu par lui. Un hôte qui joue une maison lit comme les autres.
 - **Historique et non-lus.** L'historique est conservé ; les 50 derniers
-  messages s'affichent, et tu peux charger les plus anciens. Dans la liste des
+  messages s'affichent, et on peut charger les plus anciens. Dans la liste des
   canaux, chaque canal qui contient des messages non lus porte une pastille
   aux couleurs de la maison qui les a écrits, une par maison quand ils
   viennent de plusieurs ; le canal affiché signale aussi les non-lus des
   autres canaux. Un canal dont le dernier message vient d'une autre maison,
-  sans réponse de la tienne, est marqué « en attente de ta réponse » d'un
+  sans réponse de la maison, est marqué « en attente de réponse » d'un
   indicateur distinct ; le bouton « Pris en compte » retire ce marqueur sans
   répondre, et un nouveau message d'une autre maison le fait revenir. À
   l'ouverture du chat, les canaux non lus passent d'abord, puis les canaux en
@@ -997,16 +1371,15 @@ ordres. Il n'existe qu'en partie online : il est absent en hotseat.
   premier niveau non vide, il s'affiche directement ; sinon, c'est le salon
   public. Des séparateurs (« Printemps 1011 ») marquent les
   tours.
-- **Limites.** Un message compte 500 caractères au plus, et tu peux en
+- **Limites.** Un message compte 500 caractères au plus, et on peut en
   envoyer un par seconde. Un texte plus long, jusqu'à 4 000 caractères, est
-  découpé et envoyé morceau par morceau ; tu peux l'annuler en cours d'envoi.
+  découpé et envoyé morceau par morceau ; on peut l'annuler en cours d'envoi.
 - **Indépendance vis-à-vis des ordres.** Envoyer un message ne scelle rien et
-  ne change pas l'état de tes ordres : tes ordres restent à sceller
-  séparément.
-- **Notifications par email.** Dans ton profil, tu peux demander un email à
-  chaque nouveau tour, pour les messages privés et pour le salon public. Ces
-  emails ne contiennent jamais le message : ils te renvoient vers la partie, et
-  un seul t'est envoyé par partie tant que tu n'as pas relu tes messages.
+  ne change pas l'état des ordres : ils restent à sceller séparément.
+- **Notifications par email.** Dans son profil, un joueur peut demander un
+  email à chaque nouveau tour, pour les messages privés et pour le salon public.
+  Ces emails ne contiennent jamais le message : ils renvoient vers la partie, et
+  un seul est envoyé par partie tant que les messages n'ont pas été relus.
 - **Annonces Discord.** L'hôte de la partie peut brancher un webhook Discord :
   le jeu y annonce alors chaque nouveau tour et, au plus toutes les 5 minutes,
   un message du salon public. Quand c'est le cas, un avis le signale à tous les
@@ -1016,7 +1389,7 @@ ordres. Il n'existe qu'en partie online : il est absent en hotseat.
 
 ---
 
-## 11. Salon d'attente, vote de la carte et noms de maison
+## 13. Salon d'attente, vote de la carte et noms de maison
 
 Une partie online commence dans un **salon d'attente**. Elle n'a ni carte ni
 maisons tant qu'une place reste libre : le salon affiche le nombre de joueurs
@@ -1032,55 +1405,55 @@ vote.
   celle qui totalise le plus de points devient la carte de la partie. Une
   égalité est tranchée par un tirage fixé par l'identifiant de la partie ;
   personne n'ayant voté, la première candidate l'emporte. Un joueur qui ne
-  classe rien ne vote pas. Ton classement reste privé, et tu peux le modifier
+  classe rien ne vote pas. Le classement d'un joueur reste privé, et il peut le modifier
   jusqu'au début de la partie. Si le créateur impose une graine, il n'y a pas
   de vote.
 - **Le rythme.** S'il y en a un, le salon et l'écran d'invitation l'indiquent
   en clair (par exemple « Chaque jour à 18:00 (Europe/Paris) »). La première
   échéance ne court qu'une fois la partie commencée.
-- **Avant de rejoindre.** Sur l'écran d'invitation, tu vois les cartes candidates et tu peux déjà classer les cartes et choisir le nom de ta maison : ces choix comptent même si tu es le dernier à arriver. Tu ne votes pas si tu laisses les cartes dans l'ordre proposé.
-- **Le nom de ta maison.** Tu choisis le nom de famille de ta maison dans le
-  salon. Il est libre jusqu'au premier scellement d'ordres de ta maison
-  dans la partie, y compris après le début de la partie, puis il est
-  verrouillé. Sans nom choisi, ta maison prend le nom de ton profil (ou son
+- **Avant de rejoindre.** Sur l'écran d'invitation, on voit les cartes candidates et on peut déjà les classer et choisir le nom de sa maison : ces choix comptent même pour le dernier arrivé. On ne vote pas si l'on laisse les cartes dans l'ordre proposé.
+- **Le nom de la maison.** Chaque joueur choisit le nom de famille de sa
+  maison dans le salon. Il est libre jusqu'au premier scellement d'ordres de la
+  maison dans la partie, y compris après le début de la partie, puis il est
+  verrouillé. Sans nom choisi, la maison prend le nom du profil du joueur (ou son
   nom provisoire `P1`, `P2`, etc. dans une partie incognito). Il doit
   différer de celui de toute autre maison, et tous les joueurs le voient : un
   changement fait une fois la partie commencée est annoncé dans le salon
   public du chat.
-- **Ton compte.** Le nom de ton profil est distinct du nom de ta maison :
-  le modifier ne renomme aucune maison. Il s'affiche à côté du nom de ta
-  maison dans la liste des joueurs.
-- **Les armoiries de ta maison.** Chaque maison porte un champ de couleur
+- **Le compte.** Le nom du profil est distinct du nom de la maison : le
+  modifier ne renomme aucune maison. Il s'affiche à côté du nom de la maison
+  dans la liste des joueurs.
+- **Les armoiries de la maison.** Chaque maison porte un champ de couleur
   (la teinture), une pièce géométrique (bande, fasce, croix, losange...) et,
   si elle le souhaite, un meuble (lion, aigle, tour...) dessiné sur son écu.
-  Dans le salon, tu indiques tes préférences : pour les teintures et pour les
-  pièces, une liste classée du plus au moins souhaité, une liste de dernier
-  recours (ce que tu préfères éviter) et, pour tout le reste, l'indifférence ;
-  puis une couleur de pièce (or, argent ou
-  l'une des teintures), un seul meuble parmi vingt-deux et la couleur de ce
-  meuble (or, argent ou l'une des teintures). « Aucune pièce » et « aucun meuble » sont des choix
-  possibles, et ne rien indiquer veut dire « peu importe ». Une teinture et une
-  pièce n'appartiennent qu'à une seule maison, et une seule maison peut n'avoir
-  aucune pièce ; plusieurs maisons peuvent en revanche porter le même meuble,
-  la même couleur de pièce ou la même couleur de meuble. Rien ne
-  se décide premier arrivé, premier servi : à l'ouverture de la partie, les
-  préférences de tous sont comparées. Une teinture ou une pièce va à la maison
-  qui l'a classée le mieux ; si plusieurs l'ont classée au même rang, un tirage
-  fixé par l'identifiant de la partie les départage. Personne ne peut prendre
-  une valeur à une maison qui l'a classée plus haut : une maison indifférente
-  n'obtient jamais une valeur qu'une autre a classée tant qu'une autre valeur
-  est libre. Si les valeurs que tu as classées sont prises, tu reçois une
-  valeur indifférente (tirée au sort parmi les libres) et, seulement si rien
-  d'autre n'est libre, une valeur de dernier recours ; « aucune pièce » ne t'est
-  donnée que si tu l'as nommée. Le meuble
-  que tu as choisi t'est toujours donné, et si tu n'en as pas choisi, le tirage
-  t'en donne un (jamais « aucun meuble » : il faut le choisir). Tes couleurs de pièce et de meuble te sont données, sauf si l'une est
-  celle du champ que ta maison reçoit : elle prend alors le métal qui
-  contraste avec le champ. Tes
-  préférences restent privées et se modifient jusqu'au début de la partie. Sans
-  choix de ta part, le métal de la pièce et du meuble (or ou argent) se déduit de la couleur du champ. La pièce
-  distingue aussi ta maison pour un joueur daltonien : elle figure sur les
-  armées et les nobles, alors que le meuble n'orne que l'écu.
+  Dans le salon, le joueur indique ses préférences : pour les teintures et pour
+  les pièces, une liste classée du plus au moins souhaité, une liste de dernier
+  recours (ce qu'il préfère éviter) et, pour tout le reste, l'indifférence ;
+  puis une couleur de pièce (or, argent ou l'une des teintures), un seul meuble
+  parmi vingt-deux et la couleur de ce meuble (or, argent ou l'une des
+  teintures). « Aucune pièce » et « aucun meuble » sont des choix possibles, et
+  ne rien indiquer veut dire « peu importe ». Une teinture et une pièce
+  n'appartiennent qu'à une seule maison, et une seule maison peut n'avoir aucune
+  pièce ; plusieurs maisons peuvent en revanche porter le même meuble, la même
+  couleur de pièce ou la même couleur de meuble. Rien ne se décide premier
+  arrivé, premier servi : à l'ouverture de la partie, les préférences de tous
+  sont comparées. Une teinture ou une pièce va à la maison qui l'a classée le
+  mieux ; si plusieurs l'ont classée au même rang, un tirage fixé par
+  l'identifiant de la partie les départage. Personne ne peut prendre une valeur
+  à une maison qui l'a classée plus haut : une maison indifférente n'obtient
+  jamais une valeur qu'une autre a classée tant qu'une autre valeur est libre.
+  Si les valeurs classées par un joueur sont prises, il reçoit une valeur
+  indifférente (tirée au sort parmi les libres) et, seulement si rien d'autre
+  n'est libre, une valeur de dernier recours ; « aucune pièce » ne lui est
+  donnée que s'il l'a nommée. Le meuble choisi est toujours donné, et sans choix
+  le tirage en donne un (jamais « aucun meuble » : il faut le choisir). Les
+  couleurs de pièce et de meuble choisies sont données, sauf si l'une est celle
+  du champ que la maison reçoit : elle prend alors le métal qui contraste avec
+  le champ. Les préférences restent privées et se modifient jusqu'au début de la
+  partie. Sans choix, le métal de la pièce et du meuble (or ou argent) se déduit
+  de la couleur du champ. La pièce distingue aussi la maison pour un joueur
+  daltonien : elle figure sur les armées et les nobles, alors que le meuble
+  n'orne que l'écu.
 - **Les maisons.** Quand la partie commence, la carte est générée à partir de
   la graine retenue et chaque maison reçoit son territoire de départ et ses
   armoiries.
@@ -1089,7 +1462,7 @@ vote.
 
 Le créateur d'une partie online peut la déclarer **incognito**.
 
-- **Aucun nom de compte.** Le nom de ton profil n'apparaît jamais dans la
+- **Aucun nom de compte.** Le nom du profil n'apparaît jamais dans la
   partie : seuls les noms de maison sont visibles.
 - **Les maisons sont tirées au sort.** Au début de la partie, les joueurs sont
   répartis au hasard sur les maisons ; l'ordre d'arrivée n'influe pas sur le
@@ -1109,40 +1482,40 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 
 | Syntaxe | Ordre |
 |---|---|
-| `XXX A YYY` | Attaque ou déplacement vers une case voisine par une frontière simple |
-| `XXX A YYY n` | Attaque avec sacrifice de `n` troupes |
-| `XXX S YYY` | Soutien défensif de l'armée sur `YYY` |
-| `XXX S YYY - ZZZ` | Soutien offensif de l'attaque `YYY` → `ZZZ` |
-| `XXX M DEST1 DEST2 …` | Manœuvre : `DEST` = `TER`, `TER/N` ou `TER+`, suivi de `*` ou `*NNN` pour y envoyer des nobles |
-| `P XXX` | Pillage |
-| `XXX T YYY N` | Transfert de `N` R |
+| `XXX A YYY` | Attaque ou déplacement vers une case voisine par une frontière simple |
+| `XXX A YYY n` | Attaque avec sacrifice de `n` troupes |
+| `XXX S YYY` | Soutien défensif de l'armée sur `YYY` |
+| `XXX S YYY - ZZZ` | Soutien offensif de l'attaque `YYY` → `ZZZ` |
+| `XXX M DEST1 DEST2 …` | Manœuvre : `DEST` = `TER`, `TER/N` ou `TER+`, suivi de `*` ou `*NNN` pour y envoyer des nobles |
+| `P XXX` | Pillage |
+| `XXX T YYY N` | Transfert de `N` R |
 | `( … )` | Ligne en boucle : reste sur son ordre jusqu'à ce qu'il soit accompli |
 
 **Cartes de noble** (toute saison)
 
 | Syntaxe | Ordre |
 |---|---|
-| `R N CCC XXX [EON]` | Recruter le noble de la carte `CCC` sur `XXX` (avec `EON` : la dame `CCC` apparaît sous une identité masculine) |
-| `C N HHH CCC` | Prétention de `HHH` sur les titres de `CCC` (carte `CLM`) |
-| `D N NNN CCC` | Conférer à `NNN` la dignité `CCC` (`ABB` prend en plus une région) |
+| `R N CCC XXX [EON]` | Recruter le noble de la carte `CCC` sur `XXX` (avec `EON` : la dame `CCC` apparaît sous une identité masculine) |
+| `C N HHH CCC` | Prétention de `HHH` sur les titres de `CCC` (carte `CLM`) |
+| `D N NNN CCC` | Conférer à `NNN` la dignité `CCC` (`ABB` prend en plus une région) |
 
 **Cartes spéciales** (printemps, été, automne)
 
 | Syntaxe | Carte |
 |---|---|
-| `T N` | Piocher une carte de noble (une fois par tour, main non pleine) |
-| `D C KIND` · `D C CCC` | Défausser une carte spéciale · une carte de noble ou de dignité de ta main |
-| `P BT XXX` · `P RA XXX` | Beau temps · Bonne récolte, sur le chef-lieu d'une région |
-| `P RE TER` | Révolte |
-| `P TX XXX` · `P TX HHH XXX` · `P TX KKK XXX` | Taxe seigneuriale · par le titulaire · taxe royale |
-| `P DI HHH XXX` · `P DI HHH` | Dîme d'un évêché · dîme du pape |
-| `P AG HHH TER` · `P AP HHH TER` | Apaisement : rite gratuit · payant |
-| `P SO NNN` · `P SO AAA - BBB` | Souterrain : évasion · attaque sous les murailles |
-| `P EM AAA BBB` | Embuscade |
-| `P BO AAA BBB` | Boucherie |
-| `P RF TER` | Renfort |
-| `P AS HHH NNN` | Assassinat (aussi en hiver) |
-| `P JU HHH` | Justice (aussi en hiver) |
+| `T N` | Piocher une carte de noble (une fois par tour, main non pleine) |
+| `D C KIND` · `D C CCC` | Défausser une carte spéciale · une carte de noble ou de dignité de la main |
+| `P BT XXX` · `P RA XXX` | Beau temps · Bonne récolte, sur le chef-lieu d'une région |
+| `P RE TER` | Révolte |
+| `P TX XXX` · `P TX HHH XXX` · `P TX KKK XXX` | Taxe seigneuriale · par le titulaire · taxe royale |
+| `P DI HHH XXX` · `P DI HHH` | Dîme d'un évêché · dîme du pape |
+| `P AG HHH TER` · `P AP HHH TER` | Apaisement : rite gratuit · payant |
+| `P SO NNN` · `P SO AAA - BBB` | Souterrain : évasion · attaque sous les murailles |
+| `P EM AAA BBB` | Embuscade |
+| `P BO AAA BBB` | Boucherie |
+| `P RF TER` | Renfort |
+| `P AS HHH NNN` | Assassinat (aussi en hiver) |
+| `P JU HHH` | Justice (aussi en hiver) |
 
 ---
 
@@ -1152,38 +1525,38 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 
 | Syntaxe | Ordre | Condition principale | Coût |
 |---|---|---|---|
-| `R N CCC XXX [EON]` | Recruter un noble | château ou village à toi, avec une de tes armées ; `EON` : une dame et la carte `EON` en main | 0 |
-| `C N HHH CCC` | Prétention | carte `CLM` ; `HHH` né d'un mariage avec `CCC` | 0 |
-| `D N NNN CCC` | Conférer une dignité | carte en main | 0 |
-| `R T XXX` | Recruter une troupe | un de tes nobles libres sur `XXX` ou à côté | {{costs.troop}} |
-| `D T XXX` | Licencier une troupe de l'armée de `XXX` | une de tes armées sur `XXX`, qui garde une troupe si un noble libre la commande | 0 |
-| `C M XXX` | Moulin : construire ou améliorer | nouveau : case vide voisine d'un château ou d'un village ; niveau 3 au plus | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} |
-| `C C XXX` | Château, ou fortifier un village | — | {{costs.castle}} |
-| `C D XXX` | Dépôt de vivres | — | {{costs.supply_depot}} |
-| `E C XXX` | Désigner ta capitale | un de tes châteaux | 0 |
-| `G XXX YYY N` | Envoyer des R à un autre joueur | de ton château ou village vers le sien | 0 |
-| `O N NNN` · `P N NNN` | Prisonnier en otage · au donjon | un prisonnier que tu détiens | 0 |
-| `H N NNN XXX [O\|P]` | Remettre un noble à l'armée d'un autre joueur | ton noble, ou un prisonnier que tu détiens | 0 |
-| `T F NNN XXX YYY ZZZ…` | Fonder un fief | 3 territoires contigus ou plus, à toi, capitale avec château | {{costs.fief_per_territory}} / territoire |
-| `T A NNN XXX` | Attribuer un fief vacant | — | 0 |
-| `T X NNN XXX YYY` | Annexer `YYY` au fief `XXX` | `YYY` voisin, tenu par ton armée ; accord du roi s'il est dans un autre fief | {{costs.annex_per_territory}} |
-| `T R NNN XXX` | Monter le fief d'un rang | une fois par hiver, pas au-delà du duché | {{costs.rank_per_territory}} / territoire |
-| `T C HHH` | Renoncer au Claim de l'héritier `HHH` | `HHH` porte un Claim à toi | 0 |
-| `T D NNN XXX` | Renoncer au titre exilé ou usurpé de `NNN` sur le fief `XXX` | `NNN` porte ce titre | 0 |
-| `M N NNN MMM` | Mariage | ordre réciproque de l'autre joueur | 0 |
-| `W X` · `W R` · `W F` · `W G` | Ordres royaux | roi ou régente | 0 |
-| `K R NNN` | Candidature au trône (appel aux candidatures) | trône vacant | 0 |
-| `K E NNN BBB` | Candidature à un évêché (appel aux candidatures) | évêché vacant | 0 |
-| `K P NNN` | Candidature au conclave (appel aux candidatures) | 2 cardinaux au moins | 0 |
-| `V R NNN` · `V E NNN BBB` · `V P NNN` | Vote pour un candidat déclaré (trône, évêché, conclave) | élection ouverte | 0 |
-| `N C NNN [R]` | Miser pour promouvoir ton évêque cardinal | mise `R` (facultative) | {{religion.cardinal_cost}} min. |
-| `X E NNN` · `X L NNN` | Excommunier · lever l'excommunication | pape | 0 |
-| `X D NNN` | Dissoudre un mariage | pape et demande d'un époux | 0 |
-| `Q HHH NNN` | Enquête | cardinal ou pape, une par hiver | 1 à 5 |
-| `J HHH NNN` | Procès | deux cardinaux sur la même cible | 0 |
-| `D A NNN CAL` | Rayer une calamité annoncée | Astrologue, un rituel par noble et par hiver | 0 |
-| `D S NNN CAL` | Rituel de la Sorcière | un rituel par noble et par hiver | 0 |
-| `D E NNN CAL` | Rituel de l'Enchanteresse | un rituel par noble et par hiver | 0 |
+| `R N CCC XXX [EON]` | Recruter un noble | château ou village du joueur, avec l'une de ses armées ; `EON` : une dame et la carte `EON` en main | 0 |
+| `C N HHH CCC` | Prétention | carte `CLM` ; `HHH` né d'un mariage avec `CCC` | 0 |
+| `D N NNN CCC` | Conférer une dignité | carte en main | 0 |
+| `R T XXX` | Recruter une troupe | un noble libre du joueur sur `XXX` ou à côté | {{costs.troop}} |
+| `D T XXX` | Licencier une troupe de l'armée de `XXX` | une armée du joueur sur `XXX`, qui garde une troupe si un noble libre la commande | 0 |
+| `C M XXX` | Moulin : construire ou améliorer | nouveau : case vide voisine d'un château ou d'un village ; niveau 3 au plus | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} |
+| `C C XXX` | Château, ou fortifier un village | — | {{costs.castle}} |
+| `C D XXX` | Dépôt de vivres | — | {{costs.supply_depot}} |
+| `E C XXX` | Désigner sa capitale | un de ses châteaux | 0 |
+| `G XXX YYY N` | Envoyer des R à un autre joueur | de son château ou village vers celui du destinataire | 0 |
+| `O N NNN` · `P N NNN` | Prisonnier en otage · au donjon | un prisonnier détenu | 0 |
+| `H N NNN XXX [O\|P]` | Remettre un noble à l'armée d'un autre joueur | un de ses nobles, ou un prisonnier détenu | 0 |
+| `T F NNN XXX YYY ZZZ…` | Fonder un fief | 3 territoires contigus ou plus, au joueur, capitale avec château | {{costs.fief_per_territory}} / territoire |
+| `T A NNN XXX` | Attribuer un fief vacant | — | 0 |
+| `T X NNN XXX YYY` | Annexer `YYY` au fief `XXX` | `YYY` voisin, tenu par une armée du joueur ; accord du roi s'il est dans un autre fief | {{costs.annex_per_territory}} |
+| `T R NNN XXX` | Monter le fief d'un rang | une fois par hiver, pas au-delà du duché | {{costs.rank_per_territory}} / territoire |
+| `T C HHH` | Renoncer au Claim de l'héritier `HHH` | `HHH` porte un Claim du joueur | 0 |
+| `T D NNN XXX` | Renoncer au titre exilé ou usurpé de `NNN` sur le fief `XXX` | `NNN` porte ce titre | 0 |
+| `M N NNN MMM` | Mariage | ordre réciproque de l'autre joueur | 0 |
+| `W X` · `W R` · `W F` · `W G` | Ordres royaux | roi ou régente | 0 |
+| `K R NNN` | Candidature au trône (appel aux candidatures) | trône vacant | 0 |
+| `K E NNN BBB` | Candidature à un évêché (appel aux candidatures) | évêché vacant | 0 |
+| `K P NNN` | Candidature au conclave (appel aux candidatures) | 2 cardinaux au moins | 0 |
+| `V R NNN` · `V E NNN BBB` · `V P NNN` | Vote pour un candidat déclaré (trône, évêché, conclave) | élection ouverte | 0 |
+| `N C NNN [R]` | Miser pour promouvoir son évêque cardinal | mise `R` (facultative) | {{religion.cardinal_cost}} min. |
+| `X E NNN` · `X L NNN` | Excommunier · lever l'excommunication | pape | 0 |
+| `X D NNN` | Dissoudre un mariage | pape et demande d'un époux | 0 |
+| `Q HHH NNN` | Enquête | cardinal ou pape, une par hiver | 1 à 5 |
+| `J HHH NNN` | Procès | deux cardinaux sur la même cible | 0 |
+| `D A NNN CAL` | Rayer une calamité annoncée | Astrologue, un rituel par noble et par hiver | 0 |
+| `D S NNN CAL` | Rituel de la Sorcière | un rituel par noble et par hiver | 0 |
+| `D E NNN CAL` | Rituel de l'Enchanteresse | un rituel par noble et par hiver | 0 |
 
 **Ordre de résolution.** Chaque étape voit le résultat des précédentes :
 
@@ -1202,117 +1575,201 @@ Le créateur d'une partie online peut la déclarer **incognito**.
    des stocks, prospérité ;
 10. jugement des procès, puis Assassinat et Justice.
 
-Dans une étape, les joueurs passent dans l'ordre de leur numéro, et tes
-ordres dans l'ordre de ta feuille.
+Dans une étape, les joueurs passent dans l'ordre de leur numéro, et les
+ordres d'un joueur dans l'ordre de sa feuille.
 
 ---
 
+<a id="rules-edge-cases"></a>
+
 ## Annexe C — Cas particuliers
+
+<a id="rules-sealing"></a>
+
+### Sceller ses ordres
+
+Les ordres d'une maison ont trois états, visibles de tous les joueurs maison
+par maison :
+
+| État | Sens |
+|---|---|
+| **En attente** | rien n'est enregistré ni scellé ce tour-ci |
+| **Esquissé** | une esquisse est enregistrée sur le serveur ; on la retrouve après un rafraîchissement ou depuis un autre appareil |
+| **Scellé** | les ordres sont scellés : seuls des ordres scellés sont lus par la résolution et comptent pour dire que la maison a joué |
+
+- **Enregistrer l'esquisse** garde les ordres tels quels, même incomplets ou
+  invalides, sans rien vérifier. Rien n'est enregistré automatiquement.
+- **Sceller les ordres** les vérifie : une erreur les fait refuser en entier
+  (voir section 2). On peut resceller par-dessus des ordres déjà scellés.
+- **Rompre le sceau** rend les ordres scellés à l'état d'esquisse, intacts, tant
+  que le tour n'est pas résolu et, si la partie a un rythme, que son échéance
+  n'est pas passée : ils ne sont plus lus par la résolution tant qu'on ne les
+  a pas rescellés.
+- Seul son auteur lit le contenu d'une esquisse ; les autres joueurs voient
+  uniquement l'état de la maison.
+- Quand le tour est résolu, les esquisses non scellées sont écartées. Si
+  l'hôte déclenche la résolution avant que tout le monde ait scellé, ou si
+  l'échéance du tour arrive, l'esquisse est scellée à la place de son auteur, mais
+  seulement avec ses lignes valides : une chaîne invalide est écartée tout
+  entière, une ligne invalide de la feuille d'hiver ou des ordres spéciaux
+  est écartée seule. Si rien de valide ne reste, ou si rien n'a été enregistré
+  (En attente), la maison joue sans ordres ce tour-ci. Ce qui est écarté
+  apparaît dans le rapport du tour, en erreur, dans un bloc « Ordres écartés »
+  que seule la maison concernée lit : chaque chaîne ou ligne écartée avec la
+  raison, ou l'esquisse entière si rien n'a pu être lu. Le rapport nomme aussi, pour
+  tous les joueurs, les maisons qui n'avaient aucun ordre scellé à la
+  résolution (« Sans ordres ce tour ») ; leurs ordres n'ont pas été lus.
+
+**Le rythme de la partie.** Le créateur peut donner un rythme à la partie, que
+tous les joueurs connaissent dès l'invitation. Dans tous les cas, un tour se
+résout dès que toutes les maisons ont scellé, et l'hôte peut forcer la
+résolution à tout moment. Sans rythme, la partie n'a pas d'échéance. Avec un
+rythme, chaque tour a une **échéance**, affichée à tous avec le temps restant :
+
+- **Quotidien** : une heure fixe (par exemple 18:00, dans le fuseau horaire du
+  créateur), tous les 1 à 7 jours. L'échéance est la prochaine occurrence de
+  cette heure. Si un tour est résolu avant son échéance (tout le monde a scellé,
+  ou l'hôte a résolu), et pour le premier tour de la partie, la prochaine
+  occurrence est sautée : l'échéance du tour suivant est celle d'après.
+- **Glissant** : une durée maximale par tour, de 1 heure à 30 jours, comptée
+  depuis le début du tour.
+
+À l'échéance, la résolution est forcée : les esquisses sont scellées à la place
+de leurs auteurs, les maisons En attente jouent sans ordres, puis le tour est
+résolu par le serveur, sans que personne ait besoin d'être connecté. Si toutes
+les maisons scellent avant l'échéance, le tour est résolu aussitôt. Une fois
+l'échéance passée, la résolution automatique est engagée (l'interface
+l'indique) : on ne peut plus enregistrer l'esquisse, sceller les ordres ni
+rompre le sceau.
 
 ### Chaînes et ordres
 
-- **Soutien offensif d'une de tes armées.** S'il ouvre la chaîne, ton armée
-  soutenue doit avoir pour ordre en cours l'attaque annoncée.
+- **Soutien offensif d'une armée du même joueur.** S'il ouvre la chaîne,
+  l'armée soutenue doit avoir pour ordre en cours l'attaque annoncée.
+- **Soutien d'une armée adverse.** Soutenir l'armée d'un autre joueur n'est
+  rappelé que par une note, sauf si l'on lit sa chaîne parce qu'un de ses nobles
+  est un otage : le soutien est alors jugé comme pour ses propres armées.
+- **Soutien coupé.** Une attaque coupe un soutien dès qu'elle vise l'armée qui
+  soutient, même si elle échoue, sauf si elle vient de la case soutenue (`YYY`
+  pour un soutien défensif, `ZZZ` pour un soutien offensif). Seule l'attaque
+  d'un autre joueur coupe : celle d'une armée du même joueur ne coupe pas le soutien,
+  sauf si elle déloge l'armée qui soutient.
+- **Soutiens en boucle.** `(XXX S YYY)` ne s'arrête pas sur un échec. Un
+  soutien défensif reste actif tant que l'armée soutenue est sur `YYY`, même
+  s'il est coupé, sans effet ou si le temps est mauvais, et la chaîne passe à
+  l'ordre suivant dès que l'armée soutenue a quitté `YYY` (partie, délogée ou
+  détruite). Un soutien offensif en boucle attend l'attaque soutenue jusqu'à
+  ce qu'elle réussisse, ou qu'il n'y ait plus d'armée sur `YYY`. Si `YYY` est
+  vide dès le début, la chaîne passe aussitôt à l'ordre suivant.
 - **Soutien défensif.** Toute armée qui ne quitte pas sa case le reçoit, y
   compris une armée en manœuvre sur place, en soutien, en pillage ou Sans Ordre. Une
   armée qui attaque y renonce, même si son attaque échoue.
-- **Manœuvre.** `XXX M DEST [DEST …]`, où `DEST` s'écrit `TER`, `TER/N` ou
-  `TER+`, puis éventuellement `*NNN` (un noble) ou `*` (tous les nobles
-  restants). `TER` est voisin de `XXX` par une frontière simple, un marais ou un lac, ou égal à `XXX`. `TER` seul vaut
-  `TER/1`, `TER/N` envoie `N` troupes (`N ≥ 1`), `TER+` envoie toutes les
-  troupes non affectées aux autres destinations. Un seul `+` est permis, sur la
-  dernière destination. Les troupes non affectées sans `+` restent sur place ;
-  une destination répétée additionne ses troupes (`YYY/2 YYY` = `YYY/3`).
-  Exemples : `BRI M ATL+` (toute l'armée), `BRI M ATL/2` (deux troupes, le
-  reste demeure), `BRI M ATL/2 BRI+` (la chaîne reste avec le reste),
-  `BRI M ATL/2*HUG NOR+` (HUG part avec les deux troupes d'ATL).
-  - *Force pendant le tour.* L'ordre est planifié au début du tour : les
-    troupes qui restent forment la force de l'armée pour tout le tour
-    (défense, soutiens défensifs reçus, bonus de commandement de `+1` seulement
-    si un noble reste). Les troupes qui partent n'ont aucun effet sur le
-    combat. Une armée qui part en entier n'a plus de troupe pour se défendre,
-    mais les soutiens défensifs qu'elle reçoit s'appliquent quand même : des
-    soutiens peuvent couvrir la case pendant qu'elle se redéploie ; sans
-    soutien, seul le bonus fixe d'un château la défend, et garder une troupe
-    (`BRI M BRI/1 ATL+`) lui donne aussi un défenseur. Elle n'attaque ni ne
-    soutient. Une armée délogée bat en retraite en entier et ne manœuvre pas.
-    Une attaque sur la case de départ n'annule pas la manœuvre.
-  - *Arrivée.* À la fin du tour, après les retraites, les groupes arrivent en
-    même temps. Une case vide et non disputée accueille le groupe, qui s'y
-    installe. Une case tenue par une armée alliée (y compris celle qui vient de
-    se défendre ou l'attaquant allié vainqueur) le fusionne avec elle. Une case
-    tenue par l'ennemi, prise par un attaquant adverse ou vide mais disputée
-    renvoie le groupe sur la case de départ. Des groupes de propriétaires
-    différents vers une même case vide n'arrivent pas ; du même propriétaire,
-    ils s'empilent. Les renforts arrivés sur une armée qui manœuvre ne partent
-    pas avec elle.
-  - *Nobles.* Les nobles non affectés suivent le groupe qui porte la chaîne ;
-    `*NNN` et `*` les envoient ailleurs. Un noble affecté à un groupe qui
-    n'arrive pas reste avec les troupes de l'origine ; si aucune troupe n'y
-    reste, il suit le groupe qui porte la chaîne (à défaut, le dernier groupe
-    arrivé) : un noble ne reste jamais seul sur une case vide.
-  - *Sur la carte.* Chaque groupe est une flèche marquée `M`. Deux pastilles
-    disent ce qui l'accompagne :
-    <img src="/icons/intent-nobles.svg" width="22" alt="pion"> les nobles qui voyagent avec ce groupe (leur code est écrit à côté, `*` pour « tous les restants ») et
-    <img src="/icons/intent-chain.svg" width="22" alt="feuille"> la feuille d'ordres de la chaîne, qui suit le groupe de la dernière destination listée.
-    Les nobles que tu ne nommes pas voyagent avec cette feuille, sauf si un `*` les prend tous.
-
-    ![XXX M YYY/2*HUG ZZZ+ : 2 troupes et HUG vers YYY, le reste et la feuille d'ordres vers ZZZ](/rules/maneuver-example.svg)
-
-    Ici `XXX M YYY/2*HUG ZZZ+` envoie 2 troupes et HUG vers YYY ; les 4 autres
-    troupes et la feuille d'ordres vont vers ZZZ.
-  - *Chaîne.* Elle suit le groupe de la dernière destination listée (pas
-    forcément le dernier arrivé) ; si ce groupe n'arrive pas ou ne reçoit
-    aucune troupe, la chaîne est abandonnée. `M` n'est pas obligatoirement le
-    dernier ordre de la chaîne. Quand une chaîne de manœuvre rencontre une autre
-    chaîne (armée alliée hôte, groupes qui convergent) et qu'au moins l'une a
-    encore des ordres pour le tour suivant, seule la chaîne émise le plus
-    récemment continue ; émises le même tour, les deux sont annulées. Le rapport
-    signale l'abandon d'une chaîne qui avait encore des ordres.
-  - *Boucle.* `(XXX M …)` réécrit l'ordre à chaque saison : les destinations
-    déjà servies disparaissent, `+` est recalculé sur la taille courante, et la
-    chaîne reste sur l'armée d'origine jusqu'à ce que tous les groupes soient
-    livrés (un `+` sans troupe disponible compte pour fait), puis suit le
-    dernier groupe. Si `YYY/2` est livré et pas `ZZZ+`, la saison suivante
-    l'ordre devient `XXX M ZZZ+`.
-  - *Mauvais temps.* Une armée de départ dans une région touchée rend l'ordre
-    invalide (la chaîne attend) ; les groupes dont la destination est touchée
-    sont retirés ; s'il n'en reste aucun, l'ordre est invalide.
-- **Auto-capture.** Une armée peut attaquer ton propre château vide pour s'y
+- **Auto-capture.** Une armée peut attaquer le château vide de son propre joueur pour s'y
   installer, sans que la défense du château la repousse.
 - **Transfert.** Le destinataire est un château ou un village actif, un dépôt
-  de vivres, ou une armée d'un autre propriétaire (joueur ou neutre) ; tes
-  propres armées et territoires sont refusés. Hors de portée, l'ordre est
-  invalide. Le montant est plafonné à
+  de vivres, ou une armée d'un autre propriétaire (joueur ou neutre) ; les
+  armées et territoires de l'émetteur sont refusés. Hors de portée, l'ordre est
+  invalide. Une armée qui n'est ni celle de l'émetteur ni celle du destinataire
+  et qui tient une case du chemin intercepte le convoi : les R sont posés sur la
+  première case ainsi tenue. Le montant est plafonné à
   `{{cost_base}}^(N − 1)` pour une armée de `N` troupes. En boucle, un stock
   insuffisant envoie ce qui reste et termine l'ordre.
 - **Mauvais temps.** Un mouvement bloqué par le mauvais temps ne casse pas la
   chaîne : la ligne attend la saison suivante.
 
+<a id="rules-maneuver"></a>
+
+### Manœuvres
+
+`XXX M DEST [DEST …]`, où `DEST` s'écrit `TER`, `TER/N` ou
+`TER+`, puis éventuellement `*NNN` (un noble) ou `*` (tous les nobles
+restants). `TER` est voisin de `XXX` par une frontière simple, un marais ou un lac, ou égal à `XXX`. `TER` seul vaut
+`TER/1`, `TER/N` envoie `N` troupes (`N ≥ 1`), `TER+` envoie toutes les
+troupes non affectées aux autres destinations. Un seul `+` est permis, sur la
+dernière destination. Les troupes non affectées sans `+` restent sur place ;
+une destination répétée additionne ses troupes (`YYY/2 YYY` = `YYY/3`).
+Exemples :
+
+| Ordre | Effet |
+|---|---|
+| `BRI M ATL+` | Toute l'armée part pour ATL. |
+| `BRI M ATL/2` | Deux troupes partent pour ATL, le reste demeure. |
+| `BRI M ATL/2 BRI+` | Idem, et la chaîne reste avec le reste. |
+| `BRI M ATL/2*HUG NOR+` | HUG part avec les deux troupes d'ATL ; le reste, avec la chaîne, va à NOR. |
+
+- *Force pendant le tour.* L'ordre est planifié au début du tour : les
+  troupes qui restent forment la force de l'armée pour tout le tour
+  (défense, soutiens défensifs reçus, bonus de commandement de `+1` seulement
+  si un noble reste). Les troupes qui partent n'ont aucun effet sur le
+  combat. Une armée qui part en entier n'a plus de troupe pour se défendre,
+  mais les soutiens défensifs qu'elle reçoit s'appliquent quand même : des
+  soutiens peuvent couvrir la case pendant qu'elle se redéploie ; sans
+  soutien, seul le bonus fixe d'un château la défend, et garder une troupe
+  (`BRI M BRI/1 ATL+`) lui donne aussi un défenseur. Elle n'attaque ni ne
+  soutient. Une armée délogée bat en retraite en entier et ne manœuvre pas.
+  Une attaque sur la case de départ n'annule pas la manœuvre.
+- *Arrivée.* À la fin du tour, après les retraites, les groupes arrivent en
+  même temps. Une case vide et non disputée accueille le groupe, qui s'y
+  installe. Une case tenue par une armée alliée (y compris celle qui vient de
+  se défendre ou l'attaquant allié vainqueur) le fusionne avec elle. Une case
+  tenue par l'ennemi, prise par un attaquant adverse ou vide mais disputée
+  renvoie le groupe sur la case de départ. Des groupes de propriétaires
+  différents vers une même case vide n'arrivent pas ; du même propriétaire,
+  ils s'empilent. Les renforts arrivés sur une armée qui manœuvre ne partent
+  pas avec elle.
+- *Nobles.* Les nobles non affectés suivent le groupe qui porte la chaîne ;
+  `*NNN` et `*` les envoient ailleurs. Un noble affecté à un groupe qui
+  n'arrive pas reste avec les troupes de l'origine ; si aucune troupe n'y
+  reste, il suit le groupe qui porte la chaîne (à défaut, le dernier groupe
+  arrivé) : un noble ne reste jamais seul sur une case vide.
+- *Sur la carte.* Chaque groupe est une flèche marquée `M`. Deux pastilles
+  disent ce qui l'accompagne :
+  <img src="/icons/intent-nobles.svg" width="22" alt="pion"> les nobles qui voyagent avec ce groupe (leur code est écrit à côté, `*` pour « tous les restants ») et
+  <img src="/icons/intent-chain.svg" width="22" alt="feuille"> la feuille d'ordres de la chaîne, qui suit le groupe de la dernière destination listée.
+  Les nobles que l'on ne nomme pas voyagent avec cette feuille, sauf si un `*` les prend tous.
+
+  ![XXX M YYY/2*HUG ZZZ+ : 2 troupes et HUG vers YYY, le reste et la feuille d'ordres vers ZZZ](/rules/maneuver-example.svg)
+
+  Ici `XXX M YYY/2*HUG ZZZ+` envoie 2 troupes et HUG vers YYY ; les 4 autres
+  troupes et la feuille d'ordres vont vers ZZZ.
+- *Chaîne.* Elle suit le groupe de la dernière destination listée (pas
+  forcément le dernier arrivé) ; si ce groupe n'arrive pas ou ne reçoit
+  aucune troupe, la chaîne est abandonnée. `M` n'est pas obligatoirement le
+  dernier ordre de la chaîne. Quand une chaîne de manœuvre rencontre une autre
+  chaîne (armée alliée hôte, groupes qui convergent) et qu'au moins l'une a
+  encore des ordres pour le tour suivant, seule la chaîne émise le plus
+  récemment continue ; émises le même tour, les deux sont annulées. Le rapport
+  signale l'abandon d'une chaîne qui avait encore des ordres.
+- *Boucle.* `(XXX M …)` réécrit l'ordre à chaque saison : les destinations
+  déjà servies disparaissent, `+` est recalculé sur la taille courante, et la
+  chaîne reste sur l'armée d'origine jusqu'à ce que tous les groupes soient
+  livrés (un `+` sans troupe disponible compte pour fait), puis suit le
+  dernier groupe. Si `YYY/2` est livré et pas `ZZZ+`, la saison suivante
+  l'ordre devient `XXX M ZZZ+`.
+- *Mauvais temps.* Une armée de départ dans une région touchée rend l'ordre
+  invalide (la chaîne attend) ; les groupes dont la destination est touchée
+  sont retirés ; s'il n'en reste aucun, l'ordre est invalide.
+
 ### Combat
 
-- Une attaque sur une case tenue par ton armée est un combat comme un autre.
+- Une attaque sur une case tenue par une armée du même joueur est un combat comme un autre.
 - Une attaque repoussée bloque encore sa destination, sauf si elle a perdu un
   face-à-face.
 - Un château en ruine n'apporte aucune défense, même comme capitale de fief.
-- **Sacrifice** (`XXX A YYY n`) : une armée commandée par un de tes nobles libres
-  peut parier `n` troupes (au plus la taille de l'armée, sinon la mise est
-  ramenée à cette taille avec un avertissement). Elles s'ajoutent à la force de
-  l'attaque, mais pas à celle de ses soutiens. Si l'attaque n'aboutit pas, les
-  `n` troupes sont perdues. Si elle l'emporte, tu ne perds que les troupes qu'il
-  fallait pour vaincre, au plus `n` : rien si l'attaque l'aurait emporté sans
-  mise. Une armée réduite à zéro disparaît ; son noble est capturé par l'armée
-  attaquée si elle tient sa case et porte un noble, il meurt sinon.
+- **Sacrifice.** Une mise supérieure à la taille de l'armée est ramenée à cette
+  taille, avec un avertissement.
+
+<a id="rules-retreats"></a>
 
 ### Retraites
 
-- À égalité dans une catégorie, la case la plus proche d'un de tes châteaux
-  ou villages l'emporte, puis le trigramme le plus petit.
-- Une armée hôte doit être à toi et ne pas avoir été délogée. Elle gagne
+- À égalité dans une catégorie, la case la plus proche d'un des châteaux
+  ou villages du joueur l'emporte, puis le trigramme le plus petit.
+- Une armée hôte doit appartenir au même joueur et ne pas avoir été délogée. Elle gagne
   `N − 1` troupes (ou 1 si `N = 1`).
-- La case d'où vient l'attaquant est toujours exclue. Un château ancré, à
-  n'importe quel joueur, bloque une retraite ; un château inerte ne la bloque
-  pas.
+- La case d'où vient l'attaquant est toujours exclue. Un château de fief ou
+  de capitale, quel qu'en soit le joueur, bloque une retraite ; un château
+  inerte (hors fief et hors capitale) ne la bloque pas.
 - Deux armées sans autre issue que la même case vide sont détruites si elles
   n'ont pas le même propriétaire. Sinon, la première (case d'origine au
   trigramme le plus petit) occupe la case et les autres la fusionnent, avec la
@@ -1320,7 +1777,7 @@ ordres dans l'ordre de ta feuille.
 
 ### Ravitaillement
 
-- La réserve de tes sources sert d'abord les armées les plus proches, puis
+- La réserve des sources d'un joueur sert d'abord les armées les plus proches, puis
   les plus petites. Une armée que la réserve ne couvre pas prend juste de quoi
   nourrir sa valeur `s`, et laisse le reste aux suivantes.
 - Sans capitale, chaque territoire verse son revenu d'occupation au château le plus
@@ -1343,26 +1800,41 @@ ordres dans l'ordre de ta feuille.
 
 ### Ruines et capitales
 
-- `C C` sur un château en ruine le reconstruit. Sur une autre ruine, toute
+- `C C` sur un château en ruine le reconstruit. Sur une autre ruine, toute
   construction la remplace.
 - Le château en ruine d'une capitale de fief reste la capitale : le fief
-  tient, sans défense, et seul `C C` peut y être construit.
+  tient, sans défense, et seul `C C` peut y être construit.
 - Une armée affamée qui pille sa case peut faire tomber en ruine la capitale
   d'un fief.
 
 ### Nobles, titres et dignités
 
-- **Bâtard** : il ne reçoit un nouveau fief que s'il est le dernier de ta
+<a id="rules-claims-details"></a>
+
+- **Prétentions** : un héritier ne porte qu'une seule prétention, et un bâtard
+  ne peut pas être héritier. Les prétentions s'empilent, classées par
+  ancienneté. Une prétention sur un usurpateur est sans effet sur ce fief ;
+  une prétention sur l'exilé s'applique à sa mort : l'héritier devient le
+  nouvel exilé. Sans fief ou sans héritier vivant, les prétentions s'éteignent.
+<a id="rules-usurpation"></a>
+
+- **Usurpation** : elle ne dure que tant que l'usurpateur et l'exilé vivent.
+  Si l'usurpateur meurt, l'exilé retrouve le titre et le fief revient à son
+  propriétaire. Si l'exilé meurt, l'usurpateur devient le titulaire officiel,
+  sauf si une prétention vise l'exilé. Si les deux appartiennent au même joueur,
+  reprendre la capitale ne change rien : seule la mort de l'un, ou `T D`, résout
+  la situation.
+- **Bâtard** : il ne reçoit un nouveau fief que s'il est le dernier de la
   lignée. Une carte de bâtard jouée sur un héritier annule son Claim.
 - **Dignités** : leurs bonus sont suspendus au donjon. Une dame otage les
   garde, et son geôlier profite aussi des bonus passifs.
 - **D'Éon** : recrutée avec la carte de la dame, elle apparaît comme
   un homme. Démasquée (par capture, enquête, ou Claim visant son
   mariage), elle est excommuniée d'office.
-- **Sorcière** : `D S NNN CAL` fait frapper sa région par la première
+- **Sorcière** : `D S NNN CAL` fait frapper sa région par la première
   calamité du type `CAL` (`PE`, `MT` ou `FA`) tirée cet hiver ; elle agit même
   au donjon. Démasquée, elle est excommuniée.
-- **Enchanteresse** : `D E NNN CAL` écarte de sa région la première calamité du
+- **Enchanteresse** : `D E NNN CAL` écarte de sa région la première calamité du
   type `CAL` tirée cet hiver ; elle agit même au donjon. Si la Sorcière
   vise la même région et le même type, la Sorcière l'emporte. Démasquée, elle
   est excommuniée.
@@ -1370,7 +1842,7 @@ ordres dans l'ordre de ta feuille.
   veuve, et le perd si elle se remarie. Régente, elle exerce les ordres
   royaux et la taxe royale.
 - **Fief de la couronne** : un fief dont le joueur n'a plus de noble passe à
-  la couronne, s'il y a un roi. Seul `W G` l'octroie.
+  la couronne, s'il y a un roi. Seul `W G` l'octroie.
 - **Mariage et élections** : un noble marié ne peut pas devenir évêque ni
   pape. Il peut devenir roi.
 - **Enquête sur un mort** : elle coûte le prix du titre qu'il portait à sa
@@ -1389,8 +1861,8 @@ ordres dans l'ordre de ta feuille.
   révoltes en attente sont annulées et la carte revient.
 - Les armées neutres perdent une troupe chaque saison où leur case ne les
   nourrit pas.
-- Souterrain (évasion) : le noble réapparaît libre sur ta capitale, sinon sur
-  ton plus petit château.
+- Souterrain (évasion) : le noble réapparaît libre sur la capitale de son joueur, sinon
+  sur son plus petit château.
 - Embuscade : le noble capturé est le premier de la ligne de succession
   parmi ceux de l'armée vaincue.
 - Renfort : refusé, carte conservée, si `TER` n'a pas d'armée. Les
@@ -1398,6 +1870,8 @@ ordres dans l'ordre de ta feuille.
 - Ordre de résolution des cartes : Souterrain, puis Assassinat, puis Justice.
 
 ---
+
+<a id="rules-worked-example"></a>
 
 ## Annexe D — Un tour joué, de bout en bout
 
