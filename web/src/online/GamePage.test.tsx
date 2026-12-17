@@ -946,6 +946,73 @@ describe('GamePage notices', () => {
   })
 })
 
+describe('GamePage chronicle', () => {
+  function stubFinishedGame() {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/games/GAME1')) {
+          return Promise.resolve(
+            jsonResponse({ status: 'finished', winner: 'P1', winners: ['P1'] }),
+          )
+        }
+        if (url.endsWith('/api/games/GAME1/map'))
+          return Promise.resolve(jsonResponse(map))
+        if (url.endsWith('/api/games/GAME1/state')) {
+          return Promise.resolve(
+            jsonResponse({
+              ...state,
+              finished: true,
+              winner: 'P1',
+              winners: ['P1'],
+              scores: { P1: { total: 21 }, P2: { total: 5 } },
+              revision: 1,
+            }),
+          )
+        }
+        if (url.endsWith('/reports')) return Promise.resolve(jsonResponse([]))
+        return Promise.resolve(jsonResponse({}))
+      }),
+    )
+  }
+
+  it('opens on arrival, stays closed once dismissed and reopens from the header', async () => {
+    stubFinishedGame()
+    renderGame()
+    expect(
+      await screen.findByRole('dialog', { name: 'Chronicle of the realm' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'View the final map' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Chronicle' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Chronicle of the realm' }),
+    ).toBeInTheDocument()
+  })
+
+  it('does not open for a game in progress', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/games/GAME1/map'))
+          return Promise.resolve(jsonResponse(map))
+        if (url.endsWith('/api/games/GAME1/state')) {
+          return Promise.resolve(jsonResponse({ ...state, revision: 1 }))
+        }
+        return Promise.resolve(jsonResponse({}))
+      }),
+    )
+    renderGame()
+    await screen.findByRole('button', { name: 'Players' })
+    expect(screen.queryByRole('dialog', { name: 'Chronicle of the realm' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Chronicle' })).toBeNull()
+  })
+})
+
 describe('GamePage Discord notice', () => {
   function renderWithDetail(detail: Record<string, unknown>) {
     vi.stubGlobal(

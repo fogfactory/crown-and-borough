@@ -2,6 +2,7 @@ package engine
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/models"
@@ -176,4 +177,45 @@ func ActiveHeadMarriage(state *models.GameState, balance assetgen.Balance, playe
 	}
 	marriage, found := activeHeads(state, balance)[player]
 	return marriage, found
+}
+
+// HeadAlliance is a pair of houses joined by the active head marriage of both:
+// the alliance that scores and wins as one player. Marriages counts the active
+// alliances between the two houses, the head one included.
+type HeadAlliance struct {
+	Players   [2]models.PlayerID `json:"players"`
+	Marriages int                `json:"marriages"`
+}
+
+// HeadAlliances lists the head alliances of the state, one per pair of houses
+// (each house has at most one), the pair ordered by player ID.
+func HeadAlliances(state *models.GameState, balance assetgen.Balance) []HeadAlliance {
+	alliances := []HeadAlliance{}
+	if state == nil {
+		return alliances
+	}
+	for _, player := range state.Players {
+		partner, locked := activeHeadPartner(state, balance, player.ID)
+		if !locked || partner < player.ID {
+			continue
+		}
+		count := 0
+		for _, marriage := range state.Marriages {
+			if !isAlliance(state, marriage) {
+				continue
+			}
+			houseA, houseB := marriageHouses(state, marriage)
+			if (houseA == player.ID && houseB == partner) || (houseA == partner && houseB == player.ID) {
+				count++
+			}
+		}
+		alliances = append(alliances, HeadAlliance{Players: [2]models.PlayerID{player.ID, partner}, Marriages: count})
+	}
+	slices.SortFunc(alliances, func(a, b HeadAlliance) int {
+		if a.Players[0] != b.Players[0] {
+			return strings.Compare(string(a.Players[0]), string(b.Players[0]))
+		}
+		return strings.Compare(string(a.Players[1]), string(b.Players[1]))
+	})
+	return alliances
 }

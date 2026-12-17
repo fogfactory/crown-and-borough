@@ -45,6 +45,10 @@ var demoScenarios = map[string]struct {
 		description: "winter (see the winter scenario) with four troops added to every P1 army, far above the troop cap: the excess is marked on the map at the start of winter (armies far from the supply grid first, the armies led by a noble last, never dissolved) and the order sheet shows troops/cap. Try D T <territory> to dismiss one, R N to raise the cap, and watch the marks vanish at the end of winter",
 		apply:       forgeTroopCap,
 	},
+	"finished": {
+		description: "a game won by P1 on its duration, which holds two vacant baronies and the calendar stands past the last winter of a one-year game: the game is finished at the start, the chronicle of the realm opens by itself with P1 crowned, the other houses ranked below, and the finished strip reopens it",
+		apply:       forgeFinished,
+	},
 	"election": {
 		description: "winter (see the winter scenario), plus a vacant bishopric whose every village and castle is held by P1 or P2 (armies; bare territories stay neutral), with a free man of P1 and of P2 to run, while P3 and P4 own women only (nothing to seal for them in the candidacy turn): a bishop election opens, starting on the call to candidacies",
 		apply:       forgeElection,
@@ -217,6 +221,9 @@ var demoScenarios = map[string]struct {
 
 func init() {
 	demoRegistered = func(name string, memory *store.MemoryStore) error {
+		if name == "endgame" {
+			return playEndgame(memory)
+		}
 		scenario, known := demoScenarios[name]
 		if !known {
 			names := make([]string, 0, len(demoScenarios))
@@ -1121,6 +1128,44 @@ func forgeSlaughter(state *models.GameState) error {
 		return err
 	}
 	giveSpecialCards(state, "P1", models.CardKindSlaughter, models.CardKindSlaughter)
+	return nil
+}
+
+// forgeFinished ends the game on its duration: the calendar stands one turn
+// past the last winter of a one-year game, and P1 holds two vacant baronies
+// grown over its own and free territories, which no other house matches: P1 is
+// crowned and the chronicle ranks the others below.
+func forgeFinished(state *models.GameState) error {
+	inFief := make(map[models.TerritoryID]bool)
+	for _, fief := range state.Fiefs {
+		for _, id := range fief.Territories {
+			inFief[id] = true
+		}
+	}
+	var usable []models.TerritoryID
+	for _, territory := range state.Territories {
+		owner, controlled := state.TerritoryController(territory.ID)
+		if !inFief[territory.ID] && (!controlled || owner == "P1") {
+			usable = append(usable, territory.ID)
+		}
+	}
+	const baronies = 2
+	if len(usable) < baronies*models.FiefMinTerritories {
+		return fmt.Errorf("P1 and the free territories lack room for %d baronies", baronies)
+	}
+	for index := 0; index < baronies; index++ {
+		members := usable[index*models.FiefMinTerritories : (index+1)*models.FiefMinTerritories]
+		state.Fiefs = append(state.Fiefs, models.Fief{
+			ID:                 models.FiefID(fmt.Sprintf("FZF%d", index+1)),
+			Title:              models.FiefTitleBarony,
+			CapitalTerritoryID: members[0],
+			Territories:        slices.Clone(members),
+			OwnerID:            "P1",
+		})
+	}
+	state.YearCount = state.Year()
+	state.Turn = state.YearCount*4 + state.CandidacyTurns + 1
+	fmt.Printf("demo finished: P1 holds %d baronies at the end of a %d-year game\n", baronies, state.YearCount)
 	return nil
 }
 

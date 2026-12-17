@@ -40,6 +40,7 @@ type GamesHandler struct {
 	discord          *notify.DiscordService
 	candidateMaps    *candidateMapCache
 	supplyForecasts  *supplyForecastCache
+	chronicles       *chronicleCache
 	sweeper          *DueSweeper
 	mux              *http.ServeMux
 }
@@ -129,6 +130,7 @@ func NewGamesHandlerWithOptions(gameStore store.GameStore, rules assetgen.Rules,
 		discord:          options.Discord,
 		candidateMaps:    newCandidateMapCache(),
 		supplyForecasts:  newSupplyForecastCache(),
+		chronicles:       newChronicleCache(),
 	}
 	if resolver, ok := gameStore.(store.DueResolver); ok {
 		h.sweeper = NewDueSweeper(resolver, options.Notifier)
@@ -218,6 +220,7 @@ func (h *GamesHandler) routes() *http.ServeMux {
 	mux.HandleFunc("POST /api/games/{id}/resolve", h.withActor(h.resolve))
 	mux.HandleFunc("GET /api/games/{id}/reports", h.withActor(h.reportsList))
 	mux.HandleFunc("GET /api/games/{id}/reports/{index}", h.withActor(h.report))
+	mux.HandleFunc("GET /api/games/{id}/chronicle", h.withActor(h.chronicle))
 	mux.HandleFunc("GET /api/games/{id}/rules", h.withActor(h.getRules))
 	mux.HandleFunc("GET /api/games/{id}/messages", h.withActor(h.listMessages))
 	mux.HandleFunc("POST /api/games/{id}/messages", h.withActor(h.postMessage))
@@ -967,14 +970,14 @@ func (h *GamesHandler) resolve(w http.ResponseWriter, r *http.Request, actor sto
 }
 
 func (h *GamesHandler) reportsList(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
-	records, err := h.store.Reports(r.Context(), actor, id)
+	headers, err := h.store.ReportHeaders(r.Context(), actor, id)
 	if err != nil {
 		writeStoreError(w, err)
 		return
 	}
-	response := make([]reportSummaryView, len(records))
-	for index, record := range records {
-		response[index] = reportSummaryView{Index: index, Header: record.Report.Header}
+	response := make([]reportSummaryView, len(headers))
+	for index, header := range headers {
+		response[index] = reportSummaryView{Index: index, Header: header}
 	}
 	writeJSON(w, http.StatusOK, response)
 }
@@ -985,14 +988,9 @@ func (h *GamesHandler) report(w http.ResponseWriter, r *http.Request, actor stor
 		writeAPIError(w, http.StatusNotFound, "report_not_found", "report index not found")
 		return
 	}
-	record, err := h.store.Report(r.Context(), actor, id, index)
+	record, playerID, err := h.store.Report(r.Context(), actor, id, index)
 	if err != nil {
 		writeStoreError(w, err)
-		return
-	}
-	playerID, ok := h.viewerIDForGame(r.Context(), actor, id)
-	if !ok {
-		writeAPIError(w, http.StatusForbidden, "not_member", "actor is not a member of this game")
 		return
 	}
 	writeJSON(w, http.StatusOK, projectReportFor(r, record.Report, playerID, record.Privacy))
@@ -1043,14 +1041,6 @@ func (h *GamesHandler) writeSubmitResult(w http.ResponseWriter, r *http.Request,
 	if result.Resolved {
 		h.afterResponse(r, func(ctx context.Context) { h.notifier.TurnStarted(ctx, result.Snapshot) })
 	}
-}
-
-func (h *GamesHandler) viewerIDForGame(ctx context.Context, actor store.Actor, id store.GameID) (models.PlayerID, bool) {
-	snapshot, err := h.store.Get(ctx, actor, id)
-	if err != nil {
-		return "", false
-	}
-	return snapshot.ViewerFor(actor)
 }
 
 func (h *GamesHandler) serveRules(w http.ResponseWriter, r *http.Request) {

@@ -698,6 +698,14 @@ Elle limite les chiffres qui décrivent les intentions et les affrontements :
   les forces pertinentes et le résultat du combat.
 - **Combats non impliqués :** le joueur voit que les ordres ont été traités et
   leur résultat général, mais pas le détail des puissances engagées.
+- **Fin de partie :** le secret des chaînes et des combats s'arrête avec la
+  partie. Une fois la partie finie, la chronique du royaume (bilan de la
+  partie : courbes, faits marquants, statistiques et prix) lit tous les combats
+  et tous les ordres de tous les tours et les révèle à chaque membre, joueur ou
+  observateur : qui s'est battu contre qui, avec quelles forces, et quel noble
+  menait quelle armée. Tant que la partie dure, la chronique ne contient que
+  les faits publics et les combats auxquels le lecteur a pris part. Les
+  rapports de tour gardent, eux, leur filtrage par joueur.
 
 Cette règle concerne les chaînes et les combats. Elle ne constitue pas encore
 un brouillard de guerre général sur les tailles d'armées ou les ressources.

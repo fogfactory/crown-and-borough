@@ -24,7 +24,6 @@ import (
 const (
 	DefaultLeaseTimeout     = 30 * time.Second
 	DefaultOperationTimeout = 15 * time.Second
-	DefaultMaximumReports   = 64
 
 	defaultFirestoreDatabase = "(default)"
 )
@@ -46,7 +45,6 @@ type Options struct {
 	StrictMembership        bool
 	LeaseTimeout            time.Duration
 	OperationTimeout        time.Duration
-	MaximumReports          int
 	Now                     func() time.Time
 	CloseClientOnClose      bool
 }
@@ -62,7 +60,6 @@ type FirestoreStore struct {
 	strictMembership        bool
 	leaseTimeout            time.Duration
 	operationTimeout        time.Duration
-	maximumReports          int
 	now                     func() time.Time
 	closeClient             bool
 	invitationCodeGenerator func() (string, error)
@@ -118,9 +115,6 @@ func NewWithClient(balance assetgen.Balance, assets assetgen.Assets, options Opt
 	if options.OperationTimeout <= 0 {
 		options.OperationTimeout = DefaultOperationTimeout
 	}
-	if options.MaximumReports <= 0 {
-		options.MaximumReports = DefaultMaximumReports
-	}
 	if options.Now == nil {
 		options.Now = time.Now
 	}
@@ -135,7 +129,6 @@ func NewWithClient(balance assetgen.Balance, assets assetgen.Assets, options Opt
 		strictMembership:        options.StrictMembership,
 		leaseTimeout:            options.LeaseTimeout,
 		operationTimeout:        options.OperationTimeout,
-		maximumReports:          options.MaximumReports,
 		now:                     options.Now,
 		closeClient:             options.CloseClientOnClose,
 		invitationCodeGenerator: options.InvitationCodeGenerator,

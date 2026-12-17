@@ -56,7 +56,12 @@ type TurnReport struct {
 	// SpiedHands are the hands the Spies reveal at the end of the turn, each
 	// private to the owner of its Spy.
 	SpiedHands []SpiedHandReport `json:"spiedHands"`
-	State      *models.GameState `json:"-"`
+	// HeadAlliances are the head alliances of the state after the turn: the
+	// pairs of houses scoring and winning as one. Public. Nil only in reports
+	// stored before the field existed; a new report always lists it (possibly
+	// empty).
+	HeadAlliances []HeadAlliance    `json:"headAlliances"`
+	State         *models.GameState `json:"-"`
 }
 
 // Scopes of an OrderDiscard.
@@ -597,6 +602,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 		}
 	}
 	report.Players = buildPlayerReports(before, after, balance)
+	report.HeadAlliances = HeadAlliances(after, balance)
 	if before != nil && after != nil {
 		report.Announcements = CurrentAnnouncements(after)
 	}

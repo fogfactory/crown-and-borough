@@ -556,6 +556,9 @@ func resolvePlagueMortalityFor(ctx *resolutionContext, plagueRegions map[models.
 		ctx.plagueRolledNobles = make(map[models.NobleID]bool)
 	}
 	dead := make(map[models.NobleID]bool)
+	// victims are this call's deaths only: ctx.plagueDeaths accumulates the
+	// whole turn (start-of-turn and arrival rolls) and is already recorded.
+	var victims []models.Noble
 	nobleIDs := make([]models.NobleID, 0, len(candidates))
 	for nobleID := range candidates {
 		nobleIDs = append(nobleIDs, nobleID)
@@ -571,6 +574,7 @@ func resolvePlagueMortalityFor(ctx *resolutionContext, plagueRegions map[models.
 		if newPlagueRNG(ctx.state.Seed, ctx.state.Turn, nobleID).IntN(100) < mortality {
 			dead[nobleID] = true
 			ctx.plagueDeaths = append(ctx.plagueDeaths, startNoble)
+			victims = append(victims, startNoble)
 			ctx.events = append(ctx.events, Event{Type: EventTypePlagueDeath, Phase: phaseForSeason(ctx.state.Season), RegionSeed: region, NobleID: nobleID, NobleCode: models.NobleCode(startNoble.Code), NobleName: ctx.state.NobleDisplayName(startNoble), TerritoryID: startNoble.LocationID, Season: ctx.state.Season, Year: ctx.state.Year()})
 		} else {
 			ctx.events = append(ctx.events, Event{Type: EventTypePlagueSurvived, Phase: phaseForSeason(ctx.state.Season), RegionSeed: region, NobleID: nobleID, NobleCode: models.NobleCode(startNoble.Code), NobleName: ctx.state.NobleDisplayName(startNoble), TerritoryID: startNoble.LocationID, Season: ctx.state.Season, Year: ctx.state.Year()})
@@ -592,7 +596,7 @@ func resolvePlagueMortalityFor(ctx *resolutionContext, plagueRegions map[models.
 	ctx.state.Nobles = remainingNobles
 	removedChains := make(map[models.ChainID]bool)
 	remainingChains := ctx.state.Chains[:0]
-	for _, noble := range ctx.plagueDeaths {
+	for _, noble := range victims {
 		ctx.releaseNobleCards(noble)
 		ctx.state.RemovedNobles = append(ctx.state.RemovedNobles, models.RemovedNoble{
 			ID:      noble.ID,

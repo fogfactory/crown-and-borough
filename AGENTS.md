@@ -65,6 +65,11 @@ dignity cards in every house's hand: end the turn (seal the orders of the four
 houses) and read the "On dit au marché…" box of the report as each house: each
 hears about as many hand rumors as there are houses, the calamity one always.
 
+The `finished` scenario starts a game already won by P1 on its duration (two
+vacant baronies, the calendar past the last winter): the chronicle of the realm
+opens by itself with P1 crowned and the other houses ranked, and the finished
+strip (hotseat) or the "Chronique" header button reopens it.
+
 The `troop-cap` scenario starts a winter with P1 far above its troop cap: the
 marked troops appear on the map, the sheet shows the `troops/cap` counter and
 `D T XXX` dismisses a troop.
@@ -86,6 +91,27 @@ it starts the same stack, creates a started two-house game with a sliding
 rhythm (one hour per turn), saves a sketch for one house and seals the orders of
 the other, and prints a sign-in link; `--soon` moves the deadline a couple of
 minutes ahead to watch the countdown, the automatic resolution and the new turn.
+
+The end-of-game chronicle is demonstrated by `scripts/endgame-demo.sh
+[--plain] [--skip-web]`: it starts a `-tags demo` hotseat server whose `endgame`
+scenario (`cmd/server/demo_endgame*.go`) plays a whole eight-year game of four
+houses before the server listens, in about a second: the houses submit their
+orders turn after turn and the engine resolves them, so the reports are the
+engine's own; between two turns the director only sets the scene (a church,
+extra nobles, cards, stocks, the ground of fiefs and the fields of staged
+battles). The game holds fief foundations, annexations and rank changes, a
+conquered fief, marriages (one dissolved by the pope, a remarriage), a bastard,
+dignities, a claim, bishop, king and papal elections (the pope is murdered), a
+hostage taken, sacrifices and slaughters, plague, famine and bad weather, two
+assassinations and the execution of a commissioner, and ends with P1 winning, so scores diverge and the chronicle opens by itself, with
+every kind of highlight (the elimination of a house excepted) and every award,
+on its tabs (ranking, awards and timeline, houses charts and statistics,
+lineage). The script names the cells of the default seed `endgame-demo`, which the
+scenario requires. `ENDGAME_VERBOSE=1` prints what the engine refused along the way, and
+`go test -tags demo ./cmd/server -run TestEndgameScenario` checks the kinds and
+awards. `--plain` plays instead the default ten-year game of the production
+server through the API, each house sending its nobles' armies at the weakest
+neighbour and marrying once: a timeline of battles, calamities and one marriage.
 
 The call to candidacies (online) is demonstrated by `scripts/candidacy-demo.sh`:
 it starts the same stack with a `-tags demo` server, creates a started four-house

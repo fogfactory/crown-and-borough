@@ -545,6 +545,58 @@ func TestGamesHandlerPlayerStateLabelsTheView(t *testing.T) {
 	}
 }
 
+// countingReportStore counts the reads of the whole game, which carry every
+// report of its history.
+type countingReportStore struct {
+	store.GameStore
+	snapshots int
+}
+
+func (s *countingReportStore) Get(ctx context.Context, actor store.Actor, id store.GameID) (store.GameSnapshot, error) {
+	s.snapshots++
+	return s.GameStore.Get(ctx, actor, id)
+}
+
+func (s *countingReportStore) State(ctx context.Context, actor store.Actor, id store.GameID) (store.GameSnapshot, error) {
+	s.snapshots++
+	return s.GameStore.State(ctx, actor, id)
+}
+
+func TestGamesHandlerReportsReadNoFullHistory(t *testing.T) {
+	gameStore, rules := newGamesTestStore(t)
+	counting := &countingReportStore{GameStore: gameStore}
+	handler := NewGamesHandler(counting, rules, DevActorResolver("alice"))
+	game := createGameHTTP(t, handler, "alice", `{"name":"reads","players":2}`)
+	for _, player := range []string{"alice", "P2"} {
+		response := requestGames(t, handler, http.MethodPost, "/api/games/"+string(game.ID)+"/orders?player="+player, `{"chains":[],"winter":[]}`)
+		if response.Code != http.StatusOK {
+			t.Fatalf("%s orders = %d: %s", player, response.Code, response.Body.String())
+		}
+	}
+	counting.snapshots = 0
+	base := "/api/games/" + string(game.ID) + "/reports"
+
+	list := requestGames(t, handler, http.MethodGet, base+"?player=alice", "")
+	if list.Code != http.StatusOK || !strings.Contains(list.Body.String(), `"index":0`) || strings.Contains(list.Body.String(), `"players"`) {
+		t.Fatalf("reports = %d: %s", list.Code, list.Body.String())
+	}
+	report := requestGames(t, handler, http.MethodGet, base+"/0?player=alice", "")
+	if report.Code != http.StatusOK || !strings.Contains(report.Body.String(), `"turn":1`) {
+		t.Fatalf("report 0 = %d: %s", report.Code, report.Body.String())
+	}
+	for _, path := range []string{"/1", "/99", "/-1", "/x"} {
+		if response := requestGames(t, handler, http.MethodGet, base+path+"?player=alice", ""); response.Code != http.StatusNotFound {
+			t.Errorf("report %s = %d, want 404", path, response.Code)
+		}
+	}
+	if response := requestGames(t, handler, http.MethodGet, base+"/0?player=intruder", ""); response.Code != http.StatusForbidden {
+		t.Errorf("outsider report = %d, want 403", response.Code)
+	}
+	if counting.snapshots != 0 {
+		t.Errorf("report routes read the whole game %d times, want 0", counting.snapshots)
+	}
+}
+
 // savedSubmissionStore answers my-submission with a canned submission.
 type savedSubmissionStore struct {
 	store.GameStore

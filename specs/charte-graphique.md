@@ -1367,6 +1367,211 @@ l'objectif, le mode (seul ou allié) et, en fin de partie, la victoire. Le mode
 s'écrit en texte (« seul »), jamais en étiquette « SOLO » ; le score du joueur actif
 est en `brass-700`.
 
+Le résultat de chaque maison (victoire majeure, mineure, échec, « objectif
+atteint » en cours de partie) et le classement de fin de partie viennent d'un
+même module, `lib/victory-outcome.ts` (`outcomeOf`, `rankHouses`) : le popover
+des scores et la chronique ne recalculent jamais ce résultat chacun de leur
+côté. Une maison est couverte par une victoire majeure directement ou par son
+conjoint d'une victoire conjointe ; le classement range les maisons par
+résultat (majeure, mineure, échec), puis par score total décroissant, puis par
+nom.
+
+### Fin de partie (chronique)
+
+Une partie terminée s'ouvre sur la chronique du royaume
+(`ChronicleDialog.tsx`), une modale plein écran du même gabarit que la
+lignée (`inset-2`, `sm:inset-6`, fond `paper-50`, voile `ink-900/50`), à chaque
+arrivée du joueur sur la partie : une seule fois par chargement de page, et
+elle reste fermée une fois refusée, y compris quand la partie se termine en
+direct.
+
+- **En-tête :** le titre « Chronique du royaume » et un bouton de fermeture.
+  Une piste d'onglets en dessous porte les sections de la chronique :
+  « Classement », « Chronique », « Maisons » et « Lignée ». La chronique
+  (`GET /api/games/{id}/chronicle`) est lue à chaque ouverture de la modale et
+  gardée tant qu'elle reste ouverte ; « Chronique » et « Maisons » n'existent
+  que si la partie fournit cette lecture, et affichent un message d'attente,
+  puis un message d'erreur avec « Réessayer ».
+- **Onglet Classement :** un cartouche en `brass-300/30` à filet `brass-700`
+  désigne la maison couronnée (écu, nom en Alegreya, une ligne par maison
+  d'une victoire conjointe) ou écrit « Aucune maison ne remporte la couronne. ».
+  Dessous, une carte par maison dans l'ordre du classement : rang, écu, nom,
+  résultat (`brass-700` pour la victoire majeure, `ink-700` pour la mineure,
+  `vermilion-700` pour l'échec), total en Alegreya 700, puis le détail des
+  titres, des mariages, des otages et la part de l'allié.
+- **Onglet Chronique :** les distinctions de la chronique puis la frise des
+  faits marquants, sur le registre du parchemin (`paper-100`, filet double
+  `brass-700/60` et fleurons d'angle en SVG). Quatre tableaux, masqués quand
+  aucune de leurs distinctions n'existe : « Gestes d'armes » (Épée d'honneur,
+  Champ de Mars, Rempart Inviolé), « Faits de cour » (Étoile montante, Dernier
+  Souffle, Le Galant, Dame au masque), « Terres du royaume » (Terre
+  d'Abondance, Bannière Errante, Fief maudit) et « Fortunes des maisons » (Le
+  Phénix, Roue de Fortune, Faiseuse de rois). Une carte par distinction : un
+  sceau (anneau de laurier en SVG autour d'un pictogramme à l'encre), le nom
+  sur un phylactère `brass-300`, le lauréat (écu de sa maison ; pour un
+  territoire, un écu portant son trigramme et son nom, avec l'écu de la maison
+  quand un fief a un seigneur), une phrase de citation en Alegreya italique
+  (personnage, maison, territoire, saison et année), et le bouton « Relire la
+  chronique de l'an X » qui ferme la modale et ouvre le rapport de ce tour.
+  Seules les distinctions de personnage ajoutent « Ceux que la chronique cite
+  aussi » (jusqu'à deux accessits, chacun avec son écu et sa valeur). Avant la
+  fin de la partie, aucune distinction n'existe et seule la frise s'affiche.
+  La frise groupe les faits par année et saison, avec un pictogramme à l'encre
+  par genre (bataille, fief, mariage, élection, décès, calamité, fondation de
+  fief, annexion, otage, prétention, bâtard, dignité, perte de troupes...), un
+  filtre par genre (puces à bascule, « Tous » par défaut) et un bouton
+  « Relire la chronique » par fait. Les citations de l'Épée d'honneur, de
+  l'Étoile montante, de la Dame au masque et de la Faiseuse de rois ont une
+  forme au singulier (« 1 victoire »).
+- **Onglet Maisons :** un graphique en SVG d'une mesure au choix (influence,
+  territoires, mariages, troupes, ressources, nobles ; puces à bascule) avec
+  une ligne par maison dans sa couleur, sans marqueur de point : la couleur
+  seule distingue les maisons (la palette héraldique, au moins 3:1 sur le
+  papier sauf le céleste, à 2,7:1) et le tableau masqué à l'écran porte les
+  valeurs. Des bandes verticales `brass-300` à 28 % couvrent les tours où deux
+  maisons sont alliées (les deux écus en tête de bande). Sur ces bandes, la
+  courbe propre de chacune des deux alliées passe en **pointillé rond** court
+  (points de 2,4 px espacés de 4 px, dans sa couleur), pleine partout ailleurs :
+  chaque ligne est coupée aux bords de la bande, sans rupture aux jonctions. La
+  somme de la mesure des alliées est une courbe en **tirets longs** (8 px, 8 px)
+  qui **alterne les couleurs des deux maisons** : le même tracé dessiné deux fois,
+  un tiret dans la couleur de la première, le suivant dans celle de la seconde.
+  À l'extrémité droite du tracé, dans une marge réservée, l'**écu** de chaque
+  maison marque la fin de sa courbe (au dernier tour), relié à la valeur exacte
+  par un petit trait de rappel coudé ; quand plusieurs courbes finissent à la
+  même valeur ou plus près qu'une hauteur d'écu, les écus s'empilent en
+  colonne, dans l'ordre des valeurs, centrés sur leur valeur moyenne et sans
+  jamais se recouvrir. La somme d'une alliance qui dure jusqu'au dernier tour
+  ajoute ses deux écus (trait de rappel en pointillé) à cette colonne. La
+  légende donne, par maison, un trait de sa couleur et son écu, le pointillé de
+  « Courbe propre pendant l'alliance » et, par alliance, un échantillon de la
+  courbe alternée. Le survol (ou le focus clavier) d'un tour ouvre
+  une infobulle avec la valeur de chaque maison, suivie des faits du tour ; un
+  tableau masqué à l'écran porte les mêmes valeurs pour les lecteurs d'écran.
+  L'application n'a pas de thème sombre. Les faits datés de la
+  mesure choisie se marquent par des **barres verticales** : chaque tour qui en
+  compte a une fine barre `brass-700` semi-transparente sur toute la hauteur du
+  tracé, posée sous les courbes, avec un **cartouche** par fait posé sur le
+  tracé lui-même, sans zone dédiée. Un cartouche est un petit phylactère de
+  l'art des distinctions (`paper-100` voilé de `brass-300`, bords échancrés,
+  filet `brass-700` doublé d'un pointillé intérieur) relié à la barre par un
+  trait de rappel ; il porte l'écu de la ou des maisons concernées (les deux
+  époux d'un mariage, le geôlier puis l'otage, aucun pour une calamité) puis un
+  texte court en `ink-900` (18 caractères au plus, le texte entier dans
+  l'infobulle). Les cartouches d'un même tour s'empilent sur un seul côté de
+  leur barre, à une hauteur choisie par calcul : pour chaque position candidate
+  (à gauche ou à droite de la barre, tous les 4 px de hauteur, dans le tracé),
+  on mesure la longueur des courbes qu'elle recouvrirait, avec un coût
+  rédhibitoire pour le recouvrement d'un autre cartouche et un coût modéré pour
+  une autre barre, et la moins coûteuse l'emporte. Les piles se placent des plus
+  hautes aux plus basses et ne sortent jamais du tracé ni ne se recouvrent ;
+  un tour qui n'a plus de place libre dessine moins de cartouches, jusqu'au
+  seul « +N », puis aucun (ses faits restent dans l'infobulle du tour). Survoler une barre ou
+  donner le focus à un cartouche le passe au-dessus des autres et épaissit la
+  barre. Mesures et faits : influence (fondation de fief, otage, noces),
+  territoires (annexion, conquête d'un fief, village né de la prospérité), mariages (noces avec les
+  prénoms des époux, prétentions, bâtards), troupes (sacrifice, boucherie,
+  peste : « -N » troupes perdues, seulement quand des troupes sont perdues),
+  ressources (peste, intempéries, famine), nobles (évêque, cardinal, pape, roi
+  par élection, cardinal et dignités par carte ; une dignité cachée n'est dite
+  qu'à sa révélation tant que la partie court, à sa remise une fois finie).
+  **Zoom et plein écran :** une barre d'outils au-dessus du graphique porte
+  « Zoomer », « Dézoomer », « Tours précédents », « Tours suivants »,
+  « Réinitialiser le zoom », l'étendue affichée (« Tours 2 à 4 ») et
+  « Plein écran ». Le zoom borne l'axe à une fenêtre de tours (trois au
+  moins) : l'axe, l'échelle verticale, les courbes, les bandes d'alliance
+  (tronquées à la fenêtre), les écus de fin de courbe, les barres et les
+  cartouches sont recalculés sur les seuls tours visibles, et le placement des
+  cartouches libère de la place pour davantage de faits. On zoome en glissant
+  un rectangle sur le tracé (la sélection s'affiche en `brass-700` pointillé),
+  avec Ctrl (ou ⌘) et la molette ou un pincement, et au clavier (touches `+` et
+  `-`, flèches pour déplacer, `0` pour tout voir) ; Maj et la molette déplacent
+  la fenêtre. Une annonce masquée à l'écran dit les tours affichés. Le plein
+  écran agrandit la section du graphique (puces de mesure, de catégorie,
+  interrupteur et barre d'outils comprises) sur toute la fenêtre, par l'API
+  Fullscreen quand le navigateur l'offre, sinon par un calque sur la modale ;
+  Échap le quitte sans fermer la modale, et le zoom est gardé.
+  Au-delà de trois cartouches par tour, le reste se replie en un cartouche
+  « +N » (focus clavier ou clic) dont l'infobulle liste tous les faits du tour.
+  Sous les puces de mesure, une rangée de puces à bascule (une par catégorie
+  présente, toutes actives au départ : « Noces », « Otages », « Sacrifices »,
+  « Ravages de la peste »...) et un interrupteur « Masquer les étiquettes »
+  règlent l'affichage ; ces choix restent gardés tant que la modale est
+  ouverte, d'un onglet à l'autre. Une liste masquée à l'écran porte les mêmes
+  faits pour les lecteurs d'écran.
+  Dessous, une carte par maison dans l'ordre du classement : rang, écu, nom,
+  résultat (`brass-700` pour la victoire majeure, `ink-700` pour la mineure,
+  `vermilion-700` pour l'échec), total en Alegreya 700, puis le détail des
+  titres, des mariages, des otages et la part de l'allié.
+- **Onglet Chronique :** les distinctions de la chronique puis la frise des
+  faits marquants, sur le registre du parchemin (`paper-100`, filet double
+  `brass-700/60` et fleurons d'angle en SVG). Quatre tableaux, masqués quand
+  aucune de leurs distinctions n'existe : « Gestes d'armes » (Épée d'honneur,
+  Champ de Mars, Rempart Inviolé), « Faits de cour » (Étoile montante, Dernier
+  Souffle, Le Galant, Dame au masque), « Terres du royaume » (Terre
+  d'Abondance, Bannière Errante, Fief maudit) et « Fortunes des maisons » (Le
+  Phénix, Roue de Fortune, Faiseuse de rois). Une carte par distinction : un
+  sceau (anneau de laurier en SVG autour d'un pictogramme à l'encre), le nom
+  sur un phylactère `brass-300`, le lauréat (écu de sa maison ; pour un
+  territoire, un écu portant son trigramme et son nom, avec l'écu de la maison
+  quand un fief a un seigneur), une phrase de citation en Alegreya italique
+  (personnage, maison, territoire, saison et année), et le bouton « Relire la
+  chronique de l'an X » qui ferme la modale et ouvre le rapport de ce tour.
+  Seules les distinctions de personnage ajoutent « Ceux que la chronique cite
+  aussi » (jusqu'à deux accessits, chacun avec son écu et sa valeur). Avant la
+  fin de la partie, aucune distinction n'existe et seule la frise s'affiche.
+  La frise groupe les faits par année et saison, avec un pictogramme à l'encre
+  par genre (bataille, fief, mariage, élection, décès, calamité, fondation de
+  fief, annexion, otage, prétention, bâtard, dignité, perte de troupes...), un
+  filtre par genre (puces à bascule, « Tous » par défaut) et un bouton
+  « Relire la chronique » par fait. Les citations de l'Épée d'honneur, de
+  l'Étoile montante, de la Dame au masque et de la Faiseuse de rois ont une
+  forme au singulier (« 1 victoire »).
+- **Onglet Maisons :** un graphique en SVG d'une mesure au choix (influence,
+  territoires, mariages, troupes, ressources, nobles ; puces à bascule) avec
+  une ligne par maison dans sa couleur et une forme de marqueur propre (rond,
+  carré, triangle, losange : la forme double la couleur), des bandes verticales
+  `brass-300` à 28 % sur les tours où deux maisons sont alliées (les deux écus
+  en tête de bande) et, sur ces bandes, une ligne pointillée `ink-700` qui
+  somme la mesure des alliées. Le survol (ou le focus clavier) d'un tour ouvre
+  une infobulle avec la valeur de chaque maison, suivie des faits du tour ; un
+  tableau masqué à l'écran porte les mêmes valeurs pour les lecteurs d'écran.
+  L'application n'a pas de thème sombre. Sous l'axe des tours, des
+  **étiquettes datées** marquent les faits de la mesure choisie : un marqueur à
+  la couleur et à la forme de la maison (`ink-500` pour un fait sans maison,
+  comme une calamité) suivi d'un texte court (18 caractères au plus, le texte
+  entier dans l'infobulle). Influence : fondation de fief, otage capturé,
+  noces ; territoires : annexion, conquête d'un fief ; mariages : noces (les
+  prénoms des époux), prétentions, bâtards ; troupes : sacrifice et boucherie
+  (« -N » troupes perdues, seulement quand des troupes sont perdues) ;
+  ressources : peste, intempéries, famine ; nobles : évêque, cardinal, pape,
+  roi (élections), cardinal et dignités (cartes de dignité ; une dignité cachée n'est dite qu'à sa
+  révélation tant que la partie court, à sa remise une fois finie). Les
+  étiquettes s'empilent sur des voies sans jamais se recouvrir ; au-delà de
+  trois par tour, le reste se replie en une pastille « +N » (focus clavier ou
+  clic) dont l'infobulle liste tous les faits du tour. Sous les puces de
+  mesure, une rangée de puces à bascule (une par catégorie présente, toutes
+  actives au départ, avec « Noces », « Otages », « Sacrifices »...) et un
+  interrupteur « Masquer les étiquettes » règlent l'affichage ; ces choix
+  restent gardés tant que la modale est ouverte, d'un onglet à l'autre. Une
+  liste masquée à l'écran porte les mêmes faits pour les lecteurs d'écran.
+  Dessous, une carte par maison : fiefs gagnés et perdus, mariages, élections gagnées, pic d'influence et de territoires (avec leur
+  saison), batailles livrées et gagnées (« — » quand le joueur ne peut pas les
+  connaître).
+- **Onglet Lignée :** la tapisserie de la lignée (voir « Lignée et
+  alliances »), en lecture seule, posée directement dans l'onglet sans seconde
+  modale, sur l'état final de la partie : arbre, encart des alliances, état des
+  victoires et légende, sans simulation. Le sélecteur de focus part sur la
+  maison du joueur (aucun focus pour un observateur ou en hotseat sans maison
+  active).
+- **Pied :** « Voir la carte finale » ferme la modale, retire la sélection
+  et le panneau ouvert pour laisser la carte entière ; « Rapports de tour »
+  ferme la modale et ouvre le dernier rapport dans l'onglet Rapport (absent
+  quand la partie n'a aucun rapport).
+- **Rouvrir :** le bouton « Chronique » de la barre du haut sur ordinateur,
+  l'entrée « Chronique » du menu « Partie » sur téléphone, et en hotseat le
+  bouton du bandeau de fin de partie, rouvrent la modale à tout moment.
+
 ### Notes de version
 
 À la première connexion suivant un déploiement, une fenêtre modale centrée
@@ -1404,7 +1609,9 @@ joueur le colle.
 La fenêtre « Lignée et alliances » (`LineageDialog.tsx`) est un **arbre
 généalogique** tissé en tapisserie : de l'encre sur parchemin, une barre d'or feuillue pour
 le mariage de tête, la couleur vive réservée aux joueurs. Aucune boîte à bordure ni
-ombre portée n'y figure.
+ombre portée n'y figure. Le corps de la fenêtre est un composant à part,
+`LineageTapestry`, que l'onglet « Lignée » de la chronique de fin de partie
+réutilise en lecture seule ; seule la fenêtre porte la simulation.
 
 - **Toile.** L'arbre est tendu sur une toile `paper-100` au tissage discret
   (fils `line-soft`), encadrée d'une bordure à double filet : filet d'encre
