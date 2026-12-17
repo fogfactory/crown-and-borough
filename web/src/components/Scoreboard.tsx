@@ -2,6 +2,7 @@ import { ShieldIcon } from '@/components/ArmsIcons'
 import { playerDisplayName } from '@/lib/player-label'
 import { useLanguage } from '@/i18n/LanguageContext'
 import { playerArms } from '@/lib/heraldry'
+import { EMPTY_SCORE, outcomeOf } from '@/lib/victory-outcome'
 import type { MessageKey } from '@/i18n/messages'
 import type { Player, ScoreBreakdown, VictoryStatus } from '@/types'
 
@@ -10,13 +11,6 @@ const scoreKeys: Array<[keyof ScoreBreakdown, MessageKey]> = [
   ['alliance', 'score.alliance'],
   ['hostages', 'score.hostages'],
 ]
-
-const emptyScore: ScoreBreakdown = {
-  titles: 0,
-  alliance: 0,
-  hostages: 0,
-  total: 0,
-}
 
 export function Scoreboard({
   players,
@@ -49,20 +43,15 @@ export function Scoreboard({
       </h2>
       <ul className="grid gap-2 min-[420px]:grid-cols-2">
         {players.map((player) => {
-          const score = scores?.[player.id] ?? emptyScore
+          const score = scores?.[player.id] ?? EMPTY_SCORE
           const goal = victory?.players[player.id]
-          // A player is covered by a major victory directly or through the
-          // spouse sharing their joint win.
-          const outcome = finished
-            ? winners?.includes(player.id) ||
-              (goal?.partner !== undefined && winners?.includes(goal.partner))
-              ? 'Major'
-              : minorWinner === player.id
-                ? 'Minor'
-                : 'Failure'
-            : goal && goal.required >= 1 && score.total >= goal.required
-              ? 'Reached'
-              : null
+          const outcome = outcomeOf(player.id, {
+            finished,
+            winners,
+            minorWinner,
+            victory,
+            scores,
+          })
           const active = player.id === activePlayer
           return (
             <li

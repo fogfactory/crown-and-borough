@@ -4,7 +4,9 @@ package firestorestore
 
 import (
 	"context"
+	"errors"
 	"os"
+	"strconv"
 	"testing"
 
 	cloudfirestore "cloud.google.com/go/firestore"
@@ -156,5 +158,49 @@ func TestFirestoreStoreHostResolveSealsDraftsAndClearsThem(t *testing.T) {
 		if err != nil || mine.Status != store.OrdersPending || mine.Turn != 2 {
 			t.Fatalf("%s next turn = %#v, %v", actor, mine, err)
 		}
+	}
+}
+
+// A game keeps every report: one document per turn, none pruned. A report is
+// read alone from its document, the list reads only the headers.
+func TestFirestoreStoreKeepsEveryReport(t *testing.T) {
+	gameStore, client := newDraftTestStore(t)
+	ctx := context.Background()
+	snapshot := startDraftGame(t, gameStore, "Long game", "reports-alice", "reports-bob")
+	const turns = 70
+	for turn := 1; turn <= turns; turn++ {
+		report := map[string]interface{}{"header": map[string]interface{}{"turn": turn}}
+		if _, err := reportCollection(client, snapshot.ID).Doc(strconv.Itoa(turn)).Set(ctx, reportDocument{
+			SchemaVersion: schemaVersion, GameID: snapshot.ID, Turn: turn, Report: report,
+		}); err != nil {
+			t.Fatalf("seed report %d: %v", turn, err)
+		}
+	}
+	actor := store.Actor{ID: "reports-alice"}
+	headers, err := gameStore.ReportHeaders(ctx, actor, snapshot.ID)
+	if err != nil {
+		t.Fatalf("read report headers: %v", err)
+	}
+	if len(headers) != turns {
+		t.Fatalf("headers = %d, want %d", len(headers), turns)
+	}
+	for index, header := range headers {
+		if header.Turn != index+1 {
+			t.Fatalf("header %d is turn %d, want %d", index, header.Turn, index+1)
+		}
+	}
+	record, viewer, err := gameStore.Report(ctx, actor, snapshot.ID, turns-1)
+	if err != nil || record.Report.Header.Turn != turns || viewer == "" {
+		t.Fatalf("last report = %+v, %q, %v", record.Report.Header, viewer, err)
+	}
+	if _, _, err := gameStore.Report(ctx, actor, snapshot.ID, turns); !errors.Is(err, store.ErrInvalidReport) {
+		t.Fatalf("report past the end = %v, want ErrInvalidReport", err)
+	}
+	if _, _, err := gameStore.Report(ctx, store.Actor{ID: "outsider"}, snapshot.ID, 0); !errors.Is(err, store.ErrNotMember) {
+		t.Fatalf("outsider = %v, want ErrNotMember", err)
+	}
+	full, err := gameStore.Get(ctx, actor, snapshot.ID)
+	if err != nil || len(full.Reports) != turns {
+		t.Fatalf("snapshot reports = %d, %v, want %d", len(full.Reports), err, turns)
 	}
 }

@@ -65,6 +65,11 @@ dignity cards in every house's hand: end the turn (seal the orders of the four
 houses) and read the "On dit au marché…" box of the report as each house: each
 hears about as many hand rumors as there are houses, the calamity one always.
 
+The `finished` scenario starts a game already won by P1 on its duration (two
+vacant baronies, the calendar past the last winter): the chronicle of the realm
+opens by itself with P1 crowned and the other houses ranked, and the finished
+strip (hotseat) or the "Chronique" header button reopens it.
+
 The `troop-cap` scenario starts a winter with P1 far above its troop cap: the
 marked troops appear on the map, the sheet shows the `troops/cap` counter and
 `D T XXX` dismisses a troop.
@@ -86,6 +91,15 @@ it starts the same stack, creates a started two-house game with a sliding
 rhythm (one hour per turn), saves a sketch for one house and seals the orders of
 the other, and prints a sign-in link; `--soon` moves the deadline a couple of
 minutes ahead to watch the countdown, the automatic resolution and the new turn.
+
+The end-of-game chronicle is demonstrated by `scripts/endgame-demo.sh
+[--skip-web]`: it starts the hotseat server on its default game and plays its
+forty turns through the API, each house attacking with its nobles' armies, so
+the game ends with a real report history and the chronicle opens by itself on
+its tabs (ranking, awards and timeline, houses chart and statistics, lineage).
+The scripted houses fight and propose a first-winter marriage, so the
+timeline holds battles, calamities and one marriage, and the court (except
+marriage), election and fortune events and awards stay absent.
 
 The call to candidacies (online) is demonstrated by `scripts/candidacy-demo.sh`:
 it starts the same stack with a `-tags demo` server, creates a started four-house

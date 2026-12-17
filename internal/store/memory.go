@@ -984,7 +984,7 @@ func (s *MemoryStore) resolveDueGame(game *memoryGame, now time.Time) (SubmitRes
 	return result, true, nil
 }
 
-func (s *MemoryStore) Reports(_ context.Context, actor Actor, id GameID) ([]ReportRecord, error) {
+func (s *MemoryStore) ReportHeaders(_ context.Context, actor Actor, id GameID) ([]models.CalendarPosition, error) {
 	game, err := s.game(id)
 	if err != nil {
 		return nil, err
@@ -994,18 +994,31 @@ func (s *MemoryStore) Reports(_ context.Context, actor Actor, id GameID) ([]Repo
 	if !game.viewerForActorLocked(actor) {
 		return nil, ErrNotMember
 	}
-	return cloneReports(game.reports), nil
+	headers := make([]models.CalendarPosition, len(game.reports))
+	for index, record := range game.reports {
+		headers[index] = record.Report.Header
+	}
+	return headers, nil
 }
 
-func (s *MemoryStore) Report(ctx context.Context, actor Actor, id GameID, index int) (ReportRecord, error) {
-	reports, err := s.Reports(ctx, actor, id)
+func (s *MemoryStore) Report(_ context.Context, actor Actor, id GameID, index int) (ReportRecord, models.PlayerID, error) {
+	game, err := s.game(id)
 	if err != nil {
-		return ReportRecord{}, err
+		return ReportRecord{}, "", err
 	}
-	if index < 0 || index >= len(reports) {
-		return ReportRecord{}, ErrInvalidReport
+	game.mu.RLock()
+	defer game.mu.RUnlock()
+	viewer, ok := game.viewerIDForActorLocked(actor)
+	if !ok {
+		return ReportRecord{}, "", ErrNotMember
 	}
-	return reports[index], nil
+	if index < 0 || index >= len(game.reports) {
+		return ReportRecord{}, "", ErrInvalidReport
+	}
+	record := game.reports[index]
+	record.Report = cloneReport(record.Report)
+	record.Privacy = clonePrivacy(record.Privacy)
+	return record, viewer, nil
 }
 
 func (s *MemoryStore) MySubmission(_ context.Context, actor Actor, id GameID) (PlayerSubmission, error) {
@@ -1270,10 +1283,20 @@ func (game *memoryGame) spectatorForActorLocked(actor Actor) bool {
 }
 
 func (game *memoryGame) viewerForActorLocked(actor Actor) bool {
-	if _, ok := game.playerForActorLocked(actor); ok {
-		return true
+	_, ok := game.viewerIDForActorLocked(actor)
+	return ok
+}
+
+// viewerIDForActorLocked is the identity the game is projected as for actor:
+// its house, or models.SpectatorViewer for the observer host.
+func (game *memoryGame) viewerIDForActorLocked(actor Actor) (models.PlayerID, bool) {
+	if playerID, ok := game.playerForActorLocked(actor); ok {
+		return playerID, true
 	}
-	return game.spectatorForActorLocked(actor)
+	if game.spectatorForActorLocked(actor) {
+		return models.SpectatorViewer, true
+	}
+	return "", false
 }
 
 func (game *memoryGame) isAliveLocked(playerID models.PlayerID) bool {

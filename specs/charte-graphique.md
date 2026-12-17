@@ -1367,6 +1367,86 @@ l'objectif, le mode (seul ou allié) et, en fin de partie, la victoire. Le mode
 s'écrit en texte (« seul »), jamais en étiquette « SOLO » ; le score du joueur actif
 est en `brass-700`.
 
+Le résultat de chaque maison (victoire majeure, mineure, échec, « objectif
+atteint » en cours de partie) et le classement de fin de partie viennent d'un
+même module, `lib/victory-outcome.ts` (`outcomeOf`, `rankHouses`) : le popover
+des scores et la chronique ne recalculent jamais ce résultat chacun de leur
+côté. Une maison est couverte par une victoire majeure directement ou par son
+conjoint d'une victoire conjointe ; le classement range les maisons par
+résultat (majeure, mineure, échec), puis par score total décroissant, puis par
+nom.
+
+### Fin de partie (chronique)
+
+Une partie terminée s'ouvre sur la chronique du royaume
+(`ChronicleDialog.tsx`), une modale plein écran du même gabarit que la
+lignée (`inset-2`, `sm:inset-6`, fond `paper-50`, voile `ink-900/50`), à chaque
+arrivée du joueur sur la partie : une seule fois par chargement de page, et
+elle reste fermée une fois refusée, y compris quand la partie se termine en
+direct.
+
+- **En-tête :** le titre « Chronique du royaume » et un bouton de fermeture.
+  Une piste d'onglets en dessous porte les sections de la chronique :
+  « Classement », « Chronique », « Maisons » et « Lignée ». La chronique
+  (`GET /api/games/{id}/chronicle`) est lue à chaque ouverture de la modale et
+  gardée tant qu'elle reste ouverte ; « Chronique » et « Maisons » n'existent
+  que si la partie fournit cette lecture, et affichent un message d'attente,
+  puis un message d'erreur avec « Réessayer ».
+- **Onglet Classement :** un cartouche en `brass-300/30` à filet `brass-700`
+  désigne la maison couronnée (écu, nom en Alegreya, une ligne par maison
+  d'une victoire conjointe) ou écrit « Aucune maison ne remporte la couronne. ».
+  Dessous, une carte par maison dans l'ordre du classement : rang, écu, nom,
+  résultat (`brass-700` pour la victoire majeure, `ink-700` pour la mineure,
+  `vermilion-700` pour l'échec), total en Alegreya 700, puis le détail des
+  titres, des mariages, des otages et la part de l'allié.
+- **Onglet Chronique :** les distinctions de la chronique puis la frise des
+  faits marquants, sur le registre du parchemin (`paper-100`, filet double
+  `brass-700/60` et fleurons d'angle en SVG). Quatre tableaux, masqués quand
+  aucune de leurs distinctions n'existe : « Gestes d'armes » (Épée d'honneur,
+  Champ de Mars, Rempart Inviolé), « Faits de cour » (Étoile montante, Dernier
+  Souffle, Le Galant, Dame au masque), « Terres du royaume » (Terre
+  d'Abondance, Bannière Errante, Fief maudit) et « Fortunes des maisons » (Le
+  Phénix, Roue de Fortune, Faiseuse de rois). Une carte par distinction : un
+  sceau (anneau de laurier en SVG autour d'un pictogramme à l'encre), le nom
+  sur un phylactère `brass-300`, le lauréat (écu de sa maison ; pour un
+  territoire, un écu portant son trigramme et son nom, avec l'écu de la maison
+  quand un fief a un seigneur), une phrase de citation en Alegreya italique
+  (personnage, maison, territoire, saison et année), et le bouton « Relire la
+  chronique de l'an X » qui ferme la modale et ouvre le rapport de ce tour.
+  Seules les distinctions de personnage ajoutent « Ceux que la chronique cite
+  aussi » (jusqu'à deux accessits, chacun avec son écu et sa valeur). Avant la
+  fin de la partie, aucune distinction n'existe et seule la frise s'affiche.
+  La frise groupe les faits par année et saison, avec un pictogramme à l'encre
+  par genre (bataille, fief, mariage, élection, décès, calamité...), un filtre
+  par genre (puces à bascule, « Tous » par défaut) et un bouton « Relire la
+  chronique » par fait.
+- **Onglet Maisons :** un graphique en SVG d'une mesure au choix (influence,
+  territoires, mariages, troupes, ressources, nobles ; puces à bascule) avec
+  une ligne par maison dans sa couleur et une forme de marqueur propre (rond,
+  carré, triangle, losange : la forme double la couleur), des bandes verticales
+  `brass-300` à 28 % sur les tours où deux maisons sont alliées (les deux écus
+  en tête de bande) et, sur ces bandes, une ligne pointillée `ink-700` qui
+  somme la mesure des alliées. Le survol (ou le focus clavier) d'un tour ouvre
+  une infobulle avec la valeur de chaque maison ; un tableau masqué à l'écran
+  porte les mêmes valeurs pour les lecteurs d'écran. L'application n'a pas de
+  thème sombre. Dessous, une carte par maison : fiefs gagnés et perdus,
+  mariages, élections gagnées, pic d'influence et de territoires (avec leur
+  saison), batailles livrées et gagnées (« — » quand le joueur ne peut pas les
+  connaître).
+- **Onglet Lignée :** la tapisserie de la lignée (voir « Lignée et
+  alliances »), en lecture seule, posée directement dans l'onglet sans seconde
+  modale, sur l'état final de la partie : arbre, encart des alliances, état des
+  victoires et légende, sans simulation. Le sélecteur de focus part sur la
+  maison du joueur (aucun focus pour un observateur ou en hotseat sans maison
+  active).
+- **Pied :** « Voir la carte finale » ferme la modale, retire la sélection
+  et le panneau ouvert pour laisser la carte entière ; « Rapports de tour »
+  ferme la modale et ouvre le dernier rapport dans l'onglet Rapport (absent
+  quand la partie n'a aucun rapport).
+- **Rouvrir :** le bouton « Chronique » de la barre du haut sur ordinateur,
+  l'entrée « Chronique » du menu « Partie » sur téléphone, et en hotseat le
+  bouton du bandeau de fin de partie, rouvrent la modale à tout moment.
+
 ### Notes de version
 
 À la première connexion suivant un déploiement, une fenêtre modale centrée
@@ -1404,7 +1484,9 @@ joueur le colle.
 La fenêtre « Lignée et alliances » (`LineageDialog.tsx`) est un **arbre
 généalogique** tissé en tapisserie : de l'encre sur parchemin, une barre d'or feuillue pour
 le mariage de tête, la couleur vive réservée aux joueurs. Aucune boîte à bordure ni
-ombre portée n'y figure.
+ombre portée n'y figure. Le corps de la fenêtre est un composant à part,
+`LineageTapestry`, que l'onglet « Lignée » de la chronique de fin de partie
+réutilise en lecture seule ; seule la fenêtre porte la simulation.
 
 - **Toile.** L'arbre est tendu sur une toile `paper-100` au tissage discret
   (fils `line-soft`), encadrée d'une bordure à double filet : filet d'encre

@@ -750,3 +750,47 @@ func TestMemoryStoreHostResolveLocksTheNamesOfDraftHouses(t *testing.T) {
 		}
 	}
 }
+
+// A report is read by index, with the identity the actor is projected as; the
+// headers list the turns without their bodies.
+func TestMemoryStoreReadsOneReportAndTheHeaders(t *testing.T) {
+	ctx := context.Background()
+	gameStore := newTestStore(t)
+	created, err := gameStore.Create(ctx, Actor{ID: "P1"}, CreateRequest{
+		Seed:    "report-test",
+		Players: []engine.PlayerInit{{Name: "One"}, {Name: "Two"}},
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if headers, err := gameStore.ReportHeaders(ctx, Actor{ID: "P1"}, created.ID); err != nil || len(headers) != 0 {
+		t.Fatalf("headers before any turn = %v, %v, want none", headers, err)
+	}
+	for _, actor := range []string{"P1", "P2"} {
+		if _, err := gameStore.Submit(ctx, Actor{ID: actor}, created.ID, SubmitRequest{}); err != nil {
+			t.Fatalf("submit %s: %v", actor, err)
+		}
+	}
+	headers, err := gameStore.ReportHeaders(ctx, Actor{ID: "P2"}, created.ID)
+	if err != nil || len(headers) != 1 || headers[0].Turn != 1 {
+		t.Fatalf("headers = %v, %v, want turn 1 only", headers, err)
+	}
+	record, viewer, err := gameStore.Report(ctx, Actor{ID: "P2"}, created.ID, 0)
+	if err != nil || viewer != "P2" || record.Report.Header.Turn != 1 {
+		t.Fatalf("report = turn %d viewer %q, %v", record.Report.Header.Turn, viewer, err)
+	}
+	for _, index := range []int{-1, 1, 5} {
+		if _, _, err := gameStore.Report(ctx, Actor{ID: "P1"}, created.ID, index); !errors.Is(err, ErrInvalidReport) {
+			t.Errorf("report %d = %v, want ErrInvalidReport", index, err)
+		}
+	}
+	if _, _, err := gameStore.Report(ctx, Actor{ID: "outsider"}, created.ID, 0); !errors.Is(err, ErrNotMember) {
+		t.Errorf("outsider report = %v, want ErrNotMember", err)
+	}
+	if _, err := gameStore.ReportHeaders(ctx, Actor{ID: "outsider"}, created.ID); !errors.Is(err, ErrNotMember) {
+		t.Errorf("outsider headers = %v, want ErrNotMember", err)
+	}
+	if _, _, err := gameStore.Report(ctx, Actor{ID: "P1"}, "missing", 0); !errors.Is(err, ErrUnknownGame) {
+		t.Errorf("unknown game = %v, want ErrUnknownGame", err)
+	}
+}

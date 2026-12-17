@@ -7,6 +7,7 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -280,23 +281,117 @@ func (s *FirestoreStore) ListActorMemberships(ctx context.Context, uid string) (
 	return result, nil
 }
 
-func (s *FirestoreStore) Reports(ctx context.Context, actor store.Actor, id store.GameID) ([]store.ReportRecord, error) {
-	snapshot, err := s.Get(ctx, actor, id)
+// readGameForReports reads the game document alone (one read) and checks the
+// actor takes part in it: the report routes need nothing else of the game.
+func (s *FirestoreStore) readGameForReports(ctx context.Context, actor store.Actor, id store.GameID) (gameDocument, models.PlayerID, error) {
+	snapshot, err := gameRef(s.client, id).Get(ctx)
+	s.recordReads(1)
+	if err != nil {
+		return gameDocument{}, "", mapReadError(err, store.ErrUnknownGame)
+	}
+	game, err := decodeGameDocument(snapshot)
+	if err != nil {
+		return gameDocument{}, "", err
+	}
+	if playerID, ok := playerIDForActor(game, actor); ok {
+		return game, playerID, nil
+	}
+	if store.IsSpectator(game.SpectatorUID, actor) {
+		return game, models.SpectatorViewer, nil
+	}
+	return gameDocument{}, "", store.ErrNotMember
+}
+
+// ReportHeaders reads the game document and, from each report document, only
+// its turn and its header.
+func (s *FirestoreStore) ReportHeaders(ctx context.Context, actor store.Actor, id store.GameID) ([]models.CalendarPosition, error) {
+	if err := s.requireClient(); err != nil {
+		return nil, err
+	}
+	operationContext, cancel := s.operationContext(ctx)
+	defer cancel()
+	game, _, err := s.readGameForReports(operationContext, actor, id)
 	if err != nil {
 		return nil, err
 	}
-	return snapshot.Reports, nil
+	headers := make([]models.CalendarPosition, 0)
+	if game.Phase == store.PhaseLobby {
+		return headers, nil
+	}
+	documents := reportCollection(s.client, id).
+		SelectPaths([]string{"schemaVersion"}, []string{"gameId"}, []string{"turn"}, []string{"report", "header"}).
+		OrderBy("turn", cloudfirestore.Asc).Documents(operationContext)
+	defer documents.Stop()
+	for {
+		snapshot, err := documents.Next()
+		if err == iterator.Done {
+			return headers, nil
+		}
+		if err != nil {
+			return nil, wrapOperation("read report headers", err)
+		}
+		s.recordReads(1)
+		document, err := decodeReportDocument(snapshot)
+		if err != nil {
+			return nil, err
+		}
+		var report struct {
+			Header models.CalendarPosition `json:"header"`
+		}
+		if err := decodeJSONMap(document.Report, &report); err != nil {
+			return nil, err
+		}
+		headers = append(headers, report.Header)
+	}
 }
 
-func (s *FirestoreStore) Report(ctx context.Context, actor store.Actor, id store.GameID, index int) (store.ReportRecord, error) {
-	reports, err := s.Reports(ctx, actor, id)
+// Report reads the game document and the one report document asked for. The
+// reports of a game are the documents of turns 1, 2, 3... with no gap, so the
+// report of index i is the document of turn i+1: the collection is never
+// listed, and a missing document is an out-of-range index.
+func (s *FirestoreStore) Report(ctx context.Context, actor store.Actor, id store.GameID, index int) (store.ReportRecord, models.PlayerID, error) {
+	if err := s.requireClient(); err != nil {
+		return store.ReportRecord{}, "", err
+	}
+	operationContext, cancel := s.operationContext(ctx)
+	defer cancel()
+	game, viewer, err := s.readGameForReports(operationContext, actor, id)
+	if err != nil {
+		return store.ReportRecord{}, "", err
+	}
+	if index < 0 || game.Phase == store.PhaseLobby {
+		return store.ReportRecord{}, "", store.ErrInvalidReport
+	}
+	snapshot, err := reportCollection(s.client, id).Doc(strconv.Itoa(index + 1)).Get(operationContext)
+	s.recordReads(1)
+	if err != nil {
+		return store.ReportRecord{}, "", mapReadError(err, store.ErrInvalidReport)
+	}
+	record, err := decodeReportRecord(snapshot)
+	if err != nil {
+		return store.ReportRecord{}, "", err
+	}
+	return record, viewer, nil
+}
+
+// decodeReportRecord reads a report document in full.
+func decodeReportRecord(snapshot *cloudfirestore.DocumentSnapshot) (store.ReportRecord, error) {
+	document, err := decodeReportDocument(snapshot)
 	if err != nil {
 		return store.ReportRecord{}, err
 	}
-	if index < 0 || index >= len(reports) {
-		return store.ReportRecord{}, store.ErrInvalidReport
+	var report engine.TurnReport
+	if err := decodeJSONMap(document.Report, &report); err != nil {
+		return store.ReportRecord{}, err
 	}
-	return reports[index], nil
+	var privacy *models.PrivacyMeta
+	if document.Privacy != nil {
+		privacy = &models.PrivacyMeta{}
+		if err := decodeJSONMap(document.Privacy, privacy); err != nil {
+			return store.ReportRecord{}, err
+		}
+	}
+	return store.ReportRecord{Report: report, Privacy: privacy}, nil
 }
 
 func (s *FirestoreStore) MySubmission(ctx context.Context, actor store.Actor, id store.GameID) (store.PlayerSubmission, error) {
@@ -535,22 +630,11 @@ func (s *FirestoreStore) readReports(ctx context.Context, id store.GameID) ([]st
 			return nil, wrapOperation("read reports", err)
 		}
 		s.recordReads(1)
-		document, err := decodeReportDocument(snapshot)
+		record, err := decodeReportRecord(snapshot)
 		if err != nil {
 			return nil, err
 		}
-		var report engine.TurnReport
-		if err := decodeJSONMap(document.Report, &report); err != nil {
-			return nil, err
-		}
-		var privacy *models.PrivacyMeta
-		if document.Privacy != nil {
-			privacy = &models.PrivacyMeta{}
-			if err := decodeJSONMap(document.Privacy, privacy); err != nil {
-				return nil, err
-			}
-		}
-		records = append(records, store.ReportRecord{Report: report, Privacy: privacy})
+		records = append(records, record)
 	}
 }
 

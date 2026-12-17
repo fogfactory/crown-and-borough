@@ -425,6 +425,9 @@ type TurnReportView struct {
 	// SpiedHands are the hands of the players holding a spy of the viewer
 	// hostage at the end of the turn; nobody else reads them.
 	SpiedHands []SpiedHandView `json:"spiedHands"`
+	// HeadAlliances are the head alliances after the turn: public, like the
+	// scores they weigh on. Nil for a report stored before the field existed.
+	HeadAlliances []engine.HeadAlliance `json:"headAlliances"`
 }
 
 // SpiedHandView is the hand of a player seen through a spy.
@@ -661,6 +664,9 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 		Discards:      visibleDiscards(report.Discards, viewer),
 		NoOrders:      append([]models.PlayerID{}, report.NoOrders...),
 		SpiedHands:    spiedHandsFor(report.SpiedHands, viewer),
+	}
+	if report.HeadAlliances != nil {
+		view.HeadAlliances = append([]engine.HeadAlliance{}, report.HeadAlliances...)
 	}
 	view.Winter = redactHiddenDignities(report.Winter, viewer)
 	if view.Winter != nil && viewer != models.SpectatorViewer {

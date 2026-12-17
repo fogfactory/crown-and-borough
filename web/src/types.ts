@@ -1942,3 +1942,121 @@ export interface DiscordPreview {
   mentionEveryone: boolean
   mentionRoles: string[]
 }
+
+/**
+ * `GET /games/{id}/chronicle`: the series, highlights, statistics and awards of
+ * a game, as codes and numbers (the client words them). While the game runs
+ * it only holds what the viewer may know (public facts and their own battles);
+ * once `finished`, combats and orders are revealed to every member.
+ */
+export interface Chronicle {
+  finished: boolean
+  players: PlayerId[]
+  turns: ChronicleTurn[]
+  highlights: ChronicleHighlight[]
+  stats: ChronicleStats[]
+  /** Empty until the game is finished. */
+  awards: ChronicleAward[]
+}
+
+export interface ChronicleTurn {
+  /** Index of the turn report. */
+  index: number
+  header: ReportHeader & { calendarTurn: number }
+  players: ChroniclePoint[]
+  /** Head alliances of the turn, as the engine recorded them in the report. */
+  alliances: ChronicleAlliance[]
+}
+
+export interface ChroniclePoint {
+  player: PlayerId
+  score: number
+  titles: number
+  territories: number
+  /** Active marriages. */
+  marriages: number
+  troops: number
+  resources: number
+  nobles: number
+}
+
+export interface ChronicleAlliance {
+  players: [PlayerId, PlayerId]
+  marriages: number
+}
+
+export type ChronicleHighlightKind =
+  | 'marriage'
+  | 'marriage_dissolved'
+  | 'election'
+  | 'fief_conquered'
+  | 'calamity'
+  | 'execution'
+  | 'battle'
+  | 'death'
+  | 'elimination'
+
+export interface ChronicleHighlight {
+  /** Index of the turn report. */
+  turn: number
+  header: ReportHeader & { calendarTurn: number }
+  kind: ChronicleHighlightKind
+  players: PlayerId[]
+  territory?: string
+  /** Noble codes. */
+  nobles?: string[]
+  data?: Record<string, unknown>
+}
+
+export interface ChroniclePeak {
+  value: number
+  turn: number
+}
+
+export interface ChronicleStats {
+  player: PlayerId
+  fiefsGained: number
+  fiefsLost: number
+  marriages: number
+  electionsWon: number
+  peakScore: ChroniclePeak
+  peakTerritories: ChroniclePeak
+  /** Null when the viewer cannot know them. */
+  battlesFought: number | null
+  battlesWon: number | null
+}
+
+export type ChronicleAwardKind =
+  | 'sword_of_honor'
+  | 'rising_star'
+  | 'last_breath'
+  | 'gallant'
+  | 'masked_lady'
+  | 'field_of_mars'
+  | 'land_of_plenty'
+  | 'wandering_banner'
+  | 'unbreached_rampart'
+  | 'cursed_fief'
+  | 'phoenix'
+  | 'wheel_of_fortune'
+  | 'kingmaker'
+
+export interface ChronicleLaureate {
+  player?: PlayerId
+  /** Noble code. */
+  noble?: string
+  nobleName?: string
+  territory?: string
+}
+
+export interface ChronicleAward {
+  kind: ChronicleAwardKind
+  category: 'personage' | 'territory' | 'house'
+  laureate: ChronicleLaureate
+  /** Up to two, personage awards only. */
+  runnersUp?: Array<{ laureate: ChronicleLaureate; value: number; turn: number }>
+  value: number
+  /** Index of the turn report. */
+  turn: number
+  data?: Record<string, unknown>
+}

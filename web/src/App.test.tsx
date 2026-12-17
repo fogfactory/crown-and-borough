@@ -228,6 +228,41 @@ describe('App command/report tabs', () => {
     })
   })
 
+  it('opens the chronicle of a finished game once and reopens it from the strip', async () => {
+    const fetchMock = hotseatFetch((input: RequestInfo | URL) => {
+      const url = String(input)
+      return Promise.resolve({
+        ok: true,
+        json: async () =>
+          url.includes('/map')
+            ? map
+            : url.includes('/reports')
+              ? []
+              : {
+                  ...state,
+                  finished: true,
+                  winner: 'P1',
+                  winners: ['P1'],
+                  scores: { P1: { total: 21 }, P2: { total: 4 } },
+                },
+      } as Response)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<App initialLanguage="en" />)
+    expect(
+      await screen.findByRole('dialog', { name: 'Chronicle of the realm' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'View the final map' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chronicle' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Chronicle of the realm' }),
+    ).toBeInTheDocument()
+  })
+
   it('renders installed chains and winter investments in the hotseat map', async () => {
     window.localStorage.setItem('cb.winterMovementsOverlay', 'true')
     const winterState: StateData = {
@@ -967,7 +1002,10 @@ describe('App command/report tabs', () => {
         return Promise.resolve({ ok: true, json: async () => resolvedReport } as Response)
       }
       if (url.includes('/reports')) {
-        return Promise.resolve({ ok: true, json: async () => [{ index: 0 }] } as Response)
+        return Promise.resolve({
+          ok: true,
+          json: async () => [{ index: 0, header: resolvedReport.header }],
+        } as Response)
       }
       return Promise.resolve({
         ok: true,

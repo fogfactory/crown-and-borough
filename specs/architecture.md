@@ -651,6 +651,47 @@ la connaissance, et un tiers ne perd pas sa connaissance au simple remplacement
 de la chaîne. Elle est purgée lorsque la position publique de l'armée sort de
 la trajectoire connue ou lorsque l'armée disparaît.
 
+### Chronique de fin de partie
+
+`GET /api/games/{id}/chronicle` agrège les rapports de la partie (une seule
+lecture de l'instantané, le lecteur étant déduit de ce même instantané ; avec
+`X-View-As`, il se lit comme la maison). Tant que la partie n'est pas finie,
+chaque chiffre vient du rapport **projeté** pour le lecteur
+(`projectReport`, jamais les combats, ordres ou états bruts) : les faits
+publics et ses propres batailles. Une bataille où le lecteur n'est pas
+intervenu est un `highlight` `battle` sans maison ni force
+(`data.visibility: "general"`), et `battlesFought` / `battlesWon` valent
+`null` pour les autres maisons ; l'hôte observateur, qui reçoit la projection
+complète, les lit toutes. Une fois la partie finie (`status: finished`), la
+chronique est calculée sur les rapports complets : combats et ordres privés
+sont révélés à tout membre. Cette levée du secret est propre à la chronique :
+`GET …/reports/{index}` garde sa projection.
+
+Les séries viennent des `players` de chaque rapport (`scoreAfter.total`,
+`controlledAfter`, `resourcesAfter`, somme des tailles des `armies`, nombre de
+`nobles`). Les mariages actifs se suivent par les rapports de mariage : un
+mariage conclu reste actif jusqu'à sa dissolution ou jusqu'à ce qu'un des
+époux quitte les listes de nobles des rapports (une mort ne laisse aucun
+rapport de mariage). `alliances` donne, à chaque tour, les alliances de tête
+exactes : chaque rapport enregistre `headAlliances`, les paires de maisons
+reliées par la tête active des deux (le calcul du score et de la victoire,
+`engine.HeadAlliances`), avec `marriages`, le nombre d'alliances actives entre
+elles. Ces alliances sont publiques, comme le bonus d'alliance des scores : la
+projection d'un rapport les expose à tout lecteur. L'historique complet des rapports est conservé (voir *Persistance*).
+
+Les `awards` ne sont rendus que pour une partie finie, chacun étant omis sans
+lauréat clair (égalité sur la valeur et le tour, aucun cas, seuil non
+atteint ; le tour le plus tôt départage deux valeurs égales). Les personnages
+(`sword_of_honor`, `rising_star`, `last_breath`, `gallant`, `masked_lady`)
+portent jusqu'à deux `runnersUp` ; les territoires et fiefs
+(`field_of_mars`, `land_of_plenty`, `wandering_banner`, `unbreached_rampart`,
+`cursed_fief`) et les maisons (`phoenix`, `wheel_of_fortune`, `kingmaker`) un
+lauréat unique. Chaque prix porte `kind`, `category`, `laureate`
+(`player`, `noble`, `nobleName`, `territory`), `value`, `turn` (indice de
+rapport) et `data`. Les morts de `last_breath` viennent de
+`state.removedNobles` (cause et tour) ; la région d'une calamité de
+`cursed_fief`, de `state.regions`.
+
 ## 5. API v1 et MVP online
 
 Les réponses de l'API sont JSON, à l'exception du document Markdown de
@@ -822,15 +863,16 @@ global lorsqu'une autre partie est déjà active.
 | `DELETE` | `/api/games/{id}/discord-webhook` | Hôte seulement. Retire le webhook (sans erreur s'il n'y en a pas) et renvoie le statut. |
 | `POST` | `/api/games/{id}/discord-webhook/test` | Hôte seulement. Envoie un message de test qui ne mentionne personne et renvoie le statut. Corps facultatif `{ url, language }` : le test part alors vers l'URL du formulaire, sans rien enregistrer ni modifier le webhook enregistré ; sans corps, il part vers le webhook enregistré, et un test réussi réactive un webhook désactivé. `400 invalid_webhook_url`, `409 webhook_not_configured`, `409 webhook_gone` (Discord a refusé le webhook ; il est désactivé s'il s'agit du webhook enregistré), `429 discord_rate_limited` (test déjà envoyé dans les 10 secondes, ou limite de Discord), `502 discord_unreachable`. |
 | `POST` | `/api/games/{id}/discord-webhook/preview` | Hôte seulement. Corps : `event` (`newTurn` ou `publicMessage`), `language`, `template` (vide : le modèle par défaut). Renvoie `{content, length, mentionEveryone, mentionRoles}` : le message rendu avec des valeurs d'exemple. Ne lit ni n'envoie rien. `400 invalid_event`, `invalid_language`, `invalid_template`, `template_too_long`. `500 discord_unavailable` quand le webhook ne peut être lu ou enregistré (toutes les routes). |
-| `GET` | `/api/games/{id}/reports` | Liste les rapports filtrés pour le joueur connecté. |
-| `GET` | `/api/games/{id}/reports/{index}` | Renvoie un rapport filtré pour le joueur connecté, ou complet pour l'hôte observateur. |
+| `GET` | `/api/games/{id}/reports` | Liste les rapports (`index` et `header`) du joueur connecté ; ne lit que les en-têtes, pas les rapports. |
+| `GET` | `/api/games/{id}/reports/{index}` | Renvoie un rapport filtré pour le joueur connecté, ou complet pour l'hôte observateur. Lit le document de la partie et le seul document du rapport (`index` = tour `index + 1`) ; `404 report_not_found` hors de l'historique. |
+| `GET` | `/api/games/{id}/chronicle` | Lecture seule, réservée aux membres (joueurs et observateur ; `403 not_member`, `404` partie inconnue), à tout moment. Renvoie la chronique de la partie, en codes et en nombres sans texte (le client les traduit) : `finished`, `players`, `turns[]` (un élément par rapport : `index`, `header`, et par maison `score`, `titles`, `territories`, `marriages` actifs, `troops`, `resources`, `nobles`, puis `alliances[]`), `highlights[]` typés (`marriage`, `marriage_dissolved`, `election`, `fief_conquered`, `calamity`, `execution`, `battle`, `death`, `elimination`), `stats[]` par maison et `awards[]` (vide tant que la partie n'est pas finie). Voir « Chronique de fin de partie ». |
 | `GET` | `/api/rules?lang=fr` | Renvoie les règles publiques en Markdown. |
 
 L'hôte observateur peut appeler les routes de jeu au nom d'une maison avec les
 en-têtes `X-View-As: <maison>` et `X-View-As-Mode: read|write` (lecture par
 défaut) : `withActor` substitue l'acteur de la maison, les écritures exigent
 `write`, et les routes de salon, d'invitation, de résolution et de webhook
-restent refusées (`403 view_as_unavailable`). Voir « Vue observateur par
+restent refusées (`403 view_as_unavailable`) ; `GET …/chronicle` est une route de lecture de cette liste. Voir « Vue observateur par
 maison » dans [`online.md`](online.md).
 
 ### Salon d'attente, graine et noms (parties online)

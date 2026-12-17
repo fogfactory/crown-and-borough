@@ -480,8 +480,13 @@ type GameStore interface {
 	Supply(context.Context, Actor, GameID, models.TerritoryID, string) (engine.SupplyLine, error)
 	Submit(context.Context, Actor, GameID, SubmitRequest) (SubmitResult, error)
 	Resolve(context.Context, Actor, GameID) (SubmitResult, error)
-	Reports(context.Context, Actor, GameID) ([]ReportRecord, error)
-	Report(context.Context, Actor, GameID, int) (ReportRecord, error)
+	// ReportHeaders lists the calendar position of every report, in turn
+	// order: the report of index i is the i-th entry. It reads no report body.
+	ReportHeaders(context.Context, Actor, GameID) ([]models.CalendarPosition, error)
+	// Report reads the single report of the given index (ErrInvalidReport when
+	// there is none) with the identity the actor is projected as, in one read of
+	// the game and one of the report.
+	Report(context.Context, Actor, GameID, int) (ReportRecord, models.PlayerID, error)
 	MySubmission(context.Context, Actor, GameID) (PlayerSubmission, error)
 }
 

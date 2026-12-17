@@ -1,0 +1,762 @@
+{
+  "awards": [
+    {
+      "category": "personage",
+      "kind": "sword_of_honor",
+      "laureate": {
+        "noble": "ALA",
+        "nobleName": "ALA name",
+        "player": "P1"
+      },
+      "runnersUp": [
+        {
+          "laureate": {
+            "noble": "CAL",
+            "nobleName": "CAL name",
+            "player": "P2"
+          },
+          "turn": 2,
+          "value": 1
+        },
+        {
+          "laureate": {
+            "noble": "GUS",
+            "nobleName": "GUS name",
+            "player": "P3"
+          },
+          "turn": 3,
+          "value": 1
+        }
+      ],
+      "turn": 1,
+      "value": 2
+    },
+    {
+      "category": "personage",
+      "data": {
+        "placedTurn": 1
+      },
+      "kind": "rising_star",
+      "laureate": {
+        "noble": "EVE",
+        "nobleName": "EVE name",
+        "player": "P1"
+      },
+      "runnersUp": [
+        {
+          "laureate": {
+            "noble": "GUS",
+            "nobleName": "GUS name",
+            "player": "P3"
+          },
+          "turn": 3,
+          "value": 1
+        }
+      ],
+      "turn": 2,
+      "value": 1
+    },
+    {
+      "category": "personage",
+      "data": {
+        "cause": "assassination"
+      },
+      "kind": "last_breath",
+      "laureate": {
+        "noble": "HAL",
+        "nobleName": "HAL name",
+        "player": "P3"
+      },
+      "runnersUp": [
+        {
+          "laureate": {
+            "noble": "IAN",
+            "nobleName": "IAN name",
+            "player": "P3"
+          },
+          "turn": 1,
+          "value": 1
+        }
+      ],
+      "turn": 2,
+      "value": 2
+    },
+    {
+      "category": "personage",
+      "kind": "gallant",
+      "laureate": {
+        "noble": "ALA",
+        "nobleName": "ALA name",
+        "player": "P1"
+      },
+      "turn": 3,
+      "value": 2
+    },
+    {
+      "category": "personage",
+      "data": {
+        "revealed": false
+      },
+      "kind": "masked_lady",
+      "laureate": {
+        "noble": "FAY",
+        "nobleName": "FAY name",
+        "player": "P2"
+      },
+      "turn": 1,
+      "value": 2
+    },
+    {
+      "category": "territory",
+      "kind": "field_of_mars",
+      "laureate": {
+        "territory": "AAA"
+      },
+      "turn": 2,
+      "value": 3
+    },
+    {
+      "category": "territory",
+      "kind": "wandering_banner",
+      "laureate": {
+        "territory": "CCC"
+      },
+      "turn": 2,
+      "value": 2
+    },
+    {
+      "category": "territory",
+      "kind": "unbreached_rampart",
+      "laureate": {
+        "territory": "AAA"
+      },
+      "turn": 2,
+      "value": 3
+    },
+    {
+      "category": "territory",
+      "data": {
+        "title": "barony"
+      },
+      "kind": "land_of_plenty",
+      "laureate": {
+        "player": "P1",
+        "territory": "FFF"
+      },
+      "turn": 1,
+      "value": 10
+    },
+    {
+      "category": "territory",
+      "data": {
+        "calamities": 1,
+        "handovers": 1,
+        "turnsOccupied": 2
+      },
+      "kind": "cursed_fief",
+      "laureate": {
+        "player": "P1",
+        "territory": "FFF"
+      },
+      "turn": 3,
+      "value": 3
+    },
+    {
+      "category": "house",
+      "data": {
+        "from": 2,
+        "to": 9
+      },
+      "kind": "phoenix",
+      "laureate": {
+        "player": "P1"
+      },
+      "turn": 1,
+      "value": 7
+    },
+    {
+      "category": "house",
+      "data": {
+        "from": 8,
+        "to": 2
+      },
+      "kind": "wheel_of_fortune",
+      "laureate": {
+        "player": "P2"
+      },
+      "turn": 1,
+      "value": 6
+    },
+    {
+      "category": "house",
+      "kind": "kingmaker",
+      "laureate": {
+        "player": "P2"
+      },
+      "turn": 3,
+      "value": 2
+    }
+  ],
+  "finished": true,
+  "highlights": [
+    {
+      "data": {
+        "contenders": [
+          {
+            "defender": false,
+            "force": 4,
+            "player": "P1"
+          },
+          {
+            "defender": true,
+            "force": 3,
+            "player": "P2"
+          }
+        ],
+        "outcome": "attack_wins",
+        "visibility": "exact",
+        "winner": "P1"
+      },
+      "header": {
+        "calendarTurn": 1,
+        "phase": "",
+        "season": "spring",
+        "turn": 0,
+        "year": 1
+      },
+      "kind": "battle",
+      "players": [
+        "P1",
+        "P2"
+      ],
+      "territory": "AAA",
+      "turn": 0
+    },
+    {
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "marriage",
+      "nobles": [
+        "ALA",
+        "CAL"
+      ],
+      "players": [
+        "P1",
+        "P2"
+      ],
+      "turn": 1
+    },
+    {
+      "data": {
+        "cardKind": "plague"
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "calamity",
+      "players": [],
+      "territory": "RRR",
+      "turn": 1
+    },
+    {
+      "data": {
+        "contenders": [
+          {
+            "defender": false,
+            "force": 4,
+            "player": "P1"
+          },
+          {
+            "defender": true,
+            "force": 3,
+            "player": "P2"
+          }
+        ],
+        "outcome": "attack_wins",
+        "visibility": "exact",
+        "winner": "P1"
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "battle",
+      "players": [
+        "P1",
+        "P2"
+      ],
+      "territory": "AAA",
+      "turn": 1
+    },
+    {
+      "data": {
+        "cause": "famine"
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "death",
+      "nobles": [
+        "IAN"
+      ],
+      "players": [
+        "P3"
+      ],
+      "turn": 1
+    },
+    {
+      "header": {
+        "calendarTurn": 3,
+        "phase": "",
+        "season": "spring",
+        "turn": 2,
+        "year": 1
+      },
+      "kind": "marriage_dissolved",
+      "nobles": [
+        "ALA",
+        "CAL"
+      ],
+      "players": [
+        "P1",
+        "P2"
+      ],
+      "turn": 2
+    },
+    {
+      "data": {
+        "cast": 6,
+        "election": "king",
+        "result": "elected"
+      },
+      "header": {
+        "calendarTurn": 3,
+        "phase": "",
+        "season": "spring",
+        "turn": 2,
+        "year": 1
+      },
+      "kind": "election",
+      "nobles": [
+        "ALA"
+      ],
+      "players": [
+        "P1"
+      ],
+      "turn": 2
+    },
+    {
+      "data": {
+        "conqueror": "P2",
+        "previousOwner": "P1",
+        "reason": "conquest",
+        "title": "barony"
+      },
+      "header": {
+        "calendarTurn": 3,
+        "phase": "",
+        "season": "spring",
+        "turn": 2,
+        "year": 1
+      },
+      "kind": "fief_conquered",
+      "players": [
+        "P1",
+        "P2"
+      ],
+      "territory": "FFF",
+      "turn": 2
+    },
+    {
+      "data": {
+        "contenders": [
+          {
+            "defender": false,
+            "force": 4,
+            "player": "P1"
+          },
+          {
+            "defender": true,
+            "force": 3,
+            "player": "P2"
+          }
+        ],
+        "outcome": "attack_wins",
+        "visibility": "exact",
+        "winner": "P2"
+      },
+      "header": {
+        "calendarTurn": 3,
+        "phase": "",
+        "season": "spring",
+        "turn": 2,
+        "year": 1
+      },
+      "kind": "battle",
+      "players": [
+        "P1",
+        "P2"
+      ],
+      "territory": "AAA",
+      "turn": 2
+    },
+    {
+      "data": {
+        "cause": "assassination"
+      },
+      "header": {
+        "calendarTurn": 3,
+        "phase": "",
+        "season": "spring",
+        "turn": 2,
+        "year": 1
+      },
+      "kind": "death",
+      "nobles": [
+        "HAL"
+      ],
+      "players": [
+        "P3"
+      ],
+      "turn": 2
+    },
+    {
+      "header": {
+        "calendarTurn": 4,
+        "phase": "",
+        "season": "spring",
+        "turn": 3,
+        "year": 1
+      },
+      "kind": "marriage",
+      "nobles": [
+        "ALA",
+        "DAN"
+      ],
+      "players": [
+        "P1",
+        "P2"
+      ],
+      "turn": 3
+    },
+    {
+      "data": {
+        "cast": 6,
+        "election": "king",
+        "result": "elected"
+      },
+      "header": {
+        "calendarTurn": 4,
+        "phase": "",
+        "season": "spring",
+        "turn": 3,
+        "year": 1
+      },
+      "kind": "election",
+      "nobles": [
+        "EVE"
+      ],
+      "players": [
+        "P1"
+      ],
+      "turn": 3
+    },
+    {
+      "data": {
+        "contenders": [
+          {
+            "defender": false,
+            "force": 4,
+            "player": "P3"
+          },
+          {
+            "defender": true,
+            "force": 3,
+            "player": "P1"
+          }
+        ],
+        "outcome": "attack_wins",
+        "visibility": "exact",
+        "winner": "P3"
+      },
+      "header": {
+        "calendarTurn": 4,
+        "phase": "",
+        "season": "spring",
+        "turn": 3,
+        "year": 1
+      },
+      "kind": "battle",
+      "players": [
+        "P1",
+        "P3"
+      ],
+      "territory": "BBB",
+      "turn": 3
+    }
+  ],
+  "players": [
+    "P1",
+    "P2",
+    "P3"
+  ],
+  "stats": [
+    {
+      "battlesFought": 4,
+      "battlesWon": 2,
+      "electionsWon": 2,
+      "fiefsGained": 0,
+      "fiefsLost": 1,
+      "marriages": 2,
+      "peakScore": {
+        "turn": 3,
+        "value": 9
+      },
+      "peakTerritories": {
+        "turn": 3,
+        "value": 5
+      },
+      "player": "P1"
+    },
+    {
+      "battlesFought": 3,
+      "battlesWon": 1,
+      "electionsWon": 0,
+      "fiefsGained": 1,
+      "fiefsLost": 0,
+      "marriages": 2,
+      "peakScore": {
+        "turn": 1,
+        "value": 8
+      },
+      "peakTerritories": {
+        "turn": 3,
+        "value": 5
+      },
+      "player": "P2"
+    },
+    {
+      "battlesFought": 1,
+      "battlesWon": 1,
+      "electionsWon": 0,
+      "fiefsGained": 0,
+      "fiefsLost": 0,
+      "marriages": 0,
+      "peakScore": {
+        "turn": 0,
+        "value": 3
+      },
+      "peakTerritories": {
+        "turn": 3,
+        "value": 5
+      },
+      "player": "P3"
+    }
+  ],
+  "turns": [
+    {
+      "alliances": [],
+      "header": {
+        "calendarTurn": 1,
+        "phase": "",
+        "season": "spring",
+        "turn": 0,
+        "year": 1
+      },
+      "index": 0,
+      "players": [
+        {
+          "marriages": 0,
+          "nobles": 2,
+          "player": "P1",
+          "resources": 0,
+          "score": 5,
+          "territories": 2,
+          "titles": 0,
+          "troops": 3
+        },
+        {
+          "marriages": 0,
+          "nobles": 3,
+          "player": "P2",
+          "resources": 0,
+          "score": 4,
+          "territories": 2,
+          "titles": 0,
+          "troops": 3
+        },
+        {
+          "marriages": 0,
+          "nobles": 2,
+          "player": "P3",
+          "resources": 0,
+          "score": 3,
+          "territories": 2,
+          "titles": 0,
+          "troops": 3
+        }
+      ]
+    },
+    {
+      "alliances": [
+        {
+          "marriages": 1,
+          "players": [
+            "P1",
+            "P2"
+          ]
+        }
+      ],
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "index": 1,
+      "players": [
+        {
+          "marriages": 1,
+          "nobles": 3,
+          "player": "P1",
+          "resources": 10,
+          "score": 2,
+          "territories": 3,
+          "titles": 1,
+          "troops": 4
+        },
+        {
+          "marriages": 1,
+          "nobles": 3,
+          "player": "P2",
+          "resources": 10,
+          "score": 8,
+          "territories": 3,
+          "titles": 1,
+          "troops": 4
+        },
+        {
+          "marriages": 0,
+          "nobles": 1,
+          "player": "P3",
+          "resources": 10,
+          "score": 3,
+          "territories": 3,
+          "titles": 1,
+          "troops": 4
+        }
+      ]
+    },
+    {
+      "alliances": [],
+      "header": {
+        "calendarTurn": 3,
+        "phase": "",
+        "season": "spring",
+        "turn": 2,
+        "year": 1
+      },
+      "index": 2,
+      "players": [
+        {
+          "marriages": 0,
+          "nobles": 3,
+          "player": "P1",
+          "resources": 20,
+          "score": 3,
+          "territories": 4,
+          "titles": 2,
+          "troops": 5
+        },
+        {
+          "marriages": 0,
+          "nobles": 3,
+          "player": "P2",
+          "resources": 20,
+          "score": 6,
+          "territories": 4,
+          "titles": 2,
+          "troops": 5
+        },
+        {
+          "marriages": 0,
+          "nobles": 1,
+          "player": "P3",
+          "resources": 20,
+          "score": 3,
+          "territories": 4,
+          "titles": 2,
+          "troops": 5
+        }
+      ]
+    },
+    {
+      "alliances": [
+        {
+          "marriages": 1,
+          "players": [
+            "P1",
+            "P2"
+          ]
+        }
+      ],
+      "header": {
+        "calendarTurn": 4,
+        "phase": "",
+        "season": "spring",
+        "turn": 3,
+        "year": 1
+      },
+      "index": 3,
+      "players": [
+        {
+          "marriages": 1,
+          "nobles": 3,
+          "player": "P1",
+          "resources": 30,
+          "score": 9,
+          "territories": 5,
+          "titles": 3,
+          "troops": 6
+        },
+        {
+          "marriages": 1,
+          "nobles": 3,
+          "player": "P2",
+          "resources": 30,
+          "score": 2,
+          "territories": 5,
+          "titles": 3,
+          "troops": 6
+        },
+        {
+          "marriages": 0,
+          "nobles": 1,
+          "player": "P3",
+          "resources": 30,
+          "score": 3,
+          "territories": 5,
+          "titles": 3,
+          "troops": 6
+        }
+      ]
+    }
+  ]
+}
