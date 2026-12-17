@@ -12,6 +12,7 @@ import { LineageTapestry, type LineageData } from '@/components/LineageDialog'
 import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey } from '@/i18n/messages'
+import type { ChronicleLabelPrefs } from '@/lib/chronicle'
 import { playerArms } from '@/lib/heraldry'
 import { useChronicle, type ChronicleLoader } from '@/lib/use-chronicle'
 import { playerDisplayName } from '@/lib/player-label'
@@ -85,6 +86,11 @@ export function ChronicleDialog({
   const { t } = useLanguage()
   const [tab, setTab] = useState<ChronicleTab>('ranking')
   const [focus, setFocus] = useState<PlayerId | null>(viewer ?? null)
+  // The chart labels the reader hid stay hidden from one tab to the other.
+  const [labelPrefs, setLabelPrefs] = useState<ChronicleLabelPrefs>({
+    hideAll: false,
+    hidden: [],
+  })
   const chronicle = useChronicle(open, loadChronicle)
   const tabs = TABS.filter(
     (item) =>
@@ -194,6 +200,8 @@ export function ChronicleDialog({
                       chronicle={chronicle.chronicle}
                       players={players}
                       names={names}
+                      labelPrefs={labelPrefs}
+                      onLabelPrefs={setLabelPrefs}
                     />
                   )
                 ) : chronicle.status === 'error' ? (

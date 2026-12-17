@@ -679,6 +679,38 @@ reliées par la tête active des deux (le calcul du score et de la victoire,
 elles. Ces alliances sont publiques, comme le bonus d'alliance des scores : la
 projection d'un rapport les expose à tout lecteur. L'historique complet des rapports est conservé (voir *Persistance*).
 
+Les `highlights` portent, en plus des codes, des données lues du même
+rapport : `data.names` (noms d'affichage des `nobles`, dans l'ordre) pour les
+mariages et les faits de noble, et `data.house`, la maison dont parle le fait,
+pour `fief_founded`, `annexation` (ordres d'hiver réussis), `hostage_captured`
+(captures d'un noble libre : `house` est le geôlier, `victim` le propriétaire,
+`status` `hostage` ou `dungeon`), `claim` (`nobles` : l'héritier puis le noble
+visé), `bastard` et `dignity` (`data.dignity` ; `data.revealed` quand une
+dignité cachée est dite à sa révélation) et `troop_loss` (`data.cause`
+`sacrifice`, `slaughter` ou `plague`, `troops` > 0 ; `house` est la maison qui perd les
+troupes, celle de la boucherie et non celle qui a joué les cartes ; une perte de
+peste somme les armées d'une maison frappées dans une région, `territory` étant
+la graine de cette région). Les
+dignités cachées suivent la règle du secret du reste de la chronique et ne
+dépendent pas de la projection du rapport : tant que la partie court, une
+dignité cachée n'est dite qu'à sa révélation publique (enquête, démasquage),
+pour tout lecteur, observateur compris ; une fois finie, elle est dite une
+fois, au tour de sa remise. Les nominations de l'évêque, du pape et du roi
+sont les `election` à gagnant. `prosperity` lit les entrées `prosperity_founded` de
+`winter.investments` (rapport public) : `territory` est le village, `data.reason`
+la raison du moteur (`prosperity_fief`, `prosperity_controlled`,
+`prosperity_free` pour un village né ; `prosperity_renovated`,
+`prosperity_leveled_up`, `prosperity_depot_upgraded`, `prosperity_mill_upgraded`
+sinon), `data.source` le territoire dont la perte l'a appelé, `data.house` la
+maison qui tenait le village au début de l'hiver (absente si aucune). Le
+rapport ne dit pas le niveau du village. Ne sont pas dans les rapports, donc pas dans la
+chronique : la retraite sur une armée amie (la perte n'est pas copiée dans
+`moves[]`), le couronnement par prétention (`investiture` n'entre dans aucun
+rapport), la régence, et le cardinal acheté (l'ordre figure dans
+`winter.investments`, mais l'investiture, qui peut échouer, n'est pas
+rapportée ; un cardinal obtenu par carte est une `dignity` de `data.dignity`
+`cardinal`).
+
 Les `awards` ne sont rendus que pour une partie finie, chacun étant omis sans
 lauréat clair (égalité sur la valeur et le tour, aucun cas, seuil non
 atteint ; le tour le plus tôt départage deux valeurs égales). Les personnages
@@ -865,7 +897,7 @@ global lorsqu'une autre partie est déjà active.
 | `POST` | `/api/games/{id}/discord-webhook/preview` | Hôte seulement. Corps : `event` (`newTurn` ou `publicMessage`), `language`, `template` (vide : le modèle par défaut). Renvoie `{content, length, mentionEveryone, mentionRoles}` : le message rendu avec des valeurs d'exemple. Ne lit ni n'envoie rien. `400 invalid_event`, `invalid_language`, `invalid_template`, `template_too_long`. `500 discord_unavailable` quand le webhook ne peut être lu ou enregistré (toutes les routes). |
 | `GET` | `/api/games/{id}/reports` | Liste les rapports (`index` et `header`) du joueur connecté ; ne lit que les en-têtes, pas les rapports. |
 | `GET` | `/api/games/{id}/reports/{index}` | Renvoie un rapport filtré pour le joueur connecté, ou complet pour l'hôte observateur. Lit le document de la partie et le seul document du rapport (`index` = tour `index + 1`) ; `404 report_not_found` hors de l'historique. |
-| `GET` | `/api/games/{id}/chronicle` | Lecture seule, réservée aux membres (joueurs et observateur ; `403 not_member`, `404` partie inconnue), à tout moment. Renvoie la chronique de la partie, en codes et en nombres sans texte (le client les traduit) : `finished`, `players`, `turns[]` (un élément par rapport : `index`, `header`, et par maison `score`, `titles`, `territories`, `marriages` actifs, `troops`, `resources`, `nobles`, puis `alliances[]`), `highlights[]` typés (`marriage`, `marriage_dissolved`, `election`, `fief_conquered`, `calamity`, `execution`, `battle`, `death`, `elimination`), `stats[]` par maison et `awards[]` (vide tant que la partie n'est pas finie). Voir « Chronique de fin de partie ». |
+| `GET` | `/api/games/{id}/chronicle` | Lecture seule, réservée aux membres (joueurs et observateur ; `403 not_member`, `404` partie inconnue), à tout moment. Renvoie la chronique de la partie, en codes et en nombres sans texte (le client les traduit) : `finished`, `players`, `turns[]` (un élément par rapport : `index`, `header`, et par maison `score`, `titles`, `territories`, `marriages` actifs, `troops`, `resources`, `nobles`, puis `alliances[]`), `highlights[]` typés (`marriage`, `marriage_dissolved`, `election`, `fief_conquered`, `calamity`, `execution`, `battle`, `death`, `elimination`, `fief_founded`, `hostage_captured`, `annexation`, `claim`, `bastard`, `dignity`, `troop_loss`, `prosperity`), `stats[]` par maison et `awards[]` (vide tant que la partie n'est pas finie). Voir « Chronique de fin de partie ». |
 | `GET` | `/api/rules?lang=fr` | Renvoie les règles publiques en Markdown. |
 
 L'hôte observateur peut appeler les routes de jeu au nom d'une maison avec les

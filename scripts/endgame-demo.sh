@@ -1,19 +1,31 @@
 #!/usr/bin/env bash
-# Demo of the end-of-game chronicle: starts the hotseat server on its default
-# four-house game and plays all its turns through the API, each house sending
-# every free noble's army at the weakest neighbouring territory it can beat
-# (no orders in winter). The game ends on its duration with a real report
-# history, so the chronicle opens by itself on the Ranking, Chronicle (awards
-# and timeline), Houses (statistics and chart) and Lineage tabs.
+# Demo of the end-of-game chronicle: starts the hotseat server on a finished
+# four-house game of eight years and opens the chronicle on its Ranking,
+# Chronicle (awards and timeline), Houses (statistics and charts) and Lineage
+# tabs.
 #
-#   scripts/endgame-demo.sh [--skip-web]
+#   scripts/endgame-demo.sh [--plain] [--skip-web]
+#
+# By default the demo server (-tags demo, scenario `endgame` of
+# cmd/server/demo_endgame*.go) plays the whole game before it listens, in about
+# a second: the houses submit their orders turn after turn and the engine
+# resolves them, so the reports are the engine's own. Between two turns the
+# script only sets the scene (a church, extra nobles, cards, stocks, the ground
+# of the fiefs, the fields of the staged battles): fief foundations,
+# annexations and conquests, marriages (one dissolved, one remarriage), a bastard,
+# dignities, a claim, bishop, king and papal elections, a hostage, sacrifices and
+# slaughters, plague and famine, assassinations and the execution of a
+# commissioner, so that scores diverge and P1 wins and every kind of highlight and award
+# appears (the elimination of a house excepted). Set ENDGAME_VERBOSE=1 to see
+# what the engine refused along the way.
+#
+# --plain starts the production server instead and plays the default game of
+# ten years through the API: every free noble sends its army at the weakest
+# neighbouring territory it can beat (no orders in winter) and the houses marry
+# once, which gives a chronicle of battles, calamities and one marriage.
 #
 # PORT (default 8080) is the server port; SEED (default endgame-demo) picks the
-# map and so the story. The scripted houses fight with their nobles' armies and
-# propose a marriage in the first winter (one may be refused): the timeline
-# shows battles, calamities and a marriage, the chart an alliance band, and the
-# awards that fighting earns (Sword of Honor, Field of Mars, Wandering Banner,
-# sometimes more) appear while the court and fortune awards stay absent. The
+# map and so the story (the rich game is scripted for the default seed). The
 # script prints the highlights and awards the game gave. Stop the server with
 # the pid in tmp/demo-server.pid.
 set -euo pipefail
@@ -21,11 +33,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 skip_web=0
+plain=0
 for arg in "$@"; do
 	case "$arg" in
 	--skip-web) skip_web=1 ;;
+	--plain) plain=1 ;;
 	-h | --help)
-		sed -n '2,18p' "$0"
+		sed -n '2,27p' "$0"
 		exit 0
 		;;
 	*)
@@ -41,7 +55,14 @@ mkdir -p tmp bin
 if [ "$skip_web" = 0 ]; then
 	make web-build-hotseat >/dev/null
 fi
-go build -o bin/server ./cmd/server
+if [ "$plain" = 1 ]; then
+	binary=bin/server
+	go build -o "$binary" ./cmd/server
+else
+	binary=bin/server-demo
+	go build -tags demo -o "$binary" ./cmd/server
+	export DEMO_SCENARIO=endgame
+fi
 
 pidfile=tmp/demo-server.pid
 if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
@@ -49,9 +70,9 @@ if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
 	sleep 1
 fi
 
-SEED="${SEED:-endgame-demo}" ONLINE_DEV_MODE=true RATE_LIMIT_REQUESTS=0 PORT="$port" nohup ./bin/server >tmp/demo-server.log 2>&1 &
+SEED="${SEED:-endgame-demo}" ONLINE_DEV_MODE=true RATE_LIMIT_REQUESTS=0 PORT="$port" nohup "./$binary" >tmp/demo-server.log 2>&1 &
 echo $! >"$pidfile"
-for _ in $(seq 1 50); do
+for _ in $(seq 1 300); do
 	if ! kill -0 "$(cat "$pidfile")" 2>/dev/null; then
 		echo "the server exited (port $port busy?); see tmp/demo-server.log" >&2
 		tail -5 tmp/demo-server.log >&2
@@ -63,7 +84,7 @@ for _ in $(seq 1 50); do
 	sleep 0.2
 done
 
-python3 -I - "http://localhost:$port" <<'PY'
+python3 -I - "http://localhost:$port" "$plain" <<'PY'
 import json
 import sys
 import urllib.error
@@ -71,6 +92,7 @@ import urllib.request
 from collections import Counter
 
 base = sys.argv[1]
+plain = sys.argv[2] == "1"
 
 
 def call(method, path, player, body=None):
@@ -133,7 +155,7 @@ def weddings(state):
     return orders
 
 
-while True:
+while plain:
     state = call("GET", f"/{game}/state", "P1")
     if state["finished"]:
         break
@@ -155,8 +177,13 @@ while True:
         call("POST", f"/{game}/resolve", "P1")
 
 chronicle = call("GET", f"/{game}/chronicle", "P1")
+detail = call("GET", f"/{game}", "P1")
+scores = {player: score["total"] for player, score in detail.get("scores", {}).items()}
 print(f"game finished after {len(chronicle['turns'])} reports")
+if scores:
+    print("final scores:", scores, "winner:", detail.get("winner"))
 print("highlights:", dict(Counter(h["kind"] for h in chronicle["highlights"])))
+print("calamities:", dict(Counter(h["data"]["cardKind"] for h in chronicle["highlights"] if h["kind"] == "calamity")))
 print("awards:", [a["kind"] for a in chronicle["awards"]])
 PY
 

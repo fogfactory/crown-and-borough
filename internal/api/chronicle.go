@@ -33,6 +33,31 @@ const (
 	HighlightBattle            = "battle"
 	HighlightDeath             = "death"
 	HighlightElimination       = "elimination"
+	// Kinds read from the winter orders, the captures and the season effects.
+	// Each carries data.house, the house the event is about (the founder, the
+	// captor, the annexer, the heir's house, the house that lost the troops).
+	HighlightFiefFounded     = "fief_founded"
+	HighlightHostageCaptured = "hostage_captured"
+	HighlightAnnexation      = "annexation"
+	HighlightClaim           = "claim"
+	HighlightBastard         = "bastard"
+	HighlightDignity         = "dignity"
+	HighlightTroopLoss       = "troop_loss"
+	// HighlightProsperity is a village the winter conservation loss makes
+	// appear, or lift: data.reason is the engine's prosperity reason
+	// (prosperity_fief, prosperity_controlled, prosperity_free for a new village;
+	// prosperity_renovated, prosperity_leveled_up, prosperity_depot_upgraded,
+	// prosperity_mill_upgraded otherwise), Territory the village, data.source
+	// the territory whose loss drew it, data.house the house that held the
+	// village at the start of the winter (absent when none did).
+	HighlightProsperity = "prosperity"
+)
+
+// Causes of a troop_loss highlight.
+const (
+	TroopLossSacrifice = "sacrifice"
+	TroopLossSlaughter = "slaughter"
+	TroopLossPlague    = "plague"
 )
 
 // Award categories.
@@ -223,6 +248,7 @@ type chronicleTurn struct {
 	effects   []engine.SeasonEffectReport
 	fiefs     []engine.FiefReport
 	marriages []engine.MarriageReport
+	nobles    []engine.NobleReport
 	elections []engine.ElectionResult
 	winter    *engine.WinterReport
 	combats   []chronicleCombat
@@ -235,7 +261,7 @@ type chronicleTurn struct {
 func chronicleTurnFromView(index int, view TurnReportView) chronicleTurn {
 	turn := chronicleTurn{
 		index: index, header: view.Header, players: view.Players, income: view.Income, moves: view.Moves,
-		effects: view.SeasonEffects, fiefs: view.Fiefs, marriages: view.Marriages, elections: view.Elections, winter: view.Winter,
+		effects: view.SeasonEffects, fiefs: view.Fiefs, marriages: view.Marriages, nobles: view.Nobles, elections: view.Elections, winter: view.Winter,
 		heads: view.HeadAlliances,
 	}
 	for _, combat := range view.Combats {
@@ -263,7 +289,7 @@ func chronicleTurnFromView(index int, view TurnReportView) chronicleTurn {
 func chronicleTurnFromReport(index int, report engine.TurnReport) chronicleTurn {
 	turn := chronicleTurn{
 		index: index, header: report.Header, players: report.Players, income: report.Income, moves: report.Moves,
-		effects: report.SeasonEffects, fiefs: report.Fiefs, marriages: report.Marriages, elections: report.Elections, winter: report.Winter,
+		effects: report.SeasonEffects, fiefs: report.Fiefs, marriages: report.Marriages, nobles: report.Nobles, elections: report.Elections, winter: report.Winter,
 		heads: report.HeadAlliances,
 	}
 	for _, combat := range report.Combats {
@@ -477,7 +503,10 @@ func (b *chronicleBuilder) buildHighlights() {
 			}
 			entry := b.highlight(turn, kind, []models.PlayerID{marriage.Owner, marriage.SpouseOwner})
 			entry.Nobles = []models.NobleCode{marriage.NobleCode, marriage.SpouseCode}
+			entry.Data = map[string]any{"names": []string{marriage.NobleName, marriage.SpouseName}}
 		}
+		b.winterHighlights(turn)
+		b.captureHighlights(turn)
 		for _, election := range turn.elections {
 			entry := b.highlight(turn, HighlightElection, nil)
 			entry.Data = map[string]any{"election": election.Kind, "result": election.Result, "cast": election.Cast}
@@ -509,7 +538,11 @@ func (b *chronicleBuilder) buildHighlights() {
 		calamities := map[[2]string]bool{}
 		executed := map[models.NobleCode]bool{}
 		causes := map[models.NobleCode]models.DeathCause{}
+		plagueLosses := map[[2]string]int{} // house and region -> troops the plague took
 		for _, effect := range turn.effects {
+			if effect.Kind == engine.EventTypeCalamityApplied && effect.CardKind == models.CardKindPlague && effect.Army != "" && effect.SizeBefore > effect.SizeAfter {
+				plagueLosses[[2]string{string(effect.Owner), string(effect.Region)}] += effect.SizeBefore - effect.SizeAfter
+			}
 			switch {
 			case effect.Kind == engine.EventTypeCalamityApplied && effect.CardKind.IsCalamity():
 				key := [2]string{string(effect.Region), string(effect.CardKind)}
@@ -530,11 +563,36 @@ func (b *chronicleBuilder) buildHighlights() {
 				entry := b.highlight(turn, HighlightExecution, []models.PlayerID{previous[effect.Noble]})
 				entry.Nobles = []models.NobleCode{effect.Noble}
 				entry.Data = map[string]any{"reason": reason}
+			case effect.Kind == engine.EventTypeSacrifice && effect.Troops > 0:
+				entry := b.highlight(turn, HighlightTroopLoss, []models.PlayerID{effect.Owner})
+				entry.Territory = effect.Territory
+				entry.Data = map[string]any{"house": effect.Owner, "cause": TroopLossSacrifice, "troops": effect.Troops}
+			case effect.Kind == engine.EventTypeSlaughter && effect.Troops > 0 && effect.Reason != engine.SlaughterVoidReason:
+				// The slaughtered house loses the troops; Owner played the cards.
+				entry := b.highlight(turn, HighlightTroopLoss, []models.PlayerID{effect.VictimOwner})
+				entry.Territory = effect.Territory
+				entry.Data = map[string]any{"house": effect.VictimOwner, "cause": TroopLossSlaughter, "troops": effect.Troops, "cards": effect.Cards}
+			case !b.finished && (effect.Kind == engine.EventTypeDignityRevealed || effect.Kind == engine.EventTypeEonUnmasked) && effect.Dignity != "":
+				// A hidden dignity is told only once revealed, while the game runs.
+				entry := b.highlight(turn, HighlightDignity, []models.PlayerID{effect.Owner})
+				entry.Nobles = []models.NobleCode{effect.Noble}
+				entry.Data = map[string]any{"house": effect.Owner, "dignity": effect.Dignity, "revealed": true, "names": []string{effect.NobleName}}
 			case effect.Kind == engine.EventTypePlagueDeath:
 				causes[effect.Noble] = models.DeathCauseNatural
 			case effect.Kind == engine.EventTypeAssassination:
 				causes[effect.Noble] = models.DeathCauseAssassination
 			}
+		}
+		plagueKeys := make([][2]string, 0, len(plagueLosses))
+		for key := range plagueLosses {
+			plagueKeys = append(plagueKeys, key)
+		}
+		slices.SortFunc(plagueKeys, func(a, b [2]string) int { return cmp.Or(cmp.Compare(a[0], b[0]), cmp.Compare(a[1], b[1])) })
+		for _, key := range plagueKeys {
+			house := models.PlayerID(key[0])
+			entry := b.highlight(turn, HighlightTroopLoss, []models.PlayerID{house})
+			entry.Territory = models.TerritoryID(key[1])
+			entry.Data = map[string]any{"house": house, "cause": TroopLossPlague, "troops": plagueLosses[key]}
 		}
 		for _, combat := range turn.combats {
 			entry := b.highlight(turn, HighlightBattle, combat.owners())
@@ -588,6 +646,82 @@ func (b *chronicleBuilder) buildHighlights() {
 			eliminated[player.ID] = true
 			b.highlight(turn, HighlightElimination, []models.PlayerID{player.ID})
 		}
+	}
+}
+
+// winterHighlights reads the foundations, annexations, claims and dignities of
+// the winter orders. A hidden dignity (and a D'Eon's identity) is told at the
+// turn of its conferral only once the game is finished; while it runs, it is
+// told when an inquiry or an unmasking reveals it (see buildHighlights), for
+// every viewer, whatever their own hands hold.
+func (b *chronicleBuilder) winterHighlights(turn chronicleTurn) {
+	if turn.winter == nil {
+		return
+	}
+	for _, investment := range turn.winter.Investments {
+		if investment.Outcome != engine.OutcomeSuccess {
+			continue
+		}
+		code := []models.NobleCode{investment.NobleCode}
+		switch investment.Kind {
+		case engine.EventTypeFiefFounded:
+			entry := b.highlight(turn, HighlightFiefFounded, []models.PlayerID{investment.Player})
+			entry.Territory, entry.Nobles = investment.Territory, code
+			entry.Data = map[string]any{"house": investment.Player, "title": investment.Title, "names": []string{investment.NobleName}}
+		case engine.EventTypeFiefAnnexed:
+			entry := b.highlight(turn, HighlightAnnexation, []models.PlayerID{investment.Player})
+			entry.Territory, entry.Nobles = investment.Territory, code
+			entry.Data = map[string]any{"house": investment.Player, "title": investment.Title, "names": []string{investment.NobleName}}
+		case engine.EventTypeProsperityFounded:
+			entry := b.highlight(turn, HighlightProsperity, []models.PlayerID{investment.Player})
+			entry.Territory = investment.Target
+			entry.Data = map[string]any{"reason": investment.Reason, "source": investment.Source}
+			if investment.Player != "" {
+				entry.Data["house"] = investment.Player
+			}
+		case engine.EventTypeClaim:
+			if investment.Reason != "" {
+				continue // a claim lost to a married D'Eon is told by the bastard it makes
+			}
+			entry := b.highlight(turn, HighlightClaim, []models.PlayerID{investment.Player})
+			entry.Nobles = []models.NobleCode{investment.NobleCode, investment.ClaimTarget}
+			entry.Data = map[string]any{"house": investment.Player, "names": []string{investment.NobleName, investment.ClaimTargetName}}
+		case engine.EventTypeDignity:
+			if investment.Dignity.Effect().Hidden && !b.finished {
+				continue
+			}
+			kind := HighlightDignity
+			if investment.Dignity == models.DignityBastard {
+				kind = HighlightBastard
+			}
+			entry := b.highlight(turn, kind, []models.PlayerID{investment.Player})
+			entry.Nobles = code
+			entry.Data = map[string]any{"house": investment.Player, "dignity": investment.Dignity, "names": []string{investment.NobleName}}
+			if investment.Reason != "" {
+				entry.Data["reason"] = investment.Reason
+			}
+		case engine.EventTypeEonIdentity:
+			if !b.finished {
+				continue
+			}
+			entry := b.highlight(turn, HighlightDignity, []models.PlayerID{investment.Player})
+			entry.Nobles = []models.NobleCode{investment.SecretCode}
+			entry.Data = map[string]any{"house": investment.Player, "dignity": models.DignityDEon, "names": []string{investment.SecretName}}
+		}
+	}
+}
+
+// captureHighlights reads the nobles a house took hostage: a capture of a free
+// noble, not the move of a prisoner to the dungeon.
+func (b *chronicleBuilder) captureHighlights(turn chronicleTurn) {
+	for _, noble := range turn.nobles {
+		if noble.Kind != engine.EventTypeCapture || noble.PreviousStatus != models.NobleStatusFree && noble.PreviousStatus != "" {
+			continue
+		}
+		entry := b.highlight(turn, HighlightHostageCaptured, []models.PlayerID{noble.Captor, noble.Owner})
+		entry.Territory = noble.Territory
+		entry.Nobles = []models.NobleCode{noble.Code}
+		entry.Data = map[string]any{"house": noble.Captor, "victim": noble.Owner, "status": noble.Status, "names": []string{noble.Name}}
 	}
 }
 

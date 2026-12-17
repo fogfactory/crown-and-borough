@@ -221,6 +221,9 @@ var demoScenarios = map[string]struct {
 
 func init() {
 	demoRegistered = func(name string, memory *store.MemoryStore) error {
+		if name == "endgame" {
+			return playEndgame(memory)
+		}
 		scenario, known := demoScenarios[name]
 		if !known {
 			names := make([]string, 0, len(demoScenarios))

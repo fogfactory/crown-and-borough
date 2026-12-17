@@ -73,7 +73,7 @@ func chronicleFixtureSnapshot() store.GameSnapshot {
 	reports[3].Report.Combats = []engine.CombatReport{fight("BBB", "C9", "D1", "C9", "P3", "P1")}
 	reports[3].Report.Orders = []engine.OrderReport{{Army: "C9", Noble: "GUS", Owner: "P3"}, {Army: "D1", Noble: "BOB", Owner: "P1"}}
 	// Marriages: ALA marries CAL, is dissolved from her, then marries DAN.
-	reports[1].Report.Marriages = []engine.MarriageReport{{Outcome: engine.OutcomeSuccess, Noble: "N1", NobleCode: "ALA", Owner: "P1", Spouse: "N3", SpouseCode: "CAL", SpouseOwner: "P2"}}
+	reports[1].Report.Marriages = []engine.MarriageReport{{Outcome: engine.OutcomeSuccess, Noble: "N1", NobleCode: "ALA", NobleName: "ALA name", Owner: "P1", Spouse: "N3", SpouseCode: "CAL", SpouseName: "CAL name", SpouseOwner: "P2"}}
 	reports[2].Report.Marriages = []engine.MarriageReport{{Outcome: engine.OutcomeDissolved, Noble: "N1", NobleCode: "ALA", Owner: "P1", Spouse: "N3", SpouseCode: "CAL", SpouseOwner: "P2"}}
 	reports[3].Report.Marriages = []engine.MarriageReport{{Outcome: engine.OutcomeSuccess, Noble: "N1", NobleCode: "ALA", Owner: "P1", Spouse: "N4", SpouseCode: "DAN", SpouseOwner: "P2"}}
 	// The head alliances the engine records after each turn.
@@ -94,7 +94,7 @@ func chronicleFixtureSnapshot() store.GameSnapshot {
 	// Ills of the fief FFF: a plague on its region, a conquest, two turns occupied.
 	reports[1].Report.SeasonEffects = []engine.SeasonEffectReport{
 		{Kind: engine.EventTypeCalamityApplied, CardKind: models.CardKindPlague, Region: "RRR"},
-		{Kind: engine.EventTypeCalamityApplied, CardKind: models.CardKindPlague, Region: "RRR", Army: "A2"},
+		{Kind: engine.EventTypeCalamityApplied, CardKind: models.CardKindPlague, Region: "RRR", Army: "A2", Owner: "P2", SizeBefore: 5, SizeAfter: 3},
 	}
 	reports[2].Report.Fiefs = []engine.FiefReport{
 		{Kind: engine.EventTypeFiefConquered, Owner: "P2", PreviousOwner: "P1", Capital: "FFF", Title: models.FiefTitleBarony, Territories: []models.TerritoryID{"FFF", "FGF"}, Reason: "conquest"},
@@ -103,8 +103,22 @@ func chronicleFixtureSnapshot() store.GameSnapshot {
 	reports[3].Report.Fiefs = []engine.FiefReport{{Kind: engine.EventTypeFiefMemberOccupied, Capital: "FFF", Territory: "FGF", Owner: "P1", Occupant: "P2"}}
 	// FAY receives a hidden dignity and is never unmasked; EVE gets a fief.
 	reports[1].Report.Winter = &engine.WinterReport{Investments: []engine.WinterInvestmentReport{
-		{Kind: engine.EventTypeDignity, Player: "P2", NobleCode: "FAY", Dignity: models.DignityWitch},
+		{Kind: engine.EventTypeDignity, Player: "P2", Outcome: engine.OutcomeSuccess, NobleCode: "FAY", NobleName: "FAY name", Dignity: models.DignityWitch},
+		{Kind: engine.EventTypeFiefFounded, Player: "P1", Outcome: engine.OutcomeSuccess, NobleCode: "BOB", NobleName: "BOB name", Territory: "FFF", Title: models.FiefTitleBarony},
+		{Kind: engine.EventTypeFiefAnnexed, Player: "P1", Outcome: engine.OutcomeSuccess, NobleCode: "BOB", NobleName: "BOB name", Territory: "FGF", Title: models.FiefTitleBarony},
+		{Kind: engine.EventTypeClaim, Player: "P2", Outcome: engine.OutcomeSuccess, NobleCode: "DAN", NobleName: "DAN name", ClaimTarget: "ALA", ClaimTargetName: "ALA name"},
+		{Kind: engine.EventTypeDignity, Player: "P3", Outcome: engine.OutcomeSuccess, NobleCode: "HAL", NobleName: "HAL name", Dignity: models.DignityBastard},
+		{Kind: engine.EventTypeProsperityFounded, Player: "P1", Outcome: engine.OutcomeSuccess, Source: "FFF", Target: "FGF", Reason: "prosperity_fief"},
 	}}
+	// A hostage taken, troops lost to a sacrifice and to a slaughter.
+	reports[1].Report.Nobles = []engine.NobleReport{{
+		Kind: engine.EventTypeCapture, Noble: "N7", Code: "HAL", Name: "HAL name", Owner: "P3", Captor: "P1", Territory: "AAA",
+		PreviousStatus: models.NobleStatusFree, Status: models.NobleStatusHostage,
+	}}
+	reports[1].Report.SeasonEffects = append(reports[1].Report.SeasonEffects,
+		engine.SeasonEffectReport{Kind: engine.EventTypeSacrifice, Owner: "P1", Territory: "AAA", Troops: 2},
+		engine.SeasonEffectReport{Kind: engine.EventTypeSlaughter, Owner: "P2", VictimOwner: "P3", Territory: "AAA", Troops: 3, Cards: 2},
+	)
 	reports[2].Report.Winter = &engine.WinterReport{Investments: []engine.WinterInvestmentReport{
 		{Kind: engine.EventTypeFiefAssigned, Player: "P1", NobleCode: "EVE", Noble: "N5"},
 	}}

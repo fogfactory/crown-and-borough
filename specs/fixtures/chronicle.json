@@ -233,6 +233,12 @@
       "turn": 0
     },
     {
+      "data": {
+        "names": [
+          "ALA name",
+          "CAL name"
+        ]
+      },
       "header": {
         "calendarTurn": 2,
         "phase": "",
@@ -253,6 +259,176 @@
     },
     {
       "data": {
+        "dignity": "witch",
+        "house": "P2",
+        "names": [
+          "FAY name"
+        ]
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "dignity",
+      "nobles": [
+        "FAY"
+      ],
+      "players": [
+        "P2"
+      ],
+      "turn": 1
+    },
+    {
+      "data": {
+        "house": "P1",
+        "names": [
+          "BOB name"
+        ],
+        "title": "barony"
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "fief_founded",
+      "nobles": [
+        "BOB"
+      ],
+      "players": [
+        "P1"
+      ],
+      "territory": "FFF",
+      "turn": 1
+    },
+    {
+      "data": {
+        "house": "P1",
+        "names": [
+          "BOB name"
+        ],
+        "title": "barony"
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "annexation",
+      "nobles": [
+        "BOB"
+      ],
+      "players": [
+        "P1"
+      ],
+      "territory": "FGF",
+      "turn": 1
+    },
+    {
+      "data": {
+        "house": "P2",
+        "names": [
+          "DAN name",
+          "ALA name"
+        ]
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "claim",
+      "nobles": [
+        "DAN",
+        "ALA"
+      ],
+      "players": [
+        "P2"
+      ],
+      "turn": 1
+    },
+    {
+      "data": {
+        "dignity": "bastard",
+        "house": "P3",
+        "names": [
+          "HAL name"
+        ]
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "bastard",
+      "nobles": [
+        "HAL"
+      ],
+      "players": [
+        "P3"
+      ],
+      "turn": 1
+    },
+    {
+      "data": {
+        "house": "P1",
+        "reason": "prosperity_fief",
+        "source": "FFF"
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "prosperity",
+      "players": [
+        "P1"
+      ],
+      "territory": "FGF",
+      "turn": 1
+    },
+    {
+      "data": {
+        "house": "P1",
+        "names": [
+          "HAL name"
+        ],
+        "status": "hostage",
+        "victim": "P3"
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "hostage_captured",
+      "nobles": [
+        "HAL"
+      ],
+      "players": [
+        "P1",
+        "P3"
+      ],
+      "territory": "AAA",
+      "turn": 1
+    },
+    {
+      "data": {
         "cardKind": "plague"
       },
       "header": {
@@ -264,6 +440,67 @@
       },
       "kind": "calamity",
       "players": [],
+      "territory": "RRR",
+      "turn": 1
+    },
+    {
+      "data": {
+        "cause": "sacrifice",
+        "house": "P1",
+        "troops": 2
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "troop_loss",
+      "players": [
+        "P1"
+      ],
+      "territory": "AAA",
+      "turn": 1
+    },
+    {
+      "data": {
+        "cards": 2,
+        "cause": "slaughter",
+        "house": "P3",
+        "troops": 3
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "troop_loss",
+      "players": [
+        "P3"
+      ],
+      "territory": "AAA",
+      "turn": 1
+    },
+    {
+      "data": {
+        "cause": "plague",
+        "house": "P2",
+        "troops": 2
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "troop_loss",
+      "players": [
+        "P2"
+      ],
       "territory": "RRR",
       "turn": 1
     },
@@ -321,6 +558,12 @@
       "turn": 1
     },
     {
+      "data": {
+        "names": [
+          "",
+          ""
+        ]
+      },
       "header": {
         "calendarTurn": 3,
         "phase": "",
@@ -437,6 +680,12 @@
       "turn": 2
     },
     {
+      "data": {
+        "names": [
+          "",
+          ""
+        ]
+      },
       "header": {
         "calendarTurn": 4,
         "phase": "",

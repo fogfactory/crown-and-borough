@@ -2,16 +2,24 @@ import { useState, type ComponentType } from 'react'
 import {
   IconAxe,
   IconBuildingCastle,
+  IconBuildingFortress,
   IconCrown,
   IconFeather,
   IconFlag,
   IconFlame,
   IconHeart,
   IconHeartBroken,
+  IconLink,
+  IconMapPlus,
   IconMask,
+  IconScale,
   IconShieldOff,
+  IconCut,
   IconSkull,
+  IconSparkles,
   IconStar,
+  IconSwordOff,
+  IconHome,
   IconSwords,
   IconWheel,
   IconWall,
@@ -26,6 +34,7 @@ import {
 import { ShieldIcon } from '@/components/ArmsIcons'
 import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/i18n/LanguageContext'
+import type { MessageKey } from '@/i18n/messages'
 import { SHIELD_PATH, playerArms } from '@/lib/heraldry'
 import {
   awardCitation,
@@ -34,6 +43,7 @@ import {
   groupHighlights,
   headerOfTurn,
   HIGHLIGHT_KINDS,
+  NEW_VILLAGE_REASONS,
   type CitationNames,
 } from '@/lib/chronicle'
 import type {
@@ -81,6 +91,14 @@ const HIGHLIGHT_ICONS: Record<ChronicleHighlightKind, Icon> = {
   execution: IconAxe,
   calamity: IconFlame,
   elimination: IconShieldOff,
+  fief_founded: IconBuildingFortress,
+  annexation: IconMapPlus,
+  hostage_captured: IconLink,
+  claim: IconScale,
+  bastard: IconCut,
+  dignity: IconSparkles,
+  troop_loss: IconSwordOff,
+  prosperity: IconHome,
 }
 
 /** A fleuron for the corners of a trophy card (inline, ink on parchment). */
@@ -314,27 +332,107 @@ const BOARD_ICONS = {
   fortunes: IconTrendingDown,
 }
 
-function highlightText(
+/** The calamity card behind a calamity highlight (plague, bad weather or famine). */
+export function calamityKind(
+  highlight: ChronicleHighlight,
+): 'plague' | 'bad_weather' | 'famine' {
+  const kind = highlight.data?.cardKind
+  return kind === 'plague' || kind === 'famine' ? kind : 'bad_weather'
+}
+
+/** The display names of the nobles of a highlight: the report's, else the lineage's. */
+function highlightNobles(highlight: ChronicleHighlight, names: ChronicleNames): string[] {
+  const reported = highlight.data?.names
+  return (highlight.nobles ?? []).map((code, index) => {
+    const name = Array.isArray(reported) ? reported[index] : undefined
+    return typeof name === 'string' && name !== '' ? name : names.noble(code)
+  })
+}
+
+/** The houses a highlight tells of: the one it is about, else all of `players`. */
+function highlightHouses(highlight: ChronicleHighlight): string[] {
+  const { house, conqueror } = highlight.data ?? {}
+  if (highlight.kind === 'fief_conquered' && typeof conqueror === 'string') {
+    // A conquered fief passes to its conqueror alone; `players` also lists the loser.
+    return [conqueror]
+  }
+  return typeof house === 'string' ? [house] : highlight.players
+}
+
+const DIGNITIES = new Set([
+  'bastard',
+  'd_arc',
+  'castellan',
+  'abbess',
+  'herbalist',
+  'astrologer',
+  'd_eon',
+  'correspondent',
+  'spy',
+  'poisoner',
+  'witch',
+  'enchantress',
+  'cardinal',
+])
+
+/** The name of the dignity of a highlight, or an empty text when it names none. */
+export function highlightDignity(
+  t: ReturnType<typeof useLanguage>['t'],
+  highlight: ChronicleHighlight,
+): string {
+  const dignity = highlight.data?.dignity
+  return typeof dignity === 'string' && DIGNITIES.has(dignity)
+    ? t(`dignity.${dignity}` as MessageKey)
+    : ''
+}
+
+function highlightKey(highlight: ChronicleHighlight, nobles: number): MessageKey {
+  const data = highlight.data ?? {}
+  switch (highlight.kind) {
+    case 'election':
+      return nobles === 0
+        ? 'chronicle.highlight.election_none'
+        : 'chronicle.highlight.election'
+    case 'calamity':
+      return `chronicle.highlight.calamity.${calamityKind(highlight)}`
+    case 'dignity':
+      return data.revealed === true
+        ? 'chronicle.highlight.dignity_revealed'
+        : 'chronicle.highlight.dignity'
+    case 'prosperity': {
+      const reason = String(data.reason)
+      return `chronicle.highlight.prosperity.${NEW_VILLAGE_REASONS.includes(reason) ? 'founded' : reason.replace('prosperity_', '')}` as MessageKey
+    }
+    case 'troop_loss': {
+      const cause =
+        data.cause === 'slaughter' || data.cause === 'plague' ? data.cause : 'sacrifice'
+      return data.troops === 1
+        ? `chronicle.highlight.troop_loss.${cause}_one`
+        : `chronicle.highlight.troop_loss.${cause}`
+    }
+    default:
+      return `chronicle.highlight.${highlight.kind}`
+  }
+}
+
+/** The sentence of a highlight, as the timeline and the chart tooltip word it. */
+export function highlightText(
   t: ReturnType<typeof useLanguage>['t'],
   highlight: ChronicleHighlight,
   names: ChronicleNames,
 ): string {
-  const join = (values: string[]) => values.join(', ')
-  const nobles = (highlight.nobles ?? []).map((code) => names.noble(code))
-  // A conquered fief passes to its conqueror alone; `players` also lists the loser.
-  const conqueror = highlight.data?.conqueror
-  const houses =
-    highlight.kind === 'fief_conquered' && typeof conqueror === 'string'
-      ? [conqueror]
-      : highlight.players
-  const key =
-    highlight.kind === 'election' && nobles.length === 0
-      ? 'chronicle.highlight.election_none'
-      : (`chronicle.highlight.${highlight.kind}` as const)
-  return t(key, {
-    nobles: join(nobles),
-    houses: join(houses.map((player) => names.house(player))),
+  const nobles = highlightNobles(highlight, names)
+  const troops = highlight.data?.troops
+  return t(highlightKey(highlight, nobles.length), {
+    nobles: nobles.join(', '),
+    heir: nobles[0] ?? '?',
+    target: nobles[1] ?? '?',
+    houses: highlightHouses(highlight)
+      .map((player) => names.house(player))
+      .join(', '),
     territory: names.territory(highlight.territory),
+    dignity: highlightDignity(t, highlight),
+    troops: typeof troops === 'number' ? troops : 0,
   })
 }
 

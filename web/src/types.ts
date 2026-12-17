@@ -1995,7 +1995,42 @@ export type ChronicleHighlightKind =
   | 'battle'
   | 'death'
   | 'elimination'
+  | 'fief_founded'
+  | 'hostage_captured'
+  | 'annexation'
+  | 'claim'
+  | 'bastard'
+  | 'dignity'
+  | 'troop_loss'
+  | 'prosperity'
 
+/**
+ * A dated fact of the game. `data` by kind (codes and numbers, never text):
+ * - the kinds from `fief_founded` on carry `house`, the house the fact is
+ *   about; `names` lists the display names of `nobles`, in order, when the
+ *   report gives them;
+ * - `marriage`, `marriage_dissolved`: `names`;
+ * - `election`: `election` (`bishop`, `pope`, `king`), `result`, `cast`, `region`;
+ * - `fief_conquered`: `title`, `reason`, `conqueror`, `previousOwner`;
+ * - `calamity`: `cardKind` (`plague`, `bad_weather`, `famine`);
+ * - `fief_founded`, `annexation`: `house`, `title`, `names`; `territory` is the
+ *   capital founded or the territory annexed;
+ * - `hostage_captured`: `house` (the captor), `victim`, `status`
+ *   (`hostage` or `dungeon`); `players` holds both houses;
+ * - `claim`: `house`; `nobles` is the heir then the noble claimed on;
+ * - `bastard`, `dignity`: `house`, `dignity`, `revealed` (a hidden dignity
+ *   told at its reveal), `reason`;
+ * - `prosperity`: a village the winter conservation loss makes appear or lift;
+ *   `territory` is the village, `reason` the engine's prosperity reason
+ *   (`prosperity_fief`, `prosperity_controlled`, `prosperity_free`: a new village;
+ *   `prosperity_renovated`, `prosperity_leveled_up`, `prosperity_depot_upgraded`,
+ *   `prosperity_mill_upgraded`), `source` the territory whose loss drew it, `house`
+ *   the house that held the village (absent when none did);
+ * - `troop_loss`: `house` (the house that lost the troops), `cause`
+ *   (`sacrifice`, `slaughter` or `plague`), `troops`, `cards` (slaughter);
+ *   a plague loss is the sum of a house's armies hit in one region, and
+ *   `territory` is the seed of that region.
+ */
 export interface ChronicleHighlight {
   /** Index of the turn report. */
   turn: number
