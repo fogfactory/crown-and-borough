@@ -100,6 +100,29 @@ informations hachées d'invitation. Les règles Firestore refusent toute lecture
 ou écriture cliente de ces documents. Les écritures clientes passent par l'API
 Go, qui vérifie le JWT et l'appartenance à la partie.
 
+L'historique d'une partie est conservé en entier. Chaque tour écrit son rapport
+dans un document à part, `games/{gameId}/reports/{turn}` (rapport non filtré),
+et un document par joueur sous `reports/{uid}/turns/{turn}` (rapport filtré) :
+aucun document ne grossit avec le nombre de tours, la limite de 1 Mio de
+Firestore ne s'applique donc qu'à un seul rapport, et aucun rapport n'est
+supprimé. Le document de la partie porte `reportHeaders` : la position de
+calendrier (tour, année, saison, phase) de chaque rapport, dans l'ordre
+d'écriture, ajoutée par la transaction de résolution sans écriture
+supplémentaire. Le rang `index` d'un rapport (stable puisque l'historique ne
+fait que s'allonger) est l'entrée `index` de ce tableau, et son document est
+celui du tour de cet en-tête : aucune hypothèse sur la numérotation des tours
+(un trou ou un premier tour différent de 1 se lisent correctement).
+`GET …/reports` lit le seul document de la partie (appartenance et en-têtes) ;
+`GET …/reports/{index}` lit ce même document (contrôle de l'intervalle) et le
+seul document du rapport, sans lister la collection. La chronique lit le
+document de la partie (lecteur, statut, révision), puis, sans le relire, les
+documents de rapport et, une fois la partie finie, le document canonique (pour
+ses seuls `removedNobles` et `regions`), sans soumissions ni projections ; le
+serveur garde en mémoire les chroniques construites (clé : partie, révision,
+lecteur tant que la partie n'est pas finie ; cache borné), si bien qu'une
+réouverture ne relit que le document de la partie. Le rapport d'un tour porte les alliances de tête
+(`headAlliances`).
+
 Une soumission est enregistrée avec le numéro de tour attendu dans une
 transaction. La résolution est revendiquée une seule fois avec une précondition
 sur la révision de la partie ; le moteur déterministe calcule ensuite le nouvel
@@ -278,7 +301,7 @@ partie :
   et seulement si l'appelant est l'observateur de la partie (`403
   view_as_forbidden` sinon) et que la maison est tenue par un membre (`409
   view_as_unavailable`). Seules les routes de jeu sont accessibles (état,
-  carte, rapports, messages, ordres, aperçus) ; le salon d'attente, l'invitation,
+  carte, rapports, chronique, messages, ordres, aperçus) ; le salon d'attente, l'invitation,
   la résolution et le webhook Discord renvoient `403 view_as_unavailable`. Les
   écritures (`orders`, `messages`, `messages/read`, `messages/acknowledge`)
   exigent le mode `write` (`403 view_as_read_only`).

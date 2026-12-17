@@ -3,6 +3,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
+import type { Chronicle } from '@/types'
+
 type JsonObject = Record<string, unknown>
 
 const fixturesDirectory = path.resolve(
@@ -20,6 +22,7 @@ const generalCombatRaw = readFixture('report-combat-general.json')
 const hiddenChainRaw = readFixture('state-army-hidden-chain.json')
 const noChainRaw = readFixture('state-army-no-chain.json')
 const territoryStateRaw = readFixture('state-territory-id.json')
+const chronicleRaw = readFixture('chronicle.json')
 
 const fixtureRaws: Record<string, string> = {
   map: mapRaw,
@@ -28,6 +31,7 @@ const fixtureRaws: Record<string, string> = {
   hiddenChain: hiddenChainRaw,
   exactCombat: exactCombatRaw,
   generalCombat: generalCombatRaw,
+  chronicle: chronicleRaw,
 }
 
 function parseObject(raw: string, label: string): JsonObject {
@@ -147,5 +151,33 @@ describe('online contract fixtures', () => {
     ]) {
       expect(generalCombat).not.toHaveProperty(field)
     }
+  })
+
+  it('describes the chronicle as codes and numbers the client can type', () => {
+    const chronicle = JSON.parse(chronicleRaw) as Chronicle
+    expect(chronicle.finished).toBe(true)
+    expect(chronicle.turns.length).toBeGreaterThan(0)
+    for (const turn of chronicle.turns) {
+      expect(turn.players.map((point) => point.player)).toEqual(chronicle.players)
+      for (const point of turn.players) {
+        for (const series of ['score', 'territories', 'marriages', 'troops', 'resources', 'nobles'] as const) {
+          expect(typeof point[series], series).toBe('number')
+        }
+      }
+    }
+    expect(chronicle.awards.map((award) => award.kind)).toContain('sword_of_honor')
+    for (const award of chronicle.awards) {
+      expect(['personage', 'territory', 'house']).toContain(award.category)
+      expect(typeof award.value).toBe('number')
+      if (award.category !== 'personage') {
+        expect(award.runnersUp ?? []).toEqual([])
+      }
+    }
+    // The battles and the stats a viewer cannot know stay typed as null, never absent.
+    for (const stats of chronicle.stats) {
+      expect(stats).toHaveProperty('battlesFought')
+    }
+    // Territories are trigrams, never matricules.
+    expect(chronicleRaw).not.toMatch(/\bT[0-9]+\b/)
   })
 })

@@ -4,13 +4,16 @@ package firestorestore
 
 import (
 	"context"
+	"errors"
 	"os"
+	"strconv"
 	"testing"
 
 	cloudfirestore "cloud.google.com/go/firestore"
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/engine"
+	"github.com/fogfactory/crown-and-borough/internal/models"
 	"github.com/fogfactory/crown-and-borough/internal/store"
 )
 
@@ -148,6 +151,14 @@ func TestFirestoreStoreHostResolveSealsDraftsAndClearsThem(t *testing.T) {
 	if len(resolved.Snapshot.Drafted) != 0 {
 		t.Fatalf("drafts survive the resolution: %v", resolved.Snapshot.Drafted)
 	}
+	// The resolution appends the header of its report to the game document.
+	headers, err := gameStore.ReportHeaders(ctx, alice, id)
+	if err != nil || len(headers) != 1 || headers[0].Turn != 1 {
+		t.Fatalf("headers after the resolution = %+v, %v, want turn 1 only", headers, err)
+	}
+	if record, _, err := gameStore.Report(ctx, alice, id, 0); err != nil || record.Report.Header.Turn != 1 {
+		t.Fatalf("report 0 = turn %d, %v", record.Report.Header.Turn, err)
+	}
 	for _, actor := range []string{"resolve-alice", "resolve-bob"} {
 		if !nameLocked(resolved.Snapshot, actor) {
 			t.Fatalf("the house of %s was sealed by the host: its name must be locked", actor)
@@ -156,5 +167,101 @@ func TestFirestoreStoreHostResolveSealsDraftsAndClearsThem(t *testing.T) {
 		if err != nil || mine.Status != store.OrdersPending || mine.Turn != 2 {
 			t.Fatalf("%s next turn = %#v, %v", actor, mine, err)
 		}
+	}
+}
+
+// seedReports writes a report document for each turn and the matching headers
+// on the game document, as the resolution transaction does.
+func seedReports(t *testing.T, client *cloudfirestore.Client, id store.GameID, turns []int) {
+	t.Helper()
+	ctx := context.Background()
+	headers := make([]models.CalendarPosition, 0, len(turns))
+	for _, turn := range turns {
+		header := models.CalendarPosition{Turn: turn, CalendarTurn: turn, Year: 1, Season: models.SeasonSpring}
+		report := map[string]interface{}{"header": map[string]interface{}{"turn": turn}}
+		if _, err := reportCollection(client, id).Doc(strconv.Itoa(turn)).Set(ctx, reportDocument{
+			SchemaVersion: schemaVersion, GameID: id, Turn: turn, Report: report,
+		}); err != nil {
+			t.Fatalf("seed report %d: %v", turn, err)
+		}
+		headers = append(headers, header)
+	}
+	if _, err := gameRef(client, id).Update(ctx, []cloudfirestore.Update{{Path: "reportHeaders", Value: headers}}); err != nil {
+		t.Fatalf("seed report headers: %v", err)
+	}
+}
+
+// A game keeps every report: one document per turn, none pruned. A report is
+// read alone from its document, the list reads only the game document.
+func TestFirestoreStoreKeepsEveryReport(t *testing.T) {
+	gameStore, client := newDraftTestStore(t)
+	ctx := context.Background()
+	snapshot := startDraftGame(t, gameStore, "Long game", "reports-alice", "reports-bob")
+	const turns = 70
+	numbers := make([]int, turns)
+	for index := range numbers {
+		numbers[index] = index + 1
+	}
+	seedReports(t, client, snapshot.ID, numbers)
+	actor := store.Actor{ID: "reports-alice"}
+	headers, err := gameStore.ReportHeaders(ctx, actor, snapshot.ID)
+	if err != nil {
+		t.Fatalf("read report headers: %v", err)
+	}
+	if len(headers) != turns {
+		t.Fatalf("headers = %d, want %d", len(headers), turns)
+	}
+	for index, header := range headers {
+		if header.Turn != index+1 {
+			t.Fatalf("header %d is turn %d, want %d", index, header.Turn, index+1)
+		}
+	}
+	record, viewer, err := gameStore.Report(ctx, actor, snapshot.ID, turns-1)
+	if err != nil || record.Report.Header.Turn != turns || viewer == "" {
+		t.Fatalf("last report = %+v, %q, %v", record.Report.Header, viewer, err)
+	}
+	if _, _, err := gameStore.Report(ctx, actor, snapshot.ID, turns); !errors.Is(err, store.ErrInvalidReport) {
+		t.Fatalf("report past the end = %v, want ErrInvalidReport", err)
+	}
+	if _, _, err := gameStore.Report(ctx, store.Actor{ID: "outsider"}, snapshot.ID, 0); !errors.Is(err, store.ErrNotMember) {
+		t.Fatalf("outsider = %v, want ErrNotMember", err)
+	}
+	full, err := gameStore.Get(ctx, actor, snapshot.ID)
+	if err != nil || len(full.Reports) != turns {
+		t.Fatalf("snapshot reports = %d, %v, want %d", len(full.Reports), err, turns)
+	}
+	meta, err := gameStore.ChronicleMeta(ctx, actor, snapshot.ID)
+	if err != nil || meta.Reports != turns || meta.Viewer == "" || meta.Status != store.StatusPlaying {
+		t.Fatalf("chronicle meta = %+v, %v", meta, err)
+	}
+	chronicle, err := gameStore.Chronicle(ctx, actor, snapshot.ID, meta)
+	if err != nil || len(chronicle.Reports) != turns || len(chronicle.State.Regions) != 0 {
+		t.Fatalf("chronicle = %d reports, state %+v, %v", len(chronicle.Reports), chronicle.State, err)
+	}
+	if _, err := gameStore.ChronicleMeta(ctx, store.Actor{ID: "outsider"}, snapshot.ID); !errors.Is(err, store.ErrNotMember) {
+		t.Fatalf("outsider chronicle meta = %v, want ErrNotMember", err)
+	}
+}
+
+// The report of index i is the document of the turn of the i-th header, not of
+// turn i+1: a history with gaps or not starting at turn 1 still reads right.
+func TestFirestoreStoreReportsFollowTheStoredHeaders(t *testing.T) {
+	gameStore, client := newDraftTestStore(t)
+	ctx := context.Background()
+	snapshot := startDraftGame(t, gameStore, "Gapped game", "gap-alice", "gap-bob")
+	seedReports(t, client, snapshot.ID, []int{3, 7, 9})
+	actor := store.Actor{ID: "gap-alice"}
+	headers, err := gameStore.ReportHeaders(ctx, actor, snapshot.ID)
+	if err != nil || len(headers) != 3 || headers[0].Turn != 3 || headers[2].Turn != 9 {
+		t.Fatalf("headers = %+v, %v", headers, err)
+	}
+	for index, want := range []int{3, 7, 9} {
+		record, _, err := gameStore.Report(ctx, actor, snapshot.ID, index)
+		if err != nil || record.Report.Header.Turn != want {
+			t.Fatalf("report %d = turn %d, %v, want turn %d", index, record.Report.Header.Turn, err, want)
+		}
+	}
+	if _, _, err := gameStore.Report(ctx, actor, snapshot.ID, 3); !errors.Is(err, store.ErrInvalidReport) {
+		t.Fatalf("report past the headers = %v, want ErrInvalidReport", err)
 	}
 }

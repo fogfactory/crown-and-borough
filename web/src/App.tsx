@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { IconTrophy } from '@tabler/icons-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { IconCrown, IconTrophy } from '@tabler/icons-react'
 
 import { GameLayout } from '@/components/GameLayout'
 import { Seal } from '@/components/Seal'
@@ -16,8 +16,9 @@ import { TerritoryCartouche } from '@/components/TerritoryCartouche'
 import { OrdersPanel, SealOrders } from '@/components/OrdersPanel'
 import { RealmPanel } from '@/components/RealmPanel'
 import { TreasuryBar } from '@/components/TreasuryBar'
-import { ReportPane } from '@/components/ReportPane'
-import { LineageDialog } from '@/components/LineageDialog'
+import { ReportPane, type ReportSummary } from '@/components/ReportPane'
+import { GameChronicleDialog } from '@/components/GameChronicleDialog'
+import { LineageDialog, lineageDataOf } from '@/components/LineageDialog'
 import { Scoreboard } from '@/components/Scoreboard'
 import {
   SimulationRejectedError,
@@ -57,6 +58,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type {
+  Chronicle,
   MapData,
   PlayerId,
   StateData,
@@ -150,6 +152,10 @@ function AppContent() {
   const [activePanel, setActivePanel] = useState<Panel>(desktop ? 'orders' : 'map')
   const [viewedReportTurn, setViewedReportTurn] = useState<number | null>(null)
   const [lineageOpen, setLineageOpen] = useState(false)
+  const [chronicleOpen, setChronicleOpen] = useState(false)
+  // The game whose chronicle opened by itself: once per page load.
+  const chronicleAutoOpenedRef = useRef<string | null>(null)
+  const [reportSummaries, setReportSummaries] = useState<ReportSummary[]>([])
   const [rulesNavigation, setRulesNavigation] = useState<{
     section: RulesSection
     key: number
@@ -246,6 +252,43 @@ function AppContent() {
       setSelectedPlayer(state.players[0]?.id ?? 'P1')
     }
   }, [selectedPlayer, state])
+
+  const finished = state?.finished === true
+  useEffect(() => {
+    if (!gameId || !finished || chronicleAutoOpenedRef.current === gameId) return
+    chronicleAutoOpenedRef.current = gameId
+    setChronicleOpen(true)
+  }, [gameId, finished])
+
+  // The turn reports of the game, for the history picker and the chronicle.
+  const turnForReports = state?.turn
+  useEffect(() => {
+    if (!gameReady || !gameId || turnForReports === undefined) return
+    const controller = new AbortController()
+    void fetch(asPlayer(`${hotseatGamePath(gameId)}/reports`, selectedPlayer), {
+      signal: controller.signal,
+    })
+      .then((response) => (response.ok ? response.json() : []))
+      .then((summaries: unknown) => {
+        if (!controller.signal.aborted) setReportSummaries(summaries as ReportSummary[])
+      })
+      .catch(() => undefined)
+    return () => controller.abort()
+  }, [gameId, gameReady, selectedPlayer, turnForReports, finished])
+
+  const loadReport = async (index: number) => {
+    if (!gameId) return
+    try {
+      const response = await fetch(
+        asPlayer(`${hotseatGamePath(gameId)}/reports/${index}`, selectedPlayer, language),
+      )
+      if (!response.ok) throw new Error(await responseError(response, t))
+      setReport((await response.json()) as TurnReport)
+      setActivePanel('report')
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : t('error.loadGameFailed'))
+    }
+  }
 
   useEffect(() => {
     if (activePanel === 'report' && report) {
@@ -752,19 +795,8 @@ function AppContent() {
                     open={lineageOpen}
                     onOpenChange={setLineageOpen}
                     players={state.players}
-                    nobles={state.nobles}
-                    deceased={state.deceased}
-                    claims={state.claims}
+                    {...lineageDataOf(state)}
                     defaultFocus={selectedPlayer}
-                    fiefs={state.fiefs}
-                    bishoprics={state.bishoprics}
-                    cardinals={state.cardinals}
-                    pope={state.pope}
-                    king={state.king}
-                    queen={state.queen}
-                    queenDowager={state.queenDowager}
-                    excommunicated={state.excommunicated}
-                    marriages={state.marriages}
                     scores={state.scores}
                     victory={state.victory}
                     simulationRequest={simulationRequest}
@@ -832,11 +864,46 @@ function AppContent() {
       </header>
 
       {view === 'game' && state?.finished && (
-        <div className="shrink-0 border-b border-brass-700/50 bg-brass-300/30 px-4 py-1.5 text-center text-sm font-semibold text-brass-700">
-          {state.winner
-            ? `${t('online.victory')}: ${ownerLabel(state.winner, state, t)}`
-            : t('app.finished')}
+        <div className="flex shrink-0 items-center justify-center gap-3 border-b border-brass-700/50 bg-brass-300/30 px-4 py-1.5 text-center text-sm font-semibold text-brass-700">
+          <span>
+            {state.winner
+              ? `${t('online.victory')}: ${ownerLabel(state.winner, state, t)}`
+              : t('app.finished')}
+          </span>
+          <button
+            type="button"
+            onClick={() => setChronicleOpen(true)}
+            className="inline-flex items-center gap-1 rounded-md border border-brass-700/50 bg-paper-50 px-2 py-0.5 text-xs hover:bg-paper-100"
+          >
+            <IconCrown aria-hidden="true" className="size-3.5" />
+            {t('chronicle.open')}
+          </button>
         </div>
+      )}
+      {state?.finished && (
+        <GameChronicleDialog
+          state={state}
+          winner={state.winner}
+          cacheKey={`${gameId}:${selectedPlayer}`}
+          open={chronicleOpen}
+          onOpenChange={setChronicleOpen}
+          latestReportIndex={reportSummaries.at(-1)?.index ?? null}
+          viewer={selectedPlayer}
+          loadChronicle={async (signal) => {
+            const response = await fetch(
+              asPlayer(`${hotseatGamePath(gameId ?? '')}/chronicle`, selectedPlayer),
+              { signal },
+            )
+            if (!response.ok) throw new Error(`chronicle ${response.status}`)
+            return (await response.json()) as Chronicle
+          }}
+          territoryName={(id) => map?.territories.find((item) => item.id === id)?.name}
+          onShowMap={() => {
+            setSelectedId(null)
+            setActivePanel(desktop ? 'orders' : 'map')
+          }}
+          onShowReport={(index) => void loadReport(index)}
+        />
       )}
 
       {view === 'game' ? (
@@ -915,6 +982,8 @@ function AppContent() {
                         map={map}
                         players={state?.players ?? []}
                         viewerId={selectedPlayer}
+                        summaries={reportSummaries}
+                        onSelectReport={(index) => void loadReport(index)}
                       />
                     ),
                     realm: state ? (

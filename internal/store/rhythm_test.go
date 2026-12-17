@@ -149,9 +149,9 @@ func TestMemoryStoreResolveDueSealsDraftsAndIsIdempotent(t *testing.T) {
 	if got := result.Report.Report.NoOrders; len(got) != 1 || got[0] != "P2" {
 		t.Fatalf("noOrders = %v, want [P2]", got)
 	}
-	stored, err := gameStore.Reports(ctx, Actor{ID: "P1"}, created.ID)
-	if err != nil || len(stored) != 1 || len(stored[0].Report.Discards) != 2 || len(stored[0].Report.NoOrders) != 1 {
-		t.Fatalf("stored reports = %#v, %v, want the discards and noOrders kept", stored, err)
+	stored, viewer, err := gameStore.Report(ctx, Actor{ID: "P1"}, created.ID, 0)
+	if err != nil || viewer != "P1" || len(stored.Report.Discards) != 2 || len(stored.Report.NoOrders) != 1 {
+		t.Fatalf("stored report = %#v, %v, %v, want the discards and noOrders kept", stored, viewer, err)
 	}
 
 	again, err := gameStore.ResolveDue(ctx, clock.Now())

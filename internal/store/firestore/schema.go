@@ -63,6 +63,13 @@ type gameDocument struct {
 	Scores        map[string]engine.ScoreBreakdown `firestore:"scores"`
 	WinnerUID     string                           `firestore:"winnerUid,omitempty"`
 	SubmittedUIDs []string                         `firestore:"submittedUids"`
+	// ReportHeaders are the calendar positions of the reports of the game, in
+	// the order they were written (the report of index i is the i-th entry;
+	// its document is keyed by the entry's turn). They sit here, appended by
+	// the resolution transaction, so that the report list and the range check
+	// of a report cost the one read of this document, whatever the number of
+	// reports.
+	ReportHeaders []models.CalendarPosition `firestore:"reportHeaders,omitempty"`
 	// DraftUIDs are the members holding an unsealed draft this turn: the
 	// status is public, the content (in the submission documents) is not.
 	DraftUIDs    []string `firestore:"draftUids,omitempty"`

@@ -1,6 +1,8 @@
 import {
   memo,
   useCallback,
+  type ComponentProps,
+  type ReactNode,
   type MutableRefObject,
   useEffect,
   useMemo,
@@ -72,6 +74,7 @@ import type {
   ScoreBreakdown,
   SimulationAction,
   SimulationWarning,
+  StateData,
   FiefTitle,
   VictoryStatus,
 } from '@/types'
@@ -504,9 +507,185 @@ export function LineageDialog(props: LineageDialogProps) {
     (deceased ?? []).find((n) => n.code === code)?.name ||
     code
 
+  return (
+    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
+      <Dialog.Trigger asChild>
+        <button
+          type="button"
+          aria-label={t('lineage.open')}
+          title={t('lineage.open')}
+          className="inline-flex h-8 shrink-0 items-center rounded-lg border border-line bg-paper-50 px-2 text-ink-700 transition hover:bg-paper-100 hover:text-ink-900 focus-visible:ring-2 focus-visible:ring-brass-700/40 focus-visible:outline-none"
+        >
+          <IconHierarchy2 aria-hidden="true" className="size-4" />
+        </button>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-ink-900/50" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="fixed inset-2 z-50 flex flex-col overflow-hidden rounded-xl border border-line bg-paper-50 shadow-xl sm:inset-6"
+        >
+          <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line/60 px-4 py-3">
+            <Dialog.Title className="font-display text-lg font-semibold text-ink-900">
+              {t('lineage.title')}
+            </Dialog.Title>
+            <Dialog.Close asChild>
+              <button
+                type="button"
+                aria-label={t('lineage.close')}
+                className="ml-auto rounded-lg p-1.5 text-ink-700 hover:bg-paper-100"
+              >
+                <IconX aria-hidden="true" className="size-5" />
+              </button>
+            </Dialog.Close>
+          </header>
+          <LineageTapestry
+            players={props.players}
+            nobles={nobles}
+            deceased={deceased}
+            fiefs={fiefs}
+            bishoprics={data.bishoprics}
+            cardinals={data.cardinals}
+            pope={data.pope}
+            king={data.king}
+            queen={data.queen}
+            queenDowager={data.queenDowager}
+            excommunicated={data.excommunicated}
+            marriages={marriages}
+            claims={claimList}
+            scores={scores}
+            victory={victory}
+            focus={focus}
+            onFocus={setFocus}
+            edit={edit}
+            simulation={projected}
+            watermark={simulating}
+            toolbar={
+              props.simulationRequest && (
+                <SimulationBar
+                  simulating={simulating}
+                  nobles={nobles}
+                  fiefs={fiefs ?? NO_FIEFS}
+                  claims={claimList ?? NO_CLAIMS}
+                  players={props.players}
+                  request={props.simulationRequest ?? null}
+                  previewCache={previewCache}
+                  king={data.king}
+                  selection={selection}
+                  pending={pending}
+                  actions={history.actions}
+                  canUndo={history.canUndo}
+                  canRedo={history.canRedo}
+                  loading={sim.loading}
+                  warnings={projected?.warnings ?? []}
+                  failed={sim.failed}
+                  rejection={rejection}
+                  nameOf={nameOf}
+                  onStart={() => setSimulating(true)}
+                  onStop={stopSimulating}
+                  onUndo={() => {
+                    history.undo()
+                    clearTransient()
+                  }}
+                  onRedo={() => {
+                    history.redo()
+                    clearTransient()
+                  }}
+                  onReset={() => {
+                    history.reset()
+                    clearTransient()
+                  }}
+                  onAction={apply}
+                  onPending={(next) => {
+                    setPending(next)
+                    setSelection(null)
+                  }}
+                  onCancel={clearTransient}
+                />
+              )
+            }
+          />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
+/** State the tapestry draws; the chronicle passes the final one. */
+export interface LineageData {
+  players: Player[]
+  nobles: Noble[]
+  deceased?: DeceasedNoble[]
+  fiefs?: Fief[]
+  bishoprics?: Bishopric[]
+  cardinals?: string[]
+  pope?: string
+  king?: string
+  queen?: string
+  queenDowager?: boolean
+  excommunicated?: Excommunication[]
+  marriages?: Marriage[]
+  claims?: Claim[]
+  scores?: Record<string, ScoreBreakdown>
+  victory?: VictoryStatus
+}
+
+/**
+ * The lineage fields of a game state, for every dialog drawing the lineage.
+ * Typed so that a field added to `LineageData` fails to compile here until it
+ * is read from the state.
+ */
+export function lineageDataOf(
+  state: StateData,
+): Omit<LineageData, 'players' | 'scores' | 'victory'> {
+  type Fields = Omit<LineageData, 'players' | 'scores' | 'victory'>
+  return {
+    nobles: state.nobles,
+    deceased: state.deceased,
+    fiefs: state.fiefs,
+    bishoprics: state.bishoprics,
+    cardinals: state.cardinals,
+    pope: state.pope,
+    king: state.king,
+    queen: state.queen,
+    queenDowager: state.queenDowager,
+    excommunicated: state.excommunicated,
+    marriages: state.marriages,
+    claims: state.claims,
+  } satisfies Record<keyof Fields, unknown>
+}
+
+/**
+ * Body of the lineage: focus select, family tree, alliance inset, victory
+ * panel and legend. Read-only unless `edit` wires it to a simulation. The
+ * dialog and the chronicle's lineage tab both embed it.
+ */
+export function LineageTapestry({
+  focus,
+  onFocus,
+  edit,
+  simulation,
+  watermark,
+  toolbar,
+  ...data
+}: LineageData & {
+  /** Focused house, `null` for the whole realm. */
+  focus: PlayerId | null
+  onFocus: (focus: PlayerId | null) => void
+  edit?: TreeEdit
+  simulation?: ComponentProps<typeof VictoryStatusPanel>['simulation']
+  /** Overprints the simulation watermark. */
+  watermark?: boolean
+  /** Extra controls next to the focus select (the simulation bar). */
+  toolbar?: ReactNode
+}) {
+  const { t } = useLanguage()
+  const { nobles, deceased, fiefs, marriages, scores, victory } = data
+  const claimList = data.claims
+
   const allHouses = useMemo(
     () =>
-      buildHouses(props.players, nobles, deceased ?? [], fiefs ?? [], claimList ?? [], {
+      buildHouses(data.players, nobles, deceased ?? [], fiefs ?? [], claimList ?? [], {
         bishoprics: data.bishoprics,
         cardinals: data.cardinals,
         pope: data.pope,
@@ -516,7 +695,7 @@ export function LineageDialog(props: LineageDialogProps) {
         excommunicated: data.excommunicated,
       }),
     [
-      props.players,
+      data.players,
       nobles,
       deceased,
       fiefs,
@@ -576,135 +755,62 @@ export function LineageDialog(props: LineageDialogProps) {
   const playerName = (house: House) => house.player.name || house.player.id
 
   return (
-    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Trigger asChild>
-        <button
-          type="button"
-          aria-label={t('lineage.open')}
-          title={t('lineage.open')}
-          className="inline-flex h-8 shrink-0 items-center rounded-lg border border-line bg-paper-50 px-2 text-ink-700 transition hover:bg-paper-100 hover:text-ink-900 focus-visible:ring-2 focus-visible:ring-brass-700/40 focus-visible:outline-none"
-        >
-          <IconHierarchy2 aria-hidden="true" className="size-4" />
-        </button>
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-ink-900/50" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="fixed inset-2 z-50 flex flex-col overflow-hidden rounded-xl border border-line bg-paper-50 shadow-xl sm:inset-6"
-        >
-          <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line/60 px-4 py-3">
-            <Dialog.Title className="font-display text-lg font-semibold text-ink-900">
-              {t('lineage.title')}
-            </Dialog.Title>
-            <Dialog.Close asChild>
-              <button
-                type="button"
-                aria-label={t('lineage.close')}
-                className="ml-auto rounded-lg p-1.5 text-ink-700 hover:bg-paper-100"
-              >
-                <IconX aria-hidden="true" className="size-5" />
-              </button>
-            </Dialog.Close>
-            <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-700">
-              <label className="flex items-center gap-1.5">
-                {t('lineage.focus')}
-                <select
-                  value={focusId ?? ''}
-                  onChange={(event) => setFocus(event.target.value || null)}
-                  className="rounded-md border border-line bg-paper-50 px-1.5 py-1"
-                >
-                  <option value="">{t('lineage.focusNone')}</option>
-                  {allHouses.map((house) => (
-                    <option key={house.player.id} value={house.player.id}>
-                      {playerName(house)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            {props.simulationRequest && (
-              <SimulationBar
-                simulating={simulating}
-                nobles={nobles}
-                fiefs={fiefs ?? NO_FIEFS}
-                claims={claimList ?? NO_CLAIMS}
-                players={props.players}
-                request={props.simulationRequest ?? null}
-                previewCache={previewCache}
-                king={data.king}
-                selection={selection}
-                pending={pending}
-                actions={history.actions}
-                canUndo={history.canUndo}
-                canRedo={history.canRedo}
-                loading={sim.loading}
-                warnings={projected?.warnings ?? []}
-                failed={sim.failed}
-                rejection={rejection}
-                nameOf={nameOf}
-                onStart={() => setSimulating(true)}
-                onStop={stopSimulating}
-                onUndo={() => {
-                  history.undo()
-                  clearTransient()
-                }}
-                onRedo={() => {
-                  history.redo()
-                  clearTransient()
-                }}
-                onReset={() => {
-                  history.reset()
-                  clearTransient()
-                }}
-                onAction={apply}
-                onPending={(next) => {
-                  setPending(next)
-                  setSelection(null)
-                }}
-                onCancel={clearTransient}
-              />
-            )}
-          </header>
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            <LineageTree
-              houses={houses}
-              links={links}
-              claims={claims}
-              ranks={ranks}
-              focus={focusId}
-              edit={edit}
-            />
-            {simulating && (
-              <div
-                aria-hidden="true"
-                data-testid="lineage-watermark"
-                className="pointer-events-none absolute inset-0 z-20 flex select-none items-center justify-center overflow-hidden"
-              >
-                <span className="-rotate-12 font-display text-[min(16vw,8rem)] font-semibold uppercase tracking-widest text-ink-500/15">
-                  {t('lineage.watermark')}
-                </span>
-              </div>
-            )}
-            <AllianceInset
-              houses={allHouses}
-              links={allLinks}
-              focus={focusId}
-              onFocus={setFocus}
-              scores={scores}
-              victory={victory}
-            />
+    <>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line/60 px-4 py-2 text-xs text-ink-700">
+        <label className="flex items-center gap-1.5">
+          {t('lineage.focus')}
+          <select
+            value={focusId ?? ''}
+            onChange={(event) => onFocus(event.target.value || null)}
+            className="rounded-md border border-line bg-paper-50 px-1.5 py-1"
+          >
+            <option value="">{t('lineage.focusNone')}</option>
+            {allHouses.map((house) => (
+              <option key={house.player.id} value={house.player.id}>
+                {playerName(house)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {toolbar}
+      </div>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <LineageTree
+          houses={houses}
+          links={links}
+          claims={claims}
+          ranks={ranks}
+          focus={focusId}
+          edit={edit}
+        />
+        {watermark && (
+          <div
+            aria-hidden="true"
+            data-testid="lineage-watermark"
+            className="pointer-events-none absolute inset-0 z-20 flex select-none items-center justify-center overflow-hidden"
+          >
+            <span className="-rotate-12 font-display text-[min(16vw,8rem)] font-semibold uppercase tracking-widest text-ink-500/15">
+              {t('lineage.watermark')}
+            </span>
           </div>
-          <VictoryStatusPanel
-            players={props.players}
-            scores={scores}
-            victory={victory}
-            simulation={projected}
-          />
-          <Legend />
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        )}
+        <AllianceInset
+          houses={allHouses}
+          links={allLinks}
+          focus={focusId}
+          onFocus={onFocus}
+          scores={scores}
+          victory={victory}
+        />
+      </div>
+      <VictoryStatusPanel
+        players={data.players}
+        scores={scores}
+        victory={victory}
+        simulation={simulation}
+      />
+      <Legend />
+    </>
   )
 }
 

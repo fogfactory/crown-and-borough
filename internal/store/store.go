@@ -480,9 +480,58 @@ type GameStore interface {
 	Supply(context.Context, Actor, GameID, models.TerritoryID, string) (engine.SupplyLine, error)
 	Submit(context.Context, Actor, GameID, SubmitRequest) (SubmitResult, error)
 	Resolve(context.Context, Actor, GameID) (SubmitResult, error)
-	Reports(context.Context, Actor, GameID) ([]ReportRecord, error)
-	Report(context.Context, Actor, GameID, int) (ReportRecord, error)
+	// ReportHeaders lists the calendar position of every report, in turn
+	// order: the report of index i is the i-th entry. It reads no report body
+	// (and no report document: the headers are kept on the game).
+	ReportHeaders(context.Context, Actor, GameID) ([]models.CalendarPosition, error)
+	// Report reads the single report of the given index (ErrInvalidReport when
+	// there is none) with the identity the actor is projected as, in one read of
+	// the game and one of the report.
+	Report(context.Context, Actor, GameID, int) (ReportRecord, models.PlayerID, error)
 	MySubmission(context.Context, Actor, GameID) (PlayerSubmission, error)
+	// ChronicleMeta reads the game alone: who the actor reads the chronicle as
+	// (ErrNotMember otherwise) and what identifies the chronicle (see
+	// ChronicleMeta). It is the authorisation of Chronicle.
+	ChronicleMeta(context.Context, Actor, GameID) (ChronicleMeta, error)
+	// Chronicle reads what the chronicle is built from, for an actor
+	// ChronicleMeta already admitted: the reports and, once the game is
+	// finished, the part of its state the chronicle reads. It does not read the
+	// game again, nor the submissions, views or map.
+	Chronicle(context.Context, Actor, GameID, ChronicleMeta) (ChronicleSource, error)
+}
+
+// ChronicleMeta identifies a chronicle without reading the reports: the house
+// (or the spectator) the actor reads as, the status of the game, its number of
+// reports and its revision. A chronicle only changes when one of these does.
+type ChronicleMeta struct {
+	Viewer   models.PlayerID
+	Status   Status
+	Reports  int
+	Revision Revision
+}
+
+// ChronicleState is every field of the game state the chronicle reads, once
+// the game is finished: the single place to extend when it reads more.
+type ChronicleState struct {
+	RemovedNobles []models.RemovedNoble `json:"removedNobles"`
+	Regions       []models.Region       `json:"regions"`
+}
+
+// ChronicleStateOf extracts the ChronicleState of a state.
+func ChronicleStateOf(state *models.GameState) ChronicleState {
+	return ChronicleState{
+		RemovedNobles: slices.Clone(state.RemovedNobles),
+		Regions:       slices.Clone(state.Regions),
+	}
+}
+
+// ChronicleSource is what the chronicle is built from. State is only filled
+// once the game is finished.
+type ChronicleSource struct {
+	ID      GameID
+	Status  Status
+	Reports []ReportRecord
+	State   ChronicleState
 }
 
 // TransferSupplyStore is implemented by stores that expose the action-turn

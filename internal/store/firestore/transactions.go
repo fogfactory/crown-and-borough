@@ -1021,6 +1021,7 @@ func (s *FirestoreStore) commitResolution(ctx context.Context, claim resolutionC
 		game.Revision = canonical.Revision
 		game.SubmittedUIDs = []string{}
 		game.DraftUIDs = nil
+		game.ReportHeaders = append(game.ReportHeaders, report.Header)
 		// Sealing, by the house or by the host's resolution, locks the house name.
 		for index := range game.Players {
 			if _, ok := sealed[models.PlayerID(game.Players[index].ID)]; ok {
@@ -1087,7 +1088,6 @@ func (s *FirestoreStore) commitResolution(ctx context.Context, claim resolutionC
 			}
 			observerWrites = 1
 		}
-		oldReportDeletes := 0
 		for _, projection := range views {
 			if err := transaction.Set(viewRef(s.client, snapshot.ID, projection.actorID), projection.document); err != nil {
 				return err
@@ -1116,21 +1116,7 @@ func (s *FirestoreStore) commitResolution(ctx context.Context, claim resolutionC
 				return err
 			}
 		}
-		if oldTurn := rawReport.Turn - s.maximumReports; oldTurn > 0 {
-			oldReportDeletes = 1
-			if err := transaction.Delete(reportCollection(s.client, snapshot.ID).Doc(strconv.Itoa(oldTurn))); err != nil {
-				return err
-			}
-			for _, player := range game.Players {
-				if store.IsAssignedActor(player.ActorID) {
-					oldReportDeletes++
-					if err := transaction.Delete(filteredReportRef(s.client, snapshot.ID, player.ActorID, oldTurn)); err != nil {
-						return err
-					}
-				}
-			}
-		}
-		s.recordWrites(3 + len(views)*2 + observerWrites + len(refs) + oldReportDeletes)
+		s.recordWrites(3 + len(views)*2 + observerWrites + len(refs))
 		s.recordProjectionWrites(len(views)*2 + observerWrites)
 		return nil
 	}))

@@ -425,6 +425,9 @@ type TurnReportView struct {
 	// SpiedHands are the hands of the players holding a spy of the viewer
 	// hostage at the end of the turn; nobody else reads them.
 	SpiedHands []SpiedHandView `json:"spiedHands"`
+	// HeadAlliances are the head alliances after the turn: public, like the
+	// scores they weigh on. Nil for a report stored before the field existed.
+	HeadAlliances []engine.HeadAlliance `json:"headAlliances"`
 }
 
 // SpiedHandView is the hand of a player seen through a spy.
@@ -662,6 +665,9 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 		NoOrders:      append([]models.PlayerID{}, report.NoOrders...),
 		SpiedHands:    spiedHandsFor(report.SpiedHands, viewer),
 	}
+	if report.HeadAlliances != nil {
+		view.HeadAlliances = append([]engine.HeadAlliance{}, report.HeadAlliances...)
+	}
 	view.Winter = redactHiddenDignities(report.Winter, viewer)
 	if view.Winter != nil && viewer != models.SpectatorViewer {
 		winter := *view.Winter
@@ -856,7 +862,7 @@ func stripRejectedOrder(investment engine.WinterInvestmentReport) engine.WinterI
 func recordDignityKnowledge(before *models.GameState, privacy *models.PrivacyMeta, chain models.Chain, emitter models.Noble, snapshot models.ChainSnapshot) {
 	for _, lady := range before.Nobles {
 		if lady.SeesAbbeyOrders() && lady.AbbeyRegion != "" {
-			territories := regionTerritories(before, lady.AbbeyRegion)
+			territories := regionTerritories(before.Regions, lady.AbbeyRegion)
 			if slices.Contains(territories, lady.LocationID) && len(chain.Orders) > 0 && slices.Contains(territories, chain.Orders[0].PositionID) {
 				putChainSnapshot(privacy, lady.OwnerID, snapshot)
 			}
@@ -999,8 +1005,8 @@ func fiefOf(state *models.GameState, territoryID models.TerritoryID) *models.Fie
 	return nil
 }
 
-func regionTerritories(state *models.GameState, seed models.TerritoryID) []models.TerritoryID {
-	for _, region := range state.Regions {
+func regionTerritories(regions []models.Region, seed models.TerritoryID) []models.TerritoryID {
+	for _, region := range regions {
 		if region.Seed == seed {
 			return region.Territories
 		}
