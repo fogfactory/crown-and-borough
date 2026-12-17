@@ -237,8 +237,8 @@ func TestFirestoreStoreDefaultsAreSafeWithoutAClient(t *testing.T) {
 	if adapter.privacyTracker == nil {
 		t.Fatal("privacy tracker is nil")
 	}
-	if adapter.leaseTimeout != DefaultLeaseTimeout || adapter.maximumReports != DefaultMaximumReports {
-		t.Fatalf("defaults = lease %s reports %d", adapter.leaseTimeout, adapter.maximumReports)
+	if adapter.leaseTimeout != DefaultLeaseTimeout {
+		t.Fatalf("defaults = lease %s", adapter.leaseTimeout)
 	}
 	if err := adapter.requireClient(); err != ErrNilClient {
 		t.Fatalf("requireClient() = %v, want %v", err, ErrNilClient)

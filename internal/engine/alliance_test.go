@@ -202,3 +202,35 @@ func TestCrownFlipsTheActiveHeadMarriage(t *testing.T) {
 		t.Fatalf("active once N4 is king = %+v, %v; want N1-N4", active, ok)
 	}
 }
+
+func TestHeadAlliancesListsTheHeadPairWithItsMarriages(t *testing.T) {
+	state := allianceState()
+	balance := allianceBalance()
+	if got := HeadAlliances(state, balance); got == nil || len(got) != 0 {
+		t.Fatalf("no marriage = %+v, want an empty list", got)
+	}
+	// Two alliances join P1 and P2; the heavier one is the head, both count.
+	state.Marriages = []models.Marriage{{NobleA: "N2", NobleB: "N5", Turn: 1}, {NobleA: "N1", NobleB: "N3", Turn: 2}}
+	want := []HeadAlliance{{Players: [2]models.PlayerID{"P1", "P2"}, Marriages: 2}}
+	if got := HeadAlliances(state, balance); !slices.Equal(got, want) {
+		t.Fatalf("head alliances = %+v, want %+v", got, want)
+	}
+	// A marriage inside one house locks nobody.
+	state.Marriages = []models.Marriage{{NobleA: "N3", NobleB: "N4", Turn: 1}}
+	if got := HeadAlliances(state, balance); len(got) != 0 {
+		t.Fatalf("same-house marriage = %+v, want none", got)
+	}
+	if got := HeadAlliances(nil, balance); got == nil || len(got) != 0 {
+		t.Fatalf("nil state = %+v, want an empty list", got)
+	}
+}
+
+func TestBuildTurnReportRecordsTheHeadAlliances(t *testing.T) {
+	state := allianceState()
+	state.Marriages = []models.Marriage{{NobleA: "N1", NobleB: "N3", Turn: 1}}
+	report := BuildTurnReportWithBalance(state, state, nil, nil, 4, allianceBalance())
+	want := []HeadAlliance{{Players: [2]models.PlayerID{"P1", "P2"}, Marriages: 1}}
+	if !slices.Equal(report.HeadAlliances, want) {
+		t.Fatalf("report head alliances = %+v, want %+v", report.HeadAlliances, want)
+	}
+}

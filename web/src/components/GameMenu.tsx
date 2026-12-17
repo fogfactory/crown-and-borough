@@ -1,6 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { Popover } from 'radix-ui'
-import { IconBrandDiscord, IconChevronDown, IconMenu2 } from '@tabler/icons-react'
+import {
+  IconBrandDiscord,
+  IconChevronDown,
+  IconCrown,
+  IconMenu2,
+} from '@tabler/icons-react'
 
 import {
   DiscordSettingsDialog,
@@ -53,6 +58,8 @@ interface GameMenuProps {
   viewAs?: ViewAsControlsProps
   /** Show the language switcher (when the page header does not). */
   language?: boolean
+  /** "Chronicle" entry of a finished game (phones; the bar holds a button on desktop). */
+  chronicle?: { onOpen: () => void }
   /** Bar items moved here when the bar is narrow (phones, tablets). */
   compact?: ReactNode
 }
@@ -74,6 +81,7 @@ export function GameMenu({
   resolution,
   viewAs,
   language = false,
+  chronicle,
   compact,
 }: GameMenuProps) {
   const { t } = useLanguage()
@@ -135,6 +143,23 @@ export function GameMenu({
             className="z-50 w-64 space-y-4 rounded-md border border-line bg-paper-50 p-4 shadow-panel"
           >
             {compact && !desktop && <section className="space-y-3">{compact}</section>}
+            {chronicle && (
+              <section>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    setOpen(false)
+                    chronicle.onOpen()
+                  }}
+                >
+                  <IconCrown aria-hidden="true" className="size-4" />
+                  {t('chronicle.open')}
+                </Button>
+              </section>
+            )}
             {viewAs && <ViewAsControls {...viewAs} />}
             {resolution && (
               <section>

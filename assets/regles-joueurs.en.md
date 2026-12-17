@@ -207,7 +207,12 @@ various purchases, draw cards, marry your nobles, and this is where elections
 **What is public, what is secret.** The map, armies, stocks, infrastructure
 and noble positions are visible to everyone. Your **intentions** stay
 secret: others see only the outcome. But some games of power — hostages,
-spies… — can hand others what you thought only you knew.
+spies… — can hand others what you thought only you knew. This secrecy holds
+until the game ends: the chronicle of the realm, which sums the game up at
+the end, then reveals every combat and every order of every turn to everyone
+(who fought whom, with what forces, which noble led which army). During the
+game, the chronicle only holds what is public and the combats you took part
+in.
 
 > [Appendix D](#rules-worked-example) walks through a full turn on an example.
 

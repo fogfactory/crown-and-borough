@@ -217,7 +217,12 @@ c'est là que se tiennent les élections (évêques, pape, roi). Voir la
 infrastructures et la position des nobles sont visibles par tous. Les
 **intentions** de chacun restent secrètes : les autres ne voient que le
 résultat. Mais certains jeux de pouvoir — otages, espions… — peuvent livrer à
-d'autres ce que l'on croyait être le seul à savoir.
+d'autres ce que l'on croyait être le seul à savoir. Ce secret tient jusqu'à la
+fin de la partie : la chronique du royaume, qui dresse le bilan à la fin,
+révèle alors à tous les combats et les ordres de tous les tours (qui a
+affronté qui, avec quelles forces, quel noble menait quelle armée). Pendant la
+partie, la chronique ne contient que ce qui est public et les combats auxquels
+vous avez pris part.
 
 > [L'annexe D](#rules-worked-example) déroule un tour complet sur un exemple.
 

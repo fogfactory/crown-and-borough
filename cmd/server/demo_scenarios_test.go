@@ -368,3 +368,15 @@ func TestWinterGridScenarioSplitsTheGrids(t *testing.T) {
 		}
 	})
 }
+
+func TestDemoFinishedScenario(t *testing.T) {
+	forgeDemoState(t, "finished", func(state *models.GameState, balance assetgen.Balance) {
+		if !engine.GameFinished(state, balance) {
+			t.Fatal("the game is not finished")
+		}
+		outcome := engine.ResolveVictory(state, balance)
+		if !slices.Equal(outcome.Major, []models.PlayerID{"P1"}) {
+			t.Errorf("major winners = %v, want P1 alone", outcome.Major)
+		}
+	})
+}

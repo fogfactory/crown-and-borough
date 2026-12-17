@@ -10,6 +10,12 @@ These fixtures are complete public JSON documents used by the contract tests.
   hidden.
 - `report-combat-*.json` are complete report responses. They cover the exact
   combat view and the general combat view.
+- `chronicle.json` is a complete `GET /api/games/{id}/chronicle` response of a
+  finished game: the per-house series, the highlights, the statistics and one
+  award of each kind. It carries codes and numbers only. The server test
+  `TestChronicleFixtureMatchesTheContract` keeps it equal to the real output
+  (`UPDATE_CHRONICLE_FIXTURE=1 go test ./internal/api -run Chronicle`
+  regenerates it).
 
 The private projection contract deliberately distinguishes these values:
 

@@ -153,16 +153,20 @@ const GAME_PATH = `/api/games/${GAME_ID}`
 type FetchImpl = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
 
 /**
- * Serves the hotseat game list with a single game, then delegates every other
+ * Serves the hotseat game list with a single game and the report list of that
+ * game (empty unless `reports` says otherwise), then delegates every other
  * request to impl.
  */
-function hotseatFetch(impl: FetchImpl) {
+function hotseatFetch(impl: FetchImpl, reports: unknown[] = []) {
   return vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     if (String(input) === '/api/games?player=P1' && init?.method !== 'POST') {
       return Promise.resolve({
         ok: true,
         json: async () => [{ id: GAME_ID }],
       } as Response)
+    }
+    if (String(input).startsWith(`${GAME_PATH}/reports?`)) {
+      return Promise.resolve({ ok: true, json: async () => reports } as Response)
     }
     return impl(input, init)
   })
@@ -226,6 +230,39 @@ describe('App command/report tabs', () => {
         expect.objectContaining({ signal: expect.anything() }),
       )
     })
+  })
+
+  it('opens the chronicle of a finished game once and reopens it from the strip', async () => {
+    const fetchMock = hotseatFetch((input: RequestInfo | URL) => {
+      const url = String(input)
+      return Promise.resolve({
+        ok: true,
+        json: async () =>
+          url.includes('/map')
+            ? map
+            : {
+                ...state,
+                finished: true,
+                winner: 'P1',
+                winners: ['P1'],
+                scores: { P1: { total: 21 }, P2: { total: 4 } },
+              },
+      } as Response)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<App initialLanguage="en" />)
+    expect(
+      await screen.findByRole('dialog', { name: 'Chronicle of the realm' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'View the final map' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chronicle' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Chronicle of the realm' }),
+    ).toBeInTheDocument()
   })
 
   it('renders installed chains and winter investments in the hotseat map', async () => {
@@ -966,15 +1003,12 @@ describe('App command/report tabs', () => {
       if (url.includes('/reports/0')) {
         return Promise.resolve({ ok: true, json: async () => resolvedReport } as Response)
       }
-      if (url.includes('/reports')) {
-        return Promise.resolve({ ok: true, json: async () => [{ index: 0 }] } as Response)
-      }
       return Promise.resolve({
         ok: true,
         json: async () => (url.includes('/map') ? map : state),
         text: async () => rulesDocument,
       } as Response)
-    })
+    }, [{ index: 0, header: resolvedReport.header }])
     vi.stubGlobal('fetch', fetchMock)
 
     render(<App initialLanguage="fr" />)

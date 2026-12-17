@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useCallback, useRef, useState } from 'react'
 import {
   IconArrowLeft,
+  IconCrown,
   IconTrophy,
   IconUsersGroup,
   IconWifi,
@@ -14,6 +15,7 @@ import { ChatPanel, ChatUnreadBadge } from '@/components/ChatPanel'
 import { GameDrawer, drawerPanelOf, type Panel } from '@/components/GameDrawer'
 import { useIsDesktop } from '@/lib/use-media-query'
 import { BugReportButton } from '@/components/BugReportDialog'
+import { GameChronicleDialog } from '@/components/GameChronicleDialog'
 import { GameMenu } from '@/components/GameMenu'
 import { MapViewer } from '@/components/MapViewer'
 import { ownTerritoriesFrame } from '@/lib/map-frame'
@@ -33,7 +35,7 @@ import { RealmPanel } from '@/components/RealmPanel'
 import { ReportPane, type ReportSummary } from '@/components/ReportPane'
 import { RulesPanel, type RulesSection } from '@/components/RulesPanel'
 import { DiscordIndicator } from '@/components/DiscordIndicator'
-import { LineageDialog } from '@/components/LineageDialog'
+import { LineageDialog, lineageDataOf } from '@/components/LineageDialog'
 import { OutOfSyncDialog } from '@/components/OutOfSyncDialog'
 import { Scoreboard } from '@/components/Scoreboard'
 import { SubmissionDots } from '@/components/SubmissionDots'
@@ -81,6 +83,7 @@ import {
 import { firebaseConfigured } from '@/lib/firebase'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type {
+  Chronicle,
   ArmsPreferences,
   GameSummary,
   GameViewDocument,
@@ -284,6 +287,10 @@ export function GamePage() {
     'resolve' | 'seal' | 'sketch' | 'unseal' | null
   >(null)
   const [lineageOpen, setLineageOpen] = useState(false)
+  const [chronicleOpen, setChronicleOpen] = useState(false)
+  // The game whose chronicle opened by itself: once per page load, so it stays
+  // closed after the viewer dismisses it, even when the game ends live.
+  const chronicleAutoOpenedRef = useRef<string | null>(null)
   const [chatUnread, setChatUnread] = useState(0)
   const [chatUnanswered, setChatUnanswered] = useState(0)
   const desktop = useIsDesktop()
@@ -486,6 +493,12 @@ export function GamePage() {
   const [engagedTurn, setEngagedTurn] = useState<number | null>(null)
   const deadlineReached = useDeadlinePassed(summary?.turnDeadline)
   const gameOver = summary?.status === 'finished' || state?.finished === true
+  useEffect(() => {
+    if (!gameId || !gameOver || !state || chronicleAutoOpenedRef.current === gameId)
+      return
+    chronicleAutoOpenedRef.current = gameId
+    setChronicleOpen(true)
+  }, [gameId, gameOver, state])
   const deadlinePassed =
     !gameOver && (deadlineReached || (state !== null && engagedTurn === state.turn))
   const stateTurnForDeadline = state?.turn
@@ -1384,19 +1397,8 @@ export function GamePage() {
               open={lineageOpen}
               onOpenChange={setLineageOpen}
               players={state.players}
-              nobles={state.nobles}
-              deceased={state.deceased}
-              claims={state.claims}
+              {...lineageDataOf(state)}
               defaultFocus={playerID}
-              fiefs={state.fiefs}
-              bishoprics={state.bishoprics}
-              cardinals={state.cardinals}
-              pope={state.pope}
-              king={state.king}
-              queen={state.queen}
-              queenDowager={state.queenDowager}
-              excommunicated={state.excommunicated}
-              marriages={state.marriages}
               scores={state.scores ?? summary.scores}
               victory={state.victory}
               simulationRequest={simulationRequest}
@@ -1443,12 +1445,15 @@ export function GamePage() {
               {offline ? t('online.networkOffline') : t('online.realtime')}
             </span>
           )}
-          {desktop && summary.status === 'finished' && (
-            <span
-              className={`rounded-full border px-2 py-1 text-xs font-semibold ${alertToneClassName.info}`}
+          {desktop && gameOver && (
+            <button
+              type="button"
+              onClick={() => setChronicleOpen(true)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs font-semibold transition hover:bg-paper-100 ${alertToneClassName.info}`}
             >
-              {t('online.finished')}
-            </span>
+              <IconCrown aria-hidden="true" className="size-3.5" />
+              {t('chronicle.open')}
+            </button>
           )}
           {viewAsHouse && (
             <ViewAsBadge
@@ -1464,6 +1469,11 @@ export function GamePage() {
             observerHost ||
             (summary.status !== 'finished' && summary.canInvite)) && (
             <GameMenu
+              chronicle={
+                !desktop && gameOver
+                  ? { onOpen: () => setChronicleOpen(true) }
+                  : undefined
+              }
               language={!desktop}
               viewAs={
                 observerHost && viewAsHouses.length > 0
@@ -1533,6 +1543,31 @@ export function GamePage() {
           </Alert>
         )}
       </div>
+      {gameOver && (
+        <GameChronicleDialog
+          state={state}
+          winner={summary.winner}
+          summaryScores={summary.scores}
+          cacheKey={`${gameId}:${playerID}`}
+          open={chronicleOpen}
+          onOpenChange={setChronicleOpen}
+          latestReportIndex={reportSummaries.at(-1)?.index ?? null}
+          viewer={playerID}
+          loadChronicle={(signal) =>
+            apiRequest<Chronicle>(
+              tokenProvider,
+              `/api/games/${encodeURIComponent(gameId ?? '')}/chronicle`,
+              { signal },
+            )
+          }
+          territoryName={(id) => map?.territories.find((item) => item.id === id)?.name}
+          onShowMap={() => {
+            setSelectedId(null)
+            setActivePanel(desktop ? 'orders' : 'map')
+          }}
+          onShowReport={(index) => void loadReport(index)}
+        />
+      )}
 
       <MapLinksProvider value={linkState.links}>
         <OrderFormProvider onPickerChange={onPickerChange}>

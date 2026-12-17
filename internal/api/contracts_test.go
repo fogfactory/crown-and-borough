@@ -21,6 +21,7 @@ func TestContractFixturesRoundTrip(t *testing.T) {
 		"state-army-hidden-chain.json",
 		"report-combat-exact.json",
 		"report-combat-general.json",
+		"chronicle.json",
 	} {
 		t.Run(name, func(t *testing.T) {
 			value := readContractFixture(t, name)
@@ -48,6 +49,7 @@ func TestPublicContractFilesDoNotExposeTerritoryMatricules(t *testing.T) {
 		"specs/fixtures/state-army-hidden-chain.json",
 		"specs/fixtures/report-combat-exact.json",
 		"specs/fixtures/report-combat-general.json",
+		"specs/fixtures/chronicle.json",
 		"assets/regles-joueurs.md",
 		"assets/regles-joueurs.en.md",
 	} {
