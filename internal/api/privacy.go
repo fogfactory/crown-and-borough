@@ -862,7 +862,7 @@ func stripRejectedOrder(investment engine.WinterInvestmentReport) engine.WinterI
 func recordDignityKnowledge(before *models.GameState, privacy *models.PrivacyMeta, chain models.Chain, emitter models.Noble, snapshot models.ChainSnapshot) {
 	for _, lady := range before.Nobles {
 		if lady.SeesAbbeyOrders() && lady.AbbeyRegion != "" {
-			territories := regionTerritories(before, lady.AbbeyRegion)
+			territories := regionTerritories(before.Regions, lady.AbbeyRegion)
 			if slices.Contains(territories, lady.LocationID) && len(chain.Orders) > 0 && slices.Contains(territories, chain.Orders[0].PositionID) {
 				putChainSnapshot(privacy, lady.OwnerID, snapshot)
 			}
@@ -1005,8 +1005,8 @@ func fiefOf(state *models.GameState, territoryID models.TerritoryID) *models.Fie
 	return nil
 }
 
-func regionTerritories(state *models.GameState, seed models.TerritoryID) []models.TerritoryID {
-	for _, region := range state.Regions {
+func regionTerritories(regions []models.Region, seed models.TerritoryID) []models.TerritoryID {
+	for _, region := range regions {
 		if region.Seed == seed {
 			return region.Territories
 		}

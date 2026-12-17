@@ -653,9 +653,19 @@ la trajectoire connue ou lorsque l'armée disparaît.
 
 ### Chronique de fin de partie
 
-`GET /api/games/{id}/chronicle` agrège les rapports de la partie (une seule
-lecture de l'instantané, le lecteur étant déduit de ce même instantané ; avec
-`X-View-As`, il se lit comme la maison). Tant que la partie n'est pas finie,
+`GET /api/games/{id}/chronicle` agrège les rapports de la partie (lecture
+étroite du store : une première lecture du seul document de la partie donne le
+lecteur, le statut, le nombre de rapports et la révision ; la seconde, faite
+sans relire la partie, ne lit que les rapports et, une fois la partie finie,
+les `removedNobles` et `regions` de l'état ; ni soumissions, ni carte, ni
+projections ; avec `X-View-As`, il se lit comme la maison). Le serveur garde
+la chronique construite dans un cache borné (les plus anciennes sortent
+d'abord), clé (partie, révision, lecteur), avec un seul calcul pour les
+requêtes simultanées d'une même clé : la révision change à chaque tour résolu,
+et le lecteur en fait partie tant que la partie n'est pas finie, car la
+chronique d'une partie en cours est projetée pour lui. Une fois finie, elle est
+calculée sur les rapports complets et identique pour tous : le lecteur n'est
+plus dans la clé. Tant que la partie n'est pas finie,
 chaque chiffre vient du rapport **projeté** pour le lecteur
 (`projectReport`, jamais les combats, ordres ou états bruts) : les faits
 publics et ses propres batailles. Une bataille où le lecteur n'est pas
@@ -895,8 +905,8 @@ global lorsqu'une autre partie est déjà active.
 | `DELETE` | `/api/games/{id}/discord-webhook` | Hôte seulement. Retire le webhook (sans erreur s'il n'y en a pas) et renvoie le statut. |
 | `POST` | `/api/games/{id}/discord-webhook/test` | Hôte seulement. Envoie un message de test qui ne mentionne personne et renvoie le statut. Corps facultatif `{ url, language }` : le test part alors vers l'URL du formulaire, sans rien enregistrer ni modifier le webhook enregistré ; sans corps, il part vers le webhook enregistré, et un test réussi réactive un webhook désactivé. `400 invalid_webhook_url`, `409 webhook_not_configured`, `409 webhook_gone` (Discord a refusé le webhook ; il est désactivé s'il s'agit du webhook enregistré), `429 discord_rate_limited` (test déjà envoyé dans les 10 secondes, ou limite de Discord), `502 discord_unreachable`. |
 | `POST` | `/api/games/{id}/discord-webhook/preview` | Hôte seulement. Corps : `event` (`newTurn` ou `publicMessage`), `language`, `template` (vide : le modèle par défaut). Renvoie `{content, length, mentionEveryone, mentionRoles}` : le message rendu avec des valeurs d'exemple. Ne lit ni n'envoie rien. `400 invalid_event`, `invalid_language`, `invalid_template`, `template_too_long`. `500 discord_unavailable` quand le webhook ne peut être lu ou enregistré (toutes les routes). |
-| `GET` | `/api/games/{id}/reports` | Liste les rapports (`index` et `header`) du joueur connecté ; ne lit que les en-têtes, pas les rapports. |
-| `GET` | `/api/games/{id}/reports/{index}` | Renvoie un rapport filtré pour le joueur connecté, ou complet pour l'hôte observateur. Lit le document de la partie et le seul document du rapport (`index` = tour `index + 1`) ; `404 report_not_found` hors de l'historique. |
+| `GET` | `/api/games/{id}/reports` | Liste les rapports (`index` et `header`) du joueur connecté ; une seule lecture, celle du document de la partie, qui porte les en-têtes (`reportHeaders`). |
+| `GET` | `/api/games/{id}/reports/{index}` | Renvoie un rapport filtré pour le joueur connecté, ou complet pour l'hôte observateur. Lit le document de la partie (contrôle de l'intervalle sur `reportHeaders`) et le seul document du rapport (celui du tour de l'en-tête d'index `index`) ; `404 report_not_found` hors de l'historique. |
 | `GET` | `/api/games/{id}/chronicle` | Lecture seule, réservée aux membres (joueurs et observateur ; `403 not_member`, `404` partie inconnue), à tout moment. Renvoie la chronique de la partie, en codes et en nombres sans texte (le client les traduit) : `finished`, `players`, `turns[]` (un élément par rapport : `index`, `header`, et par maison `score`, `titles`, `territories`, `marriages` actifs, `troops`, `resources`, `nobles`, puis `alliances[]`), `highlights[]` typés (`marriage`, `marriage_dissolved`, `election`, `fief_conquered`, `calamity`, `execution`, `battle`, `death`, `elimination`, `fief_founded`, `hostage_captured`, `annexation`, `claim`, `bastard`, `dignity`, `troop_loss`, `prosperity`), `stats[]` par maison et `awards[]` (vide tant que la partie n'est pas finie). Voir « Chronique de fin de partie ». |
 | `GET` | `/api/rules?lang=fr` | Renvoie les règles publiques en Markdown. |
 

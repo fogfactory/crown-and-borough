@@ -151,7 +151,7 @@ const englishMessages = {
     'Blood was shed {value} times on the soil of {territory}, the last in {season} of year {year}.',
   'chronicle.award.land_of_plenty.name': 'Land of Plenty',
   'chronicle.award.land_of_plenty.citation':
-    'The fief of {territory} ({house}) yielded {value} resources in rent, in {season} of year {year}.',
+    'The fief of {territory} ({house}) yielded {value} R in rent, in {season} of year {year}.',
   'chronicle.award.wandering_banner.name': 'Wandering Banner',
   'chronicle.award.wandering_banner.citation':
     '{territory} changed hands {value} times, the last in {season} of year {year}.',
@@ -160,7 +160,7 @@ const englishMessages = {
     '{territory} withstood {value} assaults without ever falling, the last in {season} of year {year}.',
   'chronicle.award.cursed_fief.name': 'Cursed Fief',
   'chronicle.award.cursed_fief.citation':
-    'The fief of {territory} ({house}) suffered {calamities} calamities, {handovers} changes of lord and {occupied} turns of occupation, until {season} of year {year}.',
+    'The fief of {territory} ({house}) suffered calamities: {calamities}, changes of lord: {handovers}, turns of occupation: {occupied}, until {season} of year {year}.',
   'chronicle.award.phoenix.name': 'The Phoenix',
   'chronicle.award.phoenix.citation':
     '{house} rose from {from} to {to} influence after the low of {season} of year {year}.',
@@ -2682,7 +2682,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Le sang a coulé {value} fois sur la terre de {territory} (la dernière fois : {when}).',
   'chronicle.award.land_of_plenty.name': 'Terre d’Abondance',
   'chronicle.award.land_of_plenty.citation':
-    'Le fief de {territory} ({house}) a rapporté {value} ressources de rente ({when}).',
+    'Le fief de {territory} ({house}) a rapporté {value} R de rente ({when}).',
   'chronicle.award.wandering_banner.name': 'Bannière Errante',
   'chronicle.award.wandering_banner.citation':
     '{territory} a changé de mains {value} fois (la dernière : {when}).',
@@ -2691,7 +2691,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     '{territory} a résisté à {value} assauts sans jamais tomber (le dernier : {when}).',
   'chronicle.award.cursed_fief.name': 'Fief maudit',
   'chronicle.award.cursed_fief.citation':
-    'Le fief de {territory} ({house}) a subi {calamities} calamités, {handovers} changements de seigneur et {occupied} tours d’occupation (dernier fait : {when}).',
+    'Le fief de {territory} ({house}) a subi : calamités {calamities}, changements de seigneur {handovers}, tours d’occupation {occupied} (dernier fait : {when}).',
   'chronicle.award.phoenix.name': 'Le Phénix',
   'chronicle.award.phoenix.citation':
     'La maison {house} est remontée de {from} à {to} d’influence après son point bas ({when}).',

@@ -1021,6 +1021,34 @@ func (s *MemoryStore) Report(_ context.Context, actor Actor, id GameID, index in
 	return record, viewer, nil
 }
 
+func (s *MemoryStore) ChronicleMeta(_ context.Context, actor Actor, id GameID) (ChronicleMeta, error) {
+	game, err := s.game(id)
+	if err != nil {
+		return ChronicleMeta{}, err
+	}
+	game.mu.RLock()
+	defer game.mu.RUnlock()
+	viewer, ok := game.viewerIDForActorLocked(actor)
+	if !ok {
+		return ChronicleMeta{}, ErrNotMember
+	}
+	return ChronicleMeta{Viewer: viewer, Status: game.status, Reports: len(game.reports), Revision: game.revision}, nil
+}
+
+func (s *MemoryStore) Chronicle(_ context.Context, _ Actor, id GameID, _ ChronicleMeta) (ChronicleSource, error) {
+	game, err := s.game(id)
+	if err != nil {
+		return ChronicleSource{}, err
+	}
+	game.mu.RLock()
+	defer game.mu.RUnlock()
+	source := ChronicleSource{ID: game.id, Status: game.status, Reports: cloneReports(game.reports)}
+	if game.status == StatusFinished && game.state != nil {
+		source.State = ChronicleStateOf(game.state)
+	}
+	return source, nil
+}
+
 func (s *MemoryStore) MySubmission(_ context.Context, actor Actor, id GameID) (PlayerSubmission, error) {
 	game, err := s.game(id)
 	if err != nil {

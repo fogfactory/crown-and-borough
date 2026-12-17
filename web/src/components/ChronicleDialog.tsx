@@ -41,9 +41,14 @@ export interface ChronicleDialogProps extends OutcomeInput {
   lineage?: Omit<LineageData, 'players' | 'scores' | 'victory'>
   /**
    * Reads `GET /games/{id}/chronicle`; without it the highlights and houses
-   * tabs are hidden. Called each time the dialog opens.
+   * tabs are hidden. Called at each opening unless `cacheKey` holds it.
    */
   loadChronicle?: ChronicleLoader
+  /**
+   * Identifies the chronicle of a finished game (game and reader): it is read
+   * once per key, not at each opening. Leave unset while the game runs.
+   */
+  cacheKey?: string
   /** Name of a territory from its code; the code itself when missing. */
   territoryName?: (id: string) => string | undefined
   /** House the lineage is focused on at first (the viewer's own). */
@@ -77,6 +82,7 @@ export function ChronicleDialog({
   latestReportIndex,
   lineage,
   loadChronicle,
+  cacheKey,
   territoryName,
   viewer,
   onViewMap,
@@ -91,7 +97,7 @@ export function ChronicleDialog({
     hideAll: false,
     hidden: [],
   })
-  const chronicle = useChronicle(open, loadChronicle)
+  const chronicle = useChronicle(open, loadChronicle, cacheKey)
   const tabs = TABS.filter(
     (item) =>
       (item.id !== 'lineage' || lineage) &&

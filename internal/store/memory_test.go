@@ -794,3 +794,38 @@ func TestMemoryStoreReadsOneReportAndTheHeaders(t *testing.T) {
 		t.Errorf("unknown game = %v, want ErrUnknownGame", err)
 	}
 }
+
+// The chronicle reads the reports and the viewer, nothing else of the game.
+func TestMemoryStoreChronicleIsNarrow(t *testing.T) {
+	ctx := context.Background()
+	gameStore := newTestStore(t)
+	created, err := gameStore.Create(ctx, Actor{ID: "P1"}, CreateRequest{
+		Seed:    "chronicle-test",
+		Players: []engine.PlayerInit{{Name: "One"}, {Name: "Two"}},
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	for _, actor := range []string{"P1", "P2"} {
+		if _, err := gameStore.Submit(ctx, Actor{ID: actor}, created.ID, SubmitRequest{}); err != nil {
+			t.Fatalf("submit %s: %v", actor, err)
+		}
+	}
+	meta, err := gameStore.ChronicleMeta(ctx, Actor{ID: "P2"}, created.ID)
+	if err != nil || meta.Viewer != "P2" || meta.Status != StatusPlaying || meta.Reports != 1 || meta.Revision == 0 {
+		t.Fatalf("meta = %+v, %v", meta, err)
+	}
+	source, err := gameStore.Chronicle(ctx, Actor{ID: "P2"}, created.ID, meta)
+	if err != nil || len(source.Reports) != 1 || source.Status != StatusPlaying || source.ID != created.ID {
+		t.Fatalf("chronicle = %d reports, status %q, %v", len(source.Reports), source.Status, err)
+	}
+	if len(source.State.RemovedNobles) != 0 || len(source.State.Regions) != 0 {
+		t.Errorf("a running game's chronicle carries state: %+v", source.State)
+	}
+	if _, err := gameStore.ChronicleMeta(ctx, Actor{ID: "outsider"}, created.ID); !errors.Is(err, ErrNotMember) {
+		t.Errorf("outsider meta = %v, want ErrNotMember", err)
+	}
+	if _, err := gameStore.Chronicle(ctx, Actor{ID: "P1"}, "missing", meta); !errors.Is(err, ErrUnknownGame) {
+		t.Errorf("unknown game = %v, want ErrUnknownGame", err)
+	}
+}

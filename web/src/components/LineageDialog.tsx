@@ -74,6 +74,7 @@ import type {
   ScoreBreakdown,
   SimulationAction,
   SimulationWarning,
+  StateData,
   FiefTitle,
   VictoryStatus,
 } from '@/types'
@@ -627,6 +628,31 @@ export interface LineageData {
   claims?: Claim[]
   scores?: Record<string, ScoreBreakdown>
   victory?: VictoryStatus
+}
+
+/**
+ * The lineage fields of a game state, for every dialog drawing the lineage.
+ * Typed so that a field added to `LineageData` fails to compile here until it
+ * is read from the state.
+ */
+export function lineageDataOf(
+  state: StateData,
+): Omit<LineageData, 'players' | 'scores' | 'victory'> {
+  type Fields = Omit<LineageData, 'players' | 'scores' | 'victory'>
+  return {
+    nobles: state.nobles,
+    deceased: state.deceased,
+    fiefs: state.fiefs,
+    bishoprics: state.bishoprics,
+    cardinals: state.cardinals,
+    pope: state.pope,
+    king: state.king,
+    queen: state.queen,
+    queenDowager: state.queenDowager,
+    excommunicated: state.excommunicated,
+    marriages: state.marriages,
+    claims: state.claims,
+  } satisfies Record<keyof Fields, unknown>
 }
 
 /**

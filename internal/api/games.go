@@ -40,6 +40,7 @@ type GamesHandler struct {
 	discord          *notify.DiscordService
 	candidateMaps    *candidateMapCache
 	supplyForecasts  *supplyForecastCache
+	chronicles       *chronicleCache
 	sweeper          *DueSweeper
 	mux              *http.ServeMux
 }
@@ -129,6 +130,7 @@ func NewGamesHandlerWithOptions(gameStore store.GameStore, rules assetgen.Rules,
 		discord:          options.Discord,
 		candidateMaps:    newCandidateMapCache(),
 		supplyForecasts:  newSupplyForecastCache(),
+		chronicles:       newChronicleCache(),
 	}
 	if resolver, ok := gameStore.(store.DueResolver); ok {
 		h.sweeper = NewDueSweeper(resolver, options.Notifier)

@@ -26,7 +26,7 @@ func eventSnapshot(status store.Status, report engine.TurnReport) store.GameSnap
 }
 
 func TestChronicleEventHighlightsOfTheWinterOrders(t *testing.T) {
-	view := buildChronicle(chronicleFixtureSnapshot(), "P1")
+	view := buildChronicleOf(chronicleFixtureSnapshot(), "P1")
 
 	founded := highlightsOfKind(view, HighlightFiefFounded)
 	if len(founded) != 1 || founded[0].Turn != 1 || founded[0].Territory != "FFF" || !reflect.DeepEqual(founded[0].Nobles, []models.NobleCode{"BOB"}) ||
@@ -58,7 +58,7 @@ func TestChronicleHostageCaptureTakesFreeNoblesOnly(t *testing.T) {
 		{Kind: engine.EventTypeCapture, Code: "BBB", Name: "Bea", Owner: "P2", Captor: "P1", Territory: "XXX", PreviousStatus: models.NobleStatusHostage, Status: models.NobleStatusDungeon},
 		{Kind: engine.EventTypeNobleMovement, Code: "CCC", Owner: "P2"},
 	}}
-	captured := highlightsOfKind(buildChronicle(eventSnapshot(store.StatusPlaying, report), "P3"), HighlightHostageCaptured)
+	captured := highlightsOfKind(buildChronicleOf(eventSnapshot(store.StatusPlaying, report), "P3"), HighlightHostageCaptured)
 	if len(captured) != 1 {
 		t.Fatalf("captures = %+v, want only the free noble taken", captured)
 	}
@@ -76,7 +76,7 @@ func TestChronicleTroopLossesNeedTroopsActuallyLost(t *testing.T) {
 		{Kind: engine.EventTypeSlaughter, Owner: "P2", VictimOwner: "P3", Territory: "BBB", Troops: 3, Cards: 2},
 		{Kind: engine.EventTypeSlaughter, Owner: "P2", Territory: "BBB", Reason: engine.SlaughterVoidReason},
 	}}
-	losses := highlightsOfKind(buildChronicle(eventSnapshot(store.StatusPlaying, report), "P1"), HighlightTroopLoss)
+	losses := highlightsOfKind(buildChronicleOf(eventSnapshot(store.StatusPlaying, report), "P1"), HighlightTroopLoss)
 	if len(losses) != 2 {
 		t.Fatalf("troop losses = %+v, want the sacrifice and the slaughter that cost troops", losses)
 	}
@@ -96,7 +96,7 @@ func TestChronicleLostClaimAndFailedOrdersAreNotTold(t *testing.T) {
 		{Kind: engine.EventTypeClaim, Player: "P1", Outcome: engine.OutcomeSuccess, NobleCode: "AAA", ClaimTarget: "BBB", Reason: "claim_lost_married_eon"},
 		{Kind: engine.EventTypeFiefFounded, Player: "P1", Outcome: engine.OutcomeFailure, NobleCode: "AAA", Territory: "XXX"},
 	}}}
-	view := buildChronicle(eventSnapshot(store.StatusFinished, report), "P1")
+	view := buildChronicleOf(eventSnapshot(store.StatusFinished, report), "P1")
 	if len(highlightsOfKind(view, HighlightClaim))+len(highlightsOfKind(view, HighlightFiefFounded)) != 0 {
 		t.Errorf("highlights = %+v", view.Highlights)
 	}
@@ -131,7 +131,7 @@ func TestChronicleHiddenDignitiesWhileTheGameRuns(t *testing.T) {
 	// The owner and the observer read the same: a hidden dignity stays secret
 	// until an inquiry reveals it, at the turn of the reveal.
 	for _, viewer := range []models.PlayerID{"P1", "P2", models.SpectatorViewer} {
-		got := dignitiesOf(buildChronicle(snapshot, viewer))
+		got := dignitiesOf(buildChronicleOf(snapshot, viewer))
 		want := map[string]int{string(models.DignityCastellan): 0, string(models.DignityWitch): 1}
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("viewer %s: dignities = %v, want %v", viewer, got, want)
@@ -140,7 +140,7 @@ func TestChronicleHiddenDignitiesWhileTheGameRuns(t *testing.T) {
 }
 
 func TestChronicleFinishedGameTellsHiddenDignitiesAtTheirConferral(t *testing.T) {
-	view := buildChronicle(hiddenDignityGame(store.StatusFinished), "P1")
+	view := buildChronicleOf(hiddenDignityGame(store.StatusFinished), "P1")
 	want := map[string]int{string(models.DignityCastellan): 0, string(models.DignityWitch): 0, string(models.DignityDEon): 0}
 	if got := dignitiesOf(view); !reflect.DeepEqual(got, want) {
 		t.Errorf("dignities = %v, want %v (once each, at the conferral)", got, want)
@@ -162,7 +162,7 @@ func TestChroniclePlagueTroopLossesAreSummedPerHouseAndRegion(t *testing.T) {
 		{Kind: engine.EventTypeCalamityApplied, CardKind: models.CardKindFamine, Region: "RRR", Owner: "P1", Army: "A5", SizeBefore: 4, SizeAfter: 1},
 	}}
 	for _, viewer := range []models.PlayerID{"P1", models.SpectatorViewer} {
-		losses := highlightsOfKind(buildChronicle(eventSnapshot(store.StatusPlaying, report), viewer), HighlightTroopLoss)
+		losses := highlightsOfKind(buildChronicleOf(eventSnapshot(store.StatusPlaying, report), viewer), HighlightTroopLoss)
 		if len(losses) != 2 {
 			t.Fatalf("viewer %s: plague losses = %+v, want one per house and region that lost troops", viewer, losses)
 		}
@@ -183,7 +183,7 @@ func TestChronicleProsperityVillages(t *testing.T) {
 	// players and the observer alike, running or finished.
 	for _, status := range []store.Status{store.StatusPlaying, store.StatusFinished} {
 		for _, viewer := range []models.PlayerID{"P3", models.SpectatorViewer} {
-			got := highlightsOfKind(buildChronicle(eventSnapshot(status, report), viewer), HighlightProsperity)
+			got := highlightsOfKind(buildChronicleOf(eventSnapshot(status, report), viewer), HighlightProsperity)
 			if len(got) != 3 {
 				t.Fatalf("%s %s: prosperity = %+v", status, viewer, got)
 			}

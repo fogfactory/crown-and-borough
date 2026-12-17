@@ -105,13 +105,22 @@ dans un document à part, `games/{gameId}/reports/{turn}` (rapport non filtré),
 et un document par joueur sous `reports/{uid}/turns/{turn}` (rapport filtré) :
 aucun document ne grossit avec le nombre de tours, la limite de 1 Mio de
 Firestore ne s'applique donc qu'à un seul rapport, et aucun rapport n'est
-supprimé. Les tours se numérotent de 1 sans trou : le rang `index` d'un
-rapport (stable puisque l'historique ne fait que s'allonger) est le document du
-tour `index + 1`. `GET …/reports/{index}` lit le document de la partie (pour
-l'appartenance) et ce seul document de rapport, sans lister la collection ;
-`GET …/reports` lit le document de la partie et, de chaque rapport, son seul
-en-tête (masque de champs) ; la chronique, qui a besoin de tout l'historique,
-le lit en une passe. Le rapport d'un tour porte les alliances de tête
+supprimé. Le document de la partie porte `reportHeaders` : la position de
+calendrier (tour, année, saison, phase) de chaque rapport, dans l'ordre
+d'écriture, ajoutée par la transaction de résolution sans écriture
+supplémentaire. Le rang `index` d'un rapport (stable puisque l'historique ne
+fait que s'allonger) est l'entrée `index` de ce tableau, et son document est
+celui du tour de cet en-tête : aucune hypothèse sur la numérotation des tours
+(un trou ou un premier tour différent de 1 se lisent correctement).
+`GET …/reports` lit le seul document de la partie (appartenance et en-têtes) ;
+`GET …/reports/{index}` lit ce même document (contrôle de l'intervalle) et le
+seul document du rapport, sans lister la collection. La chronique lit le
+document de la partie (lecteur, statut, révision), puis, sans le relire, les
+documents de rapport et, une fois la partie finie, le document canonique (pour
+ses seuls `removedNobles` et `regions`), sans soumissions ni projections ; le
+serveur garde en mémoire les chroniques construites (clé : partie, révision,
+lecteur tant que la partie n'est pas finie ; cache borné), si bien qu'une
+réouverture ne relit que le document de la partie. Le rapport d'un tour porte les alliances de tête
 (`headAlliances`).
 
 Une soumission est enregistrée avec le numéro de tour attendu dans une

@@ -144,6 +144,36 @@ func chronicleFixtureSnapshot() store.GameSnapshot {
 	return store.GameSnapshot{ID: "game-1", Status: store.StatusFinished, Reports: reports, State: state}
 }
 
+// buildChronicleOf builds the chronicle of a fixture snapshot.
+func buildChronicleOf(snapshot store.GameSnapshot, viewer models.PlayerID) chronicleView {
+	source := store.ChronicleSource{ID: snapshot.ID, Status: snapshot.Status, Reports: snapshot.Reports}
+	if snapshot.State != nil {
+		source.State = store.ChronicleStateOf(snapshot.State)
+	}
+	return buildChronicle(source, viewer)
+}
+
+// Once the game is finished the chronicle is built from the full reports, so
+// every house and the observer read the same one: it is what lets the cache
+// leave the viewer out of the key of a finished game.
+func TestFinishedChronicleDoesNotDependOnTheViewer(t *testing.T) {
+	snapshot := chronicleFixtureSnapshot()
+	var want []byte
+	for _, viewer := range []models.PlayerID{"P1", "P2", "P3", models.SpectatorViewer} {
+		encoded, err := json.Marshal(buildChronicleOf(snapshot, viewer))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want == nil {
+			want = encoded
+			continue
+		}
+		if string(encoded) != string(want) {
+			t.Errorf("the finished chronicle read by %s differs from the first reader's", viewer)
+		}
+	}
+}
+
 func awardOf(t *testing.T, view chronicleView, kind string) chronicleAward {
 	t.Helper()
 	for _, award := range view.Awards {
@@ -166,7 +196,7 @@ func hasAward(view chronicleView, kind string) bool {
 
 func TestChronicleSeriesMatchPlayerReports(t *testing.T) {
 	snapshot := chronicleFixtureSnapshot()
-	view := buildChronicle(snapshot, "P1")
+	view := buildChronicleOf(snapshot, "P1")
 	if len(view.Turns) != len(snapshot.Reports) {
 		t.Fatalf("turns = %d, want %d", len(view.Turns), len(snapshot.Reports))
 	}
@@ -193,7 +223,7 @@ func TestChronicleSeriesMatchPlayerReports(t *testing.T) {
 }
 
 func TestChronicleFollowsActiveMarriagesAndAlliances(t *testing.T) {
-	view := buildChronicle(chronicleFixtureSnapshot(), "P1")
+	view := buildChronicleOf(chronicleFixtureSnapshot(), "P1")
 	marriages := func(turn int, player models.PlayerID) int {
 		for _, point := range view.Turns[turn].Players {
 			if point.Player == player {
@@ -221,7 +251,7 @@ func TestChronicleDeathEndsAMarriageWithoutAReport(t *testing.T) {
 	snapshot := chronicleFixtureSnapshot()
 	// HAL (P3) marries FAY (P2) at turn 0, then dies: he leaves the noble lists at turn 2.
 	snapshot.Reports[0].Report.Marriages = []engine.MarriageReport{{Outcome: engine.OutcomeSuccess, Noble: "N7", NobleCode: "HAL", Owner: "P3", Spouse: "N6", SpouseCode: "FAY", SpouseOwner: "P2"}}
-	view := buildChronicle(snapshot, "P1")
+	view := buildChronicleOf(snapshot, "P1")
 	for turn, want := range []int{1, 1, 0, 0} {
 		for _, point := range view.Turns[turn].Players {
 			if point.Player == "P3" && point.Marriages != want {
@@ -232,7 +262,7 @@ func TestChronicleDeathEndsAMarriageWithoutAReport(t *testing.T) {
 }
 
 func TestChronicleAwardsOfAFinishedGame(t *testing.T) {
-	view := buildChronicle(chronicleFixtureSnapshot(), "P2")
+	view := buildChronicleOf(chronicleFixtureSnapshot(), "P2")
 	if !view.Finished {
 		t.Fatal("finished = false")
 	}
@@ -292,7 +322,7 @@ func TestChronicleAwardsAreDroppedWithoutAClearLaureate(t *testing.T) {
 	// No death of note and no hidden dignity.
 	snapshot.State.RemovedNobles = []models.RemovedNoble{{ID: "N7", Code: "HAL", OwnerID: "P3", Cause: models.DeathCauseNatural, Turn: 2}}
 	snapshot.Reports[1].Report.Winter = nil
-	view := buildChronicle(snapshot, "P1")
+	view := buildChronicleOf(snapshot, "P1")
 	for _, kind := range []string{AwardKingmaker, AwardGallant, AwardLastBreath, AwardMaskedLady} {
 		if hasAward(view, kind) {
 			t.Errorf("award %s given without a clear laureate: %+v", kind, awardOf(t, view, kind))
@@ -304,14 +334,14 @@ func TestChronicleAwardsAreDroppedWithoutAClearLaureate(t *testing.T) {
 			report.Report.Players[index].ScoreAfter.Total = 4
 		}
 	}
-	view = buildChronicle(snapshot, "P1")
+	view = buildChronicleOf(snapshot, "P1")
 	if hasAward(view, AwardPhoenix) || hasAward(view, AwardWheelOfFortune) {
 		t.Errorf("flat scores gave awards: %+v", view.Awards)
 	}
 	// Territories under their threshold: a single combat, no change of hands.
 	snapshot.Reports[1].Report.Combats, snapshot.Reports[2].Report.Combats = nil, nil
 	snapshot.Reports[1].Report.Moves, snapshot.Reports[2].Report.Moves = nil, nil
-	view = buildChronicle(snapshot, "P1")
+	view = buildChronicleOf(snapshot, "P1")
 	for _, kind := range []string{AwardFieldOfMars, AwardUnbreachedRampart, AwardWanderingBanner} {
 		if hasAward(view, kind) {
 			t.Errorf("award %s given under its threshold", kind)
@@ -324,7 +354,7 @@ func TestChronicleAwardsAreDroppedWithoutAClearLaureate(t *testing.T) {
 		{Territory: "DDD", Winner: "D2", Contenders: []engine.CombatContender{{ArmyID: "D2", OwnerID: "P1"}, {ArmyID: "C8", OwnerID: "P3", Defender: true}}},
 	}
 	snapshot.Reports[3].Report.Orders = []engine.OrderReport{{Army: "C9", Noble: "GUS"}, {Army: "D2", Noble: "BOB"}}
-	view = buildChronicle(snapshot, "P1")
+	view = buildChronicleOf(snapshot, "P1")
 	if hasAward(view, AwardSwordOfHonor) {
 		t.Errorf("a tie gave the sword of honor to %+v", awardOf(t, view, AwardSwordOfHonor).Laureate)
 	}
@@ -333,7 +363,7 @@ func TestChronicleAwardsAreDroppedWithoutAClearLaureate(t *testing.T) {
 func TestChronicleHasNoAwardUntilTheGameIsFinished(t *testing.T) {
 	snapshot := chronicleFixtureSnapshot()
 	snapshot.Status = store.StatusPlaying
-	view := buildChronicle(snapshot, "P1")
+	view := buildChronicleOf(snapshot, "P1")
 	if view.Finished || len(view.Awards) != 0 {
 		t.Errorf("running game: finished %v awards %+v", view.Finished, view.Awards)
 	}
@@ -344,7 +374,7 @@ func TestChronicleHasNoAwardUntilTheGameIsFinished(t *testing.T) {
 }
 
 func TestChronicleHighlights(t *testing.T) {
-	view := buildChronicle(chronicleFixtureSnapshot(), "P1")
+	view := buildChronicleOf(chronicleFixtureSnapshot(), "P1")
 	kinds := map[string][]chronicleHighlight{}
 	for _, highlight := range view.Highlights {
 		kinds[highlight.Kind] = append(kinds[highlight.Kind], highlight)
@@ -381,7 +411,7 @@ func TestChronicleExecutionAndEliminationHighlights(t *testing.T) {
 	snapshot.Reports[2].Report.Players[1].Nobles = snapshot.Reports[2].Report.Players[1].Nobles[:2]
 	snapshot.Reports[2].Report.SeasonEffects = []engine.SeasonEffectReport{{Kind: engine.EventTypeTrial, Reason: "trial_executed", Noble: "FAY"}}
 	snapshot.Reports[3].Report.Players[2].ControlledAfter, snapshot.Reports[3].Report.Players[2].Armies = 0, nil
-	view := buildChronicle(snapshot, models.SpectatorViewer)
+	view := buildChronicleOf(snapshot, models.SpectatorViewer)
 	var executions, eliminations, faydeaths []chronicleHighlight
 	for _, highlight := range view.Highlights {
 		switch {
@@ -434,7 +464,7 @@ func battlesOf(view chronicleView) map[models.TerritoryID]chronicleHighlight {
 }
 
 func TestChronicleRunningGameHidesTheBattlesTheViewerMissed(t *testing.T) {
-	view := buildChronicle(chronicleBattleFixture(store.StatusPlaying), "P1")
+	view := buildChronicleOf(chronicleBattleFixture(store.StatusPlaying), "P1")
 	battles := battlesOf(view)
 	if len(battles) != 2 {
 		t.Fatalf("battles = %+v, want AAA and BBB only (the unopposed move is no battle)", battles)
@@ -469,7 +499,7 @@ func TestChronicleRunningGameHidesTheBattlesTheViewerMissed(t *testing.T) {
 }
 
 func TestChronicleObserverReadsEveryBattleOfARunningGame(t *testing.T) {
-	view := buildChronicle(chronicleBattleFixture(store.StatusPlaying), models.SpectatorViewer)
+	view := buildChronicleOf(chronicleBattleFixture(store.StatusPlaying), models.SpectatorViewer)
 	for territory, battle := range battlesOf(view) {
 		if battle.Data["visibility"] != "exact" || len(battle.Players) != 2 {
 			t.Errorf("observer battle %s = %+v", territory, battle)
@@ -483,7 +513,7 @@ func TestChronicleObserverReadsEveryBattleOfARunningGame(t *testing.T) {
 }
 
 func TestChronicleFinishedGameRevealsEveryBattleToEveryMember(t *testing.T) {
-	view := buildChronicle(chronicleBattleFixture(store.StatusFinished), "P1")
+	view := buildChronicleOf(chronicleBattleFixture(store.StatusFinished), "P1")
 	battles := battlesOf(view)
 	other := battles["BBB"]
 	if other.Data["visibility"] != "exact" || !reflect.DeepEqual(other.Players, []models.PlayerID{"P2", "P3"}) || other.Data["winner"] != models.PlayerID("P2") {
@@ -499,7 +529,7 @@ func TestChronicleFinishedGameRevealsEveryBattleToEveryMember(t *testing.T) {
 }
 
 func TestChronicleStats(t *testing.T) {
-	view := buildChronicle(chronicleFixtureSnapshot(), "P1")
+	view := buildChronicleOf(chronicleFixtureSnapshot(), "P1")
 	stats := map[models.PlayerID]chronicleStats{}
 	for _, entry := range view.Stats {
 		stats[entry.Player] = entry
@@ -514,7 +544,7 @@ func TestChronicleStats(t *testing.T) {
 }
 
 func TestChronicleOfAGameWithoutReports(t *testing.T) {
-	view := buildChronicle(store.GameSnapshot{ID: "game-1"}, "P1")
+	view := buildChronicleOf(store.GameSnapshot{ID: "game-1"}, "P1")
 	encoded, err := json.Marshal(view)
 	if err != nil {
 		t.Fatal(err)
@@ -577,7 +607,7 @@ func viewAsRoutesReadOnly(pattern string) bool {
 // TestChronicleFixtureMatchesTheContract keeps specs/fixtures/chronicle.json,
 // read by the web contract test, equal to what the server answers.
 func TestChronicleFixtureMatchesTheContract(t *testing.T) {
-	encoded, err := json.Marshal(buildChronicle(chronicleFixtureSnapshot(), "P1"))
+	encoded, err := json.Marshal(buildChronicleOf(chronicleFixtureSnapshot(), "P1"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -612,7 +642,7 @@ func TestChronicleReadsTheHeadAlliancesTheEngineRecorded(t *testing.T) {
 	for _, viewer := range []models.PlayerID{"P1", models.SpectatorViewer} {
 		for _, status := range []store.Status{store.StatusFinished, store.StatusPlaying} {
 			snapshot.Status = status
-			view := buildChronicle(snapshot, viewer)
+			view := buildChronicleOf(snapshot, viewer)
 			for turn, point := range view.Turns {
 				want := []chronicleAlliance{}
 				if turn == 1 {

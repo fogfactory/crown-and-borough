@@ -15,7 +15,7 @@ import { ChatPanel, ChatUnreadBadge } from '@/components/ChatPanel'
 import { GameDrawer, drawerPanelOf, type Panel } from '@/components/GameDrawer'
 import { useIsDesktop } from '@/lib/use-media-query'
 import { BugReportButton } from '@/components/BugReportDialog'
-import { ChronicleDialog } from '@/components/ChronicleDialog'
+import { GameChronicleDialog } from '@/components/GameChronicleDialog'
 import { GameMenu } from '@/components/GameMenu'
 import { MapViewer } from '@/components/MapViewer'
 import { ownTerritoriesFrame } from '@/lib/map-frame'
@@ -35,7 +35,7 @@ import { RealmPanel } from '@/components/RealmPanel'
 import { ReportPane, type ReportSummary } from '@/components/ReportPane'
 import { RulesPanel, type RulesSection } from '@/components/RulesPanel'
 import { DiscordIndicator } from '@/components/DiscordIndicator'
-import { LineageDialog } from '@/components/LineageDialog'
+import { LineageDialog, lineageDataOf } from '@/components/LineageDialog'
 import { OutOfSyncDialog } from '@/components/OutOfSyncDialog'
 import { Scoreboard } from '@/components/Scoreboard'
 import { SubmissionDots } from '@/components/SubmissionDots'
@@ -1397,19 +1397,8 @@ export function GamePage() {
               open={lineageOpen}
               onOpenChange={setLineageOpen}
               players={state.players}
-              nobles={state.nobles}
-              deceased={state.deceased}
-              claims={state.claims}
+              {...lineageDataOf(state)}
               defaultFocus={playerID}
-              fiefs={state.fiefs}
-              bishoprics={state.bishoprics}
-              cardinals={state.cardinals}
-              pope={state.pope}
-              king={state.king}
-              queen={state.queen}
-              queenDowager={state.queenDowager}
-              excommunicated={state.excommunicated}
-              marriages={state.marriages}
               scores={state.scores ?? summary.scores}
               victory={state.victory}
               simulationRequest={simulationRequest}
@@ -1555,18 +1544,13 @@ export function GamePage() {
         )}
       </div>
       {gameOver && (
-        <ChronicleDialog
+        <GameChronicleDialog
+          state={state}
+          winner={summary.winner}
+          summaryScores={summary.scores}
+          cacheKey={`${gameId}:${playerID}`}
           open={chronicleOpen}
           onOpenChange={setChronicleOpen}
-          players={state.players}
-          crowned={
-            state.winners?.length ? state.winners : summary.winner ? [summary.winner] : []
-          }
-          finished
-          winners={state.winners}
-          minorWinner={state.minorWinner}
-          victory={state.victory}
-          scores={state.scores ?? summary.scores}
           latestReportIndex={reportSummaries.at(-1)?.index ?? null}
           viewer={playerID}
           loadChronicle={(signal) =>
@@ -1577,29 +1561,11 @@ export function GamePage() {
             )
           }
           territoryName={(id) => map?.territories.find((item) => item.id === id)?.name}
-          lineage={{
-            nobles: state.nobles,
-            deceased: state.deceased,
-            fiefs: state.fiefs,
-            bishoprics: state.bishoprics,
-            cardinals: state.cardinals,
-            pope: state.pope,
-            king: state.king,
-            queen: state.queen,
-            queenDowager: state.queenDowager,
-            excommunicated: state.excommunicated,
-            marriages: state.marriages,
-            claims: state.claims,
-          }}
-          onViewMap={() => {
-            setChronicleOpen(false)
+          onShowMap={() => {
             setSelectedId(null)
             setActivePanel(desktop ? 'orders' : 'map')
           }}
-          onOpenReport={(index) => {
-            setChronicleOpen(false)
-            void loadReport(index)
-          }}
+          onShowReport={(index) => void loadReport(index)}
         />
       )}
 

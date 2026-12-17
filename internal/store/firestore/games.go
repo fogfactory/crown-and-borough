@@ -302,76 +302,108 @@ func (s *FirestoreStore) readGameForReports(ctx context.Context, actor store.Act
 	return gameDocument{}, "", store.ErrNotMember
 }
 
-// ReportHeaders reads the game document and, from each report document, only
-// its turn and its header.
-func (s *FirestoreStore) ReportHeaders(ctx context.Context, actor store.Actor, id store.GameID) ([]models.CalendarPosition, error) {
+// inOperation runs fn on the context bounded by the operation deadline, once
+// the client is known to be configured.
+func (s *FirestoreStore) inOperation(ctx context.Context, fn func(context.Context) error) error {
 	if err := s.requireClient(); err != nil {
-		return nil, err
+		return err
 	}
 	operationContext, cancel := s.operationContext(ctx)
 	defer cancel()
-	game, _, err := s.readGameForReports(operationContext, actor, id)
-	if err != nil {
-		return nil, err
-	}
-	headers := make([]models.CalendarPosition, 0)
-	if game.Phase == store.PhaseLobby {
-		return headers, nil
-	}
-	documents := reportCollection(s.client, id).
-		SelectPaths([]string{"schemaVersion"}, []string{"gameId"}, []string{"turn"}, []string{"report", "header"}).
-		OrderBy("turn", cloudfirestore.Asc).Documents(operationContext)
-	defer documents.Stop()
-	for {
-		snapshot, err := documents.Next()
-		if err == iterator.Done {
-			return headers, nil
-		}
+	return fn(operationContext)
+}
+
+// inReportGame is inOperation for the routes that start from the game
+// document (see readGameForReports): fn gets it with the actor's identity.
+func (s *FirestoreStore) inReportGame(ctx context.Context, actor store.Actor, id store.GameID, fn func(context.Context, gameDocument, models.PlayerID) error) error {
+	return s.inOperation(ctx, func(operationContext context.Context) error {
+		game, viewer, err := s.readGameForReports(operationContext, actor, id)
 		if err != nil {
-			return nil, wrapOperation("read report headers", err)
+			return err
 		}
-		s.recordReads(1)
-		document, err := decodeReportDocument(snapshot)
-		if err != nil {
-			return nil, err
-		}
-		var report struct {
-			Header models.CalendarPosition `json:"header"`
-		}
-		if err := decodeJSONMap(document.Report, &report); err != nil {
-			return nil, err
-		}
-		headers = append(headers, report.Header)
-	}
+		return fn(operationContext, game, viewer)
+	})
+}
+
+// ReportHeaders reads the game document alone: the headers of the reports are
+// kept on it, so the list costs one read whatever the number of reports.
+func (s *FirestoreStore) ReportHeaders(ctx context.Context, actor store.Actor, id store.GameID) ([]models.CalendarPosition, error) {
+	var headers []models.CalendarPosition
+	err := s.inReportGame(ctx, actor, id, func(_ context.Context, game gameDocument, _ models.PlayerID) error {
+		headers = append([]models.CalendarPosition{}, game.ReportHeaders...)
+		return nil
+	})
+	return headers, err
 }
 
 // Report reads the game document and the one report document asked for. The
-// reports of a game are the documents of turns 1, 2, 3... with no gap, so the
-// report of index i is the document of turn i+1: the collection is never
-// listed, and a missing document is an out-of-range index.
+// range check is made on the headers of the game document, and the document of
+// the report is the one keyed by the turn of its header: the collection is
+// never listed, and the turns need not be contiguous.
 func (s *FirestoreStore) Report(ctx context.Context, actor store.Actor, id store.GameID, index int) (store.ReportRecord, models.PlayerID, error) {
-	if err := s.requireClient(); err != nil {
-		return store.ReportRecord{}, "", err
-	}
-	operationContext, cancel := s.operationContext(ctx)
-	defer cancel()
-	game, viewer, err := s.readGameForReports(operationContext, actor, id)
-	if err != nil {
-		return store.ReportRecord{}, "", err
-	}
-	if index < 0 || game.Phase == store.PhaseLobby {
-		return store.ReportRecord{}, "", store.ErrInvalidReport
-	}
-	snapshot, err := reportCollection(s.client, id).Doc(strconv.Itoa(index + 1)).Get(operationContext)
-	s.recordReads(1)
-	if err != nil {
-		return store.ReportRecord{}, "", mapReadError(err, store.ErrInvalidReport)
-	}
-	record, err := decodeReportRecord(snapshot)
-	if err != nil {
-		return store.ReportRecord{}, "", err
-	}
-	return record, viewer, nil
+	var record store.ReportRecord
+	var viewer models.PlayerID
+	err := s.inReportGame(ctx, actor, id, func(operationContext context.Context, game gameDocument, player models.PlayerID) error {
+		if index < 0 || index >= len(game.ReportHeaders) {
+			return store.ErrInvalidReport
+		}
+		snapshot, err := reportCollection(s.client, id).Doc(strconv.Itoa(game.ReportHeaders[index].Turn)).Get(operationContext)
+		s.recordReads(1)
+		if err != nil {
+			return mapReadError(err, ErrInconsistentGame)
+		}
+		if record, err = decodeReportRecord(snapshot); err != nil {
+			return err
+		}
+		viewer = player
+		return nil
+	})
+	return record, viewer, err
+}
+
+// ChronicleMeta is read from the game document alone.
+func (s *FirestoreStore) ChronicleMeta(ctx context.Context, actor store.Actor, id store.GameID) (store.ChronicleMeta, error) {
+	var meta store.ChronicleMeta
+	err := s.inReportGame(ctx, actor, id, func(_ context.Context, game gameDocument, viewer models.PlayerID) error {
+		meta = store.ChronicleMeta{Viewer: viewer, Status: game.Status, Reports: len(game.ReportHeaders), Revision: store.Revision(game.Revision)}
+		return nil
+	})
+	return meta, err
+}
+
+// Chronicle reads every report document, plus the canonical document once the
+// game is finished (a running game's chronicle reads nothing of its state).
+// The game document is not read again: meta, which admitted the actor, says
+// what to read. The submissions, the views and the map are never read.
+func (s *FirestoreStore) Chronicle(ctx context.Context, _ store.Actor, id store.GameID, meta store.ChronicleMeta) (store.ChronicleSource, error) {
+	source := store.ChronicleSource{ID: id, Status: meta.Status, Reports: []store.ReportRecord{}}
+	err := s.inOperation(ctx, func(operationContext context.Context) error {
+		if meta.Reports > 0 {
+			reports, err := s.readReports(operationContext, id)
+			if err != nil {
+				return err
+			}
+			source.Reports = reports
+		}
+		if meta.Status != store.StatusFinished {
+			return nil
+		}
+		canonicalSnapshot, err := canonicalRef(s.client, id).Get(operationContext)
+		s.recordReads(1)
+		if err != nil {
+			return mapReadError(err, ErrInconsistentGame)
+		}
+		canonical, err := decodeCanonicalDocument(canonicalSnapshot)
+		if err != nil {
+			return err
+		}
+		// Only what the chronicle reads of the state is decoded.
+		if err := decodeJSONMap(canonical.State, &source.State); err != nil {
+			return fmt.Errorf("decode state for %s: %w", id, err)
+		}
+		return nil
+	})
+	return source, err
 }
 
 // decodeReportRecord reads a report document in full.

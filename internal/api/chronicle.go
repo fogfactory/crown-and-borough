@@ -185,17 +185,23 @@ type chronicleRunnerUp struct {
 }
 
 func (h *GamesHandler) chronicle(w http.ResponseWriter, r *http.Request, actor store.Actor, id store.GameID) {
-	snapshot, err := h.store.Get(r.Context(), actor, id)
+	meta, err := h.store.ChronicleMeta(r.Context(), actor, id)
 	if err != nil {
 		writeStoreError(w, err)
 		return
 	}
-	viewer, ok := snapshot.ViewerFor(actor)
-	if !ok {
-		writeAPIError(w, http.StatusForbidden, "not_member", "actor is not a member of this game")
+	view, err := h.chronicles.get(newChronicleKey(id, meta), func() (chronicleView, error) {
+		source, err := h.store.Chronicle(r.Context(), actor, id, meta)
+		if err != nil {
+			return chronicleView{}, err
+		}
+		return buildChronicle(source, meta.Viewer), nil
+	})
+	if err != nil {
+		writeStoreError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, buildChronicle(snapshot, viewer))
+	writeJSON(w, http.StatusOK, view)
 }
 
 // chronicleCombat is a contested fight as the chronicle may read it: exact
@@ -320,7 +326,7 @@ type nobleKnown struct {
 
 // chronicleBuilder accumulates the facts of the turns.
 type chronicleBuilder struct {
-	snapshot store.GameSnapshot
+	source   store.ChronicleSource
 	viewer   models.PlayerID
 	finished bool
 	turns    []chronicleTurn
@@ -337,10 +343,10 @@ type chronicleBuilder struct {
 	deathTurn  map[models.NobleCode]int
 }
 
-func buildChronicle(snapshot store.GameSnapshot, viewer models.PlayerID) chronicleView {
-	finished := snapshot.Status == store.StatusFinished
+func buildChronicle(source store.ChronicleSource, viewer models.PlayerID) chronicleView {
+	finished := source.Status == store.StatusFinished
 	builder := &chronicleBuilder{
-		snapshot: snapshot, viewer: viewer, finished: finished,
+		source: source, viewer: viewer, finished: finished,
 		nobles:      map[models.NobleCode]*nobleKnown{},
 		idToCode:    map[models.NobleID]models.NobleCode{},
 		score:       map[models.PlayerID][]int{},
@@ -348,15 +354,15 @@ func buildChronicle(snapshot store.GameSnapshot, viewer models.PlayerID) chronic
 		deathCause:  map[models.NobleCode]models.DeathCause{},
 		deathTurn:   map[models.NobleCode]int{},
 	}
-	for index, record := range snapshot.Reports {
+	for index, record := range source.Reports {
 		if finished {
 			builder.turns = append(builder.turns, chronicleTurnFromReport(index, record.Report))
 		} else {
 			builder.turns = append(builder.turns, chronicleTurnFromView(index, projectReport(record.Report, viewer, record.Privacy)))
 		}
 	}
-	if finished && snapshot.State != nil {
-		for _, removed := range snapshot.State.RemovedNobles {
+	if finished {
+		for _, removed := range source.State.RemovedNobles {
 			code := models.NobleCode(removed.Code)
 			builder.deathCause[code] = removed.Cause
 			builder.deathTurn[code] = removed.Turn
@@ -1162,16 +1168,13 @@ func (b *chronicleBuilder) territoryAwards() {
 	// one of its territories, changes of hands, turns spent occupied) is divided
 	// by the worst fief's, and the three shares are added up. A fief needs at
 	// least minCursedRawEvents ills in all to be cursed.
-	if b.snapshot.State == nil {
-		return
-	}
 	type ills struct{ calamities, handovers, occupied int }
 	tally := map[models.TerritoryID]ills{}
 	worst := ills{}
 	for capital, fief := range fiefs {
 		count := ills{handovers: fief.handovers, occupied: len(fief.occupied)}
 		for _, hit := range calamities {
-			region := regionTerritories(b.snapshot.State, hit.region)
+			region := regionTerritories(b.source.State.Regions, hit.region)
 			if slices.ContainsFunc(fief.territories, func(id models.TerritoryID) bool { return slices.Contains(region, id) }) {
 				count.calamities++
 			}

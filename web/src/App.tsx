@@ -17,8 +17,8 @@ import { OrdersPanel, SealOrders } from '@/components/OrdersPanel'
 import { RealmPanel } from '@/components/RealmPanel'
 import { TreasuryBar } from '@/components/TreasuryBar'
 import { ReportPane, type ReportSummary } from '@/components/ReportPane'
-import { ChronicleDialog } from '@/components/ChronicleDialog'
-import { LineageDialog } from '@/components/LineageDialog'
+import { GameChronicleDialog } from '@/components/GameChronicleDialog'
+import { LineageDialog, lineageDataOf } from '@/components/LineageDialog'
 import { Scoreboard } from '@/components/Scoreboard'
 import {
   SimulationRejectedError,
@@ -270,9 +270,7 @@ function AppContent() {
     })
       .then((response) => (response.ok ? response.json() : []))
       .then((summaries: unknown) => {
-        if (!controller.signal.aborted && Array.isArray(summaries)) {
-          setReportSummaries(summaries as ReportSummary[])
-        }
+        if (!controller.signal.aborted) setReportSummaries(summaries as ReportSummary[])
       })
       .catch(() => undefined)
     return () => controller.abort()
@@ -797,19 +795,8 @@ function AppContent() {
                     open={lineageOpen}
                     onOpenChange={setLineageOpen}
                     players={state.players}
-                    nobles={state.nobles}
-                    deceased={state.deceased}
-                    claims={state.claims}
+                    {...lineageDataOf(state)}
                     defaultFocus={selectedPlayer}
-                    fiefs={state.fiefs}
-                    bishoprics={state.bishoprics}
-                    cardinals={state.cardinals}
-                    pope={state.pope}
-                    king={state.king}
-                    queen={state.queen}
-                    queenDowager={state.queenDowager}
-                    excommunicated={state.excommunicated}
-                    marriages={state.marriages}
                     scores={state.scores}
                     victory={state.victory}
                     simulationRequest={simulationRequest}
@@ -894,18 +881,12 @@ function AppContent() {
         </div>
       )}
       {state?.finished && (
-        <ChronicleDialog
+        <GameChronicleDialog
+          state={state}
+          winner={state.winner}
+          cacheKey={`${gameId}:${selectedPlayer}`}
           open={chronicleOpen}
           onOpenChange={setChronicleOpen}
-          players={state.players}
-          crowned={
-            state.winners?.length ? state.winners : state.winner ? [state.winner] : []
-          }
-          finished
-          winners={state.winners}
-          minorWinner={state.minorWinner}
-          victory={state.victory}
-          scores={state.scores}
           latestReportIndex={reportSummaries.at(-1)?.index ?? null}
           viewer={selectedPlayer}
           loadChronicle={async (signal) => {
@@ -917,29 +898,11 @@ function AppContent() {
             return (await response.json()) as Chronicle
           }}
           territoryName={(id) => map?.territories.find((item) => item.id === id)?.name}
-          lineage={{
-            nobles: state.nobles,
-            deceased: state.deceased,
-            fiefs: state.fiefs,
-            bishoprics: state.bishoprics,
-            cardinals: state.cardinals,
-            pope: state.pope,
-            king: state.king,
-            queen: state.queen,
-            queenDowager: state.queenDowager,
-            excommunicated: state.excommunicated,
-            marriages: state.marriages,
-            claims: state.claims,
-          }}
-          onViewMap={() => {
-            setChronicleOpen(false)
+          onShowMap={() => {
             setSelectedId(null)
             setActivePanel(desktop ? 'orders' : 'map')
           }}
-          onOpenReport={(index) => {
-            setChronicleOpen(false)
-            void loadReport(index)
-          }}
+          onShowReport={(index) => void loadReport(index)}
         />
       )}
 

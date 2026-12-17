@@ -40,6 +40,61 @@ describe('useChronicle', () => {
     expect(load).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps the chronicle read under a cache key across closings and openings', async () => {
+    const load = vi.fn(() => Promise.resolve(chronicle))
+    const { result, rerender } = renderHook(
+      ({ open }) => useChronicle(open, load, 'game:P1'),
+      { initialProps: { open: true } },
+    )
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+
+    rerender({ open: false })
+    expect(result.current.status).toBe('idle')
+    rerender({ open: true })
+    expect(result.current.status).toBe('ready')
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads again when the cache key changes', async () => {
+    const load = vi.fn(() => Promise.resolve(chronicle))
+    const { result, rerender } = renderHook(
+      ({ cacheKey }) => useChronicle(true, load, cacheKey),
+      { initialProps: { cacheKey: 'game:P1' } },
+    )
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    rerender({ cacheKey: 'game:P2' })
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads again after a failure even under a cache key', async () => {
+    const load = vi
+      .fn<() => Promise<Chronicle>>()
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValue(chronicle)
+    const { result, rerender } = renderHook(
+      ({ open }) => useChronicle(open, load, 'game:P1'),
+      { initialProps: { open: true } },
+    )
+    await waitFor(() => expect(result.current.status).toBe('error'))
+    rerender({ open: false })
+    rerender({ open: true })
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not keep a chronicle read without a cache key', async () => {
+    const load = vi.fn(() => Promise.resolve(chronicle))
+    const { result, rerender } = renderHook(
+      ({ cacheKey }: { cacheKey?: string }) => useChronicle(true, load, cacheKey),
+      { initialProps: {} as { cacheKey?: string } },
+    )
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    rerender({ cacheKey: 'game:P1' })
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2))
+  })
+
   it('reports a failure and retries', async () => {
     const load = vi
       .fn<() => Promise<Chronicle>>()

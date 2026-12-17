@@ -1021,6 +1021,7 @@ func (s *FirestoreStore) commitResolution(ctx context.Context, claim resolutionC
 		game.Revision = canonical.Revision
 		game.SubmittedUIDs = []string{}
 		game.DraftUIDs = nil
+		game.ReportHeaders = append(game.ReportHeaders, report.Header)
 		// Sealing, by the house or by the host's resolution, locks the house name.
 		for index := range game.Players {
 			if _, ok := sealed[models.PlayerID(game.Players[index].ID)]; ok {
