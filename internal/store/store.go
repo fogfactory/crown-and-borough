@@ -513,6 +513,9 @@ type ChronicleMeta struct {
 // ChronicleState is every field of the game state the chronicle reads, once
 // the game is finished: the single place to extend when it reads more.
 type ChronicleState struct {
+	// Nobles are the living nobles at the end of the game: the chronicle reads
+	// their sex (the reports do not carry it).
+	Nobles        []models.Noble        `json:"nobles"`
 	RemovedNobles []models.RemovedNoble `json:"removedNobles"`
 	Regions       []models.Region       `json:"regions"`
 }
@@ -520,6 +523,7 @@ type ChronicleState struct {
 // ChronicleStateOf extracts the ChronicleState of a state.
 func ChronicleStateOf(state *models.GameState) ChronicleState {
 	return ChronicleState{
+		Nobles:        slices.Clone(state.Nobles),
 		RemovedNobles: slices.Clone(state.RemovedNobles),
 		Regions:       slices.Clone(state.Regions),
 	}

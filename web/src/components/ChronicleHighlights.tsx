@@ -43,16 +43,17 @@ import {
   groupHighlights,
   headerOfTurn,
   HIGHLIGHT_KINDS,
-  NEW_VILLAGE_REASONS,
   type CitationNames,
 } from '@/lib/chronicle'
 import type {
   Chronicle,
   ChronicleAward,
   ChronicleAwardKind,
+  ChronicleEvent,
   ChronicleHighlight,
   ChronicleHighlightKind,
   ChronicleLaureate,
+  ChronicleUnion,
   Player,
 } from '@/types'
 
@@ -216,6 +217,324 @@ function laureateName(laureate: ChronicleLaureate, names: ChronicleNames): strin
   return laureate.nobleName ?? names.noble(laureate.noble)
 }
 
+type Translate = ReturnType<typeof useLanguage>['t']
+
+const DEATH_CAUSES = new Set([
+  'assassination',
+  'sacrifice',
+  'slaughter',
+  'execution',
+  'famine',
+  'revolt',
+  'martyr',
+  'natural',
+])
+const DEATH_CAUSES_WITH_AUTHOR = new Set(['assassination', 'slaughter', 'execution'])
+
+/** The death cause of a highlight or award, in words; empty when it is unknown. */
+function causeWord(t: Translate, cause: unknown): string {
+  return typeof cause === 'string' && DEATH_CAUSES.has(cause)
+    ? t(`chronicle.cause.${cause}` as MessageKey)
+    : ''
+}
+
+/** The office an election fills (king, pope or bishop). */
+function officeWord(t: Translate, election: unknown): string {
+  return election === 'king' || election === 'pope' || election === 'bishop'
+    ? t(`chronicle.office.${election}`)
+    : ''
+}
+
+function eventsOf(award: ChronicleAward): ChronicleEvent[] {
+  const events = award.data?.events
+  return Array.isArray(events) ? (events as ChronicleEvent[]) : []
+}
+
+function unionsOf(award: ChronicleAward): ChronicleUnion[] {
+  const unions = award.data?.marriages
+  return Array.isArray(unions) ? (unions as ChronicleUnion[]) : []
+}
+
+function housesWord(
+  houses: readonly string[] | undefined,
+  names: ChronicleNames,
+): string {
+  return (houses ?? []).map((house) => names.house(house)).join(', ')
+}
+
+/** The houses against which a house fought: the other houses of the combat. */
+function opponentsOf(event: ChronicleEvent, names: ChronicleNames): string {
+  const others = (event.houses ?? []).filter((house) => house !== event.winner)
+  return housesWord(others.length > 0 ? others : event.houses, names)
+}
+
+/** Whether the winner of the combat attacked or defended. */
+function modeOf(t: Translate, event: ChronicleEvent): string {
+  return t(
+    event.winner !== undefined && (event.attackers ?? []).includes(event.winner)
+      ? 'chronicle.event.mode.attack'
+      : 'chronicle.event.mode.defense',
+  )
+}
+
+/** The first title or combat that made a noble rise, in words. */
+function featWord(t: Translate, feat: ChronicleEvent, names: ChronicleNames): string {
+  const when = chronicleWhen(t, feat.header)
+  const territory = names.territory(feat.territory)
+  if (feat.kind !== 'title') {
+    return t('chronicle.feat.victory', {
+      territory,
+      opponents: opponentsOf(feat, names),
+      when,
+    })
+  }
+  const source = feat.source ?? 'assignment'
+  let title = t('chronicle.feat.titleUnknown')
+  if (source === 'election') {
+    if (feat.title === 'king' || feat.title === 'pope' || feat.title === 'bishop')
+      title = t(`chronicle.office.${feat.title}`)
+  } else if (feat.title !== undefined && feat.title !== '') {
+    title = t('chronicle.feat.titleOf', {
+      title: t(`fief.title.${feat.title}` as MessageKey),
+    })
+  }
+  return t(`chronicle.feat.title.${source}`, { title, territory, when })
+}
+
+/** How a noble died: the cause, where and by which house, as far as known. */
+function deathWord(t: Translate, award: ChronicleAward, names: ChronicleNames): string {
+  const { cause, territory, by } = award.data ?? {}
+  let word = causeWord(t, cause)
+  if (typeof territory === 'string') {
+    word += t('chronicle.deathPlace', { territory: names.territory(territory) })
+  }
+  if (
+    typeof by === 'string' &&
+    typeof cause === 'string' &&
+    DEATH_CAUSES_WITH_AUTHOR.has(cause)
+  ) {
+    word += t(`chronicle.deathBy.${cause}` as MessageKey, { house: names.house(by) })
+  }
+  return word
+}
+
+/** The values the citation of an award takes from its data (the exact facts). */
+function citationExtras(
+  t: Translate,
+  award: ChronicleAward,
+  chronicle: Chronicle,
+  names: ChronicleNames,
+): Record<string, string | number> {
+  const data = award.data ?? {}
+  switch (award.kind) {
+    case 'sword_of_honor': {
+      const last = eventsOf(award).at(-1)
+      return last
+        ? {
+            territory: names.territory(last.territory),
+            opponents: opponentsOf(last, names),
+          }
+        : {}
+    }
+    case 'rising_star': {
+      const feat = data.feat as ChronicleEvent | undefined
+      return feat ? { feat: featWord(t, feat, names) } : {}
+    }
+    case 'last_breath':
+      return { death: deathWord(t, award, names) }
+    case 'wandering_banner':
+      return {
+        ending:
+          award.laureate.player !== undefined
+            ? t('chronicle.banner.held', { house: names.house(award.laureate.player) })
+            : t('chronicle.banner.free'),
+      }
+    case 'masked_lady': {
+      const dignities = Array.isArray(data.dignities) ? (data.dignities as string[]) : []
+      const end =
+        data.end === 'revealed' || data.end === 'death' ? data.end : 'end_of_game'
+      const until =
+        typeof data.until === 'number' ? headerOfTurn(chronicle, data.until) : null
+      return {
+        dignity: dignities
+          .map((dignity) => t(`dignity.${dignity}` as MessageKey))
+          .join(', '),
+        end: t(`chronicle.maskEnd.${end}`, {
+          when: until ? chronicleWhen(t, until) : '?',
+        }),
+      }
+    }
+    default:
+      return {}
+  }
+}
+
+/** The facts listed under an award: one sentence and one turn each. */
+interface Feat {
+  key: string
+  turn: number
+  text: string
+}
+
+function awardFeats(t: Translate, award: ChronicleAward, names: ChronicleNames): Feat[] {
+  if (award.kind === 'gallant') {
+    return unionsOf(award).map((union, index) => ({
+      key: `${union.turn}-${union.spouse}-${index}`,
+      turn: union.turn,
+      text: t('chronicle.event.union', {
+        when: chronicleWhen(t, union.header),
+        spouse: union.spouseName ?? names.noble(union.spouse),
+        house: names.house(union.house),
+        end: t(`chronicle.union.${union.end}`, {
+          until: union.endHeader ? chronicleWhen(t, union.endHeader) : '',
+        }),
+      }),
+    }))
+  }
+  return eventsOf(award).map((event, index) => {
+    const when = chronicleWhen(t, event.header)
+    const territory = names.territory(event.territory)
+    let text: string
+    if (event.kind === 'handover') {
+      const how = t(`chronicle.handover.reason.${event.reason ?? 'army'}` as MessageKey)
+      const scope =
+        event.from === undefined
+          ? 'handover_from_free'
+          : event.to === undefined
+            ? 'handover_to_free'
+            : 'handover'
+      text = t(`chronicle.event.${scope}` as MessageKey, {
+        when,
+        territory,
+        from: names.house(event.from),
+        to: names.house(event.to),
+        how,
+      })
+    } else if (event.kind === 'occupation') {
+      text = t('chronicle.event.occupation', {
+        when,
+        territory,
+        from: names.house(event.from),
+        to: names.house(event.to),
+      })
+    } else if (event.kind === 'calamity') {
+      const calamity = event.calamity ?? 'bad_weather'
+      text = t('chronicle.event.calamity', {
+        when,
+        calamity: t(`chronicle.highlight.calamity.${calamity}` as MessageKey, {
+          territory,
+        }),
+      })
+    } else if (event.kind === 'election') {
+      const voices = event.voices ?? 0
+      text = t(
+        voices === 1 ? 'chronicle.event.election_one' : 'chronicle.event.election',
+        {
+          when,
+          office: officeWord(t, event.office),
+          seat:
+            event.territory !== undefined ? t('chronicle.event.seat', { territory }) : '',
+          candidate: event.candidateName ?? names.noble(event.nobles?.[0]),
+          winner: names.house(event.winner),
+          house: names.house(award.laureate.player),
+          voices,
+        },
+      )
+    } else if (event.kind === 'victory') {
+      text = t('chronicle.event.victory', {
+        when,
+        territory,
+        opponents: opponentsOf(event, names),
+        mode: modeOf(t, event),
+      })
+    } else {
+      const assault = award.kind === 'unbreached_rampart'
+      const scope = assault ? 'assault' : 'combat'
+      const ending =
+        event.winner !== undefined
+          ? 'winner'
+          : event.outcome === 'standoff'
+            ? 'standoff'
+            : 'holds'
+      text = t(`chronicle.event.${scope}.${ending}` as MessageKey, {
+        when,
+        territory,
+        houses: housesWord(event.houses, names),
+        attackers: housesWord(event.attackers, names),
+        winner: names.house(event.winner),
+        mode: modeOf(t, event),
+      })
+    }
+    return { key: `${event.turn}-${event.territory}-${index}`, turn: event.turn, text }
+  })
+}
+
+/** The collapsible list of the feats behind an award, each with its dated link. */
+function AwardFeats({
+  award,
+  feats,
+  onOpenReport,
+}: {
+  award: ChronicleAward
+  feats: Feat[]
+  onOpenReport?: (index: number) => void
+}) {
+  const { t } = useLanguage()
+  if (feats.length === 0) return null
+  const summaryKey = {
+    gallant: 'chronicle.unions.summary',
+    wandering_banner: 'chronicle.handovers.summary',
+    cursed_fief: 'chronicle.ills.summary',
+  } as const
+  const summary =
+    award.kind === 'kingmaker'
+      ? t(
+          feats.length === 1
+            ? 'chronicle.elections.summary_one'
+            : 'chronicle.elections.summary',
+          { count: feats.length },
+        )
+      : award.kind === 'gallant' ||
+          award.kind === 'wandering_banner' ||
+          award.kind === 'cursed_fief'
+        ? t(summaryKey[award.kind], { count: feats.length })
+        : t(
+            feats.length === 1
+              ? 'chronicle.events.summary_one'
+              : 'chronicle.events.summary',
+            { count: feats.length },
+          )
+  return (
+    <details data-chronicle-feats className="group mt-3 border-t border-line/60 pt-2">
+      <summary className="cursor-pointer rounded text-2xs font-semibold uppercase tracking-[0.15em] text-ink-500 hover:text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass-700">
+        {summary}
+      </summary>
+      <ul className="mt-2 space-y-1.5">
+        {feats.map((feat) => (
+          <li
+            key={feat.key}
+            data-chronicle-feat
+            className="flex items-center gap-2 text-xs text-ink-700"
+          >
+            <span className="min-w-0 flex-1">{feat.text}</span>
+            {onOpenReport && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label={`${t('chronicle.rereadTurn')} (${feat.text})`}
+                onClick={() => onOpenReport(feat.turn)}
+              >
+                {t('chronicle.rereadTurn')}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
 function AwardCard({
   award,
   chronicle,
@@ -264,7 +583,9 @@ function AwardCard({
             />
           </svg>
           <h4 className="relative font-display text-sm font-semibold uppercase tracking-wide text-ink-900">
-            {t(`chronicle.award.${award.kind}.name`)}
+            {award.kind === 'gallant' && award.laureate.sex === 'female'
+              ? t('chronicle.award.gallant.name_female')
+              : t(`chronicle.award.${award.kind}.name`)}
           </h4>
         </div>
       </div>
@@ -272,8 +593,19 @@ function AwardCard({
         <Laureate award={award} players={players} names={names} />
       </div>
       <p className="mt-2 font-display text-sm italic text-ink-700">
-        {awardCitation(t, award, header, citationNames)}
+        {awardCitation(
+          t,
+          award,
+          header,
+          citationNames,
+          citationExtras(t, award, chronicle, names),
+        )}
       </p>
+      <AwardFeats
+        award={award}
+        feats={awardFeats(t, award, names)}
+        onOpenReport={onOpenReport}
+      />
       {award.category === 'personage' && (award.runnersUp?.length ?? 0) > 0 && (
         <div className="mt-3 border-t border-line/60 pt-2">
           <p className="text-2xs font-semibold uppercase tracking-[0.15em] text-ink-500">
@@ -394,15 +726,25 @@ function highlightKey(highlight: ChronicleHighlight, nobles: number): MessageKey
         ? 'chronicle.highlight.election_none'
         : 'chronicle.highlight.election'
     case 'calamity':
-      return `chronicle.highlight.calamity.${calamityKind(highlight)}`
+      return `chronicle.highlight.calamity.${calamityKind(highlight)}${highlight.players.length > 0 ? '_houses' : ''}` as MessageKey
+    case 'execution':
+      return data.reason === 'trial' || data.reason === 'justice'
+        ? (`chronicle.highlight.execution_${data.reason}` as MessageKey)
+        : 'chronicle.highlight.execution'
+    case 'battle':
+      return typeof data.winner === 'string'
+        ? 'chronicle.highlight.battle_winner'
+        : 'chronicle.highlight.battle'
+    case 'death':
+      return DEATH_CAUSES.has(String(data.cause))
+        ? 'chronicle.highlight.death_cause'
+        : 'chronicle.highlight.death'
     case 'dignity':
       return data.revealed === true
         ? 'chronicle.highlight.dignity_revealed'
         : 'chronicle.highlight.dignity'
-    case 'prosperity': {
-      const reason = String(data.reason)
-      return `chronicle.highlight.prosperity.${NEW_VILLAGE_REASONS.includes(reason) ? 'founded' : reason.replace('prosperity_', '')}` as MessageKey
-    }
+    case 'prosperity':
+      return 'chronicle.highlight.prosperity.founded'
     case 'troop_loss': {
       const cause =
         data.cause === 'slaughter' || data.cause === 'plague' ? data.cause : 'sacrifice'
@@ -432,6 +774,11 @@ export function highlightText(
       .join(', '),
     territory: names.territory(highlight.territory),
     dignity: highlightDignity(t, highlight),
+    cause: causeWord(t, highlight.data?.cause),
+    office: officeWord(t, highlight.data?.election),
+    winner: names.house(
+      typeof highlight.data?.winner === 'string' ? highlight.data.winner : undefined,
+    ),
     troops: typeof troops === 'number' ? troops : 0,
   })
 }

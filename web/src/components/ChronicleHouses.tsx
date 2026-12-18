@@ -1,3 +1,12 @@
+import {
+  IconArrowsMaximize,
+  IconArrowsMinimize,
+  IconChevronLeft,
+  IconChevronRight,
+  IconZoomIn,
+  IconZoomOut,
+  IconZoomReset,
+} from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { ShieldIcon } from '@/components/ArmsIcons'
@@ -10,7 +19,6 @@ import {
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey } from '@/i18n/messages'
 import {
-  allianceBands,
   chartLabels,
   CHRONICLE_METRICS,
   chronicleWhen,
@@ -29,6 +37,7 @@ import {
   type LabelOverflow,
   type LabelSlot,
   METRIC_LABEL_CATEGORIES,
+  metricBands,
   metricValue,
   niceMax,
   type Point,
@@ -39,16 +48,26 @@ import {
   type ChronicleMetric,
 } from '@/lib/chronicle'
 import { playerArms } from '@/lib/heraldry'
+import { useElementSize } from '@/lib/use-element-size'
 import type { Chronicle, ChronicleStats, Player } from '@/types'
 
-const WIDTH = 720
-const HEIGHT = 360
+/** Size before the chart is laid out (and in tests), and the bounds of the one it takes. */
+const DEFAULT_WIDTH = 720
+const DEFAULT_HEIGHT = 360
+const MIN_WIDTH = 300
+const MIN_HEIGHT = 240
+const MAX_HEIGHT = 400
+/** Room the label of a turn needs on the x axis. */
+const AXIS_LABEL_SPACE = 36
 /** The right margin holds the crests at the end of the curves. */
 const PLOT = { left: 44, right: 46, top: 44, bottom: 34 }
 /** Cartouches: height of one, gap between two of a stack, width of a shield, of a character. */
 const CART_H = 16
 const CART_GAP = 3
 const SHIELD_W = 9
+/** Most shields in a cartouche; the others fold into a "+N" of this width. */
+const MAX_SHIELDS = 2
+const EXTRA_W = 14
 const CHAR_W = 5.5
 /** Crests at the end of the curves: size of one and gap between two of a column. */
 const CREST_W = 12
@@ -189,6 +208,8 @@ function HousesChart({
   labels,
   eventLabels,
   onView,
+  toolbar,
+  fill = false,
 }: {
   chronicle: Chronicle
   players: Player[]
@@ -200,17 +221,29 @@ function HousesChart({
   labels: ChartLabel[]
   /** The events the reader keeps, drawn or not, for the list read by screen readers. */
   eventLabels: ChartLabel[]
+  /** Drawn right under the chart, between its x axis and its legend. */
+  toolbar?: React.ReactNode
+  /** The chart takes all the room of its parent (full screen) instead of a width-driven height. */
+  fill?: boolean
 }) {
   const { t } = useLanguage()
   const [hover, setHover] = useState<number | null>(null)
   // The brush being dragged, in viewBox abscissas.
   const [brush, setBrush] = useState<[number, number] | null>(null)
   const svgRef = useRef<SVGSVGElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
+  // The chart is drawn at its real size in pixels, so fonts, strokes, crests and
+  // cartouches keep their size whatever the room: a bigger area shows more room.
+  const measured = useElementSize(boxRef)
+  const WIDTH = Math.max(Math.round(measured.width) || DEFAULT_WIDTH, MIN_WIDTH)
+  const HEIGHT = fill
+    ? Math.max(Math.round(measured.height) || DEFAULT_HEIGHT, MIN_HEIGHT)
+    : Math.min(Math.max(Math.round(WIDTH / 2), MIN_HEIGHT), MAX_HEIGHT)
   const { turns } = chronicle
   const houses = chronicle.players
     .map((id) => players.find((player) => player.id === id))
     .filter((player): player is Player => player !== undefined)
-  const bands = allianceBands(turns)
+  const bands = metricBands(turns, metric)
   const metricLabel = t(`chronicle.chart.metric.${metric}`)
   const colorOf = (id: string) =>
     players.find((player) => player.id === id)?.color ?? 'var(--color-ink-700)'
@@ -238,7 +271,7 @@ function HousesChart({
     turns.length > 1 ? PLOT.left + index * step : PLOT.left + plotWidth / 2
   const y = (value: number) => PLOT.top + plotHeight * (1 - value / top)
   const ticks = [0, 1, 2, 3, 4].map((tick) => (top * tick) / 4)
-  const labelEvery = Math.max(1, Math.ceil(turns.length / 12))
+  const labelEvery = Math.max(1, Math.ceil(AXIS_LABEL_SPACE / step))
 
   // The curves, as turn indexes and as points, for the runs, the crests and the
   // placement of the cartouches.
@@ -301,8 +334,19 @@ function HousesChart({
   const endX = x(lastTurn)
 
   const texts = new Map(labels.map((label) => [label, labelText(t, label, names)]))
+  const shieldsOf = (label: ChartLabel) => {
+    const known = label.players.flatMap((id) => {
+      const house = players.find((player) => player.id === id)
+      return house ? [house] : []
+    })
+    return { shown: known.slice(0, MAX_SHIELDS), extra: known.length - MAX_SHIELDS }
+  }
+  const shieldsWidth = (label: ChartLabel) => {
+    const { shown, extra } = shieldsOf(label)
+    return shown.length * (SHIELD_W + 2) + (extra > 0 ? EXTRA_W : 0)
+  }
   const cartWidth = (label: ChartLabel) =>
-    10 + label.players.length * (SHIELD_W + 2) + (texts.get(label)?.length ?? 0) * CHAR_W
+    10 + shieldsWidth(label) + (texts.get(label)?.length ?? 0) * CHAR_W
   const layout = placeLabels(
     labels,
     cartWidth,
@@ -352,7 +396,7 @@ function HousesChart({
     }
     svg.addEventListener('wheel', onWheel, { passive: false })
     return () => svg.removeEventListener('wheel', onWheel)
-  }, [onView, step, turnCount])
+  }, [onView, step, turnCount, WIDTH])
   const brushed = brush
     ? {
         from: turnAtX(Math.min(...brush), PLOT.left, step, turnCount),
@@ -369,6 +413,13 @@ function HousesChart({
   const hovered = hover === null ? null : turns[hover]
   const houseNames = (ids: readonly string[]) =>
     ids.map((id) => names.house(id)).join(', ')
+  /** The sentence of an event; a calamity also names the houses it hit. */
+  const eventSentence = (label: ChartLabel) => {
+    const sentence = highlightText(t, label.highlight, names)
+    return label.category === 'calamity' && label.players.length > 0
+      ? `${sentence} ${t('chronicle.labels.hit', { houses: houseNames(label.players) })}`
+      : sentence
+  }
   const crestOf = (key: string) => crests.find((crest) => crest.key === key)
 
   const crestIcon = (key: string, id: string, iconId: string, alliance: boolean) => {
@@ -402,437 +453,461 @@ function HousesChart({
   }
 
   return (
-    <div className="relative">
-      <svg
-        ref={svgRef}
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        role="img"
-        aria-label={t('chronicle.chart.label', { metric: metricLabel })}
-        data-chronicle-chart={metric}
-        className="h-auto max-h-[75vh] w-full select-none"
-        onMouseLeave={() => {
-          setHover(null)
-          setBrush(null)
-        }}
-        onMouseDown={(event) => {
-          if (!onView || event.button !== 0) return
-          if ((event.target as Element).closest('[data-chart-label],[data-chart-more]'))
-            return
-          const at = toView(event.clientX, event.clientY)
-          if (
-            at &&
-            at[0] >= PLOT.left &&
-            at[0] <= WIDTH - PLOT.right &&
-            at[1] >= PLOT.top &&
-            at[1] <= PLOT.top + plotHeight
-          ) {
-            setBrush([at[0], at[0]])
-          }
-        }}
-        onMouseMove={(event) => {
-          if (!brush) return
-          const at = toView(event.clientX, event.clientY)
-          if (at) setBrush([brush[0], at[0]])
-        }}
-        onMouseUp={() => {
-          if (brush && brushed && brushed.to > brushed.from) {
-            onView?.({ range: [brushed.from, brushed.to] })
-          }
-          setBrush(null)
-        }}
+    <div className={fill ? 'flex min-h-0 flex-1 flex-col' : undefined}>
+      <div
+        ref={boxRef}
+        className={fill ? 'relative min-h-0 flex-1 overflow-hidden' : 'relative'}
       >
-        {ticks.map((tick) => (
-          <g key={tick}>
-            <line
-              x1={PLOT.left}
-              x2={WIDTH - PLOT.right}
-              y1={y(tick)}
-              y2={y(tick)}
-              stroke="var(--color-line-soft)"
-              strokeWidth="1"
-            />
-            <text
-              x={PLOT.left - 6}
-              y={y(tick) + 3}
-              textAnchor="end"
-              fontSize="10"
-              fill="var(--color-ink-500)"
-            >
-              {Number.isInteger(tick) ? tick : tick.toFixed(1)}
-            </text>
-          </g>
-        ))}
-        {turns.map((turn, index) =>
-          index % labelEvery === 0 ? (
-            <text
-              key={turn.index}
-              x={x(index)}
-              y={HEIGHT - PLOT.bottom + 16}
-              textAnchor="middle"
-              fontSize="10"
-              fill="var(--color-ink-500)"
-            >
-              {turn.header.calendarTurn}
-            </text>
-          ) : null,
-        )}
-        {bands.map((band, bandIndex) => {
-          const left = Math.max(PLOT.left, x(band.from) - step / 2)
-          const right = Math.min(WIDTH - PLOT.right, x(band.to) + step / 2)
-          const row = bandIndex % 2
-          const shieldY = 4 + row * 20
-          const middle = (left + right) / 2
-          return (
-            <g
-              key={`${band.players.join('+')}-${band.from}`}
-              data-alliance-band={band.players.join('+')}
-            >
-              <title>
-                {t('chronicle.chart.alliance', { houses: houseNames(band.players) })}
-              </title>
-              <rect
-                x={left}
-                y={PLOT.top}
-                width={Math.max(right - left, 1)}
-                height={plotHeight}
-                fill="var(--color-brass-300)"
-                fillOpacity="0.28"
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          width={WIDTH}
+          height={HEIGHT}
+          role="img"
+          aria-label={t('chronicle.chart.label', { metric: metricLabel })}
+          data-chronicle-chart={metric}
+          className={`select-none ${fill ? 'absolute left-0 top-0' : 'block'}`}
+          onMouseLeave={() => {
+            setHover(null)
+            setBrush(null)
+          }}
+          onMouseDown={(event) => {
+            if (!onView || event.button !== 0) return
+            if ((event.target as Element).closest('[data-chart-label],[data-chart-more]'))
+              return
+            const at = toView(event.clientX, event.clientY)
+            if (
+              at &&
+              at[0] >= PLOT.left &&
+              at[0] <= WIDTH - PLOT.right &&
+              at[1] >= PLOT.top &&
+              at[1] <= PLOT.top + plotHeight
+            ) {
+              setBrush([at[0], at[0]])
+            }
+          }}
+          onMouseMove={(event) => {
+            if (!brush) return
+            const at = toView(event.clientX, event.clientY)
+            if (at) setBrush([brush[0], at[0]])
+          }}
+          onMouseUp={() => {
+            if (brush && brushed && brushed.to > brushed.from) {
+              onView?.({ range: [brushed.from, brushed.to] })
+            }
+            setBrush(null)
+          }}
+        >
+          {ticks.map((tick) => (
+            <g key={tick}>
+              <line
+                x1={PLOT.left}
+                x2={WIDTH - PLOT.right}
+                y1={y(tick)}
+                y2={y(tick)}
+                stroke="var(--color-line-soft)"
+                strokeWidth="1"
               />
-              {band.players.map((id, side) => {
-                const house = players.find((player) => player.id === id)
-                return house ? (
+              <text
+                x={PLOT.left - 6}
+                y={y(tick) + 3}
+                textAnchor="end"
+                fontSize="10"
+                fill="var(--color-ink-500)"
+              >
+                {Number.isInteger(tick) ? tick : tick.toFixed(1)}
+              </text>
+            </g>
+          ))}
+          {turns.map((turn, index) =>
+            index % labelEvery === 0 ? (
+              <text
+                key={turn.index}
+                x={x(index)}
+                y={HEIGHT - PLOT.bottom + 16}
+                textAnchor="middle"
+                fontSize="10"
+                fill="var(--color-ink-500)"
+              >
+                {turn.header.calendarTurn}
+              </text>
+            ) : null,
+          )}
+          {bands.map((band, bandIndex) => {
+            const left = Math.max(PLOT.left, x(band.from) - step / 2)
+            const right = Math.min(WIDTH - PLOT.right, x(band.to) + step / 2)
+            const row = bandIndex % 2
+            const shieldY = 4 + row * 20
+            const middle = (left + right) / 2
+            return (
+              <g
+                key={`${band.players.join('+')}-${band.from}`}
+                data-alliance-band={band.players.join('+')}
+              >
+                <title>
+                  {t('chronicle.chart.alliance', { houses: houseNames(band.players) })}
+                </title>
+                <rect
+                  x={left}
+                  y={PLOT.top}
+                  width={Math.max(right - left, 1)}
+                  height={plotHeight}
+                  fill="var(--color-brass-300)"
+                  fillOpacity="0.28"
+                />
+                {band.players.map((id, side) => {
+                  const house = players.find((player) => player.id === id)
+                  return house ? (
+                    <svg
+                      key={id}
+                      x={middle + (side === 0 ? -13 : 1)}
+                      y={shieldY}
+                      width="12"
+                      height="16"
+                    >
+                      <ShieldIcon
+                        id={`chronicle-band-${bandIndex}-${id}`}
+                        arms={playerArms(house)}
+                        className="size-full"
+                      />
+                    </svg>
+                  ) : null
+                })}
+              </g>
+            )
+          })}
+          {barPositions.map((position) => (
+            <line
+              key={`bar-${position}`}
+              data-chart-bar={position}
+              x1={x(position)}
+              x2={x(position)}
+              y1={PLOT.top}
+              y2={PLOT.top + plotHeight}
+              stroke="var(--color-brass-700)"
+              strokeOpacity={hover === position ? 0.85 : 0.4}
+              strokeWidth={hover === position ? 1.6 : 1}
+            />
+          ))}
+          {sums.map(({ band, points }, sumIndex) => (
+            <AlternatingLine
+              key={`sum-${sumIndex}`}
+              data-alliance-sum={band.players.join('+')}
+              points={asPoints(points)}
+              colors={[
+                colorOf(band.players[0]),
+                colorOf(band.players[1] ?? band.players[0]),
+              ]}
+              width={2.2}
+            />
+          ))}
+          {series.map(({ house, runs }) => (
+            <g key={house.id} data-series={house.id}>
+              {runs.map((run, runIndex) => (
+                <polyline
+                  key={runIndex}
+                  data-allied={run.allied ? 'true' : undefined}
+                  points={asPoints(run.points)}
+                  fill="none"
+                  stroke={house.color}
+                  strokeWidth={run.allied ? 2.4 : 2}
+                  strokeLinejoin="round"
+                  strokeLinecap={run.allied ? 'round' : 'butt'}
+                  strokeDasharray={run.allied ? ALLIED_DASH : undefined}
+                />
+              ))}
+            </g>
+          ))}
+          {series.flatMap(({ house, last }) =>
+            last === null
+              ? []
+              : [
+                  crestIcon(
+                    `house:${house.id}`,
+                    house.id,
+                    `chronicle-end-${metric}-${house.id}`,
+                    false,
+                  ),
+                ],
+          )}
+          {sums.flatMap(({ band, bandIndex }) =>
+            band.to === lastTurn
+              ? band.players.map((id) =>
+                  crestIcon(
+                    `ally:${bandIndex}:${id}`,
+                    id,
+                    `chronicle-end-${metric}-ally-${bandIndex}-${id}`,
+                    true,
+                  ),
+                )
+              : [],
+          )}
+          {hover !== null && (
+            <line
+              x1={x(hover)}
+              x2={x(hover)}
+              y1={PLOT.top}
+              y2={PLOT.top + plotHeight}
+              stroke="var(--color-ink-700)"
+              strokeWidth="1"
+              strokeDasharray="2 3"
+            />
+          )}
+          {brush && brushed && (
+            <rect
+              data-chart-brush={`${brushed.from}-${brushed.to}`}
+              x={Math.min(...brush)}
+              y={PLOT.top}
+              width={Math.abs(brush[1] - brush[0])}
+              height={plotHeight}
+              fill="var(--color-brass-700)"
+              fillOpacity="0.15"
+              stroke="var(--color-brass-700)"
+              strokeDasharray="3 2"
+              pointerEvents="none"
+            />
+          )}
+          {turns.map((turn, index) => (
+            <rect
+              key={turn.index}
+              data-chronicle-column={index}
+              x={x(index) - (turns.length > 1 ? step / 2 : plotWidth / 2)}
+              y={PLOT.top}
+              width={turns.length > 1 ? step : plotWidth}
+              height={plotHeight}
+              fill="transparent"
+              tabIndex={0}
+              aria-label={`${t('chronicle.chart.turn', { turn: turn.header.calendarTurn })}: ${houses
+                .map(
+                  (house) =>
+                    `${names.house(house.id)} ${valueOf(index, house.id) ?? '—'}`,
+                )
+                .join(', ')}`}
+              onMouseEnter={() => setHover(index)}
+              onFocus={() => setHover(index)}
+              onBlur={() => setHover(null)}
+            />
+          ))}
+          {barPositions.map((position) => (
+            <line
+              key={`bar-hit-${position}`}
+              x1={x(position)}
+              x2={x(position)}
+              y1={PLOT.top}
+              y2={PLOT.top + plotHeight}
+              stroke="transparent"
+              strokeWidth="9"
+              onMouseEnter={() => setHover(position)}
+            />
+          ))}
+          {[
+            ...layout.slots.filter((slot) => slot.label.position !== hover),
+            ...layout.overflow.filter((more) => more.position !== hover),
+            ...layout.slots.filter((slot) => slot.label.position === hover),
+            ...layout.overflow.filter((more) => more.position === hover),
+          ].map((item, itemIndex) => {
+            const position = itemPosition(item)
+            const raised = position === hover
+            const itemTop = item.top
+            const width = item.end - item.start
+            const notch = 2.5
+            const bar = x(position)
+            const points = [
+              [item.start, itemTop],
+              [item.end, itemTop],
+              [item.end - notch, itemTop + CART_H / 2],
+              [item.end, itemTop + CART_H],
+              [item.start, itemTop + CART_H],
+              [item.start + notch, itemTop + CART_H / 2],
+            ]
+              .map((point) => point.join(','))
+              .join(' ')
+            const isMore = 'labels' in item
+            const label = isMore ? null : item.label
+            const detail = label ? eventSentence(label) : ''
+            const count = isMore ? item.labels.length : 0
+            const moreName = t(
+              count === 1 ? 'chronicle.labels.moreFor_one' : 'chronicle.labels.moreFor',
+              { count },
+            )
+            const { shown: shields, extra } = label
+              ? shieldsOf(label)
+              : { shown: [], extra: 0 }
+            return (
+              <g
+                key={`cart-${position}-${itemIndex}`}
+                {...(label
+                  ? {
+                      'data-chart-label': label.category,
+                      'data-chart-label-houses': label.players.join(' '),
+                      role: 'img',
+                      'aria-label': `${chronicleWhen(t, label.highlight.header)}: ${detail}`,
+                    }
+                  : {
+                      'data-chart-more': position,
+                      role: 'button',
+                      'aria-label': moreName,
+                    })}
+                tabIndex={0}
+                className={isMore ? 'cursor-pointer' : undefined}
+                onMouseEnter={() => setHover(position)}
+                onFocus={() => setHover(position)}
+                onClick={isMore ? () => setHover(position) : undefined}
+                onKeyDown={
+                  isMore
+                    ? (event) => {
+                        if (event.key === 'Enter' || event.key === ' ') setHover(position)
+                      }
+                    : undefined
+                }
+              >
+                <title>{label ? detail : moreName}</title>
+                <line
+                  x1={bar}
+                  x2={item.side === 'right' ? item.start : item.end}
+                  y1={itemTop + CART_H / 2}
+                  y2={itemTop + CART_H / 2}
+                  stroke="var(--color-brass-700)"
+                  strokeWidth="1"
+                />
+                <polygon
+                  points={points}
+                  fill="var(--color-paper-100)"
+                  stroke="var(--color-brass-700)"
+                  strokeWidth={raised ? 1.6 : 1}
+                />
+                <polygon
+                  points={points}
+                  fill="var(--color-brass-300)"
+                  fillOpacity="0.4"
+                />
+                <rect
+                  x={item.start + 4}
+                  y={itemTop + 2}
+                  width={Math.max(width - 8, 1)}
+                  height={CART_H - 4}
+                  fill="none"
+                  stroke="var(--color-brass-700)"
+                  strokeOpacity="0.5"
+                  strokeWidth="0.5"
+                  strokeDasharray="1 1"
+                />
+                {shields.map((house, shieldIndex) => (
                   <svg
-                    key={id}
-                    x={middle + (side === 0 ? -13 : 1)}
-                    y={shieldY}
-                    width="12"
-                    height="16"
+                    key={house.id}
+                    x={item.start + 6 + shieldIndex * (SHIELD_W + 2)}
+                    y={itemTop + 2}
+                    width={SHIELD_W}
+                    height={CART_H - 4}
                   >
                     <ShieldIcon
-                      id={`chronicle-band-${bandIndex}-${id}`}
+                      id={`chronicle-cart-${metric}-${position}-${itemIndex}-${house.id}`}
                       arms={playerArms(house)}
                       className="size-full"
                     />
                   </svg>
-                ) : null
-              })}
-            </g>
-          )
-        })}
-        {barPositions.map((position) => (
-          <line
-            key={`bar-${position}`}
-            data-chart-bar={position}
-            x1={x(position)}
-            x2={x(position)}
-            y1={PLOT.top}
-            y2={PLOT.top + plotHeight}
-            stroke="var(--color-brass-700)"
-            strokeOpacity={hover === position ? 0.85 : 0.4}
-            strokeWidth={hover === position ? 1.6 : 1}
-          />
-        ))}
-        {sums.map(({ band, points }, sumIndex) => (
-          <AlternatingLine
-            key={`sum-${sumIndex}`}
-            data-alliance-sum={band.players.join('+')}
-            points={asPoints(points)}
-            colors={[
-              colorOf(band.players[0]),
-              colorOf(band.players[1] ?? band.players[0]),
-            ]}
-            width={2.2}
-          />
-        ))}
-        {series.map(({ house, runs }) => (
-          <g key={house.id} data-series={house.id}>
-            {runs.map((run, runIndex) => (
-              <polyline
-                key={runIndex}
-                data-allied={run.allied ? 'true' : undefined}
-                points={asPoints(run.points)}
-                fill="none"
-                stroke={house.color}
-                strokeWidth={run.allied ? 2.4 : 2}
-                strokeLinejoin="round"
-                strokeLinecap={run.allied ? 'round' : 'butt'}
-                strokeDasharray={run.allied ? ALLIED_DASH : undefined}
-              />
-            ))}
-          </g>
-        ))}
-        {series.flatMap(({ house, last }) =>
-          last === null
-            ? []
-            : [
-                crestIcon(
-                  `house:${house.id}`,
-                  house.id,
-                  `chronicle-end-${metric}-${house.id}`,
-                  false,
-                ),
-              ],
-        )}
-        {sums.flatMap(({ band, bandIndex }) =>
-          band.to === lastTurn
-            ? band.players.map((id) =>
-                crestIcon(
-                  `ally:${bandIndex}:${id}`,
-                  id,
-                  `chronicle-end-${metric}-ally-${bandIndex}-${id}`,
-                  true,
-                ),
-              )
-            : [],
-        )}
-        {hover !== null && (
-          <line
-            x1={x(hover)}
-            x2={x(hover)}
-            y1={PLOT.top}
-            y2={PLOT.top + plotHeight}
-            stroke="var(--color-ink-700)"
-            strokeWidth="1"
-            strokeDasharray="2 3"
-          />
-        )}
-        {brush && brushed && (
-          <rect
-            data-chart-brush={`${brushed.from}-${brushed.to}`}
-            x={Math.min(...brush)}
-            y={PLOT.top}
-            width={Math.abs(brush[1] - brush[0])}
-            height={plotHeight}
-            fill="var(--color-brass-700)"
-            fillOpacity="0.15"
-            stroke="var(--color-brass-700)"
-            strokeDasharray="3 2"
-            pointerEvents="none"
-          />
-        )}
-        {turns.map((turn, index) => (
-          <rect
-            key={turn.index}
-            data-chronicle-column={index}
-            x={x(index) - (turns.length > 1 ? step / 2 : plotWidth / 2)}
-            y={PLOT.top}
-            width={turns.length > 1 ? step : plotWidth}
-            height={plotHeight}
-            fill="transparent"
-            tabIndex={0}
-            aria-label={`${t('chronicle.chart.turn', { turn: turn.header.calendarTurn })}: ${houses
-              .map(
-                (house) => `${names.house(house.id)} ${valueOf(index, house.id) ?? '—'}`,
-              )
-              .join(', ')}`}
-            onMouseEnter={() => setHover(index)}
-            onFocus={() => setHover(index)}
-            onBlur={() => setHover(null)}
-          />
-        ))}
-        {barPositions.map((position) => (
-          <line
-            key={`bar-hit-${position}`}
-            x1={x(position)}
-            x2={x(position)}
-            y1={PLOT.top}
-            y2={PLOT.top + plotHeight}
-            stroke="transparent"
-            strokeWidth="9"
-            onMouseEnter={() => setHover(position)}
-          />
-        ))}
-        {[
-          ...layout.slots.filter((slot) => slot.label.position !== hover),
-          ...layout.overflow.filter((more) => more.position !== hover),
-          ...layout.slots.filter((slot) => slot.label.position === hover),
-          ...layout.overflow.filter((more) => more.position === hover),
-        ].map((item, itemIndex) => {
-          const position = itemPosition(item)
-          const raised = position === hover
-          const itemTop = item.top
-          const width = item.end - item.start
-          const notch = 2.5
-          const bar = x(position)
-          const points = [
-            [item.start, itemTop],
-            [item.end, itemTop],
-            [item.end - notch, itemTop + CART_H / 2],
-            [item.end, itemTop + CART_H],
-            [item.start, itemTop + CART_H],
-            [item.start + notch, itemTop + CART_H / 2],
-          ]
-            .map((point) => point.join(','))
-            .join(' ')
-          const isMore = 'labels' in item
-          const label = isMore ? null : item.label
-          const detail = label ? highlightText(t, label.highlight, names) : ''
-          const count = isMore ? item.labels.length : 0
-          const moreName = t(
-            count === 1 ? 'chronicle.labels.moreFor_one' : 'chronicle.labels.moreFor',
-            { count },
-          )
-          const shields = (label?.players ?? []).flatMap((id) => {
-            const house = players.find((player) => player.id === id)
-            return house ? [house] : []
-          })
-          return (
-            <g
-              key={`cart-${position}-${itemIndex}`}
-              {...(label
-                ? {
-                    'data-chart-label': label.category,
-                    'data-chart-label-houses': label.players.join(' '),
-                    role: 'img',
-                    'aria-label': `${chronicleWhen(t, label.highlight.header)}: ${detail}`,
+                ))}
+                {extra > 0 && (
+                  <text
+                    data-chart-label-extra={extra}
+                    x={item.start + 6 + shields.length * (SHIELD_W + 2)}
+                    y={itemTop + CART_H / 2 + 3}
+                    fontSize="8"
+                    fontWeight={600}
+                    fill="var(--color-ink-700)"
+                  >
+                    {t('chronicle.labels.more', { count: extra })}
+                  </text>
+                )}
+                <text
+                  x={
+                    isMore
+                      ? (item.start + item.end) / 2
+                      : item.start + 7 + (label ? shieldsWidth(label) : 0)
                   }
-                : {
-                    'data-chart-more': position,
-                    role: 'button',
-                    'aria-label': moreName,
-                  })}
-              tabIndex={0}
-              className={isMore ? 'cursor-pointer' : undefined}
-              onMouseEnter={() => setHover(position)}
-              onFocus={() => setHover(position)}
-              onClick={isMore ? () => setHover(position) : undefined}
-              onKeyDown={
-                isMore
-                  ? (event) => {
-                      if (event.key === 'Enter' || event.key === ' ') setHover(position)
-                    }
-                  : undefined
-              }
-            >
-              <title>{label ? detail : moreName}</title>
-              <line
-                x1={bar}
-                x2={item.side === 'right' ? item.start : item.end}
-                y1={itemTop + CART_H / 2}
-                y2={itemTop + CART_H / 2}
-                stroke="var(--color-brass-700)"
-                strokeWidth="1"
-              />
-              <polygon
-                points={points}
-                fill="var(--color-paper-100)"
-                stroke="var(--color-brass-700)"
-                strokeWidth={raised ? 1.6 : 1}
-              />
-              <polygon points={points} fill="var(--color-brass-300)" fillOpacity="0.4" />
-              <rect
-                x={item.start + 4}
-                y={itemTop + 2}
-                width={Math.max(width - 8, 1)}
-                height={CART_H - 4}
-                fill="none"
-                stroke="var(--color-brass-700)"
-                strokeOpacity="0.5"
-                strokeWidth="0.5"
-                strokeDasharray="1 1"
-              />
-              {shields.map((house, shieldIndex) => (
-                <svg
-                  key={house.id}
-                  x={item.start + 6 + shieldIndex * (SHIELD_W + 2)}
-                  y={itemTop + 2}
-                  width={SHIELD_W}
-                  height={CART_H - 4}
+                  y={itemTop + CART_H / 2 + 3}
+                  textAnchor={isMore ? 'middle' : 'start'}
+                  fontSize="9"
+                  fontWeight={isMore ? 600 : 400}
+                  fill="var(--color-ink-900)"
                 >
-                  <ShieldIcon
-                    id={`chronicle-cart-${metric}-${position}-${itemIndex}-${house.id}`}
-                    arms={playerArms(house)}
-                    className="size-full"
-                  />
-                </svg>
+                  {isMore ? t('chronicle.labels.more', { count }) : texts.get(item.label)}
+                </text>
+              </g>
+            )
+          })}
+        </svg>
+        {hovered !== null && hover !== null && (
+          <div
+            role="status"
+            data-chronicle-tooltip
+            style={{
+              left: x(hover),
+              top: PLOT.top,
+            }}
+            className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-md border border-line bg-paper-50 px-2.5 py-1.5 text-xs shadow-md"
+          >
+            <p className="font-semibold text-ink-900">
+              {t('chronicle.chart.turn', { turn: hovered.header.calendarTurn })}
+              {' · '}
+              {chronicleWhen(t, hovered.header)}
+            </p>
+            <ul className="mt-1 space-y-0.5">
+              {houses.map((house) => (
+                <li key={house.id} className="flex items-center gap-1.5">
+                  <svg viewBox="-12 -6 24 12" className="h-3 w-6" aria-hidden="true">
+                    <line
+                      x1="-10"
+                      x2="10"
+                      y1="0"
+                      y2="0"
+                      stroke={house.color}
+                      strokeWidth="2.5"
+                    />
+                  </svg>
+                  <span className="flex-1">{names.house(house.id)}</span>
+                  <span className="font-semibold">{valueOf(hover, house.id) ?? '—'}</span>
+                </li>
               ))}
-              <text
-                x={
-                  isMore
-                    ? (item.start + item.end) / 2
-                    : item.start + 7 + shields.length * (SHIELD_W + 2)
-                }
-                y={itemTop + CART_H / 2 + 3}
-                textAnchor={isMore ? 'middle' : 'start'}
-                fontSize="9"
-                fontWeight={isMore ? 600 : 400}
-                fill="var(--color-ink-900)"
+            </ul>
+            {eventsOfTurn(hover).length > 0 && (
+              <div
+                data-chronicle-tooltip-events
+                className="mt-1.5 border-t border-line pt-1"
               >
-                {isMore ? t('chronicle.labels.more', { count }) : texts.get(item.label)}
-              </text>
-            </g>
-          )
-        })}
-      </svg>
-      {hovered !== null && hover !== null && (
-        <div
-          role="status"
-          data-chronicle-tooltip
-          style={{
-            left: `${(x(hover) / WIDTH) * 100}%`,
-            top: `${(PLOT.top / HEIGHT) * 100}%`,
-          }}
-          className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-md border border-line bg-paper-50 px-2.5 py-1.5 text-xs shadow-md"
-        >
-          <p className="font-semibold text-ink-900">
-            {t('chronicle.chart.turn', { turn: hovered.header.calendarTurn })}
-            {' · '}
-            {chronicleWhen(t, hovered.header)}
-          </p>
-          <ul className="mt-1 space-y-0.5">
-            {houses.map((house) => (
-              <li key={house.id} className="flex items-center gap-1.5">
-                <svg viewBox="-12 -6 24 12" className="h-3 w-6" aria-hidden="true">
-                  <line
-                    x1="-10"
-                    x2="10"
-                    y1="0"
-                    y2="0"
-                    stroke={house.color}
-                    strokeWidth="2.5"
-                  />
-                </svg>
-                <span className="flex-1">{names.house(house.id)}</span>
-                <span className="font-semibold">{valueOf(hover, house.id) ?? '—'}</span>
-              </li>
-            ))}
-          </ul>
-          {eventsOfTurn(hover).length > 0 && (
-            <div
-              data-chronicle-tooltip-events
-              className="mt-1.5 border-t border-line pt-1"
-            >
-              <p className="font-semibold text-ink-700">
-                {t('chronicle.labels.tooltip')}
-              </p>
-              <ul className="mt-0.5 max-w-64 space-y-0.5">
-                {eventsOfTurn(hover).map((label, eventIndex) => {
-                  return (
-                    <li key={eventIndex} className="flex items-start gap-1.5">
-                      <span className="flex w-7 shrink-0 gap-0.5" aria-hidden="true">
-                        {label.players.flatMap((id, shieldIndex) => {
-                          const house = houses.find((candidate) => candidate.id === id)
-                          return house
-                            ? [
-                                <ShieldIcon
-                                  key={id}
-                                  id={`chronicle-tip-${eventIndex}-${shieldIndex}`}
-                                  arms={playerArms(house)}
-                                  className="mt-0.5 h-3.5 w-3 shrink-0"
-                                />,
-                              ]
-                            : []
-                        })}
-                      </span>
-                      <span>{highlightText(t, label.highlight, names)}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          )}
-        </div>
-      )}
+                <p className="font-semibold text-ink-700">
+                  {t('chronicle.labels.tooltip')}
+                </p>
+                <ul className="mt-0.5 max-w-64 space-y-0.5">
+                  {eventsOfTurn(hover).map((label, eventIndex) => {
+                    return (
+                      <li key={eventIndex} className="flex items-start gap-1.5">
+                        <span className="flex shrink-0 gap-0.5" aria-hidden="true">
+                          {label.players.flatMap((id, shieldIndex) => {
+                            const house = houses.find((candidate) => candidate.id === id)
+                            return house
+                              ? [
+                                  <ShieldIcon
+                                    key={id}
+                                    id={`chronicle-tip-${eventIndex}-${shieldIndex}`}
+                                    arms={playerArms(house)}
+                                    className="mt-0.5 h-3.5 w-3 shrink-0"
+                                  />,
+                                ]
+                              : []
+                          })}
+                        </span>
+                        <span>{eventSentence(label)}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {toolbar}
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-700">
         {houses.map((house) => (
           <li
@@ -908,8 +983,7 @@ function HousesChart({
         >
           {eventsOfAll(eventLabels).map((label, index) => (
             <li key={index}>
-              {chronicleWhen(t, label.highlight.header)}:{' '}
-              {highlightText(t, label.highlight, names)}
+              {chronicleWhen(t, label.highlight.header)}: {eventSentence(label)}
             </li>
           ))}
         </ul>
@@ -1001,11 +1075,31 @@ function HouseCard({
   )
 }
 
-const TOOL_BUTTON =
-  'rounded-full border border-line px-2.5 py-0.5 text-ink-700 hover:bg-paper-100 disabled:opacity-50 disabled:hover:bg-transparent aria-pressed:border-brass-700 aria-pressed:bg-brass-300/50'
+/** A compact icon button of the zoom bar: the label is its accessible name and its tooltip. */
+function ToolButton({
+  label,
+  icon: Icon,
+  className = '',
+  ...rest
+}: {
+  label: string
+  icon: typeof IconZoomIn
+} & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label' | 'title'>) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={`inline-flex size-7 items-center justify-center rounded-md border border-line text-ink-700 hover:bg-paper-100 disabled:opacity-40 disabled:hover:bg-transparent aria-pressed:border-brass-700 aria-pressed:bg-brass-300/50 ${className}`}
+      {...rest}
+    >
+      <Icon aria-hidden="true" className="size-4" />
+    </button>
+  )
+}
 
-/** "Maisons" tab: the statistics of every house and the chart of their metrics. */
-export function ChronicleHouses({
+/** "Courbes" tab: the chart of the metrics of the houses, with its zoom bar and full-screen mode. */
+export function ChronicleCurves({
   chronicle,
   players,
   names,
@@ -1103,79 +1197,70 @@ export function ChronicleHouses({
         : [...labelPrefs.hidden, category],
     })
   const chosen = metricLabels.filter((label) => !hidden.has(label.category))
+  const toolbar = (
+    <div
+      role="group"
+      aria-label={t('chronicle.zoom.group')}
+      data-chronicle-zoom
+      className="mt-1 flex items-center gap-1 text-xs"
+    >
+      <ToolButton
+        label={t('chronicle.zoom.in')}
+        icon={IconZoomIn}
+        onClick={() => onView({ zoom: 0.8 })}
+        disabled={count < 4}
+      />
+      <ToolButton
+        label={t('chronicle.zoom.out')}
+        icon={IconZoomOut}
+        onClick={() => onView({ zoom: 1.25 })}
+        disabled={!zoomed}
+      />
+      <ToolButton
+        label={t('chronicle.zoom.earlier')}
+        icon={IconChevronLeft}
+        onClick={() => onView({ pan: -1 })}
+        disabled={!zoomed || current.from === 0}
+      />
+      <ToolButton
+        label={t('chronicle.zoom.later')}
+        icon={IconChevronRight}
+        onClick={() => onView({ pan: 1 })}
+        disabled={!zoomed || current.to === count - 1}
+      />
+      <ToolButton
+        label={t('chronicle.zoom.reset')}
+        icon={IconZoomReset}
+        onClick={() => setRange(null)}
+        disabled={!zoomed}
+      />
+      <span className="ml-1 text-2xs text-ink-500" data-chronicle-zoom-range>
+        {t('chronicle.zoom.range', {
+          from: header(current.from),
+          to: header(current.to),
+        })}
+      </span>
+      <ToolButton
+        label={t(full ? 'chronicle.fullscreen.exit' : 'chronicle.fullscreen.enter')}
+        icon={full ? IconArrowsMinimize : IconArrowsMaximize}
+        aria-pressed={full}
+        data-chronicle-fullscreen
+        className="ml-auto"
+        onClick={toggleFull}
+      />
+    </div>
+  )
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className={full ? undefined : 'mx-auto max-w-5xl'}>
       <section
         ref={sectionRef}
         aria-label={t('chronicle.chart.title')}
         data-chronicle-chart-section={full ? 'full' : undefined}
-        className={full ? 'fixed inset-0 z-50 overflow-auto bg-paper-50 p-4' : undefined}
+        className={full ? 'fixed inset-0 z-50 flex flex-col bg-paper-50 p-4' : undefined}
       >
         <h3 className="mb-2 border-b border-brass-700/40 pb-1 font-display text-base font-semibold text-ink-900">
           {t('chronicle.chart.title')}
         </h3>
-        <div
-          role="group"
-          aria-label={t('chronicle.zoom.group')}
-          data-chronicle-zoom
-          className="mb-3 flex flex-wrap items-center gap-1.5 text-xs"
-        >
-          <button
-            type="button"
-            className={TOOL_BUTTON}
-            onClick={() => onView({ zoom: 0.8 })}
-            disabled={count < 4}
-          >
-            {t('chronicle.zoom.in')}
-          </button>
-          <button
-            type="button"
-            className={TOOL_BUTTON}
-            onClick={() => onView({ zoom: 1.25 })}
-            disabled={!zoomed}
-          >
-            {t('chronicle.zoom.out')}
-          </button>
-          <button
-            type="button"
-            className={TOOL_BUTTON}
-            onClick={() => onView({ pan: -1 })}
-            disabled={!zoomed || current.from === 0}
-          >
-            {t('chronicle.zoom.earlier')}
-          </button>
-          <button
-            type="button"
-            className={TOOL_BUTTON}
-            onClick={() => onView({ pan: 1 })}
-            disabled={!zoomed || current.to === count - 1}
-          >
-            {t('chronicle.zoom.later')}
-          </button>
-          <button
-            type="button"
-            className={TOOL_BUTTON}
-            onClick={() => setRange(null)}
-            disabled={!zoomed}
-          >
-            {t('chronicle.zoom.reset')}
-          </button>
-          <span className="text-ink-500" data-chronicle-zoom-range>
-            {t('chronicle.zoom.range', {
-              from: header(current.from),
-              to: header(current.to),
-            })}
-          </span>
-          <button
-            type="button"
-            aria-pressed={full}
-            data-chronicle-fullscreen
-            className={`${TOOL_BUTTON} ml-auto`}
-            onClick={toggleFull}
-          >
-            {t(full ? 'chronicle.fullscreen.exit' : 'chronicle.fullscreen.enter')}
-          </button>
-        </div>
         <p className="sr-only" aria-live="polite" data-chronicle-zoom-status>
           {t('chronicle.zoom.status', {
             from: header(current.from),
@@ -1244,7 +1329,12 @@ export function ChronicleHouses({
             </button>
           </div>
         )}
-        <div role="group" aria-label={t('chronicle.zoom.hint')} onKeyDown={onKeyDown}>
+        <div
+          role="group"
+          aria-label={t('chronicle.zoom.hint')}
+          onKeyDown={onKeyDown}
+          className={full ? 'flex min-h-0 flex-1 flex-col' : undefined}
+        >
           <HousesChart
             chronicle={view}
             players={players}
@@ -1253,9 +1343,28 @@ export function ChronicleHouses({
             labels={labelPrefs.hideAll ? [] : chosen}
             eventLabels={chosen}
             onView={onView}
+            toolbar={toolbar}
+            fill={full}
           />
         </div>
       </section>
+    </div>
+  )
+}
+
+/** "Maisons" tab: the statistics of every house. */
+export function ChronicleHouses({
+  chronicle,
+  players,
+  names,
+}: {
+  chronicle: Chronicle
+  players: Player[]
+  names: ChronicleNames
+}) {
+  const { t } = useLanguage()
+  return (
+    <div className="mx-auto max-w-4xl">
       <section aria-label={t('chronicle.stats.title')}>
         <h3 className="mb-2 border-b border-brass-700/40 pb-1 font-display text-base font-semibold text-ink-900">
           {t('chronicle.stats.title')}

@@ -43,15 +43,17 @@ const (
 	HighlightBastard         = "bastard"
 	HighlightDignity         = "dignity"
 	HighlightTroopLoss       = "troop_loss"
-	// HighlightProsperity is a village the winter conservation loss makes
-	// appear, or lift: data.reason is the engine's prosperity reason
-	// (prosperity_fief, prosperity_controlled, prosperity_free for a new village;
-	// prosperity_renovated, prosperity_leveled_up, prosperity_depot_upgraded,
-	// prosperity_mill_upgraded otherwise), Territory the village, data.source
+	// HighlightProsperity is a new village the winter conservation loss makes
+	// appear: data.reason is the engine's prosperity reason (prosperity_fief,
+	// prosperity_controlled or prosperity_free; the other reasons, a village or
+	// a building lifted a level, are not told), Territory the village, data.source
 	// the territory whose loss drew it, data.house the house that held the
 	// village at the start of the winter (absent when none did).
 	HighlightProsperity = "prosperity"
 )
+
+// newVillageReasons are the prosperity reasons that make a village appear.
+var newVillageReasons = []string{"prosperity_fief", "prosperity_controlled", "prosperity_free"}
 
 // Causes of a troop_loss highlight.
 const (
@@ -116,10 +118,20 @@ type chronicleTurnView struct {
 }
 
 // chroniclePoint is one house at the end of a turn.
+//
+// Score is the house's own share of influence: its titles plus the influence
+// marriage and hostage bonuses (engine.ScoreBreakdown Titles + Alliance +
+// Hostages). Ally is what the head-alliance partner brings to the house in the
+// engine's victory total (absent outside an alliance): the two houses of a pair
+// each carry Score + Ally = the pair's combined score, so the pair curve is the
+// sum of their two Score values.
 type chroniclePoint struct {
 	Player      models.PlayerID `json:"player"`
 	Score       int             `json:"score"`
 	Titles      int             `json:"titles"`
+	Alliance    int             `json:"alliance"`
+	Hostages    int             `json:"hostages"`
+	Ally        int             `json:"ally"`
 	Territories int             `json:"territories"`
 	Marriages   int             `json:"marriages"`
 	Troops      int             `json:"troops"`
@@ -162,10 +174,74 @@ type chronicleStats struct {
 }
 
 type chronicleLaureate struct {
-	Player    models.PlayerID    `json:"player,omitempty"`
-	Noble     models.NobleCode   `json:"noble,omitempty"`
-	NobleName string             `json:"nobleName,omitempty"`
+	Player    models.PlayerID  `json:"player,omitempty"`
+	Noble     models.NobleCode `json:"noble,omitempty"`
+	NobleName string           `json:"nobleName,omitempty"`
+	// Sex is the noble's, for the client to word the award in the right gender.
+	// A D'Eon is a lady whatever her public identity (her secret sex).
+	Sex       models.Sex         `json:"sex,omitempty"`
 	Territory models.TerritoryID `json:"territory,omitempty"`
+}
+
+// Kinds of chronicleEvent.
+const (
+	EventCombat  = "combat"  // a combat of a territory (field of mars, unbreached rampart)
+	EventVictory = "victory" // a combat won under a noble (sword of honor, rising star)
+	EventTitle   = "title"   // a title obtained (rising star)
+	// Kinds of the events of the territory and house awards.
+	EventHandover   = "handover"   // a territory changes hands (wandering banner); a fief changes lord (cursed fief)
+	EventCalamity   = "calamity"   // a calamity hits the fief's region (cursed fief)
+	EventOccupation = "occupation" // a turn the fief is occupied (cursed fief)
+	EventElection   = "election"   // an election the house decided (kingmaker)
+)
+
+// Sources of a title event.
+const (
+	TitleSourceConquest   = "conquest"
+	TitleSourceElection   = "election"
+	TitleSourceAssignment = "assignment"
+	TitleSourceFoundation = "foundation"
+)
+
+// chronicleEvent is one dated feat behind an award, listed in the award's
+// data.events in chronological order: who, where, when and how it ended.
+type chronicleEvent struct {
+	// Turn is the index of the turn report, Header its date.
+	Turn   int                     `json:"turn"`
+	Header models.CalendarPosition `json:"header"`
+	Kind   string                  `json:"kind"`
+	// Territory is where the combat took place, or the seat of the title.
+	Territory models.TerritoryID `json:"territory,omitempty"`
+	// Houses are all the houses of the combat, Attackers those that were not
+	// defending, Winner the house of the winning army.
+	Houses    []models.PlayerID `json:"houses,omitempty"`
+	Attackers []models.PlayerID `json:"attackers,omitempty"`
+	Winner    models.PlayerID   `json:"winner,omitempty"`
+	// Nobles are the nobles that led the winning army (combat) or won the title.
+	Nobles []models.NobleCode `json:"nobles,omitempty"`
+	// Outcome is "attack_wins", "defense_holds" or "standoff" for a combat.
+	Outcome string `json:"outcome,omitempty"`
+	// Title and Source tell a title event: the fief title ("barony"...) or the
+	// election kind ("king"...), and how it was obtained (the TitleSource* values).
+	Title  string `json:"title,omitempty"`
+	Source string `json:"source,omitempty"`
+	// From, To and Reason tell a change of hands or of lord: the house that
+	// lost the land (empty when it was free), the house that took it, and how
+	// ("army" when an army took control of it, else the engine's reason:
+	// conquest, claim, crown, fief_transferred, abandoned). For an occupation,
+	// From is the lord and To the occupant.
+	From   models.PlayerID `json:"from,omitempty"`
+	To     models.PlayerID `json:"to,omitempty"`
+	Reason string          `json:"reason,omitempty"`
+	// Calamity is the card of a calamity event (Territory is then the seed of
+	// the region it hit).
+	Calamity models.CardKind `json:"calamity,omitempty"`
+	// Office, CandidateName and Voices tell an election: its kind (king, pope,
+	// bishop), the name of the candidate elected (Nobles holds the code, Winner
+	// the house) and the voices the laureate house gave them.
+	Office        string `json:"office,omitempty"`
+	CandidateName string `json:"candidateName,omitempty"`
+	Voices        int    `json:"voices,omitempty"`
 }
 
 type chronicleAward struct {
@@ -225,6 +301,19 @@ func (combat chronicleCombat) winnerOwner() models.PlayerID {
 		}
 	}
 	return ""
+}
+
+// defended tells that an attacker met a defender and did not prevail: nobody
+// won (a standoff) or the winning army was the defender's.
+func (combat chronicleCombat) defended() bool {
+	defender, winnerDefends := false, false
+	for _, contender := range combat.contenders {
+		defender = defender || contender.Defender
+		if contender.ArmyID == combat.winner && contender.Defender {
+			winnerDefends = true
+		}
+	}
+	return defender && (combat.winner == "" || winnerDefends)
 }
 
 func (combat chronicleCombat) owners() []models.PlayerID {
@@ -322,6 +411,9 @@ type nobleKnown struct {
 	name       string
 	owner      models.PlayerID
 	firstIndex int
+	// lastIndex is the last report listing the noble, territory where it stood then.
+	lastIndex int
+	territory models.TerritoryID
 }
 
 // chronicleBuilder accumulates the facts of the turns.
@@ -333,6 +425,7 @@ type chronicleBuilder struct {
 
 	players  []models.PlayerID
 	nobles   map[models.NobleCode]*nobleKnown
+	sexes    map[models.NobleCode]models.Sex
 	idToCode map[models.NobleID]models.NobleCode
 	// score, territories: the series of each house, one value per turn.
 	score       map[models.PlayerID][]int
@@ -348,6 +441,7 @@ func buildChronicle(source store.ChronicleSource, viewer models.PlayerID) chroni
 	builder := &chronicleBuilder{
 		source: source, viewer: viewer, finished: finished,
 		nobles:      map[models.NobleCode]*nobleKnown{},
+		sexes:       map[models.NobleCode]models.Sex{},
 		idToCode:    map[models.NobleID]models.NobleCode{},
 		score:       map[models.PlayerID][]int{},
 		territories: map[models.PlayerID][]int{},
@@ -397,6 +491,7 @@ func (b *chronicleBuilder) collectNobles() {
 					b.nobles[noble.Code] = known
 				}
 				known.name, known.owner = noble.Name, noble.Owner
+				known.lastIndex, known.territory = turn.index, noble.Territory
 				b.idToCode[noble.Noble] = noble.Code
 			}
 		}
@@ -407,6 +502,25 @@ func (b *chronicleBuilder) collectNobles() {
 		}
 	}
 	b.view.Players = append(b.view.Players, b.players...)
+	if b.finished {
+		b.collectSexes()
+	}
+}
+
+// collectSexes reads the sex of the nobles from the final state, living and
+// removed (the reports do not carry it); it is told only once the game is
+// finished. A D'Eon is a lady: her secret sex counts.
+func (b *chronicleBuilder) collectSexes() {
+	for _, removed := range b.source.State.RemovedNobles {
+		b.sexes[models.NobleCode(removed.Code)] = removed.Sex
+	}
+	for _, noble := range b.source.State.Nobles {
+		sex := noble.Sex
+		if noble.SecretSex != "" {
+			sex = noble.SecretSex
+		}
+		b.sexes[models.NobleCode(noble.Code)] = sex
+	}
 }
 
 // marriageKey identifies a marriage by its two nobles, in order.
@@ -461,12 +575,15 @@ func (b *chronicleBuilder) buildSeries() {
 			for _, army := range player.Armies {
 				troops += army.Size
 			}
+			score := player.ScoreAfter
+			own := score.Titles + score.Alliance + score.Hostages
 			view.Players = append(view.Players, chroniclePoint{
-				Player: player.ID, Score: player.ScoreAfter.Total, Titles: player.ScoreAfter.Titles,
+				Player: player.ID, Score: own, Titles: score.Titles,
+				Alliance: score.Alliance, Hostages: score.Hostages, Ally: score.Ally,
 				Territories: player.ControlledAfter, Marriages: perHouse[player.ID], Troops: troops,
 				Resources: player.ResourcesAfter, Nobles: len(player.Nobles),
 			})
-			b.score[player.ID] = append(b.score[player.ID], player.ScoreAfter.Total)
+			b.score[player.ID] = append(b.score[player.ID], own)
 			b.territories[player.ID] = append(b.territories[player.ID], player.ControlledAfter)
 		}
 		b.view.Turns = append(b.view.Turns, view)
@@ -556,7 +673,7 @@ func (b *chronicleBuilder) buildHighlights() {
 					continue
 				}
 				calamities[key] = true
-				entry := b.highlight(turn, HighlightCalamity, nil)
+				entry := b.highlight(turn, HighlightCalamity, b.calamityHouses(turn, effect.Region, effect.CardKind, previous))
 				entry.Territory = effect.Region
 				entry.Data = map[string]any{"cardKind": effect.CardKind}
 			case effect.Kind == engine.EventTypeTrial && effect.Reason == "trial_executed",
@@ -655,6 +772,56 @@ func (b *chronicleBuilder) buildHighlights() {
 	}
 }
 
+// calamityHouses are the houses a calamity of a region concerns, as the
+// reports tell them (so, to a running game's viewer, only what the viewer
+// sees): the owners of the armies the effects name, of the nobles the plague
+// killed or spared, and the houses whose fief or region income lines cover
+// the hit territories. A running game does not know the territories of a
+// region, so it only matches the territories the effects name.
+func (b *chronicleBuilder) calamityHouses(turn chronicleTurn, region models.TerritoryID, kind models.CardKind, noblesBefore map[models.NobleCode]models.PlayerID) []models.PlayerID {
+	members := regionTerritories(b.source.State.Regions, region)
+	hit := map[models.TerritoryID]bool{region: true}
+	for _, id := range members {
+		hit[id] = true
+	}
+	var houses []models.PlayerID
+	for _, effect := range turn.effects {
+		if effect.Region != region || !effectOfCalamity(effect, kind) {
+			continue
+		}
+		if effect.Territory != "" {
+			hit[effect.Territory] = true
+		}
+		houses = append(houses, effect.Owner)
+		if effect.Kind == engine.EventTypePlagueDeath || effect.Kind == engine.EventTypePlagueSurvived {
+			houses = append(houses, noblesBefore[effect.Noble])
+		}
+	}
+	for _, line := range turn.income {
+		if line.Region == region || slices.ContainsFunc(line.FiefTerritories, func(id models.TerritoryID) bool { return hit[id] }) {
+			houses = append(houses, line.Owner)
+		}
+	}
+	return houses
+}
+
+// effectOfCalamity tells whether a season effect belongs to the calamity of
+// that kind: the effect that applies it, or what it does to armies, nobles and
+// villages.
+func effectOfCalamity(effect engine.SeasonEffectReport, kind models.CardKind) bool {
+	switch effect.Kind {
+	case engine.EventTypeCalamityApplied:
+		return effect.CardKind == kind
+	case engine.EventTypePlagueDeath, engine.EventTypePlagueSurvived:
+		return kind == models.CardKindPlague
+	case engine.EventTypeFamineLoss:
+		return kind == models.CardKindFamine
+	case engine.EventTypeBadWeatherLoss, engine.EventTypeBadWeatherBlocked:
+		return kind == models.CardKindBadWeather
+	}
+	return false
+}
+
 // winterHighlights reads the foundations, annexations, claims and dignities of
 // the winter orders. A hidden dignity (and a D'Eon's identity) is told at the
 // turn of its conferral only once the game is finished; while it runs, it is
@@ -679,6 +846,9 @@ func (b *chronicleBuilder) winterHighlights(turn chronicleTurn) {
 			entry.Territory, entry.Nobles = investment.Territory, code
 			entry.Data = map[string]any{"house": investment.Player, "title": investment.Title, "names": []string{investment.NobleName}}
 		case engine.EventTypeProsperityFounded:
+			if !slices.Contains(newVillageReasons, investment.Reason) {
+				continue
+			}
 			entry := b.highlight(turn, HighlightProsperity, []models.PlayerID{investment.Player})
 			entry.Territory = investment.Target
 			entry.Data = map[string]any{"reason": investment.Reason, "source": investment.Source}
@@ -867,7 +1037,7 @@ func (b *chronicleBuilder) award(kind, category string, candidates []awardCandid
 }
 
 func (b *chronicleBuilder) nobleLaureate(code models.NobleCode) chronicleLaureate {
-	laureate := chronicleLaureate{Noble: code}
+	laureate := chronicleLaureate{Noble: code, Sex: b.sexes[code]}
 	if known := b.nobles[code]; known != nil {
 		laureate.NobleName, laureate.Player = known.name, known.owner
 	}
@@ -900,50 +1070,188 @@ func (b *chronicleBuilder) buildAwards() {
 	b.houseAwards()
 }
 
+// combatEvent is a contested combat as an award lists it.
+func (b *chronicleBuilder) combatEvent(turn chronicleTurn, combat chronicleCombat, kind string) chronicleEvent {
+	event := chronicleEvent{
+		Turn: turn.index, Header: turn.header, Kind: kind, Territory: combat.territory,
+		Houses: combat.owners(), Outcome: combat.outcome, Winner: combat.winnerOwner(),
+	}
+	for _, contender := range combat.contenders {
+		if !contender.Defender && contender.OwnerID != "" && !slices.Contains(event.Attackers, contender.OwnerID) {
+			event.Attackers = append(event.Attackers, contender.OwnerID)
+		}
+	}
+	slices.Sort(event.Attackers)
+	if combat.winner != "" {
+		if code := armyNoble(turn, combat.winner); code != "" {
+			event.Nobles = []models.NobleCode{code}
+		}
+	}
+	return event
+}
+
+// titleEvent is a title obtained as the rising star award lists it.
+func titleEvent(turn chronicleTurn, territory models.TerritoryID, title, source string, house models.PlayerID, code models.NobleCode) chronicleEvent {
+	event := chronicleEvent{Turn: turn.index, Header: turn.header, Kind: EventTitle, Territory: territory, Title: title, Source: source, Winner: house}
+	if code != "" {
+		event.Nobles = []models.NobleCode{code}
+	}
+	return event
+}
+
+// chronicleUnion is one marriage of the gallant, with how it ended.
+type chronicleUnion struct {
+	Turn   int                     `json:"turn"`
+	Header models.CalendarPosition `json:"header"`
+	// Spouse, SpouseName and House tell the other spouse and their house.
+	Spouse     models.NobleCode `json:"spouse"`
+	SpouseName string           `json:"spouseName,omitempty"`
+	House      models.PlayerID  `json:"house,omitempty"`
+	// End is "dissolved", "death" (one of the spouses died) or "ongoing" (still
+	// in force when the game ended); EndTurn and EndHeader date the end.
+	End       string                   `json:"end"`
+	EndTurn   int                      `json:"endTurn,omitempty"`
+	EndHeader *models.CalendarPosition `json:"endHeader,omitempty"`
+}
+
+// Ends of a marriage.
+const (
+	UnionDissolved = "dissolved"
+	UnionDeath     = "death"
+	UnionOngoing   = "ongoing"
+)
+
+// marriageRecord is a marriage concluded in the reports, between two nobles.
+type marriageRecord struct {
+	turn    int
+	nobles  [2]models.NobleCode
+	names   [2]string
+	owners  [2]models.PlayerID
+	end     string
+	endTurn int
+}
+
+// deathIndex is the report index at which a noble is no longer listed: the
+// turn of its recorded death, else the report after the last one listing it.
+func (b *chronicleBuilder) deathIndex(code models.NobleCode) (int, bool) {
+	if index, ok := b.turnIndexOf(b.deathTurn[code]); ok && b.deathTurn[code] != 0 {
+		return index, true
+	}
+	if known := b.nobles[code]; known != nil && known.lastIndex < len(b.turns)-1 {
+		return known.lastIndex + 1, true
+	}
+	return 0, false
+}
+
+// deathPlace is where and by whose hand a noble died, as far as the reports
+// and the lineage tell: the territory of the effect that killed it, else the
+// last one it stood on, and the house that played the card that killed it.
+func (b *chronicleBuilder) deathPlace(code models.NobleCode, index int) (models.TerritoryID, models.PlayerID) {
+	place := models.TerritoryID("")
+	if known := b.nobles[code]; known != nil {
+		place = known.territory
+	}
+	var by models.PlayerID
+	for _, removed := range b.source.State.RemovedNobles {
+		if models.NobleCode(removed.Code) == code && removed.Cause == models.DeathCauseAssassination {
+			by = removed.Author
+		}
+	}
+	turn := b.turns[index]
+	for _, effect := range turn.effects {
+		if effect.Noble == code && effect.Territory != "" {
+			place = effect.Territory
+		}
+		if effect.Noble == code && effect.Kind == engine.EventTypeJustice {
+			by = effect.Owner
+		}
+	}
+	if b.deathCause[code] == models.DeathCauseSlaughter {
+		victim := b.nobles[code]
+		for _, effect := range turn.effects {
+			if effect.Kind == engine.EventTypeSlaughter && effect.Territory == place && victim != nil && effect.VictimOwner == victim.owner {
+				by = effect.Owner
+			}
+		}
+	}
+	return place, by
+}
+
 func (b *chronicleBuilder) personageAwards() {
-	wins := map[models.NobleCode][]int{}      // turn indexes of the won combats
-	titles := map[models.NobleCode][]int{}    // turn indexes of the titles obtained
-	marriages := map[models.NobleCode][]int{} // turn indexes of the marriages concluded
+	wins := map[models.NobleCode][]chronicleEvent{}   // the combats won under a noble
+	titles := map[models.NobleCode][]chronicleEvent{} // the titles obtained
+	var records []*marriageRecord
+	open := map[marriageKey]*marriageRecord{}
 	hiddenFrom := map[models.NobleCode]int{}
+	hiddenDignities := map[models.NobleCode][]models.Dignity{}
 	revealedAt := map[models.NobleCode]int{}
-	titleKinds := []engine.EventType{engine.EventTypeFiefAssigned, engine.EventTypeFiefGranted, engine.EventTypeFiefAutoAssigned, engine.EventTypeFiefFounded}
 	for _, turn := range b.turns {
 		for _, combat := range turn.combats {
 			if combat.winner == "" {
 				continue
 			}
 			if code := armyNoble(turn, combat.winner); code != "" {
-				wins[code] = append(wins[code], turn.index)
+				wins[code] = append(wins[code], b.combatEvent(turn, combat, EventVictory))
 			}
 		}
 		for _, marriage := range turn.marriages {
-			if marriage.Outcome == engine.OutcomeSuccess {
-				marriages[marriage.NobleCode] = append(marriages[marriage.NobleCode], turn.index)
-				marriages[marriage.SpouseCode] = append(marriages[marriage.SpouseCode], turn.index)
+			key := newMarriageKey(marriage.Noble, marriage.Spouse)
+			switch marriage.Outcome {
+			case engine.OutcomeSuccess:
+				record := &marriageRecord{
+					turn: turn.index, nobles: [2]models.NobleCode{marriage.NobleCode, marriage.SpouseCode},
+					names: [2]string{marriage.NobleName, marriage.SpouseName}, owners: [2]models.PlayerID{marriage.Owner, marriage.SpouseOwner},
+				}
+				records = append(records, record)
+				open[key] = record
+			case engine.OutcomeDissolved:
+				if record := open[key]; record != nil {
+					record.end, record.endTurn = UnionDissolved, turn.index
+					delete(open, key)
+				}
 			}
 		}
 		for _, fief := range turn.fiefs {
 			if fief.Kind == engine.EventTypeFiefConquered && fief.Noble != "" {
-				titles[b.idToCode[fief.Noble]] = append(titles[b.idToCode[fief.Noble]], turn.index)
+				code := b.idToCode[fief.Noble]
+				titles[code] = append(titles[code], titleEvent(turn, fief.Capital, string(fief.Title), TitleSourceConquest, fief.Owner, code))
 			}
 		}
 		for _, election := range turn.elections {
 			if election.Winner != "" {
-				titles[b.idToCode[election.Winner]] = append(titles[b.idToCode[election.Winner]], turn.index)
+				code := b.idToCode[election.Winner]
+				house := models.PlayerID("")
+				if owners := electionWinnerOwners(election); len(owners) > 0 {
+					house = owners[0]
+				}
+				titles[code] = append(titles[code], titleEvent(turn, election.Seat, string(election.Kind), TitleSourceElection, house, code))
 			}
 		}
 		if turn.winter != nil {
 			for _, investment := range turn.winter.Investments {
-				switch {
-				case slices.Contains(titleKinds, investment.Kind) && investment.NobleCode != "":
-					titles[investment.NobleCode] = append(titles[investment.NobleCode], turn.index)
-				case investment.Kind == engine.EventTypeDignity && investment.Dignity.Effect().Hidden && investment.NobleCode != "":
+				if investment.NobleCode == "" {
+					continue
+				}
+				switch investment.Kind {
+				case engine.EventTypeFiefAssigned, engine.EventTypeFiefGranted, engine.EventTypeFiefAutoAssigned:
+					titles[investment.NobleCode] = append(titles[investment.NobleCode], titleEvent(turn, investment.Territory, string(investment.Title), TitleSourceAssignment, investment.Player, investment.NobleCode))
+				case engine.EventTypeFiefFounded:
+					titles[investment.NobleCode] = append(titles[investment.NobleCode], titleEvent(turn, investment.Territory, string(investment.Title), TitleSourceFoundation, investment.Player, investment.NobleCode))
+				case engine.EventTypeDignity:
+					if investment.Dignity.Effect().Hidden {
+						if _, known := hiddenFrom[investment.NobleCode]; !known {
+							hiddenFrom[investment.NobleCode] = turn.index
+						}
+						if !slices.Contains(hiddenDignities[investment.NobleCode], investment.Dignity) {
+							hiddenDignities[investment.NobleCode] = append(hiddenDignities[investment.NobleCode], investment.Dignity)
+						}
+					}
+				case engine.EventTypeEonIdentity:
 					if _, known := hiddenFrom[investment.NobleCode]; !known {
 						hiddenFrom[investment.NobleCode] = turn.index
 					}
-				case investment.Kind == engine.EventTypeEonIdentity && investment.NobleCode != "":
-					if _, known := hiddenFrom[investment.NobleCode]; !known {
-						hiddenFrom[investment.NobleCode] = turn.index
+					if !slices.Contains(hiddenDignities[investment.NobleCode], models.DignityDEon) {
+						hiddenDignities[investment.NobleCode] = append(hiddenDignities[investment.NobleCode], models.DignityDEon)
 					}
 				}
 			}
@@ -956,36 +1264,71 @@ func (b *chronicleBuilder) personageAwards() {
 			}
 		}
 	}
+	// A marriage still in force ends with the death of a spouse, else it lasts.
+	for _, record := range records {
+		if record.end != "" {
+			continue
+		}
+		record.end = UnionOngoing
+		end := -1
+		for _, code := range record.nobles {
+			if index, dead := b.deathIndex(code); dead && index >= record.turn && (end < 0 || index < end) {
+				end = index
+			}
+		}
+		if end >= 0 {
+			record.end, record.endTurn = UnionDeath, end
+		}
+	}
+	unions := map[models.NobleCode][]chronicleUnion{}
+	for _, record := range records {
+		for side, code := range record.nobles {
+			other := 1 - side
+			union := chronicleUnion{
+				Turn: record.turn, Header: b.turns[record.turn].header, Spouse: record.nobles[other], SpouseName: record.names[other],
+				House: record.owners[other], End: record.end,
+			}
+			if record.end != UnionOngoing {
+				header := b.turns[record.endTurn].header
+				union.EndTurn, union.EndHeader = record.endTurn, &header
+			}
+			unions[code] = append(unions[code], union)
+		}
+	}
 
-	// Sword of honor: the noble who led the armies to the most won combats.
+	// Sword of honor: the noble who led the armies to the most won combats. The
+	// award lists every one of them.
 	var candidates []awardCandidate
-	for code, turns := range wins {
-		candidates = append(candidates, awardCandidate{laureate: b.nobleLaureate(code), value: float64(len(turns)), turn: turns[len(turns)-1], key: string(code)})
+	for code, events := range wins {
+		candidates = append(candidates, awardCandidate{
+			laureate: b.nobleLaureate(code), value: float64(len(events)), turn: events[len(events)-1].Turn, key: string(code),
+			data: map[string]any{"events": events},
+		})
 	}
 	b.award(AwardSwordOfHonor, AwardCategoryPersonage, candidates, false, false)
 
 	// Rising star: the noble recruited during the game who got a title or won a
 	// combat the soonest after being placed. A noble placed at the start (listed
-	// by the first report) has no recruitment turn and does not compete.
+	// by the first report) has no recruitment turn and does not compete. The award
+	// tells that first feat: the combat won (where, against whom) or the title.
 	candidates = nil
 	for code, known := range b.nobles {
 		if known.firstIndex == 0 {
 			continue
 		}
 		placed := b.turns[known.firstIndex].header.Turn
-		best, found := 0, false
-		for _, index := range append(slices.Clone(wins[code]), titles[code]...) {
-			if b.turns[index].header.Turn < placed {
-				continue
-			}
-			if !found || index < best {
-				best, found = index, true
+		var feat *chronicleEvent
+		for _, feats := range [][]chronicleEvent{wins[code], titles[code]} {
+			for _, event := range feats {
+				if b.turns[event.Turn].header.Turn >= placed && (feat == nil || event.Turn < feat.Turn) {
+					feat = &event
+				}
 			}
 		}
-		if found {
+		if feat != nil {
 			candidates = append(candidates, awardCandidate{
-				laureate: b.nobleLaureate(code), value: float64(b.turns[best].header.Turn - placed), turn: best, key: string(code),
-				data: map[string]any{"placedTurn": placed},
+				laureate: b.nobleLaureate(code), value: float64(b.turns[feat.Turn].header.Turn - placed), turn: feat.Turn, key: string(code),
+				data: map[string]any{"placedTurn": placed, "feat": *feat},
 			})
 		}
 	}
@@ -1009,44 +1352,60 @@ func (b *chronicleBuilder) personageAwards() {
 		if !ok || b.nobles[code] == nil {
 			continue
 		}
-		candidates = append(candidates, awardCandidate{
-			laureate: b.nobleLaureate(code), value: weight, turn: index, key: string(code),
-			data: map[string]any{"cause": cause},
-		})
+		data := map[string]any{"cause": cause}
+		place, by := b.deathPlace(code, index)
+		if place != "" {
+			data["territory"] = place
+		}
+		if by != "" {
+			data["by"] = by
+		}
+		candidates = append(candidates, awardCandidate{laureate: b.nobleLaureate(code), value: weight, turn: index, key: string(code), data: data})
 	}
 	b.award(AwardLastBreath, AwardCategoryPersonage, candidates, false, true)
 
 	// Gallant: the noble with the most marriages concluded, dissolved or not.
+	// The award lists the spouses, with the date and the end of each marriage.
 	candidates = nil
-	for code, turns := range marriages {
-		if len(turns) >= minMarriagesGallant {
-			candidates = append(candidates, awardCandidate{laureate: b.nobleLaureate(code), value: float64(len(turns)), turn: turns[len(turns)-1], key: string(code)})
+	for code, list := range unions {
+		if len(list) >= minMarriagesGallant {
+			candidates = append(candidates, awardCandidate{
+				laureate: b.nobleLaureate(code), value: float64(len(list)), turn: list[len(list)-1].Turn, key: string(code),
+				data: map[string]any{"marriages": list},
+			})
 		}
 	}
 	b.award(AwardGallant, AwardCategoryPersonage, candidates, false, false)
 
 	// Masked lady: the lady whose hidden dignity stayed hidden the longest, from
 	// the turn it was conferred to its reveal, her death, or the end of the game.
+	// The award names the dignities she carried.
 	candidates = nil
 	last := len(b.turns) - 1
 	for code, from := range hiddenFrom {
-		end := last
+		end, how := last, MaskEndOfGame
 		if index, revealed := revealedAt[code]; revealed {
-			end = index
+			end, how = index, MaskRevealed
 		} else if index, dead := b.turnIndexOf(b.deathTurn[code]); dead && b.deathTurn[code] != 0 {
-			end = index
+			end, how = index, MaskDeath
 		}
 		if end <= from || b.nobles[code] == nil {
 			continue
 		}
-		_, revealed := revealedAt[code]
 		candidates = append(candidates, awardCandidate{
 			laureate: b.nobleLaureate(code), value: float64(end - from), turn: from, key: string(code),
-			data: map[string]any{"revealed": revealed},
+			data: map[string]any{"dignities": hiddenDignities[code], "until": end, "end": how},
 		})
 	}
 	b.award(AwardMaskedLady, AwardCategoryPersonage, candidates, false, false)
 }
+
+// Ends of a masked lady's secret.
+const (
+	MaskRevealed  = "revealed"
+	MaskDeath     = "death"
+	MaskEndOfGame = "end_of_game"
+)
 
 // fiefLedger is what the reports tell of one fief, by its capital.
 type fiefLedger struct {
@@ -1055,19 +1414,19 @@ type fiefLedger struct {
 	owner       models.PlayerID
 	rent        int
 	rentTurn    int
-	handovers   int
-	occupied    map[int]bool
+	handovers   []chronicleEvent
+	occupied    map[int]chronicleEvent // by turn index: one event per turn occupied
 }
 
 func (b *chronicleBuilder) territoryAwards() {
-	combats := map[models.TerritoryID][]int{}
-	attacks := map[models.TerritoryID][]int{}
-	changes := map[models.TerritoryID][]int{}
+	combats := map[models.TerritoryID][]chronicleEvent{} // every contested combat of a territory
+	attacks := map[models.TerritoryID][]chronicleEvent{} // those where an army attacked a defender
+	changes := map[models.TerritoryID][]chronicleEvent{} // every change of hands of a territory
 	lost := map[models.TerritoryID]bool{}
 	fiefs := map[models.TerritoryID]*fiefLedger{}
 	ledger := func(capital models.TerritoryID) *fiefLedger {
 		if fiefs[capital] == nil {
-			fiefs[capital] = &fiefLedger{occupied: map[int]bool{}}
+			fiefs[capital] = &fiefLedger{occupied: map[int]chronicleEvent{}}
 		}
 		return fiefs[capital]
 	}
@@ -1079,17 +1438,27 @@ func (b *chronicleBuilder) territoryAwards() {
 	var calamities []calamityHit
 	for _, turn := range b.turns {
 		for _, combat := range turn.combats {
-			combats[combat.territory] = append(combats[combat.territory], turn.index)
-			for _, contender := range combat.contenders {
-				if contender.Defender {
-					attacks[combat.territory] = append(attacks[combat.territory], turn.index)
-					break
-				}
+			event := b.combatEvent(turn, combat, EventCombat)
+			combats[combat.territory] = append(combats[combat.territory], event)
+			if combat.defended() {
+				attacks[combat.territory] = append(attacks[combat.territory], event)
 			}
 		}
 		for _, move := range turn.moves {
 			if move.Kind == engine.EventTypeControlChanged && move.Territory != "" {
-				changes[move.Territory] = append(changes[move.Territory], turn.index)
+				reason := "army"
+				if move.Reason != "" {
+					reason = move.Reason
+				}
+				for _, entry := range turn.fiefs {
+					if entry.Kind == engine.EventTypeFiefConquered && entry.Capital == move.Territory && entry.Reason != "" {
+						reason = entry.Reason
+					}
+				}
+				changes[move.Territory] = append(changes[move.Territory], chronicleEvent{
+					Turn: turn.index, Header: turn.header, Kind: EventHandover, Territory: move.Territory,
+					From: move.PreviousOwner, To: move.Owner, Reason: reason,
+				})
 				if move.PreviousOwner != "" {
 					lost[move.Territory] = true
 				}
@@ -1111,12 +1480,20 @@ func (b *chronicleBuilder) territoryAwards() {
 			switch entry.Kind {
 			case engine.EventTypeFiefConquered:
 				fief := ledger(entry.Capital)
-				fief.handovers++
+				fief.handovers = append(fief.handovers, chronicleEvent{
+					Turn: turn.index, Header: turn.header, Kind: EventHandover, Territory: entry.Capital,
+					From: entry.PreviousOwner, To: entry.Owner, Reason: cmp.Or(entry.Reason, "army"),
+				})
 				if len(entry.Territories) > 0 {
 					fief.territories = entry.Territories
 				}
 			case engine.EventTypeFiefMemberOccupied:
-				ledger(entry.Capital).occupied[turn.index] = true
+				if fief := ledger(entry.Capital); fief.occupied[turn.index].Kind == "" {
+					fief.occupied[turn.index] = chronicleEvent{
+						Turn: turn.index, Header: turn.header, Kind: EventOccupation, Territory: entry.Territory,
+						From: entry.Owner, To: entry.Occupant,
+					}
+				}
 			}
 		}
 		seen := map[[2]string]bool{}
@@ -1130,25 +1507,35 @@ func (b *chronicleBuilder) territoryAwards() {
 	}
 
 	var candidates []awardCandidate
-	for territory, turns := range combats {
-		if len(turns) >= minContestedCombats {
-			candidates = append(candidates, awardCandidate{laureate: chronicleLaureate{Territory: territory}, value: float64(len(turns)), turn: turns[len(turns)-1], key: string(territory)})
+	for territory, events := range combats {
+		if len(events) >= minContestedCombats {
+			candidates = append(candidates, awardCandidate{
+				laureate: chronicleLaureate{Territory: territory}, value: float64(len(events)), turn: events[len(events)-1].Turn, key: string(territory),
+				data: map[string]any{"events": events},
+			})
 		}
 	}
 	b.award(AwardFieldOfMars, AwardCategoryTerritory, candidates, false, false)
 
 	candidates = nil
-	for territory, turns := range changes {
-		if len(turns) >= minChangesOfHands {
-			candidates = append(candidates, awardCandidate{laureate: chronicleLaureate{Territory: territory}, value: float64(len(turns)), turn: turns[len(turns)-1], key: string(territory)})
+	for territory, events := range changes {
+		if len(events) >= minChangesOfHands {
+			holder := events[len(events)-1].To
+			candidates = append(candidates, awardCandidate{
+				laureate: chronicleLaureate{Territory: territory, Player: holder}, value: float64(len(events)), turn: events[len(events)-1].Turn, key: string(territory),
+				data: map[string]any{"events": events},
+			})
 		}
 	}
 	b.award(AwardWanderingBanner, AwardCategoryTerritory, candidates, false, false)
 
 	candidates = nil
-	for territory, turns := range attacks {
-		if len(turns) >= minAttacksRampart && !lost[territory] {
-			candidates = append(candidates, awardCandidate{laureate: chronicleLaureate{Territory: territory}, value: float64(len(turns)), turn: turns[len(turns)-1], key: string(territory)})
+	for territory, events := range attacks {
+		if len(events) >= minAttacksRampart && !lost[territory] {
+			candidates = append(candidates, awardCandidate{
+				laureate: chronicleLaureate{Territory: territory}, value: float64(len(events)), turn: events[len(events)-1].Turn, key: string(territory),
+				data: map[string]any{"events": events},
+			})
 		}
 	}
 	b.award(AwardUnbreachedRampart, AwardCategoryTerritory, candidates, false, false)
@@ -1170,15 +1557,23 @@ func (b *chronicleBuilder) territoryAwards() {
 	// least minCursedRawEvents ills in all to be cursed.
 	type ills struct{ calamities, handovers, occupied int }
 	tally := map[models.TerritoryID]ills{}
+	listed := map[models.TerritoryID][]chronicleEvent{} // the events behind each tally
 	worst := ills{}
 	for capital, fief := range fiefs {
-		count := ills{handovers: fief.handovers, occupied: len(fief.occupied)}
+		count := ills{handovers: len(fief.handovers), occupied: len(fief.occupied)}
+		events := slices.Clone(fief.handovers)
+		for _, event := range fief.occupied {
+			events = append(events, event)
+		}
 		for _, hit := range calamities {
 			region := regionTerritories(b.source.State.Regions, hit.region)
 			if slices.ContainsFunc(fief.territories, func(id models.TerritoryID) bool { return slices.Contains(region, id) }) {
 				count.calamities++
+				events = append(events, chronicleEvent{Turn: hit.turn, Header: b.turns[hit.turn].header, Kind: EventCalamity, Territory: hit.region, Calamity: hit.kind})
 			}
 		}
+		slices.SortStableFunc(events, func(x, y chronicleEvent) int { return cmp.Compare(x.Turn, y.Turn) })
+		listed[capital] = events
 		tally[capital] = count
 		worst = ills{max(worst.calamities, count.calamities), max(worst.handovers, count.handovers), max(worst.occupied, count.occupied)}
 	}
@@ -1198,13 +1593,13 @@ func (b *chronicleBuilder) territoryAwards() {
 		candidates = append(candidates, awardCandidate{
 			laureate: chronicleLaureate{Territory: capital, Player: fief.owner},
 			value:    math.Round(normalized*chronicleScoreFactor) / chronicleScoreFactor, turn: max(fief.rentTurn, lastKey(fief.occupied)), key: string(capital),
-			data: map[string]any{"calamities": count.calamities, "handovers": count.handovers, "turnsOccupied": count.occupied},
+			data: map[string]any{"calamities": count.calamities, "handovers": count.handovers, "turnsOccupied": count.occupied, "events": listed[capital]},
 		})
 	}
 	b.award(AwardCursedFief, AwardCategoryTerritory, candidates, false, false)
 }
 
-func lastKey(set map[int]bool) int {
+func lastKey(set map[int]chronicleEvent) int {
 	last := 0
 	for key := range set {
 		last = max(last, key)
@@ -1247,7 +1642,7 @@ func (b *chronicleBuilder) houseAwards() {
 
 	// Kingmaker: the house that most often voted for the winning candidate of an
 	// election without being its house. The ballots are public.
-	votes := map[models.PlayerID][]int{}
+	votes := map[models.PlayerID][]chronicleEvent{}
 	for _, turn := range b.turns {
 		for _, election := range turn.elections {
 			owners := electionWinnerOwners(election)
@@ -1256,14 +1651,26 @@ func (b *chronicleBuilder) houseAwards() {
 			}
 			for _, ballot := range election.Ballots {
 				if ballot.Noble == election.Winner && ballot.Player != owners[0] {
-					votes[ballot.Player] = append(votes[ballot.Player], turn.index)
+					event := chronicleEvent{
+						Turn: turn.index, Header: turn.header, Kind: EventElection, Territory: election.Seat, Office: string(election.Kind),
+						Winner: owners[0], Nobles: []models.NobleCode{b.idToCode[election.Winner]}, Voices: ballot.Voices,
+					}
+					for _, candidate := range election.Candidates {
+						if candidate.Noble == election.Winner {
+							event.CandidateName = candidate.NobleName
+						}
+					}
+					votes[ballot.Player] = append(votes[ballot.Player], event)
 				}
 			}
 		}
 	}
 	var kings []awardCandidate
-	for player, turns := range votes {
-		kings = append(kings, awardCandidate{laureate: chronicleLaureate{Player: player}, value: float64(len(turns)), turn: turns[len(turns)-1], key: string(player)})
+	for player, events := range votes {
+		kings = append(kings, awardCandidate{
+			laureate: chronicleLaureate{Player: player}, value: float64(len(events)), turn: events[len(events)-1].Turn, key: string(player),
+			data: map[string]any{"events": events},
+		})
 	}
 	b.award(AwardKingmaker, AwardCategoryHouse, kings, false, false)
 }

@@ -46,7 +46,7 @@ func chronicleFixtureSnapshot() store.GameSnapshot {
 		report := engine.TurnReport{Header: models.CalendarPosition{Turn: index, CalendarTurn: index + 1, Year: 1, Season: models.SeasonSpring}}
 		for _, player := range []models.PlayerID{"P1", "P2", "P3"} {
 			report.Players = append(report.Players, engine.PlayerReport{
-				ID: player, ScoreAfter: engine.ScoreBreakdown{Total: scores[player][index], Titles: index},
+				ID: player, ScoreAfter: engine.ScoreBreakdown{Total: scores[player][index], Titles: scores[player][index] - 1, Alliance: 1},
 				ControlledAfter: 2 + index, ResourcesAfter: 10 * index,
 				Armies: []engine.ArmyReport{{ID: "A", Owner: player, Size: 3}, {ID: "B", Owner: player, Size: index}},
 				Nobles: chronicleNobles(player, index),
@@ -70,7 +70,7 @@ func chronicleFixtureSnapshot() store.GameSnapshot {
 	reports[1].Report.Orders = []engine.OrderReport{{Army: "A1", Noble: "ALA", Owner: "P1"}}
 	reports[2].Report.Combats = []engine.CombatReport{fight("AAA", "A1", "B1", "B1", "P1", "P2")}
 	reports[2].Report.Orders = []engine.OrderReport{{Army: "B1", Noble: "CAL", Owner: "P2"}}
-	reports[3].Report.Combats = []engine.CombatReport{fight("BBB", "C9", "D1", "C9", "P3", "P1")}
+	reports[3].Report.Combats = []engine.CombatReport{fight("BBB", "C9", "D1", "C9", "P3", "P1"), fight("AAA", "A1", "B1", "B1", "P1", "P2")}
 	reports[3].Report.Orders = []engine.OrderReport{{Army: "C9", Noble: "GUS", Owner: "P3"}, {Army: "D1", Noble: "BOB", Owner: "P1"}}
 	// Marriages: ALA marries CAL, is dissolved from her, then marries DAN.
 	reports[1].Report.Marriages = []engine.MarriageReport{{Outcome: engine.OutcomeSuccess, Noble: "N1", NobleCode: "ALA", NobleName: "ALA name", Owner: "P1", Spouse: "N3", SpouseCode: "CAL", SpouseName: "CAL name", SpouseOwner: "P2"}}
@@ -86,7 +86,7 @@ func chronicleFixtureSnapshot() store.GameSnapshot {
 		{Owner: "P2", Fief: "GGG", Title: models.FiefTitleBarony, Kind: engine.IncomeKindRent, Credited: 3},
 		{Owner: "P2", Kind: engine.IncomeKindOccupation, Credited: 9},
 	}
-	reports[1].Report.Income = []engine.IncomeReport{{Owner: "P1", Fief: "FFF", Title: models.FiefTitleBarony, Kind: engine.IncomeKindRent, Credited: 5}}
+	reports[1].Report.Income = []engine.IncomeReport{{Owner: "P1", Fief: "FFF", Title: models.FiefTitleBarony, Kind: engine.IncomeKindRent, Credited: 5, FiefTerritories: []models.TerritoryID{"FFF", "FGF"}}}
 	// A territory that changed hands twice.
 	hand := engine.MoveReport{Kind: engine.EventTypeControlChanged, Territory: "CCC", PreviousOwner: "P1", Owner: "P2"}
 	reports[1].Report.Moves = []engine.MoveReport{hand}
@@ -96,6 +96,8 @@ func chronicleFixtureSnapshot() store.GameSnapshot {
 		{Kind: engine.EventTypeCalamityApplied, CardKind: models.CardKindPlague, Region: "RRR"},
 		{Kind: engine.EventTypeCalamityApplied, CardKind: models.CardKindPlague, Region: "RRR", Army: "A2", Owner: "P2", SizeBefore: 5, SizeAfter: 3},
 	}
+	// HAL is assassinated at AAA by a card of P1 (the lineage names the author).
+	reports[2].Report.SeasonEffects = []engine.SeasonEffectReport{{Kind: engine.EventTypeAssassination, Owner: "P1", Noble: "HAL", Territory: "AAA", VictimOwner: "P3"}}
 	reports[2].Report.Fiefs = []engine.FiefReport{
 		{Kind: engine.EventTypeFiefConquered, Owner: "P2", PreviousOwner: "P1", Capital: "FFF", Title: models.FiefTitleBarony, Territories: []models.TerritoryID{"FFF", "FGF"}, Reason: "conquest"},
 		{Kind: engine.EventTypeFiefMemberOccupied, Capital: "FFF", Territory: "FGF", Owner: "P1", Occupant: "P2"},
@@ -120,25 +122,30 @@ func chronicleFixtureSnapshot() store.GameSnapshot {
 		engine.SeasonEffectReport{Kind: engine.EventTypeSlaughter, Owner: "P2", VictimOwner: "P3", Territory: "AAA", Troops: 3, Cards: 2},
 	)
 	reports[2].Report.Winter = &engine.WinterReport{Investments: []engine.WinterInvestmentReport{
-		{Kind: engine.EventTypeFiefAssigned, Player: "P1", NobleCode: "EVE", Noble: "N5"},
+		{Kind: engine.EventTypeFiefAssigned, Player: "P1", NobleCode: "EVE", Noble: "N5", Territory: "FFF", Title: models.FiefTitleBarony},
 	}}
 	// Two royal elections: P2 and P3 back the winner of the second, P2 the first.
 	reports[2].Report.Elections = []engine.ElectionResult{{
 		Kind: models.ElectionKing, Result: engine.ElectionElected, Winner: "N1", Cast: 6,
-		Candidates: []engine.ElectionCandidate{{Noble: "N1", NobleCode: "ALA", Owner: "P1", Votes: 5}},
+		Candidates: []engine.ElectionCandidate{{Noble: "N1", NobleCode: "ALA", NobleName: "ALA name", Owner: "P1", Votes: 5}},
 		Ballots:    []engine.ElectionBallot{{Player: "P1", Noble: "N1", Voices: 3}, {Player: "P2", Noble: "N1", Voices: 2}, {Player: "P3", Voices: 1}},
 	}}
 	reports[3].Report.Elections = []engine.ElectionResult{{
 		Kind: models.ElectionKing, Result: engine.ElectionElected, Winner: "N5", Cast: 6,
-		Candidates: []engine.ElectionCandidate{{Noble: "N5", NobleCode: "EVE", Owner: "P1", Votes: 6}},
+		Candidates: []engine.ElectionCandidate{{Noble: "N5", NobleCode: "EVE", NobleName: "EVE name", Owner: "P1", Votes: 6}},
 		Ballots:    []engine.ElectionBallot{{Player: "P1", Noble: "N5", Voices: 3}, {Player: "P2", Noble: "N5", Voices: 2}, {Player: "P3", Noble: "N5", Voices: 1}},
 	}}
 
 	state := &models.GameState{
 		Regions: []models.Region{{ID: "R1", Seed: "RRR", Territories: []models.TerritoryID{"FGF", "ZZZ"}}},
+		Nobles: []models.Noble{
+			{Code: "ALA", Sex: models.SexFemale}, {Code: "BOB", Sex: models.SexMale}, {Code: "CAL", Sex: models.SexFemale},
+			{Code: "DAN", Sex: models.SexMale}, {Code: "EVE", Sex: models.SexFemale}, {Code: "FAY", Sex: models.SexMale, SecretSex: models.SexFemale},
+			{Code: "GUS", Sex: models.SexMale},
+		},
 		RemovedNobles: []models.RemovedNoble{
-			{ID: "N7", Code: "HAL", OwnerID: "P3", Cause: models.DeathCauseAssassination, Turn: 2},
-			{ID: "N8", Code: "IAN", OwnerID: "P3", Cause: models.DeathCauseFamine, Turn: 1},
+			{ID: "N7", Code: "HAL", Sex: models.SexMale, OwnerID: "P3", Cause: models.DeathCauseAssassination, Turn: 2, Author: "P1"},
+			{ID: "N8", Code: "IAN", Sex: models.SexMale, OwnerID: "P3", Cause: models.DeathCauseFamine, Turn: 1},
 		},
 	}
 	return store.GameSnapshot{ID: "game-1", Status: store.StatusFinished, Reports: reports, State: state}
@@ -211,7 +218,7 @@ func TestChronicleSeriesMatchPlayerReports(t *testing.T) {
 				troops += army.Size
 			}
 			want := chroniclePoint{
-				Player: report.ID, Score: report.ScoreAfter.Total, Titles: report.ScoreAfter.Titles,
+				Player: report.ID, Score: report.ScoreAfter.Total, Titles: report.ScoreAfter.Titles, Alliance: report.ScoreAfter.Alliance,
 				Territories: report.ControlledAfter, Troops: troops, Resources: report.ResourcesAfter,
 				Nobles: len(report.Nobles), Marriages: point.Marriages,
 			}
@@ -274,8 +281,9 @@ func TestChronicleAwardsOfAFinishedGame(t *testing.T) {
 		}
 		return award
 	}
+	sexes := map[string]models.Sex{"ALA": models.SexFemale, "EVE": models.SexFemale, "HAL": models.SexMale, "FAY": models.SexFemale}
 	noble := func(code, owner string) chronicleLaureate {
-		return chronicleLaureate{Noble: models.NobleCode(code), NobleName: code + " name", Player: models.PlayerID(owner)}
+		return chronicleLaureate{Noble: models.NobleCode(code), NobleName: code + " name", Player: models.PlayerID(owner), Sex: sexes[code]}
 	}
 
 	sword := check(AwardSwordOfHonor, AwardCategoryPersonage, noble("ALA", "P1"), 2, 1)
@@ -292,13 +300,13 @@ func TestChronicleAwardsOfAFinishedGame(t *testing.T) {
 	}
 	check(AwardGallant, AwardCategoryPersonage, noble("ALA", "P1"), 2, 3)
 	masked := check(AwardMaskedLady, AwardCategoryPersonage, noble("FAY", "P2"), 2, 1)
-	if masked.Data["revealed"] != false {
+	if !reflect.DeepEqual(masked.Data["dignities"], []models.Dignity{models.DignityWitch}) || masked.Data["end"] != MaskEndOfGame || masked.Data["until"] != 3 {
 		t.Errorf("masked lady data = %+v", masked.Data)
 	}
 
-	check(AwardFieldOfMars, AwardCategoryTerritory, chronicleLaureate{Territory: "AAA"}, 3, 2)
-	check(AwardUnbreachedRampart, AwardCategoryTerritory, chronicleLaureate{Territory: "AAA"}, 3, 2)
-	check(AwardWanderingBanner, AwardCategoryTerritory, chronicleLaureate{Territory: "CCC"}, 2, 2)
+	check(AwardFieldOfMars, AwardCategoryTerritory, chronicleLaureate{Territory: "AAA"}, 4, 3)
+	check(AwardUnbreachedRampart, AwardCategoryTerritory, chronicleLaureate{Territory: "AAA"}, 2, 3)
+	check(AwardWanderingBanner, AwardCategoryTerritory, chronicleLaureate{Territory: "CCC", Player: "P2"}, 2, 2)
 	plenty := check(AwardLandOfPlenty, AwardCategoryTerritory, chronicleLaureate{Territory: "FFF", Player: "P1"}, 10, 1)
 	if len(plenty.RunnersUp) != 0 {
 		t.Errorf("a territory award has runners-up: %+v", plenty.RunnersUp)
@@ -331,7 +339,7 @@ func TestChronicleAwardsAreDroppedWithoutAClearLaureate(t *testing.T) {
 	// Phoenix and wheel of fortune: a house that never fell or recovered.
 	for _, report := range snapshot.Reports {
 		for index := range report.Report.Players {
-			report.Report.Players[index].ScoreAfter.Total = 4
+			report.Report.Players[index].ScoreAfter = engine.ScoreBreakdown{Titles: 4, Total: 4}
 		}
 	}
 	view = buildChronicleOf(snapshot, "P1")
@@ -340,6 +348,7 @@ func TestChronicleAwardsAreDroppedWithoutAClearLaureate(t *testing.T) {
 	}
 	// Territories under their threshold: a single combat, no change of hands.
 	snapshot.Reports[1].Report.Combats, snapshot.Reports[2].Report.Combats = nil, nil
+	snapshot.Reports[3].Report.Combats = snapshot.Reports[3].Report.Combats[:1]
 	snapshot.Reports[1].Report.Moves, snapshot.Reports[2].Report.Moves = nil, nil
 	view = buildChronicleOf(snapshot, "P1")
 	for _, kind := range []string{AwardFieldOfMars, AwardUnbreachedRampart, AwardWanderingBanner} {
@@ -394,7 +403,7 @@ func TestChronicleHighlights(t *testing.T) {
 	if got := kinds[HighlightCalamity]; len(got) != 1 || got[0].Territory != "RRR" || got[0].Data["cardKind"] != models.CardKindPlague {
 		t.Errorf("calamities (one per region and kind) = %+v", got)
 	}
-	if got := len(kinds[HighlightBattle]); got != 4 {
+	if got := len(kinds[HighlightBattle]); got != 5 {
 		t.Errorf("battles = %d", got)
 	}
 	deaths := kinds[HighlightDeath]

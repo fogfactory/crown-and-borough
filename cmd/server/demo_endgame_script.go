@@ -24,7 +24,14 @@ import (
 //	       dissolves its marriage, a claim is laid, the second bishop and the
 //	       king are elected
 //	year 3 P1 conquers P2's capital, remarries, P3 founds a fief with its heir
-//	year 4+ an assassination, then the Justice card executes its commissioner
+//	year 4 an assassination ends the alliance of P1; a new lord arrives for P2
+//	year 5 the Justice card executes the commissioner; P4 gives a fief to its
+//	       hostage and P2 one to its new lord
+//	year 6 the widowed king marries a lady of P2: the head alliance of P1 and
+//	       P2; the pope is murdered
+//	year 8 the lord of P2 marries the lady of P4 (an influence marriage), P3
+//	       sends a bishop as a hostage to P4 and cedes its hostage to P2: the
+//	       houses of P1 and P2 win together
 //
 // The wanderers (the commanders and their armies) fight on their own all game.
 //
@@ -109,6 +116,34 @@ func topUpStocks(state *models.GameState) {
 			territoryState := state.TerritoryStates[infrastructure.TerritoryID]
 			territoryState.Resources = 40
 			state.TerritoryStates[infrastructure.TerritoryID] = territoryState
+		}
+	}
+}
+
+// trimStocks keeps the stocks low before a winter, enough for the orders of the
+// capitals: the stock lost to the winter conservation is what founds the
+// villages of the prosperity rule, which a real game does only now and then.
+func trimStocks(state *models.GameState, year int) {
+	capitals := map[models.TerritoryID]bool{}
+	for _, player := range state.Players {
+		capitals[playerCapitalTerritory(state, player.ID)] = true
+	}
+	for _, fief := range state.Fiefs {
+		capitals[fief.CapitalTerritoryID] = true
+	}
+	keep := func(capital bool) int {
+		if capital && year == 2 {
+			return 12 // the year of the big spending: a title raised, a fief founded, an annexation
+		}
+		if capital {
+			return 8
+		}
+		return 2
+	}
+	for id, territoryState := range state.TerritoryStates {
+		if territoryState.Resources > keep(capitals[id]) {
+			territoryState.Resources = keep(capitals[id])
+			state.TerritoryStates[id] = territoryState
 		}
 	}
 }
@@ -239,14 +274,16 @@ func deploy(state *models.GameState, player models.PlayerID, code string, id mod
 
 func stageTurn(state *models.GameState) error {
 	pending, busy = map[models.PlayerID]sheet{}, map[string]bool{}
-	// The larders are refilled before the winter and the spring and summer fights;
-	// the autumn stocks follow the harvests, so the charts of resources move.
-	if state.Season != models.SeasonAutumn {
+	// The larders are refilled before the spring and summer fights; the autumn stocks
+	// follow the harvests, so the charts of resources move, and the winter stocks are
+	// kept low (see trimStocks).
+	if state.Season != models.SeasonAutumn && state.Phase() != models.TurnPhaseWinter {
 		topUpStocks(state)
 	}
 	year, season := state.Year(), state.Season
 	switch state.Phase() {
 	case models.TurnPhaseWinter:
+		trimStocks(state, year)
 		clearHands(state)
 		stageWinter(state, year)
 	case models.TurnPhaseRegular:
@@ -309,6 +346,15 @@ func stageAction(state *models.GameState, year int, season models.Season) error 
 				}
 				break
 			}
+		}
+	case year == 5 && season == models.SeasonAutumn:
+		// The ground of two fiefs: one for a new lord of P2, one for P4's hostage.
+		for _, player := range []models.PlayerID{"P2", "P4"} {
+			group, err := stageGroupNear(state, player, armyCell(state, player), models.InfraID("ZC"+string(player)))
+			if err != nil {
+				return err
+			}
+			extraFiefs[player] = group
 		}
 	case year == 3 && season == models.SeasonAutumn:
 		group, err := stageGroup(state, "P3", []models.TerritoryID{"BLP", "LUP"}, "ZC3")
@@ -405,6 +451,29 @@ func stageGroup(state *models.GameState, player models.PlayerID, seeds []models.
 	return group, nil
 }
 
+// stageGroupNear forges the ground of a fief on the first cell, from the start
+// outwards, where stageGroup finds the room (the map is crowded by then).
+func stageGroupNear(state *models.GameState, player models.PlayerID, start models.TerritoryID, castle models.InfraID) ([]models.TerritoryID, error) {
+	seen := map[models.TerritoryID]bool{start: true}
+	queue := []models.TerritoryID{start}
+	for len(queue) > 0 {
+		id := queue[0]
+		queue = queue[1:]
+		if group, err := stageGroup(state, player, []models.TerritoryID{id}, castle); err == nil {
+			return group, nil
+		}
+		neighbours := territoryOf(state, id).Neighbors(models.ReachSupport)
+		sort.Slice(neighbours, func(a, b int) bool { return neighbours[a] < neighbours[b] })
+		for _, next := range neighbours {
+			if !seen[next] {
+				seen[next] = true
+				queue = append(queue, next)
+			}
+		}
+	}
+	return nil, fmt.Errorf("no room for a fief of %s near %s", player, start)
+}
+
 func stageWinter(state *models.GameState, year int) {
 	switch year {
 	case 1:
@@ -415,11 +484,28 @@ func stageWinter(state *models.GameState, year int) {
 		giveHand(state, "P4", dignityCard(models.DignityEnchantressCardCode, models.DignityEnchantress))
 	case 4:
 		giveSpecialCards(state, "P3", models.CardKindAssassination)
+		// A new lord of P2, who will hold a fief and marry.
+		addNoble(state, "ZGU", "Guérin", models.SexMale, "P2", armyCell(state, "P2"))
 	case 5:
 		giveSpecialCards(state, "P4", models.CardKindJustice)
 	case 6:
 		giveSpecialCards(state, "P3", models.CardKindAssassination)
 	}
+}
+
+// armyCell is the cell of the first army of the house, in the order of the territories.
+func armyCell(state *models.GameState, player models.PlayerID) models.TerritoryID {
+	var cells []models.TerritoryID
+	for _, army := range state.Armies {
+		if army.OwnerID == player {
+			cells = append(cells, army.TerritoryID)
+		}
+	}
+	sort.Slice(cells, func(a, b int) bool { return cells[a] < cells[b] })
+	if len(cells) == 0 {
+		return ""
+	}
+	return cells[0]
 }
 
 func houses(state *models.GameState) []models.PlayerID {
@@ -544,11 +630,11 @@ func attacks(state *models.GameState, player models.PlayerID) []engine.ChainSubm
 		class := func(o option) int {
 			switch {
 			case o.defence == 0:
-				return 1
+				return 8
 			case o.defence <= weight:
-				return 0
+				return 8
 			}
-			return 2
+			return 8
 		}
 		sort.SliceStable(options, func(a, b int) bool {
 			if class(options[a]) != class(options[b]) {
@@ -851,10 +937,45 @@ func winterLines(state *models.GameState, player models.PlayerID) []string {
 		if player == "P4" && assassin != "" && alive(assassin) {
 			add("P JU %s", assassin)
 		}
+		// P4 gives a fief to Isembert, the hostage of P3, who counts it for his captor.
+		if group := extraFiefs[player]; player == "P4" && len(group) == 3 && alive("ISE") {
+			lines = append(lines, fiefLine("ISE", group...))
+		}
+		if group := extraFiefs[player]; player == "P2" && len(group) == 3 && alive("ZGU") {
+			lines = append(lines, fiefLine("ZGU", group...))
+		}
 	case 6:
+		// The king, a widower, marries again: a lady of P2 (the head alliance of P1 and P2).
+		if alive("RAI", "HES") && spouseOf(state, "RAI") == "" {
+			if player == "P1" {
+				add("M N RAI HES")
+			} else if player == "P2" {
+				add("M N HES RAI")
+			}
+		}
 		// The pope is murdered: the conclave meets the winter after.
 		if player == "P3" && alive("ZPA") && commanderCode(state, "P3") != "" {
 			add("P AS %s ZPA", commanderCode(state, "P3"))
+		}
+	case 8:
+		// An influence marriage between the lord of P2 and the lady of P4; P3 sends its titled
+		// bishop as a hostage to an army of P4 and cedes its hostage, now a lord, to an army of P2.
+		if alive("ZGU", "ZAL") && spouseOf(state, "ZGU") == "" && spouseOf(state, "ZAL") == "" {
+			if player == "P2" {
+				add("M N ZGU ZAL")
+			} else if player == "P4" {
+				add("M N ZAL ZGU")
+			}
+		}
+		if noble := nobleByCode(state, "RNI"); player == "P3" && noble != nil && noble.Status == models.NobleStatusFree {
+			if cell := armyCell(state, "P4"); cell != "" {
+				add("H N RNI %s", cell)
+			}
+		}
+		if noble := nobleByCode(state, "ISE"); player == "P3" && noble != nil && noble.Status == models.NobleStatusHostage {
+			if cell := armyCell(state, "P2"); cell != "" {
+				add("H N ISE %s", cell)
+			}
 		}
 	}
 	return append(lines, votes(state, player)...)

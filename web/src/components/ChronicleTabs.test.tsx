@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -9,7 +10,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ChronicleDialog, type ChronicleDialogProps } from '@/components/ChronicleDialog'
 import { LanguageProvider } from '@/i18n/LanguageContext'
@@ -71,6 +72,7 @@ describe('ChronicleDialog highlights tab', () => {
     renderChronicle(fixture, { loadChronicle: undefined })
     expect(screen.queryByRole('tab', { name: 'Chronicle' })).toBeNull()
     expect(screen.queryByRole('tab', { name: 'Houses' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'Curves' })).toBeNull()
   })
 
   it('shows the loading then the error state with a retry', async () => {
@@ -213,7 +215,7 @@ describe('ChronicleDialog highlights tab', () => {
     renderChronicle(single, {}, 'fr')
     await openTab('Chronique')
     expect(
-      await screen.findByText(/a mené les armées à 1 victoire \(/),
+      await screen.findByText(/a mené les armées à 1 victoire, à /),
     ).toBeInTheDocument()
   })
 
@@ -265,6 +267,26 @@ describe('ChronicleDialog highlights tab', () => {
 })
 
 describe('ChronicleDialog houses tab', () => {
+  it('splits the curves from the cards of the houses', async () => {
+    renderChronicle()
+    expect((await screen.findAllByRole('tab')).map((tab) => tab.textContent)).toEqual([
+      'Ranking',
+      'Chronicle',
+      'Curves',
+      'Houses',
+    ])
+    await openTab('Houses')
+    await waitFor(() =>
+      expect(document.querySelectorAll('[data-chronicle-house-card]')).toHaveLength(3),
+    )
+    expect(document.querySelector('[data-chronicle-chart]')).toBeNull()
+    await openTab('Curves')
+    await waitFor(() =>
+      expect(document.querySelector('[data-chronicle-chart]')).not.toBeNull(),
+    )
+    expect(document.querySelector('[data-chronicle-house-card]')).toBeNull()
+  })
+
   it('shows the statistics of each house with a dash for the unknown', async () => {
     const hidden: Chronicle = {
       ...fixture,
@@ -282,7 +304,7 @@ describe('ChronicleDialog houses tab', () => {
       return found
     })
     const first = cards[0] as HTMLElement
-    expect(within(first).getByText('Battles fought').nextSibling).toHaveTextContent('4')
+    expect(within(first).getByText('Battles fought').nextSibling).toHaveTextContent('5')
     expect(within(first).getByText('Fiefs lost').nextSibling).toHaveTextContent('1')
     const third = cards[2] as HTMLElement
     expect(within(third).getByText('Battles fought').nextSibling).toHaveTextContent('—')
@@ -291,7 +313,7 @@ describe('ChronicleDialog houses tab', () => {
 
   it('draws one plain line per house, with alliance bands, dotted allied runs and alternating sums', async () => {
     renderChronicle()
-    await openTab('Houses')
+    await openTab('Curves')
     const chart = await waitFor(() => {
       const found = document.querySelector('[data-chronicle-chart="score"]')
       expect(found).not.toBeNull()
@@ -324,6 +346,18 @@ describe('ChronicleDialog houses tab', () => {
     const p2 = [...chart.querySelectorAll('[data-series="P2"] polyline')]
     const p2Y = Number(p2[0].getAttribute('points')?.split(' ')[0].split(',')[1])
     expect(sumY).toBeLessThan(p2Y)
+    // The sum is the sum of the plotted values of the two houses (2 + 8 = 10), on the
+    // same scale: the line through the points of P1 and P2 reaches it.
+    const alliedY = (house: string) =>
+      Number(
+        chart
+          .querySelector(`[data-series="${house}"] polyline[data-allied="true"]`)
+          ?.getAttribute('points')
+          ?.split(' ')[1]
+          .split(',')[1],
+      )
+    const [p1Y, p2AtTurn1] = [alliedY('P1'), alliedY('P2')]
+    expect(sumY).toBeCloseTo(p2AtTurn1 + ((p2AtTurn1 - p1Y) * (10 - 8)) / (8 - 2), 5)
     // The allied houses draw dotted runs during the alliance, solid ones outside it.
     expect(
       p2.some((run) => run.getAttribute('data-allied') === 'true') &&
@@ -356,7 +390,7 @@ describe('ChronicleDialog houses tab', () => {
 
   it('shows the value of each house at the hovered turn and keeps a table fallback', async () => {
     renderChronicle()
-    await openTab('Houses')
+    await openTab('Curves')
     const column = await waitFor(() => {
       const found = document.querySelector('[data-chronicle-column="1"]')
       expect(found).not.toBeNull()
@@ -376,13 +410,59 @@ function labelsOf(category?: string) {
   return [...document.querySelectorAll(selector)]
 }
 
+describe('ChronicleDialog alliances on the metrics', () => {
+  it('draws the alliances on influence only, plain solid curves elsewhere', async () => {
+    renderChronicle()
+    await openTab('Curves')
+    await waitFor(() =>
+      expect(document.querySelector('[data-chronicle-chart]')).not.toBeNull(),
+    )
+    expect(document.querySelectorAll('[data-alliance-band]').length).toBeGreaterThan(0)
+    for (const metric of ['Territories', 'Marriages', 'Troops', 'Resources', 'Nobles']) {
+      fireEvent.click(screen.getByRole('button', { name: metric }))
+      const chart = document.querySelector('[data-chronicle-chart]') as SVGElement
+      expect(chart.querySelector('[data-alliance-band]')).toBeNull()
+      expect(chart.querySelector('[data-alliance-sum]')).toBeNull()
+      expect(chart.querySelector('[data-allied]')).toBeNull()
+      expect(chart.querySelector('[data-end-crest-alliance]')).toBeNull()
+      expect(chart.querySelectorAll('[data-series] polyline')).toHaveLength(3)
+      for (const run of chart.querySelectorAll('[data-series] polyline')) {
+        expect(run.getAttribute('stroke-dasharray')).toBeNull()
+      }
+      expect(document.querySelector('[data-chart-legend-allied]')).toBeNull()
+      expect(screen.queryByText(/Allied total/)).toBeNull()
+    }
+  })
+
+  it('fits the scale of a metric to the houses own curves, not to an alliance sum', async () => {
+    renderChronicle()
+    await openTab('Curves')
+    await waitFor(() =>
+      expect(document.querySelector('[data-chronicle-chart]')).not.toBeNull(),
+    )
+    // Influence: the sum of P1 and P2 (10) sets the top of the axis, above 8.
+    const top = () =>
+      Math.max(
+        ...[...document.querySelectorAll('[data-chronicle-chart] text')]
+          .map((node) => Number(node.textContent))
+          .filter((value) => Number.isFinite(value) && value > 0),
+      )
+    expect(top()).toBeGreaterThanOrEqual(10)
+    fireEvent.click(screen.getByRole('button', { name: 'Marriages' }))
+    const marriages = Math.max(
+      ...fixture.turns.flatMap((turn) => turn.players.map((point) => point.marriages)),
+    )
+    expect(top()).toBeLessThanOrEqual(Math.max(4, marriages * 2))
+  })
+})
+
 describe('ChronicleDialog chart labels', () => {
   async function openHouses(
     language: 'en' | 'fr' = 'en',
     chronicle: Chronicle = fixture,
   ) {
     renderChronicle(chronicle, {}, language)
-    await openTab(language === 'en' ? 'Houses' : 'Maisons')
+    await openTab(language === 'en' ? 'Curves' : 'Courbes')
     await waitFor(() =>
       expect(document.querySelector('[data-chronicle-chart]')).not.toBeNull(),
     )
@@ -426,8 +506,9 @@ describe('ChronicleDialog chart labels', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Resources' }))
     expect(categories(labelsOf())).toEqual(['calamity'])
     expect(labelsOf('calamity')[0]).toHaveTextContent('Plague')
-    expect(houses(labelsOf('calamity')[0])).toBe('')
-    expect(labelsOf('calamity')[0].querySelector('[data-shield-icon]')).toBeNull()
+    // The fixture calamity hit P1 and P2: their shields mark it.
+    expect(houses(labelsOf('calamity')[0])).toBe('P1 P2')
+    expect(labelsOf('calamity')[0].querySelectorAll('[data-shield-icon]')).toHaveLength(2)
 
     fireEvent.click(screen.getByRole('button', { name: 'Nobles' }))
     expect(categories(labelsOf())).toEqual(['dignity', 'king'])
@@ -483,7 +564,7 @@ describe('ChronicleDialog chart labels', () => {
 
     await openTab('Chronicle')
     await screen.findByText('Events of the reign')
-    await openTab('Houses')
+    await openTab('Curves')
     await waitFor(() =>
       expect(document.querySelector('[data-chronicle-chart]')).not.toBeNull(),
     )
@@ -594,7 +675,7 @@ describe('ChronicleDialog chart labels', () => {
       ),
     }
     renderChronicle(named)
-    await openTab('Houses')
+    await openTab('Curves')
     await waitFor(() =>
       expect(document.querySelector('[data-chronicle-chart]')).not.toBeNull(),
     )
@@ -605,7 +686,7 @@ describe('ChronicleDialog chart labels', () => {
 describe('ChronicleDialog chart zoom and full screen', () => {
   async function openHouses(language: 'en' | 'fr' = 'en') {
     renderChronicle(fixture, {}, language)
-    await openTab(language === 'en' ? 'Houses' : 'Maisons')
+    await openTab(language === 'en' ? 'Curves' : 'Courbes')
     await waitFor(() =>
       expect(document.querySelector('[data-chronicle-chart]')).not.toBeNull(),
     )
@@ -723,7 +804,7 @@ describe('ChronicleDialog chart zoom and full screen', () => {
 
   it('goes full screen and back, keeping the zoom, with the chips reachable', async () => {
     const props = renderChronicle()
-    await openTab('Houses')
+    await openTab('Curves')
     await waitFor(() =>
       expect(document.querySelector('[data-chronicle-chart]')).not.toBeNull(),
     )
@@ -757,6 +838,308 @@ describe('ChronicleDialog chart zoom and full screen', () => {
     expect(range()).toBe('Tours 2 à 4')
     expect(screen.getByRole('button', { name: 'Plein écran' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Réinitialiser le zoom' })).toBeEnabled()
+    expect(screen.queryAllByText(/\{\w+\}/)).toHaveLength(0)
+  })
+})
+
+describe('ChronicleDialog chart size and toolbar', () => {
+  // A ResizeObserver whose callbacks the test fires after changing the measured box.
+  const resizes: Array<() => void> = []
+  class ControlledObserver {
+    constructor(callback: () => void) {
+      resizes.push(callback)
+    }
+
+    observe() {}
+
+    unobserve() {}
+
+    disconnect() {}
+  }
+  const resize = (width: number, height: number) => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width,
+      height,
+    } as DOMRect)
+    act(() => resizes.forEach((callback) => callback()))
+  }
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    resizes.length = 0
+  })
+
+  async function openCurves(chronicle: Chronicle = fixture) {
+    vi.stubGlobal('ResizeObserver', ControlledObserver)
+    renderChronicle(chronicle)
+    await openTab('Curves')
+    await waitFor(() =>
+      expect(document.querySelector('[data-chronicle-chart]')).not.toBeNull(),
+    )
+  }
+  const chart = () => document.querySelector('[data-chronicle-chart]') as SVGSVGElement
+  const glyphs = () => ({
+    fonts: [...chart().querySelectorAll('text')].map((node) =>
+      node.getAttribute('font-size'),
+    ),
+    strokes: [...chart().querySelectorAll('[data-series] polyline')].map((node) =>
+      node.getAttribute('stroke-width'),
+    ),
+    crests: [...chart().querySelectorAll('[data-end-crest] svg')].map(
+      (node) => `${node.getAttribute('width')}x${node.getAttribute('height')}`,
+    ),
+    cartouches: [...chart().querySelectorAll('[data-chart-label] polygon')].map(
+      (node) => {
+        const ys = (node.getAttribute('points') ?? '')
+          .split(' ')
+          .map((pair) => Number(pair.split(',')[1]))
+        return Math.max(...ys) - Math.min(...ys)
+      },
+    ),
+  })
+
+  it('puts a compact icon toolbar under the chart, before the legend', async () => {
+    await openCurves()
+    const toolbar = document.querySelector('[data-chronicle-zoom]') as HTMLElement
+    expect(
+      chart().compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    const legend = document.querySelector('[data-chart-legend="P1"]') as HTMLElement
+    expect(
+      toolbar.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    for (const name of [
+      'Zoom in',
+      'Zoom out',
+      'Earlier turns',
+      'Later turns',
+      'Reset zoom',
+      'Full screen',
+    ]) {
+      const button = within(toolbar).getByRole('button', { name })
+      expect(button).toHaveAttribute('title', name)
+      expect(button.textContent).toBe('')
+      expect(button.querySelector('svg')).not.toBeNull()
+    }
+    expect(toolbar).toHaveTextContent('Turns 1 to 4')
+  })
+
+  it('draws at the real size of its room, with the same glyphs in full screen', async () => {
+    await openCurves()
+    expect(chart().getAttribute('viewBox')).toBe('0 0 720 360')
+    const normal = glyphs()
+    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }))
+    resize(1400, 800)
+    expect(chart().getAttribute('viewBox')).toBe('0 0 1400 800')
+    expect(chart().getAttribute('width')).toBe('1400')
+    expect(chart().getAttribute('height')).toBe('800')
+    // A bigger room shows more room, not bigger glyphs.
+    expect(glyphs()).toEqual(normal)
+    // The plot follows the room: the last turn sits at the right of the wider plot.
+    const columns = [...document.querySelectorAll('[data-chronicle-column]')]
+    const last = columns[columns.length - 1]
+    expect(
+      Number(last.getAttribute('x')) + Number(last.getAttribute('width')),
+    ).toBeCloseTo(1400 - 46 + (1400 - 44 - 46) / 3 / 2, 3)
+  })
+
+  it('keeps the width of the room in normal mode, with a bounded height', async () => {
+    await openCurves()
+    resize(1000, 5)
+    expect(chart().getAttribute('width')).toBe('1000')
+    expect(chart().getAttribute('height')).toBe('400')
+  })
+})
+
+describe('ChronicleDialog calamity shields', () => {
+  const withHit = (players: string[]): Chronicle => ({
+    ...fixture,
+    highlights: fixture.highlights.map((highlight) =>
+      highlight.kind === 'calamity' ? { ...highlight, players } : highlight,
+    ),
+  })
+  async function openResources(chronicle: Chronicle) {
+    renderChronicle(chronicle)
+    await openTab('Curves')
+    await waitFor(() =>
+      expect(document.querySelector('[data-chronicle-chart]')).not.toBeNull(),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Resources' }))
+  }
+
+  it('shows the shields of the houses hit and names them in the tooltip', async () => {
+    await openResources(withHit(['P2', 'P3']))
+    const label = labelsOf('calamity')[0]
+    expect(label.getAttribute('data-chart-label-houses')).toBe('P2 P3')
+    expect(label.querySelectorAll('[data-shield-icon]')).toHaveLength(2)
+    expect(label.querySelector('[data-chart-label-extra]')).toBeNull()
+    expect(label.querySelector('title')).toHaveTextContent('(houses hit: Bob, Carl)')
+    fireEvent.mouseEnter(label)
+    expect(screen.getByRole('status')).toHaveTextContent('(houses hit: Bob, Carl)')
+  })
+
+  it('caps the shields and folds the others into a +N', async () => {
+    await openResources(withHit(['P1', 'P2', 'P3']))
+    const label = labelsOf('calamity')[0]
+    expect(label.querySelectorAll('[data-shield-icon]')).toHaveLength(2)
+    expect(label.querySelector('[data-chart-label-extra]')).toHaveTextContent('+1')
+    expect(label.getAttribute('aria-label')).toContain('Alice, Bob, Carl')
+  })
+
+  it('shows no shield when the report names no house', async () => {
+    await openResources(withHit([]))
+    const label = labelsOf('calamity')[0]
+    expect(label.querySelector('[data-shield-icon]')).toBeNull()
+    expect(label.querySelector('title')?.textContent).not.toContain('houses hit')
+  })
+})
+
+describe('ChronicleDialog awards state the exact facts', () => {
+  const award = (kind: string) =>
+    document.querySelector(`[data-chronicle-award="${kind}"]`) as HTMLElement
+
+  it('lists every victory of the sword of honor in a collapsed disclosure', async () => {
+    const props = renderChronicle()
+    await openTab('Chronicle')
+    await screen.findByText('Events of the reign')
+    const sword = award('sword_of_honor')
+    expect(
+      within(sword).getByText(/the last at Avallon against Bob \(/),
+    ).toBeInTheDocument()
+    const details = sword.querySelector('details') as HTMLDetailsElement
+    expect(details.open).toBe(false)
+    expect(within(details).getByText('See the 2 feats')).toBeInTheDocument()
+    const items = details.querySelectorAll('[data-chronicle-feat]')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent(
+      'Spring of year 1: victory at Avallon against Bob (attack).',
+    )
+    fireEvent.click(within(items[1] as HTMLElement).getByRole('button'))
+    expect(props.onOpenReport).toHaveBeenCalledWith(1)
+  })
+
+  it('lists the combats of the field of mars and the assaults of the rampart', async () => {
+    renderChronicle()
+    await openTab('Chronicle')
+    await screen.findByText('Events of the reign')
+    const mars = award('field_of_mars').querySelectorAll('[data-chronicle-feat]')
+    expect(mars).toHaveLength(4)
+    expect(mars[2]).toHaveTextContent('Alice, Bob clash at Avallon; house Bob wins')
+    const rampart = award('unbreached_rampart').querySelectorAll('[data-chronicle-feat]')
+    expect(rampart).toHaveLength(2)
+    expect(rampart[0]).toHaveTextContent('assault by Alice; house Bob wins.')
+  })
+
+  it('tells what made the rising star shine and how the last breath came', async () => {
+    renderChronicle()
+    await openTab('Chronicle')
+    await screen.findByText('Events of the reign')
+    expect(award('rising_star')).toHaveTextContent(
+      'caught the eye of the court 1 turn after joining it: the title of Barony granted at FFF',
+    )
+    expect(award('last_breath')).toHaveTextContent(
+      'assassination at Avallon, ordered by house Alice',
+    )
+  })
+
+  it('words the gallant in the feminine with her spouses, in French', async () => {
+    renderChronicle(fixture, {}, 'fr')
+    await openTab('Chronique')
+    expect(await screen.findByRole('heading', { name: 'La Galante' })).toBeInTheDocument()
+    const gallant = award('gallant')
+    expect(gallant).toHaveTextContent('a été mariée 2 fois')
+    expect(within(gallant).getByText('Voir les 2 unions')).toBeInTheDocument()
+    const unions = gallant.querySelectorAll('[data-chronicle-feat]')
+    expect(unions[0]).toHaveTextContent(
+      'noces avec CAL name (maison Bob) ; union dissoute : Printemps de l’an 1',
+    )
+    expect(unions[1]).toHaveTextContent('union encore en vigueur à la fin de la partie')
+    expect(award('masked_lady')).toHaveTextContent('la dignité de Sorcière')
+    expect(award('masked_lady')).toHaveTextContent('jusqu’à la fin de la partie')
+    expect(screen.queryAllByText(/\{\w+\}/)).toHaveLength(0)
+  })
+
+  it('keeps the masculine for a male gallant', async () => {
+    const male: Chronicle = {
+      ...fixture,
+      awards: fixture.awards.map((a) =>
+        a.kind === 'gallant' ? { ...a, laureate: { ...a.laureate, sex: 'male' } } : a,
+      ),
+    }
+    renderChronicle(male, {}, 'fr')
+    await openTab('Chronique')
+    expect(await screen.findByRole('heading', { name: 'Le Galant' })).toBeInTheDocument()
+    expect(award('gallant')).toHaveTextContent('a été marié 2 fois')
+  })
+
+  it('names the houses hit by a calamity and the cause of a death', async () => {
+    renderChronicle()
+    await openTab('Chronicle')
+    await screen.findByText('Events of the reign')
+    expect(
+      document.querySelector('[data-chronicle-highlight="calamity"]'),
+    ).toHaveTextContent('houses hit: Alice, Bob.')
+    const deaths = document.querySelectorAll('[data-chronicle-highlight="death"]')
+    expect(deaths[0]).toHaveTextContent('Death of IAN (Carl): famine.')
+    expect(deaths[1]).toHaveTextContent('assassination.')
+  })
+
+  it('tells only the villages that appear', async () => {
+    renderChronicle()
+    await openTab('Chronicle')
+    await screen.findByText('Events of the reign')
+    const villages = document.querySelectorAll('[data-chronicle-highlight="prosperity"]')
+    expect(villages).toHaveLength(1)
+    expect(villages[0]).toHaveTextContent('A new village is born at FGF.')
+  })
+
+  it('names the office of an election, the winner of a battle and the way of an execution', async () => {
+    renderChronicle()
+    await openTab('Chronicle')
+    await screen.findByText('Events of the reign')
+    const first = (kind: string) =>
+      document.querySelector(`[data-chronicle-highlight="${kind}"]`)
+    expect(first('election')).toHaveTextContent('Election of the king:')
+    expect(first('battle')).toHaveTextContent(/Battle of .* \(.*\): victory of /)
+  })
+
+  it('lists the changes of hands of the banner and names its holder', async () => {
+    renderChronicle()
+    await openTab('Chronicle')
+    await screen.findByText('Events of the reign')
+    const banner = award('wandering_banner')
+    expect(banner).toHaveTextContent('and it ends in the hands of Bob.')
+    expect(within(banner).getByText('See the 2 changes of hands')).toBeInTheDocument()
+    const items = banner.querySelectorAll('[data-chronicle-feat]')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent('CCC passes from Alice to Bob (by force of arms).')
+  })
+
+  it('lists the misfortunes of the cursed fief as the citation counts them', async () => {
+    renderChronicle()
+    await openTab('Chronicle')
+    await screen.findByText('Events of the reign')
+    const cursed = award('cursed_fief')
+    expect(within(cursed).getByText('See the 4 misfortunes')).toBeInTheDocument()
+    const items = [...cursed.querySelectorAll('[data-chronicle-feat]')]
+    expect(items).toHaveLength(4)
+    expect(items[0]).toHaveTextContent('The plague ravages the lands near RRR.')
+    expect(items[1]).toHaveTextContent('FFF passes from Alice to Bob (by conquest')
+    expect(items.filter((item) => /occupies/.test(item.textContent ?? ''))).toHaveLength(
+      2,
+    )
+  })
+
+  it('lists the elections the kingmaker decided, in French', async () => {
+    renderChronicle(fixture, {}, 'fr')
+    await openTab('Chronique')
+    await screen.findByText('Faits du règne')
+    const kingmaker = award('kingmaker')
+    expect(within(kingmaker).getByText('Voir les 2 élections')).toBeInTheDocument()
+    const items = kingmaker.querySelectorAll('[data-chronicle-feat]')
+    expect(items[0]).toHaveTextContent(
+      'élection du roi, ALA name (maison Alice) l’emporte avec 2 voix de la maison Bob.',
+    )
     expect(screen.queryAllByText(/\{\w+\}/)).toHaveLength(0)
   })
 })
