@@ -100,16 +100,22 @@ orders turn after turn and the engine resolves them, so the reports are the
 engine's own; between two turns the director only sets the scene (a church,
 extra nobles, cards, stocks, the ground of fiefs and the fields of staged
 battles). The game holds fief foundations, annexations and rank changes, a
-conquered fief, marriages (one dissolved by the pope, a remarriage), a bastard,
-dignities, a claim, bishop, king and papal elections (the pope is murdered), a
-hostage taken, sacrifices and slaughters, plague, famine and bad weather, two
-assassinations and the execution of a commissioner, and ends with P1 winning, so scores diverge and the chronicle opens by itself, with
-every kind of highlight (the elimination of a house excepted) and every award,
-on its tabs (ranking, awards and timeline, houses charts and statistics,
-lineage). The script names the cells of the default seed `endgame-demo`, which the
+conquered fief, marriages (one dissolved by the pope, a remarriage, a head
+alliance of P1 and P2, an influence marriage between P2 and P4), a bastard,
+dignities, a claim, bishop, king and papal elections (the pope is murdered),
+hostages taken, held and ceded, sacrifices and slaughters, plague, famine and
+bad weather, two assassinations and the execution of a commissioner, and a few
+villages founded by prosperity (the stocks are kept low before a winter; no
+village is raised a level). It ends on the duration with the allied houses of P1
+and P2 winning together and P4 minor winner, the score of the houses made of
+titles, the influence marriage (`alliance`) and hostages held (`hostages`), so
+the chronicle opens by itself on the ranking with every kind of highlight (the
+elimination of a house excepted) and every award, on its tabs (ranking, awards
+and timeline, houses charts and statistics, lineage). The script prints the score
+breakdown of each house, the winners and the highlight counts. The script names the cells of the default seed `endgame-demo`, which the
 scenario requires. `ENDGAME_VERBOSE=1` prints what the engine refused along the way, and
-`go test -tags demo ./cmd/server -run TestEndgameScenario` checks the kinds and
-awards. `--plain` plays instead the default ten-year game of the production
+`go test -tags demo ./cmd/server -run TestEndgameScenario` checks the winners, the
+score sources, the prosperity bound and the kinds and awards. `--plain` plays instead the default ten-year game of the production
 server through the API, each house sending its nobles' armies at the weakest
 neighbour and marrying once: a timeline of battles, calamities and one marriage.
 

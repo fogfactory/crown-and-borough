@@ -2,18 +2,72 @@
   "awards": [
     {
       "category": "personage",
+      "data": {
+        "events": [
+          {
+            "attackers": [
+              "P1"
+            ],
+            "header": {
+              "calendarTurn": 1,
+              "phase": "",
+              "season": "spring",
+              "turn": 0,
+              "year": 1
+            },
+            "houses": [
+              "P1",
+              "P2"
+            ],
+            "kind": "victory",
+            "nobles": [
+              "ALA"
+            ],
+            "outcome": "attack_wins",
+            "territory": "AAA",
+            "turn": 0,
+            "winner": "P1"
+          },
+          {
+            "attackers": [
+              "P1"
+            ],
+            "header": {
+              "calendarTurn": 2,
+              "phase": "",
+              "season": "spring",
+              "turn": 1,
+              "year": 1
+            },
+            "houses": [
+              "P1",
+              "P2"
+            ],
+            "kind": "victory",
+            "nobles": [
+              "ALA"
+            ],
+            "outcome": "attack_wins",
+            "territory": "AAA",
+            "turn": 1,
+            "winner": "P1"
+          }
+        ]
+      },
       "kind": "sword_of_honor",
       "laureate": {
         "noble": "ALA",
         "nobleName": "ALA name",
-        "player": "P1"
+        "player": "P1",
+        "sex": "female"
       },
       "runnersUp": [
         {
           "laureate": {
             "noble": "CAL",
             "nobleName": "CAL name",
-            "player": "P2"
+            "player": "P2",
+            "sex": "female"
           },
           "turn": 2,
           "value": 1
@@ -22,7 +76,8 @@
           "laureate": {
             "noble": "GUS",
             "nobleName": "GUS name",
-            "player": "P3"
+            "player": "P3",
+            "sex": "male"
           },
           "turn": 3,
           "value": 1
@@ -34,20 +89,40 @@
     {
       "category": "personage",
       "data": {
+        "feat": {
+          "header": {
+            "calendarTurn": 3,
+            "phase": "",
+            "season": "spring",
+            "turn": 2,
+            "year": 1
+          },
+          "kind": "title",
+          "nobles": [
+            "EVE"
+          ],
+          "source": "assignment",
+          "territory": "FFF",
+          "title": "barony",
+          "turn": 2,
+          "winner": "P1"
+        },
         "placedTurn": 1
       },
       "kind": "rising_star",
       "laureate": {
         "noble": "EVE",
         "nobleName": "EVE name",
-        "player": "P1"
+        "player": "P1",
+        "sex": "female"
       },
       "runnersUp": [
         {
           "laureate": {
             "noble": "GUS",
             "nobleName": "GUS name",
-            "player": "P3"
+            "player": "P3",
+            "sex": "male"
           },
           "turn": 3,
           "value": 1
@@ -59,20 +134,24 @@
     {
       "category": "personage",
       "data": {
-        "cause": "assassination"
+        "by": "P1",
+        "cause": "assassination",
+        "territory": "AAA"
       },
       "kind": "last_breath",
       "laureate": {
         "noble": "HAL",
         "nobleName": "HAL name",
-        "player": "P3"
+        "player": "P3",
+        "sex": "male"
       },
       "runnersUp": [
         {
           "laureate": {
             "noble": "IAN",
             "nobleName": "IAN name",
-            "player": "P3"
+            "player": "P3",
+            "sex": "male"
           },
           "turn": 1,
           "value": 1
@@ -83,11 +162,51 @@
     },
     {
       "category": "personage",
+      "data": {
+        "marriages": [
+          {
+            "end": "dissolved",
+            "endHeader": {
+              "calendarTurn": 3,
+              "phase": "",
+              "season": "spring",
+              "turn": 2,
+              "year": 1
+            },
+            "endTurn": 2,
+            "header": {
+              "calendarTurn": 2,
+              "phase": "",
+              "season": "spring",
+              "turn": 1,
+              "year": 1
+            },
+            "house": "P2",
+            "spouse": "CAL",
+            "spouseName": "CAL name",
+            "turn": 1
+          },
+          {
+            "end": "ongoing",
+            "header": {
+              "calendarTurn": 4,
+              "phase": "",
+              "season": "spring",
+              "turn": 3,
+              "year": 1
+            },
+            "house": "P2",
+            "spouse": "DAN",
+            "turn": 3
+          }
+        ]
+      },
       "kind": "gallant",
       "laureate": {
         "noble": "ALA",
         "nobleName": "ALA name",
-        "player": "P1"
+        "player": "P1",
+        "sex": "female"
       },
       "turn": 3,
       "value": 2
@@ -95,30 +214,167 @@
     {
       "category": "personage",
       "data": {
-        "revealed": false
+        "dignities": [
+          "witch"
+        ],
+        "end": "end_of_game",
+        "until": 3
       },
       "kind": "masked_lady",
       "laureate": {
         "noble": "FAY",
         "nobleName": "FAY name",
-        "player": "P2"
+        "player": "P2",
+        "sex": "female"
       },
       "turn": 1,
       "value": 2
     },
     {
       "category": "territory",
+      "data": {
+        "events": [
+          {
+            "attackers": [
+              "P1"
+            ],
+            "header": {
+              "calendarTurn": 1,
+              "phase": "",
+              "season": "spring",
+              "turn": 0,
+              "year": 1
+            },
+            "houses": [
+              "P1",
+              "P2"
+            ],
+            "kind": "combat",
+            "nobles": [
+              "ALA"
+            ],
+            "outcome": "attack_wins",
+            "territory": "AAA",
+            "turn": 0,
+            "winner": "P1"
+          },
+          {
+            "attackers": [
+              "P1"
+            ],
+            "header": {
+              "calendarTurn": 2,
+              "phase": "",
+              "season": "spring",
+              "turn": 1,
+              "year": 1
+            },
+            "houses": [
+              "P1",
+              "P2"
+            ],
+            "kind": "combat",
+            "nobles": [
+              "ALA"
+            ],
+            "outcome": "attack_wins",
+            "territory": "AAA",
+            "turn": 1,
+            "winner": "P1"
+          },
+          {
+            "attackers": [
+              "P1"
+            ],
+            "header": {
+              "calendarTurn": 3,
+              "phase": "",
+              "season": "spring",
+              "turn": 2,
+              "year": 1
+            },
+            "houses": [
+              "P1",
+              "P2"
+            ],
+            "kind": "combat",
+            "nobles": [
+              "CAL"
+            ],
+            "outcome": "attack_wins",
+            "territory": "AAA",
+            "turn": 2,
+            "winner": "P2"
+          },
+          {
+            "attackers": [
+              "P1"
+            ],
+            "header": {
+              "calendarTurn": 4,
+              "phase": "",
+              "season": "spring",
+              "turn": 3,
+              "year": 1
+            },
+            "houses": [
+              "P1",
+              "P2"
+            ],
+            "kind": "combat",
+            "outcome": "attack_wins",
+            "territory": "AAA",
+            "turn": 3,
+            "winner": "P2"
+          }
+        ]
+      },
       "kind": "field_of_mars",
       "laureate": {
         "territory": "AAA"
       },
-      "turn": 2,
-      "value": 3
+      "turn": 3,
+      "value": 4
     },
     {
       "category": "territory",
+      "data": {
+        "events": [
+          {
+            "from": "P1",
+            "header": {
+              "calendarTurn": 2,
+              "phase": "",
+              "season": "spring",
+              "turn": 1,
+              "year": 1
+            },
+            "kind": "handover",
+            "reason": "army",
+            "territory": "CCC",
+            "to": "P2",
+            "turn": 1
+          },
+          {
+            "from": "P1",
+            "header": {
+              "calendarTurn": 3,
+              "phase": "",
+              "season": "spring",
+              "turn": 2,
+              "year": 1
+            },
+            "kind": "handover",
+            "reason": "army",
+            "territory": "CCC",
+            "to": "P2",
+            "turn": 2
+          }
+        ]
+      },
       "kind": "wandering_banner",
       "laureate": {
+        "player": "P2",
         "territory": "CCC"
       },
       "turn": 2,
@@ -126,12 +382,61 @@
     },
     {
       "category": "territory",
+      "data": {
+        "events": [
+          {
+            "attackers": [
+              "P1"
+            ],
+            "header": {
+              "calendarTurn": 3,
+              "phase": "",
+              "season": "spring",
+              "turn": 2,
+              "year": 1
+            },
+            "houses": [
+              "P1",
+              "P2"
+            ],
+            "kind": "combat",
+            "nobles": [
+              "CAL"
+            ],
+            "outcome": "attack_wins",
+            "territory": "AAA",
+            "turn": 2,
+            "winner": "P2"
+          },
+          {
+            "attackers": [
+              "P1"
+            ],
+            "header": {
+              "calendarTurn": 4,
+              "phase": "",
+              "season": "spring",
+              "turn": 3,
+              "year": 1
+            },
+            "houses": [
+              "P1",
+              "P2"
+            ],
+            "kind": "combat",
+            "outcome": "attack_wins",
+            "territory": "AAA",
+            "turn": 3,
+            "winner": "P2"
+          }
+        ]
+      },
       "kind": "unbreached_rampart",
       "laureate": {
         "territory": "AAA"
       },
-      "turn": 2,
-      "value": 3
+      "turn": 3,
+      "value": 2
     },
     {
       "category": "territory",
@@ -150,6 +455,64 @@
       "category": "territory",
       "data": {
         "calamities": 1,
+        "events": [
+          {
+            "calamity": "plague",
+            "header": {
+              "calendarTurn": 2,
+              "phase": "",
+              "season": "spring",
+              "turn": 1,
+              "year": 1
+            },
+            "kind": "calamity",
+            "territory": "RRR",
+            "turn": 1
+          },
+          {
+            "from": "P1",
+            "header": {
+              "calendarTurn": 3,
+              "phase": "",
+              "season": "spring",
+              "turn": 2,
+              "year": 1
+            },
+            "kind": "handover",
+            "reason": "conquest",
+            "territory": "FFF",
+            "to": "P2",
+            "turn": 2
+          },
+          {
+            "from": "P1",
+            "header": {
+              "calendarTurn": 3,
+              "phase": "",
+              "season": "spring",
+              "turn": 2,
+              "year": 1
+            },
+            "kind": "occupation",
+            "territory": "FGF",
+            "to": "P2",
+            "turn": 2
+          },
+          {
+            "from": "P1",
+            "header": {
+              "calendarTurn": 4,
+              "phase": "",
+              "season": "spring",
+              "turn": 3,
+              "year": 1
+            },
+            "kind": "occupation",
+            "territory": "FGF",
+            "to": "P2",
+            "turn": 3
+          }
+        ],
         "handovers": 1,
         "turnsOccupied": 2
       },
@@ -189,6 +552,46 @@
     },
     {
       "category": "house",
+      "data": {
+        "events": [
+          {
+            "candidateName": "ALA name",
+            "header": {
+              "calendarTurn": 3,
+              "phase": "",
+              "season": "spring",
+              "turn": 2,
+              "year": 1
+            },
+            "kind": "election",
+            "nobles": [
+              "ALA"
+            ],
+            "office": "king",
+            "turn": 2,
+            "voices": 2,
+            "winner": "P1"
+          },
+          {
+            "candidateName": "EVE name",
+            "header": {
+              "calendarTurn": 4,
+              "phase": "",
+              "season": "spring",
+              "turn": 3,
+              "year": 1
+            },
+            "kind": "election",
+            "nobles": [
+              "EVE"
+            ],
+            "office": "king",
+            "turn": 3,
+            "voices": 2,
+            "winner": "P1"
+          }
+        ]
+      },
       "kind": "kingmaker",
       "laureate": {
         "player": "P2"
@@ -439,7 +842,10 @@
         "year": 1
       },
       "kind": "calamity",
-      "players": [],
+      "players": [
+        "P1",
+        "P2"
+      ],
       "territory": "RRR",
       "turn": 1
     },
@@ -758,6 +1164,39 @@
       ],
       "territory": "BBB",
       "turn": 3
+    },
+    {
+      "data": {
+        "contenders": [
+          {
+            "defender": false,
+            "force": 4,
+            "player": "P1"
+          },
+          {
+            "defender": true,
+            "force": 3,
+            "player": "P2"
+          }
+        ],
+        "outcome": "attack_wins",
+        "visibility": "exact",
+        "winner": "P2"
+      },
+      "header": {
+        "calendarTurn": 4,
+        "phase": "",
+        "season": "spring",
+        "turn": 3,
+        "year": 1
+      },
+      "kind": "battle",
+      "players": [
+        "P1",
+        "P2"
+      ],
+      "territory": "AAA",
+      "turn": 3
     }
   ],
   "players": [
@@ -767,7 +1206,7 @@
   ],
   "stats": [
     {
-      "battlesFought": 4,
+      "battlesFought": 5,
       "battlesWon": 2,
       "electionsWon": 2,
       "fiefsGained": 0,
@@ -784,8 +1223,8 @@
       "player": "P1"
     },
     {
-      "battlesFought": 3,
-      "battlesWon": 1,
+      "battlesFought": 4,
+      "battlesWon": 2,
       "electionsWon": 0,
       "fiefsGained": 1,
       "fiefsLost": 0,
@@ -831,33 +1270,42 @@
       "index": 0,
       "players": [
         {
+          "alliance": 1,
+          "ally": 0,
+          "hostages": 0,
           "marriages": 0,
           "nobles": 2,
           "player": "P1",
           "resources": 0,
           "score": 5,
           "territories": 2,
-          "titles": 0,
+          "titles": 4,
           "troops": 3
         },
         {
+          "alliance": 1,
+          "ally": 0,
+          "hostages": 0,
           "marriages": 0,
           "nobles": 3,
           "player": "P2",
           "resources": 0,
           "score": 4,
           "territories": 2,
-          "titles": 0,
+          "titles": 3,
           "troops": 3
         },
         {
+          "alliance": 1,
+          "ally": 0,
+          "hostages": 0,
           "marriages": 0,
           "nobles": 2,
           "player": "P3",
           "resources": 0,
           "score": 3,
           "territories": 2,
-          "titles": 0,
+          "titles": 2,
           "troops": 3
         }
       ]
@@ -882,6 +1330,9 @@
       "index": 1,
       "players": [
         {
+          "alliance": 1,
+          "ally": 0,
+          "hostages": 0,
           "marriages": 1,
           "nobles": 3,
           "player": "P1",
@@ -892,23 +1343,29 @@
           "troops": 4
         },
         {
+          "alliance": 1,
+          "ally": 0,
+          "hostages": 0,
           "marriages": 1,
           "nobles": 3,
           "player": "P2",
           "resources": 10,
           "score": 8,
           "territories": 3,
-          "titles": 1,
+          "titles": 7,
           "troops": 4
         },
         {
+          "alliance": 1,
+          "ally": 0,
+          "hostages": 0,
           "marriages": 0,
           "nobles": 1,
           "player": "P3",
           "resources": 10,
           "score": 3,
           "territories": 3,
-          "titles": 1,
+          "titles": 2,
           "troops": 4
         }
       ]
@@ -925,6 +1382,9 @@
       "index": 2,
       "players": [
         {
+          "alliance": 1,
+          "ally": 0,
+          "hostages": 0,
           "marriages": 0,
           "nobles": 3,
           "player": "P1",
@@ -935,16 +1395,22 @@
           "troops": 5
         },
         {
+          "alliance": 1,
+          "ally": 0,
+          "hostages": 0,
           "marriages": 0,
           "nobles": 3,
           "player": "P2",
           "resources": 20,
           "score": 6,
           "territories": 4,
-          "titles": 2,
+          "titles": 5,
           "troops": 5
         },
         {
+          "alliance": 1,
+          "ally": 0,
+          "hostages": 0,
           "marriages": 0,
           "nobles": 1,
           "player": "P3",
@@ -976,33 +1442,42 @@
       "index": 3,
       "players": [
         {
+          "alliance": 1,
+          "ally": 0,
+          "hostages": 0,
           "marriages": 1,
           "nobles": 3,
           "player": "P1",
           "resources": 30,
           "score": 9,
           "territories": 5,
-          "titles": 3,
+          "titles": 8,
           "troops": 6
         },
         {
+          "alliance": 1,
+          "ally": 0,
+          "hostages": 0,
           "marriages": 1,
           "nobles": 3,
           "player": "P2",
           "resources": 30,
           "score": 2,
           "territories": 5,
-          "titles": 3,
+          "titles": 1,
           "troops": 6
         },
         {
+          "alliance": 1,
+          "ally": 0,
+          "hostages": 0,
           "marriages": 0,
           "nobles": 1,
           "player": "P3",
           "resources": 30,
           "score": 3,
           "territories": 5,
-          "titles": 3,
+          "titles": 2,
           "troops": 6
         }
       ]

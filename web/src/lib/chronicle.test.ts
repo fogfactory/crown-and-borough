@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   allianceBands,
+  metricBands,
   awardCitation,
   clampRange,
   fullRange,
@@ -57,6 +58,25 @@ describe('allianceBands', () => {
       { players: ['P1', 'P2'], from: 1, to: 2 },
       { players: ['P1', 'P2'], from: 4, to: 4 },
     ])
+  })
+})
+
+describe('metricBands', () => {
+  const turns = [turn(0, []), turn(1, [['P1', 'P2']]), turn(2, [['P1', 'P2']])]
+
+  it('keeps the alliances on influence only', () => {
+    expect(metricBands(turns, 'score')).toEqual([
+      { players: ['P1', 'P2'], from: 1, to: 2 },
+    ])
+    for (const metric of [
+      'territories',
+      'marriages',
+      'troops',
+      'resources',
+      'nobles',
+    ] as const) {
+      expect(metricBands(turns, metric)).toEqual([])
+    }
   })
 })
 
@@ -157,6 +177,15 @@ describe('chartLabels', () => {
     ])
     const resources = chartLabels({ turns, highlights }, 'resources')
     expect(resources.map((l) => [l.category, l.players])).toEqual([['calamity', []]])
+  })
+
+  it('shows the houses a calamity hit, each once', () => {
+    const hit = [
+      event(1, 'calamity', { cardKind: 'plague' }, ['P2', 'P3', 'P2']),
+      event(2, 'calamity', { cardKind: 'famine' }, []),
+    ]
+    const resources = chartLabels({ turns, highlights: hit }, 'resources')
+    expect(resources.map((l) => l.players)).toEqual([['P2', 'P3'], []])
   })
 
   it('shows the captor then the victim of a hostage', () => {
@@ -449,6 +478,24 @@ describe('awardCitation', () => {
     )
     expect(awardCitation(t, award(2), header(0), names)).toBe(
       'chronicle.award.sword_of_honor.citation',
+    )
+  })
+
+  it('uses the feminine template of a lady gallant and passes the extra values', () => {
+    const gallant = {
+      kind: 'gallant',
+      category: 'personage',
+      laureate: { noble: 'ALA', player: 'P1', sex: 'female' },
+      value: 2,
+      turn: 0,
+    } as ChronicleAward
+    expect(awardCitation(t, gallant, header(0), names)).toBe(
+      'chronicle.award.gallant.citation_female',
+    )
+    const echo = (key: string, values?: Record<string, string | number>) =>
+      `${key}:${values?.feat}`
+    expect(awardCitation(echo, award(2), header(0), names, { feat: 'a victory' })).toBe(
+      'chronicle.award.sword_of_honor.citation:a victory',
     )
   })
 })

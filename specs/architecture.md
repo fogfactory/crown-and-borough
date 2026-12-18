@@ -657,7 +657,7 @@ la trajectoire connue ou lorsque l'armée disparaît.
 étroite du store : une première lecture du seul document de la partie donne le
 lecteur, le statut, le nombre de rapports et la révision ; la seconde, faite
 sans relire la partie, ne lit que les rapports et, une fois la partie finie,
-les `removedNobles` et `regions` de l'état ; ni soumissions, ni carte, ni
+les `nobles` (pour le sexe), `removedNobles` et `regions` de l'état ; ni soumissions, ni carte, ni
 projections ; avec `X-View-As`, il se lit comme la maison). Le serveur garde
 la chronique construite dans un cache borné (les plus anciennes sortent
 d'abord), clé (partie, révision, lecteur), avec un seul calcul pour les
@@ -677,9 +677,14 @@ chronique est calculée sur les rapports complets : combats et ordres privés
 sont révélés à tout membre. Cette levée du secret est propre à la chronique :
 `GET …/reports/{index}` garde sa projection.
 
-Les séries viennent des `players` de chaque rapport (`scoreAfter.total`,
+Les séries viennent des `players` de chaque rapport (`scoreAfter`,
 `controlledAfter`, `resourcesAfter`, somme des tailles des `armies`, nombre de
-`nobles`). Les mariages actifs se suivent par les rapports de mariage : un
+`nobles`). `score` est la part propre de la maison (`titles + alliance +
+hostages`, jamais celle de sa partenaire) ; `titles`, `alliance`, `hostages` et
+`ally` détaillent le calcul du moteur. Le `scoreAfter.total` du moteur, que la
+victoire compare au seuil, vaut `score + ally` : les deux maisons d'une alliance
+de tête portent donc chacune le score combiné de la paire, et la courbe de la
+paire est la somme de leurs deux `score`. Les mariages actifs se suivent par les rapports de mariage : un
 mariage conclu reste actif jusqu'à sa dissolution ou jusqu'à ce qu'un des
 époux quitte les listes de nobles des rapports (une mort ne laisse aucun
 rapport de mariage). `alliances` donne, à chaque tour, les alliances de tête
@@ -706,12 +711,18 @@ dépendent pas de la projection du rapport : tant que la partie court, une
 dignité cachée n'est dite qu'à sa révélation publique (enquête, démasquage),
 pour tout lecteur, observateur compris ; une fois finie, elle est dite une
 fois, au tour de sa remise. Les nominations de l'évêque, du pape et du roi
-sont les `election` à gagnant. `prosperity` lit les entrées `prosperity_founded` de
-`winter.investments` (rapport public) : `territory` est le village, `data.reason`
-la raison du moteur (`prosperity_fief`, `prosperity_controlled`,
-`prosperity_free` pour un village né ; `prosperity_renovated`,
-`prosperity_leveled_up`, `prosperity_depot_upgraded`, `prosperity_mill_upgraded`
-sinon), `data.source` le territoire dont la perte l'a appelé, `data.house` la
+sont les `election` à gagnant. Un `calamity` porte dans `players` les maisons
+concernées, lues des mêmes rapports (donc, pour un lecteur en cours de partie,
+de ce qu'il voit) : propriétaires des armées que les effets nomment, des nobles
+tués ou épargnés par la peste, et maisons dont une ligne de revenu de fief ou
+de région couvre un territoire touché ; la liste des territoires d'une région
+(`state.regions`) n'est connue qu'une fois la partie finie, une partie en cours
+ne rapproche que les territoires que les effets nomment. Un `death` dit sa cause
+dans `data.cause`. `prosperity` lit les entrées `prosperity_founded` de
+`winter.investments` (rapport public) qui font naître un village : `territory`
+est le village, `data.reason` la raison du moteur (`prosperity_fief`,
+`prosperity_controlled` ou `prosperity_free` ; les villages et bâtiments qui
+montent d'un niveau ne sont pas dits), `data.source` le territoire dont la perte l'a appelé, `data.house` la
 maison qui tenait le village au début de l'hiver (absente si aucune). Le
 rapport ne dit pas le niveau du village. Ne sont pas dans les rapports, donc pas dans la
 chronique : la retraite sur une armée amie (la perte n'est pas copiée dans
@@ -729,10 +740,40 @@ portent jusqu'à deux `runnersUp` ; les territoires et fiefs
 (`field_of_mars`, `land_of_plenty`, `wandering_banner`, `unbreached_rampart`,
 `cursed_fief`) et les maisons (`phoenix`, `wheel_of_fortune`, `kingmaker`) un
 lauréat unique. Chaque prix porte `kind`, `category`, `laureate`
-(`player`, `noble`, `nobleName`, `territory`), `value`, `turn` (indice de
-rapport) et `data`. Les morts de `last_breath` viennent de
-`state.removedNobles` (cause et tour) ; la région d'une calamité de
-`cursed_fief`, de `state.regions`.
+(`player`, `noble`, `nobleName`, `sex` du noble, `territory`), `value`, `turn`
+(indice de rapport) et `data`. Le `sex` vient de `state.nobles` et
+`state.removedNobles` (celui d'un D'Éon est son sexe secret) : le client
+accorde le nom et la citation du `gallant` (« La Galante »). Les prix de fait
+d'armes listent leurs faits exacts dans `data.events` (`turn`, `header`, `kind`
+`victory` ou `combat`, `territory`, `houses`, `attackers`, `winner`, `nobles`,
+`outcome`), en ordre chronologique : toutes les victoires du lauréat pour
+`sword_of_honor`, tous les combats du territoire pour `field_of_mars`, tous les
+assauts repoussés (nul ne l'emporte, ou l'armée qui défend gagne) pour
+`unbreached_rampart`, dont la valeur est leur nombre. `wandering_banner` liste
+dans `data.events` chaque changement de mains du territoire (`kind` `handover`,
+`from` la maison qui perd la terre, absente si elle était libre, `to` celle qui
+la prend, absente si elle est abandonnée, `reason` : `army`, `conquest`,
+`claim`, `crown`, `fief_transferred` ou `abandoned`) ; `laureate.player` est le
+détenteur à la fin, absent si la terre est libre. `cursed_fief` liste ses
+maux, dans l'ordre, autant que les trois comptes de `data` : une entrée
+`calamity` par calamité qui a frappé une région du fief (`calamity` la carte,
+`territory` la graine de la région), une `handover` par changement de seigneur
+(`from`, `to`, `reason`) et une `occupation` par tour d'occupation (`from` le
+seigneur, `to` l'occupant, `territory` le membre occupé). `kingmaker` liste les
+élections qu'il a décidées (`kind` `election`, `office` `king`, `pope` ou
+`bishop`, `territory` le siège, `nobles` le code et `candidateName` le nom de
+l'élu, `winner` sa maison, `voices` les voix données par le lauréat). `rising_star` dit dans `data.feat` le
+premier fait qui a fait briller le noble (un événement `victory`, ou `title`
+avec `title` et `source` `conquest`, `election`, `assignment` ou `foundation`).
+`last_breath` dit `data.cause`, `data.territory` (où le noble se tenait ou
+l'effet a frappé) et `data.by` (la maison dont la carte a tué, pour un
+assassinat, une boucherie ou une justice). `gallant` liste dans `data.marriages`
+chaque union (conjoint, sa maison, `header`, et `end` : `dissolved`, `death` ou
+`ongoing`, datée par `endTurn` et `endHeader`). `masked_lady` dit
+`data.dignities` (les dignités cachées portées), `data.until` (indice du
+rapport où le secret finit) et `data.end` (`revealed`, `death`, `end_of_game`).
+Les morts de `last_breath` viennent de `state.removedNobles` (cause, tour,
+auteur) ; la région d'une calamité de `cursed_fief`, de `state.regions`.
 
 ## 5. API v1 et MVP online
 

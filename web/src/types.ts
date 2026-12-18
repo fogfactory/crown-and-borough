@@ -1970,8 +1970,21 @@ export interface ChronicleTurn {
 
 export interface ChroniclePoint {
   player: PlayerId
+  /**
+   * The house's own share of influence: its titles plus the influence marriage
+   * and hostage bonuses (`titles + alliance + hostages`), never the partner's.
+   * The two houses of a head alliance each have `score + ally` = the pair's
+   * combined score (what the victory counts), so the pair curve is the sum of
+   * their two `score` values.
+   */
   score: number
   titles: number
+  /** Bonus of the influence marriages. */
+  alliance: number
+  /** Bonus of the nobles held hostage. */
+  hostages: number
+  /** What the head-alliance partner brings to the victory total (0 outside an alliance). */
+  ally: number
   territories: number
   /** Active marriages. */
   marriages: number
@@ -2011,8 +2024,13 @@ export type ChronicleHighlightKind =
  *   report gives them;
  * - `marriage`, `marriage_dissolved`: `names`;
  * - `election`: `election` (`bishop`, `pope`, `king`), `result`, `cast`, `region`;
+ * - `battle`: `visibility`, `outcome`; an exact one adds `contenders` and `winner`;
+ * - `execution`: `reason` (`trial` or `justice`); `death`: `cause` (death cause);
  * - `fief_conquered`: `title`, `reason`, `conqueror`, `previousOwner`;
- * - `calamity`: `cardKind` (`plague`, `bad_weather`, `famine`);
+ * - `calamity`: `cardKind` (`plague`, `bad_weather`, `famine`); `players` holds
+ *   the houses concerned (armies, nobles or fief territories hit), as far as the
+ *   viewer's reports tell (a running game only knows the territories the effects
+ *   name);
  * - `fief_founded`, `annexation`: `house`, `title`, `names`; `territory` is the
  *   capital founded or the territory annexed;
  * - `hostage_captured`: `house` (the captor), `victim`, `status`
@@ -2020,12 +2038,11 @@ export type ChronicleHighlightKind =
  * - `claim`: `house`; `nobles` is the heir then the noble claimed on;
  * - `bastard`, `dignity`: `house`, `dignity`, `revealed` (a hidden dignity
  *   told at its reveal), `reason`;
- * - `prosperity`: a village the winter conservation loss makes appear or lift;
+ * - `prosperity`: a new village the winter conservation loss makes appear;
  *   `territory` is the village, `reason` the engine's prosperity reason
- *   (`prosperity_fief`, `prosperity_controlled`, `prosperity_free`: a new village;
- *   `prosperity_renovated`, `prosperity_leveled_up`, `prosperity_depot_upgraded`,
- *   `prosperity_mill_upgraded`), `source` the territory whose loss drew it, `house`
- *   the house that held the village (absent when none did);
+ *   (`prosperity_fief`, `prosperity_controlled` or `prosperity_free`), `source`
+ *   the territory whose loss drew it, `house` the house that held the village
+ *   (absent when none did);
  * - `troop_loss`: `house` (the house that lost the troops), `cause`
  *   (`sacrifice`, `slaughter` or `plague`), `troops`, `cards` (slaughter);
  *   a plague loss is the sum of a house's armies hit in one region, and
@@ -2081,7 +2098,76 @@ export interface ChronicleLaureate {
   /** Noble code. */
   noble?: string
   nobleName?: string
+  /** Sex of a noble laureate (a D'Eon is a lady), to word the award in the right gender. */
+  sex?: 'male' | 'female'
   territory?: string
+}
+
+/** One dated feat behind an award (`data.events`, `data.feat`). */
+export interface ChronicleEvent {
+  /** Index of the turn report. */
+  turn: number
+  header: ReportHeader & { calendarTurn: number }
+  /**
+   * `combat` of a territory, `victory` won under a noble, `title` obtained;
+   * `handover` (a territory changes hands, or a fief changes lord),
+   * `calamity` (hit the fief's region), `occupation` (a turn the fief is
+   * occupied), `election` (decided by the kingmaker).
+   */
+  kind:
+    | 'combat'
+    | 'victory'
+    | 'title'
+    | 'handover'
+    | 'calamity'
+    | 'occupation'
+    | 'election'
+  /** Where the combat took place, or the seat of the title. */
+  territory?: string
+  /** All the houses of the combat, the attackers among them, the winner's house. */
+  houses?: PlayerId[]
+  attackers?: PlayerId[]
+  winner?: PlayerId
+  /** Codes of the nobles that led the winning army, or won the title. */
+  nobles?: string[]
+  /** `attack_wins`, `defense_holds` or `standoff`. */
+  outcome?: 'attack_wins' | 'defense_holds' | 'standoff'
+  /** Fief title (e.g. `barony`) or, for an election, `king`, `pope` or `bishop`. */
+  title?: string
+  /** How a title was obtained. */
+  source?: 'conquest' | 'election' | 'assignment' | 'foundation'
+  /**
+   * `handover`: the house that lost the land (absent when it was free) and the
+   * one that took it (absent when abandoned); `occupation`: the lord and the occupant.
+   */
+  from?: PlayerId
+  to?: PlayerId
+  /** `handover`: `army`, `conquest`, `claim`, `crown`, `fief_transferred` or `abandoned`. */
+  reason?: string
+  /** `calamity`: the card; `territory` is then the seed of the region hit. */
+  calamity?: 'plague' | 'bad_weather' | 'famine'
+  /**
+   * `election`: `office` (`king`, `pope`, `bishop`), `territory` the seat,
+   * `candidateName` the candidate elected (`nobles` the code, `winner` their
+   * house) and `voices` those the laureate house gave them.
+   */
+  office?: string
+  candidateName?: string
+  voices?: number
+}
+
+/** One marriage of the gallant (`data.marriages`). */
+export interface ChronicleUnion {
+  turn: number
+  header: ReportHeader & { calendarTurn: number }
+  /** Code and display name of the other spouse, and their house. */
+  spouse: string
+  spouseName?: string
+  house?: PlayerId
+  /** `dissolved`, `death` (a spouse died) or `ongoing` (in force at the end). */
+  end: 'dissolved' | 'death' | 'ongoing'
+  endTurn?: number
+  endHeader?: ReportHeader & { calendarTurn: number }
 }
 
 export interface ChronicleAward {
@@ -2093,5 +2179,19 @@ export interface ChronicleAward {
   value: number
   /** Index of the turn report. */
   turn: number
+  /**
+   * By kind: `sword_of_honor`, `field_of_mars`, `unbreached_rampart`: `events`
+   * (ChronicleEvent[], every feat, in order); `wandering_banner`: `events`
+   * (every `handover`; the laureate's `player` is the holder at the end, absent when
+   * free); `cursed_fief`: `events` (its `calamity`, `handover` and `occupation`
+   * entries, in order, as many as the three counts); `kingmaker`: `events` (the
+   * `election` entries); `rising_star`: `placedTurn`, `feat`
+   * (ChronicleEvent, the first combat won or title obtained); `last_breath`: `cause`
+   * (death cause), `territory` (where), `by` (the house whose card killed);
+   * `gallant`: `marriages` (ChronicleUnion[]); `masked_lady`: `dignities`, `until`
+   * (turn index the secret ended at), `end` (`revealed`, `death` or `end_of_game`);
+   * `land_of_plenty`: `title`; `cursed_fief`: `calamities`, `handovers`,
+   * `turnsOccupied`; `phoenix`, `wheel_of_fortune`: `from`, `to`.
+   */
   data?: Record<string, unknown>
 }
