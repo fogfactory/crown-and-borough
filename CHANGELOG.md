@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.1.0](https://github.com/fogfactory/crown-and-borough/compare/v2.0.0...v2.1.0) (2026-12-18)
+
+
+### Features
+
+* **ui:** chronicle awards, dated event labels and house charts ([f9fdf34](https://github.com/fogfactory/crown-and-borough/commit/f9fdf34a1274bc802d9b87d58adf5cad6ff567df))
+* **ui:** end-of-game chronicle (ranking, lineage, awards, house charts) ([2cd36c7](https://github.com/fogfactory/crown-and-borough/commit/2cd36c73de57c4ef06041f89658fa1d0f11b191a))
+* **ui:** end-of-game chronicle modal with ranking, lineage, awards and charts ([501acf4](https://github.com/fogfactory/crown-and-borough/commit/501acf4edb9b9d6137948cd66bc788cf71881866))
+
+
+### Bug Fixes
+
+* **engine:** record each plague death once per turn ([07632c4](https://github.com/fogfactory/crown-and-borough/commit/07632c4cf6e8074fd48b6bf57c823658e344f5cc))
+
+
+### Refactoring
+
+* **chronicle:** cheaper report and chronicle reads, shared dialog wiring ([25800f8](https://github.com/fogfactory/crown-and-borough/commit/25800f8e7d7d9e5067bbd881af384d719679f065))
+
 ## [2.0.0](https://github.com/fogfactory/crown-and-borough/compare/v1.16.0...v2.0.0) (2026-12-16)
 
 
