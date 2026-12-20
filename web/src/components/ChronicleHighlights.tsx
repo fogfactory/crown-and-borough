@@ -1,8 +1,9 @@
-import { useState, type ComponentType } from 'react'
+import { useId, useMemo, useState, type ComponentType } from 'react'
 import {
   IconAxe,
   IconBuildingCastle,
   IconBuildingFortress,
+  IconCoins,
   IconCrown,
   IconFeather,
   IconFlag,
@@ -43,6 +44,9 @@ import {
   groupHighlights,
   headerOfTurn,
   HIGHLIGHT_KINDS,
+  playersById,
+  taxKind,
+  calamityKind,
   type CitationNames,
 } from '@/lib/chronicle'
 import type {
@@ -100,6 +104,7 @@ const HIGHLIGHT_ICONS: Record<ChronicleHighlightKind, Icon> = {
   dignity: IconSparkles,
   troop_loss: IconSwordOff,
   prosperity: IconHome,
+  tax: IconCoins,
 }
 
 /** A fleuron for the corners of a trophy card (inline, ink on parchment). */
@@ -174,17 +179,216 @@ function TerritoryShield({ code }: { code: string }) {
   )
 }
 
+/** A house in a row of shields: absent for the free (or abandoned) side. */
+interface ShieldSpec {
+  house: string | undefined
+  /** Marks the winner of a combat. */
+  winner?: boolean
+}
+
+/** The shields of a fact; `arrow` joins them as a passing of hands. */
+interface ShieldGroup {
+  specs: ShieldSpec[]
+  arrow?: boolean
+}
+
+type PlayerById = ReadonlyMap<string, Player>
+
+/** Most shields shown in a row; the others fold into a "+N". */
+const MAX_SHIELDS = 6
+
+/** A group of the given houses in order; `winner`'s shield is marked. */
+function shieldGroup(
+  houses: ReadonlyArray<string | undefined>,
+  arrow = false,
+  winner?: string,
+): ShieldGroup {
+  return {
+    specs: houses.map((house) => ({
+      house,
+      winner: winner !== undefined && house === winner ? true : undefined,
+    })),
+    arrow,
+  }
+}
+
+/**
+ * A row of the shields of houses, each named for assistive technologies and on
+ * hover (the text beside it still says the houses). A house missing from the
+ * players has no shield and is dropped before the arrows are drawn, so an arrow
+ * never points at nothing.
+ */
+function ShieldRow({
+  group,
+  playerById,
+  names,
+  testId = '',
+}: {
+  group: ShieldGroup
+  playerById: PlayerById
+  names: ChronicleNames
+  testId?: string
+}) {
+  const { t } = useLanguage()
+  const base = useId().replace(/:/g, '')
+  const known = group.specs.flatMap((spec) => {
+    const player = spec.house === undefined ? undefined : playerById.get(spec.house)
+    return spec.house === undefined || player ? [{ spec, player }] : []
+  })
+  const shown = known.slice(0, MAX_SHIELDS)
+  const extra = known.length - shown.length
+  if (shown.length === 0) return null
+  return (
+    <span
+      data-chronicle-shields={testId}
+      className="inline-flex shrink-0 flex-wrap items-center gap-1"
+    >
+      {shown.map(({ spec, player }, index) => {
+        const label =
+          spec.house === undefined
+            ? t('chronicle.shield.none')
+            : spec.winner
+              ? t('chronicle.shield.winner', { house: names.house(spec.house) })
+              : names.house(spec.house)
+        return (
+          <span
+            key={`${spec.house ?? 'none'}-${index}`}
+            className="inline-flex items-center gap-1"
+          >
+            {group.arrow && index > 0 && (
+              <span aria-hidden="true" className="text-xs text-ink-500">
+                →
+              </span>
+            )}
+            <span
+              role="img"
+              aria-label={label}
+              title={label}
+              data-chronicle-shield={spec.house ?? 'none'}
+              data-chronicle-shield-winner={spec.winner ? '' : undefined}
+              className={`inline-flex rounded-sm ${spec.winner ? 'ring-2 ring-brass-700 ring-offset-1 ring-offset-paper-50' : ''}`}
+            >
+              {player ? (
+                <ShieldIcon
+                  id={`chronicle-s-${base}-${index}`}
+                  arms={playerArms(player)}
+                  className="h-5 w-[1.1rem] shrink-0"
+                />
+              ) : (
+                <svg
+                  viewBox="-10 -11 20 22"
+                  aria-hidden="true"
+                  className="h-5 w-[1.1rem] shrink-0"
+                >
+                  <path
+                    d={SHIELD_PATH}
+                    fill="none"
+                    stroke="var(--color-ink-500)"
+                    strokeWidth="1"
+                    strokeDasharray="2 1.5"
+                  />
+                </svg>
+              )}
+            </span>
+          </span>
+        )
+      })}
+      {extra > 0 && <span className="text-2xs text-ink-500">+{extra}</span>}
+    </span>
+  )
+}
+
+/** A captioned row of shields. */
+function ShieldLine({
+  label,
+  group,
+  playerById,
+  names,
+  testId,
+}: {
+  label: string
+  group: ShieldGroup
+  playerById: PlayerById
+  names: ChronicleNames
+  testId: string
+}) {
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-700">
+      <span className="text-2xs font-semibold uppercase tracking-[0.15em] text-ink-500">
+        {label}
+      </span>
+      <ShieldRow group={group} playerById={playerById} names={names} testId={testId} />
+    </p>
+  )
+}
+
+/** The houses of a combat event, the winner first and marked. */
+function combatShields(event: ChronicleEvent): ShieldGroup {
+  const houses = event.houses ?? []
+  const { winner } = event
+  return shieldGroup(
+    winner !== undefined && houses.includes(winner)
+      ? [winner, ...houses.filter((house) => house !== winner)]
+      : houses,
+    false,
+    winner,
+  )
+}
+
+/** The houses of an award event, or none when the event tells no house. */
+function eventShields(event: ChronicleEvent): ShieldGroup | undefined {
+  switch (event.kind) {
+    case 'handover':
+    case 'occupation':
+      return shieldGroup([event.from, event.to], true)
+    case 'election':
+      return shieldGroup([event.winner])
+    case 'victory':
+    case 'combat':
+      return combatShields(event)
+    default:
+      return undefined
+  }
+}
+
+/** The houses that fought on a territory, the most frequent first. */
+function belligerents(award: ChronicleAward): ShieldGroup {
+  const counts = new Map<string, number>()
+  for (const event of eventsOf(award)) {
+    for (const house of event.houses ?? [])
+      counts.set(house, (counts.get(house) ?? 0) + 1)
+  }
+  return shieldGroup(
+    [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+      .map(([house]) => house),
+  )
+}
+
+/** The successive holders of a territory: who held it first, then each taker. */
+function holderChain(award: ChronicleAward): ShieldGroup {
+  const events = eventsOf(award)
+  const chain: Array<string | undefined> = []
+  const push = (house: string | undefined) => {
+    if (chain.length === 0 || chain[chain.length - 1] !== house) chain.push(house)
+  }
+  if (events.length > 0) push(events[0].from)
+  for (const event of events) push(event.to)
+  return shieldGroup(chain, true)
+}
+
 function Laureate({
   award,
-  players,
+  playerById,
   names,
 }: {
   award: ChronicleAward
-  players: Player[]
+  playerById: PlayerById
   names: ChronicleNames
 }) {
   const { laureate } = award
-  const player = players.find((candidate) => candidate.id === laureate.player)
+  const player =
+    laureate.player === undefined ? undefined : playerById.get(laureate.player)
   const label =
     laureate.territory !== undefined
       ? names.territory(laureate.territory)
@@ -374,6 +578,8 @@ interface Feat {
   key: string
   turn: number
   text: string
+  /** The houses of the fact, shown as shields before the sentence. */
+  shields?: ShieldGroup
 }
 
 function awardFeats(t: Translate, award: ChronicleAward, names: ChronicleNames): Feat[] {
@@ -381,6 +587,7 @@ function awardFeats(t: Translate, award: ChronicleAward, names: ChronicleNames):
     return unionsOf(award).map((union, index) => ({
       key: `${union.turn}-${union.spouse}-${index}`,
       turn: union.turn,
+      shields: shieldGroup([union.house]),
       text: t('chronicle.event.union', {
         when: chronicleWhen(t, union.header),
         spouse: union.spouseName ?? names.noble(union.spouse),
@@ -465,21 +672,38 @@ function awardFeats(t: Translate, award: ChronicleAward, names: ChronicleNames):
         mode: modeOf(t, event),
       })
     }
-    return { key: `${event.turn}-${event.territory}-${index}`, turn: event.turn, text }
+    return {
+      key: `${event.turn}-${event.territory}-${index}`,
+      turn: event.turn,
+      text,
+      shields: eventShields(event),
+    }
   })
 }
 
-/** The collapsible list of the feats behind an award, each with its dated link. */
+/**
+ * The collapsible list of the feats behind an award, each with its dated link.
+ * The list (and its shields) is mounted once the disclosure has been opened.
+ */
 function AwardFeats({
   award,
   feats,
+  playerById,
+  names,
   onOpenReport,
 }: {
   award: ChronicleAward
   feats: Feat[]
+  playerById: PlayerById
+  names: ChronicleNames
   onOpenReport?: (index: number) => void
 }) {
   const { t } = useLanguage()
+  const [opened, setOpened] = useState(false)
+  const holders = useMemo(
+    () => (award.kind === 'wandering_banner' ? holderChain(award) : null),
+    [award],
+  )
   if (feats.length === 0) return null
   const summaryKey = {
     gallant: 'chronicle.unions.summary',
@@ -505,32 +729,52 @@ function AwardFeats({
             { count: feats.length },
           )
   return (
-    <details data-chronicle-feats className="group mt-3 border-t border-line/60 pt-2">
+    <details
+      data-chronicle-feats
+      className="group mt-3 border-t border-line/60 pt-2"
+      onToggle={(event) => {
+        if (event.currentTarget.open) setOpened(true)
+      }}
+    >
       <summary className="cursor-pointer rounded text-2xs font-semibold uppercase tracking-[0.15em] text-ink-500 hover:text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass-700">
         {summary}
       </summary>
-      <ul className="mt-2 space-y-1.5">
-        {feats.map((feat) => (
-          <li
-            key={feat.key}
-            data-chronicle-feat
-            className="flex items-center gap-2 text-xs text-ink-700"
-          >
-            <span className="min-w-0 flex-1">{feat.text}</span>
-            {onOpenReport && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`${t('chronicle.rereadTurn')} (${feat.text})`}
-                onClick={() => onOpenReport(feat.turn)}
-              >
-                {t('chronicle.rereadTurn')}
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
+      {opened && holders && (
+        <ShieldLine
+          label={t('chronicle.holders')}
+          group={holders}
+          playerById={playerById}
+          names={names}
+          testId="holders"
+        />
+      )}
+      {opened && (
+        <ul className="mt-2 space-y-1.5">
+          {feats.map((feat) => (
+            <li
+              key={feat.key}
+              data-chronicle-feat
+              className="flex items-center gap-2 text-xs text-ink-700"
+            >
+              {feat.shields && (
+                <ShieldRow group={feat.shields} playerById={playerById} names={names} />
+              )}
+              <span className="min-w-0 flex-1">{feat.text}</span>
+              {onOpenReport && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`${t('chronicle.rereadTurn')} (${feat.text})`}
+                  onClick={() => onOpenReport(feat.turn)}
+                >
+                  {t('chronicle.rereadTurn')}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </details>
   )
 }
@@ -538,18 +782,23 @@ function AwardFeats({
 function AwardCard({
   award,
   chronicle,
-  players,
+  playerById,
   names,
   onOpenReport,
 }: {
   award: ChronicleAward
   chronicle: Chronicle
-  players: Player[]
+  playerById: PlayerById
   names: ChronicleNames
   onOpenReport?: (index: number) => void
 }) {
   const { t } = useLanguage()
   const header = headerOfTurn(chronicle, award.turn)
+  const feats = useMemo(() => awardFeats(t, award, names), [t, award, names])
+  const fighters = useMemo(
+    () => (award.kind === 'field_of_mars' ? belligerents(award) : null),
+    [award],
+  )
   const citationNames: CitationNames = {
     house: names.house,
     noble: (item) => laureateName(item.laureate, names),
@@ -590,8 +839,17 @@ function AwardCard({
         </div>
       </div>
       <div className="mt-3">
-        <Laureate award={award} players={players} names={names} />
+        <Laureate award={award} playerById={playerById} names={names} />
       </div>
+      {fighters && (
+        <ShieldLine
+          label={t('chronicle.belligerents')}
+          group={fighters}
+          playerById={playerById}
+          names={names}
+          testId="belligerents"
+        />
+      )}
       <p className="mt-2 font-display text-sm italic text-ink-700">
         {awardCitation(
           t,
@@ -603,7 +861,9 @@ function AwardCard({
       </p>
       <AwardFeats
         award={award}
-        feats={awardFeats(t, award, names)}
+        feats={feats}
+        playerById={playerById}
+        names={names}
         onOpenReport={onOpenReport}
       />
       {award.category === 'personage' && (award.runnersUp?.length ?? 0) > 0 && (
@@ -613,7 +873,10 @@ function AwardCard({
           </p>
           <ul className="mt-1 space-y-1">
             {award.runnersUp?.map((runner, index) => {
-              const house = players.find((p) => p.id === runner.laureate.player)
+              const house =
+                runner.laureate.player === undefined
+                  ? undefined
+                  : playerById.get(runner.laureate.player)
               return (
                 <li
                   key={`${runner.laureate.noble ?? index}`}
@@ -664,14 +927,6 @@ const BOARD_ICONS = {
   fortunes: IconTrendingDown,
 }
 
-/** The calamity card behind a calamity highlight (plague, bad weather or famine). */
-export function calamityKind(
-  highlight: ChronicleHighlight,
-): 'plague' | 'bad_weather' | 'famine' {
-  const kind = highlight.data?.cardKind
-  return kind === 'plague' || kind === 'famine' ? kind : 'bad_weather'
-}
-
 /** The display names of the nobles of a highlight: the report's, else the lineage's. */
 function highlightNobles(highlight: ChronicleHighlight, names: ChronicleNames): string[] {
   const reported = highlight.data?.names
@@ -689,6 +944,33 @@ function highlightHouses(highlight: ChronicleHighlight): string[] {
     return [conqueror]
   }
   return typeof house === 'string' ? [house] : highlight.players
+}
+
+/**
+ * The houses of a highlight as shields: the contenders of a battle (the winner
+ * marked), the loser then the conqueror of a fief, the captor then the victim
+ * of a hostage; otherwise the house the fact is about, else all of `players`.
+ */
+function highlightShields(highlight: ChronicleHighlight): ShieldGroup {
+  const data = highlight.data ?? {}
+  const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
+  const present = (houses: Array<string | undefined>) =>
+    houses.filter((house) => house !== undefined)
+  switch (highlight.kind) {
+    case 'battle':
+      return shieldGroup(highlight.players, false, text(data.winner))
+    case 'fief_conquered': {
+      const houses =
+        text(data.conqueror) === undefined
+          ? []
+          : present([text(data.previousOwner), text(data.conqueror)])
+      return shieldGroup(houses, houses.length > 1)
+    }
+    case 'hostage_captured':
+      return shieldGroup(present([text(data.house), text(data.victim)]), true)
+    default:
+      return shieldGroup(highlightHouses(highlight))
+  }
 }
 
 const DIGNITIES = new Set([
@@ -745,6 +1027,8 @@ function highlightKey(highlight: ChronicleHighlight, nobles: number): MessageKey
         : 'chronicle.highlight.dignity'
     case 'prosperity':
       return 'chronicle.highlight.prosperity.founded'
+    case 'tax':
+      return `chronicle.highlight.tax.${taxKind(highlight)}` as MessageKey
     case 'troop_loss': {
       const cause =
         data.cause === 'slaughter' || data.cause === 'plague' ? data.cause : 'sacrifice'
@@ -801,12 +1085,30 @@ export function ChronicleHighlights({
 }) {
   const { t } = useLanguage()
   const [kind, setKind] = useState<ChronicleHighlightKind | null>(null)
-  const boards = boardAwards(chronicle.awards)
-  const kinds = HIGHLIGHT_KINDS.filter((candidate) =>
-    chronicle.highlights.some((highlight) => highlight.kind === candidate),
+  const playerById = useMemo(() => playersById(players), [players])
+  const boards = useMemo(() => boardAwards(chronicle.awards), [chronicle.awards])
+  const kinds = useMemo(
+    () =>
+      HIGHLIGHT_KINDS.filter((candidate) =>
+        chronicle.highlights.some((highlight) => highlight.kind === candidate),
+      ),
+    [chronicle.highlights],
   )
-  const groups = groupHighlights(
-    chronicle.highlights.filter((highlight) => kind === null || highlight.kind === kind),
+  const groups = useMemo(
+    () =>
+      groupHighlights(
+        chronicle.highlights.filter(
+          (highlight) => kind === null || highlight.kind === kind,
+        ),
+      ),
+    [chronicle.highlights, kind],
+  )
+  const shieldsOf = useMemo(
+    () =>
+      new Map(
+        chronicle.highlights.map((highlight) => [highlight, highlightShields(highlight)]),
+      ),
+    [chronicle.highlights],
   )
 
   return (
@@ -827,7 +1129,7 @@ export function ChronicleHighlights({
                       key={award.kind}
                       award={award}
                       chronicle={chronicle}
-                      players={players}
+                      playerById={playerById}
                       names={names}
                       onOpenReport={onOpenReport}
                     />
@@ -888,6 +1190,11 @@ export function ChronicleHighlights({
                         <Glyph
                           aria-hidden={true}
                           className="size-5 shrink-0 text-ink-700"
+                        />
+                        <ShieldRow
+                          group={shieldsOf.get(highlight) ?? shieldGroup([])}
+                          playerById={playerById}
+                          names={names}
                         />
                         <span className="min-w-0 flex-1">
                           {highlightText(t, highlight, names)}

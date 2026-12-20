@@ -116,7 +116,7 @@ func TestEndgameScenarioPlaysAWholeGame(t *testing.T) {
 	}
 	for _, kind := range []string{
 		"marriage", "marriage_dissolved", "election", "fief_conquered", "calamity", "execution", "battle", "death",
-		"fief_founded", "hostage_captured", "annexation", "claim", "bastard", "dignity", "troop_loss",
+		"fief_founded", "hostage_captured", "annexation", "claim", "bastard", "dignity", "troop_loss", "tax",
 	} {
 		if kinds[kind] == 0 {
 			t.Errorf("no %s highlight in %v", kind, kinds)

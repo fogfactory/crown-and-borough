@@ -8,6 +8,7 @@ import type {
   ChronicleHighlightKind,
   ChroniclePoint,
   ChronicleTurn,
+  Player,
   PlayerId,
   ReportHeader,
 } from '@/types'
@@ -53,6 +54,7 @@ export const HIGHLIGHT_KINDS: ChronicleHighlightKind[] = [
   'dignity',
   'troop_loss',
   'prosperity',
+  'tax',
 ]
 
 export interface HighlightGroup {
@@ -195,7 +197,9 @@ export type ChronicleLabelCategory =
   | 'sacrifice'
   | 'slaughter'
   | 'plague'
-  | 'calamity'
+  | 'bad_weather'
+  | 'bad_harvest'
+  | 'tax'
   | 'bishop'
   | 'cardinal'
   | 'pope'
@@ -209,7 +213,7 @@ export const METRIC_LABEL_CATEGORIES: Record<ChronicleMetric, ChronicleLabelCate
     territories: ['annexation', 'conquest', 'prosperity'],
     marriages: ['marriage', 'claim', 'bastard'],
     troops: ['sacrifice', 'slaughter', 'plague'],
-    resources: ['calamity'],
+    resources: ['bad_weather', 'bad_harvest', 'tax'],
     nobles: ['bishop', 'cardinal', 'pope', 'king', 'dignity'],
   }
 
@@ -219,6 +223,27 @@ export const NEW_VILLAGE_REASONS = [
   'prosperity_controlled',
   'prosperity_free',
 ]
+
+/** The players by id, built once for the many lookups of a render. */
+export function playersById(players: readonly Player[]): ReadonlyMap<string, Player> {
+  return new Map(players.map((player) => [player.id, player]))
+}
+
+/** The calamity card behind a calamity highlight (plague, bad weather or famine). */
+export function calamityKind(
+  highlight: ChronicleHighlight,
+): 'plague' | 'bad_weather' | 'famine' {
+  const kind = highlight.data?.cardKind
+  return kind === 'plague' || kind === 'famine' ? kind : 'bad_weather'
+}
+
+/** The kind of a tax highlight: a tithe, a royal tax, else a seigneurial tax. */
+export function taxKind(
+  highlight: ChronicleHighlight,
+): 'seigneurial' | 'tithe' | 'royal' {
+  const tax = highlight.data?.tax
+  return tax === 'tithe' || tax === 'royal' ? tax : 'seigneurial'
+}
 
 /** The label category of a highlight, or null when no label tells it. */
 export function labelCategory(
@@ -244,7 +269,18 @@ export function labelCategory(
     case 'bastard':
       return 'bastard'
     case 'calamity':
-      return 'calamity'
+      // The plague is a loss of troops, told on the troops chart; only what
+      // moves the resources is marked here.
+      switch (calamityKind(highlight)) {
+        case 'bad_weather':
+          return 'bad_weather'
+        case 'famine':
+          return 'bad_harvest'
+        default:
+          return null
+      }
+    case 'tax':
+      return 'tax'
     case 'troop_loss':
       return data.cause === 'sacrifice' ||
         data.cause === 'slaughter' ||

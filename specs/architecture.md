@@ -705,7 +705,15 @@ dignité cachée est dite à sa révélation) et `troop_loss` (`data.cause`
 `sacrifice`, `slaughter` ou `plague`, `troops` > 0 ; `house` est la maison qui perd les
 troupes, celle de la boucherie et non celle qui a joué les cartes ; une perte de
 peste somme les armées d'une maison frappées dans une région, `territory` étant
-la graine de cette région). Les
+la graine de cette région). Un `tax` lit les effets de saison `bonus_effect`
+de la carte d'impôt (publics, donc visibles de tout lecteur) : `house` est la maison
+qui prélève, `data.tax` vaut `seigneurial` (un seigneur sur son fief), `royal`
+(le roi sur un fief qu'il ne tient pas) ou `tithe` (la dîme d'un évêché),
+`territory` la capitale du fief ou la graine de l'évêché, `data.fief` le titre du
+fief taxé (absent pour une dîme) ; une carte annulée ne laisse aucun `tax`. Les
+pertes d'un `troop_loss` sont appliquées dans le tour du rapport qui les dit : la
+série `troops` de la maison (somme des armées du rapport) baisse du même nombre au
+même tour, sauf renfort ou recrutement du même tour. Les
 dignités cachées suivent la règle du secret du reste de la chronique et ne
 dépendent pas de la projection du rapport : tant que la partie court, une
 dignité cachée n'est dite qu'à sa révélation publique (enquête, démasquage),
@@ -948,7 +956,7 @@ global lorsqu'une autre partie est déjà active.
 | `POST` | `/api/games/{id}/discord-webhook/preview` | Hôte seulement. Corps : `event` (`newTurn` ou `publicMessage`), `language`, `template` (vide : le modèle par défaut). Renvoie `{content, length, mentionEveryone, mentionRoles}` : le message rendu avec des valeurs d'exemple. Ne lit ni n'envoie rien. `400 invalid_event`, `invalid_language`, `invalid_template`, `template_too_long`. `500 discord_unavailable` quand le webhook ne peut être lu ou enregistré (toutes les routes). |
 | `GET` | `/api/games/{id}/reports` | Liste les rapports (`index` et `header`) du joueur connecté ; une seule lecture, celle du document de la partie, qui porte les en-têtes (`reportHeaders`). |
 | `GET` | `/api/games/{id}/reports/{index}` | Renvoie un rapport filtré pour le joueur connecté, ou complet pour l'hôte observateur. Lit le document de la partie (contrôle de l'intervalle sur `reportHeaders`) et le seul document du rapport (celui du tour de l'en-tête d'index `index`) ; `404 report_not_found` hors de l'historique. |
-| `GET` | `/api/games/{id}/chronicle` | Lecture seule, réservée aux membres (joueurs et observateur ; `403 not_member`, `404` partie inconnue), à tout moment. Renvoie la chronique de la partie, en codes et en nombres sans texte (le client les traduit) : `finished`, `players`, `turns[]` (un élément par rapport : `index`, `header`, et par maison `score`, `titles`, `territories`, `marriages` actifs, `troops`, `resources`, `nobles`, puis `alliances[]`), `highlights[]` typés (`marriage`, `marriage_dissolved`, `election`, `fief_conquered`, `calamity`, `execution`, `battle`, `death`, `elimination`, `fief_founded`, `hostage_captured`, `annexation`, `claim`, `bastard`, `dignity`, `troop_loss`, `prosperity`), `stats[]` par maison et `awards[]` (vide tant que la partie n'est pas finie). Voir « Chronique de fin de partie ». |
+| `GET` | `/api/games/{id}/chronicle` | Lecture seule, réservée aux membres (joueurs et observateur ; `403 not_member`, `404` partie inconnue), à tout moment. Renvoie la chronique de la partie, en codes et en nombres sans texte (le client les traduit) : `finished`, `players`, `turns[]` (un élément par rapport : `index`, `header`, et par maison `score`, `titles`, `territories`, `marriages` actifs, `troops`, `resources`, `nobles`, puis `alliances[]`), `highlights[]` typés (`marriage`, `marriage_dissolved`, `election`, `fief_conquered`, `calamity`, `execution`, `battle`, `death`, `elimination`, `fief_founded`, `hostage_captured`, `annexation`, `claim`, `bastard`, `dignity`, `troop_loss`, `prosperity`, `tax`), `stats[]` par maison et `awards[]` (vide tant que la partie n'est pas finie). Voir « Chronique de fin de partie ». |
 | `GET` | `/api/rules?lang=fr` | Renvoie les règles publiques en Markdown. |
 
 L'hôte observateur peut appeler les routes de jeu au nom d'une maison avec les

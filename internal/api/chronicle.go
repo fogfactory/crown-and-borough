@@ -43,6 +43,11 @@ const (
 	HighlightBastard         = "bastard"
 	HighlightDignity         = "dignity"
 	HighlightTroopLoss       = "troop_loss"
+	// HighlightTax is a tax a house levied: data.house is the house, Territory
+	// the fief capital taxed (the seed of the bishopric for a tithe), data.tax
+	// the kind (see taxSeigneurial), data.fief the title of the taxed fief when
+	// there is one. Read from the season effects, which every viewer sees.
+	HighlightTax = "tax"
 	// HighlightProsperity is a new village the winter conservation loss makes
 	// appear: data.reason is the engine's prosperity reason (prosperity_fief,
 	// prosperity_controlled or prosperity_free; the other reasons, a village or
@@ -54,6 +59,13 @@ const (
 
 // newVillageReasons are the prosperity reasons that make a village appear.
 var newVillageReasons = []string{"prosperity_fief", "prosperity_controlled", "prosperity_free"}
+
+// Kinds of a tax highlight (data.tax).
+const (
+	taxSeigneurial = "seigneurial" // a lord taxes his own fief
+	taxTithe       = "tithe"       // a bishopric's mills pay the tithe
+	taxRoyal       = "royal"       // the king taxes a fief he does not hold
+)
 
 // Causes of a troop_loss highlight.
 const (
@@ -686,6 +698,20 @@ func (b *chronicleBuilder) buildHighlights() {
 				entry := b.highlight(turn, HighlightExecution, []models.PlayerID{previous[effect.Noble]})
 				entry.Nobles = []models.NobleCode{effect.Noble}
 				entry.Data = map[string]any{"reason": reason}
+			case effect.Kind == engine.EventTypeBonusEffect && effect.CardKind == models.CardKindSeigneurialTax:
+				tax := taxSeigneurial
+				switch effect.Reason {
+				case engine.EffectReasonTithe:
+					tax = taxTithe
+				case engine.EffectReasonRoyalTax:
+					tax = taxRoyal
+				}
+				entry := b.highlight(turn, HighlightTax, []models.PlayerID{effect.Owner})
+				entry.Territory = effect.Territory
+				entry.Data = map[string]any{"house": effect.Owner, "tax": tax}
+				if effect.Fief != "" {
+					entry.Data["fief"] = effect.Fief
+				}
 			case effect.Kind == engine.EventTypeSacrifice && effect.Troops > 0:
 				entry := b.highlight(turn, HighlightTroopLoss, []models.PlayerID{effect.Owner})
 				entry.Territory = effect.Territory

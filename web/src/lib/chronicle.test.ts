@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   allianceBands,
+  METRIC_LABEL_CATEGORIES,
   metricBands,
   awardCitation,
   clampRange,
@@ -175,13 +176,38 @@ describe('chartLabels', () => {
       [1, 'claim', ['P2']],
       [2, 'marriage', ['P1', 'P2']],
     ])
-    const resources = chartLabels({ turns, highlights }, 'resources')
-    expect(resources.map((l) => [l.category, l.players])).toEqual([['calamity', []]])
+    // The plague is a loss of troops: no label on the resources chart.
+    expect(chartLabels({ turns, highlights }, 'resources')).toEqual([])
+  })
+
+  it('marks bad weather, bad harvest and taxes on the resources chart', () => {
+    const labels = chartLabels(
+      {
+        turns,
+        highlights: [
+          event(0, 'calamity', { cardKind: 'bad_weather' }, ['P1']),
+          event(1, 'calamity', { cardKind: 'famine' }, ['P2']),
+          event(1, 'calamity', { cardKind: 'plague' }, ['P3']),
+          event(2, 'tax', { house: 'P3', tax: 'tithe' }, ['P3']),
+        ],
+      },
+      'resources',
+    )
+    expect(labels.map((l) => [l.position, l.category, l.players])).toEqual([
+      [0, 'bad_weather', ['P1']],
+      [1, 'bad_harvest', ['P2']],
+      [2, 'tax', ['P3']],
+    ])
+    expect(METRIC_LABEL_CATEGORIES.resources).toEqual([
+      'bad_weather',
+      'bad_harvest',
+      'tax',
+    ])
   })
 
   it('shows the houses a calamity hit, each once', () => {
     const hit = [
-      event(1, 'calamity', { cardKind: 'plague' }, ['P2', 'P3', 'P2']),
+      event(1, 'calamity', { cardKind: 'bad_weather' }, ['P2', 'P3', 'P2']),
       event(2, 'calamity', { cardKind: 'famine' }, []),
     ]
     const resources = chartLabels({ turns, highlights: hit }, 'resources')

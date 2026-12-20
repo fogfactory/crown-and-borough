@@ -851,6 +851,42 @@
     },
     {
       "data": {
+        "cardKind": "bad_weather"
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "calamity",
+      "players": [
+        "P3"
+      ],
+      "territory": "SSS",
+      "turn": 1
+    },
+    {
+      "data": {
+        "cardKind": "famine"
+      },
+      "header": {
+        "calendarTurn": 2,
+        "phase": "",
+        "season": "spring",
+        "turn": 1,
+        "year": 1
+      },
+      "kind": "calamity",
+      "players": [
+        "P1"
+      ],
+      "territory": "TTT",
+      "turn": 1
+    },
+    {
+      "data": {
         "cause": "sacrifice",
         "house": "P1",
         "troops": 2
@@ -1030,6 +1066,45 @@
         "P2"
       ],
       "territory": "FFF",
+      "turn": 2
+    },
+    {
+      "data": {
+        "fief": "barony",
+        "house": "P1",
+        "tax": "seigneurial"
+      },
+      "header": {
+        "calendarTurn": 3,
+        "phase": "",
+        "season": "spring",
+        "turn": 2,
+        "year": 1
+      },
+      "kind": "tax",
+      "players": [
+        "P1"
+      ],
+      "territory": "FFF",
+      "turn": 2
+    },
+    {
+      "data": {
+        "house": "P3",
+        "tax": "tithe"
+      },
+      "header": {
+        "calendarTurn": 3,
+        "phase": "",
+        "season": "spring",
+        "turn": 2,
+        "year": 1
+      },
+      "kind": "tax",
+      "players": [
+        "P3"
+      ],
+      "territory": "RRR",
       "turn": 2
     },
     {

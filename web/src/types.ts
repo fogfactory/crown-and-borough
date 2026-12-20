@@ -2016,6 +2016,7 @@ export type ChronicleHighlightKind =
   | 'dignity'
   | 'troop_loss'
   | 'prosperity'
+  | 'tax'
 
 /**
  * A dated fact of the game. `data` by kind (codes and numbers, never text):
@@ -2043,6 +2044,9 @@ export type ChronicleHighlightKind =
  *   (`prosperity_fief`, `prosperity_controlled` or `prosperity_free`), `source`
  *   the territory whose loss drew it, `house` the house that held the village
  *   (absent when none did);
+ * - `tax`: `house` (the house that levied it), `tax` (`seigneurial`, `tithe`
+ *   or `royal`), `fief` (title of the taxed fief, absent for a tithe);
+ *   `territory` is the fief capital, or the seed of the tithed bishopric;
  * - `troop_loss`: `house` (the house that lost the troops), `cause`
  *   (`sacrifice`, `slaughter` or `plague`), `troops`, `cards` (slaughter);
  *   a plague loss is the sum of a house's armies hit in one region, and
@@ -2115,13 +2119,7 @@ export interface ChronicleEvent {
    * occupied), `election` (decided by the kingmaker).
    */
   kind:
-    | 'combat'
-    | 'victory'
-    | 'title'
-    | 'handover'
-    | 'calamity'
-    | 'occupation'
-    | 'election'
+    'combat' | 'victory' | 'title' | 'handover' | 'calamity' | 'occupation' | 'election'
   /** Where the combat took place, or the seat of the title. */
   territory?: string
   /** All the houses of the combat, the attackers among them, the winner's house. */

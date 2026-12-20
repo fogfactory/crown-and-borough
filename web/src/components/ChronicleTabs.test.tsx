@@ -266,6 +266,61 @@ describe('ChronicleDialog highlights tab', () => {
   })
 })
 
+describe('ChronicleDialog taxes', () => {
+  it('tells the taxes in the timeline, with a filter chip, in both languages', async () => {
+    renderChronicle()
+    await openTab('Chronicle')
+    await screen.findByText('Events of the reign')
+    fireEvent.click(screen.getByRole('button', { name: 'Taxes' }))
+    const rows = [...document.querySelectorAll('[data-chronicle-highlight="tax"]')]
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent(
+      'Alice levies the seigneurial tax on the fief of FFF.',
+    )
+    expect(rows[1]).toHaveTextContent('Carl collects the tithe of the bishopric of RRR.')
+    expect(rows[0].querySelector('svg')).not.toBeNull()
+  })
+
+  it('speaks French', async () => {
+    renderChronicle(fixture, {}, 'fr')
+    await openTab('Chronique')
+    await screen.findByText(/Faits du règne|Chronique du règne/)
+    fireEvent.click(screen.getByRole('button', { name: 'Impôts' }))
+    const rows = [...document.querySelectorAll('[data-chronicle-highlight="tax"]')]
+    expect(rows[0]).toHaveTextContent(
+      'Alice lève l’impôt seigneurial sur le fief de FFF.',
+    )
+    expect(rows[1]).toHaveTextContent('Carl perçoit la dîme de l’évêché de RRR.')
+  })
+})
+
+describe('ChronicleDialog resources chips', () => {
+  it('lets the reader choose the calamity kinds and taxes that are marked', async () => {
+    renderChronicle()
+    await openTab('Curves')
+    await waitFor(() =>
+      expect(document.querySelector('[data-chronicle-chart]')).not.toBeNull(),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Resources' }))
+    const filters = document.querySelector(
+      '[data-chronicle-label-filters]',
+    ) as HTMLElement
+    const chips = within(filters)
+      .getAllByRole('button')
+      .map((chip) => chip.textContent)
+    expect(chips).toEqual(['Bad weather', 'Bad harvest', 'Taxes'])
+    expect(
+      within(filters).getByRole('switch', { name: 'Hide the labels' }),
+    ).toBeInTheDocument()
+    fireEvent.click(within(filters).getByRole('button', { name: 'Bad harvest' }))
+    expect(labelsOf('bad_harvest')).toHaveLength(0)
+    expect(labelsOf('bad_weather')).toHaveLength(1)
+    expect(labelsOf('tax')).toHaveLength(2)
+    fireEvent.click(within(filters).getByRole('button', { name: 'Taxes' }))
+    expect(labelsOf('tax')).toHaveLength(0)
+  })
+})
+
 describe('ChronicleDialog houses tab', () => {
   it('splits the curves from the cards of the houses', async () => {
     renderChronicle()
@@ -504,11 +559,18 @@ describe('ChronicleDialog chart labels', () => {
     expect(houses(labelsOf('plague')[0])).toBe('P2')
 
     fireEvent.click(screen.getByRole('button', { name: 'Resources' }))
-    expect(categories(labelsOf())).toEqual(['calamity'])
-    expect(labelsOf('calamity')[0]).toHaveTextContent('Plague')
-    // The fixture calamity hit P1 and P2: their shields mark it.
-    expect(houses(labelsOf('calamity')[0])).toBe('P1 P2')
-    expect(labelsOf('calamity')[0].querySelectorAll('[data-shield-icon]')).toHaveLength(2)
+    // The plague stays on the troops chart; resources keep what changes them.
+    expect(categories(labelsOf())).toEqual(['bad_harvest', 'bad_weather', 'tax'])
+    expect(labelsOf('bad_weather')[0]).toHaveTextContent('Bad weather')
+    expect(labelsOf('bad_harvest')[0]).toHaveTextContent('Bad harvest')
+    expect(houses(labelsOf('bad_weather')[0])).toBe('P3')
+    expect(houses(labelsOf('bad_harvest')[0])).toBe('P1')
+    // Two taxes levied: a lord on his fief, a house collecting a tithe.
+    expect(labelsOf('tax')).toHaveLength(2)
+    expect(labelsOf('tax')[0]).toHaveTextContent('Tax FFF')
+    expect(houses(labelsOf('tax')[0])).toBe('P1')
+    expect(labelsOf('tax')[1]).toHaveTextContent('Tithe RRR')
+    expect(houses(labelsOf('tax')[1])).toBe('P3')
 
     fireEvent.click(screen.getByRole('button', { name: 'Nobles' }))
     expect(categories(labelsOf())).toEqual(['dignity', 'king'])
@@ -536,7 +598,10 @@ describe('ChronicleDialog chart labels', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Troupes' }))
     expect(labelsOf('slaughter')[0]).toHaveTextContent('Boucherie -3')
     fireEvent.click(screen.getByRole('button', { name: 'Ressources' }))
-    expect(labelsOf('calamity')[0]).toHaveTextContent('Peste')
+    expect(labelsOf('bad_weather')[0]).toHaveTextContent('Mauvais temps')
+    expect(labelsOf('bad_harvest')[0]).toHaveTextContent('Mauvaise récolte')
+    expect(labelsOf('tax')[0]).toHaveTextContent('Impôt FFF')
+    expect(labelsOf('tax')[1]).toHaveTextContent('Dîme RRR')
     expect(screen.queryAllByText(/\{\w+\}/)).toHaveLength(0)
   })
 
@@ -969,7 +1034,7 @@ describe('ChronicleDialog calamity shields', () => {
 
   it('shows the shields of the houses hit and names them in the tooltip', async () => {
     await openResources(withHit(['P2', 'P3']))
-    const label = labelsOf('calamity')[0]
+    const label = labelsOf('bad_weather')[0]
     expect(label.getAttribute('data-chart-label-houses')).toBe('P2 P3')
     expect(label.querySelectorAll('[data-shield-icon]')).toHaveLength(2)
     expect(label.querySelector('[data-chart-label-extra]')).toBeNull()
@@ -980,7 +1045,7 @@ describe('ChronicleDialog calamity shields', () => {
 
   it('caps the shields and folds the others into a +N', async () => {
     await openResources(withHit(['P1', 'P2', 'P3']))
-    const label = labelsOf('calamity')[0]
+    const label = labelsOf('bad_weather')[0]
     expect(label.querySelectorAll('[data-shield-icon]')).toHaveLength(2)
     expect(label.querySelector('[data-chart-label-extra]')).toHaveTextContent('+1')
     expect(label.getAttribute('aria-label')).toContain('Alice, Bob, Carl')
@@ -988,27 +1053,39 @@ describe('ChronicleDialog calamity shields', () => {
 
   it('shows no shield when the report names no house', async () => {
     await openResources(withHit([]))
-    const label = labelsOf('calamity')[0]
+    const label = labelsOf('bad_weather')[0]
     expect(label.querySelector('[data-shield-icon]')).toBeNull()
     expect(label.querySelector('title')?.textContent).not.toContain('houses hit')
   })
 })
 
 describe('ChronicleDialog awards state the exact facts', () => {
-  const award = (kind: string) =>
-    document.querySelector(`[data-chronicle-award="${kind}"]`) as HTMLElement
+  /** An open disclosure mounts its list: the toggle event is fired by hand. */
+  const openFeats = (card: HTMLElement) =>
+    card.querySelectorAll('details').forEach((details) => {
+      details.open = true
+      fireEvent(details, new Event('toggle'))
+    })
+  const award = (kind: string, open = true) => {
+    const card = document.querySelector(`[data-chronicle-award="${kind}"]`) as HTMLElement
+    if (open) openFeats(card)
+    return card
+  }
 
   it('lists every victory of the sword of honor in a collapsed disclosure', async () => {
     const props = renderChronicle()
     await openTab('Chronicle')
     await screen.findByText('Events of the reign')
-    const sword = award('sword_of_honor')
+    const sword = award('sword_of_honor', false)
     expect(
       within(sword).getByText(/the last at Avallon against Bob \(/),
     ).toBeInTheDocument()
     const details = sword.querySelector('details') as HTMLDetailsElement
     expect(details.open).toBe(false)
     expect(within(details).getByText('See the 2 feats')).toBeInTheDocument()
+    // The list is only mounted once the disclosure has been opened.
+    expect(details.querySelectorAll('[data-chronicle-feat]')).toHaveLength(0)
+    openFeats(sword)
     const items = details.querySelectorAll('[data-chronicle-feat]')
     expect(items).toHaveLength(2)
     expect(items[0]).toHaveTextContent(
@@ -1141,5 +1218,53 @@ describe('ChronicleDialog awards state the exact facts', () => {
       'élection du roi, ALA name (maison Alice) l’emporte avec 2 voix de la maison Bob.',
     )
     expect(screen.queryAllByText(/\{\w+\}/)).toHaveLength(0)
+  })
+
+  const shieldsOf = (root: Element | null, scope = '') =>
+    [...(root?.querySelectorAll(`${scope} [data-chronicle-shield]`) ?? [])].map(
+      (shield) => shield.getAttribute('aria-label'),
+    )
+
+  it('shows the shields of the houses that fought on the field of mars', async () => {
+    renderChronicle()
+    await openTab('Chronicle')
+    await screen.findByText('Events of the reign')
+    const mars = award('field_of_mars')
+    const row = mars.querySelector('[data-chronicle-shields="belligerents"]')
+    expect(shieldsOf(row)).toEqual(['Alice', 'Bob'])
+    const line = mars.querySelectorAll('[data-chronicle-feat]')[2]
+    expect(shieldsOf(line)).toEqual(['Bob, winner', 'Alice'])
+    expect(line.querySelector('[data-chronicle-shield-winner]')).not.toBeNull()
+  })
+
+  it('shows the successive holders of the banner and the passing of each line', async () => {
+    renderChronicle()
+    await openTab('Chronicle')
+    await screen.findByText('Events of the reign')
+    const banner = award('wandering_banner')
+    expect(shieldsOf(banner.querySelector('[data-chronicle-shields="holders"]'))).toEqual(
+      ['Alice', 'Bob'],
+    )
+    const line = banner.querySelectorAll('[data-chronicle-feat]')[0]
+    expect(shieldsOf(line)).toEqual(['Alice', 'Bob'])
+    expect(line.textContent).toContain('→')
+  })
+
+  it('puts the shields of the houses concerned beside each fact of the timeline', async () => {
+    renderChronicle()
+    await openTab('Chronicle')
+    await screen.findByText('Events of the reign')
+    const row = (kind: string) =>
+      document.querySelector(`[data-chronicle-highlight="${kind}"]`)
+    expect(shieldsOf(row('battle'))).toEqual(['Alice, winner', 'Bob'])
+    expect(shieldsOf(row('marriage'))).toEqual(['Alice', 'Bob'])
+    expect(shieldsOf(row('fief_conquered'))).toEqual(['Alice', 'Bob'])
+    expect(shieldsOf(row('hostage_captured'))).toEqual(['Alice', 'Carl'])
+    expect(shieldsOf(row('calamity'))).toEqual(['Alice', 'Bob'])
+    expect(shieldsOf(row('death'))).toEqual(['Carl'])
+    expect(row('battle')?.querySelector('[role="img"]')).toHaveAttribute(
+      'title',
+      'Alice, winner',
+    )
   })
 })

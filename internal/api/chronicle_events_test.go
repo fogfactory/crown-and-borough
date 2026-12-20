@@ -301,7 +301,12 @@ func TestChronicleMaskedLadyNamesHerDignity(t *testing.T) {
 func TestChronicleCalamityNamesTheHousesConcerned(t *testing.T) {
 	calamity := func(view chronicleView) chronicleHighlight {
 		t.Helper()
-		got := highlightsOfKind(view, HighlightCalamity)
+		var got []chronicleHighlight
+		for _, entry := range highlightsOfKind(view, HighlightCalamity) {
+			if entry.Data["cardKind"] == models.CardKindPlague {
+				got = append(got, entry)
+			}
+		}
 		if len(got) != 1 {
 			t.Fatalf("calamities = %+v", got)
 		}
@@ -445,5 +450,93 @@ func TestChronicleBannerCursedFiefAndKingmakerListTheirFeats(t *testing.T) {
 	if len(kings) != 2 || kings[0].Kind != EventElection || kings[0].Office != "king" || kings[0].Winner != "P1" || !reflect.DeepEqual(kings[0].Nobles, []models.NobleCode{"ALA"}) ||
 		kings[0].CandidateName != "ALA name" || kings[0].Voices != 2 || kings[1].Turn != 3 || kings[1].CandidateName != "EVE name" {
 		t.Errorf("kingmaker events = %+v", kings)
+	}
+}
+
+// The loss of a sacrifice or a slaughter is anchored on the turn whose report
+// records it, and the troops series of the house (the armies of that report)
+// drop by the same amount at that turn: the label and the curve agree.
+func TestChronicleTroopLossesShowAsADropOfTheSeriesAtTheirTurn(t *testing.T) {
+	armies := func(owner models.PlayerID, sizes ...int) []engine.ArmyReport {
+		list := []engine.ArmyReport{}
+		for index, size := range sizes {
+			list = append(list, engine.ArmyReport{ID: models.ArmyID(string(owner) + string(rune('a'+index))), Owner: owner, Size: size})
+		}
+		return list
+	}
+	header := func(turn int) models.CalendarPosition {
+		return models.CalendarPosition{Turn: turn, CalendarTurn: turn + 1, Year: 1, Season: models.SeasonSpring}
+	}
+	snapshot := store.GameSnapshot{ID: "game-1", Status: store.StatusPlaying, Reports: []store.ReportRecord{
+		{Report: engine.TurnReport{Header: header(0), Players: []engine.PlayerReport{
+			{ID: "P1", Armies: armies("P1", 3, 3)}, {ID: "P2", Armies: armies("P2", 5)},
+		}}},
+		{Report: engine.TurnReport{Header: header(1), Players: []engine.PlayerReport{
+			{ID: "P1", Armies: armies("P1", 3, 1)}, {ID: "P2", Armies: armies("P2", 3)},
+		}, SeasonEffects: []engine.SeasonEffectReport{
+			{Kind: engine.EventTypeSacrifice, Owner: "P1", Territory: "AAA", Troops: 2, SizeBefore: 3, SizeAfter: 1},
+			{Kind: engine.EventTypeSlaughter, Owner: "P1", VictimOwner: "P2", Territory: "BBB", Troops: 2, Cards: 1, SizeBefore: 5, SizeAfter: 3},
+		}}},
+	}}
+	view := buildChronicleOf(snapshot, "P1")
+	troops := func(index int, player models.PlayerID) int {
+		for _, point := range view.Turns[index].Players {
+			if point.Player == player {
+				return point.Troops
+			}
+		}
+		t.Fatalf("no point for %s at turn %d", player, index)
+		return 0
+	}
+	losses := highlightsOfKind(view, HighlightTroopLoss)
+	if len(losses) != 2 {
+		t.Fatalf("troop losses = %+v, want two", losses)
+	}
+	for _, loss := range losses {
+		house := loss.Data["house"].(models.PlayerID)
+		if loss.Turn != 1 {
+			t.Errorf("%v loss anchored on turn %d, want 1", loss.Data["cause"], loss.Turn)
+		}
+		// No reinforcement in these reports: the drop is the whole loss.
+		if drop := troops(loss.Turn-1, house) - troops(loss.Turn, house); drop != loss.Data["troops"] {
+			t.Errorf("%v loss of %v troops: the series of %s drops by %d", loss.Data["cause"], loss.Data["troops"], house, drop)
+		}
+	}
+}
+
+func TestChronicleTaxHighlightsTellTheTaxesLevied(t *testing.T) {
+	tax := func(owner models.PlayerID, territory models.TerritoryID, fief models.FiefTitle, reason string) engine.SeasonEffectReport {
+		return engine.SeasonEffectReport{
+			Kind: engine.EventTypeBonusEffect, CardKind: models.CardKindSeigneurialTax,
+			Owner: owner, Territory: territory, Fief: fief, Reason: reason,
+		}
+	}
+	report := engine.TurnReport{SeasonEffects: []engine.SeasonEffectReport{
+		tax("P1", "AAA", "county", ""),
+		tax("P2", "BBB", "duchy", "royal_tax"),
+		tax("P3", "CCC", "", "tithe"),
+		{Kind: engine.EventTypeBonusEffect, CardKind: models.CardKindJustice, Owner: "P1"},
+		{Kind: engine.EventTypeCardCanceled, CardKind: models.CardKindSeigneurialTax, Owner: "P1", Territory: "AAA"},
+	}}
+	taxes := highlightsOfKind(buildChronicleOf(eventSnapshot(store.StatusPlaying, report), "P2"), HighlightTax)
+	if len(taxes) != 3 {
+		t.Fatalf("taxes = %+v, want the three levied, not the canceled card nor another bonus", taxes)
+	}
+	want := []struct {
+		house     models.PlayerID
+		territory models.TerritoryID
+		kind      string
+		fief      any
+	}{
+		{"P1", "AAA", taxSeigneurial, models.FiefTitle("county")},
+		{"P2", "BBB", taxRoyal, models.FiefTitle("duchy")},
+		{"P3", "CCC", taxTithe, nil},
+	}
+	for index, entry := range want {
+		got := taxes[index]
+		if !reflect.DeepEqual(got.Players, []models.PlayerID{entry.house}) || got.Territory != entry.territory ||
+			got.Data["house"] != entry.house || got.Data["tax"] != entry.kind || got.Data["fief"] != entry.fief {
+			t.Errorf("tax %d = %+v, want %+v", index, got, entry)
+		}
 	}
 }

@@ -103,7 +103,7 @@ battles). The game holds fief foundations, annexations and rank changes, a
 conquered fief, marriages (one dissolved by the pope, a remarriage, a head
 alliance of P1 and P2, an influence marriage between P2 and P4), a bastard,
 dignities, a claim, bishop, king and papal elections (the pope is murdered),
-hostages taken, held and ceded, sacrifices and slaughters, plague, famine and
+hostages taken, held and ceded, sacrifices and slaughters, a seigneurial tax, plague, famine and
 bad weather, two assassinations and the execution of a commissioner, and a few
 villages founded by prosperity (the stocks are kept low before a winter; no
 village is raised a level). It ends on the duration with the allied houses of P1

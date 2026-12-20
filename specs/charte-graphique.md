@@ -1438,10 +1438,23 @@ direct.
   final, celle de la Faiseuse de rois compte les élections décidées. Seules les distinctions de personnage ajoutent « Ceux que la chronique cite
   aussi » (jusqu'à deux accessits, chacun avec son écu et sa valeur). Avant la
   fin de la partie, aucune distinction n'existe et seule la frise s'affiche.
-  La frise groupe les faits par année et saison, avec un pictogramme à l'encre
+  Les maisons concernées se montrent en écus (`ShieldIcon`, 20 px de haut, nommés
+  par `aria-label` et `title`, le texte disant toujours les maisons) : la carte
+  du Champ de Mars montre en tête les maisons qui s'y sont battues, la plus
+  fréquente d'abord ; chaque ligne de liste porte les écus de ses maisons (les
+  belligérants d'un combat, le vainqueur d'abord et cerclé de `brass-700` ; la
+  maison qui perd puis celle qui prend, reliées par une flèche, pour un
+  changement de mains, de seigneur ou une occupation, un côté libre ou abandonné
+  étant un écu en pointillé « Aucune maison » ; la maison de l'élu ; celle du
+  conjoint). La liste de la Bannière Errante s'ouvre sur la chaîne de ses
+  détenteurs successifs, en écus reliés par des flèches. Au-delà de six écus, un
+  « +N » suit. La frise place devant chaque fait les écus des maisons qu'il
+  concerne (belligérants d'une bataille avec le vainqueur marqué, perdant puis
+  conquérant d'un fief, geôlier puis otage, maisons des noces, de l'élu, de la
+  calamité, du défunt...). La frise groupe les faits par année et saison, avec un pictogramme à l'encre
   par genre (bataille, fief, mariage, élection, décès avec sa cause, calamité
   avec les maisons touchées, fondation de fief, annexion, village né, otage,
-  prétention, bâtard, dignité, perte de troupes...), un
+  prétention, bâtard, dignité, perte de troupes, impôt...), un
   filtre par genre (puces à bascule, « Tous » par défaut) et un bouton
   « Relire la chronique » par fait. Les citations de l'Épée d'honneur, de
   l'Étoile montante, de la Dame au masque et de la Faiseuse de rois ont une
@@ -1502,7 +1515,11 @@ direct.
   territoires (annexion, conquête d'un fief, village né de la prospérité), mariages (noces avec les
   prénoms des époux, prétentions, bâtards), troupes (sacrifice, boucherie,
   peste : « -N » troupes perdues, seulement quand des troupes sont perdues),
-  ressources (peste, intempéries, famine), nobles (évêque, cardinal, pape, roi
+  ressources (mauvais temps et mauvaise récolte, les deux calamités qui font
+  varier les ressources ; impôts : impôt seigneurial d'un seigneur sur son fief,
+  impôt royal du roi sur un fief qu'il ne tient pas, dîme d'un évêché, avec
+  l'écu de la maison qui prélève et la commune du fief ou de l'évêché ; la peste
+  n'y figure pas, elle est une perte de troupes), nobles (évêque, cardinal, pape, roi
   par élection, cardinal et dignités par carte ; une dignité cachée n'est dite
   qu'à sa révélation tant que la partie court, à sa remise une fois finie).
   **Taille réelle :** le tracé est dessiné à sa taille réelle en pixels, pas
@@ -1534,7 +1551,8 @@ direct.
   « +N » (focus clavier ou clic) dont l'infobulle liste tous les faits du tour.
   Sous les puces de mesure, une rangée de puces à bascule (une par catégorie
   présente, toutes actives au départ : « Noces », « Otages », « Sacrifices »,
-  « Ravages de la peste »...) et un interrupteur « Masquer les étiquettes »
+  « Ravages de la peste », et sur les ressources « Mauvais temps », « Mauvaise
+  récolte » et « Impôts »...) et un interrupteur « Masquer les étiquettes »
   règlent l'affichage ; ces choix restent gardés tant que la modale est
   ouverte, d'un onglet à l'autre. Une liste masquée à l'écran porte les mêmes
   faits pour les lecteurs d'écran.

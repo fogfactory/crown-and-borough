@@ -251,6 +251,10 @@ const englishMessages = {
   'chronicle.event.election_one':
     '{when}: election of the {office}{seat}, {candidate} of {winner} wins with one voice from {house}.',
   'chronicle.event.seat': ' at {territory}',
+  'chronicle.shield.none': 'No house',
+  'chronicle.shield.winner': '{house}, winner',
+  'chronicle.holders': 'Successive holders',
+  'chronicle.belligerents': 'Houses that fought here',
   'chronicle.timeline': 'Events of the reign',
   'chronicle.filterLabel': 'Filter the events',
   'chronicle.filterAll': 'All',
@@ -286,6 +290,12 @@ const englishMessages = {
   'chronicle.highlight.troop_loss.plague_one':
     'The plague takes one troop from {houses} near {territory}.',
   'chronicle.highlight.prosperity.founded': 'A new village is born at {territory}.',
+  'chronicle.highlight.tax.seigneurial':
+    '{houses} levies the seigneurial tax on the fief of {territory}.',
+  'chronicle.highlight.tax.tithe':
+    '{houses} collects the tithe of the bishopric of {territory}.',
+  'chronicle.highlight.tax.royal':
+    '{houses} levies the royal tax on the fief of {territory}.',
   'chronicle.highlight.troop_loss.sacrifice':
     '{houses} sacrifices {troops} troops at {territory}.',
   'chronicle.highlight.troop_loss.sacrifice_one':
@@ -311,6 +321,7 @@ const englishMessages = {
   'chronicle.kind.dignity': 'Dignities',
   'chronicle.kind.troop_loss': 'Troop losses',
   'chronicle.kind.prosperity': 'Prosperity',
+  'chronicle.kind.tax': 'Taxes',
   'chronicle.stats.title': 'Houses of the realm',
   'chronicle.stats.fiefsGained': 'Fiefs gained',
   'chronicle.stats.fiefsLost': 'Fiefs lost',
@@ -366,7 +377,9 @@ const englishMessages = {
   'chronicle.labels.category.sacrifice': 'Sacrifices',
   'chronicle.labels.category.slaughter': 'Slaughters',
   'chronicle.labels.category.plague': 'Plague tolls',
-  'chronicle.labels.category.calamity': 'Calamities',
+  'chronicle.labels.category.bad_weather': 'Bad weather',
+  'chronicle.labels.category.bad_harvest': 'Bad harvest',
+  'chronicle.labels.category.tax': 'Taxes',
   'chronicle.labels.category.bishop': 'Bishops',
   'chronicle.labels.category.cardinal': 'Cardinals',
   'chronicle.labels.category.pope': 'Popes',
@@ -384,9 +397,11 @@ const englishMessages = {
   'chronicle.label.sacrifice': 'Sacrifice -{troops}',
   'chronicle.label.slaughter': 'Slaughter -{troops}',
   'chronicle.label.plague': 'Plague -{troops}',
-  'chronicle.label.calamity.plague': 'Plague',
-  'chronicle.label.calamity.bad_weather': 'Bad weather',
-  'chronicle.label.calamity.famine': 'Famine',
+  'chronicle.label.bad_weather': 'Bad weather',
+  'chronicle.label.bad_harvest': 'Bad harvest',
+  'chronicle.label.tax.seigneurial': 'Tax {territory}',
+  'chronicle.label.tax.tithe': 'Tithe {territory}',
+  'chronicle.label.tax.royal': 'Royal tax {territory}',
   'chronicle.label.bishop': 'Bishop {noble}',
   'chronicle.label.cardinal': 'Cardinal {noble}',
   'chronicle.label.pope': 'Pope {noble}',
@@ -2866,6 +2881,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'chronicle.event.election_one':
     '{when} : élection du {office}{seat}, {candidate} (maison {winner}) l’emporte avec une voix de la maison {house}.',
   'chronicle.event.seat': ' à {territory}',
+  'chronicle.shield.none': 'Aucune maison',
+  'chronicle.shield.winner': '{house}, vainqueur',
+  'chronicle.holders': 'Détenteurs successifs',
+  'chronicle.belligerents': 'Maisons qui s’y sont battues',
   'chronicle.timeline': 'Faits du règne',
   'chronicle.filterLabel': 'Filtrer les faits',
   'chronicle.filterAll': 'Tous',
@@ -2903,6 +2922,11 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'chronicle.highlight.troop_loss.plague_one':
     'La peste emporte une troupe de {houses} près de {territory}.',
   'chronicle.highlight.prosperity.founded': 'Un nouveau village naît à {territory}.',
+  'chronicle.highlight.tax.seigneurial':
+    '{houses} lève l’impôt seigneurial sur le fief de {territory}.',
+  'chronicle.highlight.tax.tithe': '{houses} perçoit la dîme de l’évêché de {territory}.',
+  'chronicle.highlight.tax.royal':
+    '{houses} lève l’impôt royal sur le fief de {territory}.',
   'chronicle.highlight.troop_loss.sacrifice':
     '{houses} sacrifie {troops} troupes à {territory}.',
   'chronicle.highlight.troop_loss.sacrifice_one':
@@ -2928,6 +2952,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'chronicle.kind.dignity': 'Dignités',
   'chronicle.kind.troop_loss': 'Pertes de troupes',
   'chronicle.kind.prosperity': 'Prospérité',
+  'chronicle.kind.tax': 'Impôts',
   'chronicle.stats.title': 'Maisons du royaume',
   'chronicle.stats.fiefsGained': 'Fiefs gagnés',
   'chronicle.stats.fiefsLost': 'Fiefs perdus',
@@ -2984,7 +3009,9 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'chronicle.labels.category.sacrifice': 'Sacrifices',
   'chronicle.labels.category.slaughter': 'Boucheries',
   'chronicle.labels.category.plague': 'Ravages de la peste',
-  'chronicle.labels.category.calamity': 'Calamités',
+  'chronicle.labels.category.bad_weather': 'Mauvais temps',
+  'chronicle.labels.category.bad_harvest': 'Mauvaise récolte',
+  'chronicle.labels.category.tax': 'Impôts',
   'chronicle.labels.category.bishop': 'Évêques',
   'chronicle.labels.category.cardinal': 'Cardinaux',
   'chronicle.labels.category.pope': 'Papes',
@@ -3002,9 +3029,11 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'chronicle.label.sacrifice': 'Sacrifice -{troops}',
   'chronicle.label.slaughter': 'Boucherie -{troops}',
   'chronicle.label.plague': 'Peste -{troops}',
-  'chronicle.label.calamity.plague': 'Peste',
-  'chronicle.label.calamity.bad_weather': 'Intempéries',
-  'chronicle.label.calamity.famine': 'Famine',
+  'chronicle.label.bad_weather': 'Mauvais temps',
+  'chronicle.label.bad_harvest': 'Mauvaise récolte',
+  'chronicle.label.tax.seigneurial': 'Impôt {territory}',
+  'chronicle.label.tax.tithe': 'Dîme {territory}',
+  'chronicle.label.tax.royal': 'Impôt royal {territory}',
   'chronicle.label.bishop': 'Évêque {noble}',
   'chronicle.label.cardinal': 'Cardinal {noble}',
   'chronicle.label.pope': 'Pape {noble}',

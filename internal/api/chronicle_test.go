@@ -95,9 +95,16 @@ func chronicleFixtureSnapshot() store.GameSnapshot {
 	reports[1].Report.SeasonEffects = []engine.SeasonEffectReport{
 		{Kind: engine.EventTypeCalamityApplied, CardKind: models.CardKindPlague, Region: "RRR"},
 		{Kind: engine.EventTypeCalamityApplied, CardKind: models.CardKindPlague, Region: "RRR", Army: "A2", Owner: "P2", SizeBefore: 5, SizeAfter: 3},
+		{Kind: engine.EventTypeCalamityApplied, CardKind: models.CardKindBadWeather, Region: "SSS", Owner: "P3"},
+		{Kind: engine.EventTypeCalamityApplied, CardKind: models.CardKindFamine, Region: "TTT", Owner: "P1"},
 	}
 	// HAL is assassinated at AAA by a card of P1 (the lineage names the author).
-	reports[2].Report.SeasonEffects = []engine.SeasonEffectReport{{Kind: engine.EventTypeAssassination, Owner: "P1", Noble: "HAL", Territory: "AAA", VictimOwner: "P3"}}
+	reports[2].Report.SeasonEffects = []engine.SeasonEffectReport{
+		{Kind: engine.EventTypeAssassination, Owner: "P1", Noble: "HAL", Territory: "AAA", VictimOwner: "P3"},
+		// A lord taxes his fief and a house collects the tithe of a bishopric.
+		{Kind: engine.EventTypeBonusEffect, CardKind: models.CardKindSeigneurialTax, Owner: "P1", Territory: "FFF", Fief: models.FiefTitleBarony},
+		{Kind: engine.EventTypeBonusEffect, CardKind: models.CardKindSeigneurialTax, Owner: "P3", Territory: "RRR", Reason: "tithe"},
+	}
 	reports[2].Report.Fiefs = []engine.FiefReport{
 		{Kind: engine.EventTypeFiefConquered, Owner: "P2", PreviousOwner: "P1", Capital: "FFF", Title: models.FiefTitleBarony, Territories: []models.TerritoryID{"FFF", "FGF"}, Reason: "conquest"},
 		{Kind: engine.EventTypeFiefMemberOccupied, Capital: "FFF", Territory: "FGF", Owner: "P1", Occupant: "P2"},
@@ -400,7 +407,8 @@ func TestChronicleHighlights(t *testing.T) {
 	if got := kinds[HighlightFiefConquered]; len(got) != 1 || got[0].Territory != "FFF" || !reflect.DeepEqual(got[0].Players, []models.PlayerID{"P1", "P2"}) {
 		t.Errorf("fief conquered = %+v", got)
 	}
-	if got := kinds[HighlightCalamity]; len(got) != 1 || got[0].Territory != "RRR" || got[0].Data["cardKind"] != models.CardKindPlague {
+	if got := kinds[HighlightCalamity]; len(got) != 3 || got[0].Territory != "RRR" || got[0].Data["cardKind"] != models.CardKindPlague ||
+		got[1].Data["cardKind"] != models.CardKindBadWeather || got[2].Data["cardKind"] != models.CardKindFamine {
 		t.Errorf("calamities (one per region and kind) = %+v", got)
 	}
 	if got := len(kinds[HighlightBattle]); got != 5 {

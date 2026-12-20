@@ -11,7 +11,6 @@ import { useEffect, useRef, useState } from 'react'
 
 import { ShieldIcon } from '@/components/ArmsIcons'
 import {
-  calamityKind,
   highlightDignity,
   highlightText,
   type ChronicleNames,
@@ -26,6 +25,7 @@ import {
   placeCrests,
   placeLabels,
   splitByBands,
+  taxKind,
   clampRange,
   fullRange,
   isFullRange,
@@ -169,8 +169,8 @@ function labelText(
   const text = t(
     category === 'marriage' && highlight.kind === 'marriage_dissolved'
       ? 'chronicle.label.marriage_dissolved'
-      : category === 'calamity'
-        ? (`chronicle.label.calamity.${calamityKind(highlight)}` as const)
+      : category === 'tax'
+        ? (`chronicle.label.tax.${taxKind(highlight)}` as const)
         : (`chronicle.label.${category}` as MessageKey),
     {
       noble: nobleNames[0] ?? '?',
@@ -416,7 +416,7 @@ function HousesChart({
   /** The sentence of an event; a calamity also names the houses it hit. */
   const eventSentence = (label: ChartLabel) => {
     const sentence = highlightText(t, label.highlight, names)
-    return label.category === 'calamity' && label.players.length > 0
+    return label.highlight.kind === 'calamity' && label.players.length > 0
       ? `${sentence} ${t('chronicle.labels.hit', { houses: houseNames(label.players) })}`
       : sentence
   }

@@ -362,6 +362,20 @@ func stageAction(state *models.GameState, year int, season models.Season) error 
 			return err
 		}
 		extraFiefs["P3"] = group
+	case year == 4 && season == models.SeasonSummer:
+		// A lord of P1 taxes his fief: its income doubles for the season.
+		for _, fief := range state.Fiefs {
+			if fief.OwnerID != "P1" || fief.HolderNobleID == nil {
+				continue
+			}
+			for _, noble := range state.Nobles {
+				if noble.ID == *fief.HolderNobleID && noble.OwnerID == "P1" {
+					giveSpecialCards(state, "P1", models.CardKindSeigneurialTax)
+					queueSpecial("P1", fmt.Sprintf("P TX %s %s", noble.Code, fief.CapitalTerritoryID))
+					return nil
+				}
+			}
+		}
 	case year == 2 && season == models.SeasonSummer:
 		park(state, "P4", "VER", 1) // the village of the vacant bishopric of P4's capital opens an election
 		// A close fight where P2 plays two Slaughter cards.
