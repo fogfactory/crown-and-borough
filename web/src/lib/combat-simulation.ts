@@ -1,14 +1,12 @@
 import type { DraftError } from '@/lib/draft-errors'
 import { assignSupportSlots, buildIntentions, type Intention } from '@/lib/intent-overlay'
 import { formatOrderLabel } from '@/lib/order-label'
+import { ATTACK_CARDS } from '@/lib/order-suggestions'
 import { stripNobleHeader } from '@/lib/order-text'
 import { draftOrdersByNoble } from '@/lib/transfer-preview'
 import type {
   ArmyHypothesisInput,
-  CardHypothesisInput,
-  CombatSpecialInput,
   CombatChainInput,
-  CardKind,
   CombatSimulation,
   TurnReport,
   MapData,
@@ -110,112 +108,114 @@ export function knownOrdersText(known: KnownOrders, territoryId: string): string
 
 /** A chain read from the textarea. */
 export interface ParsedChain extends CombatChainInput {
-  /** 1-based line of the textarea where the chain begins (its header, if typed). */
+  /** 1-based line of the textarea where the chain begins. */
   startLine: number
   /**
-   * 1-based line of the textarea that each line of `text` comes from: the
-   * server counts the header as line 1, a header that was not typed being
-   * virtual (it maps to the first line of orders).
+   * 1-based line of the textarea that each line of `text` comes from, the
+   * server counting a virtual header as line 1 (it maps to the first line of
+   * the chain): `lineNumbers[n - 1]` is the line of the server's line `n`.
    */
   lineNumbers: number[]
 }
 
-/** An order line that belongs to no chain, and why. */
+/**
+ * Whether a line is a card order (specs/ordres-speciaux.md): a card play
+ * (`P BO BLA FGR`) or a discard (`D C ...`), a comment aside.
+ */
+export function isCardLine(line: string): boolean {
+  return /^(P|D\s+C)(\s|$)/i.test(line.split('#', 1)[0].trim())
+}
+
+/** An order line that belongs to no chain: it starts with no territory. */
 export interface StrayLine {
   line: number
-  /** `noNoble`: the origin holds no noble; `noHeader`: no origin to read. */
-  reason: 'noNoble' | 'noHeader'
 }
 
 /**
- * Splits the text of the simulator into chains. A line that holds only a noble
- * code (a comment may follow) opens the chain of that noble, and the lines
- * that follow belong to it. Without a header, a line opens a chain when its
- * origin territory (its first word) holds a noble no chain uses yet, the
- * viewer's own first, and the current chain does not mention that territory
- * yet: the header is then virtual, `text` holds it all the same. Any other
- * line continues the current chain; before any chain it is returned in
- * `strays`.
+ * The territories the army of a chain may stand on once `line` (an order of
+ * the chain) is done: its origin, and the destinations of an attack or a
+ * maneuver.
+ */
+export function orderExits(line: string): string[] {
+  const words = line
+    .split('#', 1)[0]
+    .replace(/[()]/g, ' ')
+    .trim()
+    .toUpperCase()
+    .split(/\s+/)
+  const [origin, symbol, ...rest] = words
+  if (!origin) return []
+  if (symbol === 'A' && rest[0]) return [origin, rest[0]]
+  if (symbol === 'M') return [origin, ...rest.map((word) => word.split(/[/+*]/, 1)[0])]
+  return [origin]
+}
+
+/**
+ * Splits the text of the simulator into chains, one per army: the orders belong
+ * to the army standing on the territory they start from, whatever noble (or
+ * none) commands it. A line goes on with the current chain when it starts
+ * where the army of that chain may stand after its previous order (the target
+ * of its attack, say: the orders of a chain are the successive seasons of one
+ * army); any other line opens the chain of the army on its origin. A line that
+ * holds only a noble code (a comment may follow) is an optional header: it
+ * closes the current chain, and says nothing of who gives the orders. The chain
+ * is keyed by its first territory and belongs to the house of the army there
+ * (the viewer's when there is none); `text` holds the order lines without
+ * header. A line with no territory before any chain is returned in `strays`.
+ * The card lines (`isCardLine`) are no part of the chains: they come back in
+ * `special`, the text with every other line blank, so that line numbers stay
+ * those of `text`; in the chains they are blank lines.
  */
 export function parseChainsText(
   state: StateData,
   text: string,
   viewer: PlayerId = '',
-): { chains: ParsedChain[]; strays: StrayLine[] } {
-  const owners = new Map(state.nobles.map((noble) => [noble.code.toUpperCase(), noble]))
+): { chains: ParsedChain[]; strays: StrayLine[]; special: string } {
+  const nobles = new Set(state.nobles.map((noble) => noble.code.toUpperCase()))
   const territories = new Set(state.territories.map((item) => item.id.toUpperCase()))
-  const lines = text.replace(/\r\n/g, '\n').split('\n')
+  const typed = text.replace(/\r\n/g, '\n').split('\n')
+  const lines = typed.map((line) => (isCardLine(line) ? '' : line))
+  const special = typed
+    .map((line) => (isCardLine(line) ? line : ''))
+    .join('\n')
+    .trimEnd()
   const contentOf = (line: string) => line.split('#', 1)[0].trim()
-  const used = new Set<string>()
-  for (const line of lines) {
-    const noble = owners.get(contentOf(line).toUpperCase())
-    if (noble) used.add(noble.code)
-  }
-  const nobleAt = (territory: string) => {
-    const standing = state.nobles
-      .filter(
-        (noble) =>
-          noble.status !== 'dungeon' &&
-          !used.has(noble.code) &&
-          noble.location?.toUpperCase() === territory,
-      )
-      .sort((a, b) => Number(b.owner === viewer) - Number(a.owner === viewer))
-    return standing[0]
-  }
 
-  type Draft = ParsedChain & { lines: string[]; typed: boolean }
+  type Draft = ParsedChain & { lines: string[] }
   const chains: Draft[] = []
   const strays: StrayLine[] = []
+  let current: Draft | undefined
   lines.forEach((line, index) => {
     const number = index + 1
     const content = contentOf(line)
-    const header = owners.get(content.toUpperCase())
-    const current = chains[chains.length - 1]
-    if (header) {
-      chains.push({
-        noble: header.code,
-        player: header.owner,
-        text: '',
-        startLine: number,
-        lineNumbers: [number],
-        lines: [header.code],
-        typed: true,
-      })
+    if (nobles.has(content.toUpperCase())) {
+      current = undefined
       return
     }
-    // Lines under a typed header belong to it, as they always did. A territory
-    // the chain already went through (the target of an attack, say) holds
-    // nobles that are not its own: the line goes on with the chain.
-    if (content !== '' && !current?.typed) {
+    if (content !== '') {
       const origin = content.split(/\s+/, 1)[0].toUpperCase()
-      const noble =
-        current && mentions(current.lines.join('\n'), origin)
-          ? undefined
-          : nobleAt(origin)
-      if (noble) {
-        used.add(noble.code)
-        chains.push({
-          noble: noble.code,
-          player: noble.owner,
+      const previous = current?.lines.filter((item) => contentOf(item) !== '').at(-1)
+      const continues = previous !== undefined && orderExits(previous).includes(origin)
+      if (!continues && territories.has(origin)) {
+        const owner = state.territories.find((item) => item.id.toUpperCase() === origin)
+          ?.army?.owner
+        current = {
+          noble: origin,
+          player: owner ?? viewer,
           text: '',
           startLine: number,
-          lineNumbers: [number, number],
-          lines: [noble.code, line],
-          typed: false,
-        })
+          lineNumbers: [number],
+          lines: [],
+        }
+        chains.push(current)
+      } else if (!current) {
+        strays.push({ line: number })
         return
       }
     }
     if (current) {
       current.lines.push(line)
       current.lineNumbers.push(number)
-    } else if (content !== '') {
-      strays.push({
-        line: number,
-        reason: territories.has(content.split(/\s+/, 1)[0].toUpperCase())
-          ? 'noNoble'
-          : 'noHeader',
-      })
     }
   })
   return {
@@ -227,6 +227,7 @@ export function parseChainsText(
       text: chain.lines.join('\n').trimEnd(),
     })),
     strays,
+    special,
   }
 }
 
@@ -251,8 +252,6 @@ export function combatReportEmpty(report: TurnReport): boolean {
 export interface SimulationNotes {
   errors: DraftError[]
   warnings: DraftError[]
-  /** Notes of the typed special orders, by house, on the lines of its text. */
-  special: Record<PlayerId, { errors: DraftError[]; warnings: DraftError[] }>
 }
 
 function placeMessage(
@@ -279,177 +278,158 @@ function placeMessage(
 /**
  * Sorts the errors and warnings of an answer: the ones that name a noble and a
  * line of its chain go on the matching line of the textarea (the server counts
- * the header, virtual or typed, as line 1), the others stay lineless. Those of the special orders
- * are grouped by house (`viewer` when the answer names none): their line is the
- * line of that house's text.
+ * the header, virtual or typed, as line 1), the others stay lineless. Those of
+ * the card orders (source `special`) carry the line of the typed text, which is
+ * the line of the textarea.
  */
 export function placeSimulationNotes(
   chains: ParsedChain[],
   answer: Pick<CombatSimulation, 'errors' | 'warnings'>,
-  viewer: PlayerId = '',
 ): SimulationNotes {
-  const notes: SimulationNotes = { errors: [], warnings: [], special: {} }
-  const sort = (
-    list: Array<OrdersPreviewError & { level?: DraftError['level'] }>,
-    kind: 'errors' | 'warnings',
-  ) => {
-    for (const item of list) {
-      if (item.source === 'special') {
-        const house = (notes.special[item.player ?? viewer] ??= {
-          errors: [],
-          warnings: [],
-        })
-        house[kind].push({
-          message: item.message,
-          level: item.level,
-          ...(item.line ? { line: item.line } : {}),
-        })
-      } else {
-        notes[kind].push(placeMessage(chains, item))
-      }
-    }
-  }
-  sort(answer.errors, 'errors')
-  sort(answer.warnings, 'warnings')
-  return notes
+  const place = (list: Array<OrdersPreviewError & { level?: DraftError['level'] }>) =>
+    list.map((item) =>
+      item.source === 'special'
+        ? {
+            message: item.message,
+            level: item.level,
+            ...(item.line ? { line: item.line } : {}),
+          }
+        : placeMessage(chains, item),
+    )
+  return { errors: place(answer.errors), warnings: place(answer.warnings) }
 }
 
-/** Kinds of card the simulator can assume in a hand. */
-export const HYPOTHETICAL_CARD_KINDS = [
-  'slaughter',
-  'ambush',
-  'tunnel',
-  'reinforcement',
-  'assassination',
-  'revolt',
-] as const satisfies readonly CardKind[]
+/** Most a signed delta of a hypothesis goes up to, either way. */
+export const HYPOTHESIS_LIMITS = { nobles: 8, troops: 99, modifier: 99 } as const
 
-export type HypotheticalCardKind = (typeof HYPOTHETICAL_CARD_KINDS)[number]
-
-/** Most cards one entry assumes (the server refuses more). */
-export const MAX_HYPOTHETICAL_COUNT = 8
-
-/** Adds `count` cards of `kind` to the house, merging with its entry of that kind. */
-export function addHypotheticalCards(
-  cards: CardHypothesisInput[],
-  entry: { player: PlayerId; kind: HypotheticalCardKind; count: number },
-): CardHypothesisInput[] {
-  const count = Math.max(0, Math.floor(entry.count))
-  if (count === 0) return cards
-  const found = cards.find(
-    (card) => card.player === entry.player && card.kind === entry.kind,
-  )
-  if (!found) {
-    return [...cards, { ...entry, count: Math.min(count, MAX_HYPOTHETICAL_COUNT) }]
-  }
-  return cards.map((card) =>
-    card === found
-      ? { ...card, count: Math.min(card.count + count, MAX_HYPOTHETICAL_COUNT) }
-      : card,
-  )
-}
-
-/** The typed special orders of the houses that wrote something, in the order of `houses`. */
-export function specialRequest(
-  texts: Record<PlayerId, string>,
-  houses: PlayerId[],
-): CombatSpecialInput[] {
-  return houses.flatMap((player) => {
-    const text = (texts[player] ?? '').replace(/\r\n/g, '\n').trimEnd()
-    return text.trim() === '' ? [] : [{ player, text }]
-  })
-}
-
-/** Fields of one hypothesis row, as typed. */
+/** Fields of one hypothesis card: signed deltas, and the house of a new army. */
 export interface HypothesisRow {
   territory: string
   owner: string
-  addNobles: string
-  removeNobles: string
-  troops: string
-  attack: string
-  support: string
+  nobles: number
+  troops: number
+  attack: number
+  support: number
 }
 
 export function emptyHypothesisRow(territory: string): HypothesisRow {
-  return {
-    territory,
-    owner: '',
-    addNobles: '',
-    removeNobles: '',
-    troops: '',
-    attack: '',
-    support: '',
-  }
+  return { territory, owner: '', nobles: 0, troops: 0, attack: 0, support: 0 }
 }
 
-function signedInteger(value: string): number {
-  const parsed = Number.parseInt(value.trim(), 10)
-  return Number.isFinite(parsed) ? parsed : 0
+/** Whether the card changes anything: all deltas at zero is no hypothesis. */
+export function hypothesisActive(row: HypothesisRow): boolean {
+  return row.nobles !== 0 || row.troops !== 0 || row.attack !== 0 || row.support !== 0
 }
 
-function codes(value: string): string[] {
-  return value
-    .split(/[\s,;]+/)
-    .map((code) => code.trim().toUpperCase())
-    .filter((code) => code !== '')
-}
-
-/** Hypotheses of the filled rows; a row with nothing typed is no hypothesis. */
+/** Hypotheses of the cards that change something. */
 export function hypothesesRequest(rows: HypothesisRow[]): ArmyHypothesisInput[] {
-  const hypotheses: ArmyHypothesisInput[] = []
-  for (const row of rows) {
-    const add = codes(row.addNobles)
-    const remove = codes(row.removeNobles)
-    const troops = signedInteger(row.troops)
-    const attackModifier = signedInteger(row.attack)
-    const supportModifier = signedInteger(row.support)
-    if (
-      add.length === 0 &&
-      remove.length === 0 &&
-      troops === 0 &&
-      attackModifier === 0 &&
-      supportModifier === 0
-    ) {
-      continue
-    }
-    hypotheses.push({
-      territory: row.territory,
-      ...(row.owner ? { owner: row.owner } : {}),
-      nobles: { add, remove },
-      ...(troops ? { troops } : {}),
-      ...(attackModifier ? { attackModifier } : {}),
-      ...(supportModifier ? { supportModifier } : {}),
-    })
-  }
-  return hypotheses
+  return rows.filter(hypothesisActive).map((row) => ({
+    territory: row.territory,
+    ...(row.owner ? { owner: row.owner } : {}),
+    nobles: row.nobles,
+    ...(row.troops ? { troops: row.troops } : {}),
+    ...(row.attack ? { attackModifier: row.attack } : {}),
+    ...(row.support ? { supportModifier: row.support } : {}),
+  }))
+}
+
+/** A card played on an attack, read from a card line: `P BO A B`, `P SO A - B`. */
+export interface AttackCardPlay {
+  card: string
+  origin: string
+  target: string
+}
+
+/** The plays of attack cards (slaughter, ambush, tunnel) of the card lines. */
+export function attackCardPlays(special: string): AttackCardPlay[] {
+  return special.split('\n').flatMap((line) => {
+    const [verb, card, origin, target, ...rest] = line
+      .split('#', 1)[0]
+      .trim()
+      .toUpperCase()
+      .split(/[\s-]+/)
+    return verb === 'P' && card in ATTACK_CARDS && origin && target && rest.length === 0
+      ? [{ card, origin, target }]
+      : []
+  })
+}
+
+/**
+ * Puts on the attack intentions the code of the cards that the card lines
+ * (`special`) play on them; a card naming no drawn attack is left out (the
+ * server reports it on its line).
+ */
+export function withAttackCards(intentions: Intention[], special: string): Intention[] {
+  const plays = attackCardPlays(special)
+  if (plays.length === 0) return intentions
+  return intentions.map((intention) => {
+    if (intention.type !== 'attack') return intention
+    const cards = plays
+      .filter(
+        (play) =>
+          play.origin === intention.position && play.target === intention.targets?.[0],
+      )
+      .map((play) => play.card)
+    return cards.length > 0 ? { ...intention, cards: [...new Set(cards)] } : intention
+  })
 }
 
 /**
  * The intents of the typed chains of every house, as the simulation answered
  * them: one colour per house, the supports of the houses placed side by side.
  * The chains start from `state`, where their armies stand before the season
- * resolves, whatever map is drawn under them.
+ * resolves, whatever map is drawn under them. The attacks that a card line
+ * (`special`) names carry the code of the card (`withAttackCards`).
  */
 export function simulationIntentions(
   map: MapData,
   state: StateData,
   chains: SimulatedChain[],
+  special = '',
 ): Intention[] {
   const houses = [...new Set(chains.map((chain) => chain.player))]
   return assignSupportSlots(
-    houses.flatMap((house) =>
-      buildIntentions(
-        map,
-        state,
-        house,
-        draftOrdersByNoble(chains.filter((chain) => chain.player === house)),
-        {
-          includeInstalled: false,
-          source: 'draft',
-          color: state.players.find((player) => player.id === house)?.color,
-        },
+    withAttackCards(
+      houses.flatMap((house) =>
+        buildIntentions(
+          map,
+          state,
+          house,
+          draftOrdersByNoble(chains.filter((chain) => chain.player === house)),
+          {
+            includeInstalled: false,
+            byArmy: true,
+            source: 'draft',
+            color: state.players.find((player) => player.id === house)?.color,
+          },
+        ),
       ),
+      special,
     ),
   )
+}
+
+/** The card line that plays `card` on the attack `origin` to `target`, as typed. */
+export function attackCardLine(card: string, origin: string, target: string): string {
+  return `P ${card} ${origin}${ATTACK_CARDS[card]?.dash ? ' - ' : ' '}${target}`
+}
+
+/**
+ * Appends the card line to the text, or removes the lines that play the same
+ * card on the same attack when it is already there.
+ */
+export function toggleAttackCard(
+  text: string,
+  card: string,
+  origin: string,
+  target: string,
+): string {
+  const lines = text.split('\n')
+  const kept = lines.filter((line) => {
+    const [play] = attackCardPlays(line)
+    return !(play?.card === card && play.origin === origin && play.target === target)
+  })
+  if (kept.length < lines.length) return kept.join('\n')
+  const base = text === '' || text.endsWith('\n') ? text : `${text}\n`
+  return `${base}${attackCardLine(card, origin, target)}`
 }

@@ -38,36 +38,23 @@ type ArmyModifier struct {
 }
 
 // HypothesisError reports a hypothesis the simulator cannot apply. Index counts
-// from 1, in the order of the request; Cards tells that it is a card
-// hypothesis (CardHypothesis) rather than an army one.
+// from 1, in the order of the request.
 type HypothesisError struct {
 	Index   int
-	Cards   bool
 	Message string
 }
 
 func (err *HypothesisError) Error() string {
-	if err.Cards {
-		return fmt.Sprintf("engine: combat simulation: card hypothesis %d: %s", err.Index, err.Message)
-	}
 	return fmt.Sprintf("engine: combat simulation: hypothesis %d: %s", err.Index, err.Message)
 }
 
-// CardHypothesis puts Count cards of Kind into the hand of Player in the
-// simulated state, as if the house held them: the simulator never reads the
-// hands of the game. Only the cards that weigh on a combat or on its
-// surroundings can be assumed (see hypotheticalCardKinds).
-type CardHypothesis struct {
-	Player models.PlayerID
-	Kind   models.CardKind
-	Count  int
-}
-
-// hypotheticalCardKinds are the special cards a simulation may assume in a
-// hand: the played cards that act on armies, nobles and revolts. Justice (it
-// needs a hidden past assassination) and the calamities (drawn, never played)
-// are refused.
-var hypotheticalCardKinds = map[models.CardKind]bool{
+// suppliedCardKinds are the special cards the simulator puts in a hand by
+// itself when a line plays one: the played cards that act on armies, nobles and
+// revolts. The simulator never reads the hands of the game, so it assumes the
+// house holds them. Justice (it needs a hidden past assassination) and the
+// calamities (drawn, never played) are not supplied, nor are the economy cards,
+// which keep failing when the house holds none.
+var suppliedCardKinds = map[models.CardKind]bool{
 	models.CardKindSlaughter:     true,
 	models.CardKindAmbush:        true,
 	models.CardKindTunnel:        true,
@@ -76,35 +63,40 @@ var hypotheticalCardKinds = map[models.CardKind]bool{
 	models.CardKindRevolt:        true,
 }
 
-// maxHypotheticalCards bounds the cards of one hypothesis.
-const maxHypotheticalCards = 8
-
 // ArmyHypothesis is one assumption about the army standing on Territory,
 // applied to the simulated state only:
-//   - AddNobles moves the named nobles onto the territory, RemoveNobles moves
-//     the named nobles standing there to a neighbouring territory without army;
-//     a noble who moves loses the chain it had in progress;
+//   - Nobles is a count: n > 0 brings n more nobles of the army's owner onto the
+//     territory (the first free ones by code, not in dungeon, not already
+//     there), n < 0 moves -n nobles standing there to a neighbouring territory
+//     without army; a noble who moves loses the chain it had in progress;
 //   - Troops is added to the army (negative removes; an army left with none is
-//     dissolved, and a territory without army gets one of Owner, or of the first
-//     noble added when Owner is empty);
+//     dissolved, and a territory without army gets one of Owner);
 //   - Attack and Support are the ArmyModifier of the army.
+//
+// The owner of the nobles brought is the one of the army on the territory, else
+// Owner.
 type ArmyHypothesis struct {
-	Territory    models.TerritoryID
-	Owner        models.PlayerID
-	AddNobles    []models.NobleCode
-	RemoveNobles []models.NobleCode
-	Troops       int
-	Attack       int
-	Support      int
+	Territory models.TerritoryID
+	Owner     models.PlayerID
+	Nobles    int
+	Troops    int
+	Attack    int
+	Support   int
 }
 
-// CombatSimulationInput is what the simulator runs: the chains and special
-// orders of any house (typed by the viewer), the army hypotheses and the card
-// hypotheses.
+// CombatSimulationInput is what the simulator runs: the chains of any house
+// (typed by the viewer), the special orders as one text, and the army
+// hypotheses. Orders.Special is ignored: the simulator derives it from Special.
 type CombatSimulationInput struct {
-	Orders     OrdersInput
+	// Preview stops after the orders were parsed and validated: the answer
+	// holds the errors, warnings and chains, and no report.
+	Preview bool
+	Orders  OrdersInput
+	// Special holds the special orders lines of any house, without naming it:
+	// each line belongs to the house its armies or nobles designate (see
+	// deriveSpecial). The errors name the line of this text.
+	Special    string
 	Hypotheses []ArmyHypothesis
-	Cards      []CardHypothesis
 }
 
 // CombatSimulation is the outcome of a simulation. Errors lists the lines the
@@ -149,19 +141,17 @@ func SimulateCombat(game *models.GameState, balance assetgen.Balance, viewer mod
 	if err != nil {
 		return simulation, err
 	}
-	if err := applyCardHypotheses(working, input.Cards); err != nil {
-		return simulation, err
-	}
+	current := cloneOrdersInput(input.Orders)
+	current.Special = deriveSpecial(working, viewer, input.Special)
 	if err := working.Validate(); err != nil {
 		return simulation, &HypothesisError{Message: err.Error()}
 	}
 	simulation.Before = working
 
-	current := cloneOrdersInput(input.Orders)
 	current.Winter = nil
 	attributeChains(working, &current)
 	for pass := 0; pass < maxSimulationPasses; pass++ {
-		report, err := resolveTurn(working, balance, current, modifiers, true)
+		report, err := resolveTurn(working, balance, current, modifiers, true, input.Preview)
 		var inputErrors *InputErrors
 		if errors.As(err, &inputErrors) {
 			simulation.Errors = append(simulation.Errors, inputErrors.Errors...)
@@ -185,7 +175,7 @@ func SimulateCombat(game *models.GameState, balance assetgen.Balance, viewer mod
 	}
 	router := NewTransferRouter(working, balance)
 	for _, submission := range simulation.Applied.Chains {
-		chain, _ := orders.ParseChain(submission.Text, working)
+		chain, _ := parseSubmission(submission, working)
 		simulation.Chains = append(simulation.Chains, SimulatedChain{
 			Player: submission.Player,
 			ChainPreview: ChainPreview{
@@ -228,13 +218,37 @@ func cloneOrdersInput(input OrdersInput) OrdersInput {
 	}
 }
 
-// attributeChains gives every chain that parses the noble named by its header
-// and the house of that noble, so that the chains of any house can be typed
-// without ownership errors, and the errors of a chain name it.
+// parseSubmission parses the text of a typed chain, with or without noble
+// header according to the submission.
+func parseSubmission(submission ChainSubmission, state *models.GameState) (models.Chain, []orders.ParseError) {
+	if submission.ByArmy {
+		return orders.ParseOrders(submission.Text, state)
+	}
+	return orders.ParseChain(submission.Text, state)
+}
+
+// attributeChains gives every chain that parses the house that owns it, so that
+// the chains of any house can be typed without ownership errors, and the errors
+// of a chain name it. A chain given by army belongs to the house of the army on
+// its first order's position and, without a key, is keyed by that position;
+// any other belongs to the house of the noble its header names.
 func attributeChains(state *models.GameState, input *OrdersInput) {
 	for index, submission := range input.Chains {
-		chain, parseErrors := orders.ParseChain(submission.Text, state)
+		chain, parseErrors := parseSubmission(submission, state)
 		if len(parseErrors) != 0 {
+			continue
+		}
+		if submission.ByArmy {
+			if len(chain.Orders) == 0 {
+				continue
+			}
+			position := chain.Orders[0].PositionID
+			if input.Chains[index].Noble == "" {
+				input.Chains[index].Noble = models.NobleCode(position)
+			}
+			if army := armyOn(state, position); army != nil {
+				input.Chains[index].Player = army.OwnerID
+			}
 			continue
 		}
 		noble, found := findNoble(state.Nobles, chain.NobleID)
@@ -316,27 +330,19 @@ func applyHypotheses(state *models.GameState, hypotheses []ArmyHypothesis) (map[
 		if !exists {
 			return nil, fail("unknown territory %q", hypothesis.Territory)
 		}
-		addIndexes := make([]int, 0, len(hypothesis.AddNobles))
-		for _, code := range hypothesis.AddNobles {
-			index := nobleIndexByCode(state, code)
-			if index < 0 {
-				return nil, fail("unknown noble %q", code)
-			}
-			addIndexes = append(addIndexes, index)
-		}
 		army := armyOn(state, hypothesis.Territory)
+		owner := hypothesis.Owner
+		if army != nil {
+			owner = army.OwnerID
+		}
+		if (hypothesis.Troops > 0 && army == nil || hypothesis.Nobles > 0) && !players[owner] {
+			return nil, fail("the owner of the army or nobles on %q is unknown", hypothesis.Territory)
+		}
 		if hypothesis.Troops != 0 {
 			switch {
 			case army == nil:
 				if hypothesis.Troops < 0 {
 					return nil, fail("no army on %q to remove troops from", hypothesis.Territory)
-				}
-				owner := hypothesis.Owner
-				if owner == "" && len(addIndexes) != 0 {
-					owner = state.Nobles[addIndexes[0]].OwnerID
-				}
-				if !players[owner] {
-					return nil, fail("the owner of the new army on %q is unknown", hypothesis.Territory)
 				}
 				armyID := models.ArmyID(fmt.Sprintf("A%d", state.NextArmyID))
 				state.NextArmyID++
@@ -353,23 +359,39 @@ func applyHypotheses(state *models.GameState, hypotheses []ArmyHypothesis) (map[
 			}
 			army = armyOn(state, hypothesis.Territory)
 		}
-		for _, code := range hypothesis.RemoveNobles {
-			index := nobleIndexByCode(state, code)
-			if index < 0 || state.Nobles[index].LocationID != hypothesis.Territory {
-				return nil, fail("noble %q does not stand on %q", code, hypothesis.Territory)
+		switch {
+		case hypothesis.Nobles < 0:
+			standing := noblesByCode(state, func(noble models.Noble) bool {
+				return noble.LocationID == hypothesis.Territory && noble.Status != models.NobleStatusDungeon
+			})
+			if len(standing) < -hypothesis.Nobles {
+				return nil, fail("%d nobles stand on %q, cannot remove %d", len(standing), hypothesis.Territory, -hypothesis.Nobles)
 			}
-			destination, found := freeNeighbour(state, territory)
-			if !found {
-				return nil, fail("no neighbouring territory without army to move noble %q to", code)
-			}
-			state.Nobles[index].LocationID = destination
-			dropChainOf(state, state.Nobles[index].ID)
-		}
-		for _, index := range addIndexes {
-			if state.Nobles[index].LocationID != hypothesis.Territory {
+			for _, index := range standing[:-hypothesis.Nobles] {
+				destination, found := freeNeighbour(state, territory)
+				if !found {
+					return nil, fail("no neighbouring territory without army to move noble %q to", state.Nobles[index].Code)
+				}
+				state.Nobles[index].LocationID = destination
 				dropChainOf(state, state.Nobles[index].ID)
 			}
-			state.Nobles[index].LocationID = hypothesis.Territory
+		case hypothesis.Nobles > 0:
+			free := noblesByCode(state, func(noble models.Noble) bool {
+				return noble.OwnerID == owner && noble.LocationID != hypothesis.Territory && noble.Status != models.NobleStatusDungeon
+			})
+			// Nobles who command no army come first: bringing one in must not
+			// strip another army of its commander when another noble is free.
+			sort.SliceStable(free, func(i, j int) bool {
+				idle := func(index int) bool { return armyOn(state, state.Nobles[index].LocationID) == nil }
+				return idle(free[i]) && !idle(free[j])
+			})
+			if len(free) < hypothesis.Nobles {
+				return nil, fail("house %q has %d free nobles to bring to %q, cannot add %d", owner, len(free), hypothesis.Territory, hypothesis.Nobles)
+			}
+			for _, index := range free[:hypothesis.Nobles] {
+				dropChainOf(state, state.Nobles[index].ID)
+				state.Nobles[index].LocationID = hypothesis.Territory
+			}
 		}
 		if hypothesis.Attack != 0 || hypothesis.Support != 0 {
 			if army == nil {
@@ -384,16 +406,84 @@ func applyHypotheses(state *models.GameState, hypotheses []ArmyHypothesis) (map[
 	return modifiers, nil
 }
 
-// applyCardHypotheses adds the hypothetical cards to the hands of state, with
-// identifiers no real card can bear. The cards sit in the deck of the working
-// copy only: they come from the request, never from a hidden hand or pile. The
-// hand limit is not checked: it caps the draws and the winter, not what a
-// simulation assumes.
-func applyCardHypotheses(state *models.GameState, hypotheses []CardHypothesis) error {
-	if len(hypotheses) == 0 {
+// noblesByCode returns the indexes of the nobles of state that match, ordered
+// by code.
+func noblesByCode(state *models.GameState, match func(models.Noble) bool) []int {
+	var indexes []int
+	for index, noble := range state.Nobles {
+		if match(noble) {
+			indexes = append(indexes, index)
+		}
+	}
+	sort.Slice(indexes, func(i, j int) bool { return state.Nobles[indexes[i]].Code < state.Nobles[indexes[j]].Code })
+	return indexes
+}
+
+// deriveSpecial splits the typed special orders between the houses and returns
+// one submission per house, each keeping the line numbers of the typed text
+// (the lines of the others are blanked) so that errors match what was typed.
+// The house of a play line is the one of the army standing on its source
+// territory (an attack card), else on its target territory, else of the
+// commissioner noble (an assassination), else the viewer's; every other line
+// is the viewer's. A play of a suppliedCardKinds card adds one card of that
+// kind to the hand of its house in state, which is the simulated copy: the
+// order can be played, with no hand of the game read. The hand limit is not
+// checked: it caps the draws and the winter, not what a simulation assumes.
+func deriveSpecial(state *models.GameState, viewer models.PlayerID, text string) []DeckSubmission {
+	if strings.TrimSpace(text) == "" {
 		return nil
 	}
-	players := playerSet(state)
+	texts := strings.Split(text, "\n")
+	owners := make([]models.PlayerID, len(texts))
+	var houses []models.PlayerID
+	for _, line := range orders.ParseSpecialLines(text, state) {
+		owner := viewer
+		if line.Deck != nil && line.Deck.Type == models.DeckOrderTypePlay {
+			owner = deckOrderHouse(state, *line.Deck, viewer)
+			if suppliedCardKinds[line.Deck.Kind] {
+				supplyCard(state, owner, line.Deck.Kind)
+			}
+		}
+		owners[line.Line-1] = owner
+		if !slices.Contains(houses, owner) {
+			houses = append(houses, owner)
+		}
+	}
+	submissions := make([]DeckSubmission, 0, len(houses))
+	for _, house := range houses {
+		lines := make([]string, len(texts))
+		for index, line := range texts {
+			if owners[index] == house {
+				lines[index] = line
+			}
+		}
+		submissions = append(submissions, DeckSubmission{Player: house, Text: strings.Join(lines, "\n")})
+	}
+	return submissions
+}
+
+// deckOrderHouse is the house a played card belongs to, from what the order
+// designates on state; fallback when nothing does.
+func deckOrderHouse(state *models.GameState, order models.DeckOrder, fallback models.PlayerID) models.PlayerID {
+	for _, territoryID := range []models.TerritoryID{order.SourceTerritoryID, order.TargetTerritoryID} {
+		if territoryID == "" {
+			continue
+		}
+		if army := armyOn(state, territoryID); army != nil {
+			return army.OwnerID
+		}
+	}
+	if order.CommissionerNobleID != "" {
+		if noble, found := findNoble(state.Nobles, order.CommissionerNobleID); found {
+			return noble.OwnerID
+		}
+	}
+	return fallback
+}
+
+// supplyCard adds a card of kind to the hand of player in state, with an
+// identifier no real card can bear.
+func supplyCard(state *models.GameState, player models.PlayerID, kind models.CardKind) {
 	if state.SpecialDeck == nil {
 		state.SpecialDeck = &models.SpecialDeck{
 			DrawPile: []models.SpecialCardID{}, Discard: []models.SpecialCardID{},
@@ -404,37 +494,9 @@ func applyCardHypotheses(state *models.GameState, hypotheses []CardHypothesis) e
 	if deck.Hands == nil {
 		deck.Hands = map[models.PlayerID][]models.SpecialCardID{}
 	}
-	next := 1
-	for position, hypothesis := range hypotheses {
-		fail := func(format string, args ...any) error {
-			return &HypothesisError{Index: position + 1, Cards: true, Message: fmt.Sprintf(format, args...)}
-		}
-		if !players[hypothesis.Player] {
-			return fail("unknown house %q", hypothesis.Player)
-		}
-		if !hypotheticalCardKinds[hypothesis.Kind] {
-			return fail("the card %q cannot be assumed", hypothesis.Kind)
-		}
-		if hypothesis.Count < 1 || hypothesis.Count > maxHypotheticalCards {
-			return fail("a house holds 1 to %d cards of a kind", maxHypotheticalCards)
-		}
-		for count := 0; count < hypothesis.Count; count++ {
-			id := models.SpecialCardID(fmt.Sprintf("SIM%d", next))
-			next++
-			deck.Cards = append(deck.Cards, models.SpecialCard{ID: id, Kind: hypothesis.Kind})
-			deck.Hands[hypothesis.Player] = append(deck.Hands[hypothesis.Player], id)
-		}
-	}
-	return nil
-}
-
-func nobleIndexByCode(state *models.GameState, code models.NobleCode) int {
-	for index, noble := range state.Nobles {
-		if models.NobleCode(noble.Code) == code {
-			return index
-		}
-	}
-	return -1
+	id := models.SpecialCardID(fmt.Sprintf("SIM%d", len(deck.Cards)+1))
+	deck.Cards = append(deck.Cards, models.SpecialCard{ID: id, Kind: kind})
+	deck.Hands[player] = append(deck.Hands[player], id)
 }
 
 func armyOn(state *models.GameState, territoryID models.TerritoryID) *models.Army {

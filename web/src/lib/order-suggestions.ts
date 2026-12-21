@@ -469,3 +469,70 @@ export function sheetSuggester(
   return (word, textBefore) =>
     suggestCodes(index, word, sheetSlotCodes(index, table, textBefore))
 }
+
+/** An attack named by an order line: its origin and its target. */
+export interface TypedAttack {
+  origin: string
+  target: string
+}
+
+/**
+ * The cards played on an attack, by short code: `P BO A B` (slaughter),
+ * `P EM A B` (ambush) and `P SO A - B` (tunnel, which writes a dash).
+ */
+export const ATTACK_CARDS: Record<string, { dash: boolean }> = {
+  [shortCode('slaughter')]: { dash: false },
+  [shortCode('ambush')]: { dash: false },
+  [shortCode('tunnel')]: { dash: true },
+}
+
+/**
+ * The attacks (`A B A`-style lines) of chain texts, of any house, without
+ * duplicates, in the order they are typed.
+ */
+export function typedAttacks(texts: readonly string[]): TypedAttack[] {
+  const attacks = new Map<string, TypedAttack>()
+  for (const text of texts) {
+    for (const line of text.split('\n')) {
+      const [origin, symbol, target] = cleanOrderLine(line).split(/\s+/)
+      if (origin && symbol === 'A' && target) {
+        attacks.set(`${origin} ${target}`, { origin, target })
+      }
+    }
+  }
+  return [...attacks.values()]
+}
+
+/**
+ * Wraps the suggester of the card lines: at the first place of an attack card
+ * (`P BO `, `P EM `, `P SO `) the typed `attacks` come first, each as the whole
+ * `A B` (`A - B` for the tunnel) pair the card names, then what `base` offers.
+ */
+export function attackCardSuggester(
+  base: CodeSuggester,
+  attacks: readonly TypedAttack[],
+  nameOf: (territory: string) => string,
+  limit = 12,
+): CodeSuggester {
+  return (word, textBefore) => {
+    const words = lineWords(textBefore.slice(textBefore.lastIndexOf('\n') + 1))
+    const card = words.length === 2 && words[0] === 'P' ? ATTACK_CARDS[words[1]] : undefined
+    const others = base(word, textBefore)
+    if (!card) return others
+    const upper = word.toUpperCase()
+    const folded = fold(word)
+    const pairs = attacks
+      .filter(
+        ({ origin }) =>
+          word === '' || origin.startsWith(upper) || fold(nameOf(origin)).startsWith(folded),
+      )
+      .map(
+        ({ origin, target }): CodeSuggestion => ({
+          code: `${origin}${card.dash ? ' - ' : ' '}${target}`,
+          name: `${nameOf(origin)} → ${nameOf(target)}`,
+          kind: 'territory',
+        }),
+      )
+    return [...pairs, ...others].slice(0, limit)
+  }
+}

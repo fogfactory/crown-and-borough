@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { IconX } from '@tabler/icons-react'
+import { IconMinus, IconPlus, IconX } from '@tabler/icons-react'
 import { Dialog } from 'radix-ui'
 
 import { MapLinksProvider } from '@/components/MapLinks'
@@ -13,39 +13,43 @@ import {
 } from '@/components/OrdersPanel'
 import { ReportPanel } from '@/components/ReportPanel'
 import { Button } from '@/components/ui/button'
-import { useLanguage } from '@/i18n/LanguageContext'
 import {
-  addHypotheticalCards,
+  attackCardSuggester,
+  typedAttacks,
+  type CodeSuggester,
+} from '@/lib/order-suggestions'
+import { useLanguage } from '@/i18n/LanguageContext'
+import { shortCode } from '@/lib/card-hand'
+import {
+  attackCardPlays,
   emptyHypothesisRow,
-  HYPOTHETICAL_CARD_KINDS,
+  HYPOTHESIS_LIMITS,
   hypothesesRequest,
+  hypothesisActive,
+  isCardLine,
   combatReportEmpty,
   knownOrdersText,
-  MAX_HYPOTHETICAL_COUNT,
   parseChainsText,
   placeSimulationNotes,
   simulationIntentions,
   simulationZone,
-  specialRequest,
+  toggleAttackCard,
   type HypothesisRow,
-  type HypotheticalCardKind,
   type KnownOrders,
   type ParsedChain,
 } from '@/lib/combat-simulation'
 import type { DraftError } from '@/lib/draft-errors'
 import type { MapFrame } from '@/lib/map-frame'
-import { buildOrdersBody } from '@/lib/orders-body'
 import { playerDisplayName } from '@/lib/player-label'
-import { useGameIntentions } from '@/lib/use-game-intentions'
+import { PLAYER_RED } from '@/lib/map-palette'
 import { useIntentionLayers } from '@/lib/use-intention-layers'
-import { useIsDesktop } from '@/lib/use-media-query'
-import { useOrdersPreview, type OrdersPreviewRequest } from '@/lib/use-orders-preview'
 import { cn } from '@/lib/utils'
 import {
+  useCombatPreview,
   useCombatSimulation,
   type CombatSimulationCall,
 } from '@/lib/use-combat-simulation'
-import type { CardHypothesisInput, MapData, PlayerId, Region, StateData } from '@/types'
+import type { CombatSimulationRequest, MapData, Region, StateData } from '@/types'
 
 interface CombatSimulatorDialogProps {
   open: boolean
@@ -58,8 +62,6 @@ interface CombatSimulatorDialogProps {
   known: KnownOrders
   /** Absent while the viewer cannot simulate. */
   request: CombatSimulationCall | null
-  /** Dry run of the typed orders, which draws their intents on the map. */
-  previewRequest?: OrdersPreviewRequest | null
   regions?: Region[]
 }
 
@@ -70,15 +72,34 @@ type SimulatorTab = 'orders' | 'hypotheses' | 'report'
 
 const NO_REGIONS: Region[] = []
 
-/** Rows of the hypotheses editor: the army of each cell of the zone, and the cell itself. */
-function initialRows(state: StateData, zone: string[], focus: string): HypothesisRow[] {
-  return zone
-    .filter(
-      (id) =>
-        id === focus || state.territories.find((item) => item.id === id)?.army != null,
-    )
-    .map((id) => emptyHypothesisRow(id))
+/** The signed fields of a hypothesis card, with their label and range. */
+const STEPPERS = [
+  ['nobles', 'simulator.noble', HYPOTHESIS_LIMITS.nobles],
+  ['troops', 'simulator.troops', HYPOTHESIS_LIMITS.troops],
+  ['attack', 'simulator.attack', HYPOTHESIS_LIMITS.modifier],
+  ['support', 'simulator.support', HYPOTHESIS_LIMITS.modifier],
+] as const
+
+const signed = (value: number) => (value > 0 ? `+${value}` : String(value))
+
+/** The card orders of the box complete with the special suggester, the chains with the other. */
+function boxSuggester(
+  chain: CodeSuggester | undefined,
+  special: CodeSuggester | undefined,
+): CodeSuggester | undefined {
+  if (!chain || !special) return chain
+  return (word, textBefore) => {
+    const line = textBefore.slice(textBefore.lastIndexOf('\n') + 1)
+    return (isCardLine(line) ? special : chain)(word, textBefore)
+  }
 }
+
+/** The attack cards of the buttons beside an attack, with their label. */
+const ATTACK_CARD_BUTTONS = [
+  [shortCode('slaughter'), 'simulator.cardSlaughter'],
+  [shortCode('ambush'), 'simulator.cardAmbush'],
+  [shortCode('tunnel'), 'simulator.cardTunnel'],
+] as const
 
 const FIELD =
   'h-8 w-full rounded-md border border-line-strong bg-paper-50 px-2 text-xs text-ink-900 focus:border-brass-700 focus:outline-none'
@@ -97,11 +118,9 @@ export function CombatSimulatorDialog({
   territoryId,
   known,
   request,
-  previewRequest = null,
   regions = NO_REGIONS,
 }: CombatSimulatorDialogProps) {
   const { t } = useLanguage()
-  const desktop = useIsDesktop()
   const zone = useMemo(() => simulationZone(map, territoryId), [map, territoryId])
   // A new key frames the zone again: the first opening and each restart.
   const [frameKey, setFrameKey] = useState(0)
@@ -114,21 +133,16 @@ export function CombatSimulatorDialog({
     [zone, territoryId, frameKey],
   )
   const [text, setText] = useState(() => knownOrdersText(known, territoryId))
-  const [rows, setRows] = useState(() => initialRows(state, zone, territoryId))
-  // Cards assumed in the hands, and the typed card orders of each house.
-  const [cards, setCards] = useState<CardHypothesisInput[]>([])
-  const [specials, setSpecials] = useState<Record<PlayerId, string>>({})
-  // The card entry being typed, by house.
-  const [cardPicks, setCardPicks] = useState<
-    Record<PlayerId, { kind: HypotheticalCardKind; count: string }>
-  >({})
+  // The territories under hypothesis, in the order they were added.
+  const [rows, setRows] = useState<HypothesisRow[]>([])
+  const [addCode, setAddCode] = useState('')
   // What the answer's lines refer to: the chains of the text it was sent.
   const [ran, setRan] = useState<{
     chains: ParsedChain[]
     text: string
-    specials: Record<PlayerId, string>
+    /** Key of the request that was sent: the answer holds while it is the draft's. */
+    key: string
   } | null>(null)
-  const [stray, setStray] = useState<DraftError[]>([])
   const [tab, setTab] = useState<SimulatorTab>('orders')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const simulation = useCombatSimulation(request)
@@ -137,118 +151,118 @@ export function CombatSimulatorDialog({
   // The order field waiting for a territory (see OrderFormProvider).
   const picker = useRef<((territory: string) => void) | null>(null)
 
+  // A resolved answer means the turn was played: nothing can be edited until Restart.
+  // An unresolved or failed run leaves `simulation` null: nothing was played.
+  const locked = simulation.simulation !== null
   const territory = map.territories.find((item) => item.id === territoryId)
-  const shownState = simulation.simulation?.state ?? state
   const report = simulation.simulation?.report ?? null
-  const houses = useMemo(() => state.players.map((player) => player.id), [state.players])
-  const hasHypotheses = useMemo(
-    () =>
-      hypothesesRequest(rows).length > 0 ||
-      cards.length > 0 ||
-      specialRequest(specials, houses).length > 0,
-    [rows, cards, specials, houses],
-  )
-  // The report sits next to the orders on a desktop, in its own tab on a phone.
-  const shownTab: SimulatorTab = desktop && tab === 'report' ? 'orders' : tab
+  const hasHypotheses = useMemo(() => rows.some(hypothesisActive), [rows])
 
-  // A phone reads the report as soon as the simulation answers.
+  // The report has its own tab: read it as soon as the simulation answers.
   const answered = simulation.simulation
   useEffect(() => {
     if (answered) setTab('report')
   }, [answered])
 
-  const suggesters = useCodeSuggesters(state, known.player, map.territories, regions)
-
-  // Intents of the typed orders, drawn from the usual orders preview.
-  const typedChains = useMemo(
-    () => parseChainsText(state, text, known.player).chains,
+  // The draft as the server reads it. While the typing pauses, its `preview`
+  // answers the chains of every house (to draw their intents) and the errors
+  // and warnings of every line; the Simulate button asks for the resolution.
+  const parsed = useMemo(
+    () => parseChainsText(state, text, known.player),
     [state, text, known.player],
   )
-  const ordersBody = useMemo(() => {
-    const chainDrafts: Record<string, string> = {}
-    for (const chain of typedChains) {
-      if (chain.player === known.player) chainDrafts[chain.noble] = chain.text
-    }
-    return buildOrdersBody(state, known.player, {
-      chainDrafts,
-      winterDraft: '',
-      specialDraft: '',
-    })
-  }, [state, known.player, typedChains])
-  const { preview } = useOrdersPreview(ordersBody, previewRequest)
-  const { intentions, intentionsColor } = useGameIntentions({
-    state,
-    map,
-    playerID: known.player,
-    preview,
-    winterText: '',
-    spectator: false,
-  })
-  const layers = useIntentionLayers().forPhase(state.phase)
-  // Once a simulation answered, the intents of every house typed come from its
-  // chains, drawn over the resolved state; before, the live preview of the
-  // viewer's own chains.
-  const answeredChains = simulation.simulation?.chains
-  const shownIntentions = useMemo(
-    () =>
-      answeredChains ? simulationIntentions(map, state, answeredChains) : intentions,
-    [answeredChains, intentions, map, state],
+
+  const attacks = useMemo(
+    () => typedAttacks(parsed.chains.map((chain) => chain.text)),
+    [parsed.chains],
   )
+  const cardsPlayed = useMemo(() => attackCardPlays(parsed.special), [parsed.special])
 
-  const notes = useMemo(() => {
-    const placed = placeSimulationNotes(
-      ran?.chains ?? [],
-      { errors: simulation.errors, warnings: simulation.warnings },
-      known.player,
+  const suggesters = useCodeSuggesters(state, known.player, map.territories, regions)
+  // The attack cards (`P BO `, `P EM `, `P SO `) offer the attacks typed.
+  const boxSuggest = useMemo(() => {
+    const nameOf = (id: string) =>
+      map.territories.find((item) => item.id === id)?.name ?? id
+    return boxSuggester(
+      suggesters.chain,
+      suggesters.special && attackCardSuggester(suggesters.special, attacks, nameOf),
     )
-    // Lines name the text that was sent: once it changes they would lie.
-    const stale = ran !== null && ran.text !== text
-    const lineless = (list: DraftError[]) =>
-      stale ? list.map((item) => ({ ...item, line: undefined })) : list
-    // The notes of a house's card orders hold while its text is unchanged.
-    const special = (house: PlayerId) => {
-      const found = placed.special[house]
-      const changed =
-        ran !== null && (ran.specials[house] ?? '') !== (specials[house] ?? '')
-      return {
-        errors: found
-          ? changed
-            ? found.errors.map((e) => ({ ...e, line: undefined }))
-            : found.errors
-          : [],
-        warnings: found
-          ? changed
-            ? found.warnings.map((e) => ({ ...e, line: undefined }))
-            : found.warnings
-          : [],
-      }
-    }
-    return {
-      errors: [...(stale ? [] : stray), ...lineless(placed.errors)],
-      warnings: lineless(placed.warnings),
-      special,
-    }
-  }, [ran, simulation.errors, simulation.warnings, stray, text, specials, known.player])
+  }, [suggesters.chain, suggesters.special, attacks, map.territories])
 
-  const run = () => {
-    const parsed = parseChainsText(state, text, known.player)
-    setRan({ chains: parsed.chains, text, specials })
-    setStray(
-      parsed.strays.map(({ line, reason }) => ({
-        line,
-        message: t(reason === 'noNoble' ? 'simulator.noNoble' : 'simulator.strayLine'),
-      })),
-    )
-    simulation.run({
+  const body = useMemo<CombatSimulationRequest>(
+    () => ({
       chains: parsed.chains.map((chain) => ({
         player: chain.player,
         noble: chain.noble,
         text: chain.text,
       })),
-      special: specialRequest(specials, houses),
+      special: parsed.special,
       hypotheses: hypothesesRequest(rows),
-      ...(cards.length > 0 ? { cards } : {}),
+    }),
+    [parsed, rows],
+  )
+  const bodyKey = useMemo(() => JSON.stringify(body), [body])
+  const live = useCombatPreview(
+    request,
+    body.chains.length > 0 || body.special !== '' || body.hypotheses.length > 0
+      ? body
+      : null,
+    { chains: parsed.chains, text },
+    undefined,
+    locked,
+  )
+  const intentionsColor =
+    state.players.find((player) => player.id === known.player)?.color ?? PLAYER_RED
+  const layers = useIntentionLayers().forPhase(state.phase)
+  // The answer of the Simulate button holds while nothing was edited since;
+  // after an edit the live preview takes over again.
+  const answerHolds = ran !== null && ran.key === bodyKey
+  const answeredChains = answerHolds ? simulation.simulation?.chains : undefined
+  const arrowChains = answeredChains ?? live?.chains
+  // The map shows, in priority, the resolved state while the Simulate answer
+  // holds, else the state the live preview runs on (hypotheses applied), else
+  // the real one. The chains start from the latter: that is where the armies
+  // stand before the season resolves.
+  const startState = live?.state ?? state
+  const shownState = (answerHolds && simulation.simulation?.state) || startState
+  const shownIntentions = useMemo(
+    () =>
+      arrowChains
+        ? simulationIntentions(map, startState, arrowChains, parsed.special)
+        : [],
+    [arrowChains, map, startState, parsed.special],
+  )
+
+  const strays = useMemo<DraftError[]>(
+    () => parsed.strays.map(({ line }) => ({ line, message: t('simulator.strayLine') })),
+    [parsed.strays, t],
+  )
+  const notes = useMemo(() => {
+    // The lines come from the Simulate answer while it holds, else from the
+    // live preview; both name the text that was sent.
+    const source =
+      answerHolds && ran
+        ? { ...ran, errors: simulation.errors, warnings: simulation.warnings }
+        : live
+          ? { ...live.context, errors: live.errors, warnings: live.warnings }
+          : null
+    const placed = placeSimulationNotes(source?.chains ?? [], {
+      errors: source?.errors ?? [],
+      warnings: source?.warnings ?? [],
     })
+    // Lines name the text that was sent: once it changes they would lie.
+    const stale = source !== null && source.text !== text
+    const lineless = (list: DraftError[]) =>
+      stale ? list.map((item) => ({ ...item, line: undefined })) : list
+    return {
+      errors: [...strays, ...lineless(placed.errors)],
+      warnings: lineless(placed.warnings),
+    }
+  }, [answerHolds, ran, live, simulation.errors, simulation.warnings, strays, text])
+
+  const run = () => {
+    setRan({ chains: parsed.chains, text, key: bodyKey })
+    simulation.run(body)
   }
 
   // The hypotheses stay: they are what the viewer suspects, not an order.
@@ -256,7 +270,6 @@ export function CombatSimulatorDialog({
     simulation.reset()
     setText(knownOrdersText(known, territoryId))
     setRan(null)
-    setStray([])
     setTab('orders')
     setFrameKey((current) => current + 1)
   }
@@ -266,15 +279,21 @@ export function CombatSimulatorDialog({
       current.map((row) => (row.territory === territory ? { ...row, ...patch } : row)),
     )
 
-  const pickOf = (house: PlayerId) =>
-    cardPicks[house] ?? { kind: HYPOTHETICAL_CARD_KINDS[0], count: '1' }
-  const addCards = (house: PlayerId) => {
-    const pick = pickOf(house)
-    const count = Number.parseInt(pick.count, 10)
-    if (!Number.isFinite(count) || count < 1) return
-    setCards((current) =>
-      addHypotheticalCards(current, { player: house, kind: pick.kind, count }),
-    )
+  // Zone cells first, then the others: the territories one may suspect something of.
+  const territoryChoices = useMemo(() => {
+    const inZone = new Set(zone)
+    return [
+      ...zone.flatMap((id) => map.territories.filter((item) => item.id === id)),
+      ...map.territories.filter((item) => !inZone.has(item.id)),
+    ]
+  }, [map.territories, zone])
+
+  const addTerritory = () => {
+    const code = addCode.trim().toUpperCase()
+    const found = map.territories.find((item) => item.id.toUpperCase() === code)
+    if (!found || rows.some((row) => row.territory === found.id)) return
+    setRows((current) => [...current, emptyHypothesisRow(found.id)])
+    setAddCode('')
   }
 
   const territoryName = (id: string) =>
@@ -283,7 +302,7 @@ export function CombatSimulatorDialog({
 
   /** Writes the selected territory in the order field, at its cursor. */
   const fillWithSelection = () => {
-    if (!selectedId) return
+    if (!selectedId || locked) return
     setTab('orders')
     if (picker.current) {
       picker.current(selectedId)
@@ -301,141 +320,45 @@ export function CombatSimulatorDialog({
   const tabs: Array<{ id: SimulatorTab; label: string; dot?: boolean }> = [
     { id: 'orders', label: t('simulator.ordersLabel') },
     { id: 'hypotheses', label: t('simulator.hypotheses'), dot: hasHypotheses },
-    ...(desktop ? [] : [{ id: 'report' as const, label: t('simulator.reportTitle') }]),
+    { id: 'report', label: t('simulator.reportTitle') },
   ]
-
-  const cardsPanel = (
-    <section
-      aria-label={t('simulator.cards')}
-      data-simulator-cards
-      className="space-y-2 rounded-lg border border-line bg-paper-100 p-2"
-    >
-      <h3 className="text-xs font-semibold text-ink-900">{t('simulator.cards')}</h3>
-      <p className="text-xs text-ink-500">{t('simulator.cardsHelp')}</p>
-      {state.players.map((player) => {
-        const house = player.id
-        const pick = pickOf(house)
-        const name = playerDisplayName(house, [state.players], house)
-        const mine = cards.filter((card) => card.player === house)
-        const notesOfHouse = notes.special(house)
-        const specialErrorsId = `${errorsId}-special-${house}`
-        return (
-          <fieldset
-            key={house}
-            data-cards-house={house}
-            className="space-y-1.5 rounded-md border border-line bg-paper-50 p-2"
-          >
-            <legend className="px-1 text-xs font-semibold text-ink-900">{name}</legend>
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="space-y-0.5 text-xs text-ink-500">
-                {t('simulator.cardKind')}
-                <select
-                  className={FIELD}
-                  value={pick.kind}
-                  onChange={(event) =>
-                    setCardPicks((current) => ({
-                      ...current,
-                      [house]: {
-                        ...pickOf(house),
-                        kind: event.target.value as HypotheticalCardKind,
-                      },
-                    }))
-                  }
-                >
-                  {HYPOTHETICAL_CARD_KINDS.map((kind) => (
-                    <option key={kind} value={kind}>
-                      {t(`card.${kind}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="space-y-0.5 text-xs text-ink-500">
-                {t('simulator.cardCount')}
-                <input
-                  className={cn(FIELD, 'w-16')}
-                  type="number"
-                  min={1}
-                  max={MAX_HYPOTHETICAL_COUNT}
-                  value={pick.count}
-                  onChange={(event) =>
-                    setCardPicks((current) => ({
-                      ...current,
-                      [house]: { ...pickOf(house), count: event.target.value },
-                    }))
-                  }
-                />
-              </label>
-              <Button
-                type="button"
-                variant="outline"
-                data-add-cards={house}
-                onClick={() => addCards(house)}
-              >
-                {t('simulator.addCards')}
-              </Button>
-            </div>
-            {mine.length > 0 && (
-              <ul className="flex flex-wrap gap-1.5">
-                {mine.map((card) => (
-                  <li
-                    key={card.kind}
-                    data-assumed-card={`${house}:${card.kind}`}
-                    className="flex items-center gap-1 rounded-full border border-line-strong bg-paper-100 px-2 py-0.5 text-xs text-ink-900"
-                  >
-                    {card.count} × {t(`card.${card.kind}`)}
-                    <button
-                      type="button"
-                      aria-label={t('simulator.removeCards', {
-                        card: t(`card.${card.kind}`),
-                        house: name,
-                      })}
-                      className="rounded p-0.5 hover:bg-paper-200"
-                      onClick={() =>
-                        setCards((current) => current.filter((item) => item !== card))
-                      }
-                    >
-                      <IconX aria-hidden="true" className="size-3" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <label className="block space-y-0.5 text-xs text-ink-500">
-              {t('simulator.specialOrders')}
-              <textarea
-                data-special-orders={house}
-                className="min-h-14 w-full rounded-md border border-line-strong bg-paper-50 px-2 py-1 font-mono text-xs text-ink-900 focus:border-brass-700 focus:outline-none"
-                value={specials[house] ?? ''}
-                placeholder="P BO BLA FGR"
-                aria-label={t('simulator.specialAria', { house: name })}
-                aria-invalid={notesOfHouse.errors.length > 0}
-                aria-describedby={specialErrorsId}
-                spellCheck={false}
-                onChange={(event) =>
-                  setSpecials((current) => ({ ...current, [house]: event.target.value }))
-                }
-              />
-            </label>
-            <PreviewErrors
-              id={specialErrorsId}
-              errors={notesOfHouse.errors}
-              label={t('simulator.specialErrorsAria', { house: name })}
-            />
-            <PreviewWarnings
-              warnings={notesOfHouse.warnings}
-              label={t('simulator.specialWarningsAria', { house: name })}
-            />
-          </fieldset>
-        )
-      })}
-      <p className="text-[11px] text-ink-500">{t('simulator.specialHint')}</p>
-    </section>
-  )
 
   const hypothesesPanel = (
     <section aria-label={t('simulator.hypotheses')} className="space-y-2">
       <p className="text-xs text-ink-500">{t('simulator.hypothesesHelp')}</p>
-      {cardsPanel}
+      <form
+        className="flex items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault()
+          addTerritory()
+        }}
+      >
+        <label className="space-y-0.5 text-xs text-ink-500">
+          {t('simulator.territoryField')}
+          <input
+            data-add-territory-code
+            className={cn(FIELD, 'w-28 font-mono uppercase')}
+            list={`${errorsId}-territories`}
+            value={addCode}
+            maxLength={3}
+            placeholder="ABC"
+            autoComplete="off"
+            spellCheck={false}
+            disabled={locked}
+            onChange={(event) => setAddCode(event.target.value)}
+          />
+        </label>
+        <datalist id={`${errorsId}-territories`}>
+          {territoryChoices.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.id} — {item.name}
+            </option>
+          ))}
+        </datalist>
+        <Button type="submit" variant="outline" data-add-territory disabled={locked}>
+          {t('simulator.addTerritory')}
+        </Button>
+      </form>
       {rows.map((row) => {
         const cell = state.territories.find((item) => item.id === row.territory)
         const army = cell?.army ?? null
@@ -445,83 +368,93 @@ export function CombatSimulatorDialog({
             data-hypothesis={row.territory}
             className="space-y-1.5 rounded-lg border border-line bg-paper-100 p-2"
           >
-            <legend className="px-1 text-xs font-semibold text-ink-900">
-              {territoryName(row.territory)} ({row.territory}){' · '}
-              {army
-                ? t('simulator.armyOf', {
-                    owner: playerDisplayName(army.owner, [state.players], army.owner),
-                    size: army.size,
-                  })
-                : t('simulator.noArmy')}
+            <legend className="sr-only">
+              {territoryName(row.territory)} ({row.territory})
             </legend>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="space-y-0.5 text-xs text-ink-500">
-                {t('simulator.addNobles')}
-                <input
-                  className={FIELD}
-                  value={row.addNobles}
-                  placeholder="ABC, DEF"
-                  onChange={(event) =>
-                    patchRow(row.territory, { addNobles: event.target.value })
-                  }
-                />
-              </label>
-              <label className="space-y-0.5 text-xs text-ink-500">
-                {t('simulator.removeNobles')}
-                <input
-                  className={FIELD}
-                  value={row.removeNobles}
-                  placeholder="ABC"
-                  onChange={(event) =>
-                    patchRow(row.territory, {
-                      removeNobles: event.target.value,
+            <div className="flex items-start gap-2">
+              <p className="min-w-0 flex-1 text-xs font-semibold text-ink-900">
+                {territoryName(row.territory)} ({row.territory}){' · '}
+                {army
+                  ? t('simulator.armyOf', {
+                      owner: playerDisplayName(army.owner, [state.players], army.owner),
+                      size: army.size,
                     })
-                  }
-                />
-              </label>
-              {(
-                [
-                  ['troops', 'simulator.troops'],
-                  ['attack', 'simulator.attack'],
-                  ['support', 'simulator.support'],
-                ] as const
-              ).map(([field, label]) => (
-                <label key={field} className="space-y-0.5 text-xs text-ink-500">
-                  {t(label)}
-                  <input
-                    className={FIELD}
-                    type="number"
-                    step={1}
-                    min={-99}
-                    max={99}
-                    value={row[field]}
-                    placeholder="0"
-                    onChange={(event) =>
-                      patchRow(row.territory, { [field]: event.target.value })
-                    }
-                  />
-                </label>
-              ))}
-              {!army && (
-                <label className="space-y-0.5 text-xs text-ink-500">
-                  {t('simulator.owner')}
-                  <select
-                    className={FIELD}
-                    value={row.owner}
-                    onChange={(event) =>
-                      patchRow(row.territory, { owner: event.target.value })
-                    }
-                  >
-                    <option value="">{t('simulator.noOwner')}</option>
-                    {state.players.map((player) => (
-                      <option key={player.id} value={player.id}>
-                        {playerDisplayName(player.id, [state.players], player.id)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+                  : t('simulator.noArmy')}
+              </p>
+              <button
+                type="button"
+                aria-label={t('simulator.removeTerritory', {
+                  territory: territoryName(row.territory),
+                })}
+                disabled={locked}
+                className="rounded p-0.5 text-ink-700 hover:bg-paper-200 disabled:opacity-40"
+                onClick={() =>
+                  setRows((current) => current.filter((item) => item !== row))
+                }
+              >
+                <IconX aria-hidden="true" className="size-4" />
+              </button>
             </div>
+            {STEPPERS.map(([field, label, limit]) => {
+              const name = t(label)
+              const value = row[field]
+              return (
+                <div
+                  key={field}
+                  role="group"
+                  aria-label={name}
+                  data-stepper={field}
+                  className="flex items-center gap-2 text-xs text-ink-900"
+                >
+                  <span className="min-w-0 flex-1">{name}</span>
+                  <button
+                    type="button"
+                    aria-label={t('simulator.decrease', { field: name })}
+                    disabled={locked || value <= -limit}
+                    className="rounded border border-line-strong bg-paper-50 p-1 hover:bg-paper-200 disabled:opacity-40"
+                    onClick={() => patchRow(row.territory, { [field]: value - 1 })}
+                  >
+                    <IconMinus aria-hidden="true" className="size-3.5" />
+                  </button>
+                  <span
+                    data-stepper-value
+                    aria-live="polite"
+                    className="w-8 text-center font-mono"
+                  >
+                    {signed(value)}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={t('simulator.increase', { field: name })}
+                    disabled={locked || value >= limit}
+                    className="rounded border border-line-strong bg-paper-50 p-1 hover:bg-paper-200 disabled:opacity-40"
+                    onClick={() => patchRow(row.territory, { [field]: value + 1 })}
+                  >
+                    <IconPlus aria-hidden="true" className="size-3.5" />
+                  </button>
+                </div>
+              )
+            })}
+            {!army && row.troops > 0 && (
+              <label className="block space-y-0.5 text-xs text-ink-500">
+                {t('simulator.owner')}
+                <select
+                  className={FIELD}
+                  value={row.owner}
+                  disabled={locked}
+                  onChange={(event) =>
+                    patchRow(row.territory, { owner: event.target.value })
+                  }
+                >
+                  <option value="">{t('simulator.noOwner')}</option>
+                  {state.players.map((player) => (
+                    <option key={player.id} value={player.id}>
+                      {playerDisplayName(player.id, [state.players], player.id)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </fieldset>
         )
       })}
@@ -542,8 +475,54 @@ export function CombatSimulatorDialog({
         aria-label={t('simulator.ordersAria')}
         className="min-h-40"
         lineNumbers
-        suggest={suggesters.chain}
+        suggest={boxSuggest}
+        disabled={locked}
       />
+      {attacks.length > 0 && (
+        <ul aria-label={t('simulator.attacksAria')} className="space-y-1">
+          {attacks.map(({ origin, target }) => (
+            <li
+              key={`${origin}-${target}`}
+              data-simulator-attack={`${origin} ${target}`}
+              className="flex items-center gap-2 text-xs text-ink-900"
+            >
+              <span className="min-w-0 flex-1 truncate">
+                {territoryName(origin)} ({origin}) → {territoryName(target)} ({target})
+              </span>
+              {ATTACK_CARD_BUTTONS.map(([card, label]) => {
+                const played = cardsPlayed.some(
+                  (play) =>
+                    play.card === card && play.origin === origin && play.target === target,
+                )
+                return (
+                  <button
+                    key={card}
+                    type="button"
+                    data-attack-card={card}
+                    aria-pressed={played}
+                    aria-label={t(label, {
+                      origin: territoryName(origin),
+                      target: territoryName(target),
+                    })}
+                    disabled={locked}
+                    className={cn(
+                      'rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold disabled:opacity-40',
+                      played
+                        ? 'border-brass-700 bg-brass-300/40 text-ink-900'
+                        : 'border-line-strong bg-paper-50 text-ink-700 hover:bg-paper-200',
+                    )}
+                    onClick={() =>
+                      setText((current) => toggleAttackCard(current, card, origin, target))
+                    }
+                  >
+                    {card}
+                  </button>
+                )
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
       <PreviewErrors
         id={errorsId}
         errors={notes.errors}
@@ -595,7 +574,7 @@ export function CombatSimulatorDialog({
     <div
       role="tabpanel"
       data-simulator-pane={id}
-      hidden={shownTab !== id}
+      hidden={tab !== id}
       className={cn('min-h-0 flex-1 overflow-y-auto p-3', extra)}
     >
       {content}
@@ -644,7 +623,7 @@ export function CombatSimulatorDialog({
                   selectedId={selectedId}
                   onSelect={setSelectedId}
                   onPick={(id) => {
-                    if (!picker.current) return false
+                    if (locked || !picker.current) return false
                     picker.current(id)
                     return true
                   }}
@@ -667,7 +646,8 @@ export function CombatSimulatorDialog({
                     <button
                       type="button"
                       data-use-for-order
-                      className="rounded-md border border-line-strong bg-paper-100 px-2 py-1 font-medium text-ink-900 hover:bg-paper-200"
+                      disabled={locked}
+                      className="rounded-md border border-line-strong bg-paper-100 px-2 py-1 font-medium text-ink-900 hover:bg-paper-200 disabled:opacity-40"
                       onClick={fillWithSelection}
                     >
                       {t('map.useForOrder')}
@@ -684,54 +664,44 @@ export function CombatSimulatorDialog({
                 )}
               </div>
 
-              <div className="flex min-h-0 flex-[1_1_50%] flex-col lg:basis-1/2 xl:flex-row">
-                <div className="flex min-h-0 flex-1 flex-col">
-                  <div
-                    role="tablist"
-                    aria-label={t('simulator.tabsAria')}
-                    className="flex gap-1 border-b border-line/60 px-3 pt-2"
-                  >
-                    {tabs.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="tab"
-                        data-simulator-tab={item.id}
-                        aria-selected={shownTab === item.id}
-                        className={cn(
-                          'relative -mb-px rounded-t-md border border-b-0 px-3 py-1.5 text-xs font-semibold',
-                          shownTab === item.id
-                            ? 'border-line bg-paper-50 text-ink-900'
-                            : 'border-transparent text-ink-500 hover:text-ink-900',
-                        )}
-                        onClick={() => setTab(item.id)}
-                      >
-                        {item.label}
-                        {item.dot && (
-                          <span
-                            data-hypotheses-badge
-                            className="ml-1.5 inline-block size-2 rounded-full bg-vermilion-700 align-middle"
-                          >
-                            <span className="sr-only">
-                              {t('simulator.hypothesesActive')}
-                            </span>
+              <div className="flex min-h-0 flex-[1_1_50%] flex-col lg:basis-1/2">
+                <div
+                  role="tablist"
+                  aria-label={t('simulator.tabsAria')}
+                  className="flex gap-1 border-b border-line/60 px-3 pt-2"
+                >
+                  {tabs.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      data-simulator-tab={item.id}
+                      aria-selected={tab === item.id}
+                      className={cn(
+                        'relative -mb-px rounded-t-md border border-b-0 px-3 py-1.5 text-xs font-semibold',
+                        tab === item.id
+                          ? 'border-line bg-paper-50 text-ink-900'
+                          : 'border-transparent text-ink-500 hover:text-ink-900',
+                      )}
+                      onClick={() => setTab(item.id)}
+                    >
+                      {item.label}
+                      {item.dot && (
+                        <span
+                          data-hypotheses-badge
+                          className="ml-1.5 inline-block size-2 rounded-full bg-vermilion-700 align-middle"
+                        >
+                          <span className="sr-only">
+                            {t('simulator.hypothesesActive')}
                           </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                  {pane('orders', ordersPanel)}
-                  {pane('hypotheses', hypothesesPanel)}
-                  {!desktop && pane('report', reportPanel)}
+                        </span>
+                      )}
+                    </button>
+                  ))}
                 </div>
-                {desktop && (
-                  <div
-                    data-simulator-report-pane
-                    className="min-h-0 flex-1 overflow-y-auto border-t border-line/60 p-3 xl:border-t-0 xl:border-l"
-                  >
-                    {reportPanel}
-                  </div>
-                )}
+                {pane('orders', ordersPanel)}
+                {pane('hypotheses', hypothesesPanel)}
+                {pane('report', reportPanel)}
               </div>
             </div>
           </OrderFormProvider>
@@ -739,7 +709,7 @@ export function CombatSimulatorDialog({
             <Button
               type="button"
               data-simulate-run
-              disabled={simulation.loading || !request}
+              disabled={simulation.loading || locked || !request}
               onClick={run}
             >
               {simulation.loading ? t('simulator.running') : t('simulator.run')}

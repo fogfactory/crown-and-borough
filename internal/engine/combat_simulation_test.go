@@ -2,6 +2,7 @@ package engine
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
@@ -142,8 +143,8 @@ func TestSimulateCombatHypotheses(t *testing.T) {
 			t.Fatalf("error = %v, want hypothesis 2 refused", err)
 		}
 	})
-	t.Run("unknown territory and noble", func(t *testing.T) {
-		for _, hypothesis := range []ArmyHypothesis{{Territory: "TZZ"}, {Territory: "TFF", AddNobles: []models.NobleCode{"XXX"}}, {Territory: "TFF", RemoveNobles: []models.NobleCode{"ONE"}}} {
+	t.Run("unknown territory, too many nobles and unknown owner", func(t *testing.T) {
+		for _, hypothesis := range []ArmyHypothesis{{Territory: "TZZ"}, {Territory: "TFF", Nobles: 1}, {Territory: "TFF", Nobles: -2}, {Territory: "TGG", Nobles: -1}, {Territory: "TBB", Nobles: 1}} {
 			_, err := SimulateCombat(modifierLine(t), balance, "P1", CombatSimulationInput{Hypotheses: []ArmyHypothesis{hypothesis}})
 			var hypothesisError *HypothesisError
 			if !errors.As(err, &hypothesisError) {
@@ -154,7 +155,7 @@ func TestSimulateCombatHypotheses(t *testing.T) {
 	t.Run("a noble added to an army commands it", func(t *testing.T) {
 		state := modifierLine(t)
 		addNoble(state, "N3", "THR", "P2", "TBB")
-		simulation, err := SimulateCombat(state, balance, "P1", CombatSimulationInput{Hypotheses: []ArmyHypothesis{{Territory: "TGG", AddNobles: []models.NobleCode{"THR"}}}})
+		simulation, err := SimulateCombat(state, balance, "P1", CombatSimulationInput{Hypotheses: []ArmyHypothesis{{Territory: "TGG", Nobles: 1}}})
 		if err != nil || !simulation.Resolved {
 			t.Fatalf("SimulateCombat = %v, %+v", err, simulation.Errors)
 		}
@@ -166,7 +167,7 @@ func TestSimulateCombatHypotheses(t *testing.T) {
 		}
 	})
 	t.Run("a noble removed from an army leaves it and its chain", func(t *testing.T) {
-		simulation, err := SimulateCombat(modifierLine(t), balance, "P1", CombatSimulationInput{Hypotheses: []ArmyHypothesis{{Territory: "TFF", RemoveNobles: []models.NobleCode{"TWO"}}}})
+		simulation, err := SimulateCombat(modifierLine(t), balance, "P1", CombatSimulationInput{Hypotheses: []ArmyHypothesis{{Territory: "TFF", Nobles: -1}}})
 		if err != nil || !simulation.Resolved {
 			t.Fatalf("SimulateCombat = %v, %+v", err, simulation.Errors)
 		}
@@ -216,15 +217,12 @@ func cardLine(t *testing.T, attacker, defender int) *models.GameState {
 	return slaughterLine(t, attacker, defender, 0, 0)
 }
 
-func TestSimulateCombatHypotheticalSlaughterOfAnOpposingHouse(t *testing.T) {
-	special := []DeckSubmission{{Player: "P1", Text: "P BO TXX TYY\nP BO TXX TYY"}}
-	input := CombatSimulationInput{
-		Orders: OrdersInput{Special: special},
-		Cards:  []CardHypothesis{{Player: "P1", Kind: models.CardKindSlaughter, Count: 2}},
-	}
+func TestSimulateCombatSuppliesTheCardsOfThePlayedLines(t *testing.T) {
+	text := "P BO TXX TYY\nP BO TXX TYY"
 	state := cardLine(t, 6, 6)
 	before := cloneGameState(state)
-	simulation, err := SimulateCombat(state, testBalance(), "P2", input)
+	// Viewed from P2, the house of the lines is found from the army on TXX.
+	simulation, err := SimulateCombat(state, testBalance(), "P2", CombatSimulationInput{Special: text})
 	if err != nil || !simulation.Resolved || len(simulation.Errors) != 0 {
 		t.Fatalf("SimulateCombat = %v, resolved %t, errors %+v", err, simulation.Resolved, simulation.Errors)
 	}
@@ -236,92 +234,273 @@ func TestSimulateCombatHypotheticalSlaughterOfAnOpposingHouse(t *testing.T) {
 	if got := simulation.Report.State.SpecialDeck.Hands["P1"]; len(got) != 0 {
 		t.Errorf("hand of P1 = %v, want the cards consumed", got)
 	}
-	if state.SpecialDeck.Hands["P1"] != nil && len(state.SpecialDeck.Hands["P1"]) != 0 || len(state.SpecialDeck.Cards) != len(before.SpecialDeck.Cards) {
-		t.Error("the card hypothesis changed the game state")
+	if len(state.SpecialDeck.Hands["P1"]) != 0 || len(state.SpecialDeck.Cards) != len(before.SpecialDeck.Cards) {
+		t.Error("the supplied cards changed the game state")
 	}
 
-	t.Run("without the hypothesis the empty hand is refused", func(t *testing.T) {
-		simulation, err := SimulateCombat(cardLine(t, 6, 6), testBalance(), "P2", CombatSimulationInput{Orders: OrdersInput{Special: special}})
-		if err != nil {
-			t.Fatalf("SimulateCombat: %v", err)
+	t.Run("a card of the hand is used first, one more is supplied per line", func(t *testing.T) {
+		state := slaughterLine(t, 6, 6, 1, 0)
+		simulation, err := SimulateCombat(state, testBalance(), "P2", CombatSimulationInput{Special: text})
+		if err != nil || !simulation.Resolved || len(simulation.Errors) != 0 {
+			t.Fatalf("SimulateCombat = %v, resolved %t, errors %+v", err, simulation.Resolved, simulation.Errors)
 		}
-		if len(simulation.Errors) == 0 || simulation.Errors[0].Source != InputSourceSpecial || simulation.Errors[0].Player != "P1" {
-			t.Fatalf("errors = %+v, want a special order error of P1", simulation.Errors)
-		}
-		if got := armyByID(t, simulation.Report.State, "A2"); got.Size != 6 {
-			t.Errorf("A2 = %+v, want it untouched", got)
+		if got := armyByID(t, simulation.Report.State, "A2"); got.Size != 4 {
+			t.Errorf("A2 = %+v, want both lines played", got)
 		}
 	})
-	t.Run("one card for two lines runs one and refuses the other", func(t *testing.T) {
-		one := input
-		one.Cards = []CardHypothesis{{Player: "P1", Kind: models.CardKindSlaughter, Count: 1}}
-		simulation, err := SimulateCombat(cardLine(t, 6, 6), testBalance(), "P2", one)
-		if err != nil || !simulation.Resolved || len(simulation.Errors) == 0 {
+	t.Run("preview does not fire card_missing", func(t *testing.T) {
+		simulation, err := SimulateCombat(cardLine(t, 6, 6), testBalance(), "P2", CombatSimulationInput{Preview: true, Special: text})
+		if err != nil || len(simulation.Errors) != 0 {
+			t.Fatalf("SimulateCombat = %v, errors %+v", err, simulation.Errors)
+		}
+	})
+	t.Run("without any deck", func(t *testing.T) {
+		state := cardLine(t, 4, 6)
+		state.SpecialDeck = nil
+		simulation, err := SimulateCombat(state, testBalance(), "P1", CombatSimulationInput{Special: "P BO TXX TYY"})
+		if err != nil || !simulation.Resolved || len(simulation.Errors) != 0 {
 			t.Fatalf("SimulateCombat = %v, resolved %t, errors %+v", err, simulation.Resolved, simulation.Errors)
+		}
+		if state.SpecialDeck != nil {
+			t.Error("the supplied card created a deck on the game state")
 		}
 	})
 }
 
-func TestSimulateCombatHypotheticalTunnelAndReinforcement(t *testing.T) {
-	t.Run("reinforcement", func(t *testing.T) {
-		simulation, err := SimulateCombat(cardLine(t, 4, 6), testBalance(), "P1", CombatSimulationInput{
-			Orders: OrdersInput{Special: []DeckSubmission{{Player: "P1", Text: "P RF TXX"}}},
-			Cards:  []CardHypothesis{{Player: "P1", Kind: models.CardKindReinforcement, Count: 1}},
-		})
-		if err != nil || !simulation.Resolved || len(simulation.Errors) != 0 {
-			t.Fatalf("SimulateCombat = %v, resolved %t, errors %+v", err, simulation.Resolved, simulation.Errors)
-		}
-		if got := simulation.Report.State.SpecialDeck.Hands["P1"]; len(got) != 0 {
-			t.Errorf("hand of P1 = %v, want the reinforcement played", got)
-		}
-	})
-	t.Run("tunnel", func(t *testing.T) {
-		simulation, err := SimulateCombat(cardLine(t, 4, 6), testBalance(), "P1", CombatSimulationInput{
-			Orders: OrdersInput{Special: []DeckSubmission{{Player: "P1", Text: "P SO TXX - TYY"}}},
-			Cards:  []CardHypothesis{{Player: "P1", Kind: models.CardKindTunnel, Count: 1}},
-		})
-		if err != nil || !simulation.Resolved || len(simulation.Errors) != 0 {
-			t.Fatalf("SimulateCombat = %v, resolved %t, errors %+v", err, simulation.Resolved, simulation.Errors)
-		}
-		if got := simulation.Report.State.SpecialDeck.Hands["P1"]; len(got) != 0 {
-			t.Errorf("hand of P1 = %v, want the tunnel played", got)
-		}
-	})
-}
-
-func TestSimulateCombatRefusesCardsThatCannotBeAssumed(t *testing.T) {
-	tests := map[string]CardHypothesis{
-		"justice":      {Player: "P1", Kind: models.CardKindJustice, Count: 1},
-		"plague":       {Player: "P1", Kind: models.CardKindPlague, Count: 1},
-		"famine":       {Player: "P1", Kind: models.CardKindFamine, Count: 1},
-		"fair weather": {Player: "P1", Kind: models.CardKindFairWeather, Count: 1},
-		"unknown kind": {Player: "P1", Kind: "nonsense", Count: 1},
-		"unknown":      {Player: "P9", Kind: models.CardKindAmbush, Count: 1},
-		"zero":         {Player: "P1", Kind: models.CardKindAmbush, Count: 0},
-		"too many":     {Player: "P1", Kind: models.CardKindAmbush, Count: maxHypotheticalCards + 1},
-	}
-	for name, hypothesis := range tests {
+func TestSimulateCombatSupplyOfTunnelAndReinforcement(t *testing.T) {
+	for name, text := range map[string]string{"reinforcement": "P RF TXX", "tunnel": "P SO TXX - TYY"} {
 		t.Run(name, func(t *testing.T) {
-			_, err := SimulateCombat(cardLine(t, 4, 6), testBalance(), "P1", CombatSimulationInput{Cards: []CardHypothesis{hypothesis}})
-			var hypothesisError *HypothesisError
-			if !errors.As(err, &hypothesisError) || !hypothesisError.Cards || hypothesisError.Index != 1 {
-				t.Fatalf("error = %v, want card hypothesis 1 refused", err)
+			simulation, err := SimulateCombat(cardLine(t, 4, 6), testBalance(), "P2", CombatSimulationInput{Special: text})
+			if err != nil || !simulation.Resolved || len(simulation.Errors) != 0 {
+				t.Fatalf("SimulateCombat = %v, resolved %t, errors %+v", err, simulation.Resolved, simulation.Errors)
+			}
+			if got := simulation.Report.State.SpecialDeck.Hands["P1"]; len(got) != 0 {
+				t.Errorf("hand of P1 = %v, want the card played", got)
 			}
 		})
 	}
 }
 
-func TestSimulateCombatCardsWithoutADeck(t *testing.T) {
-	state := cardLine(t, 4, 6)
-	state.SpecialDeck = nil
+func TestSimulateCombatOtherCardsAreNotSupplied(t *testing.T) {
+	simulation, err := SimulateCombat(cardLine(t, 4, 6), testBalance(), "P1", CombatSimulationInput{Special: "P JU ONE"})
+	if err != nil {
+		t.Fatalf("SimulateCombat: %v", err)
+	}
+	if len(simulation.Errors) != 1 || simulation.Errors[0].Source != InputSourceSpecial || simulation.Errors[0].Line != 1 || !strings.HasPrefix(simulation.Errors[0].Code, "card_") {
+		t.Fatalf("errors = %+v, want the line refused as a card", simulation.Errors)
+	}
+}
+
+func TestSimulateCombatDerivesTheHouseOfEachLine(t *testing.T) {
+	// Line 1 is P1's attack card (army on TXX), line 2 is blank, line 3 does not
+	// parse (the viewer's), line 4 is a reinforcement of the army on TYY (P2's).
+	text := "P BO TXX TYY\n\nNOT AN ORDER\nP RF TYY"
+	state := cardLine(t, 6, 6)
+	simulation, err := SimulateCombat(state, testBalance(), "P1", CombatSimulationInput{Preview: true, Special: text})
+	if err != nil {
+		t.Fatalf("SimulateCombat: %v", err)
+	}
+	if len(simulation.Errors) != 1 || simulation.Errors[0].Line != 3 || simulation.Errors[0].Source != InputSourceSpecial || simulation.Errors[0].Player != "P1" {
+		t.Fatalf("errors = %+v, want the parse error on line 3 of the typed text", simulation.Errors)
+	}
+	submissions := deriveSpecial(cloneGameState(state), "P1", text)
+	if len(submissions) != 2 || submissions[0].Player != "P1" || submissions[1].Player != "P2" {
+		t.Fatalf("submissions = %+v, want P1 then P2", submissions)
+	}
+	if submissions[0].Text != "P BO TXX TYY\n\nNOT AN ORDER\n" || submissions[1].Text != "\n\n\nP RF TYY" {
+		t.Errorf("texts = %q, %q, want the original line numbers kept", submissions[0].Text, submissions[1].Text)
+	}
+}
+
+func TestSimulateCombatSpecialErrorsNameTheDerivedHouse(t *testing.T) {
+	// A justice card is never supplied: its line stays refused, as the viewer's,
+	// under its typed number.
+	simulation, err := SimulateCombat(cardLine(t, 6, 6), testBalance(), "P2", CombatSimulationInput{Special: "P BO TXX TYY\nP JU ONE"})
+	if err != nil {
+		t.Fatalf("SimulateCombat: %v", err)
+	}
+	if len(simulation.Errors) != 1 || simulation.Errors[0].Line != 2 || simulation.Errors[0].Player != "P2" || !strings.HasPrefix(simulation.Errors[0].Code, "card_") {
+		t.Fatalf("errors = %+v, want line 2 refused only", simulation.Errors)
+	}
+}
+
+// supportBoard is a four-cell board: A1 (P1, three troops, noble ONE) can
+// attack TCC, held by A3 (P2, four troops, no noble); A2 (P1, one troop) on TBB
+// has no noble; AAA, a P1 noble, stands on TDD with a troop of its own.
+func supportBoard(t *testing.T) *models.GameState {
+	t.Helper()
+	state := testState(t,
+		[]models.Territory{
+			territory("TAA", "TAA", "TBB", "TCC", "TDD"),
+			territory("TBB", "TBB", "TAA", "TCC", "TDD"),
+			territory("TCC", "TCC", "TAA", "TBB", "TDD"),
+			territory("TDD", "TDD", "TAA", "TBB", "TCC"),
+		},
+		[]models.Army{
+			{ID: "A1", OwnerID: "P1", TerritoryID: "TAA", Size: 3},
+			{ID: "A2", OwnerID: "P1", TerritoryID: "TBB", Size: 1},
+			{ID: "A3", OwnerID: "P2", TerritoryID: "TCC", Size: 4},
+			{ID: "A4", OwnerID: "P1", TerritoryID: "TDD", Size: 1},
+		},
+	)
+	keepTestArmiesSupplied(state)
+	addNoble(state, "N1", "ONE", "P1", "TAA")
+	addNoble(state, "N2", "AAA", "P1", "TDD")
+	validateTestState(t, state)
+	return state
+}
+
+// forcesOf reads the forces of the first combat of a report by house.
+func forcesOf(t *testing.T, report TurnReport) map[models.PlayerID]int {
+	t.Helper()
+	if len(report.Combats) != 1 {
+		t.Fatalf("combats = %+v, want one", report.Combats)
+	}
+	forces := map[models.PlayerID]int{}
+	for _, contender := range report.Combats[0].Contenders {
+		forces[contender.OwnerID] = contender.Force
+	}
+	return forces
+}
+
+func TestSimulateCombatOrdersArmiesWhateverTheirNoble(t *testing.T) {
+	// The support is typed for the army on TBB, which no noble commands: it
+	// lends its one troop, and no command bonus.
+	simulation, err := SimulateCombat(supportBoard(t), testBalance(), "P1", CombatSimulationInput{
+		Orders: OrdersInput{Chains: []ChainSubmission{
+			{ByArmy: true, Text: "TAA A TCC"},
+			{ByArmy: true, Text: "TBB S TAA - TCC"},
+		}},
+	})
+	if err != nil {
+		t.Fatalf("SimulateCombat: %v", err)
+	}
+	if !simulation.Resolved || len(simulation.Errors) != 0 {
+		t.Fatalf("resolved %t, errors %+v", simulation.Resolved, simulation.Errors)
+	}
+	if got := armyByID(t, simulation.Report.State, "A1").TerritoryID; got != "TCC" {
+		t.Errorf("A1 stands on %s, want TCC", got)
+	}
+	if forces := forcesOf(t, simulation.Report); forces["P1"] != 5 || forces["P2"] != 4 {
+		t.Errorf("forces = %v, want P1 5 (3 troops, noble, support of 1) against P2 4", forces)
+	}
+	if len(simulation.Chains) != 2 || simulation.Chains[1].Noble != "TBB" {
+		t.Errorf("chains = %+v, want the second keyed by its position", simulation.Chains)
+	}
+	// Nothing of the stand-in noble stays in the answer: the nobles did not move.
+	if len(simulation.Report.State.Nobles) != 2 {
+		t.Errorf("nobles = %+v", simulation.Report.State.Nobles)
+	}
+}
+
+func TestSimulateCombatUncommandedArmyHasNoBonusNorStake(t *testing.T) {
+	// A2 (one troop, no noble) attacks A3 (four troops) alone, then with a stake.
+	plain, err := SimulateCombat(supportBoard(t), testBalance(), "P1", CombatSimulationInput{
+		Orders: OrdersInput{Chains: []ChainSubmission{{ByArmy: true, Text: "TBB A TCC"}}},
+	})
+	if err != nil || !plain.Resolved {
+		t.Fatalf("SimulateCombat = %v, %+v", err, plain.Errors)
+	}
+	if forces := forcesOf(t, plain.Report); forces["P1"] != 1 {
+		t.Errorf("force = %v, want 1: no command bonus without a noble", forces)
+	}
+	staked, err := SimulateCombat(supportBoard(t), testBalance(), "P1", CombatSimulationInput{
+		Orders: OrdersInput{Chains: []ChainSubmission{{ByArmy: true, Text: "TBB A TCC 1"}}},
+	})
+	if err != nil || !staked.Resolved {
+		t.Fatalf("SimulateCombat = %v, %+v", err, staked.Errors)
+	}
+	if len(staked.Report.Combats) != 0 && staked.Report.Combats[0].Contenders[0].Stake != 0 {
+		t.Errorf("combats = %+v, want no stake without a noble", staked.Report.Combats)
+	}
+	refused := false
+	for _, order := range staked.Report.Orders {
+		refused = refused || order.Reason == "sacrifice_no_noble"
+	}
+	if !refused {
+		t.Errorf("orders = %+v, want the stake refused (sacrifice_no_noble)", staked.Report.Orders)
+	}
+	// A noble assumed on TBB gives the bonus back.
+	commanded, err := SimulateCombat(supportBoard(t), testBalance(), "P1", CombatSimulationInput{
+		Orders:     OrdersInput{Chains: []ChainSubmission{{ByArmy: true, Text: "TBB A TCC"}}},
+		Hypotheses: []ArmyHypothesis{{Territory: "TBB", Nobles: 1}},
+	})
+	if err != nil || !commanded.Resolved {
+		t.Fatalf("SimulateCombat = %v, %+v", err, commanded.Errors)
+	}
+	if forces := forcesOf(t, commanded.Report); forces["P1"] != 2 {
+		t.Errorf("force = %v, want 2 with a real noble", forces)
+	}
+}
+
+func TestSimulateCombatHypotheticalNobleCommandsTheSupport(t *testing.T) {
+	simulation, err := SimulateCombat(supportBoard(t), testBalance(), "P1", CombatSimulationInput{
+		Orders: OrdersInput{Chains: []ChainSubmission{
+			{ByArmy: true, Text: "TAA A TCC"},
+			{ByArmy: true, Text: "TBB S TAA - TCC"},
+		}},
+		Hypotheses: []ArmyHypothesis{{Territory: "TBB", Nobles: 1}},
+	})
+	if err != nil || !simulation.Resolved || len(simulation.Errors) != 0 {
+		t.Fatalf("SimulateCombat = %v, %+v", err, simulation.Errors)
+	}
+	if forces := forcesOf(t, simulation.Report); forces["P1"] != 6 || forces["P2"] != 4 {
+		t.Errorf("forces = %v, want P1 6 (support of 1 troop and a noble) against P2 4", forces)
+	}
+}
+
+func TestSimulateCombatStandInAvoidsTheTargetOfACardOrder(t *testing.T) {
+	// P2 plays an assassination on ONE, the first noble of P1 and so the one
+	// that would carry the chain of the uncommanded army on TBB: a chain whose
+	// emitter dies in the season could be dropped, so another noble carries it.
+	state := supportBoard(t)
+	addNoble(state, "N3", "THR", "P2", "TCC")
+	validateTestState(t, state)
 	simulation, err := SimulateCombat(state, testBalance(), "P1", CombatSimulationInput{
-		Orders: OrdersInput{Special: []DeckSubmission{{Player: "P1", Text: "P BO TXX TYY"}}},
-		Cards:  []CardHypothesis{{Player: "P1", Kind: models.CardKindSlaughter, Count: 1}},
+		Orders: OrdersInput{
+			Chains: []ChainSubmission{{ByArmy: true, Text: "TBB A TCC"}},
+		},
+		Special: "P AS THR ONE",
 	})
 	if err != nil || !simulation.Resolved || len(simulation.Errors) != 0 {
 		t.Fatalf("SimulateCombat = %v, resolved %t, errors %+v", err, simulation.Resolved, simulation.Errors)
 	}
-	if state.SpecialDeck != nil {
-		t.Error("the card hypothesis created a deck on the game state")
+	for _, noble := range simulation.Report.State.Nobles {
+		if noble.Code == "ONE" {
+			t.Fatalf("ONE survived the assassination: the card did not run")
+		}
+	}
+	if len(simulation.Report.Combats) != 1 {
+		t.Fatalf("combats = %+v, want the attack of the uncommanded army to run", simulation.Report.Combats)
+	}
+}
+
+func TestSimulateCombatPreviewListsTheChainsWithoutResolving(t *testing.T) {
+	state := supportBoard(t)
+	addNoble(state, "N3", "THR", "P2", "TCC")
+	validateTestState(t, state)
+	simulation, err := SimulateCombat(state, testBalance(), "P1", CombatSimulationInput{
+		Preview: true,
+		Orders: OrdersInput{Chains: []ChainSubmission{
+			{Player: "P1", ByArmy: true, Text: "TAA A TCC"},
+			{Player: "P2", ByArmy: true, Text: "TCC A TBB"},
+			{Player: "P1", Noble: "BAD", ByArmy: true, Text: "TDD A TZZ"},
+		}},
+	})
+	if err != nil || !simulation.Resolved {
+		t.Fatalf("SimulateCombat = %v, resolved %t", err, simulation.Resolved)
+	}
+	if simulation.Report.State != nil || len(simulation.Report.Combats) != 0 {
+		t.Errorf("a preview resolved the season: %+v", simulation.Report)
+	}
+	players := map[models.PlayerID]bool{}
+	for _, chain := range simulation.Chains {
+		players[chain.Player] = true
+	}
+	if len(simulation.Chains) != 2 || !players["P1"] || !players["P2"] {
+		t.Errorf("chains = %+v, want the chains of both houses", simulation.Chains)
+	}
+	if len(simulation.Errors) != 1 || simulation.Errors[0].Noble != "BAD" || simulation.Errors[0].Source != InputSourceChain {
+		t.Errorf("errors = %+v, want the refused line of the bad chain", simulation.Errors)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"sort"
 	"strings"
 	"testing"
@@ -44,7 +45,8 @@ func newCombatScene(t *testing.T) combatScene {
 		if noble.OwnerID == "P1" && army != nil && army.OwnerID == "P1" && scene.own.Code == "" {
 			scene.own = noble
 		}
-		if noble.OwnerID == "P2" && scene.foe.Code == "" {
+		// The hypothesis brings the first noble of P2 by code.
+		if noble.OwnerID == "P2" && (scene.foe.Code == "" || noble.Code < scene.foe.Code) {
 			scene.foe = noble
 		}
 	}
@@ -86,7 +88,7 @@ func (scene combatScene) request() combatSimulationRequest {
 	return combatSimulationRequest{
 		Chains: []combatChainRequest{{Player: "P1", Noble: models.NobleCode(scene.own.Code), Text: scene.own.Code + "\n" + string(scene.origin) + " A " + string(scene.target)}},
 		Hypotheses: []armyHypothesisRequest{
-			{Territory: scene.target, Owner: "P2", Troops: 2, Nobles: hypothesisNoblesRequest{Add: []models.NobleCode{models.NobleCode(scene.foe.Code)}}},
+			{Territory: scene.target, Owner: "P2", Troops: 2, Nobles: 1},
 			{Territory: scene.origin, Troops: 6},
 		},
 	}
@@ -182,6 +184,93 @@ func TestCombatSimulationReportsInvalidOrdersAndRunsTheOthers(t *testing.T) {
 	}
 	if !strings.Contains(response.Body.String(), `"errors":[{`) || !strings.Contains(response.Body.String(), `"warnings":[`) {
 		t.Errorf("body = %s, want errors and warnings arrays", response.Body.String())
+	}
+}
+
+func TestCombatSimulationPreviewListsTheChainsOfEveryHouseWithoutAReport(t *testing.T) {
+	scene := newCombatScene(t)
+	request := scene.request()
+	request.Preview = true
+	// The P2 noble does not stand with the P1 viewer: the chain is read from the
+	// typed text, whoever the viewer is.
+	request.Chains = append(request.Chains, combatChainRequest{Player: "P2", Text: string(scene.target) + " A " + string(scene.origin)})
+	encoded, _ := json.Marshal(request)
+	response := requestGames(t, scene.handler, http.MethodPost, scene.path("?player=P1&lang=en"), string(encoded))
+	if response.Code != http.StatusOK {
+		t.Fatalf("preview = %d: %s", response.Code, response.Body.String())
+	}
+	view := decodeSimulation(t, response.Body.Bytes())
+	if view.Report != nil || view.State == nil {
+		t.Errorf("a preview carries a state and no report: %s", response.Body.String())
+	}
+	if view.State != nil {
+		// The state is the one the orders run on, hypotheses included and
+		// nothing resolved: the P1 army is still on its origin.
+		if army := stateArmy(view.State, scene.origin); army == nil || army.Owner != "P1" || army.Size < 6 {
+			t.Errorf("origin army = %+v, want the P1 army with the hypothetical troops", army)
+		}
+		if army := stateArmy(view.State, scene.target); army == nil || army.Owner != "P2" || army.Size != 2 {
+			t.Errorf("target army = %+v, want the hypothetical P2 army of two troops", army)
+		}
+	}
+	players := map[models.PlayerID]bool{}
+	for _, chain := range view.Chains {
+		players[chain.Player] = true
+	}
+	if len(view.Chains) != 2 || !players["P1"] || !players["P2"] {
+		t.Errorf("chains = %+v, want the chains of both houses", view.Chains)
+	}
+	if len(view.Warnings) == 0 || view.Warnings[len(view.Warnings)-1].Code != engine.SimulationApproximateCode {
+		t.Errorf("warnings = %+v, want the approximation note", view.Warnings)
+	}
+}
+
+func stateArmy(state *StateView, territory models.TerritoryID) *ArmyView {
+	for _, item := range state.Territories {
+		if item.ID == territory {
+			return item.Army
+		}
+	}
+	return nil
+}
+
+func TestCombatSimulationPreviewWithOnlyHypothesesShowsThem(t *testing.T) {
+	scene := newCombatScene(t)
+	request := combatSimulationRequest{
+		Preview:    true,
+		Hypotheses: []armyHypothesisRequest{{Territory: scene.target, Owner: "P2", Troops: 3}},
+	}
+	encoded, _ := json.Marshal(request)
+	response := requestGames(t, scene.handler, http.MethodPost, scene.path("?player=P1&lang=en"), string(encoded))
+	if response.Code != http.StatusOK {
+		t.Fatalf("preview = %d: %s", response.Code, response.Body.String())
+	}
+	view := decodeSimulation(t, response.Body.Bytes())
+	if view.Report != nil || view.State == nil || len(view.Chains) != 0 {
+		t.Fatalf("view = %s, want a state alone", response.Body.String())
+	}
+	if army := stateArmy(view.State, scene.target); army == nil || army.Owner != "P2" || army.Size != 3 {
+		t.Errorf("target army = %+v, want the hypothetical P2 army of three troops", army)
+	}
+	// The real state is untouched.
+	if armyOn(scene.state, scene.target) != nil {
+		t.Error("the canonical state holds the hypothetical army")
+	}
+}
+
+func TestCombatSimulationPreviewOfFailingOrdersIs200WithTheErrors(t *testing.T) {
+	scene := newCombatScene(t)
+	request := scene.request()
+	request.Preview = true
+	request.Chains = []combatChainRequest{{Player: "P1", Text: "NOT AN ORDER"}}
+	encoded, _ := json.Marshal(request)
+	response := requestGames(t, scene.handler, http.MethodPost, scene.path("?player=P1&lang=en"), string(encoded))
+	if response.Code != http.StatusOK {
+		t.Fatalf("preview = %d: %s", response.Code, response.Body.String())
+	}
+	view := decodeSimulation(t, response.Body.Bytes())
+	if len(view.Errors) == 0 || len(view.Chains) != 0 || view.Report != nil || view.State == nil {
+		t.Errorf("view = %s, want the errors and the state alone", response.Body.String())
 	}
 }
 
@@ -340,12 +429,11 @@ func TestCombatSimulationDoesNotLeakHiddenState(t *testing.T) {
 		t.Fatalf("forged state invalid: %v", err)
 	}
 
-	// The second request assumes cards and orders for the opposing house too:
+	// The second request types orders for the opposing house too:
 	// what it holds in the canonical states must not matter either.
 	foeAttack := scene.request()
 	foeAttack.Chains = append(foeAttack.Chains, combatChainRequest{Player: "P2", Noble: models.NobleCode(scene.foe.Code), Text: scene.foe.Code + "\n" + string(scene.target) + " A " + string(scene.origin)})
-	foeAttack.Cards = []cardHypothesisRequest{{Player: "P2", Kind: models.CardKindSlaughter, Count: 1}, {Kind: models.CardKindTunnel, Count: 1}}
-	foeAttack.Special = []combatSpecialRequest{{Player: "P2", Text: "P BO " + string(scene.target) + " " + string(scene.origin)}, {Text: "P BO " + string(scene.origin) + " " + string(scene.target)}}
+	foeAttack.Special = "P BO " + string(scene.target) + " " + string(scene.origin) + "\nP BO " + string(scene.origin) + " " + string(scene.target)
 	requests := []combatSimulationRequest{scene.request(), foeAttack}
 	run := func(state *models.GameState, request combatSimulationRequest) string {
 		status, view, err := simulateCombatView(state, balance, "P1", request, i18n.English)
@@ -358,9 +446,13 @@ func TestCombatSimulationDoesNotLeakHiddenState(t *testing.T) {
 		}
 		return string(encoded)
 	}
-	for index, request := range requests {
-		if run(scene.state, request) != run(&withSecrets, request) {
-			t.Fatalf("request %d: the simulation answer depends on a hand or a dignity the viewer cannot see", index)
+	// The preview answer holds a state too: it must not leak either.
+	for _, preview := range []bool{false, true} {
+		for index, request := range requests {
+			request.Preview = preview
+			if run(scene.state, request) != run(&withSecrets, request) {
+				t.Fatalf("request %d (preview %v): the simulation answer depends on a hand or a dignity the viewer cannot see", index, preview)
+			}
 		}
 	}
 	// The redaction itself empties what it must.
@@ -381,9 +473,10 @@ func TestCombatSimulationDoesNotLeakHiddenState(t *testing.T) {
 	}
 }
 
-func TestCombatSimulationHypotheticalCards(t *testing.T) {
+func TestCombatSimulationSpecialOrders(t *testing.T) {
 	scene := newCombatScene(t)
 	attack := string(scene.origin) + " " + string(scene.target)
+	foe := string(scene.target) + " " + string(scene.origin)
 	post := func(request combatSimulationRequest) (int, CombatSimulationView) {
 		encoded, err := json.Marshal(request)
 		if err != nil {
@@ -392,65 +485,88 @@ func TestCombatSimulationHypotheticalCards(t *testing.T) {
 		response := requestGames(t, scene.handler, http.MethodPost, scene.path("?player=P1&lang=en"), string(encoded))
 		return response.Code, decodeSimulation(t, response.Body.Bytes())
 	}
-	withSpecial := func(special []combatSpecialRequest, cards []cardHypothesisRequest) combatSimulationRequest {
+	withSpecial := func(special string) combatSimulationRequest {
 		request := scene.request()
-		request.Special, request.Cards = special, cards
+		request.Special = special
 		return request
 	}
 
-	t.Run("a card line without the card is an error of the viewer", func(t *testing.T) {
-		code, view := post(withSpecial([]combatSpecialRequest{{Text: "P BO " + attack}}, nil))
-		if code != http.StatusOK || len(view.Errors) != 1 || view.Errors[0].Source != "special" || view.Errors[0].Player != "P1" || view.Errors[0].Line != 1 || view.Errors[0].Code != "card_missing" {
-			t.Fatalf("simulate = %d, errors %+v, want one special error of P1", code, view.Errors)
-		}
-		if view.Report == nil {
-			t.Fatal("the other orders did not run")
-		}
-	})
-	t.Run("the viewer's assumed card runs, the player defaulting to the viewer", func(t *testing.T) {
-		code, view := post(withSpecial([]combatSpecialRequest{{Text: "P BO " + attack}}, []cardHypothesisRequest{{Kind: models.CardKindSlaughter, Count: 1}}))
-		if code != http.StatusOK || len(view.Errors) != 0 {
+	t.Run("an attack card is supplied, the house found from the army", func(t *testing.T) {
+		code, view := post(withSpecial("P BO " + attack))
+		if code != http.StatusOK || len(view.Errors) != 0 || view.Report == nil {
 			t.Fatalf("simulate = %d, errors %+v", code, view.Errors)
 		}
 	})
-	t.Run("a line typed for another house needs that house's card", func(t *testing.T) {
-		foe := string(scene.target) + " " + string(scene.origin)
-		request := withSpecial([]combatSpecialRequest{{Player: "P2", Text: "P BO " + foe}}, nil)
+	t.Run("the card of another house too, without naming it", func(t *testing.T) {
+		request := withSpecial("P BO " + foe)
 		request.Chains = append(request.Chains, combatChainRequest{Player: "P2", Noble: models.NobleCode(scene.foe.Code), Text: scene.foe.Code + "\n" + string(scene.target) + " A " + string(scene.origin)})
-		if code, view := post(request); code != http.StatusOK || len(view.Errors) != 1 || view.Errors[0].Player != "P2" || view.Errors[0].Code != "card_missing" {
-			t.Fatalf("without the card: %d, errors %+v", code, view.Errors)
-		}
-		request.Cards = []cardHypothesisRequest{{Player: "P2", Kind: models.CardKindSlaughter, Count: 1}}
 		if code, view := post(request); code != http.StatusOK || len(view.Errors) != 0 {
-			t.Fatalf("with the card: %d, errors %+v", code, view.Errors)
+			t.Fatalf("simulate = %d, errors %+v", code, view.Errors)
 		}
 	})
-	t.Run("justice and the calamities cannot be assumed", func(t *testing.T) {
-		for _, kind := range []models.CardKind{models.CardKindJustice, models.CardKindPlague, models.CardKindFamine, models.CardKindBadWeather, "nonsense"} {
-			encoded, _ := json.Marshal(withSpecial(nil, []cardHypothesisRequest{{Kind: kind, Count: 1}}))
-			response := requestGames(t, scene.handler, http.MethodPost, scene.path("?player=P1"), string(encoded))
-			if response.Code != http.StatusUnprocessableEntity || !strings.Contains(response.Body.String(), `"invalid_hypothesis"`) {
-				t.Errorf("%s: %d: %s", kind, response.Code, response.Body.String())
+	t.Run("an error names the typed line and the derived house", func(t *testing.T) {
+		code, view := post(withSpecial("P BO " + attack + "\nP JU " + scene.own.Code))
+		if code != http.StatusOK || len(view.Errors) == 0 {
+			t.Fatalf("simulate = %d, errors %+v, want the justice refused", code, view.Errors)
+		}
+		for _, inputError := range view.Errors {
+			if inputError.Source != "special" || inputError.Line != 2 {
+				t.Errorf("error %+v, want line 2 of the typed text", inputError)
 			}
 		}
 	})
-	t.Run("the legacy special shape stays valid", func(t *testing.T) {
+	t.Run("the special field is a plain string", func(t *testing.T) {
 		body := `{"chains":[],"special":[{"text":""}],"hypotheses":[]}`
+		if response := requestGames(t, scene.handler, http.MethodPost, scene.path("?player=P1"), body); response.Code != http.StatusBadRequest {
+			t.Errorf("array special = %d, want 400: %s", response.Code, response.Body.String())
+		}
+		body = `{"chains":[],"special":"","hypotheses":[{"territory":"` + string(scene.origin) + `","nobles":0,"troops":1}]}`
 		if response := requestGames(t, scene.handler, http.MethodPost, scene.path("?player=P1"), body); response.Code != http.StatusOK && response.Code != http.StatusUnprocessableEntity {
-			t.Errorf("legacy body = %d: %s", response.Code, response.Body.String())
+			t.Errorf("body = %d: %s", response.Code, response.Body.String())
 		}
 	})
 }
 
-func TestCombatSimulationCardAndSpecialLimits(t *testing.T) {
+func TestCombatSimulationNoblesHypothesis(t *testing.T) {
 	scene := newCombatScene(t)
-	cards := strings.Repeat(`{"kind":"ambush","count":1},`, maxSimulationCards+1)
+	post := func(hypothesis string) *httptest.ResponseRecorder {
+		body := `{"chains":[],"special":"","hypotheses":[` + hypothesis + `]}`
+		return requestGames(t, scene.handler, http.MethodPost, scene.path("?player=P1"), body)
+	}
+	t.Run("too many nobles", func(t *testing.T) {
+		for _, nobles := range []string{"9", "-9"} {
+			if response := post(`{"territory":"` + string(scene.origin) + `","nobles":` + nobles + `}`); response.Code != http.StatusBadRequest {
+				t.Errorf("nobles %s = %d, want 400: %s", nobles, response.Code, response.Body.String())
+			}
+		}
+	})
+	t.Run("the old object shape is refused", func(t *testing.T) {
+		if response := post(`{"territory":"` + string(scene.origin) + `","nobles":{"add":["X"]}}`); response.Code != http.StatusBadRequest {
+			t.Errorf("object nobles = %d, want 400: %s", response.Code, response.Body.String())
+		}
+	})
+	t.Run("not enough nobles stand there", func(t *testing.T) {
+		response := post(`{"territory":"` + string(scene.target) + `","nobles":-1}`)
+		if response.Code != http.StatusUnprocessableEntity || !strings.Contains(response.Body.String(), `"invalid_hypothesis"`) {
+			t.Errorf("remove = %d: %s", response.Code, response.Body.String())
+		}
+	})
+	t.Run("a noble is brought and removed", func(t *testing.T) {
+		if response := post(`{"territory":"` + string(scene.target) + `","owner":"P2","troops":2,"nobles":1}`); response.Code != http.StatusOK && response.Code != http.StatusUnprocessableEntity || strings.Contains(response.Body.String(), "invalid_hypothesis") {
+			t.Errorf("add = %d: %s", response.Code, response.Body.String())
+		}
+		if response := post(`{"territory":"` + string(scene.origin) + `","nobles":-1}`); strings.Contains(response.Body.String(), "invalid_hypothesis") || response.Code >= 500 {
+			t.Errorf("remove = %d: %s", response.Code, response.Body.String())
+		}
+	})
+}
+
+func TestCombatSimulationSpecialLimits(t *testing.T) {
+	scene := newCombatScene(t)
 	cases := map[string]string{
-		"card entries":  `{"cards":[` + strings.TrimSuffix(cards, ",") + `]}`,
-		"card count":    `{"cards":[{"kind":"ambush","count":` + "9" + `},{"kind":"tunnel","count":8}]}`,
-		"special texts": `{"special":[` + strings.TrimSuffix(strings.Repeat(`{"text":"x"},`, maxSimulationSpecial+1), ",") + `]}`,
-		"special lines": `{"special":[{"text":"` + strings.Repeat(`x\n`, maxSimulationSpecialLines) + `"}]}`,
-		"unknown field": `{"cards":[{"kind":"ambush","count":1,"hand":"P2"}]}`,
+		"special lines": `{"special":"` + strings.Repeat(`x\n`, maxSimulationSpecialLines) + `"}`,
+		"special size":  `{"special":"` + strings.Repeat("x", maxSimulationText+1) + `"}`,
+		"unknown field": `{"cards":[{"kind":"ambush","count":1}]}`,
 	}
 	for name, body := range cases {
 		if response := requestGames(t, scene.handler, http.MethodPost, scene.path("?player=P1"), body); response.Code != http.StatusBadRequest {

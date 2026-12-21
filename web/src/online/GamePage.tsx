@@ -890,6 +890,7 @@ export function GamePage() {
       spectator,
       submittedOrders,
       ownOrdersSealed: serverStatus === 'submitted' && !hasUnsavedChanges,
+      specialDraft,
     },
   )
 
@@ -1779,6 +1780,7 @@ export function GamePage() {
       </MapLinksProvider>
       {simulatedId !== null && simulatorOffered && playerID && (
         <CombatSimulatorDialog
+          key={simulatedId}
           open
           onOpenChange={(next) => {
             if (!next) setSimulatedId(null)
@@ -1793,7 +1795,6 @@ export function GamePage() {
             player: playerID,
           }}
           request={combatSimulationRequest}
-          previewRequest={previewRequest}
           regions={map.regions}
         />
       )}

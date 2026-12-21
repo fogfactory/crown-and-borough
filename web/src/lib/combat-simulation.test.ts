@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest'
 
 import {
   combatReportEmpty,
-  addHypotheticalCards,
   combatSimulationAvailable,
   emptyHypothesisRow,
   hypothesesRequest,
+  hypothesisActive,
+  isCardLine,
   knownOrdersText,
   parseChainsText,
   placeSimulationNotes,
   simulationZone,
-  specialRequest,
+  toggleAttackCard,
 } from '@/lib/combat-simulation'
 import type { MapData, StateData, TurnReport } from '@/types'
 
@@ -157,106 +158,92 @@ describe('knownOrdersText', () => {
 })
 
 describe('parseChainsText', () => {
-  it('splits the text on noble codes and keeps the header lines', () => {
+  it('opens a chain for the army on the origin of a line, whoever commands it', () => {
+    const parsed = parseChainsText(state, 'ROS A CHA\nBRU S ROS - CHA', 'P1')
+    expect(parsed.strays).toEqual([])
+    expect(parsed.chains).toEqual([
+      {
+        noble: 'ROS',
+        player: 'P1',
+        startLine: 1,
+        lineNumbers: [1, 1],
+        text: 'ROS A CHA',
+      },
+      {
+        noble: 'BRU',
+        player: 'P2',
+        startLine: 2,
+        lineNumbers: [2, 2],
+        text: 'BRU S ROS - CHA',
+      },
+    ])
+  })
+
+  it('goes on with the chain from a territory its army may reach', () => {
+    // BRU is the target of the attack: BRU A CHA is the next order of the army.
+    const parsed = parseChainsText(state, 'ROS A BRU 1\nBRU A CHA', 'P1')
+    expect(parsed.strays).toEqual([])
+    expect(parsed.chains).toEqual([
+      {
+        noble: 'ROS',
+        player: 'P1',
+        startLine: 1,
+        lineNumbers: [1, 1, 2],
+        text: 'ROS A BRU 1\nBRU A CHA',
+      },
+    ])
+    // After a support the army stays on its origin: BRU is another army.
+    const support = parseChainsText(state, 'ROS S BRU\nBRU A CHA', 'P1')
+    expect(support.chains.map((chain) => chain.noble)).toEqual(['ROS', 'BRU'])
+  })
+
+  it('takes a noble code as an optional header that closes the chain', () => {
     const parsed = parseChainsText(state, 'jea # lord\nROS A BRU\n\nGUY\nBRU A ROS\n')
     expect(parsed.strays).toEqual([])
     expect(parsed.chains).toEqual([
       {
-        noble: 'JEA',
+        noble: 'ROS',
         player: 'P1',
-        startLine: 1,
-        lineNumbers: [1, 2, 3],
-        text: 'JEA\nROS A BRU',
+        startLine: 2,
+        lineNumbers: [2, 2, 3],
+        text: 'ROS A BRU',
       },
       {
-        noble: 'GUY',
+        noble: 'BRU',
         player: 'P2',
-        startLine: 4,
-        lineNumbers: [4, 5, 6],
-        text: 'GUY\nBRU A ROS',
+        startLine: 5,
+        lineNumbers: [5, 5, 6],
+        text: 'BRU A ROS',
       },
     ])
   })
 
-  it('infers the noble of a header-less chain from its origin territory', () => {
-    const parsed = parseChainsText(state, 'ROS A BRU 1\nBRU A CHA', 'P1')
-    expect(parsed.strays).toEqual([])
-    expect(parsed.chains).toEqual([
-      {
-        noble: 'JEA',
-        player: 'P1',
-        startLine: 1,
-        lineNumbers: [1, 1, 2],
-        text: 'JEA\nROS A BRU 1\nBRU A CHA',
-      },
+  it('gives a chain to the viewer when no army stands on its origin', () => {
+    const parsed = parseChainsText(state, 'CHA S ROS', 'P2')
+    expect(parsed.chains.map((chain) => [chain.noble, chain.player])).toEqual([
+      ['CHA', 'P2'],
     ])
   })
 
-  it('starts a chain at each origin that holds a noble not yet used', () => {
-    const parsed = parseChainsText(state, 'ROS A BRU\n\nCHA A ROS\nROS A CHA', 'P1')
-    // CHA holds MAR: her chain opens; ROS holds JEA, already used: it continues.
-    expect(
-      parsed.chains.map((chain) => [chain.noble, chain.player, chain.startLine]),
-    ).toEqual([
-      ['JEA', 'P1', 1],
-      ['MAR', 'P1', 3],
-    ])
-    expect(parsed.chains[1].text).toBe('MAR\nCHA A ROS\nROS A CHA')
-  })
-
-  it('goes on with the chain from a territory it already mentions', () => {
-    // GUY (P2) stands on BRU, the target of the attack: BRU A CHA is JEA's.
-    const parsed = parseChainsText(state, 'ROS A BRU 1\nBRU A CHA', 'P1')
-    expect(parsed.chains).toHaveLength(1)
-    expect(parsed.chains[0].lineNumbers).toEqual([1, 1, 2])
-  })
-
-  it("prefers the viewer's noble when several stand on the origin", () => {
-    const crowded = {
-      ...state,
-      nobles: [
-        { code: 'GUY', owner: 'P2', location: 'ROS' },
-        { code: 'JEA', owner: 'P1', location: 'ROS' },
-      ],
-    } as unknown as StateData
-    expect(parseChainsText(crowded, 'ROS A BRU', 'P1').chains[0].noble).toBe('JEA')
-    expect(parseChainsText(crowded, 'ROS A BRU', 'P2').chains[0].noble).toBe('GUY')
-  })
-
-  it('keeps the lines under a typed header in its chain', () => {
-    const parsed = parseChainsText(state, 'JEA\nROS A BRU\nBRU A CHA\nCHA A ROS', 'P1')
-    expect(parsed.chains).toHaveLength(1)
-    expect(parsed.chains[0].text).toBe('JEA\nROS A BRU\nBRU A CHA\nCHA A ROS')
-  })
-
-  it('reports the orders that start where no noble stands, and those without origin', () => {
-    const parsed = parseChainsText(state, '# note\nXXX A BRU\nnonsense\nJEA\nROS A CHA')
-    expect(parsed.strays).toEqual([
-      { line: 2, reason: 'noHeader' },
-      { line: 3, reason: 'noHeader' },
-    ])
-    expect(parsed.chains).toHaveLength(1)
-    const lonely = parseChainsText(
-      {
-        ...state,
-        territories: [...state.territories, { id: 'XXX' }],
-      } as unknown as StateData,
-      'XXX A BRU',
+  it('reports the lines without territory before any chain', () => {
+    const parsed = parseChainsText(
+      state,
+      '# note\nXXX A BRU\nnonsense\nROS A CHA\nnonsense',
     )
-    expect(lonely.strays).toEqual([{ line: 1, reason: 'noNoble' }])
+    expect(parsed.strays).toEqual([{ line: 2 }, { line: 3 }])
+    expect(parsed.chains).toHaveLength(1)
+    // Once a chain is open, a line the server cannot read goes on with it.
+    expect(parsed.chains[0].text).toBe('ROS A CHA\nnonsense')
   })
 })
 
 describe('placeSimulationNotes', () => {
   it('puts a chain line on the line of the text, the header being line 1', () => {
-    const { chains } = parseChainsText(
-      state,
-      'JEA\nROS A BRU\n\nGUY\nBRU A ROS\nBRU A XXX',
-    )
+    const { chains } = parseChainsText(state, 'ROS A CHA\n\nBRU A ROS\nBRU A XXX')
     const notes = placeSimulationNotes(chains, {
       errors: [
         {
-          noble: 'GUY',
+          noble: 'BRU',
           line: 3,
           source: 'chain',
           code: 'bad',
@@ -266,7 +253,7 @@ describe('placeSimulationNotes', () => {
       ],
       warnings: [
         {
-          noble: 'JEA',
+          noble: 'ROS',
           line: 2,
           source: 'chain',
           code: 'w',
@@ -276,19 +263,19 @@ describe('placeSimulationNotes', () => {
       ],
     })
     expect(notes.errors).toEqual([
-      { line: 6, message: 'unknown territory', level: undefined },
+      { line: 4, message: 'unknown territory', level: undefined },
       { message: 'general', level: undefined },
     ])
-    expect(notes.warnings).toEqual([{ line: 2, message: 'maybe', level: 'warning' }])
+    expect(notes.warnings).toEqual([{ line: 1, message: 'maybe', level: 'warning' }])
   })
 
   it('offsets the lines of a chain whose header is virtual', () => {
     const { chains } = parseChainsText(state, '# note\nROS A BRU\n\nROS A XXX', 'P1')
     const notes = placeSimulationNotes(chains, {
       errors: [
-        { noble: 'JEA', line: 1, source: 'chain', code: 'a', message: 'header' },
-        { noble: 'JEA', line: 2, source: 'chain', code: 'b', message: 'first' },
-        { noble: 'JEA', line: 4, source: 'chain', code: 'c', message: 'last' },
+        { noble: 'ROS', line: 1, source: 'chain', code: 'a', message: 'header' },
+        { noble: 'ROS', line: 2, source: 'chain', code: 'b', message: 'first' },
+        { noble: 'ROS', line: 4, source: 'chain', code: 'c', message: 'last' },
       ],
       warnings: [],
     })
@@ -320,74 +307,87 @@ describe('combatReportEmpty', () => {
 })
 
 describe('hypothesesRequest', () => {
-  it('sends the filled rows only, with signed integers and uppercased codes', () => {
+  it('sends the cards that change something, with signed integers', () => {
     const rows = [
-      { ...emptyHypothesisRow('ROS'), troops: '-2', addNobles: 'abc, def', attack: '+1' },
+      { ...emptyHypothesisRow('ROS'), troops: -2, nobles: 1, attack: 1 },
       emptyHypothesisRow('BRU'),
-      { ...emptyHypothesisRow('CHA'), owner: 'P2', support: 'x', removeNobles: 'ghi' },
+      { ...emptyHypothesisRow('CHA'), owner: 'P2', support: -3 },
     ]
     expect(hypothesesRequest(rows)).toEqual([
+      { territory: 'ROS', nobles: 1, troops: -2, attackModifier: 1 },
+      { territory: 'CHA', owner: 'P2', nobles: 0, supportModifier: -3 },
+    ])
+    expect(rows.map(hypothesisActive)).toEqual([true, false, true])
+  })
+})
+
+describe('card lines', () => {
+  it('recognizes card plays and discards, not orders', () => {
+    for (const line of [
+      'P BO BLA FGR',
+      'p em a b',
+      '  P SO A - B # why',
+      'D C XYZ',
+      'P',
+    ]) {
+      expect(isCardLine(line)).toBe(true)
+    }
+    for (const line of ['ROS A BRU', 'PAR A ROS', 'D T XXX', '# P BO', '']) {
+      expect(isCardLine(line)).toBe(false)
+    }
+  })
+
+  it('splits them from the chains, keeping the line numbers of the text', () => {
+    const parsed = parseChainsText(
+      state,
+      'P BO ROS BRU\nROS A BRU 1\nP EM A B\n\nBRU A CHA\nD C XYZ',
+      'P1',
+    )
+    expect(parsed.strays).toEqual([])
+    expect(parsed.special).toBe('P BO ROS BRU\n\nP EM A B\n\n\nD C XYZ')
+    expect(parsed.chains).toEqual([
       {
-        territory: 'ROS',
-        nobles: { add: ['ABC', 'DEF'], remove: [] },
-        troops: -2,
-        attackModifier: 1,
+        noble: 'ROS',
+        player: 'P1',
+        startLine: 2,
+        // The card line and the blank one inside the chain do not break it.
+        lineNumbers: [2, 2, 3, 4, 5, 6],
+        text: 'ROS A BRU 1\n\n\nBRU A CHA',
       },
-      { territory: 'CHA', owner: 'P2', nobles: { add: [], remove: ['GHI'] } },
+    ])
+  })
+
+  it('has no special text without a card line', () => {
+    expect(parseChainsText(state, 'ROS A BRU', 'P1').special).toBe('')
+  })
+
+  it('places the card notes on the line of the typed text', () => {
+    const notes = placeSimulationNotes([], {
+      errors: [
+        { source: 'special', code: 'card_missing', message: 'no card', line: 2 },
+        { source: 'chain', code: 'x', message: 'chain' },
+      ],
+      warnings: [],
+    })
+    expect(notes.errors).toEqual([
+      { line: 2, message: 'no card', level: undefined },
+      { message: 'chain', level: undefined },
     ])
   })
 })
 
-describe('card hypotheses', () => {
-  it('merges the entries of a house and a kind, up to 8', () => {
-    let cards = addHypotheticalCards([], { player: 'P1', kind: 'slaughter', count: 2 })
-    cards = addHypotheticalCards(cards, { player: 'P2', kind: 'slaughter', count: 1 })
-    cards = addHypotheticalCards(cards, { player: 'P1', kind: 'slaughter', count: 9 })
-    expect(cards).toEqual([
-      { player: 'P1', kind: 'slaughter', count: 8 },
-      { player: 'P2', kind: 'slaughter', count: 1 },
-    ])
-    expect(addHypotheticalCards(cards, { player: 'P1', kind: 'tunnel', count: 0 })).toBe(
-      cards,
+describe('toggleAttackCard', () => {
+  it('appends the card line on a new line, with a dash for the tunnel', () => {
+    expect(toggleAttackCard('ROS A BRU', 'BO', 'ROS', 'BRU')).toBe('ROS A BRU\nP BO ROS BRU')
+    expect(toggleAttackCard('ROS A BRU\n', 'SO', 'ROS', 'BRU')).toBe(
+      'ROS A BRU\nP SO ROS - BRU',
     )
+    expect(toggleAttackCard('', 'EM', 'ROS', 'BRU')).toBe('P EM ROS BRU')
   })
 
-  it('sends the special texts of the houses that wrote something', () => {
+  it('removes the line that plays the same card on the same attack, only', () => {
     expect(
-      specialRequest({ P1: 'P BO BLA FGR\n\n', P2: '  ', P3: 'P AM X Y' }, [
-        'P1',
-        'P2',
-        'P3',
-      ]),
-    ).toEqual([
-      { player: 'P1', text: 'P BO BLA FGR' },
-      { player: 'P3', text: 'P AM X Y' },
-    ])
-  })
-
-  it('places the special notes on the house and the line of its text', () => {
-    const notes = placeSimulationNotes(
-      [],
-      {
-        errors: [
-          {
-            player: 'P2',
-            line: 2,
-            source: 'special',
-            code: 'card_missing',
-            message: 'no card',
-          },
-          { source: 'special', code: 'card_rejected', message: 'refused', line: 1 },
-          { source: 'chain', code: 'x', message: 'chain' },
-        ],
-        warnings: [],
-      },
-      'P1',
-    )
-    expect(notes.errors.map((e) => e.message)).toEqual(['chain'])
-    expect(notes.special.P2.errors).toEqual([
-      { line: 2, message: 'no card', level: undefined },
-    ])
-    expect(notes.special.P1.errors[0]).toMatchObject({ line: 1, message: 'refused' })
+      toggleAttackCard('ROS A BRU\nP BO ROS BRU\nP EM ROS BRU', 'BO', 'ROS', 'BRU'),
+    ).toBe('ROS A BRU\nP EM ROS BRU')
   })
 })

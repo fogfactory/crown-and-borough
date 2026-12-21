@@ -6,6 +6,8 @@ import type {
   CombatSimulationRequest,
   OrdersPreviewError,
   OrdersPreviewWarning,
+  SimulatedChain,
+  StateData,
 } from '@/types'
 
 export type CombatSimulationCall = (
@@ -108,4 +110,70 @@ export function useCombatSimulation(
   )
 
   return { simulation, loading, errors, warnings, failure, unresolved, run, reset }
+}
+
+/** Quiet time after the last edit before the live preview is asked. */
+export const COMBAT_PREVIEW_DELAY_MS = 400
+
+/** The latest live preview, with what its lines refer to. */
+export interface CombatPreviewAnswer<T> {
+  chains: SimulatedChain[]
+  errors: OrdersPreviewError[]
+  warnings: OrdersPreviewWarning[]
+  /** The state the orders run on, hypotheses applied and nothing resolved. */
+  state: StateData | null
+  /** What the caller passed along with the body this answer is for. */
+  context: T
+}
+
+/**
+ * Asks the server, once the typing paused, for the chains, errors and warnings
+ * of `body` (the `preview` mode of the simulation: no report, and as state the
+ * one the orders run on with the hypotheses, unresolved). A newer body aborts the call in flight; a failed call keeps the
+ * previous answer, and a null body forgets it. `context` travels with the
+ * answer, as it was when the body changed. While `paused`, nothing is asked and
+ * the last answer stays. Nothing is stored.
+ */
+export function useCombatPreview<T>(
+  request: CombatSimulationCall | null,
+  body: CombatSimulationRequest | null,
+  context: T,
+  delayMs = COMBAT_PREVIEW_DELAY_MS,
+  paused = false,
+): CombatPreviewAnswer<T> | null {
+  const [answer, setAnswer] = useState<CombatPreviewAnswer<T> | null>(null)
+  const latest = useRef({ body, context })
+  latest.current = { body, context }
+  const key = body ? JSON.stringify(body) : null
+
+  useEffect(() => {
+    if (paused) return
+    if (!request || key === null) {
+      setAnswer(null)
+      return
+    }
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      const { body: sent, context: sentContext } = latest.current
+      if (!sent) return
+      request({ ...sent, preview: true }, controller.signal)
+        .then((result) => {
+          if (controller.signal.aborted) return
+          setAnswer({
+            chains: result.chains,
+            errors: result.errors,
+            warnings: result.warnings,
+            state: result.state,
+            context: sentContext,
+          })
+        })
+        .catch(() => undefined)
+    }, delayMs)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [request, key, delayMs, paused])
+
+  return answer
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/engine"
+	"github.com/fogfactory/crown-and-borough/internal/engine/orders"
 	"github.com/fogfactory/crown-and-borough/internal/i18n"
 	"github.com/fogfactory/crown-and-borough/internal/models"
 	"github.com/fogfactory/crown-and-borough/internal/store"
@@ -16,12 +17,9 @@ import (
 
 // Limits of one combat simulation: each call resolves a whole season.
 const (
-	maxSimulationBody    = 1 << 17
-	maxSimulationChains  = 32
-	maxSimulationSpecial = 8
-	// maxSimulationCards bounds the hypothetical cards, all houses together;
-	// maxSimulationSpecialLines the lines of all the special texts together.
-	maxSimulationCards        = 16
+	maxSimulationBody   = 1 << 17
+	maxSimulationChains = 32
+	// maxSimulationSpecialLines bounds the lines of the special orders text.
 	maxSimulationSpecialLines = 32
 	maxSimulationHypotheses   = 32
 	maxSimulationNobles       = 8
@@ -38,51 +36,38 @@ type combatChainRequest struct {
 	Text   string           `json:"text"`
 }
 
-// hypothesisNoblesRequest lists the nobles a hypothesis brings to and takes
-// from an army.
-type hypothesisNoblesRequest struct {
-	Add    []models.NobleCode `json:"add,omitempty"`
-	Remove []models.NobleCode `json:"remove,omitempty"`
-}
-
 // armyHypothesisRequest is one assumption about the army (or the empty cell)
-// at Territory; Owner is needed only to create an army on an empty cell
-// without adding a noble.
+// at Territory; Owner is needed only to create an army on an empty cell or to
+// bring nobles to it. Nobles is a delta: +n brings n more nobles of the
+// army's owner, -n sends n of those standing there away.
 type armyHypothesisRequest struct {
-	Territory       models.TerritoryID      `json:"territory"`
-	Owner           models.PlayerID         `json:"owner,omitempty"`
-	Nobles          hypothesisNoblesRequest `json:"nobles"`
-	Troops          int                     `json:"troops,omitempty"`
-	AttackModifier  int                     `json:"attackModifier,omitempty"`
-	SupportModifier int                     `json:"supportModifier,omitempty"`
-}
-
-// combatSpecialRequest is one typed special orders text. Player is the house
-// the lines are typed for; it defaults to the viewer.
-type combatSpecialRequest struct {
-	Player models.PlayerID `json:"player,omitempty"`
-	Text   string          `json:"text"`
-}
-
-// cardHypothesisRequest assumes Count cards of Kind (slaughter, ambush, tunnel,
-// reinforcement, assassination or revolt) in the hand of Player, which
-// defaults to the viewer.
-type cardHypothesisRequest struct {
-	Player models.PlayerID `json:"player,omitempty"`
-	Kind   models.CardKind `json:"kind"`
-	Count  int             `json:"count"`
+	Territory       models.TerritoryID `json:"territory"`
+	Owner           models.PlayerID    `json:"owner,omitempty"`
+	Nobles          int                `json:"nobles,omitempty"`
+	Troops          int                `json:"troops,omitempty"`
+	AttackModifier  int                `json:"attackModifier,omitempty"`
+	SupportModifier int                `json:"supportModifier,omitempty"`
 }
 
 type combatSimulationRequest struct {
-	Chains     []combatChainRequest    `json:"chains"`
-	Special    []combatSpecialRequest  `json:"special"`
+	Chains []combatChainRequest `json:"chains"`
+	// Special is the special orders text of any house, without naming one: the
+	// simulator finds the house of each line from the armies and nobles it
+	// designates, and supplies the combat cards the lines play.
+	Special    string                  `json:"special"`
 	Hypotheses []armyHypothesisRequest `json:"hypotheses"`
-	Cards      []cardHypothesisRequest `json:"cards"`
+	// Preview stops after the orders were parsed and validated: the answer
+	// holds errors, warnings and chains, with a null report, and as state the
+	// one the orders run on with the hypotheses applied, never resolved. The
+	// front calls it while the player types or sets a hypothesis, to draw the
+	// intents and the hypothetical armies and show the errors live.
+	Preview bool `json:"preview,omitempty"`
 }
 
 // CombatSimulationView is the answer of a combat simulation. Report and State
 // are projected for the viewer; they are null (with Error and Message set, and
-// the 422 status) when nothing could be resolved.
+// the 422 status) when nothing could be resolved. A preview has no report; its
+// State is the starting state with the hypotheses, unresolved.
 type CombatSimulationView struct {
 	Error    string                  `json:"error,omitempty"`
 	Message  string                  `json:"message,omitempty"`
@@ -147,12 +132,6 @@ func (request combatSimulationRequest) validate() error {
 	if len(request.Chains) > maxSimulationChains {
 		return fmt.Errorf("at most %d chains per simulation", maxSimulationChains)
 	}
-	if len(request.Special) > maxSimulationSpecial {
-		return fmt.Errorf("at most %d special order texts per simulation", maxSimulationSpecial)
-	}
-	if len(request.Cards) > maxSimulationCards {
-		return fmt.Errorf("at most %d card hypotheses per simulation", maxSimulationCards)
-	}
 	if len(request.Hypotheses) > maxSimulationHypotheses {
 		return fmt.Errorf("at most %d hypotheses per simulation", maxSimulationHypotheses)
 	}
@@ -161,26 +140,15 @@ func (request combatSimulationRequest) validate() error {
 			return fmt.Errorf("a chain holds at most %d characters", maxSimulationText)
 		}
 	}
-	lines := 0
-	for _, special := range request.Special {
-		if len(special.Text) > maxSimulationText {
-			return fmt.Errorf("special orders hold at most %d characters", maxSimulationText)
-		}
-		lines += strings.Count(special.Text, "\n") + 1
+	if len(request.Special) > maxSimulationText {
+		return fmt.Errorf("special orders hold at most %d characters", maxSimulationText)
 	}
-	if lines > maxSimulationSpecialLines {
+	if strings.Count(request.Special, "\n")+1 > maxSimulationSpecialLines {
 		return fmt.Errorf("at most %d special order lines per simulation", maxSimulationSpecialLines)
 	}
-	cards := 0
-	for _, card := range request.Cards {
-		cards += max(card.Count, 0)
-	}
-	if cards > maxSimulationCards {
-		return fmt.Errorf("at most %d hypothetical cards per simulation", maxSimulationCards)
-	}
 	for _, hypothesis := range request.Hypotheses {
-		if len(hypothesis.Nobles.Add) > maxSimulationNobles || len(hypothesis.Nobles.Remove) > maxSimulationNobles {
-			return fmt.Errorf("at most %d nobles added and %d removed per hypothesis", maxSimulationNobles, maxSimulationNobles)
+		if hypothesis.Nobles < -maxSimulationNobles || hypothesis.Nobles > maxSimulationNobles {
+			return fmt.Errorf("nobles range from -%d to %d per hypothesis", maxSimulationNobles, maxSimulationNobles)
 		}
 		for _, value := range []int{hypothesis.Troops, hypothesis.AttackModifier, hypothesis.SupportModifier} {
 			if value < -maxSimulationDelta || value > maxSimulationDelta {
@@ -203,30 +171,23 @@ func simulateCombatView(canonical *models.GameState, balance assetgen.Balance, v
 	if err != nil {
 		return 0, CombatSimulationView{}, err
 	}
-	// The special orders and the assumed cards belong to the house they name,
-	// the viewer's by default; the chains follow the house of their noble.
-	input := engine.CombatSimulationInput{}
-	for _, special := range request.Special {
-		player := special.Player
-		if player == "" {
-			player = viewerID
-		}
-		input.Orders.Special = append(input.Orders.Special, engine.DeckSubmission{Player: player, Text: special.Text})
-	}
-	for _, card := range request.Cards {
-		player := card.Player
-		if player == "" {
-			player = viewerID
-		}
-		input.Cards = append(input.Cards, engine.CardHypothesis{Player: player, Kind: card.Kind, Count: card.Count})
-	}
+	// The special orders belong to the houses their lines designate; the
+	// chains follow the army they start from.
+	input := engine.CombatSimulationInput{Preview: request.Preview, Special: request.Special}
+	// The orders belong to the armies they start from, whoever commands them:
+	// a noble header is accepted and only keys the answers of its chain.
 	for _, chain := range request.Chains {
-		input.Orders.Chains = append(input.Orders.Chains, engine.ChainSubmission{Player: chain.Player, Noble: chain.Noble, Text: chain.Text})
+		text, header := cutNobleHeader(redacted, chain.Text)
+		key := chain.Noble
+		if key == "" {
+			key = header
+		}
+		input.Orders.Chains = append(input.Orders.Chains, engine.ChainSubmission{Player: chain.Player, Noble: key, Text: text, ByArmy: true})
 	}
 	for _, hypothesis := range request.Hypotheses {
 		input.Hypotheses = append(input.Hypotheses, engine.ArmyHypothesis{
 			Territory: hypothesis.Territory, Owner: hypothesis.Owner,
-			AddNobles: hypothesis.Nobles.Add, RemoveNobles: hypothesis.Nobles.Remove,
+			Nobles: hypothesis.Nobles,
 			Troops: hypothesis.Troops, Attack: hypothesis.AttackModifier, Support: hypothesis.SupportModifier,
 		})
 	}
@@ -235,15 +196,28 @@ func simulateCombatView(canonical *models.GameState, balance assetgen.Balance, v
 		return 0, CombatSimulationView{}, err
 	}
 	view := CombatSimulationView{Errors: simulation.Errors, Warnings: simulation.Warnings, Chains: []SimulatedChainView{}}
+	if request.Preview {
+		// The state of a preview is the one the orders run on, hypotheses
+		// included, projected from the redacted copy like a resolved one.
+		state := projectStateForPlayer(simulation.Before, viewerID, balance)
+		view.State = &state
+	}
+	if !simulation.Resolved && request.Preview {
+		// A preview of orders that all fail still answers: the errors are what
+		// the player reads while typing.
+		return http.StatusOK, localizedSimulationView(view, language), nil
+	}
 	if !simulation.Resolved {
 		view.Error, view.Message = "nothing_to_resolve", "the orders are too invalid to resolve anything"
 		return http.StatusUnprocessableEntity, localizedSimulationView(view, language), nil
 	}
-	result := simulation.Report.State
-	trackTurnPrivacy(simulation.Before, result, simulation.Applied, simulation.Report)
-	report := combatOnlyReport(ProjectReport(simulation.Report, viewerID, result.Privacy))
-	state := projectStateForPlayer(result, viewerID, balance)
-	view.Report, view.State = &report, &state
+	if !request.Preview {
+		result := simulation.Report.State
+		trackTurnPrivacy(simulation.Before, result, simulation.Applied, simulation.Report)
+		report := combatOnlyReport(ProjectReport(simulation.Report, viewerID, result.Privacy))
+		state := projectStateForPlayer(result, viewerID, balance)
+		view.Report, view.State = &report, &state
+	}
 	for _, chain := range simulation.Chains {
 		view.Chains = append(view.Chains, SimulatedChainView{Player: chain.Player, ChainPreviewView: chainPreviewView(chain.ChainPreview)})
 	}
@@ -476,4 +450,26 @@ func redactStateForViewer(state *models.GameState, viewer models.PlayerID) (*mod
 		return nil, fmt.Errorf("api: redact state: %w", err)
 	}
 	return redacted, nil
+}
+
+// cutNobleHeader removes the noble header of a chain text, the first line when
+// it holds the code of a noble alone, and returns it. The order lines keep the
+// numbers they have under a header: the first one is line 2.
+func cutNobleHeader(state *models.GameState, text string) (string, models.NobleCode) {
+	lines := strings.Split(text, "\n")
+	for index, line := range lines {
+		first := orders.FirstField(line)
+		if first == "" {
+			continue
+		}
+		for _, noble := range state.Nobles {
+			if strings.EqualFold(noble.Code, first) && len(strings.Fields(strings.SplitN(line, "#", 2)[0])) == 1 {
+				// Lines before the header are blank or comments: dropping them
+				// too keeps the first order on line 2.
+				return strings.Join(lines[index+1:], "\n"), models.NobleCode(noble.Code)
+			}
+		}
+		break
+	}
+	return text, ""
 }

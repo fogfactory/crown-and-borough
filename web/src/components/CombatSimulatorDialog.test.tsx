@@ -1,8 +1,13 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { CombatSimulatorDialog } from '@/components/CombatSimulatorDialog'
-import type { CombatSimulation, MapData, StateData } from '@/types'
+import type {
+  CombatSimulation,
+  CombatSimulationRequest,
+  MapData,
+  StateData,
+} from '@/types'
 
 vi.mock('@/components/MapViewer', () => ({
   MapViewer: ({
@@ -78,7 +83,7 @@ const state = {
 
 const answer = {
   errors: [
-    { noble: 'JEA', line: 2, source: 'chain', code: 'bad', message: 'not adjacent' },
+    { noble: 'ROS', line: 2, source: 'chain', code: 'bad', message: 'not adjacent' },
   ],
   warnings: [],
   report: { header: { turn: 3 }, combats: [{ territory: 'BRU' }] },
@@ -98,6 +103,13 @@ function renderDialog(request = vi.fn().mockResolvedValue(answer)) {
     />,
   )
   return request
+}
+
+/** Adds a territory card to the hypotheses tab, typing its code. */
+function addTerritory(code: string) {
+  fireEvent.click(screen.getByRole('tab', { name: /Hypotheses/ }))
+  fireEvent.change(screen.getByLabelText('Territory code'), { target: { value: code } })
+  fireEvent.click(screen.getByRole('button', { name: 'Add a territory' }))
 }
 
 /** Makes the viewport a phone (or a desktop) for `useIsDesktop`. */
@@ -125,14 +137,15 @@ describe('CombatSimulatorDialog', () => {
     fireEvent.change(screen.getByLabelText('Orders to simulate'), {
       target: { value: 'JEA\nROS A BRU' },
     })
-    fireEvent.change(screen.getAllByPlaceholderText('0')[0], { target: { value: '-1' } })
+    addTerritory('ros')
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease: Troops' }))
     fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
 
     await waitFor(() => expect(screen.getByTestId('report')).toBeInTheDocument())
     expect(request.mock.calls[0][0]).toEqual({
-      chains: [{ player: 'P1', noble: 'JEA', text: 'JEA\nROS A BRU' }],
-      special: [],
-      hypotheses: [{ territory: 'ROS', nobles: { add: [], remove: [] }, troops: -1 }],
+      chains: [{ player: 'P1', noble: 'ROS', text: 'ROS A BRU' }],
+      special: '',
+      hypotheses: [{ territory: 'ROS', nobles: 0, troops: -1 }],
     })
     expect(screen.getByTestId('map')).toHaveAttribute('data-turn', '4')
     expect(screen.getByText('Line 2: not adjacent')).toBeInTheDocument()
@@ -210,25 +223,31 @@ describe('CombatSimulatorDialog', () => {
     expect(screen.getByTestId('map')).not.toHaveAttribute('data-show-intentions', 'false')
   })
 
-  it('accepts orders without a noble header: arrows live while typing, errors on the typed lines', async () => {
-    const previewRequest = vi.fn().mockResolvedValue({
-      errors: [],
-      winter: [],
-      chains: [
-        {
-          noble: 'JEA',
-          orders: [
-            { type: 'attack', position: 'ROS', targets: ['BRU'], liaison: 'single' },
+  it('accepts orders without a noble header: arrows and errors live while typing', async () => {
+    const lineError = {
+      noble: 'ROS',
+      line: 2,
+      source: 'chain',
+      code: 'bad',
+      message: 'not adjacent',
+    }
+    const request = vi.fn(
+      (body: CombatSimulationRequest) =>
+        Promise.resolve({
+          ...answer,
+          errors: [lineError],
+          chains: [
+            {
+              player: 'P1',
+              noble: 'ROS',
+              orders: [
+                { type: 'attack', position: 'ROS', targets: ['BRU'], liaison: 'single' },
+              ],
+            },
           ],
-        },
-      ],
-    })
-    const request = vi.fn().mockResolvedValue({
-      ...answer,
-      errors: [
-        { noble: 'JEA', line: 2, source: 'chain', code: 'bad', message: 'not adjacent' },
-      ],
-    } as unknown as CombatSimulation)
+          ...(body.preview ? { report: null, state: null } : {}),
+        }) as unknown as Promise<CombatSimulation>,
+    )
     render(
       <CombatSimulatorDialog
         open
@@ -238,7 +257,6 @@ describe('CombatSimulatorDialog', () => {
         territoryId="ROS"
         known={{ state, chainDrafts: {}, submission: null, player: 'P1' }}
         request={request}
-        previewRequest={previewRequest}
       />,
     )
     expect(screen.getByTestId('map')).toHaveAttribute('data-intentions', '')
@@ -249,27 +267,34 @@ describe('CombatSimulatorDialog', () => {
     await waitFor(() =>
       expect(screen.getByTestId('map')).toHaveAttribute('data-intentions', 'attack'),
     )
-    expect(previewRequest.mock.calls[0][0].chains).toEqual([
-      { noble: 'JEA', text: 'JEA\nROS A BRU 1' },
-    ])
+    expect(request.mock.calls[0][0]).toEqual({
+      chains: [{ player: 'P1', noble: 'ROS', text: 'ROS A BRU 1' }],
+      special: '',
+      hypotheses: [],
+      preview: true,
+    })
     expect(screen.getByTestId('map')).toHaveAttribute('data-show-intentions', 'true')
+    // The error of the server sits on its line before anything was simulated.
+    expect(screen.getByText('Line 2: not adjacent')).toBeInTheDocument()
+    expect(screen.queryByTestId('report')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
-    await waitFor(() =>
-      expect(screen.getByText('Line 2: not adjacent')).toBeInTheDocument(),
-    )
-    expect(request.mock.calls[0][0].chains).toEqual([
-      { player: 'P1', noble: 'JEA', text: 'JEA\nROS A BRU 1' },
-    ])
+    await waitFor(() => expect(screen.getByTestId('report')).toBeInTheDocument())
+    const run = request.mock.calls.find(([body]) => !body.preview)
+    expect(run?.[0].chains).toEqual([{ player: 'P1', noble: 'ROS', text: 'ROS A BRU 1' }])
   })
 
-  it('says that no noble stands on the origin of the first order', () => {
-    renderDialog()
+  it('orders an army that no noble commands, keyed by its territory', async () => {
+    const request = renderDialog()
     fireEvent.change(screen.getByLabelText('Orders to simulate'), {
       target: { value: 'BRU A ROS' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
-    expect(screen.getByText('Line 1: No noble on this territory.')).toBeInTheDocument()
+    await waitFor(() => expect(request).toHaveBeenCalled())
+    expect(request.mock.calls[0][0].chains).toEqual([
+      { player: 'P1', noble: 'BRU', text: 'BRU A ROS' },
+    ])
+    expect(screen.queryByText(/No noble/)).not.toBeInTheDocument()
   })
 
   it('shows a short message when the report holds no combat', async () => {
@@ -295,70 +320,286 @@ describe('CombatSimulatorDialog', () => {
     expect(screen.queryByTestId('report')).not.toBeInTheDocument()
   })
 
-  it('marks the hypotheses tab once one is typed and keeps it through a restart', async () => {
+  it('starts the hypotheses empty and adds a territory card by its code', () => {
+    renderDialog()
+    fireEvent.click(screen.getByRole('tab', { name: 'Hypotheses' }))
+    expect(document.querySelector('[data-hypothesis]')).toBeNull()
+    const options = [...document.querySelectorAll('datalist option')].map(
+      (option) => option.textContent,
+    )
+    expect(options).toEqual(['ROS — Rosemont', 'BRU — Brisecote'])
+
+    fireEvent.change(screen.getByLabelText('Territory code'), {
+      target: { value: 'zzz' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Add a territory' }))
+    expect(document.querySelector('[data-hypothesis]')).toBeNull()
+
+    fireEvent.change(screen.getByLabelText('Territory code'), {
+      target: { value: 'bru' },
+    })
+    fireEvent.submit(screen.getByLabelText('Territory code'))
+    const card = document.querySelector('[data-hypothesis="BRU"]') as HTMLElement
+    expect(card).not.toBeNull()
+    expect(card).toHaveTextContent('Brisecote (BRU) · no army')
+    expect(screen.getByLabelText('Territory code')).toHaveValue('')
+    // Already added: ignored.
+    addTerritory('BRU')
+    expect(document.querySelectorAll('[data-hypothesis]')).toHaveLength(1)
+
+    addTerritory('ROS')
+    expect(document.querySelector('[data-hypothesis="ROS"]')).toHaveTextContent(
+      'army of Alice (3 troops)',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Brisecote' }))
+    expect(document.querySelector('[data-hypothesis="BRU"]')).toBeNull()
+  })
+
+  it('sends the steppers as signed deltas, with the house of a new army', async () => {
+    const request = renderDialog()
+    addTerritory('BRU')
+    const card = document.querySelector('[data-hypothesis="BRU"]') as HTMLElement
+    const press = (name: string, times = 1) => {
+      for (let i = 0; i < times; i += 1) {
+        fireEvent.click(within(card).getByRole('button', { name }))
+      }
+    }
+    press('Increase: Noble')
+    press('Decrease: Attack bonus', 2)
+    press('Increase: Support bonus')
+    expect(within(card).getByRole('group', { name: 'Attack bonus' })).toHaveTextContent(
+      '-2',
+    )
+    // A house is asked for only once troops are added to an empty cell.
+    expect(within(card).queryByLabelText('House of the new army')).toBeNull()
+    press('Increase: Troops', 2)
+    fireEvent.change(within(card).getByLabelText('House of the new army'), {
+      target: { value: 'P1' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
+    await waitFor(() => expect(request).toHaveBeenCalled())
+    expect(request.mock.calls[0][0].hypotheses).toEqual([
+      {
+        territory: 'BRU',
+        owner: 'P1',
+        nobles: 1,
+        troops: 2,
+        attackModifier: -2,
+        supportModifier: 1,
+      },
+    ])
+  })
+
+  it('creates no hypothesis card by itself: on open, on another territory, after a restart', () => {
+    const { unmount } = render(
+      <CombatSimulatorDialog
+        open
+        onOpenChange={() => undefined}
+        map={map}
+        state={state}
+        territoryId="BRU"
+        known={{ state, chainDrafts: {}, submission: null, player: 'P1' }}
+        request={vi.fn()}
+      />,
+    )
+    expect(document.querySelector('[data-hypothesis]')).toBeNull()
+    unmount()
+
+    renderDialog()
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
+    fireEvent.click(screen.getByRole('tab', { name: /Hypotheses/ }))
+    expect(document.querySelector('[data-hypothesis]')).toBeNull()
+  })
+
+  it('shows the state of the hypotheses on the map as soon as they are set, before Simulate', async () => {
+    const request = vi.fn((body: CombatSimulationRequest) =>
+      Promise.resolve({
+        errors: [],
+        warnings: [],
+        chains: [],
+        report: body.preview ? null : { header: { turn: 3 }, combats: [] },
+        state: { ...state, turn: body.preview ? 7 : 8 },
+      } as unknown as CombatSimulation),
+    )
+    render(
+      <CombatSimulatorDialog
+        open
+        onOpenChange={() => undefined}
+        map={map}
+        state={state}
+        territoryId="ROS"
+        known={{ state, chainDrafts: {}, submission: null, player: 'P1' }}
+        request={request}
+      />,
+    )
+    expect(screen.getByTestId('map')).toHaveAttribute('data-turn', '3')
+    // A card with no delta is no hypothesis: nothing is asked.
+    addTerritory('BRU')
+    expect(request).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Increase: Troops' }))
+    await waitFor(() =>
+      expect(screen.getByTestId('map')).toHaveAttribute('data-turn', '7'),
+    )
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(request.mock.calls[0][0]).toMatchObject({
+      preview: true,
+      chains: [],
+      special: '',
+      hypotheses: [{ territory: 'BRU', nobles: 0, troops: 1 }],
+    })
+
+    // The Simulate answer takes over while it holds...
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
+    await waitFor(() =>
+      expect(screen.getByTestId('map')).toHaveAttribute('data-turn', '8'),
+    )
+    // ...and the hypotheses are frozen until Restart, which keeps them and
+    // hands the map back to the preview.
+    fireEvent.click(screen.getByRole('tab', { name: /Hypotheses/ }))
+    expect(screen.getByRole('button', { name: 'Increase: Troops' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(3))
+    await waitFor(() =>
+      expect(screen.getByTestId('map')).toHaveAttribute('data-turn', '7'),
+    )
+  })
+
+  it('adds and removes a card line next to each typed attack with the BO, EM and SO buttons', () => {
+    renderDialog()
+    expect(screen.getByLabelText('Attacks of the typed orders')).toHaveTextContent(
+      'Rosemont (ROS) → Brisecote (BRU)',
+    )
+    const box = screen.getByLabelText('Orders to simulate')
+    const button = (card: string) =>
+      document.querySelector(`[data-attack-card="${card}"]`) as HTMLButtonElement
+    fireEvent.click(button('BO'))
+    fireEvent.click(button('SO'))
+    expect(box).toHaveValue('JEA\nROS A BRU\nP BO ROS BRU\nP SO ROS - BRU')
+    expect(button('BO')).toHaveAttribute('aria-pressed', 'true')
+    expect(button('EM')).toHaveAttribute('aria-pressed', 'false')
+    expect(button('BO')).toHaveAccessibleName(
+      'Play a slaughter card on the attack Rosemont to Brisecote',
+    )
+    // A second click takes the line away again, and only that one.
+    fireEvent.click(button('BO'))
+    expect(box).toHaveValue('JEA\nROS A BRU\nP SO ROS - BRU')
+
+    // Rows follow the text: no attack, no row.
+    fireEvent.change(box, { target: { value: 'JEA' } })
+    expect(screen.queryByLabelText('Attacks of the typed orders')).toBeNull()
+  })
+
+  it('locks the editing once the turn is played, until Restart', async () => {
+    const request = renderDialog()
+    addTerritory('BRU')
+    fireEvent.click(screen.getByRole('button', { name: 'Increase: Troops' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
+    await waitFor(() => expect(screen.getByTestId('report')).toBeInTheDocument())
+    const calls = request.mock.calls.length
+
+    expect(screen.getByRole('button', { name: 'Simulate' })).toBeDisabled()
+    expect(screen.getByLabelText('Orders to simulate')).toBeDisabled()
+    expect(document.querySelector('[data-attack-card="BO"]')).toBeDisabled()
+    expect(screen.getByLabelText('Territory code')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add a territory' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Decrease: Troops' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^Remove / })).toBeDisabled()
+    // Nothing is asked of the server while locked, and the answer stays.
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    expect(request).toHaveBeenCalledTimes(calls)
+    expect(screen.getByTestId('map')).toHaveAttribute('data-turn', '4')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
+    expect(screen.getByRole('button', { name: 'Simulate' })).toBeEnabled()
+    expect(screen.getByLabelText('Orders to simulate')).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Decrease: Troops', hidden: true })).toBeEnabled()
+  })
+
+  it('does not lock when nothing could be resolved or the run failed', async () => {
+    const { ApiError } = await import('@/lib/api')
+    const request = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new ApiError(422, 'nothing_to_resolve', 'nothing', { errors: [], warnings: [] }),
+      )
+      .mockRejectedValueOnce(new Error('boom'))
+    renderDialog(request)
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
+    expect(await screen.findByText(/Nothing could be resolved/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Simulate' })).toBeEnabled()
+    expect(screen.getByLabelText('Orders to simulate')).toBeEnabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
+    expect(await screen.findByText(/boom/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Simulate' })).toBeEnabled()
+  })
+
+  it('marks the hypotheses tab once a delta is set, and keeps the cards through a restart', () => {
     renderDialog()
     expect(document.querySelector('[data-hypotheses-badge]')).toBeNull()
-    fireEvent.click(screen.getByRole('tab', { name: 'Hypotheses' }))
-    fireEvent.change(screen.getAllByPlaceholderText('0')[0], { target: { value: '2' } })
+    addTerritory('ROS')
+    // A card with every delta at zero is no hypothesis.
+    expect(document.querySelector('[data-hypotheses-badge]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Increase: Troops' }))
     expect(document.querySelector('[data-hypotheses-badge]')).not.toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
-    // The restart goes back to the orders, but the hypothesis stays.
     expect(screen.getByRole('tab', { name: /Orders/ })).toHaveAttribute(
       'aria-selected',
       'true',
     )
     expect(document.querySelector('[data-hypotheses-badge]')).not.toBeNull()
-    expect(screen.getAllByPlaceholderText('0')[0]).toHaveValue(2)
+    expect(
+      within(document.querySelector('[data-hypothesis="ROS"]') as HTMLElement).getByRole(
+        'group',
+        { name: 'Troops', hidden: true },
+      ),
+    ).toHaveTextContent('+1')
   })
 
-  it('sends the assumed cards and the typed card orders, marks the tab and keeps them through a restart', async () => {
+  it('sends the card lines as the special text and keeps them out of the chains', async () => {
     const request = renderDialog()
-    expect(document.querySelector('[data-hypotheses-badge]')).toBeNull()
-    fireEvent.click(screen.getByRole('tab', { name: 'Hypotheses' }))
-    fireEvent.change(screen.getByLabelText('Card'), { target: { value: 'ambush' } })
-    fireEvent.change(screen.getByLabelText('Count'), { target: { value: '2' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
-    expect(document.querySelector('[data-hypotheses-badge]')).not.toBeNull()
-    fireEvent.change(screen.getByLabelText('Card orders of Alice'), {
-      target: { value: 'P AM ROS BRU' },
+    fireEvent.change(screen.getByLabelText('Orders to simulate'), {
+      target: { value: 'P BO ROS BRU\nROS A BRU 1\nD C XYZ\n\nBRU A ROS' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
     await waitFor(() => expect(request).toHaveBeenCalled())
-    expect(request.mock.calls[0][0]).toMatchObject({
-      special: [{ player: 'P1', text: 'P AM ROS BRU' }],
-      cards: [{ player: 'P1', kind: 'ambush', count: 2 }],
+    expect(request.mock.calls[0][0]).toEqual({
+      chains: [{ player: 'P1', noble: 'ROS', text: 'ROS A BRU 1\n\n\nBRU A ROS' }],
+      special: 'P BO ROS BRU\n\nD C XYZ',
+      hypotheses: [],
     })
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Restart' }))
-    expect(document.querySelector('[data-hypotheses-badge]')).not.toBeNull()
-    fireEvent.click(screen.getByRole('tab', { name: /Hypotheses/ }))
-    expect(screen.getByLabelText('Card orders of Alice')).toHaveValue('P AM ROS BRU')
-    expect(document.querySelector('[data-assumed-card="P1:ambush"]')).not.toBeNull()
+    // A card line is no stray order.
+    expect(screen.queryByText(/An order starts with/)).not.toBeInTheDocument()
   })
 
-  it('lights the tab for card orders alone and shows their errors on the house', async () => {
-    const request = vi.fn().mockResolvedValue({
-      ...answer,
-      errors: [
-        {
-          player: 'P1',
-          line: 1,
-          source: 'special',
-          code: 'card_missing',
-          message: 'no card',
-        },
-      ],
-    })
+  it('previews a card line alone and shows its error on that line of the box', async () => {
+    const request = vi.fn((body: CombatSimulationRequest) =>
+      Promise.resolve({
+        ...answer,
+        errors: [
+          { line: 2, source: 'special', code: 'card_missing', message: 'no card' },
+        ],
+        ...(body.preview ? { report: null, state: null } : {}),
+      } as unknown as CombatSimulation),
+    )
     renderDialog(request)
-    fireEvent.click(screen.getByRole('tab', { name: 'Hypotheses' }))
-    fireEvent.change(screen.getByLabelText('Card orders of Alice'), {
-      target: { value: 'P BO ROS BRU' },
+    fireEvent.change(screen.getByLabelText('Orders to simulate'), {
+      target: { value: '# note\nP BO ROS BRU' },
     })
-    expect(document.querySelector('[data-hypotheses-badge]')).not.toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
-    expect(await screen.findByText('Line 1: no card')).toBeInTheDocument()
-    expect(request.mock.calls[0][0].cards).toBeUndefined()
+    expect(await screen.findByText('Line 2: no card')).toBeInTheDocument()
+    expect(request.mock.calls[0][0]).toEqual({
+      chains: [],
+      special: '\nP BO ROS BRU',
+      hypotheses: [],
+      preview: true,
+    })
+    // The line goes once the text moves on.
+    fireEvent.change(screen.getByLabelText('Orders to simulate'), {
+      target: { value: '# note\nP BO ROS BRU\n' },
+    })
+    expect(screen.queryByText('Line 2: no card')).not.toBeInTheDocument()
   })
 
   it('shows the message of a refused hypothesis', async () => {
@@ -370,35 +611,31 @@ describe('CombatSimulatorDialog', () => {
     expect(await screen.findByText(/justice cannot be assumed/)).toBeInTheDocument()
   })
 
-  it('shows the report next to the orders on a desktop', async () => {
-    stubViewport(true)
-    renderDialog()
-    expect(screen.queryByRole('tab', { name: 'Simulated report' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
-    await waitFor(() => expect(screen.getByTestId('report')).toBeInTheDocument())
-    expect(screen.getByRole('tab', { name: /Orders/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
-  })
-
-  it('opens the report tab of a phone once the simulation answers', async () => {
-    stubViewport(false)
-    renderDialog()
-    fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
-    await waitFor(() =>
+  it.each([true, false])(
+    'opens the report tab once the simulation answers (desktop: %s), restart goes back to the orders',
+    async (desktop) => {
+      stubViewport(desktop)
+      renderDialog()
       expect(screen.getByRole('tab', { name: 'Simulated report' })).toHaveAttribute(
         'aria-selected',
+        'false',
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
+      await waitFor(() =>
+        expect(screen.getByRole('tab', { name: 'Simulated report' })).toHaveAttribute(
+          'aria-selected',
+          'true',
+        ),
+      )
+      expect(screen.getByTestId('report')).toBeVisible()
+      expect(document.querySelector('[data-simulator-report-pane]')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
+      expect(screen.getByRole('tab', { name: /Orders/ })).toHaveAttribute(
+        'aria-selected',
         'true',
-      ),
-    )
-    expect(screen.getByTestId('report')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
-    expect(screen.getByRole('tab', { name: /Orders/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
-  })
+      )
+    },
+  )
 
   it('writes the territory selected on the map into the orders', () => {
     renderDialog()

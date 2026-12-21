@@ -65,15 +65,19 @@ Périmètre retenu : **vue privée du joueur + ordres adverses saisis à la main
   d'autres maisons qu'il est déjà en droit de lire, comme celle d'un noble
   otage). Le joueur les édite à sa guise ; rien n'est chargé qu'il ne puisse
   déjà lire.
-- **En-tête de noble facultatif** : une ligne portant seulement le code d'un
-  noble ouvre sa chaîne, comme dans la saisie habituelle. Sans en-tête, le
-  front lit le noble sur le territoire d'origine du premier ordre (ses propres
-  nobles d'abord, puis tout noble visible) et ouvre une chaîne à chaque ordre
-  dont l'origine abrite un noble pas encore utilisé et que la chaîne en cours
-  ne mentionne pas ; les autres lignes prolongent la chaîne en cours. Le front
-  ajoute l'en-tête avant d'envoyer la saisie (simulation comme aperçu en
-  direct) et reporte les lignes d'erreur du serveur sur celles du texte tapé.
-  Une origine sans noble donne l'erreur « Aucun noble sur ce territoire ».
+- **Aucun noble requis** : une armée reçoit un ordre sans noble ; le simulateur
+  ne se soucie pas de qui donne les ordres. Le texte saisi se découpe en
+  chaînes par armée (l'armée sur l'origine du premier ordre) ; une ligne
+  portant seulement le code d'un noble reste acceptée et nomme la chaîne. Les
+  nobles ne comptent que par le bonus de commandement, la mise d'un sacrifice
+  et comme cible d'embuscade. Le front reporte les lignes d'erreur du serveur
+  sur celles du texte tapé.
+- **Cartes jouées** : les lignes de carte (`P BO BLA FGR`, `P EM A B`,
+  `P SO A - B`, `P RF TER`…) se tapent dans la même zone de texte que les
+  chaînes, sans préciser de maison : la maison est celle de l'armée sur
+  l'origine de l'attaque visée (ou, à défaut, de la cible ou du commanditaire).
+  Une ligne de carte jouable ajoute la carte à la main de cette maison dans
+  l'état simulé, une carte par ligne ; les cartes d'attaque (boucherie, embuscade, souterrain) disposent de la complétion des attaques saisies et d'une pastille sur la flèche de l'attaque visée ; il n'y a aucune carte à supposer à part.
 - **Ordres adverses hypothétiques** : le joueur peut saisir d'autres ordres,
   y compris ceux dont la cible est une armée adverse, même format ; seuls les
   nobles que le joueur voit sont adressables. Une armée adverse sans ordre
@@ -82,9 +86,10 @@ Périmètre retenu : **vue privée du joueur + ordres adverses saisis à la main
   la résolution. Elles modélisent ce que les cartes ou les événements
   produiraient (armée ajoutée par une carte, noble qui surgit) et les bonus
   cachés :
-  - ajouter ou retirer un noble d'une armée (le moteur ne crée pas de noble :
-    « ajouter » déplace un noble existant, désigné par son code, sur le
-    territoire ; « retirer » le déplace sur une case voisine sans armée) ;
+  - ajouter ou retirer un noble (+1 / −1, sans dire lequel : « ajouter »
+    déplace un noble libre de la maison de l'armée sur le territoire,
+    « retirer » déplace un noble qui s'y trouve sur une case voisine sans
+    armée) ;
   - ajouter ou retirer des troupes d'une armée ;
   - ajouter un bonus ou un malus d'attaque (appliqué à la force de l'armée
     quand elle attaque) ou de soutien (appliqué à sa contribution quand elle
@@ -92,13 +97,9 @@ Périmètre retenu : **vue privée du joueur + ordres adverses saisis à la main
     valeur signée par armée, sans préciser pourquoi ni lequel. Cela représente
     un bonus caché sans le nommer.
 
-  - **cartes supposées** : `cards: [{ player?, kind, count }]` met `count`
-    cartes de `kind` (`slaughter`, `ambush`, `tunnel`, `reinforcement`,
-    `assassination` ou `revolt`, de 1 à 8 par entrée) dans la main de la
-    maison `player` (celle du joueur par défaut), sur la copie expurgée
-    seulement. La justice (elle suppose un assassinat passé caché) et les
-    calamités (tirées, jamais jouées) sont refusées (`422 invalid_hypothesis`).
-    La limite de main ne s'applique pas aux cartes supposées.
+  Les hypothèses apparaissent sur la carte dès qu'elles sont posées (état de l'aperçu en direct), avant « Simuler » ; aucune fiche n'existe au départ. Dans la modale, un bouton « Ajouter un territoire » (code à trois lettres,
+  avec complétion) ajoute une fiche par territoire modifié, avec des boutons
+  − / + pour le noble, les troupes, le bonus d'attaque et le bonus de soutien.
 
   Ces hypothèses sont saisies par le joueur : elles ne lisent jamais l'état
   caché. Elles servent aussi l'audit des règles (#922). Le moteur doit
@@ -108,8 +109,9 @@ Périmètre retenu : **vue privée du joueur + ordres adverses saisis à la main
 ## Sortie
 
 Un seul jalon. La modale propose un bouton « Simuler » : un clic envoie la
-saisie, la carte de la modale affiche l'état résolu et un petit rapport
-apparaît sous la carte. Un bouton « Recommencer » remet la carte à l'état de
+saisie, la carte de la modale affiche l'état résolu et le rapport s'ouvre dans
+son propre onglet (ordres, hypothèses, rapport), pour laisser toute la place aux
+autres. Un bouton « Recommencer » remet la carte à l'état de
 départ et recharge les ordres connus.
 
 - `report` : `TurnReportView` projeté puis réduit au combat (`combatOnlyReport`) :
@@ -131,8 +133,8 @@ départ et recharge les ordres connus.
 
 `POST /api/games/{id}/combat/simulate`
 
-Corps : `chains` (joueur et armées adverses saisies, une chaîne par noble),
-`special`, `cards`, `hypotheses` (par armée : `nobles` ajoutés / retirés, `troops`
+Corps : `chains` (joueur et armées adverses saisies, une chaîne par armée),
+`special` (texte des lignes de carte, sans maison), `hypotheses` (par armée : `nobles` en delta, `troops`
 delta, `attackModifier`, `supportModifier`). Réponse : `errors`, `warnings`,
 `chains` (les lignes d'ordres de chaque chaîne saisie qui s'est exécutée, de
 toutes les maisons, avec leur `player` : la carte en dessine les flèches
@@ -140,12 +142,24 @@ d'attaque et de soutien, y compris sur l'état résolu), `report`, `state`. `422
 résoudre, `403` pour un non-membre, `409` si la partie est terminée. Même
 limiteur de débit que `orders/preview` ; corps plafonné.
 
+Avec `"preview": true`, la route s'arrête une fois les ordres analysés et
+validés (réceptions, soutiens, cartes comprises) et avant la résolution de la
+saison : la réponse (`200`, y compris quand tous les ordres échouent, `errors`
+les détaille) porte `errors`, `warnings` et `chains` identiques à ceux de la
+simulation complète pour la même saisie, et `report` et `state` à `null`. La
+modale l'appelle après 400 ms sans frappe (l'appel en cours est abandonné à
+chaque modification) pour dessiner en direct les flèches de toutes les chaînes
+saisies, de toutes les maisons, et afficher en direct les erreurs et
+avertissements du serveur sur leur ligne ; « Simuler » ajoute la résolution.
+Après une réponse de « Simuler », ses chaînes dessinent les flèches tant que
+la saisie ne change pas ; ensuite l'aperçu en direct reprend la main.
+
 L'observateur y accède par « vue en tant que » une maison, sans code propre
 (voir plus bas).
 
 ## Limites et monétisation
 
-Chaque appel coûte une résolution complète : plafond de requêtes par minute
+Chaque appel coûte une résolution complète (l’aperçu en direct, `preview`, seulement l’analyse des ordres) : plafond de requêtes par minute
 (le limiteur actuel suffit) et plafond du nombre de chaînes et d'hypothèses
 par appel. Gratuit et limité par le limiteur ; le simulateur est une
 fonctionnalité de confort à évaluer dans #920.
@@ -191,9 +205,9 @@ jalon.
 - Avertissement `simulation_approximate` toujours présent, pour que sa
   présence ne révèle rien. Les jets de peste et de révolte viennent de la
   graine de la partie : la simulation prédit le jet réel.
-- Ordres spéciaux typés par maison : `special: [{ player?, text }]`, la maison
-  du joueur par défaut. Une ligne `P …` d'une autre maison suit les mêmes
-  contrôles qu'en jeu ; sans la carte en main (réelle pour le joueur,
-  supposée par `cards` sinon), la ligne est une erreur `card_missing` et ne
-  s'exécute pas, les autres ordres continuent. Les cartes supposées et les
-  lignes spéciales comptent dans les plafonds (16 cartes, 32 lignes).
+- Ordres spéciaux : `special` est un seul texte sans maison. La maison de chaque
+  ligne `P …` se déduit de l'armée visée (voir « Cartes jouées ») ; la carte
+  d'une ligne jouable est ajoutée à sa main dans la copie expurgée, sans jamais
+  lire une main cachée. Une ligne injouable (hors attaque prévue, cible
+  invalide) reste une erreur `card_rejected` et ne s'exécute pas, les autres
+  ordres continuent. Les lignes spéciales comptent dans le plafond (32 lignes).

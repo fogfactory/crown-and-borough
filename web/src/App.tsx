@@ -428,6 +428,7 @@ function AppContent() {
       preview,
       winterText: ordersBody?.winter[0]?.lines ?? '',
       spectator: false,
+      specialDraft: specialDrafts[selectedPlayer] ?? '',
     },
   )
   /**

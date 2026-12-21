@@ -36,6 +36,88 @@ type ChainSubmission struct {
 	Player models.PlayerID  `json:"player"`
 	Noble  models.NobleCode `json:"noble"`
 	Text   string           `json:"text"`
+	// ByArmy is set by the combat simulator only (it never comes from a
+	// request): Text holds order lines without header, given to the army
+	// standing on the first order's position whatever noble stands there, and
+	// Noble is only the key the errors of the chain carry.
+	ByArmy bool `json:"-"`
+}
+
+// parsedSubmission is a chain that parsed and validated, with the noble that
+// emits it.
+type parsedSubmission struct {
+	input          ChainSubmission
+	chain          models.Chain
+	noble          models.Noble
+	receptionError error
+	byArmy         bool
+}
+
+// parseArmyChain reads the chain of a ByArmy submission. The emitting noble the
+// state needs is a stand-in: a free noble of the house standing on the army,
+// else any noble of the house. It lends nothing to the army (the command bonus
+// and the sacrifice read the nobles standing with it) and its emission capacity
+// is not used; the errors carry the key of the submission instead of its code.
+func parseArmyChain(game *models.GameState, submission ChainSubmission) (*parsedSubmission, []InputError) {
+	chain, parseErrors := orders.ParseOrders(submission.Text, game)
+	var found []InputError
+	for _, parseError := range parseErrors {
+		found = append(found, newInputError(submission.Player, submission.Noble, parseError.Line, "parse_"+parseError.Code, parseError.MessageKey, parseError.MessageArgs...))
+	}
+	if len(parseErrors) != 0 {
+		return nil, found
+	}
+	var position models.TerritoryID
+	if len(chain.Orders) != 0 {
+		position = chain.Orders[0].PositionID
+	}
+	standIn, exists := standInNoble(game, submission.Player, position)
+	if !exists {
+		return nil, []InputError{newInputError(submission.Player, submission.Noble, 1, "unknown_noble", i18n.ErrorNobleUnknown)}
+	}
+	chain.NobleID = standIn.ID
+	for _, validationError := range orders.ValidateChain(game, chain) {
+		found = append(found, newInputError(submission.Player, submission.Noble, validationError.Line, validationError.Code, validationError.MessageKey, validationError.MessageArgs...))
+	}
+	if len(found) != 0 {
+		return nil, found
+	}
+	keyed := standIn
+	keyed.Code = string(submission.Noble)
+	return &parsedSubmission{
+		input:          submission,
+		chain:          chain,
+		noble:          keyed,
+		receptionError: orders.ValidateReceivingArmyOwnership(game, chain, submission.Player),
+		byArmy:         true,
+	}, nil
+}
+
+// standInNoble picks the noble that carries the chain of an army of player on
+// territoryID in the state: one standing there, else the first of the house
+// that can still exist as a chain's emitter. Which one is no matter: whatever
+// kills or captures it during the season (assassination, slaughter, plague),
+// the chain stays, for the resolution only drops the chain of a dead emitter
+// that emitted this turn (LastEmissionTurn), and AssignChainToArmy leaves it
+// untouched.
+func standInNoble(game *models.GameState, player models.PlayerID, territoryID models.TerritoryID) (models.Noble, bool) {
+	var fallback *models.Noble
+	for index := range game.Nobles {
+		noble := &game.Nobles[index]
+		if noble.OwnerID != player || noble.Status == models.NobleStatusDungeon {
+			continue
+		}
+		if noble.LocationID == territoryID {
+			return *noble, true
+		}
+		if fallback == nil {
+			fallback = noble
+		}
+	}
+	if fallback == nil {
+		return models.Noble{}, false
+	}
+	return *fallback, true
 }
 
 // WinterSubmission contains the direct winter orders for one player. Lines is
@@ -413,14 +495,16 @@ func ResolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 // ResolveTurnWith is ResolveTurn with flat force modifiers on some armies, for
 // the combat simulator (see ArmyModifier); nil modifiers change nothing.
 func ResolveTurnWith(game *models.GameState, balance assetgen.Balance, input OrdersInput, modifiers map[models.ArmyID]ArmyModifier) (TurnReport, error) {
-	return resolveTurn(game, balance, input, modifiers, false)
+	return resolveTurn(game, balance, input, modifiers, false, false)
 }
 
 // resolveTurn is ResolveTurnWith; checkCards reports the card plays the
 // resolution would refuse (a card not in hand, an order that cannot be played)
 // as input errors on their line of the special orders, instead of failing the
-// whole turn, which the combat simulator needs to keep the other orders.
-func resolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersInput, modifiers map[models.ArmyID]ArmyModifier, checkCards bool) (TurnReport, error) {
+// whole turn, which the combat simulator needs to keep the other orders;
+// preview stops once everything is validated and the chains received, and
+// returns the receptions alone.
+func resolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersInput, modifiers map[models.ArmyID]ArmyModifier, checkCards, preview bool) (TurnReport, error) {
 	if game == nil {
 		return TurnReport{}, fmt.Errorf("engine: resolve turn: nil game state")
 	}
@@ -442,17 +526,19 @@ func resolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 
 	players := playerSet(game)
 
-	type parsedSubmission struct {
-		input          ChainSubmission
-		chain          models.Chain
-		noble          models.Noble
-		receptionError error
-	}
 	parsedChains := make([]parsedSubmission, 0, len(input.Chains))
 	seenNobles := make(map[models.NobleID]bool)
 	for _, submission := range input.Chains {
 		if !players[submission.Player] {
 			inputErrors.Errors = append(inputErrors.Errors, unknownPlayerError(submission.Player, submission.Noble))
+			continue
+		}
+		if submission.ByArmy {
+			parsed, errs := parseArmyChain(game, submission)
+			inputErrors.Errors = append(inputErrors.Errors, errs...)
+			if parsed != nil {
+				parsedChains = append(parsedChains, *parsed)
+			}
 			continue
 		}
 		chain, parseErrors := orders.ParseChain(submission.Text, game)
@@ -616,7 +702,13 @@ func resolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 			})
 			continue
 		}
-		if err := orders.AssignChain(working, submission.chain); err != nil {
+		assign := orders.AssignChain
+		if submission.byArmy {
+			assign = func(game *models.GameState, chain models.Chain) error {
+				return orders.AssignChainToArmy(game, chain, submission.input.Player)
+			}
+		}
+		if err := assign(working, submission.chain); err != nil {
 			reception := ReceptionReport{
 				Player:    submission.input.Player,
 				Noble:     models.NobleCode(submission.noble.Code),
@@ -649,6 +741,10 @@ func resolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 		if cardErrors := validateCardLines(working, balance, input.Special, deckOrders); len(cardErrors) != 0 {
 			return TurnReport{}, &InputErrors{Errors: cardErrors}
 		}
+	}
+
+	if preview {
+		return TurnReport{Receptions: receptions}, nil
 	}
 
 	var resolution Resolution
