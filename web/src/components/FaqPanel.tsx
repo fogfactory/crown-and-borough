@@ -2,12 +2,19 @@ import ReactMarkdown from 'react-markdown'
 
 import { useLanguage } from '@/i18n/LanguageContext'
 
-const FAQ_ENTRY_COUNT = 11
-
-const FAQ_ENTRIES = Array.from({ length: FAQ_ENTRY_COUNT }, (_, index) => ({
-  question: `faq.q${index + 1}` as const,
-  answer: `faq.a${index + 1}` as const,
-}))
+const FAQ_ENTRIES = [
+  { question: 'faq.q1', answer: 'faq.a1' },
+  { question: 'faq.q2', answer: 'faq.a2' },
+  { question: 'faq.q3', answer: 'faq.a3' },
+  { question: 'faq.q4', answer: 'faq.a4' },
+  { question: 'faq.q5', answer: 'faq.a5' },
+  { question: 'faq.q6', answer: 'faq.a6' },
+  { question: 'faq.q7', answer: 'faq.a7' },
+  { question: 'faq.q8', answer: 'faq.a8' },
+  { question: 'faq.q9', answer: 'faq.a9' },
+  { question: 'faq.q10', answer: 'faq.a10' },
+  { question: 'faq.q11', answer: 'faq.a11' },
+] as const
 
 export function FaqPanel({ showHeading = true }: { showHeading?: boolean }) {
   const { t } = useLanguage()
