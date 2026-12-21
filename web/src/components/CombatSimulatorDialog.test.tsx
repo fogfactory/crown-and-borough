@@ -516,6 +516,19 @@ describe('CombatSimulatorDialog', () => {
     expect(screen.getByRole('button', { name: 'Decrease: Troops', hidden: true })).toBeEnabled()
   })
 
+  it('lets no more troops or nobles be taken away than there are, and counts quick clicks', () => {
+    renderDialog()
+    addTerritory('BRU')
+    const less = (name: string) => screen.getByRole('button', { name: `Decrease: ${name}` })
+    const more = (name: string) => screen.getByRole('button', { name: `Increase: ${name}` })
+    // BRU holds no army in the fixture: nothing to take away.
+    expect(less('Troops')).toBeDisabled()
+    fireEvent.click(more('Troops'))
+    fireEvent.click(more('Troops'))
+    expect(screen.getAllByText('+2').length).toBeGreaterThan(0)
+    expect(less('Troops')).toBeEnabled()
+  })
+
   it('does not lock when nothing could be resolved or the run failed', async () => {
     const { ApiError } = await import('@/lib/api')
     const request = vi

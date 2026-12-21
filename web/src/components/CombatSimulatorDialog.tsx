@@ -278,6 +278,14 @@ export function CombatSimulatorDialog({
       current.map((row) => (row.territory === territory ? { ...row, ...patch } : row)),
     )
 
+  /** Moves a delta by one from the row as it stands, not as a click last saw it. */
+  const stepRow = (territory: string, field: (typeof STEPPERS)[number][0], by: 1 | -1) =>
+    setRows((current) =>
+      current.map((row) =>
+        row.territory === territory ? { ...row, [field]: row[field] + by } : row,
+      ),
+    )
+
   // Zone cells first, then the others: the territories one may suspect something of.
   const territoryChoices = useMemo(() => {
     const inZone = new Set(zone)
@@ -395,6 +403,16 @@ export function CombatSimulatorDialog({
             {STEPPERS.map(([field, label, limit]) => {
               const name = t(label)
               const value = row[field]
+              // One cannot take away more nobles or troops than there are.
+              const floor =
+                field === 'nobles'
+                  ? -state.nobles.filter(
+                      (noble) =>
+                        noble.location === row.territory && noble.status !== 'dungeon',
+                    ).length
+                  : field === 'troops'
+                    ? -(army?.size ?? 0)
+                    : -limit
               return (
                 <div
                   key={field}
@@ -407,9 +425,9 @@ export function CombatSimulatorDialog({
                   <button
                     type="button"
                     aria-label={t('simulator.decrease', { field: name })}
-                    disabled={locked || value <= -limit}
+                    disabled={locked || value <= floor}
                     className="rounded border border-line-strong bg-paper-50 p-1 hover:bg-paper-200 disabled:opacity-40"
-                    onClick={() => patchRow(row.territory, { [field]: value - 1 })}
+                    onClick={() => stepRow(row.territory, field, -1)}
                   >
                     <IconMinus aria-hidden="true" className="size-3.5" />
                   </button>
@@ -425,7 +443,7 @@ export function CombatSimulatorDialog({
                     aria-label={t('simulator.increase', { field: name })}
                     disabled={locked || value >= limit}
                     className="rounded border border-line-strong bg-paper-50 p-1 hover:bg-paper-200 disabled:opacity-40"
-                    onClick={() => patchRow(row.territory, { [field]: value + 1 })}
+                    onClick={() => stepRow(row.territory, field, 1)}
                   >
                     <IconPlus aria-hidden="true" className="size-3.5" />
                   </button>
