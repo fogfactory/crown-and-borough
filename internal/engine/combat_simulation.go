@@ -37,6 +37,18 @@ type ArmyModifier struct {
 	Support int
 }
 
+// attackModifier is the flat bonus the simulator gives army when it attacks:
+// zero outside a simulation.
+func (ctx *resolutionContext) attackModifier(army models.ArmyID) int {
+	return ctx.modifiers[army].Attack
+}
+
+// supportModifier is the flat bonus the simulator gives army to the force it
+// lends when it supports: zero outside a simulation.
+func (ctx *resolutionContext) supportModifier(army models.ArmyID) int {
+	return ctx.modifiers[army].Support
+}
+
 // HypothesisError reports a hypothesis the simulator cannot apply. Index counts
 // from 1, in the order of the request.
 type HypothesisError struct {
@@ -62,6 +74,10 @@ var suppliedCardKinds = map[models.CardKind]bool{
 	models.CardKindAssassination: true,
 	models.CardKindRevolt:        true,
 }
+
+// SuppliedCardKind reports whether the simulator puts a card of kind in a hand
+// by itself when a line plays one.
+func SuppliedCardKind(kind models.CardKind) bool { return suppliedCardKinds[kind] }
 
 // ArmyHypothesis is one assumption about the army standing on Territory,
 // applied to the simulated state only:

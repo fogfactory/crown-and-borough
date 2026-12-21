@@ -238,17 +238,6 @@ var combatEventKinds = map[engine.EventType]bool{
 	engine.EventTypeRevoltAppeased:        true,
 }
 
-// combatCardKinds are the cards a simulation can assume: the ones that act on
-// armies, nobles and revolts.
-var combatCardKinds = map[models.CardKind]bool{
-	models.CardKindSlaughter:     true,
-	models.CardKindAmbush:        true,
-	models.CardKindTunnel:        true,
-	models.CardKindReinforcement: true,
-	models.CardKindAssassination: true,
-	models.CardKindRevolt:        true,
-}
-
 // combatOnlyReport keeps from the report of a simulation what relates to
 // combat: the battles, the orders of the armies, their movements, retreats and
 // destructions, the nobles captured or moved with them, the sacrifices and the
@@ -301,7 +290,7 @@ func combatOnlyReport(full TurnReportView) TurnReportView {
 		}
 	}
 	for _, card := range full.Cards {
-		if card.EventType == engine.EventTypeDeckOrderPlayed && combatCardKinds[card.Kind] {
+		if card.EventType == engine.EventTypeDeckOrderPlayed && engine.SuppliedCardKind(card.Kind) {
 			report.Cards = append(report.Cards, card)
 		}
 	}

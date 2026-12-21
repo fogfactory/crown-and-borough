@@ -113,7 +113,7 @@ export function useCombatSimulation(
 }
 
 /** Quiet time after the last edit before the live preview is asked. */
-export const COMBAT_PREVIEW_DELAY_MS = 400
+const COMBAT_PREVIEW_DELAY_MS = 400
 
 /** The latest live preview, with what its lines refer to. */
 export interface CombatPreviewAnswer<T> {
@@ -130,7 +130,8 @@ export interface CombatPreviewAnswer<T> {
  * Asks the server, once the typing paused, for the chains, errors and warnings
  * of `body` (the `preview` mode of the simulation: no report, and as state the
  * one the orders run on with the hypotheses, unresolved). A newer body aborts the call in flight; a failed call keeps the
- * previous answer, and a null body forgets it. `context` travels with the
+ * previous answer, and a null body forgets it. `bodyKey`, when the caller already
+ * has the body stringified, saves doing it on every render. `context` travels with the
  * answer, as it was when the body changed. While `paused`, nothing is asked and
  * the last answer stays. Nothing is stored.
  */
@@ -140,11 +141,12 @@ export function useCombatPreview<T>(
   context: T,
   delayMs = COMBAT_PREVIEW_DELAY_MS,
   paused = false,
+  bodyKey?: string,
 ): CombatPreviewAnswer<T> | null {
   const [answer, setAnswer] = useState<CombatPreviewAnswer<T> | null>(null)
   const latest = useRef({ body, context })
   latest.current = { body, context }
-  const key = body ? JSON.stringify(body) : null
+  const key = body ? (bodyKey ?? JSON.stringify(body)) : null
 
   useEffect(() => {
     if (paused) return

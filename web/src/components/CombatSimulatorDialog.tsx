@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { IconMinus, IconPlus, IconX } from '@tabler/icons-react'
 import { Dialog } from 'radix-ui'
 
@@ -14,12 +14,12 @@ import {
 import { ReportPanel } from '@/components/ReportPanel'
 import { Button } from '@/components/ui/button'
 import {
+  ATTACK_CARDS,
   attackCardSuggester,
   typedAttacks,
   type CodeSuggester,
 } from '@/lib/order-suggestions'
 import { useLanguage } from '@/i18n/LanguageContext'
-import { shortCode } from '@/lib/card-hand'
 import {
   attackCardPlays,
   emptyHypothesisRow,
@@ -93,13 +93,6 @@ function boxSuggester(
     return (isCardLine(line) ? special : chain)(word, textBefore)
   }
 }
-
-/** The attack cards of the buttons beside an attack, with their label. */
-const ATTACK_CARD_BUTTONS = [
-  [shortCode('slaughter'), 'simulator.cardSlaughter'],
-  [shortCode('ambush'), 'simulator.cardAmbush'],
-  [shortCode('tunnel'), 'simulator.cardTunnel'],
-] as const
 
 const FIELD =
   'h-8 w-full rounded-md border border-line-strong bg-paper-50 px-2 text-xs text-ink-900 focus:border-brass-700 focus:outline-none'
@@ -178,16 +171,21 @@ export function CombatSimulatorDialog({
   )
   const cardsPlayed = useMemo(() => attackCardPlays(parsed.special), [parsed.special])
 
+  const territoryName = useCallback(
+    (id: string) => map.territories.find((item) => item.id === id)?.name ?? id,
+    [map.territories],
+  )
   const suggesters = useCodeSuggesters(state, known.player, map.territories, regions)
   // The attack cards (`P BO `, `P EM `, `P SO `) offer the attacks typed.
-  const boxSuggest = useMemo(() => {
-    const nameOf = (id: string) =>
-      map.territories.find((item) => item.id === id)?.name ?? id
-    return boxSuggester(
-      suggesters.chain,
-      suggesters.special && attackCardSuggester(suggesters.special, attacks, nameOf),
-    )
-  }, [suggesters.chain, suggesters.special, attacks, map.territories])
+  const boxSuggest = useMemo(
+    () =>
+      boxSuggester(
+        suggesters.chain,
+        suggesters.special &&
+          attackCardSuggester(suggesters.special, attacks, territoryName),
+      ),
+    [suggesters.chain, suggesters.special, attacks, territoryName],
+  )
 
   const body = useMemo<CombatSimulationRequest>(
     () => ({
@@ -210,6 +208,7 @@ export function CombatSimulatorDialog({
     { chains: parsed.chains, text },
     undefined,
     locked,
+    bodyKey,
   )
   const intentionsColor =
     state.players.find((player) => player.id === known.player)?.color ?? PLAYER_RED
@@ -296,8 +295,6 @@ export function CombatSimulatorDialog({
     setAddCode('')
   }
 
-  const territoryName = (id: string) =>
-    map.territories.find((item) => item.id === id)?.name ?? id
   const selectedName = selectedId ? territoryName(selectedId) : null
 
   /** Writes the selected territory in the order field, at its cursor. */
@@ -489,7 +486,7 @@ export function CombatSimulatorDialog({
               <span className="min-w-0 flex-1 truncate">
                 {territoryName(origin)} ({origin}) → {territoryName(target)} ({target})
               </span>
-              {ATTACK_CARD_BUTTONS.map(([card, label]) => {
+              {Object.entries(ATTACK_CARDS).map(([card, { label }]) => {
                 const played = cardsPlayed.some(
                   (play) =>
                     play.card === card && play.origin === origin && play.target === target,

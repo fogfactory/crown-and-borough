@@ -1,5 +1,6 @@
 import { neighborsOf, reachOfOrder, type BorderReach } from '@/lib/borders'
 import { shortCode } from '@/lib/card-hand'
+import type { MessageKey } from '@/i18n/messages'
 import { isSettlement } from '@/lib/supply'
 import { cleanOrderLine } from '@/lib/winter-draft'
 import type {
@@ -480,10 +481,10 @@ export interface TypedAttack {
  * The cards played on an attack, by short code: `P BO A B` (slaughter),
  * `P EM A B` (ambush) and `P SO A - B` (tunnel, which writes a dash).
  */
-export const ATTACK_CARDS: Record<string, { dash: boolean }> = {
-  [shortCode('slaughter')]: { dash: false },
-  [shortCode('ambush')]: { dash: false },
-  [shortCode('tunnel')]: { dash: true },
+export const ATTACK_CARDS: Record<string, { dash: boolean; label: MessageKey }> = {
+  [shortCode('slaughter')]: { dash: false, label: 'simulator.cardSlaughter' },
+  [shortCode('ambush')]: { dash: false, label: 'simulator.cardAmbush' },
+  [shortCode('tunnel')]: { dash: true, label: 'simulator.cardTunnel' },
 }
 
 /**

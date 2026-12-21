@@ -174,28 +174,34 @@ export function parseChainsText(
   const nobles = new Set(state.nobles.map((noble) => noble.code.toUpperCase()))
   const territories = new Set(state.territories.map((item) => item.id.toUpperCase()))
   const typed = text.replace(/\r\n/g, '\n').split('\n')
-  const lines = typed.map((line) => (isCardLine(line) ? '' : line))
-  const special = typed
-    .map((line) => (isCardLine(line) ? line : ''))
-    .join('\n')
-    .trimEnd()
+  const specialLines: string[] = []
+  const lines: string[] = []
+  typed.forEach((line) => {
+    const card = isCardLine(line)
+    specialLines.push(card ? line : '')
+    lines.push(card ? '' : line)
+  })
+  const special = specialLines.join('\n').trimEnd()
   const contentOf = (line: string) => line.split('#', 1)[0].trim()
 
   type Draft = ParsedChain & { lines: string[] }
   const chains: Draft[] = []
   const strays: StrayLine[] = []
   let current: Draft | undefined
+  // Last line with content of the current chain.
+  let lastContent: string | undefined
   lines.forEach((line, index) => {
     const number = index + 1
     const content = contentOf(line)
     if (nobles.has(content.toUpperCase())) {
       current = undefined
+      lastContent = undefined
       return
     }
     if (content !== '') {
       const origin = content.split(/\s+/, 1)[0].toUpperCase()
-      const previous = current?.lines.filter((item) => contentOf(item) !== '').at(-1)
-      const continues = previous !== undefined && orderExits(previous).includes(origin)
+      const continues =
+        lastContent !== undefined && orderExits(lastContent).includes(origin)
       if (!continues && territories.has(origin)) {
         const owner = state.territories.find((item) => item.id.toUpperCase() === origin)
           ?.army?.owner
@@ -207,6 +213,7 @@ export function parseChainsText(
           lineNumbers: [number],
           lines: [],
         }
+        lastContent = undefined
         chains.push(current)
       } else if (!current) {
         strays.push({ line: number })
@@ -216,6 +223,7 @@ export function parseChainsText(
     if (current) {
       current.lines.push(line)
       current.lineNumbers.push(number)
+      if (content !== '') lastContent = line
     }
   })
   return {
@@ -261,9 +269,13 @@ function placeMessage(
     line?: number
     message: string
     level?: DraftError['level']
+    source?: string
   },
 ): DraftError {
   const base: DraftError = { message: message.message, level: message.level }
+  if (message.source === 'special') {
+    return message.line ? { ...base, line: message.line } : base
+  }
   if (!message.noble || !message.line) return base
   // The last chain of a noble wins on the server, as it does here.
   const chain = [...chains].reverse().find((item) => item.noble === message.noble)
@@ -287,15 +299,7 @@ export function placeSimulationNotes(
   answer: Pick<CombatSimulation, 'errors' | 'warnings'>,
 ): SimulationNotes {
   const place = (list: Array<OrdersPreviewError & { level?: DraftError['level'] }>) =>
-    list.map((item) =>
-      item.source === 'special'
-        ? {
-            message: item.message,
-            level: item.level,
-            ...(item.line ? { line: item.line } : {}),
-          }
-        : placeMessage(chains, item),
-    )
+    list.map((item) => placeMessage(chains, item))
   return { errors: place(answer.errors), warnings: place(answer.warnings) }
 }
 
@@ -342,16 +346,19 @@ export interface AttackCardPlay {
 
 /** The plays of attack cards (slaughter, ambush, tunnel) of the card lines. */
 export function attackCardPlays(special: string): AttackCardPlay[] {
-  return special.split('\n').flatMap((line) => {
-    const [verb, card, origin, target, ...rest] = line
-      .split('#', 1)[0]
-      .trim()
-      .toUpperCase()
-      .split(/[\s-]+/)
-    return verb === 'P' && card in ATTACK_CARDS && origin && target && rest.length === 0
-      ? [{ card, origin, target }]
-      : []
-  })
+  return special.split('\n').flatMap((line) => attackCardPlay(line) ?? [])
+}
+
+/** The play of attack card a single line makes, if it is one. */
+export function attackCardPlay(line: string): AttackCardPlay | undefined {
+  const [verb, card, origin, target, ...rest] = line
+    .split('#', 1)[0]
+    .trim()
+    .toUpperCase()
+    .split(/[\s-]+/)
+  return verb === 'P' && card in ATTACK_CARDS && origin && target && rest.length === 0
+    ? { card, origin, target }
+    : undefined
 }
 
 /**
@@ -359,11 +366,15 @@ export function attackCardPlays(special: string): AttackCardPlay[] {
  * (`special`) play on them; a card naming no drawn attack is left out (the
  * server reports it on its line).
  */
-export function withAttackCards(intentions: Intention[], special: string): Intention[] {
+export function withAttackCards(
+  intentions: Intention[],
+  special: string,
+  skip: (intention: Intention) => boolean = () => false,
+): Intention[] {
   const plays = attackCardPlays(special)
   if (plays.length === 0) return intentions
   return intentions.map((intention) => {
-    if (intention.type !== 'attack') return intention
+    if (intention.type !== 'attack' || skip(intention)) return intention
     const cards = plays
       .filter(
         (play) =>
@@ -426,7 +437,7 @@ export function toggleAttackCard(
 ): string {
   const lines = text.split('\n')
   const kept = lines.filter((line) => {
-    const [play] = attackCardPlays(line)
+    const play = attackCardPlay(line)
     return !(play?.card === card && play.origin === origin && play.target === target)
   })
   if (kept.length < lines.length) return kept.join('\n')

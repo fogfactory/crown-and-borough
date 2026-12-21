@@ -46,13 +46,6 @@ export interface GameIntentions {
   troopMarks?: { player: string; marked: Record<string, number> }
 }
 
-/** Tags the player's own drafted attacks with their cards, not the installed chains. */
-function withDraftCards(intentions: Intention[], special: string): Intention[] {
-  return intentions.map((intention) =>
-    intention.source === 'chain' ? intention : withAttackCards([intention], special)[0],
-  )
-}
-
 /**
  * Shared intent-overlay state for the hotseat and online game screens. The
  * active player sees their own drafts plus installed chains; an online
@@ -112,7 +105,7 @@ export function useGameIntentions({
       spectator
         ? assignSupportSlots([...installedIntentions, ...submittedIntentions])
         : state && playerID
-          ? withDraftCards(
+          ? withAttackCards(
               buildIntentions(
                 map ?? { territories: [] },
                 state,
@@ -126,6 +119,8 @@ export function useGameIntentions({
                 },
               ),
               specialDraft,
+              // The player's own drafted attacks, not the installed chains.
+              (intention) => intention.source === 'chain',
             )
           : [],
     [
