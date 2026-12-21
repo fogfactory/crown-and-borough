@@ -134,6 +134,8 @@ interface MapViewerProps {
   onPick?: (id: string) => boolean
   /** Pans and zooms onto these territories each time its key changes. */
   frame?: MapFrame
+  /** The recenter button reframes `frame` instead of showing the whole map. */
+  recenterOnFrame?: boolean
   /** Territories lit, and arrows drawn, while a link or a report event is hovered (charte § Identifiants). */
   highlighted?: EventMarks
   /** Noble whose pawn wears the selection halo. */
@@ -181,6 +183,7 @@ export function MapViewer({
   selectedId: controlledSelectedId,
   onPick,
   frame,
+  recenterOnFrame = false,
   highlighted = NO_HIGHLIGHT,
   selectedNoble = null,
   eventMarks = null,
@@ -288,18 +291,38 @@ export function MapViewer({
   const svgSize = useElementSize(svgRef)
   // Frame once per key, after the SVG has its size.
   const framedKey = useRef<string | number | null>(null)
-  useEffect(() => {
-    if (!frame || frame.key === framedKey.current) return
-    if (svgSize.width === 0 || svgSize.height === 0) return
-    framedKey.current = frame.key
-    const wanted = new Set(frame.territories)
+  const frameNow = (wanted: MapFrame) => {
+    const ids = new Set(wanted.territories)
     const bounds = boundsOf(
       map.territories
-        .filter((territory) => wanted.has(territory.id))
+        .filter((territory) => ids.has(territory.id))
         .map((territory) => territory.points),
     )
-    if (bounds) frameOn(bounds, Math.max(mapWidth, mapHeight) * (frame.padding ?? 0.04))
+    if (bounds) frameOn(bounds, Math.max(mapWidth, mapHeight) * (wanted.padding ?? 0.04))
+  }
+  // The frame follows the element while the viewer has not moved the map: a
+  // modal settles its layout after the first measure, which would leave the
+  // map framed for a size it no longer has.
+  const framedSize = useRef({ width: 0, height: 0 })
+  const moved = useRef(false)
+  useEffect(() => {
+    if (!frame) return
+    if (svgSize.width === 0 || svgSize.height === 0) return
+    const sameKey = frame.key === framedKey.current
+    const sameSize =
+      framedSize.current.width === svgSize.width &&
+      framedSize.current.height === svgSize.height
+    if (sameKey && (sameSize || moved.current)) return
+    if (!sameKey) moved.current = false
+    framedKey.current = frame.key
+    framedSize.current = { width: svgSize.width, height: svgSize.height }
+    frameNow(frame)
   })
+  const onControlsZoom = (factor: number) => {
+    moved.current = true
+    if (factor === 0 && recenterOnFrame && frame) frameNow(frame)
+    else zoomBy(factor)
+  }
   // "meet": the viewBox fits the narrower side of the element.
   const pixelsPerUnit =
     svgSize.width > 0 && svgSize.height > 0
@@ -522,6 +545,13 @@ export function MapViewer({
           role="group"
           aria-label={t('map.territories')}
           {...pointerHandlers}
+          onPointerDown={(event) => {
+            moved.current = true
+            pointerHandlers.onPointerDown(event)
+          }}
+          onWheel={() => {
+            moved.current = true
+          }}
           style={{ touchAction: 'none' }}
         >
           <rect width={mapWidth} height={mapHeight} fill={MAP_BACKGROUND} />
@@ -947,7 +977,7 @@ export function MapViewer({
           </g>
         </svg>
 
-        <MapControls onZoom={zoomBy} />
+        <MapControls onZoom={onControlsZoom} />
 
         {selectionOverlay && selectedAnchor && selectionOverlay(selectedAnchor, svgSize)}
 

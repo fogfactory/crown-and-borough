@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 
+import { withAttackCards } from '@/lib/combat-simulation'
 import { assignSupportSlots, buildIntentions, type Intention } from '@/lib/intent-overlay'
 import { draftOrdersByNoble } from '@/lib/transfer-preview'
 import { buildWinterIntentions, type WinterIntention } from '@/lib/winter-overlay'
@@ -33,6 +34,8 @@ export interface UseGameIntentionsOptions {
    * unsaved changes over sealed orders stay translucent.
    */
   ownOrdersSealed?: boolean
+  /** The active player's special-orders draft: its attack cards tag their intents. */
+  specialDraft?: string
 }
 
 export interface GameIntentions {
@@ -59,6 +62,7 @@ export function useGameIntentions({
   spectator,
   submittedOrders = null,
   ownOrdersSealed = false,
+  specialDraft = '',
 }: UseGameIntentionsOptions): GameIntentions {
   const playerColor = (player: PlayerId) =>
     state?.players.find((candidate) => candidate.id === player)?.color
@@ -101,17 +105,22 @@ export function useGameIntentions({
       spectator
         ? assignSupportSlots([...installedIntentions, ...submittedIntentions])
         : state && playerID
-          ? buildIntentions(
-              map ?? { territories: [] },
-              state,
-              playerID,
-              draftOrdersByNoble(preview?.chains),
-              {
-                includeInstalledInWinter: state.season === 'winter',
-                includeKnownForeign: true,
-                color: state.players.find((player) => player.id === playerID)?.color,
-                source: ownOrdersSealed ? 'submitted' : 'draft',
-              },
+          ? withAttackCards(
+              buildIntentions(
+                map ?? { territories: [] },
+                state,
+                playerID,
+                draftOrdersByNoble(preview?.chains),
+                {
+                  includeInstalledInWinter: state.season === 'winter',
+                  includeKnownForeign: true,
+                  color: state.players.find((player) => player.id === playerID)?.color,
+                  source: ownOrdersSealed ? 'submitted' : 'draft',
+                },
+              ),
+              specialDraft,
+              // The player's own drafted attacks, not the installed chains.
+              (intention) => intention.source === 'chain',
             )
           : [],
     [
@@ -121,6 +130,7 @@ export function useGameIntentions({
       playerID,
       preview,
       spectator,
+      specialDraft,
       state,
       submittedIntentions,
     ],

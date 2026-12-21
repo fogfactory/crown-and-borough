@@ -98,6 +98,10 @@ export interface Intention {
   color?: string
   nobleCode?: string
   label: string
+  /** The territories the order names after its origin. */
+  targets?: string[]
+  /** Short codes of the cards played on this attack (a drafted attack, in the simulator or on the game map). */
+  cards?: string[]
   segments: IntentSegment[]
 }
 
@@ -519,6 +523,7 @@ function makeIntention(
     source,
     color,
     nobleCode,
+    targets: order.targets,
     label: formatOrderLabel({
       type: order.type,
       position: order.position,
@@ -749,6 +754,8 @@ export function buildIntentions(
     includeInstalledInWinter?: boolean
     /** Also draws the chains of other players' armies this player knows (a hostage's, say). */
     includeKnownForeign?: boolean
+    /** The drafts are keyed by army, whoever commands it, not by noble of the player. */
+    byArmy?: boolean
     source?: IntentionSource
     color?: string
   } = {},
@@ -791,7 +798,9 @@ export function buildIntentions(
 
   if (!winterInstalledOnly) {
     for (const [nobleCode, parsedOrders] of Object.entries(draftOrders)) {
-      if (!ownedNobleCodes.has(nobleCode) || parsedOrders.length === 0) continue
+      if ((!options.byArmy && !ownedNobleCodes.has(nobleCode)) || parsedOrders.length === 0) {
+        continue
+      }
       const firstOrder = parsedOrders[0]
       const territoryState = firstOrder
         ? state.territories.find(

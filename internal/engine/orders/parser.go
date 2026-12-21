@@ -12,11 +12,27 @@ import (
 // original line numbers, returns every syntactically valid order, and collects
 // source errors so callers can report all faults in one submission.
 func ParseChain(text string, game *models.GameState) (models.Chain, []ParseError) {
+	return parseChainText(text, game, true)
+}
+
+// ParseOrders parses order lines that carry no noble header, for the combat
+// simulator, where the orders belong to the army they start from: the lines
+// keep the numbers they would have under a header, so the first order line is
+// line 2. The chain it returns names no noble.
+func ParseOrders(text string, game *models.GameState) (models.Chain, []ParseError) {
+	return parseChainText(text, game, false)
+}
+
+func parseChainText(text string, game *models.GameState, withHeader bool) (models.Chain, []ParseError) {
 	chain := models.Chain{Orders: []models.Order{}, CurrentIndex: 0}
 	indexes := indexGame(game)
 	errors := []ParseError{}
 
-	headerSeen := false
+	headerSeen := !withHeader
+	offset := 1
+	if withHeader {
+		offset = 0
+	}
 	for lineNumber, sourceLine := range strings.Split(text, "\n") {
 		line := normalizeLine(sourceLine)
 		if line == "" {
@@ -32,13 +48,13 @@ func ParseChain(text string, game *models.GameState) (models.Chain, []ParseError
 			continue
 		}
 
-		order, parseErrors := parseOrderLine(line, lineNumber+1, indexes)
+		order, parseErrors := parseOrderLine(line, lineNumber+1+offset, indexes)
 		if len(parseErrors) != 0 {
 			errors = append(errors, parseErrors...)
 			continue
 		}
 		order.ID = models.OrderID(fmt.Sprintf("O%d", len(chain.Orders)+1))
-		order.Line = lineNumber + 1
+		order.Line = lineNumber + 1 + offset
 		chain.Orders = append(chain.Orders, order)
 	}
 	if !headerSeen {

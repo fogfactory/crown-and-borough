@@ -15,7 +15,7 @@ func Resolve(game *models.GameState, balance assetgen.Balance) (Resolution, erro
 }
 
 func ResolveWithDeckOrders(game *models.GameState, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder) (Resolution, error) {
-	return resolveFromControl(game, balance, deckOrders, nil, nil)
+	return resolveFromControl(game, balance, deckOrders, nil, nil, nil)
 }
 
 // ResolveWithOrders is ResolveWithDeckOrders plus the character-card orders
@@ -23,7 +23,7 @@ func ResolveWithDeckOrders(game *models.GameState, balance assetgen.Balance, dec
 // are applied before everything else resolves. A noble they bring into play
 // takes part in the turn only from the next one.
 func ResolveWithOrders(game *models.GameState, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder, cardOrders map[models.PlayerID][]models.WinterOrder) (Resolution, error) {
-	return resolveFromControl(game, balance, deckOrders, cardOrders, nil)
+	return resolveFromControl(game, balance, deckOrders, cardOrders, nil, nil)
 }
 
 // isCharacterCardOrder tells the winter orders that play, draw or discard a card
@@ -69,7 +69,7 @@ func applyCharacterCardOrders(state *models.GameState, balance assetgen.Balance,
 // replay states that no derivation can produce, such as an empty castle still
 // held by a player who has left, and so check that the phases resolve them
 // exactly as they did when control was stored.
-func resolveFromControl(game *models.GameState, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder, cardOrders map[models.PlayerID][]models.WinterOrder, startControl map[models.TerritoryID]models.PlayerID) (Resolution, error) {
+func resolveFromControl(game *models.GameState, balance assetgen.Balance, deckOrders map[models.PlayerID][]models.DeckOrder, cardOrders map[models.PlayerID][]models.WinterOrder, startControl map[models.TerritoryID]models.PlayerID, modifiers map[models.ArmyID]ArmyModifier) (Resolution, error) {
 	if game == nil {
 		return Resolution{}, fmt.Errorf("engine: resolve: nil game state")
 	}
@@ -91,6 +91,7 @@ func resolveFromControl(game *models.GameState, balance assetgen.Balance, deckOr
 		return Resolution{}, err
 	}
 	ctx := newResolutionContext(state, balance)
+	ctx.modifiers = modifiers
 	ctx.events = append(ctx.events, cardEvents...)
 	ctx.nobleDraws = nobleDraws
 	if startControl != nil {

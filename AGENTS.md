@@ -139,6 +139,12 @@ game, gives the `admin` claim to admin@mail.com and prints a sign-in link that
 opens the screen. Set `COMPOSE_PROJECT_NAME` and the `*_PORT` variables when
 another stack is already running.
 
+The combat simulator is demonstrated by `scripts/simulator-demo.sh`: it starts
+the same stack with a `-tags demo` server, creates a started four-house game
+hosted by an observer, forges it to the `sacrifice` scenario and prints a
+sign-in link per house; select the cell of the P1 army, click "Simulate" in its
+sheet, type orders (`X A Y 1`), card lines (`P BO X Y`) and set hypotheses.
+
 The Discord webhook of a game is demonstrated by `scripts/discord-demo.sh`: it
 starts the same stack with a `-tags demo` server that hands the announcements to
 a local receiver instead of discord.com (the URL validation stays the
