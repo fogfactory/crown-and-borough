@@ -263,6 +263,11 @@ abandonnée et l'armée reste sur place, « Sans Ordre ».
 > | Été | `BOI A ATL` : elle attaque ATL et y entre. | <span style="color:#b3261e">`BOI A ATL` : invalide, l'armée n'est pas en BOI. La chaîne est abandonnée.</span> |
 > | Automne | `P ATL` : elle pille ATL. | *Sans ordre : l'armée reste sur place.* |
 
+**Remplacer une chaîne.** Une nouvelle chaîne reçue par une armée remplace
+aussitôt la précédente. Chaque noble n'émet qu'une chaîne par saison. Si deux
+chaînes visent la même armée la même saison, les deux sont refusées et l'armée
+garde son ancienne chaîne.
+
 **Boucles.** Une ligne entre parenthèses, `(…)`, est retentée chaque saison
 au lieu de casser la chaîne, jusqu'à ce que la boucle prenne fin ; la chaîne
 passe alors à l'ordre suivant. La fin dépend de l'ordre (dernière colonne du
@@ -490,7 +495,11 @@ l'armée de Terrelongue (points pleins, `2/2`), mais pas celle de Vergers (point
 creux, pastille rouge au pain barré : 6 rations sur 14).*
 
 Un trait épais de la couleur d'une maison relie deux points de sa grille. Le
-résumé du trésor affiche le risque de famine prévu.
+résumé du trésor affiche le risque de famine prévu. C'est une estimation : elle
+rejoue le ravitaillement de fin de tour avec les ordres tels qu'ils sont
+rédigés, en tenant compte de la calamité annoncée et des cartes bonus déjà
+écrites, mais ne prévoit ni les cartes à venir ni un transfert ou une manœuvre
+de dernière minute. Elle n'est jamais affichée en hiver.
 
 ### Revenus et production
 
@@ -969,6 +978,8 @@ qu'il soit neutre ou contrôlé.
   place : le propriétaire n'y a pas accès, et l'occupant peut les consommer. Dans un fief, elle ne verse
   pas de rente. Un château, un village ou un dépôt ainsi occupé rejoint la
   grille de l'occupant ([ravitaillement](#rules-supply-network)).
+- **Une armée neutre de révolte** ne fait qu'occuper une case : elle n'en
+  prend jamais le contrôle.
 - **La capitale** d'un joueur reste à lui, même vide.
 
 ---
@@ -1801,7 +1812,11 @@ Exemples :
   d'hiver.
 - **Prospérité** : chaque fondation rénove un village en ruine, sinon fonde
   un village sur la case libre la plus proche, sinon transforme un dépôt,
-  sinon fait monter un village d'un niveau.
+  sinon fait monter un village d'un niveau. Les fondations partent des
+  territoires qui ont le plus perdu ; la recherche se fait d'abord dans un fief
+  du contrôleur du territoire d'origine, puis sur ses terres, puis n'importe où.
+  Le village appartient au contrôleur de sa case, pas forcément au joueur dont
+  la perte l'a fait naître.
 
 ### Ruines et capitales
 
@@ -1821,6 +1836,9 @@ Exemples :
   ancienneté. Une prétention sur un usurpateur est sans effet sur ce fief ;
   une prétention sur l'exilé s'applique à sa mort : l'héritier devient le
   nouvel exilé. Sans fief ou sans héritier vivant, les prétentions s'éteignent.
+  Si le titulaire d'un fief ordinaire meurt, l'héritier devient titulaire
+  lorsque la capitale n'a pas d'armée, porte une armée sans noble libre ou porte
+  une armée de la maison de l'héritier.
 <a id="rules-usurpation"></a>
 
 - **Usurpation** : elle ne dure que tant que l'usurpateur et l'exilé vivent.
@@ -1828,7 +1846,11 @@ Exemples :
   propriétaire. Si l'exilé meurt, l'usurpateur devient le titulaire officiel,
   sauf si une prétention vise l'exilé. Si les deux appartiennent au même joueur,
   reprendre la capitale ne change rien : seule la mort de l'un, ou `T D`, résout
-  la situation.
+  la situation. Si un troisième joueur conquiert un fief usurpé, l'usurpateur
+  perd tout et l'exilé d'origine reste exilé. Si les deux meurent ensemble, le
+  fief est vacant et garde son propriétaire, sans qu'aucune prétention soit
+  servie ; des morts réglées à des moments différents s'appliquent l'une après
+  l'autre.
 - **Bâtard** : il ne reçoit un nouveau fief que s'il est le dernier de la
   lignée. Une carte de bâtard jouée sur un héritier annule son Claim.
 - **Dignités** : leurs bonus sont suspendus au donjon. Une dame otage les

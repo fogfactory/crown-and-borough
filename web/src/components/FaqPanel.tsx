@@ -2,34 +2,12 @@ import ReactMarkdown from 'react-markdown'
 
 import { useLanguage } from '@/i18n/LanguageContext'
 
-const FAQ_ENTRIES = [
-  { question: 'faq.q1', answer: 'faq.a1' },
-  { question: 'faq.q2', answer: 'faq.a2' },
-  { question: 'faq.q3', answer: 'faq.a3' },
-  { question: 'faq.q4', answer: 'faq.a4' },
-  { question: 'faq.q5', answer: 'faq.a5' },
-  { question: 'faq.q6', answer: 'faq.a6' },
-  { question: 'faq.q7', answer: 'faq.a7' },
-  { question: 'faq.q8', answer: 'faq.a8' },
-  { question: 'faq.q9', answer: 'faq.a9' },
-  { question: 'faq.q10', answer: 'faq.a10' },
-  { question: 'faq.q11', answer: 'faq.a11' },
-  { question: 'faq.q12', answer: 'faq.a12' },
-  { question: 'faq.q13', answer: 'faq.a13' },
-  { question: 'faq.q14', answer: 'faq.a14' },
-  { question: 'faq.q15', answer: 'faq.a15' },
-  { question: 'faq.q16', answer: 'faq.a16' },
-  { question: 'faq.q17', answer: 'faq.a17' },
-  { question: 'faq.q18', answer: 'faq.a18' },
-  { question: 'faq.q19', answer: 'faq.a19' },
-  { question: 'faq.q20', answer: 'faq.a20' },
-  { question: 'faq.q21', answer: 'faq.a21' },
-  { question: 'faq.q22', answer: 'faq.a22' },
-  { question: 'faq.q23', answer: 'faq.a23' },
-  { question: 'faq.q24', answer: 'faq.a24' },
-  { question: 'faq.q25', answer: 'faq.a25' },
-  { question: 'faq.q26', answer: 'faq.a26' },
-] as const
+const FAQ_ENTRY_COUNT = 11
+
+const FAQ_ENTRIES = Array.from({ length: FAQ_ENTRY_COUNT }, (_, index) => ({
+  question: `faq.q${index + 1}` as const,
+  answer: `faq.a${index + 1}` as const,
+}))
 
 export function FaqPanel({ showHeading = true }: { showHeading?: boolean }) {
   const { t } = useLanguage()
