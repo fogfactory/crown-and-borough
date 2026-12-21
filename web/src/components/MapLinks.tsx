@@ -48,7 +48,7 @@ export function MapLinksProvider({
   value,
   children,
 }: {
-  value: MapLinks
+  value: MapLinks | null
   children: ReactNode
 }) {
   return <MapLinksContext.Provider value={value}>{children}</MapLinksContext.Provider>

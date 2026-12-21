@@ -775,6 +775,34 @@ describe('buildIntentions', () => {
       expect(defensive().defensive?.value).toBe(4)
     })
 
+    it('draws the chain of an army keyed by its territory, valued without a noble', () => {
+      const state = supportState()
+      state.territories = state.territories.map((territory) =>
+        territory.id === 'CID'
+          ? { ...territory, owner: 'P1', army: { owner: 'P1', size: 1, chain: null } }
+          : territory,
+      )
+      const drafts = { ART: 'ART A BOR', CID: 'CID S ART - BOR' }
+      // Keyed by nobles the player does not have, nothing is drawn.
+      expect(buildIntentions(supportMap, state, 'P1', drafts)).toHaveLength(0)
+      const intentions = buildIntentions(supportMap, state, 'P1', drafts, { byArmy: true })
+      expect(intentions.map((intention) => intention.type)).toEqual(['attack', 'support'])
+      // CID holds one troop and no noble: +1, not the 4 troops and noble of ART.
+      expect(intentions[1].segments[0].offensive?.value).toBe(1)
+      // A noble standing on CID adds nothing to the support it lends.
+      const commanded = {
+        ...state,
+        nobles: [
+          ...state.nobles,
+          { id: 'N2', code: 'GUY', name: 'Guy', owner: 'P1', location: 'CID', status: 'free' as const },
+        ],
+      }
+      expect(
+        buildIntentions(supportMap, commanded, 'P1', drafts, { byArmy: true })[1]
+          .segments[0].offensive?.value,
+      ).toBe(1)
+    })
+
     it('draws a known chain of another player only when asked, in that player colour', () => {
       const state = supportState()
       state.players = [

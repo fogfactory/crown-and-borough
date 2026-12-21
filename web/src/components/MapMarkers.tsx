@@ -461,6 +461,49 @@ export function IntentBadge({
   )
 }
 
+/** The cards played on an attack, in a small tag beside its badge. */
+export function IntentCardTag({
+  x,
+  y,
+  cards,
+  color,
+  scale,
+}: {
+  x: number
+  y: number
+  cards: string[]
+  color: string
+  scale: number
+}) {
+  const label = cards.join(' ')
+  const width = (label.length * 6 + 8) * scale
+  return (
+    <g transform={`translate(${x} ${y})`} data-intent-card={label}>
+      <rect
+        x={0}
+        y={-6 * scale}
+        width={width}
+        height={12 * scale}
+        rx={3 * scale}
+        fill={MAP_PARCHMENT}
+        stroke={color}
+        strokeWidth={1.5 * scale}
+      />
+      <text
+        x={width / 2}
+        y={0}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fill={color}
+        fontSize={8 * scale}
+        fontWeight="700"
+      >
+        {label}
+      </text>
+    </g>
+  )
+}
+
 export function WinterBadge({
   x,
   y,

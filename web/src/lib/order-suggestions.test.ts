@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  attackCardSuggester,
   buildCodeIndex,
   chainSuggester,
   sheetSuggester,
   SPECIAL_SLOTS,
   suggestCodes,
+  typedAttacks,
   WINTER_SLOTS,
   wordAtCursor,
 } from '@/lib/order-suggestions'
@@ -273,5 +275,41 @@ describe('special card suggestions', () => {
 
   it('offers only the cells holding an army, own or not, for a reinforcement', () => {
     expect(specialCodes('P RF ')).toEqual(['RVE', 'REV'])
+  })
+})
+
+describe('attack card suggestions', () => {
+  const attacks = typedAttacks(['rve a rlg\nRVE S RLG # note\n\nRLG A RVE', 'RVE A RLG'])
+  const name = (id: string) => territories.find((item) => item.id === id)?.name ?? id
+  const withAttacks = attackCardSuggester(special, attacks, name)
+  const codesOf = (textBefore: string, word = '') =>
+    withAttacks(word, textBefore).map((suggestion) => suggestion.code)
+
+  it('reads the attacks of the typed chains once each, any house', () => {
+    expect(attacks).toEqual([
+      { origin: 'RVE', target: 'RLG' },
+      { origin: 'RLG', target: 'RVE' },
+    ])
+  })
+
+  it('offers the attacks as whole pairs first after a slaughter, an ambush or a tunnel', () => {
+    expect(codesOf('P BO ').slice(0, 2)).toEqual(['RVE RLG', 'RLG RVE'])
+    expect(codesOf('P EM ').slice(0, 2)).toEqual(['RVE RLG', 'RLG RVE'])
+    expect(codesOf('P SO ').slice(0, 2)).toEqual(['RVE - RLG', 'RLG - RVE'])
+    expect(withAttacks('', 'P BO ')[0]).toMatchObject({ kind: 'territory' })
+    // The territories of the card follow the pairs.
+    expect(codesOf('P BO ').length).toBeGreaterThan(2)
+  })
+
+  it('filters the pairs by the origin typed, even a whole code', () => {
+    expect(codesOf('P BO ', 'RL').slice(0, 1)).toEqual(['RLG RVE'])
+    expect(codesOf('P BO ', 'RVE')[0]).toBe('RVE RLG')
+  })
+
+  it('leaves the other cards, places and chain lines alone', () => {
+    expect(codesOf('P BO RVE ')).toEqual(specialCodes('P BO RVE '))
+    expect(codesOf('P BT ')).toEqual(specialCodes('P BT '))
+    expect(codesOf('P ')).toEqual(specialCodes('P '))
+    expect(codesOf('P BO RVE RLG\nP EM ').slice(0, 1)).toEqual(['RVE RLG'])
   })
 })

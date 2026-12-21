@@ -63,6 +63,9 @@ import {
   type VictorySimulationRequest,
 } from '@/lib/use-victory-simulation'
 import { useOrdersPreview, type OrdersPreviewRequest } from '@/lib/use-orders-preview'
+import { CombatSimulatorDialog } from '@/components/CombatSimulatorDialog'
+import { combatSimulationAvailable } from '@/lib/combat-simulation'
+import type { CombatSimulationCall } from '@/lib/use-combat-simulation'
 import {
   calendarTurn,
   internalYear,
@@ -97,6 +100,7 @@ import type {
   TurnReport,
   OrdersPreview,
   VictorySimulation,
+  CombatSimulation,
 } from '@/types'
 
 interface Invitation {
@@ -287,6 +291,8 @@ export function GamePage() {
     'resolve' | 'seal' | 'sketch' | 'unseal' | null
   >(null)
   const [lineageOpen, setLineageOpen] = useState(false)
+  // Territory the combat simulator is open on.
+  const [simulatedId, setSimulatedId] = useState<string | null>(null)
   const [chronicleOpen, setChronicleOpen] = useState(false)
   // The game whose chronicle opened by itself: once per page load, so it stays
   // closed after the viewer dismisses it, even when the game ends live.
@@ -828,6 +834,16 @@ export function GamePage() {
           : error
       })
   }, [gameId, tokenProvider, playerID])
+  const combatSimulationRequest = useMemo<CombatSimulationCall | null>(() => {
+    if (!gameId || !playerID) return null
+    const path = `/api/games/${encodeURIComponent(gameId)}/combat/simulate?lang=${language}`
+    return (body, signal) =>
+      apiRequest<CombatSimulation>(tokenProvider, path, {
+        method: 'POST',
+        body: JSON.stringify(body),
+        signal,
+      })
+  }, [gameId, tokenProvider, language, playerID])
   const draftOrders = useMemo(() => draftOrdersByNoble(preview?.chains), [preview])
 
   const {
@@ -874,6 +890,7 @@ export function GamePage() {
       spectator,
       submittedOrders,
       ownOrdersSealed: serverStatus === 'submitted' && !hasUnsavedChanges,
+      specialDraft,
     },
   )
 
@@ -1302,6 +1319,10 @@ export function GamePage() {
 
   // On the phone map view the details show in a card over the map instead.
   const detailsOnMap = !desktop && activePanel === 'map' && Boolean(selectedTerritory)
+  // The simulator is for a viewer who plays a house, in a regular season.
+  const simulatorOffered =
+    combatSimulationRequest !== null &&
+    combatSimulationAvailable(state, { gameOver, player: playerID, spectator })
   // The desktop cartouche carries its own close cross in its grip bar.
   const renderTerritoryDetails = (closable: boolean) => (
     <SelectedTerritoryDetails
@@ -1323,6 +1344,11 @@ export function GamePage() {
       transferError={transferError}
       onClose={closable ? () => setSelectedId(null) : undefined}
       onUseForOrder={fillWithSelection}
+      onSimulate={
+        simulatorOffered && selectedTerritory
+          ? () => setSimulatedId(selectedTerritory.id)
+          : undefined
+      }
     />
   )
   // One element per page render, so that the cartouche following a pan or zoom
@@ -1752,6 +1778,26 @@ export function GamePage() {
           </GameLayout>
         </OrderFormProvider>
       </MapLinksProvider>
+      {simulatedId !== null && simulatorOffered && playerID && (
+        <CombatSimulatorDialog
+          key={simulatedId}
+          open
+          onOpenChange={(next) => {
+            if (!next) setSimulatedId(null)
+          }}
+          map={map}
+          state={state}
+          territoryId={simulatedId}
+          known={{
+            state,
+            chainDrafts,
+            submission: serverSubmission,
+            player: playerID,
+          }}
+          request={combatSimulationRequest}
+          regions={map.regions}
+        />
+      )}
     </div>
   )
 }

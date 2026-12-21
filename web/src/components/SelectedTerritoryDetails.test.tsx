@@ -114,6 +114,25 @@ const transferLine: TransferLine = {
 }
 
 describe('SelectedTerritoryDetails', () => {
+  it('offers the combat simulator only when it is given', () => {
+    const props = {
+      state,
+      selectedTerritory: map.territories[0],
+      selectedState: state.territories[0],
+      selectedSupplyLine: null,
+      sourceTerritory: null,
+      supplyLoading: false,
+      supplyError: null,
+    }
+    const { rerender } = render(<SelectedTerritoryDetails {...props} />)
+    expect(screen.queryByRole('button', { name: 'Simulate' })).not.toBeInTheDocument()
+
+    const onSimulate = vi.fn()
+    rerender(<SelectedTerritoryDetails {...props} onSimulate={onSimulate} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
+    expect(onSimulate).toHaveBeenCalledTimes(1)
+  })
+
   it('breaks the local production down with famine and regional bonus rations', () => {
     render(
       <SelectedTerritoryDetails

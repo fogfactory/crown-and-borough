@@ -170,11 +170,7 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 		view.Warnings[index] = warning
 	}
 	for _, chain := range preview.Chains {
-		orders := make([]OrderView, 0, len(chain.Orders))
-		for index, order := range chain.Orders {
-			orders = append(orders, projectOrder(order, legsOf(chain.Legs, index), pathOf(chain.Paths, index)))
-		}
-		view.Chains = append(view.Chains, ChainPreviewView{Noble: chain.Noble, Orders: orders})
+		view.Chains = append(view.Chains, chainPreviewView(chain))
 	}
 	for _, line := range preview.Winter {
 		view.Winter = append(view.Winter, winterLineView(line, language))
@@ -192,6 +188,15 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 		view.TroopCap = &TroopCapPreviewView{Cap: preview.TroopCap.Cap, Total: preview.TroopCap.Total, Vanish: preview.TroopCap.Vanish, Marked: preview.TroopCap.Marked}
 	}
 	return view, nil
+}
+
+// chainPreviewView projects the order lines of one chain that parse.
+func chainPreviewView(chain engine.ChainPreview) ChainPreviewView {
+	orders := make([]OrderView, 0, len(chain.Orders))
+	for index, order := range chain.Orders {
+		orders = append(orders, projectOrder(order, legsOf(chain.Legs, index), pathOf(chain.Paths, index)))
+	}
+	return ChainPreviewView{Noble: chain.Noble, Orders: orders}
 }
 
 func winterLineView(line engine.WinterLinePreview, language i18n.Language) WinterLinePreviewView {

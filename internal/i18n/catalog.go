@@ -56,6 +56,7 @@ const (
 	WarningTransferOutOfRange    = "warning.transfer_out_of_range"
 	WarningTransferInterceptable = "warning.transfer_interceptable"
 	WarningManeuverNobles        = "warning.maneuver_nobles"
+	WarningSimulationApprox      = "warning.simulation_approximate"
 	WarningSupportAttacker       = "warning.support_attacker"
 	WarningSupportNoAttack       = "warning.support_no_attack"
 	WarningSupportOpposing       = "warning.support_opposing"
@@ -131,6 +132,8 @@ const (
 	DeckOrderShape               = "error.special.order_shape"
 	DeckOrderKindUnknown         = "error.special.kind_unknown"
 	DeckOrderKindNotPlayable     = "error.special.kind_not_playable"
+	DeckOrderCardRejected        = "error.special.card_rejected"
+	DeckOrderCardMissing         = "error.special.card_missing"
 	DeckOrderRegionUnknown       = "error.special.region_unknown"
 	DeckOrderNobleUnknown        = "error.special.noble_unknown"
 	DeckOrderTaxNotFiefCapital   = "error.special.tax_not_fief_capital"
@@ -213,6 +216,7 @@ func init() {
 	register(WarningTransferDestination, "the transfer from %q has no valid recipient: the destination does not accept it", "le transfert depuis %q n'a pas de destinataire valide : la destination ne peut pas le recevoir")
 	register(WarningTransferOutOfRange, "the destination of the transfer from %q is out of range of the supply grid: this transfer will fail", "la destination du transfert depuis %q est hors de portée de la grille de ravitaillement : ce transfert échouera")
 	register(WarningTransferInterceptable, "the transfer from %q crosses %q, held by an army of %q: if that army is still there when the transfer resolves, it takes the stock", "le transfert depuis %q traverse %q, où se tient une armée de %q : si elle y est encore à la résolution, elle prend le stock")
+	register(WarningSimulationApprox, "simulation on your own view of the game: hidden cards, dignities and orders of the other houses are not taken into account, so the real outcome may differ", "simulation sur votre propre vue de la partie : les cartes, dignités et ordres cachés des autres maisons ne sont pas pris en compte, l'issue réelle peut différer")
 	register(WarningManeuverNobles, "the noble assignments of the order from %q cannot be honored: the order will be invalid", "les affectations de nobles de l'ordre depuis %q ne peuvent pas être respectées : l'ordre sera invalide")
 	register(WarningSupportAttacker, "the army on %q attacks this turn: it gives up the defensive support of %q", "l'armée en %q attaque ce tour : elle renonce au soutien défensif de %q")
 	register(WarningSupportNoAttack, "the army on %q does not attack %q this turn: the support of %q has nothing to support", "l'armée en %q n'attaque pas %q ce tour : le soutien de %q n'a rien à soutenir")
@@ -290,6 +294,8 @@ func init() {
 	register(DeckOrderShape, "a special order has an invalid shape", "la forme de l'ordre spécial est invalide")
 	register(DeckOrderKindUnknown, "unknown special card kind %q", "kind de carte spéciale inconnu : %q")
 	register(DeckOrderKindNotPlayable, "card kind %q cannot be used as a player order", "le kind %q ne peut pas être joué comme ordre de joueur")
+	register(DeckOrderCardRejected, "the %q card cannot be played: %s", "la carte %q ne peut pas être jouée : %s")
+	register(DeckOrderCardMissing, "no %q card in hand for this order", "aucune carte %q en main pour cet ordre")
 	register(DeckOrderNobleUnknown, "noble %q does not exist", "le noble %q n'existe pas")
 	register(AppeasementOutOfSeason, "a revolt appeasement cannot be played in winter", "l'apaisement de révolte ne se joue pas en hiver")
 	register(AppeasementNotYourCleric, "%q is not one of your nobles", "%q n'est pas l'un de vos nobles")
