@@ -407,6 +407,20 @@ func CreateGameFromMap(seed string, mapData mapgen.MapData, players []PlayerInit
 // Calendar advancement is deliberately kept here because Resolve and
 // ResolveWinter are reusable season resolvers that do not own the calendar.
 func ResolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersInput) (TurnReport, error) {
+	return ResolveTurnWith(game, balance, input, nil)
+}
+
+// ResolveTurnWith is ResolveTurn with flat force modifiers on some armies, for
+// the combat simulator (see ArmyModifier); nil modifiers change nothing.
+func ResolveTurnWith(game *models.GameState, balance assetgen.Balance, input OrdersInput, modifiers map[models.ArmyID]ArmyModifier) (TurnReport, error) {
+	return resolveTurn(game, balance, input, modifiers, false)
+}
+
+// resolveTurn is ResolveTurnWith; checkCards reports the card plays the
+// resolution would refuse (a card not in hand, an order that cannot be played)
+// as input errors on their line of the special orders, instead of failing the
+// whole turn, which the combat simulator needs to keep the other orders.
+func resolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersInput, modifiers map[models.ArmyID]ArmyModifier, checkCards bool) (TurnReport, error) {
 	if game == nil {
 		return TurnReport{}, fmt.Errorf("engine: resolve turn: nil game state")
 	}
@@ -631,12 +645,18 @@ func ResolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 		return TurnReport{}, &InputErrors{Errors: supportErrors}
 	}
 
+	if checkCards && !inWinter {
+		if cardErrors := validateCardLines(working, balance, input.Special, deckOrders); len(cardErrors) != 0 {
+			return TurnReport{}, &InputErrors{Errors: cardErrors}
+		}
+	}
+
 	var resolution Resolution
 	var err error
 	if inWinter {
 		resolution, err = ResolveWinterWithDeckOrders(working, balance, winterOrders, deckOrders)
 	} else {
-		resolution, err = ResolveWithOrders(working, balance, deckOrders, winterOrders)
+		resolution, err = resolveFromControl(working, balance, deckOrders, winterOrders, nil, modifiers)
 	}
 	if err != nil {
 		return TurnReport{}, err

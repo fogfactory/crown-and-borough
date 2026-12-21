@@ -147,7 +147,7 @@ func (adj *adjudicator) contestResults() map[models.TerritoryID]contestResult {
 			result.contenders = append(result.contenders, CombatContender{
 				ArmyID: armyID, OwnerID: attacker.OwnerID, Force: force, NobleBonus: nobleBonus,
 				Stake:     ctx.attacks[armyID].stake,
-				Supported: force - ctx.attacks[armyID].size - ctx.attacks[armyID].stake - nobleBonus,
+				Supported: force - ctx.attacks[armyID].size - ctx.attacks[armyID].stake - nobleBonus - ctx.modifiers[armyID].Attack,
 				Tunnel:    ctx.tunneledAttacks[armyID],
 			})
 			if adj.moves(armyID) {

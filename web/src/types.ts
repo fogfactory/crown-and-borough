@@ -2193,3 +2193,65 @@ export interface ChronicleAward {
    */
   data?: Record<string, unknown>
 }
+
+/** One typed chain of a combat simulation: the chain runs for the house of its noble. */
+export interface CombatChainInput {
+  player?: PlayerId
+  noble: string
+  /** Chain text, the noble code on its first line. */
+  text: string
+}
+
+/** One assumption about the army (or the empty cell) at `territory`. */
+export interface ArmyHypothesisInput {
+  territory: string
+  /** Needed only to create an army on an empty cell without adding a noble. */
+  owner?: PlayerId
+  nobles: { add?: string[]; remove?: string[] }
+  /** Signed troop delta. */
+  troops?: number
+  attackModifier?: number
+  supportModifier?: number
+}
+
+/** Body of POST /api/games/{id}/combat/simulate. */
+export interface CombatSimulationRequest {
+  chains: CombatChainInput[]
+  /** Typed `P ...` card orders of a house (the viewer's when `player` is absent). */
+  special: CombatSpecialInput[]
+  hypotheses: ArmyHypothesisInput[]
+  /** Cards assumed in the hands, on top of the real ones. */
+  cards?: CardHypothesisInput[]
+}
+
+export interface CombatSpecialInput {
+  player?: PlayerId
+  text: string
+}
+
+/** `count` (1 to 8) cards of `kind` assumed in the hand of `player`. */
+export interface CardHypothesisInput {
+  player?: PlayerId
+  kind: CardKind
+  count: number
+}
+
+/** One typed chain that ran in a simulation, with the house of its noble. */
+export interface SimulatedChain extends ChainPreview {
+  player: PlayerId
+}
+
+/**
+ * Answer of POST /api/games/{id}/combat/simulate. `report` and `state` are
+ * null (with HTTP 422 and `error` set) when nothing could be resolved.
+ */
+export interface CombatSimulation {
+  error?: string
+  message?: string
+  errors: OrdersPreviewError[]
+  warnings: OrdersPreviewWarning[]
+  /** The typed chains that ran, of every house, to draw their intents. */
+  chains: SimulatedChain[]
+  report: TurnReport | null
+  state: StateData | null
+}

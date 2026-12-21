@@ -50,7 +50,7 @@ Périmètre retenu : **vue privée du joueur + ordres adverses saisis à la main
 
   Décision : **A** (état expurgé).
 - Le rapport est projeté pour le joueur avec `ProjectReport`, comme un rapport
-  de tour réel.
+  de tour réel, puis réduit à ce qui touche au combat.
 
 ## Entrées
 
@@ -65,6 +65,15 @@ Périmètre retenu : **vue privée du joueur + ordres adverses saisis à la main
   d'autres maisons qu'il est déjà en droit de lire, comme celle d'un noble
   otage). Le joueur les édite à sa guise ; rien n'est chargé qu'il ne puisse
   déjà lire.
+- **En-tête de noble facultatif** : une ligne portant seulement le code d'un
+  noble ouvre sa chaîne, comme dans la saisie habituelle. Sans en-tête, le
+  front lit le noble sur le territoire d'origine du premier ordre (ses propres
+  nobles d'abord, puis tout noble visible) et ouvre une chaîne à chaque ordre
+  dont l'origine abrite un noble pas encore utilisé et que la chaîne en cours
+  ne mentionne pas ; les autres lignes prolongent la chaîne en cours. Le front
+  ajoute l'en-tête avant d'envoyer la saisie (simulation comme aperçu en
+  direct) et reporte les lignes d'erreur du serveur sur celles du texte tapé.
+  Une origine sans noble donne l'erreur « Aucun noble sur ce territoire ».
 - **Ordres adverses hypothétiques** : le joueur peut saisir d'autres ordres,
   y compris ceux dont la cible est une armée adverse, même format ; seuls les
   nobles que le joueur voit sont adressables. Une armée adverse sans ordre
@@ -73,11 +82,23 @@ Périmètre retenu : **vue privée du joueur + ordres adverses saisis à la main
   la résolution. Elles modélisent ce que les cartes ou les événements
   produiraient (armée ajoutée par une carte, noble qui surgit) et les bonus
   cachés :
-  - ajouter ou retirer un noble d'une armée ;
+  - ajouter ou retirer un noble d'une armée (le moteur ne crée pas de noble :
+    « ajouter » déplace un noble existant, désigné par son code, sur le
+    territoire ; « retirer » le déplace sur une case voisine sans armée) ;
   - ajouter ou retirer des troupes d'une armée ;
-  - ajouter un bonus ou un malus d'attaque, de soutien, sur une armée : une
+  - ajouter un bonus ou un malus d'attaque (appliqué à la force de l'armée
+    quand elle attaque) ou de soutien (appliqué à sa contribution quand elle
+    soutient), sur une armée : une
     valeur signée par armée, sans préciser pourquoi ni lequel. Cela représente
     un bonus caché sans le nommer.
+
+  - **cartes supposées** : `cards: [{ player?, kind, count }]` met `count`
+    cartes de `kind` (`slaughter`, `ambush`, `tunnel`, `reinforcement`,
+    `assassination` ou `revolt`, de 1 à 8 par entrée) dans la main de la
+    maison `player` (celle du joueur par défaut), sur la copie expurgée
+    seulement. La justice (elle suppose un assassinat passé caché) et les
+    calamités (tirées, jamais jouées) sont refusées (`422 invalid_hypothesis`).
+    La limite de main ne s'applique pas aux cartes supposées.
 
   Ces hypothèses sont saisies par le joueur : elles ne lisent jamais l'état
   caché. Elles servent aussi l'audit des règles (#922). Le moteur doit
@@ -91,8 +112,12 @@ saisie, la carte de la modale affiche l'état résolu et un petit rapport
 apparaît sous la carte. Un bouton « Recommencer » remet la carte à l'état de
 départ et recharge les ordres connus.
 
-- `report` : `TurnReportView` projeté, affiché par le composant de rapport
-  existant, en version compacte sous la carte.
+- `report` : `TurnReportView` projeté puis réduit au combat (`combatOnlyReport`) :
+  batailles, ordres des armées (hors transferts), mouvements, retraites et
+  destructions, nobles capturés ou déplacés, sacrifices et cartes de combat.
+  Économie, rumeurs, calamités, titres, élections et le reste de la saison sont
+  vides. Le composant de rapport existant l'affiche ; sans rien de tout cela,
+  la modale affiche seulement « Aucun combat ».
 - `state` : état projeté après résolution (`state.json`, comme
   `victory/simulate`), rendu par la carte SVG existante, zoomée sur la zone.
 - Erreurs et avertissements : même principe que la saisie habituelle. Un ordre
@@ -107,9 +132,11 @@ départ et recharge les ordres connus.
 `POST /api/games/{id}/combat/simulate`
 
 Corps : `chains` (joueur et armées adverses saisies, une chaîne par noble),
-`special`, `hypotheses` (par armée : `nobles` ajoutés / retirés, `troops`
+`special`, `cards`, `hypotheses` (par armée : `nobles` ajoutés / retirés, `troops`
 delta, `attackModifier`, `supportModifier`). Réponse : `errors`, `warnings`,
-`report`, `state`. `422` si la saisie est invalide au point de ne rien pouvoir
+`chains` (les lignes d'ordres de chaque chaîne saisie qui s'est exécutée, de
+toutes les maisons, avec leur `player` : la carte en dessine les flèches
+d'attaque et de soutien, y compris sur l'état résolu), `report`, `state`. `422` si la saisie est invalide au point de ne rien pouvoir
 résoudre, `403` pour un non-membre, `409` si la partie est terminée. Même
 limiteur de débit que `orders/preview` ; corps plafonné.
 
@@ -161,3 +188,12 @@ jalon.
   résoudre).
 - Monétisation (#920) : gratuit, limité par le limiteur de débit ; à évaluer
   avec les autres fonctionnalités de confort.
+- Avertissement `simulation_approximate` toujours présent, pour que sa
+  présence ne révèle rien. Les jets de peste et de révolte viennent de la
+  graine de la partie : la simulation prédit le jet réel.
+- Ordres spéciaux typés par maison : `special: [{ player?, text }]`, la maison
+  du joueur par défaut. Une ligne `P …` d'une autre maison suit les mêmes
+  contrôles qu'en jeu ; sans la carte en main (réelle pour le joueur,
+  supposée par `cards` sinon), la ligne est une erreur `card_missing` et ne
+  s'exécute pas, les autres ordres continuent. Les cartes supposées et les
+  lignes spéciales comptent dans les plafonds (16 cartes, 32 lignes).
