@@ -111,6 +111,7 @@ const englishMessages = {
   'chronicle.reports': 'Turn reports',
   'chronicle.tabHighlights': 'Chronicle',
   'chronicle.tabHouses': 'Houses',
+  'chronicle.tabCurves': 'Curves',
   'chronicle.loading': 'The scribes are copying the chronicle...',
   'chronicle.loadError': 'The chronicle could not be read.',
   'chronicle.retry': 'Try again',
@@ -127,34 +128,34 @@ const englishMessages = {
   'chronicle.board.fortunes': 'Fortunes of the houses',
   'chronicle.award.sword_of_honor.name': 'Sword of Honor',
   'chronicle.award.sword_of_honor.citation':
-    '{noble} of {house} led the armies to {value} victories, the last in {season} of year {year}.',
+    '{noble} of {house} led the armies to {value} victories, the last at {territory} against {opponents} ({when}).',
   'chronicle.award.sword_of_honor.citation_one':
-    '{noble} of {house} led the armies to {value} victory, in {season} of year {year}.',
+    '{noble} of {house} led the armies to {value} victory, at {territory} against {opponents} ({when}).',
   'chronicle.award.rising_star.name': 'Rising Star',
   'chronicle.award.rising_star.citation':
-    '{noble} of {house} won renown {value} turns after joining the court, in {season} of year {year}.',
+    '{noble} of {house} caught the eye of the court {value} turns after joining it: {feat}.',
   'chronicle.award.rising_star.citation_one':
-    '{noble} of {house} won renown {value} turn after joining the court, in {season} of year {year}.',
+    '{noble} of {house} caught the eye of the court {value} turn after joining it: {feat}.',
   'chronicle.award.last_breath.name': 'Last Breath',
   'chronicle.award.last_breath.citation':
-    '{noble} of {house} met the most remarkable end of the reign, in {season} of year {year}.',
+    '{noble} of {house} met the most remarkable end of the reign: {death} ({when}).',
   'chronicle.award.gallant.name': 'The Gallant',
   'chronicle.award.gallant.citation':
-    '{noble} of {house} was wed {value} times, the last in {season} of year {year}.',
+    '{noble} of {house} was wed {value} times, the last in {when}.',
   'chronicle.award.masked_lady.name': 'Masked Lady',
   'chronicle.award.masked_lady.citation':
-    '{noble} of {house} kept her dignity hidden for {value} turns, from {season} of year {year}.',
+    '{noble} of {house} carried the dignity of {dignity} in secret for {value} turns, from {when} {end}.',
   'chronicle.award.masked_lady.citation_one':
-    '{noble} of {house} kept her dignity hidden for {value} turn, from {season} of year {year}.',
+    '{noble} of {house} carried the dignity of {dignity} in secret for {value} turn, from {when} {end}.',
   'chronicle.award.field_of_mars.name': 'Field of Mars',
   'chronicle.award.field_of_mars.citation':
     'Blood was shed {value} times on the soil of {territory}, the last in {season} of year {year}.',
   'chronicle.award.land_of_plenty.name': 'Land of Plenty',
   'chronicle.award.land_of_plenty.citation':
-    'The fief of {territory} ({house}) yielded {value} R in rent, in {season} of year {year}.',
+    'The fief of {territory} ({house}) yielded {value} R of rent in all, the last paid in {when}.',
   'chronicle.award.wandering_banner.name': 'Wandering Banner',
   'chronicle.award.wandering_banner.citation':
-    '{territory} changed hands {value} times, the last in {season} of year {year}.',
+    '{territory} changed hands {value} times, the last in {when}{ending}.',
   'chronicle.award.unbreached_rampart.name': 'Unbreached Rampart',
   'chronicle.award.unbreached_rampart.citation':
     '{territory} withstood {value} assaults without ever falling, the last in {season} of year {year}.',
@@ -163,23 +164,105 @@ const englishMessages = {
     'The fief of {territory} ({house}) suffered calamities: {calamities}, changes of lord: {handovers}, turns of occupation: {occupied}, until {season} of year {year}.',
   'chronicle.award.phoenix.name': 'The Phoenix',
   'chronicle.award.phoenix.citation':
-    '{house} rose from {from} to {to} influence after the low of {season} of year {year}.',
+    '{house} rose from {from} influence at its low ({when}) to {to} at the end of the game.',
   'chronicle.award.wheel_of_fortune.name': 'Wheel of Fortune',
   'chronicle.award.wheel_of_fortune.citation':
-    '{house} fell from {from} to {to} influence after the height of {season} of year {year}.',
+    '{house} fell from {from} influence at its height ({when}) to {to} at the end of the game.',
   'chronicle.award.kingmaker.name': 'Kingmaker',
   'chronicle.award.kingmaker.citation':
-    '{house} cast {value} votes for the winning candidates of rival houses, the last in {season} of year {year}.',
+    '{house} backed the winning candidate of another house {value} times, the last in {when}.',
   'chronicle.award.kingmaker.citation_one':
-    '{house} cast {value} vote for the winning candidate of a rival house, in {season} of year {year}.',
+    '{house} backed the winning candidate of another house once, in {when}.',
+  'chronicle.award.gallant.name_female': 'The Gallant',
+  'chronicle.award.gallant.citation_female':
+    '{noble} of {house} was wed {value} times, the last in {when}.',
+  'chronicle.maskEnd.revealed': 'until it was unmasked in {when}',
+  'chronicle.maskEnd.death': 'until her death in {when}',
+  'chronicle.maskEnd.end_of_game': 'to the end of the game',
+  'chronicle.feat.victory': 'a victory at {territory} against {opponents} ({when})',
+  'chronicle.feat.title.conquest': '{title} won by conquest at {territory} ({when})',
+  'chronicle.feat.title.assignment': '{title} granted at {territory} ({when})',
+  'chronicle.feat.title.foundation': '{title} founded at {territory} ({when})',
+  'chronicle.feat.title.election': 'elected {title} ({when})',
+  'chronicle.feat.titleOf': 'the title of {title}',
+  'chronicle.feat.titleUnknown': 'a title',
+  'chronicle.office.king': 'king',
+  'chronicle.office.pope': 'pope',
+  'chronicle.office.bishop': 'bishop',
+  'chronicle.cause.assassination': 'assassination',
+  'chronicle.cause.sacrifice': 'sacrifice',
+  'chronicle.cause.slaughter': 'slaughter',
+  'chronicle.cause.execution': 'execution',
+  'chronicle.cause.famine': 'famine',
+  'chronicle.cause.revolt': 'revolt of the troop',
+  'chronicle.cause.martyr': 'martyrdom',
+  'chronicle.cause.natural': 'the plague',
+  'chronicle.deathPlace': ' at {territory}',
+  'chronicle.deathBy.assassination': ', ordered by house {house}',
+  'chronicle.deathBy.slaughter': ', ordered by house {house}',
+  'chronicle.deathBy.execution': ', on the sentence of house {house}',
+  'chronicle.events.summary': 'See the {count} feats',
+  'chronicle.events.summary_one': 'See the feat',
+  'chronicle.unions.summary': 'See the {count} marriages',
+  'chronicle.event.mode.attack': 'attack',
+  'chronicle.event.mode.defense': 'defence',
+  'chronicle.event.victory':
+    '{when}: victory at {territory} against {opponents} ({mode}).',
+  'chronicle.event.combat.winner':
+    '{when}: {houses} clash at {territory}; house {winner} wins ({mode}).',
+  'chronicle.event.combat.standoff':
+    '{when}: {houses} clash at {territory}; no one prevails.',
+  'chronicle.event.combat.holds':
+    '{when}: {houses} clash at {territory}; the defender holds.',
+  'chronicle.event.assault.winner':
+    '{when}: assault by {attackers}; house {winner} wins.',
+  'chronicle.event.assault.standoff': '{when}: assault by {attackers}; no one prevails.',
+  'chronicle.event.assault.holds': '{when}: assault by {attackers}; the defender holds.',
+  'chronicle.event.union': '{when}: wed to {spouse} ({house}); {end}.',
+  'chronicle.union.dissolved': 'dissolved in {until}',
+  'chronicle.union.death': 'ended by a death in {until}',
+  'chronicle.union.ongoing': 'still in force at the end of the game',
+  'chronicle.highlight.calamity.plague_houses':
+    'The plague ravages the lands near {territory}; houses hit: {houses}.',
+  'chronicle.highlight.calamity.bad_weather_houses':
+    'Foul weather batters the lands near {territory}; houses hit: {houses}.',
+  'chronicle.highlight.calamity.famine_houses':
+    'A bad harvest starves the lands near {territory}; houses hit: {houses}.',
+  'chronicle.highlight.death_cause': 'Death of {nobles} ({houses}): {cause}.',
+  'chronicle.banner.held': ', and it ends in the hands of {house}',
+  'chronicle.banner.free': ', and it ends without a master',
+  'chronicle.handovers.summary': 'See the {count} changes of hands',
+  'chronicle.ills.summary': 'See the {count} misfortunes',
+  'chronicle.elections.summary': 'See the {count} elections',
+  'chronicle.elections.summary_one': 'See the election',
+  'chronicle.handover.reason.army': 'by force of arms',
+  'chronicle.handover.reason.conquest': 'by conquest',
+  'chronicle.handover.reason.claim': 'by a claim',
+  'chronicle.handover.reason.crown': 'by the crown',
+  'chronicle.handover.reason.fief_transferred': 'by a transfer of the fief',
+  'chronicle.handover.reason.abandoned': 'abandoned',
+  'chronicle.event.handover': '{when}: {territory} passes from {from} to {to} ({how}).',
+  'chronicle.event.handover_from_free': '{when}: {territory} is taken by {to} ({how}).',
+  'chronicle.event.handover_to_free': '{when}: {territory} is lost by {from} ({how}).',
+  'chronicle.event.occupation': '{when}: {to} occupies {territory}, a land of {from}.',
+  'chronicle.event.calamity': '{when}: {calamity}',
+  'chronicle.event.election':
+    '{when}: election of the {office}{seat}, {candidate} of {winner} wins with {voices} voices from {house}.',
+  'chronicle.event.election_one':
+    '{when}: election of the {office}{seat}, {candidate} of {winner} wins with one voice from {house}.',
+  'chronicle.event.seat': ' at {territory}',
+  'chronicle.shield.none': 'No house',
+  'chronicle.shield.winner': '{house}, winner',
+  'chronicle.holders': 'Successive holders',
+  'chronicle.belligerents': 'Houses that fought here',
   'chronicle.timeline': 'Events of the reign',
   'chronicle.filterLabel': 'Filter the events',
   'chronicle.filterAll': 'All',
   'chronicle.noEvents': 'The chronicle records nothing of this kind.',
   'chronicle.highlight.marriage': 'Marriage: {nobles} ({houses}).',
   'chronicle.highlight.marriage_dissolved': 'Marriage dissolved: {nobles} ({houses}).',
-  'chronicle.highlight.election_none': 'An election ends without a winner.',
-  'chronicle.highlight.election': 'Election won by {nobles} ({houses}).',
+  'chronicle.highlight.election_none': 'The election of the {office} ends without a winner.',
+  'chronicle.highlight.election': 'Election of the {office}: {nobles} ({houses}) wins.',
   'chronicle.highlight.fief_conquered': 'The fief of {territory} passes to {houses}.',
   'chronicle.highlight.calamity.plague': 'The plague ravages the lands near {territory}.',
   'chronicle.highlight.calamity.bad_weather':
@@ -187,7 +270,11 @@ const englishMessages = {
   'chronicle.highlight.calamity.famine':
     'A bad harvest starves the lands near {territory}.',
   'chronicle.highlight.execution': 'Execution of {nobles} ({houses}).',
+  'chronicle.highlight.execution_trial': 'Execution of {nobles} ({houses}) after a trial.',
+  'chronicle.highlight.execution_justice': 'Execution of {nobles} ({houses}) by royal justice.',
   'chronicle.highlight.battle': 'Battle of {territory} ({houses}).',
+  'chronicle.highlight.battle_winner':
+    'Battle of {territory} ({houses}): victory of {winner}.',
   'chronicle.highlight.death': 'Death of {nobles} ({houses}).',
   'chronicle.highlight.elimination': 'The house of {houses} is no more.',
   'chronicle.highlight.fief_founded': 'A fief is founded at {territory} ({houses}).',
@@ -203,12 +290,12 @@ const englishMessages = {
   'chronicle.highlight.troop_loss.plague_one':
     'The plague takes one troop from {houses} near {territory}.',
   'chronicle.highlight.prosperity.founded': 'A new village is born at {territory}.',
-  'chronicle.highlight.prosperity.renovated':
-    'The ruined village of {territory} rises again.',
-  'chronicle.highlight.prosperity.leveled_up': 'The village of {territory} grows.',
-  'chronicle.highlight.prosperity.depot_upgraded':
-    'The depot of {territory} is enlarged.',
-  'chronicle.highlight.prosperity.mill_upgraded': 'The mill of {territory} is enlarged.',
+  'chronicle.highlight.tax.seigneurial':
+    '{houses} levies the seigneurial tax on the fief of {territory}.',
+  'chronicle.highlight.tax.tithe':
+    '{houses} collects the tithe of the bishopric of {territory}.',
+  'chronicle.highlight.tax.royal':
+    '{houses} levies the royal tax on the fief of {territory}.',
   'chronicle.highlight.troop_loss.sacrifice':
     '{houses} sacrifices {troops} troops at {territory}.',
   'chronicle.highlight.troop_loss.sacrifice_one':
@@ -234,6 +321,7 @@ const englishMessages = {
   'chronicle.kind.dignity': 'Dignities',
   'chronicle.kind.troop_loss': 'Troop losses',
   'chronicle.kind.prosperity': 'Prosperity',
+  'chronicle.kind.tax': 'Taxes',
   'chronicle.stats.title': 'Houses of the realm',
   'chronicle.stats.fiefsGained': 'Fiefs gained',
   'chronicle.stats.fiefsLost': 'Fiefs lost',
@@ -277,6 +365,7 @@ const englishMessages = {
   'chronicle.labels.moreFor_one': 'Show the other event of this turn',
   'chronicle.labels.tooltip': 'Events of the turn',
   'chronicle.labels.list': 'Events of the chart',
+  'chronicle.labels.hit': '(houses hit: {houses})',
   'chronicle.labels.category.fief_founded': 'Foundings',
   'chronicle.labels.category.hostage': 'Hostages',
   'chronicle.labels.category.marriage': 'Weddings',
@@ -288,7 +377,9 @@ const englishMessages = {
   'chronicle.labels.category.sacrifice': 'Sacrifices',
   'chronicle.labels.category.slaughter': 'Slaughters',
   'chronicle.labels.category.plague': 'Plague tolls',
-  'chronicle.labels.category.calamity': 'Calamities',
+  'chronicle.labels.category.bad_weather': 'Bad weather',
+  'chronicle.labels.category.bad_harvest': 'Bad harvest',
+  'chronicle.labels.category.tax': 'Taxes',
   'chronicle.labels.category.bishop': 'Bishops',
   'chronicle.labels.category.cardinal': 'Cardinals',
   'chronicle.labels.category.pope': 'Popes',
@@ -306,9 +397,11 @@ const englishMessages = {
   'chronicle.label.sacrifice': 'Sacrifice -{troops}',
   'chronicle.label.slaughter': 'Slaughter -{troops}',
   'chronicle.label.plague': 'Plague -{troops}',
-  'chronicle.label.calamity.plague': 'Plague',
-  'chronicle.label.calamity.bad_weather': 'Bad weather',
-  'chronicle.label.calamity.famine': 'Famine',
+  'chronicle.label.bad_weather': 'Bad weather',
+  'chronicle.label.bad_harvest': 'Bad harvest',
+  'chronicle.label.tax.seigneurial': 'Tax {territory}',
+  'chronicle.label.tax.tithe': 'Tithe {territory}',
+  'chronicle.label.tax.royal': 'Royal tax {territory}',
   'chronicle.label.bishop': 'Bishop {noble}',
   'chronicle.label.cardinal': 'Cardinal {noble}',
   'chronicle.label.pope': 'Pope {noble}',
@@ -2642,6 +2735,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'chronicle.reports': 'Rapports de tour',
   'chronicle.tabHighlights': 'Chronique',
   'chronicle.tabHouses': 'Maisons',
+  'chronicle.tabCurves': 'Courbes',
   'chronicle.loading': 'Les scribes recopient la chronique...',
   'chronicle.loadError': 'La chronique n’a pas pu être lue.',
   'chronicle.retry': 'Réessayer',
@@ -2658,34 +2752,34 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'chronicle.board.fortunes': 'Fortunes des maisons',
   'chronicle.award.sword_of_honor.name': 'Épée d’honneur',
   'chronicle.award.sword_of_honor.citation':
-    '{noble}, de la maison {house}, a mené les armées à {value} victoires (la dernière : {when}).',
+    '{noble}, de la maison {house}, a mené les armées à {value} victoires, la dernière à {territory} contre {opponents} ({when}).',
   'chronicle.award.sword_of_honor.citation_one':
-    '{noble}, de la maison {house}, a mené les armées à {value} victoire ({when}).',
+    '{noble}, de la maison {house}, a mené les armées à {value} victoire, à {territory} contre {opponents} ({when}).',
   'chronicle.award.rising_star.name': 'Étoile montante',
   'chronicle.award.rising_star.citation':
-    '{noble}, de la maison {house}, s’est illustré {value} tours après son entrée à la cour ({when}).',
+    '{noble}, de la maison {house}, s’est fait remarquer de la cour {value} tours après son entrée en ses murs : {feat}.',
   'chronicle.award.rising_star.citation_one':
-    '{noble}, de la maison {house}, s’est illustré {value} tour après son entrée à la cour ({when}).',
+    '{noble}, de la maison {house}, s’est fait remarquer de la cour {value} tour après son entrée en ses murs : {feat}.',
   'chronicle.award.last_breath.name': 'Dernier Souffle',
   'chronicle.award.last_breath.citation':
-    '{noble}, de la maison {house}, a connu la fin la plus remarquable du règne ({when}).',
+    '{noble}, de la maison {house}, a connu la fin la plus remarquable du règne : {death} ({when}).',
   'chronicle.award.gallant.name': 'Le Galant',
   'chronicle.award.gallant.citation':
     '{noble}, de la maison {house}, a été marié {value} fois (la dernière : {when}).',
   'chronicle.award.masked_lady.name': 'Dame au masque',
   'chronicle.award.masked_lady.citation':
-    '{noble}, de la maison {house}, a tenu sa dignité cachée pendant {value} tours (à partir de : {when}).',
+    '{noble}, de la maison {house}, a porté en secret la dignité de {dignity} pendant {value} tours (à partir de : {when} ; {end}).',
   'chronicle.award.masked_lady.citation_one':
-    '{noble}, de la maison {house}, a tenu sa dignité cachée pendant {value} tour (à partir de : {when}).',
+    '{noble}, de la maison {house}, a porté en secret la dignité de {dignity} pendant {value} tour (à partir de : {when} ; {end}).',
   'chronicle.award.field_of_mars.name': 'Champ de Mars',
   'chronicle.award.field_of_mars.citation':
     'Le sang a coulé {value} fois sur la terre de {territory} (la dernière fois : {when}).',
   'chronicle.award.land_of_plenty.name': 'Terre d’Abondance',
   'chronicle.award.land_of_plenty.citation':
-    'Le fief de {territory} ({house}) a rapporté {value} R de rente ({when}).',
+    'Le fief de {territory} ({house}) a rapporté {value} R de rente en tout (dernière rente versée : {when}).',
   'chronicle.award.wandering_banner.name': 'Bannière Errante',
   'chronicle.award.wandering_banner.citation':
-    '{territory} a changé de mains {value} fois (la dernière : {when}).',
+    '{territory} a changé de mains {value} fois (la dernière : {when}){ending}.',
   'chronicle.award.unbreached_rampart.name': 'Rempart Inviolé',
   'chronicle.award.unbreached_rampart.citation':
     '{territory} a résisté à {value} assauts sans jamais tomber (le dernier : {when}).',
@@ -2694,23 +2788,111 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Le fief de {territory} ({house}) a subi : calamités {calamities}, changements de seigneur {handovers}, tours d’occupation {occupied} (dernier fait : {when}).',
   'chronicle.award.phoenix.name': 'Le Phénix',
   'chronicle.award.phoenix.citation':
-    'La maison {house} est remontée de {from} à {to} d’influence après son point bas ({when}).',
+    'La maison {house} est remontée de {from} d’influence à son point bas ({when}) à {to} à la fin de la partie.',
   'chronicle.award.wheel_of_fortune.name': 'Roue de Fortune',
   'chronicle.award.wheel_of_fortune.citation':
-    'La maison {house} est tombée de {from} à {to} d’influence après son sommet ({when}).',
+    'La maison {house} est tombée de {from} d’influence à son sommet ({when}) à {to} à la fin de la partie.',
   'chronicle.award.kingmaker.name': 'Faiseuse de rois',
   'chronicle.award.kingmaker.citation':
-    'La maison {house} a donné {value} voix aux candidats victorieux d’autres maisons (la dernière : {when}).',
+    'La maison {house} a soutenu {value} fois le candidat victorieux d’une autre maison (la dernière : {when}).',
   'chronicle.award.kingmaker.citation_one':
-    'La maison {house} a donné {value} voix au candidat victorieux d’une autre maison ({when}).',
+    'La maison {house} a soutenu une fois le candidat victorieux d’une autre maison ({when}).',
+  'chronicle.award.gallant.name_female': 'La Galante',
+  'chronicle.award.gallant.citation_female':
+    '{noble}, de la maison {house}, a été mariée {value} fois (la dernière : {when}).',
+  'chronicle.maskEnd.revealed': 'jusqu’à son démasquage : {when}',
+  'chronicle.maskEnd.death': 'jusqu’à sa mort : {when}',
+  'chronicle.maskEnd.end_of_game': 'jusqu’à la fin de la partie',
+  'chronicle.feat.victory': 'une victoire à {territory} contre {opponents} ({when})',
+  'chronicle.feat.title.conquest': '{title} conquis à {territory} ({when})',
+  'chronicle.feat.title.assignment': '{title} octroyé à {territory} ({when})',
+  'chronicle.feat.title.foundation': '{title} fondé à {territory} ({when})',
+  'chronicle.feat.title.election': 'élu {title} ({when})',
+  'chronicle.feat.titleOf': 'le titre de {title}',
+  'chronicle.feat.titleUnknown': 'un titre',
+  'chronicle.office.king': 'roi',
+  'chronicle.office.pope': 'pape',
+  'chronicle.office.bishop': 'évêque',
+  'chronicle.cause.assassination': 'assassinat',
+  'chronicle.cause.sacrifice': 'sacrifice',
+  'chronicle.cause.slaughter': 'boucherie',
+  'chronicle.cause.execution': 'exécution',
+  'chronicle.cause.famine': 'famine',
+  'chronicle.cause.revolt': 'révolte de la troupe',
+  'chronicle.cause.martyr': 'martyre',
+  'chronicle.cause.natural': 'peste',
+  'chronicle.deathPlace': ' à {territory}',
+  'chronicle.deathBy.assassination': ', commandité par la maison {house}',
+  'chronicle.deathBy.slaughter': ', ordonnée par la maison {house}',
+  'chronicle.deathBy.execution': ', sur sentence de la maison {house}',
+  'chronicle.events.summary': 'Voir les {count} hauts faits',
+  'chronicle.events.summary_one': 'Voir le haut fait',
+  'chronicle.unions.summary': 'Voir les {count} unions',
+  'chronicle.event.mode.attack': 'assaut',
+  'chronicle.event.mode.defense': 'défense',
+  'chronicle.event.victory':
+    '{when} : victoire à {territory} contre {opponents} ({mode}).',
+  'chronicle.event.combat.winner':
+    '{when} : {houses} s’affrontent à {territory} ; victoire de la maison {winner} ({mode}).',
+  'chronicle.event.combat.standoff':
+    '{when} : {houses} s’affrontent à {territory} ; nul ne l’emporte.',
+  'chronicle.event.combat.holds':
+    '{when} : {houses} s’affrontent à {territory} ; le défenseur tient bon.',
+  'chronicle.event.assault.winner':
+    '{when} : assaut de {attackers} ; victoire de la maison {winner}.',
+  'chronicle.event.assault.standoff':
+    '{when} : assaut de {attackers} ; nul ne l’emporte.',
+  'chronicle.event.assault.holds':
+    '{when} : assaut de {attackers} ; le défenseur tient bon.',
+  'chronicle.event.union': '{when} : noces avec {spouse} (maison {house}) ; {end}.',
+  'chronicle.union.dissolved': 'union dissoute : {until}',
+  'chronicle.union.death': 'union rompue par un décès : {until}',
+  'chronicle.union.ongoing': 'union encore en vigueur à la fin de la partie',
+  'chronicle.highlight.calamity.plague_houses':
+    'La peste ravage les terres près de {territory} ; maisons touchées : {houses}.',
+  'chronicle.highlight.calamity.bad_weather_houses':
+    'Le mauvais temps accable les terres près de {territory} ; maisons touchées : {houses}.',
+  'chronicle.highlight.calamity.famine_houses':
+    'La mauvaise récolte affame les terres près de {territory} ; maisons touchées : {houses}.',
+  'chronicle.highlight.death_cause': 'Mort de {nobles} ({houses}) : {cause}.',
+  'chronicle.banner.held': ' ; elle finit aux mains de la maison {house}',
+  'chronicle.banner.free': ' ; elle finit sans maître',
+  'chronicle.handovers.summary': 'Voir les {count} changements de mains',
+  'chronicle.ills.summary': 'Voir les {count} infortunes',
+  'chronicle.elections.summary': 'Voir les {count} élections',
+  'chronicle.elections.summary_one': 'Voir l’élection',
+  'chronicle.handover.reason.army': 'par les armes',
+  'chronicle.handover.reason.conquest': 'par conquête',
+  'chronicle.handover.reason.claim': 'par prétention',
+  'chronicle.handover.reason.crown': 'par la couronne',
+  'chronicle.handover.reason.fief_transferred': 'par transfert du fief',
+  'chronicle.handover.reason.abandoned': 'abandon',
+  'chronicle.event.handover':
+    '{when} : {territory} passe de la maison {from} à la maison {to} ({how}).',
+  'chronicle.event.handover_from_free':
+    '{when} : {territory} est prise par la maison {to} ({how}).',
+  'chronicle.event.handover_to_free':
+    '{when} : {territory} est perdue par la maison {from} ({how}).',
+  'chronicle.event.occupation':
+    '{when} : la maison {to} occupe {territory}, terre de la maison {from}.',
+  'chronicle.event.calamity': '{when} : {calamity}',
+  'chronicle.event.election':
+    '{when} : élection du {office}{seat}, {candidate} (maison {winner}) l’emporte avec {voices} voix de la maison {house}.',
+  'chronicle.event.election_one':
+    '{when} : élection du {office}{seat}, {candidate} (maison {winner}) l’emporte avec une voix de la maison {house}.',
+  'chronicle.event.seat': ' à {territory}',
+  'chronicle.shield.none': 'Aucune maison',
+  'chronicle.shield.winner': '{house}, vainqueur',
+  'chronicle.holders': 'Détenteurs successifs',
+  'chronicle.belligerents': 'Maisons qui s’y sont battues',
   'chronicle.timeline': 'Faits du règne',
   'chronicle.filterLabel': 'Filtrer les faits',
   'chronicle.filterAll': 'Tous',
   'chronicle.noEvents': 'La chronique ne rapporte rien de tel.',
   'chronicle.highlight.marriage': 'Mariage : {nobles} ({houses}).',
   'chronicle.highlight.marriage_dissolved': 'Mariage dissous : {nobles} ({houses}).',
-  'chronicle.highlight.election_none': 'Une élection s’achève sans élu.',
-  'chronicle.highlight.election': 'Élection remportée par {nobles} ({houses}).',
+  'chronicle.highlight.election_none': 'L’élection du {office} s’achève sans élu.',
+  'chronicle.highlight.election': 'Élection du {office} : {nobles} ({houses}) l’emporte.',
   'chronicle.highlight.fief_conquered': 'Le fief de {territory} passe à {houses}.',
   'chronicle.highlight.calamity.plague':
     'La peste ravage les terres près de {territory}.',
@@ -2719,7 +2901,11 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'chronicle.highlight.calamity.famine':
     'La mauvaise récolte affame les terres près de {territory}.',
   'chronicle.highlight.execution': 'Exécution de {nobles} ({houses}).',
+  'chronicle.highlight.execution_trial': 'Exécution de {nobles} ({houses}) à l’issue d’un procès.',
+  'chronicle.highlight.execution_justice': 'Exécution de {nobles} ({houses}) par la justice du roi.',
   'chronicle.highlight.battle': 'Bataille de {territory} ({houses}).',
+  'chronicle.highlight.battle_winner':
+    'Bataille de {territory} ({houses}) : victoire de la maison {winner}.',
   'chronicle.highlight.death': 'Mort de {nobles} ({houses}).',
   'chronicle.highlight.elimination': 'La maison {houses} n’est plus.',
   'chronicle.highlight.fief_founded': 'Un fief est fondé à {territory} ({houses}).',
@@ -2736,11 +2922,11 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'chronicle.highlight.troop_loss.plague_one':
     'La peste emporte une troupe de {houses} près de {territory}.',
   'chronicle.highlight.prosperity.founded': 'Un nouveau village naît à {territory}.',
-  'chronicle.highlight.prosperity.renovated':
-    'Le village en ruine de {territory} se relève.',
-  'chronicle.highlight.prosperity.leveled_up': 'Le village de {territory} prospère.',
-  'chronicle.highlight.prosperity.depot_upgraded': 'Le dépôt de {territory} s’agrandit.',
-  'chronicle.highlight.prosperity.mill_upgraded': 'Le moulin de {territory} s’agrandit.',
+  'chronicle.highlight.tax.seigneurial':
+    '{houses} lève l’impôt seigneurial sur le fief de {territory}.',
+  'chronicle.highlight.tax.tithe': '{houses} perçoit la dîme de l’évêché de {territory}.',
+  'chronicle.highlight.tax.royal':
+    '{houses} lève l’impôt royal sur le fief de {territory}.',
   'chronicle.highlight.troop_loss.sacrifice':
     '{houses} sacrifie {troops} troupes à {territory}.',
   'chronicle.highlight.troop_loss.sacrifice_one':
@@ -2766,6 +2952,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'chronicle.kind.dignity': 'Dignités',
   'chronicle.kind.troop_loss': 'Pertes de troupes',
   'chronicle.kind.prosperity': 'Prospérité',
+  'chronicle.kind.tax': 'Impôts',
   'chronicle.stats.title': 'Maisons du royaume',
   'chronicle.stats.fiefsGained': 'Fiefs gagnés',
   'chronicle.stats.fiefsLost': 'Fiefs perdus',
@@ -2810,6 +2997,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'chronicle.labels.moreFor_one': 'Voir l’autre fait de ce tour',
   'chronicle.labels.tooltip': 'Faits du tour',
   'chronicle.labels.list': 'Faits du graphique',
+  'chronicle.labels.hit': '(maisons touchées : {houses})',
   'chronicle.labels.category.fief_founded': 'Fondations',
   'chronicle.labels.category.hostage': 'Otages',
   'chronicle.labels.category.marriage': 'Noces',
@@ -2821,7 +3009,9 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'chronicle.labels.category.sacrifice': 'Sacrifices',
   'chronicle.labels.category.slaughter': 'Boucheries',
   'chronicle.labels.category.plague': 'Ravages de la peste',
-  'chronicle.labels.category.calamity': 'Calamités',
+  'chronicle.labels.category.bad_weather': 'Mauvais temps',
+  'chronicle.labels.category.bad_harvest': 'Mauvaise récolte',
+  'chronicle.labels.category.tax': 'Impôts',
   'chronicle.labels.category.bishop': 'Évêques',
   'chronicle.labels.category.cardinal': 'Cardinaux',
   'chronicle.labels.category.pope': 'Papes',
@@ -2839,9 +3029,11 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'chronicle.label.sacrifice': 'Sacrifice -{troops}',
   'chronicle.label.slaughter': 'Boucherie -{troops}',
   'chronicle.label.plague': 'Peste -{troops}',
-  'chronicle.label.calamity.plague': 'Peste',
-  'chronicle.label.calamity.bad_weather': 'Intempéries',
-  'chronicle.label.calamity.famine': 'Famine',
+  'chronicle.label.bad_weather': 'Mauvais temps',
+  'chronicle.label.bad_harvest': 'Mauvaise récolte',
+  'chronicle.label.tax.seigneurial': 'Impôt {territory}',
+  'chronicle.label.tax.tithe': 'Dîme {territory}',
+  'chronicle.label.tax.royal': 'Impôt royal {territory}',
   'chronicle.label.bishop': 'Évêque {noble}',
   'chronicle.label.cardinal': 'Cardinal {noble}',
   'chronicle.label.pope': 'Pape {noble}',

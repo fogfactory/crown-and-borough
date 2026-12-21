@@ -12,12 +12,14 @@
 # resolves them, so the reports are the engine's own. Between two turns the
 # script only sets the scene (a church, extra nobles, cards, stocks, the ground
 # of the fiefs, the fields of the staged battles): fief foundations,
-# annexations and conquests, marriages (one dissolved, one remarriage), a bastard,
-# dignities, a claim, bishop, king and papal elections, a hostage, sacrifices and
-# slaughters, plague and famine, assassinations and the execution of a
-# commissioner, so that scores diverge and P1 wins and every kind of highlight and award
-# appears (the elimination of a house excepted). Set ENDGAME_VERBOSE=1 to see
-# what the engine refused along the way.
+# annexations and conquests, marriages (one dissolved, a head alliance, an
+# influence marriage), a bastard, dignities, a claim, bishop, king and papal
+# elections, hostages held and ceded, sacrifices and slaughters, plague and
+# famine, assassinations and the execution of a commissioner. The score of the
+# houses comes from titles, an influence marriage and hostages, and the allied
+# houses of P1 and P2 win together; a few villages are founded by prosperity and
+# every kind of highlight and award appears (the elimination of a house
+# excepted). Set ENDGAME_VERBOSE=1 to see what the engine refused along the way.
 #
 # --plain starts the production server instead and plays the default game of
 # ten years through the API: every free noble sends its army at the weakest
@@ -26,8 +28,8 @@
 #
 # PORT (default 8080) is the server port; SEED (default endgame-demo) picks the
 # map and so the story (the rich game is scripted for the default seed). The
-# script prints the highlights and awards the game gave. Stop the server with
-# the pid in tmp/demo-server.pid.
+# script prints the score of each house, the winners, the highlights and the
+# awards the game gave. Stop the server with the pid in tmp/demo-server.pid.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -39,7 +41,7 @@ for arg in "$@"; do
 	--skip-web) skip_web=1 ;;
 	--plain) plain=1 ;;
 	-h | --help)
-		sed -n '2,27p' "$0"
+		sed -n '2,31p' "$0"
 		exit 0
 		;;
 	*)
@@ -177,13 +179,20 @@ while plain:
         call("POST", f"/{game}/resolve", "P1")
 
 chronicle = call("GET", f"/{game}/chronicle", "P1")
-detail = call("GET", f"/{game}", "P1")
-scores = {player: score["total"] for player, score in detail.get("scores", {}).items()}
+state = call("GET", f"/{game}/state", "P1")
 print(f"game finished after {len(chronicle['turns'])} reports")
-if scores:
-    print("final scores:", scores, "winner:", detail.get("winner"))
-print("highlights:", dict(Counter(h["kind"] for h in chronicle["highlights"])))
+print("final scores (titles + alliance + hostages + ally = total):")
+for player, score in sorted(state.get("scores", {}).items()):
+    partner = state.get("victory", {}).get("players", {}).get(player, {}).get("partner")
+    print(
+        f"  {player}: {score['titles']} + {score['alliance']} + {score['hostages']} + {score['ally']} = {score['total']}"
+        + (f" (allied with {partner})" if partner else "")
+    )
+print("winners:", state.get("winners"), "minor winner:", state.get("minorWinner"))
+kinds = Counter(h["kind"] for h in chronicle["highlights"])
+print("highlights:", dict(kinds))
 print("calamities:", dict(Counter(h["data"]["cardKind"] for h in chronicle["highlights"] if h["kind"] == "calamity")))
+print("villages by prosperity:", dict(Counter(h["data"]["reason"] for h in chronicle["highlights"] if h["kind"] == "prosperity")))
 print("awards:", [a["kind"] for a in chronicle["awards"]])
 PY
 
