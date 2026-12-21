@@ -257,7 +257,7 @@ describe('ProjectedIncomeSummary', () => {
             religiousTitle: 'pope',
           },
         ],
-        bishoprics: [{ region: 'BRU', name: 'Bru', territories: ['BRU'] }],
+        bishoprics: [{ region: 'BRU', name: 'Bru', territories: ['BRU'], bishop: 'BIS' }],
       }
       render(
         <LanguageProvider initialLanguage="en">

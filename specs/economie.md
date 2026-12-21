@@ -207,7 +207,7 @@ ne peuvent pas entrer en conflit sur le même territoire le même tour.
 | Territoire occupé (revenu d'occupation) avec un noble de l'occupant, hors fief de l'occupant | `1` R, plus bonus de village → capitale de l'occupant | — |
 | Capitale du joueur hors fief, non occupée par l'adversaire | `1` R → capitale du joueur, sans noble | — |
 | Village de niveau `L` | `L` R (`village_production` par niveau) → son propre stock | — |
-| Moulin (niveau `N`) | `N` R (`mill_production` par niveau) → stock du village le plus proche à portée, sinon du château le plus proche à portée, de même allégeance ; sinon son propre stock | Dîme (carte Impôts jouée par un évêque ou un cardinal sur l'évêché, par le pape sur tous les évêchés) : `N` R → capitale du joueur qui a joué la dîme, au lieu du village ou château |
+| Moulin (niveau `N`) | `N` R (`mill_production` par niveau) → stock du village le plus proche à portée, sinon du château le plus proche à portée, de même allégeance ; sinon son propre stock | Dîme (carte Impôts jouée par un évêque ou un cardinal sur l'évêché, par le pape sur tous les évêchés constitués) : `N` R → capitale du joueur qui a joué la dîme, au lieu du village ou château |
 | Rente royale | 1 R par fief constitué, créé (non prélevé), → capitale du joueur du roi ; la reine reçoit la moitié arrondie au supérieur → capitale de son joueur | — ([politique.md](politique.md#rente)) |
 
 ## Production physique

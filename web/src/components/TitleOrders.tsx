@@ -16,7 +16,7 @@ import {
   RITUAL_LETTERS,
   shortCode,
 } from '@/lib/card-hand'
-import { parseDraftTaxLine } from '@/lib/projected-tax'
+import { constitutedBishoprics, parseDraftTaxLine } from '@/lib/projected-tax'
 import { royalIssuerOf } from '@/lib/royal'
 import { SEASON_LABEL_KEYS } from '@/lib/season'
 import { appendDraftLine, draftLines } from '@/lib/winter-draft'
@@ -148,12 +148,7 @@ function groupConnected(group: string[], edges: FiefEdge[]): boolean {
   return seen.size === inGroup.size
 }
 
-const MARRIAGE_BLOCKING_DIGNITIES: Dignity[] = [
-  'd_arc',
-  'abbess',
-  'herbalist',
-  'd_eon',
-]
+const MARRIAGE_BLOCKING_DIGNITIES: Dignity[] = ['d_arc', 'abbess', 'herbalist', 'd_eon']
 
 /**
  * Orders granted by the titles of the player (pope, bishop, astrologer,
@@ -1142,6 +1137,9 @@ function revoltOptions(
   t: Translate,
 ): OrderFieldOption[] {
   const targets = new Set(state.revoltTargets ?? [])
+  const constituted = new Set(
+    constitutedBishoprics(state).map((bishopric) => bishopric.region),
+  )
   for (const raw of draftLines(draft)) {
     const line = parseDraftTaxLine(raw)
     if (!line) continue
@@ -1160,6 +1158,7 @@ function revoltOptions(
         (noble) => noble.code === line.issuer && noble.religiousTitle === 'pope',
       )
     for (const region of regions) {
+      if (!constituted.has(region.seed)) continue
       if (papal || region.seed === line.target) {
         for (const code of region.territories) targets.add(code)
       }

@@ -101,8 +101,8 @@ describe('drafted tithes', () => {
     ],
     fiefs: [],
     bishoprics: [
-      { region: 'RRA', territories: ['T1', 'T2'] },
-      { region: 'RRB', territories: ['T3'] },
+      { region: 'RRA', territories: ['T1', 'T2'], bishop: 'BBA' },
+      { region: 'RRB', territories: ['T3'], bishop: 'BBB' },
     ],
     territories: [
       { id: 'T1', owner: 'P2', millProduction: 3 },

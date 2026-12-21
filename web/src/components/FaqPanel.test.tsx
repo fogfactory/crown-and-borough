@@ -18,29 +18,14 @@ describe('FaqPanel', () => {
         exact: true,
       }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Quel est l’effet des moulins/)).toBeInTheDocument()
     expect(
-      screen.getByText(/Une manœuvre est un déplacement pacifique/),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/Où va mon armée vaincue/)).toBeInTheDocument()
-    expect(screen.getByText(/Comment fonctionne un transfert/)).toBeInTheDocument()
-    expect(
-      screen.getByText(/Comment les cartes spéciales et les calamités/),
+      screen.getByText(/Où vont les troupes, les nobles et la chaîne/),
     ).toBeInTheDocument()
     expect(
-      screen.getByText(/Comment se calcule mon revenu territorial/),
+      screen.getByText(/Comment éviter qu’une armée battue soit détruite/),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Pourquoi le risque de famine affiché/)).toBeInTheDocument()
-    expect(screen.getByText(/Comment constituer un fief/)).toBeInTheDocument()
-    expect(
-      screen.getByText(/attribué automatiquement en fin d’hiver/),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(/Combien de temps dure le contrôle hors fief/),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/Comment fonctionne la carte Impôts/)).toBeInTheDocument()
-    expect(screen.getByText(/D’où viennent les nouveaux villages/)).toBeInTheDocument()
-    expect(container.querySelectorAll('details')).toHaveLength(26)
+    expect(screen.getByText(/Comment préparer une élection/)).toBeInTheDocument()
+    expect(container.querySelectorAll('details')).toHaveLength(13)
   })
 
   it('renders the English tactical FAQ', () => {
@@ -54,30 +39,13 @@ describe('FaqPanel', () => {
     expect(
       screen.getByText('Why gather armies before attacking?', { exact: true }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/How do mills affect production/)).toBeInTheDocument()
     expect(
-      screen.getByText(/A maneuver is peaceful strength-0 movement/),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/Where does my defeated army retreat/)).toBeInTheDocument()
-    expect(screen.getByText(/How does a resource transfer/)).toBeInTheDocument()
-    expect(
-      screen.getByText(/How do special cards and calamities apply/),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/How is my territory income calculated/)).toBeInTheDocument()
-    expect(
-      screen.getByText(/Why is the projected famine risk only an estimate/),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/How does founding a fief work/)).toBeInTheDocument()
-    expect(
-      screen.getByText(/assigned automatically at the end of winter/),
+      screen.getByText(/Where do the troops, nobles and chain go/),
     ).toBeInTheDocument()
     expect(
-      screen.getByText(/How long does control last outside a fief/),
+      screen.getByText(/How do I keep a beaten army from being destroyed/),
     ).toBeInTheDocument()
-    expect(screen.getByText(/How does the Tax card work/)).toBeInTheDocument()
-    expect(
-      screen.getByText(/Where do the new villages that appear on their own come from/),
-    ).toBeInTheDocument()
-    expect(container.querySelectorAll('details')).toHaveLength(26)
+    expect(screen.getByText(/How do I prepare an election/)).toBeInTheDocument()
+    expect(container.querySelectorAll('details')).toHaveLength(13)
   })
 })

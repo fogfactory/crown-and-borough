@@ -1,5 +1,5 @@
 import { royalIssuerOf } from '@/lib/royal'
-import type { PlayerId, StateData } from '@/types'
+import type { Bishopric, PlayerId, StateData } from '@/types'
 
 /** Effect of the tax cards drafted this turn on the viewer's projected income. */
 export interface DraftedTaxEffects {
@@ -89,9 +89,14 @@ export function draftedTaxEffects(
   return effects
 }
 
+/** Bishoprics that have a bishop: a vacant one cannot be tithed. */
+export function constitutedBishoprics(state: StateData): Bishopric[] {
+  return (state.bishoprics ?? []).filter((bishopric) => bishopric.bishop)
+}
+
 /**
- * Seeds of the bishoprics the drafted tithes cover: every bishopric for the
- * pope's untargeted tithe, the named one for a cardinal or a bishop. Only `P DI`
+ * Seeds of the bishoprics the drafted tithes cover: every constituted bishopric
+ * for the pope's untargeted tithe, the named one for a cardinal or a bishop. Only `P DI`
  * is a tithe; `P TX` is always a tax.
  */
 export function draftedTitheSeeds(
@@ -99,7 +104,7 @@ export function draftedTitheSeeds(
   playerId: PlayerId,
   specialDraft: string,
 ): Set<string> {
-  const bishoprics = state.bishoprics ?? []
+  const bishoprics = constitutedBishoprics(state)
   const seeds = new Set<string>()
   for (const raw of specialDraft.split('\n')) {
     const line = parseDraftTaxLine(raw)

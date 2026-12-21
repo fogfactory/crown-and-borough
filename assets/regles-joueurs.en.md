@@ -253,6 +253,11 @@ stays put, with "No Orders".
 > | Summer | `BOI A ATL`: it attacks ATL and enters it. | <span style="color:#b3261e">`BOI A ATL`: invalid, the army is not in BOI. The chain is dropped.</span> |
 > | Autumn | `P ATL`: it pillages ATL. | *No order: the army stays put.* |
 
+**Replacing a chain.** A new chain received by an army replaces the previous
+one at once. Each noble issues only one chain per season. If two chains target
+the same army in the same season, both are refused and the army keeps its old
+chain.
+
 **Loops.** A line in parentheses, `(…)`, is retried every season instead of
 breaking the chain, until the loop ends; the chain then moves on to the next
 order. How it ends depends on the order (last column of the table below).
@@ -473,7 +478,10 @@ reach. The castle of Bléclair alone feeds the army of Terrelongue (filled dots,
 loaf: 6 rations out of 14).*
 
 A thick line in a house's colour links two points of its grid. The treasury
-summary shows the projected famine risk.
+summary shows the projected famine risk. It is an estimate: it replays the
+end-of-turn supply with the orders as currently drafted, taking into account
+the announced calamity and the bonus cards already written, but not cards yet
+to come nor a last-minute transfer or maneuver. It is never shown in winter.
 
 ### Income and production
 
@@ -935,6 +943,8 @@ is neutral or controlled.
   the occupier can consume them. In a fief, it pays no rent. An occupied
   castle, village or depot joins the occupier's grid
   ([supply](#rules-supply-network)).
+- **A neutral revolt army** only occupies a territory: it never takes control
+  of it.
 - **Your capital** stays yours, even when empty.
 
 ---
@@ -1096,7 +1106,7 @@ orders below). Each way has its own cap, set by the number of players.
 
 - **Advantages**: 2 votes in bishop elections, and their vote alone gives the
   king's anointing. They vote in the conclave. They inquire, judge, and lay the
-  tithe on any bishopric.
+  tithe on any constituted bishopric (one that has a bishop).
 - **Constraints**: the same celibacy as a bishop, and no influence point.
 
 | Order | Description | Cost |
@@ -1105,14 +1115,14 @@ orders below). Each way has its own cap, set by the number of players.
 | `N C NNN [R]` | **Promote by bid**, in winter: `NNN` is one of your bishops. The bid `R` cannot be below the minimum price (which is the default). One bid per player and per winter, and a limited number of places: the highest bids take them and each winner pays their own bid; if equal bids contest the last place, they all fail at no cost. The title is conferred at the end of winter. | {{religion.cardinal_cost}} R min. |
 | `Q HHH NNN` | **Inquire**: the hidden dignity of `NNN` is revealed to all players. The inquiry also reveals, to you alone, the commissioner of an assassination. One inquiry per cardinal and per winter. | 1 to 5 R depending on the target's rank |
 | `J HHH NNN` | **Trial**: two distinct cardinals write the same order on the same target (one is not enough, even with the pope) and execute them. A cardinal carries only one trial per winter. Possible targets: an unmarried lady who carries a dignity, public or hidden (except the Abbess); an assassination commissioner; any other noble, but excommunicated beforehand by the pope. The king escapes it. | free |
-| `P DI HHH XXX` | **Tithe** on any bishopric. | a Tax card |
+| `P DI HHH XXX` | **Tithe** on any constituted bishopric. | a Tax card |
 
 ### <img src="/rules/icons/pope.webp" width="28" alt=""> The pope
 
 - **Advantages**: the papacy is worth **1 influence point**, and 3 votes in bishop
   elections. The pope excommunicates, dissolves marriages, inquires, and their
-  tithe applies to every bishopric (a bishop's, then a cardinal's, take
-  precedence over it).
+  tithe applies to every constituted bishopric (a bishop's, then a cardinal's,
+  take precedence over it).
 - **Constraints**: they cannot marry or be king. They cannot excommunicate
   themselves, and their death ends all their excommunications.
 
@@ -1121,7 +1131,7 @@ orders below). Each way has its own cap, set by the number of players.
 | `X E NNN` · `X L NNN` | **Excommunicate** the noble `NNN`, or **lift** their excommunication. The excommunicated noble neither votes nor stands as a candidate; a bishop or cardinal loses the title. One per winter, and one excommunicated noble at a time per opposing player. | free |
 | `X D NNN` | **Dissolve** a marriage, at a spouse's request: both players write the order, and the spouses are single again. | free |
 | `Q HHH NNN` | **Inquire** (see the cardinal). | 1 to 5 R |
-| `P DI HHH` | **Tithe** of every bishopric, with no target. | a Tax card |
+| `P DI HHH` | **Tithe** of every constituted bishopric, with no target. | a Tax card |
 
 ---
 
@@ -1210,10 +1220,10 @@ nobles die.
   as the rent of a fief that is not yours.
 - **Tithe** (`P DI HHH XXX`, or `P DI HHH` for the pope over every
   bishopric): diverts the bishopric's mill output to your capital. A bishop
-  can only tithe their own bishopric; a cardinal can tithe any bishopric,
-  even another player's, whatever the lord of the fief that contains it
+  can only tithe their own bishopric; a cardinal can tithe any constituted
+  bishopric, even another player's, whatever the lord of the fief that contains it
   says. However, if the bishopric's own bishop levies the tithe, they come
-  before the cardinals. A tithe is always written `DI`, never `TX`.
+  before the cardinals. A tithe is always written `DI`, never `TX`. A bishopric without a bishop cannot be tithed.
 
 Any tax makes the fief or bishopric eligible for Revolt for two seasons.
 
@@ -1743,7 +1753,11 @@ repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
   winter.
 - **Prosperity**: each foundation renovates a ruined village, otherwise
   founds a village on the nearest free territory, otherwise turns a depot
-  into a village, otherwise raises a village one level.
+  into a village, otherwise raises a village one level. Foundations start from
+  the territories that lost the most; the search looks first inside a fief of
+  the origin territory's controller, then in their land, then anywhere. The
+  village belongs to whoever controls its territory, not necessarily the player
+  whose loss triggered it.
 
 ### Ruins and capitals
 
@@ -1761,14 +1775,20 @@ repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
 - **Claims**: an heir carries only one claim, and a bastard cannot be an heir.
   Claims stack, ranked by age. A claim on a usurper has no effect on that fief;
   a claim on the exile applies at the exile's death: the heir becomes the new
-  exile. Without a fief or a living heir, claims lapse.
+  exile. Without a fief or a living heir, claims lapse. When the holder of an
+  ordinary fief dies, the heir becomes the holder if the capital has no army,
+  holds an army without a free noble, or holds an army of the heir's own house.
 <a id="rules-usurpation"></a>
 
 - **Usurpation**: it only lasts while both the usurper and the exile live. If the
   usurper dies, the exile recovers the title and the fief returns to its owner.
   If the exile dies, the usurper becomes the official holder, unless a claim
   targets the exile. If both belong to the same player, retaking the capital
-  changes nothing: only the death of one of them, or `T D`, settles it.
+  changes nothing: only the death of one of them, or `T D`, settles it. If a third player
+  conquers a usurped fief, the usurper loses everything and the original exile
+  stays exiled. If both die together, the fief is vacant and keeps its owner,
+  with no claim served; deaths settled at different moments apply one after the
+  other.
 - **Bastard**: they only receive a new fief if they are the last of your
   line. A bastard card played on an heir cancels their Claim.
 - **Dignities**: their bonuses are suspended in the dungeon. A hostage lady

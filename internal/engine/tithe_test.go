@@ -30,7 +30,8 @@ func titheState(t *testing.T) *models.GameState {
 	addAnchorArmy(t, state, "A3", "P3", "MIL")
 	addNoble(state, "N1", "AAA", "P1", "PCP")
 	addNoble(state, "N2", "BBB", "P2", "QCP")
-	state.Bishops = []models.Bishop{{Region: "PCP", Noble: "N1"}, {Region: "QCP", Noble: "N2"}}
+	addNoble(state, "N3", "CCC", "P3", "MIL")
+	state.Bishops = []models.Bishop{{Region: "PCP", Noble: "N1"}, {Region: "QCP", Noble: "N2"}, {Region: "MIL", Noble: "N3"}}
 	state.Cardinals = []models.NobleID{"N1", "N2"}
 	state.SpecialDeck = &models.SpecialDeck{
 		Cards: []models.SpecialCard{
@@ -166,6 +167,29 @@ func TestPopeTitheCoversEveryBishopric(t *testing.T) {
 	}
 	if got := supplyProduction(resolution.Events, "PCP"); got != 3 {
 		t.Errorf("pope capital production = %d, want the mill's 3 R from an untargeted tithe", got)
+	}
+}
+
+func TestCardinalCannotTitheAVacantBishopric(t *testing.T) {
+	state := titheState(t)
+	state.Bishops = []models.Bishop{{Region: "PCP", Noble: "N1"}, {Region: "QCP", Noble: "N2"}}
+	_, err := ResolveWithDeckOrders(state, testBalance(), map[models.PlayerID][]models.DeckOrder{"P1": tithe("N1", "MIL")})
+	if err == nil || !strings.Contains(err.Error(), "tithe_requires_constituted_bishopric") {
+		t.Fatalf("err = %v, want tithe_requires_constituted_bishopric for a bishopric without a bishop", err)
+	}
+}
+
+func TestPopeTitheSkipsVacantBishoprics(t *testing.T) {
+	state := titheState(t)
+	pope := models.NobleID("N1")
+	state.Pope = &pope
+	state.Bishops = []models.Bishop{{Region: "PCP", Noble: "N1"}, {Region: "QCP", Noble: "N2"}}
+	resolution, err := ResolveWithDeckOrders(state, testBalance(), map[models.PlayerID][]models.DeckOrder{"P1": tithe("N1", "")})
+	if err != nil {
+		t.Fatalf("ResolveWithDeckOrders: %v", err)
+	}
+	if got := supplyProduction(resolution.Events, "PCP"); got == 3 {
+		t.Errorf("pope capital production = %d, the vacant bishopric's mill must not be tithed", got)
 	}
 }
 

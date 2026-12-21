@@ -370,7 +370,7 @@ de l'impôt :
 - émetteur **roi** et cible la capitale de n'importe quel fief constitué :
   **taxe royale** (voir ci-dessous) ;
 - émetteur **évêque ou cardinal** et cible un évêché, ou émetteur **pape** sans
-  cible (tous les évêchés) : **dîme** (voir
+  cible (tous les évêchés constitués) : **dîme** (voir
   [religieux.md § Dîme](religieux.md#dîme)).
 
 `XXX` est donc, par exception à la règle « `TER` est le village seed d'une

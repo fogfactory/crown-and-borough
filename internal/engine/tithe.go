@@ -43,22 +43,36 @@ func (ctx *resolutionContext) titheTier(nobleID models.NobleID, regionSeed model
 }
 
 // isPapalTithe reports whether the tithe is the pope's: it has no target, and
-// covers every bishopric (religieux.md "Dîme").
+// covers every constituted bishopric (religieux.md "Dîme").
 func (ctx *resolutionContext) isPapalTithe(order models.DeckOrder) bool {
 	return ctx.isTitheOrder(order) && ctx.state.IsPope(order.TargetNobleID)
 }
 
 // titheSeeds lists the bishoprics a tithe order covers: every one for the
-// pope, the targeted one for anyone else.
+// pope (the constituted ones), the targeted one for anyone else.
 func (ctx *resolutionContext) titheSeeds(order models.DeckOrder) []models.TerritoryID {
 	if !ctx.isPapalTithe(order) {
 		return []models.TerritoryID{order.TargetTerritoryID}
 	}
 	seeds := make([]models.TerritoryID, 0, len(ctx.state.Regions))
 	for _, region := range ctx.state.Regions {
-		seeds = append(seeds, region.Seed)
+		if _, constituted := ctx.state.BishopOf(region.ID); constituted {
+			seeds = append(seeds, region.Seed)
+		}
 	}
 	return seeds
+}
+
+// isConstitutedBishopric reports whether regionSeed is the seed of a bishopric
+// that has a bishop: a vacant one cannot be tithed.
+func (ctx *resolutionContext) isConstitutedBishopric(regionSeed models.TerritoryID) bool {
+	for _, region := range ctx.state.Regions {
+		if region.Seed == regionSeed {
+			_, constituted := ctx.state.BishopOf(region.ID)
+			return constituted
+		}
+	}
+	return false
 }
 
 // titheRejection returns why the order cannot be played as a tithe, or "".
@@ -78,6 +92,9 @@ func titheRejection(ctx *resolutionContext, playerID models.PlayerID, order mode
 	}
 	if !ctx.isRegionSeed(order.TargetTerritoryID) {
 		return false, "tithe_requires_bishopric"
+	}
+	if !ctx.isConstitutedBishopric(order.TargetTerritoryID) {
+		return false, "tithe_requires_constituted_bishopric"
 	}
 	switch ctx.state.VotingReligiousTitle(issuer.ID) {
 	case models.ReligiousTitleNone:
