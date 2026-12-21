@@ -742,8 +742,9 @@ Les règles de combat sont les suivantes :
   Une armée réduite à zéro disparaît : son noble est capturé par l'armée
   attaquée si elle tient sa case et porte un noble, et meurt sinon. Sans noble
   libre, la mise est refusée (`sacrifice_no_noble`) ;
-- la force d'un soutien est la taille de l'armée soutenante, augmentée de `+1`
-  si elle est commandée par un noble ;
+- la force d'un soutien est la taille de l'armée soutenante, sans aucun bonus
+  de noble (ni commandement `+1` ni dignité D'Arc) : le bonus ne vaut qu'en
+  attaque ou en défense de l'armée commandée ;
 - la défense d'une armée inclut le même bonus de commandement de `+1`, en plus
   du bonus fixe d'un château le cas échéant ;
 - une attaque coupe un soutien si elle vise l'armée soutenante, vient d'un

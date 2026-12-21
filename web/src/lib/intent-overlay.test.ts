@@ -770,31 +770,9 @@ describe('buildIntentions', () => {
         HUG: 'HUG\nART S BOR',
       })[0].segments[0]
 
-    it('values a support as the army size plus one for its noble', () => {
-      expect(offensive().offensive?.value).toBe(5)
-      expect(defensive().defensive?.value).toBe(5)
-    })
-
-    it('omits the noble bonus when no free noble of the owner stands with the army', () => {
-      const away = supportState()
-      away.nobles = away.nobles.map((noble) => ({ ...noble, location: 'BOR' }))
-      const [intention] = buildIntentions(supportMap, away, 'P1', {
-        HUG: 'HUG\nART S BOR',
-      })
-      expect(intention.segments[0].defensive?.value).toBe(4)
-    })
-
-    it('omits the noble bonus when the army is famished', () => {
-      const famished = supportState()
-      famished.territories = famished.territories.map((territory) =>
-        territory.id === 'ART' && territory.army
-          ? { ...territory, army: { ...territory.army, starving: true } }
-          : territory,
-      )
-      const [intention] = buildIntentions(supportMap, famished, 'P1', {
-        HUG: 'HUG\nART S BOR',
-      })
-      expect(intention.segments[0].defensive?.value).toBe(4)
+    it('values a support as the army size, without the noble bonus', () => {
+      expect(offensive().offensive?.value).toBe(4)
+      expect(defensive().defensive?.value).toBe(4)
     })
 
     it('draws a known chain of another player only when asked, in that player colour', () => {
@@ -933,7 +911,7 @@ describe('buildIntentions', () => {
         expect(draw()[0].segments[0].offensive).toMatchObject({
           supported: 'SUP',
           destination: 'DST',
-          value: 4,
+          value: 3,
         })
       })
 
