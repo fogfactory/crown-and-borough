@@ -433,7 +433,7 @@ func TestSimulateCombatUncommandedArmyHasNoBonusNorStake(t *testing.T) {
 	}
 }
 
-func TestSimulateCombatHypotheticalNobleCommandsTheSupport(t *testing.T) {
+func TestSimulateCombatHypotheticalNobleAddsNothingToTheSupport(t *testing.T) {
 	simulation, err := SimulateCombat(supportBoard(t), testBalance(), "P1", CombatSimulationInput{
 		Orders: OrdersInput{Chains: []ChainSubmission{
 			{ByArmy: true, Text: "TAA A TCC"},
@@ -444,8 +444,8 @@ func TestSimulateCombatHypotheticalNobleCommandsTheSupport(t *testing.T) {
 	if err != nil || !simulation.Resolved || len(simulation.Errors) != 0 {
 		t.Fatalf("SimulateCombat = %v, %+v", err, simulation.Errors)
 	}
-	if forces := forcesOf(t, simulation.Report); forces["P1"] != 6 || forces["P2"] != 4 {
-		t.Errorf("forces = %v, want P1 6 (support of 1 troop and a noble) against P2 4", forces)
+	if forces := forcesOf(t, simulation.Report); forces["P1"] != 5 || forces["P2"] != 4 {
+		t.Errorf("forces = %v, want P1 5 (a support lends its troops only, whatever noble stands with it) against P2 4", forces)
 	}
 }
 
