@@ -504,7 +504,6 @@ function makeIntention(
   source: IntentionSource,
   nobleCode?: string,
   color?: string,
-  commanded = false,
 ): Intention | null {
   const position = order.position
   const from = territoryCentroid(map, position)
@@ -551,7 +550,7 @@ function makeIntention(
       }
     }
     case 'support': {
-      const supportValue = territoryState.size + (commanded ? 1 : 0)
+      const supportValue = territoryState.size
       const supported = order.targets?.[0]
       const destination = order.targets?.[1]
       if (!supported || !known(map, supported)) return null
@@ -703,7 +702,6 @@ function appendChainIntentions(
   source: IntentionSource,
   nobleCode?: string,
   color?: string,
-  commanded = false,
 ): void {
   let loopPending = false
   for (let orderIndex = startIndex; orderIndex < orders.length; orderIndex += 1) {
@@ -717,30 +715,10 @@ function appendChainIntentions(
       source,
       nobleCode,
       color,
-      commanded,
     )
     if (intention) intentions.push(intention)
     if (order.liaison === 'loop') loopPending = true
   }
-}
-
-/**
- * The command bonus applies only when a free noble of the owner stands with
- * the army and it is not famished: a mirror of the engine's `nobleCommandBonus`.
- */
-function isCommanded(
-  state: StateData,
-  army: { owner: PlayerId; starving?: boolean },
-  territory: string,
-): boolean {
-  // A famished army gets no command bonus (engine `nobleCommandBonus`).
-  if (army.starving) return false
-  return state.nobles.some(
-    (noble) =>
-      noble.owner === army.owner &&
-      noble.status === 'free' &&
-      noble.location === territory,
-  )
 }
 
 /** The sum of the defensive supports each territory receives. */
@@ -801,7 +779,6 @@ export function buildIntentions(
           ? (state.players.find((candidate) => candidate.id === army.owner)?.color ??
               options.color)
           : options.color,
-        isCommanded(state, army, territoryState.id),
       )
     }
   }
@@ -832,7 +809,6 @@ export function buildIntentions(
         options.source ?? 'draft',
         nobleCode,
         options.color,
-        isCommanded(state, territoryState.army, territoryState.id),
       )
     }
   }

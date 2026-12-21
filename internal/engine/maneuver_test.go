@@ -558,7 +558,7 @@ func TestManeuverLeavingEntirelyStillReceivesDefensiveSupport(t *testing.T) {
 		}, []models.Army{
 			{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 3},
 			{ID: "A2", OwnerID: "P2", TerritoryID: "DDD", Size: 1},
-			{ID: "A3", OwnerID: "P1", TerritoryID: "CCC", Size: 1},
+			{ID: "A3", OwnerID: "P1", TerritoryID: "CCC", Size: 2},
 		})
 		addNoble(state, "N1", "ONE", "P1", "AAA")
 		addNoble(state, "N2", "TWO", "P2", "DDD")
@@ -570,7 +570,7 @@ func TestManeuverLeavingEntirelyStillReceivesDefensiveSupport(t *testing.T) {
 		}
 		return resolveManeuverState(t, state)
 	}
-	// Supported (force 1 + 1 noble = 2 against the attacker's 1 + 1 = 2): the
+	// Supported (support 2, the noble bonus not counting, against the attacker's 1 + 1 = 2): the
 	// attack is stopped and the army redeploys to BBB.
 	held := build(t, true)
 	if army := armyAt(&held, "AAA"); army != nil {

@@ -133,7 +133,8 @@ pas de sonder les dignités cachées des autres joueurs.
 #### D'Arc
 
 Passif : `+1` à la force de toute armée qu'elle commande, cumulable avec le
-bonus de commandement noble de `+1` (soit `+2` au total). Aucun ordre
+bonus de commandement noble de `+1` (soit `+2` au total), en attaque et en
+défense seulement : elle n'ajoute rien à la force d'un soutien. Aucun ordre
 réservé. Son nom d'Arc remplace le nom de famille de la dame dans ses titres
 habituels (« Dame Mahaut d'Arc », « Baronne Mahaut d'Arc »).
 
