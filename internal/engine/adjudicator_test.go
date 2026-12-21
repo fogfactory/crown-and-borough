@@ -71,7 +71,7 @@ func TestResolveTiedHelpAgainstOwnArmyIsApplied(t *testing.T) {
 			territory("TGG", "TGG", "TAA", "TFF"),
 		},
 		[]models.Army{
-			{ID: "A1", OwnerID: "P3", TerritoryID: "TAA", Size: 1},
+			{ID: "A1", OwnerID: "P3", TerritoryID: "TAA", Size: 2},
 			{ID: "A2", OwnerID: "P1", TerritoryID: "TFF", Size: 1},
 			{ID: "A3", OwnerID: "P3", TerritoryID: "TGG", Size: 2},
 		},

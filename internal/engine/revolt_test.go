@@ -512,7 +512,7 @@ func TestRevoltsSharingAFallbackDestroyBothHoldersOfDifferentOwners(t *testing.T
 }
 
 // revoltBattleState: P2's army A2 on BBB, P2's army A3 on DDD attacking P1's
-// army A1 on CCC with A2's support (its own 2 plus the noble bonus, tied with the defense of 3 without the support), and a
+// army A1 on CCC with A2's support (worth its size, the noble bonus not counting in a support), and a
 // revolt of 3 on BBB played by P1.
 func revoltBattleState(t *testing.T, a2Order models.Order) *models.GameState {
 	t.Helper()

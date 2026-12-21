@@ -313,8 +313,8 @@ Leur force s'ajoute à celle de l'armée soutenue.
 > avec l'armée de 2 troupes de Bléfort (`BFL S GFO - TPR`) ; vert, un autre
 > joueur, soutient la défense bleue avec l'armée de 2 troupes de Préal
 > (`PRA S TPR`). Un noble accompagne chacune des armées de Grangefort, Bléfort
-> et Préal ; Terrepierre n'en a pas. Chaque soutien vaut 2 troupes + 1 de
-> noble = `+3`.
+> et Préal ; Terrepierre n'en a pas. Chaque soutien vaut
+> la taille de son armée, soit `+2` : le noble d'une armée soutenante n'ajoute rien.
 
 ![Deux attaques à égalité sur Terrepierre, tracées sur la carte](/rules/fr/combat-tie.webp)
 
@@ -358,7 +358,7 @@ La **force** d'une armée, en attaque comme en défense, est la somme de :
 
 - sa taille en troupes ;
 - **+{{noble_command_bonus}}** si un noble libre de la maison l'accompagne ;
-- la taille de chaque armée qui la soutient (bonus de noble compris) ;
+- la taille de chaque armée qui la soutient (sans son bonus de noble : le noble d'une armée soutenante n'ajoute rien) ;
 - en attaque seulement, les troupes [sacrifiées](#rules-sacrifice) ;
 - en défense seulement, **+{{castle_defense_bonus}}** avec un château ou un
   village fortifié actif, **+{{city_defense_bonus}}** avec une cité (le
@@ -370,12 +370,12 @@ La plus forte l'emporte si elle est seule en tête. En cas d'égalité, **avanta
 sa case.
 
 > **Exemple (victoire de l'attaque).** À Grangefort, l'attaque pèse 2 troupes,
-> plus 1 de noble, plus 3 de soutien : **6**. À Terrepierre, la défense pèse
-> 2 troupes, plus 3 de soutien : **5**. L'attaque l'emporte : l'armée de
+> plus 1 de noble, plus 2 de soutien : **5**. À Terrepierre, la défense pèse
+> 2 troupes, plus 2 de soutien : **4**. L'attaque l'emporte : l'armée de
 > Terrepierre est délogée et l'armée de Grangefort y entre.
 
-> **Exemple (égalité).** Si le noble de Bléfort est absent, son soutien ne
-> vaut plus que `+2` et l'attaque pèse 5, comme la défense : avantage à la
+> **Exemple (égalité).** Si le noble de Grangefort est absent, l'attaque
+> ne pèse plus que 4, comme la défense : avantage à la
 > défense, l'armée de Grangefort reste sur place.
 
 
@@ -402,10 +402,10 @@ son attaque (`GFO A TPR 2`), au plus la taille de l'armée.
   attaquée si elle tient sa case et porte un noble ; sinon il meurt.
 
 > **Exemple.** Sans le soutien de Bléfort, l'attaque de Grangefort ne pèse que
-> 2 troupes + 1 de noble = 3, contre 5. Avec `GFO A TPR 2`, elle pèse 5, à
-> égalité avec la défense : elle échoue, les 2 troupes sacrifiées sont perdues et
-> l'armée disparaît. Terrepierre n'ayant pas de noble pour le capturer, le noble
-> de Grangefort meurt.
+> 2 troupes + 1 de noble = 3, contre 4. Avec `GFO A TPR 1`, elle pèse 4, à
+> égalité avec la défense : elle échoue et la troupe sacrifiée est perdue.
+> Avec `GFO A TPR 2`, elle pèse 5 et l'emporte, mais elle perd les 2 troupes
+> sacrifiées, car il les lui fallait : l'armée disparaît.
 
 ### Battre en retraite
 
@@ -858,7 +858,7 @@ d'influence : elle vaut par ses effets, de deux sortes :
 
 | Dignité | Code | Mariage | Effet |
 |---|---|---|---|
-| D'Arc | `ARC` | Bloquée | +1 de force à l'armée qu'elle commande. |
+| D'Arc | `ARC` | Bloquée | +1 de force à l'armée qu'elle commande, en attaque ou en défense (pas en soutien). |
 | Châtelaine | `CTL` | Libre | Dans un château, après chaque résolution, révèle la chaîne en cours de chaque armée sur les fiefs du propriétaire du château ; la chaîne reste connue et est rafraîchie chaque tour jusqu'à ce qu'elle soit obsolète ; une chaîne qui se termine pendant la résolution est connue pour ce tour. |
 | Abbesse | `ABB` | Bloquée | Liée à une région : révèle les chaînes émises dans cette région. |
 | Herboriste | `HRB` | Bloquée | Protège de la peste sa case et ses voisines ; son armée mange 2 rations de moins. |

@@ -302,7 +302,7 @@ Their strength adds to that of the army they support.
 > Bléfort (`BFL S GFO - TPR`); green, another player, supports the blue defense
 > with the 2-troop army of Préal (`PRA S TPR`). A noble accompanies each of the
 > armies of Grangefort, Bléfort and Préal; Terrepierre has none. Each support is
-> worth 2 troops + 1 for the noble = `+3`.
+> worth the size of its army, `+2`: the noble of a supporting army adds nothing.
 
 <a id="rules-borders"></a>
 
@@ -336,7 +336,7 @@ The **strength** of an army, attacking or defending, is the sum of:
 
 - its size in troops;
 - **+{{noble_command_bonus}}** if one of your free nobles accompanies it;
-- the size of each army supporting it (noble bonus included);
+- the size of each army supporting it (without its noble bonus: the noble of a supporting army adds nothing);
 - in attack only, the troops [sacrificed](#rules-sacrifice);
 - in defense only, **+{{castle_defense_bonus}}** with an active castle or
   fortified village, **+{{city_defense_bonus}}** with a city (the castle of a
@@ -347,12 +347,12 @@ edge**: the attacking army stays where it is. The beaten army is
 **dislodged**: it retreats (see below) and the attacker enters its territory.
 
 > **Example (the attack wins).** At Grangefort, the attack weighs 2 troops,
-> plus 1 for the noble, plus 3 of support: **6**. At Terrepierre, the defense
-> weighs 2 troops, plus 3 of support: **5**. The attack wins: the army of
+> plus 1 for the noble, plus 2 of support: **5**. At Terrepierre, the defense
+> weighs 2 troops, plus 2 of support: **4**. The attack wins: the army of
 > Terrepierre is dislodged and the army of Grangefort enters.
 
-> **Example (tie).** If the noble of Bléfort is absent, its support is only
-> worth `+2` and the attack weighs 5, like the defense: the defense has the
+> **Example (tie).** If the noble of Grangefort is absent, the attack
+> only weighs 4, like the defense: the defense has the
 > edge and the army of Grangefort stays where it is.
 
 ![Two tied attacks on Terrepierre, drawn on the map](/rules/en/combat-tie.webp)
@@ -387,10 +387,10 @@ An army led by a free noble can **wager** `n` more troops on its attack
   attacked army if it holds its territory and has a noble; otherwise they die.
 
 > **Example.** Without the support of Bléfort, the attack from Grangefort only
-> weighs 2 troops + 1 for the noble = 3, against 5. With `GFO A TPR 2`, it
-> weighs 5, tied with the defense: it fails, the 2 sacrificed troops are lost and
-> the army disappears. Terrepierre having no noble to capture them, the noble of
-> Grangefort dies.
+> weighs 2 troops + 1 for the noble = 3, against 4. With `GFO A TPR 1`, it
+> weighs 4, tied with the defense: it fails and the sacrificed troop is lost.
+> With `GFO A TPR 2`, it weighs 5 and wins, but it loses the 2 sacrificed
+> troops, since it needed them: the army disappears.
 
 ### Retreating
 
@@ -829,7 +829,7 @@ kinds:
 
 | Dignity | Code | Marriage | Effect |
 |---|---|---|---|
-| D'Arc | `ARC` | Blocked | +1 strength to the army she commands. |
+| D'Arc | `ARC` | Blocked | +1 strength to the army she commands, attacking or defending (not supporting). |
 | Castellan | `CTL` | Free | In a castle, after each resolution, reveals the current chain of every army on the fiefs of the castle's owner; the chain stays known and is refreshed each turn until it is obsolete; a chain that ends during the resolution is known for that turn. |
 | Abbess | `ABB` | Blocked | Tied to a region: reveals the chains issued there. |
 | Herbalist | `HRB` | Blocked | Shields her territory and its neighbors from plague; her army eats 2 rations less. |
