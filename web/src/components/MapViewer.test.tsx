@@ -1809,15 +1809,15 @@ describe('MapViewer intentions overlay', () => {
     const support = overlay?.querySelector('[data-intent-defensive-support="BRU"]')
 
     expect(support).toBeInTheDocument()
-    // The link ends in one shield carrying the value (3 troops and the noble).
-    const shield = support?.querySelector('[data-intent-support-value="4"]')
-    expect(shield).toHaveTextContent('+4')
+    // The link ends in one shield carrying the value (3 troops, no noble bonus).
+    const shield = support?.querySelector('[data-intent-support-value="3"]')
+    expect(shield).toHaveTextContent('+3')
     expect(support?.querySelector('[data-intent-support-link]')).toHaveAttribute(
       'stroke',
       '#a84632',
     )
     // The shield beside the flag adds up every support received.
-    expect(svg.querySelector('[data-intent-support-total="4"]')).toHaveTextContent('+4')
+    expect(svg.querySelector('[data-intent-support-total="3"]')).toHaveTextContent('+3')
     expect(overlay?.querySelector('marker-end, [marker-end]')).toBeNull()
   })
 
@@ -1836,8 +1836,8 @@ describe('MapViewer intentions overlay', () => {
       'd',
       expect.stringMatching(/^M .* C .*/),
     )
-    expect(affluent?.querySelector('[data-intent-support-value="4"]')).toHaveTextContent(
-      '+4',
+    expect(affluent?.querySelector('[data-intent-support-value="3"]')).toHaveTextContent(
+      '+3',
     )
     expect(affluent?.querySelector('path:not([data-intent-outline])')).toHaveAttribute(
       'marker-end',

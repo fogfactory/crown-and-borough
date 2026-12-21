@@ -110,7 +110,7 @@ func TestResolveNobleCommandBonusInAttackAndReport(t *testing.T) {
 	}
 }
 
-func TestResolveNobleCommandBonusInSupports(t *testing.T) {
+func TestResolveNobleCommandBonusExcludedFromSupports(t *testing.T) {
 	t.Run("offensive support", func(t *testing.T) {
 		state := suppliedNobleCombatState(t,
 			[]models.Territory{
@@ -138,11 +138,11 @@ func TestResolveNobleCommandBonusInSupports(t *testing.T) {
 			t.Fatalf("Resolve: %v", err)
 		}
 		contender := combatContenderForNobleBonus(t, resolution.Events, "BBB", "A1")
-		if contender.Force != 4 {
-			t.Errorf("offensive contender = %#v, want attack plus two command bonuses", contender)
+		if contender.Force != 3 {
+			t.Errorf("offensive contender = %#v, want attack plus its own command bonus only", contender)
 		}
-		if contender.Supported != 2 {
-			t.Errorf("offensive contender supported = %d, want 2 from the support", contender.Supported)
+		if contender.Supported != 1 {
+			t.Errorf("offensive contender supported = %d, want 1 from the support, without its noble", contender.Supported)
 		}
 	})
 
@@ -175,13 +175,13 @@ func TestResolveNobleCommandBonusInSupports(t *testing.T) {
 			t.Fatalf("Resolve: %v", err)
 		}
 		contender := combatContenderForNobleBonus(t, resolution.Events, "BBB", "A2")
-		if contender.Force != 4 || contender.NobleBonus != 1 {
-			t.Errorf("defensive contender = %#v, want force 4 and noble bonus 1", contender)
+		if contender.Force != 3 || contender.NobleBonus != 1 {
+			t.Errorf("defensive contender = %#v, want force 3 and noble bonus 1", contender)
 		}
-		// The supporter's size and command bonus are reported apart from the
-		// defender's own strength.
-		if contender.Supported != 2 {
-			t.Errorf("defensive contender supported = %d, want 2 from the support", contender.Supported)
+		// The supporter's size is reported apart from the defender's own
+		// strength; its noble adds nothing.
+		if contender.Supported != 1 {
+			t.Errorf("defensive contender supported = %d, want 1 from the support, without its noble", contender.Supported)
 		}
 	})
 }

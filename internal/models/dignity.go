@@ -84,7 +84,8 @@ type DignityEffect struct {
 	// Hidden makes the dignity known to the carrier's owner only.
 	Hidden bool
 	// ArmyForceBonus is added to the force of an army the free carrier
-	// commands, on top of the noble command bonus.
+	// commands, on top of the noble command bonus. It counts when the army
+	// attacks or defends, never in the support it gives.
 	ArmyForceBonus int
 	// PlagueImmune protects the troops and nobles on the carrier's territory
 	// and the adjacent ones from plague.

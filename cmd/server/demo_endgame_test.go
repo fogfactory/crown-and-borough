@@ -25,17 +25,39 @@ func chronicleOf(t *testing.T, server http.Handler) (kinds map[string]int, award
 		t.Fatalf("games: %v %s", err, listing.Body.String())
 	}
 	var detail struct {
-		Winner string `json:"winner"`
-		Scores map[string]struct {
-			Total int `json:"total"`
+		Winners []string `json:"winners"`
+		Scores  map[string]struct {
+			Titles   int `json:"titles"`
+			Alliance int `json:"alliance"`
+			Hostages int `json:"hostages"`
+			Ally     int `json:"ally"`
+			Total    int `json:"total"`
 		} `json:"scores"`
+		Victory struct {
+			Players map[string]struct {
+				Partner string `json:"partner"`
+			} `json:"players"`
+		} `json:"victory"`
 	}
-	if err := json.Unmarshal(serve(t, server, "GET", "/api/games/"+games[0].ID+"?player=P1", "").Body.Bytes(), &detail); err != nil {
-		t.Fatalf("game: %v", err)
+	if err := json.Unmarshal(serve(t, server, "GET", "/api/games/"+games[0].ID+"/state?player=P1", "").Body.Bytes(), &detail); err != nil {
+		t.Fatalf("state: %v", err)
 	}
-	t.Logf("winner %q scores %+v", detail.Winner, detail.Scores)
-	if detail.Winner == "" {
-		t.Errorf("the game has no winner")
+	t.Logf("winners %v scores %+v", detail.Winners, detail.Scores)
+	// The head alliance of two houses wins together, and the score holds the other sources of points.
+	if len(detail.Winners) != 2 || detail.Victory.Players[detail.Winners[0]].Partner != detail.Winners[1] {
+		t.Errorf("winners = %v, want two allied houses (partners %+v)", detail.Winners, detail.Victory.Players)
+	}
+	influenced, holding := 0, 0
+	for _, score := range detail.Scores {
+		if score.Alliance > 0 {
+			influenced++
+		}
+		if score.Hostages > 0 {
+			holding++
+		}
+	}
+	if influenced < 2 || holding < 2 {
+		t.Errorf("%d houses with an alliance bonus and %d with hostages, want at least two of each: %+v", influenced, holding, detail.Scores)
 	}
 	recorder := serve(t, server, "GET", "/api/games/"+games[0].ID+"/chronicle?player=P1", "")
 	var view struct {
@@ -56,6 +78,9 @@ func chronicleOf(t *testing.T, server http.Handler) (kinds map[string]int, award
 	kinds = map[string]int{}
 	for _, highlight := range view.Highlights {
 		kinds[highlight.Kind]++
+		if highlight.Kind == "prosperity" {
+			kinds[fmt.Sprint("prosperity:", highlight.Data["reason"])]++
+		}
 		if highlight.Kind == "calamity" {
 			kinds[fmt.Sprint("calamity:", highlight.Data["cardKind"])]++
 		}
@@ -70,7 +95,9 @@ func chronicleOf(t *testing.T, server http.Handler) (kinds map[string]int, award
 }
 
 // The endgame scenario plays a whole game; its chronicle holds the events the
-// demo promises (every kind of highlight but the elimination, every award).
+// demo promises (every kind of highlight but the elimination, every award), and
+// it ends with two allied houses winning together, a few villages founded by
+// prosperity and no village raised a level.
 func TestEndgameScenarioPlaysAWholeGame(t *testing.T) {
 	server, memory := newTestServerWithStore(t, true)
 	t.Setenv("SEED", "endgame-demo")
@@ -84,9 +111,12 @@ func TestEndgameScenarioPlaysAWholeGame(t *testing.T) {
 	if !finished || turns < endgameYears*4 {
 		t.Errorf("finished = %v after %d reports, want a finished game of %d years", finished, turns, endgameYears)
 	}
+	if founded := kinds["prosperity"]; founded < 1 || founded > 4 || kinds["prosperity:prosperity_leveled_up"] != 0 {
+		t.Errorf("prosperity highlights = %d, %d of them level-ups, want one to four villages and no level-up", founded, kinds["prosperity:prosperity_leveled_up"])
+	}
 	for _, kind := range []string{
 		"marriage", "marriage_dissolved", "election", "fief_conquered", "calamity", "execution", "battle", "death",
-		"fief_founded", "hostage_captured", "annexation", "claim", "bastard", "dignity", "troop_loss",
+		"fief_founded", "hostage_captured", "annexation", "claim", "bastard", "dignity", "troop_loss", "tax",
 	} {
 		if kinds[kind] == 0 {
 			t.Errorf("no %s highlight in %v", kind, kinds)

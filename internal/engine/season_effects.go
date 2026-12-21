@@ -10,6 +10,14 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
+// Reasons of the bonus effect of a seigneurial tax card that is not a lord's
+// own tax: the tithe a bishopric's mills pay and the tax the king levies on a
+// fief he does not hold (api.chronicle reads them).
+const (
+	EffectReasonTithe    = "tithe"
+	EffectReasonRoyalTax = "royal_tax"
+)
+
 func resolveSeasonEffects(ctx *resolutionContext) {
 	calamities := currentSeasonCalamities(ctx)
 	active := make(map[models.TerritoryID]map[models.CardKind]bool)
@@ -387,7 +395,7 @@ func applyRoyalTax(ctx *resolutionContext, playerID models.PlayerID, order model
 		Type: EventTypeBonusEffect, Phase: phaseForSeason(ctx.state.Season),
 		CardKind: models.CardKindSeigneurialTax, TerritoryID: fief.CapitalTerritoryID,
 		RegionSeed: fief.CapitalTerritoryID, FiefID: fief.ID, FiefTitle: fief.Title, OwnerID: playerID,
-		Reason: "royal_tax", Season: ctx.state.Season, Year: ctx.state.Year(),
+		Reason: EffectReasonRoyalTax, Season: ctx.state.Season, Year: ctx.state.Year(),
 	})
 }
 

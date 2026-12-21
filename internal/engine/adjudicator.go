@@ -459,7 +459,7 @@ func (adj *adjudicator) attackForce(armyID models.ArmyID) int {
 			continue
 		}
 		supporter := ctx.startArmiesByID[supportID]
-		force += supporter.Size + nobleCommandBonus(ctx, supporter)
+		force += supporter.Size
 	}
 	return force
 }
@@ -514,7 +514,7 @@ func (adj *adjudicator) defenseStrength(defender models.Army) (int, int) {
 			continue
 		}
 		supporter := ctx.startArmiesByID[supportID]
-		supported += supporter.Size + nobleCommandBonus(ctx, supporter)
+		supported += supporter.Size
 	}
 	return base, supported
 }

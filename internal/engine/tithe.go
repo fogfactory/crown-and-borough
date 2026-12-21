@@ -160,7 +160,7 @@ func applyTithes(ctx *resolutionContext, intents []deckOrderIntent) {
 			ctx.events = append(ctx.events, Event{
 				Type: EventTypeBonusEffect, Phase: phaseForSeason(ctx.state.Season),
 				CardKind: models.CardKindSeigneurialTax, TerritoryID: seed, RegionSeed: seed,
-				OwnerID: playerID, Reason: "tithe", Season: ctx.state.Season, Year: ctx.state.Year(),
+				OwnerID: playerID, Reason: EffectReasonTithe, Season: ctx.state.Season, Year: ctx.state.Year(),
 			})
 		}
 	}
