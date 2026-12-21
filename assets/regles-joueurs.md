@@ -263,6 +263,11 @@ abandonnée et l'armée reste sur place, « Sans Ordre ».
 > | Été | `BOI A ATL` : elle attaque ATL et y entre. | <span style="color:#b3261e">`BOI A ATL` : invalide, l'armée n'est pas en BOI. La chaîne est abandonnée.</span> |
 > | Automne | `P ATL` : elle pille ATL. | *Sans ordre : l'armée reste sur place.* |
 
+**Remplacer une chaîne.** Une nouvelle chaîne reçue par une armée remplace
+aussitôt la précédente. Chaque noble n'émet qu'une chaîne par saison. Si deux
+chaînes visent la même armée la même saison, les deux sont refusées et l'armée
+garde son ancienne chaîne.
+
 **Boucles.** Une ligne entre parenthèses, `(…)`, est retentée chaque saison
 au lieu de casser la chaîne, jusqu'à ce que la boucle prenne fin ; la chaîne
 passe alors à l'ordre suivant. La fin dépend de l'ordre (dernière colonne du
@@ -490,7 +495,11 @@ l'armée de Terrelongue (points pleins, `2/2`), mais pas celle de Vergers (point
 creux, pastille rouge au pain barré : 6 rations sur 14).*
 
 Un trait épais de la couleur d'une maison relie deux points de sa grille. Le
-résumé du trésor affiche le risque de famine prévu.
+résumé du trésor affiche le risque de famine prévu. C'est une estimation : elle
+rejoue le ravitaillement de fin de tour avec les ordres tels qu'ils sont
+rédigés, en tenant compte de la calamité annoncée et des cartes bonus déjà
+écrites, mais ne prévoit ni les cartes à venir ni un transfert ou une manœuvre
+de dernière minute. Elle n'est jamais affichée en hiver.
 
 ### Revenus et production
 
@@ -969,6 +978,8 @@ qu'il soit neutre ou contrôlé.
   place : le propriétaire n'y a pas accès, et l'occupant peut les consommer. Dans un fief, elle ne verse
   pas de rente. Un château, un village ou un dépôt ainsi occupé rejoint la
   grille de l'occupant ([ravitaillement](#rules-supply-network)).
+- **Une armée neutre de révolte** ne fait qu'occuper une case : elle n'en
+  prend jamais le contrôle.
 - **La capitale** d'un joueur reste à lui, même vide.
 
 ---
@@ -1130,7 +1141,7 @@ de joueurs.
 
 - **Avantages** : 2 voix aux élections épiscopales, et son seul suffrage donne l'onction
   du roi. Il vote au conclave. Il enquête, juge, et pose la dîme sur n'importe quel
-  évêché.
+  évêché constitué (qui a un évêque).
 - **Contraintes** : même célibat que l'évêque, et aucun point d'influence.
 
 | Ordre | Description | Coût |
@@ -1139,14 +1150,14 @@ de joueurs.
 | `N C NNN [R]` | **Promouvoir par l'enchère**, en hiver : `NNN` est l'un de ses évêques. La mise `R` ne peut pas être inférieure au prix minimum (qui vaut par défaut). Une mise par joueur et par hiver, et un nombre limité de places : les mises les plus hautes les prennent et chaque gagnant paie sa propre mise ; si des mises égales se disputent la dernière place, toutes échouent sans rien coûter. Le titre est conféré en fin d'hiver. | {{religion.cardinal_cost}} R min. |
 | `Q HHH NNN` | **Enquêter** : la dignité cachée de `NNN` est révélée à tous les joueurs. L'enquête révèle aussi, à vous seul, le commanditaire d'un assassinat. Une enquête par cardinal et par hiver. | 1 à 5 R selon le rang de la cible |
 | `J HHH NNN` | **Procès** : deux cardinaux distincts écrivent le même ordre sur la même cible (un seul ne suffit pas, même avec le pape) et l'exécutent. Un cardinal ne porte qu'un procès par hiver. Cibles possibles : une dame non mariée qui porte une dignité, publique ou cachée (hors Abbesse) ; un commanditaire d'assassinat ; tout autre noble, mais excommunié au préalable par le pape. Le roi y échappe. | gratuit |
-| `P DI HHH XXX` | **Dîme** sur n'importe quel évêché. | une carte Impôts |
+| `P DI HHH XXX` | **Dîme** sur n'importe quel évêché constitué. | une carte Impôts |
 
 ### <img src="/rules/icons/pope.webp" width="28" alt=""> Le pape
 
 - **Avantages** : la papauté vaut **1 point d'influence**, et 3 voix aux
   élections épiscopales. Le pape excommunie, dissout les mariages, enquête, et sa
-  dîme s'applique à tous les évêchés (celle de l'évêque, puis celle d'un
-  cardinal, passent avant la sienne).
+  dîme s'applique à tous les évêchés constitués (celle de l'évêque, puis celle
+  d'un cardinal, passent avant la sienne).
 - **Contraintes** : il ne peut pas se marier ni être roi. Il ne peut pas
   s'excommunier lui-même, et sa mort met fin à toutes ses excommunications.
 
@@ -1155,7 +1166,7 @@ de joueurs.
 | `X E NNN` · `X L NNN` | **Excommunier** le noble `NNN`, ou **lever** son excommunication. L'excommunié ne vote pas et n'est pas candidat ; un évêque ou un cardinal perd son titre. Une par hiver, et un excommunié à la fois par joueur adverse. | gratuit |
 | `X D NNN` | **Dissoudre** un mariage, à la demande d'un époux : les deux joueurs écrivent l'ordre, et les époux redeviennent célibataires. | gratuit |
 | `Q HHH NNN` | **Enquêter** (voir le cardinal). | 1 à 5 R |
-| `P DI HHH` | **Dîme** de tous les évêchés, sans cible. | une carte Impôts |
+| `P DI HHH` | **Dîme** de tous les évêchés constitués, sans cible. | une carte Impôts |
 
 ---
 
@@ -1245,12 +1256,12 @@ devient neutre et ses nobles libres meurent.
 - **Taxe royale** (`P TX KKK XXX`, par le roi) : crée pour le roi le même
   montant que la rente d'un fief qui n'est pas le sien.
 - **Dîme** (`P DI HHH XXX`, ou `P DI HHH` pour le pape sur tous les
-  évêchés) : détourne vers la capitale du joueur la production des moulins de
+  évêchés constitués) : détourne vers la capitale du joueur la production des moulins de
   l'évêché. Un évêque ne la lève que sur son propre évêché ; un cardinal
-  peut la lever sur n'importe quel évêché, même celui d'un autre joueur, sans
+  peut la lever sur n'importe quel évêché constitué, même celui d'un autre joueur, sans
   que le suzerain du fief qui le contient puisse s'y opposer. En revanche,
   si l'évêque de l'évêché lève lui-même la dîme, il passe avant les
-  cardinaux. Une dîme s'écrit toujours `DI`, jamais `TX`.
+  cardinaux. Une dîme s'écrit toujours `DI`, jamais `TX`. Un évêché sans évêque ne peut pas être dîmé.
 
 Toute taxe rend le fief ou l'évêché éligible à la Révolte pendant deux
 saisons.
@@ -1801,7 +1812,11 @@ Exemples :
   d'hiver.
 - **Prospérité** : chaque fondation rénove un village en ruine, sinon fonde
   un village sur la case libre la plus proche, sinon transforme un dépôt,
-  sinon fait monter un village d'un niveau.
+  sinon fait monter un village d'un niveau. Les fondations partent des
+  territoires qui ont le plus perdu ; la recherche se fait d'abord dans un fief
+  du contrôleur du territoire d'origine, puis sur ses terres, puis n'importe où.
+  Le village appartient au contrôleur de sa case, pas forcément au joueur dont
+  la perte l'a fait naître.
 
 ### Ruines et capitales
 
@@ -1821,6 +1836,9 @@ Exemples :
   ancienneté. Une prétention sur un usurpateur est sans effet sur ce fief ;
   une prétention sur l'exilé s'applique à sa mort : l'héritier devient le
   nouvel exilé. Sans fief ou sans héritier vivant, les prétentions s'éteignent.
+  Si le titulaire d'un fief ordinaire meurt, l'héritier devient titulaire
+  lorsque la capitale n'a pas d'armée, porte une armée sans noble libre ou porte
+  une armée de la maison de l'héritier.
 <a id="rules-usurpation"></a>
 
 - **Usurpation** : elle ne dure que tant que l'usurpateur et l'exilé vivent.
@@ -1828,7 +1846,11 @@ Exemples :
   propriétaire. Si l'exilé meurt, l'usurpateur devient le titulaire officiel,
   sauf si une prétention vise l'exilé. Si les deux appartiennent au même joueur,
   reprendre la capitale ne change rien : seule la mort de l'un, ou `T D`, résout
-  la situation.
+  la situation. Si un troisième joueur conquiert un fief usurpé, l'usurpateur
+  perd tout et l'exilé d'origine reste exilé. Si les deux meurent ensemble, le
+  fief est vacant et garde son propriétaire, sans qu'aucune prétention soit
+  servie ; des morts réglées à des moments différents s'appliquent l'une après
+  l'autre.
 - **Bâtard** : il ne reçoit un nouveau fief que s'il est le dernier de la
   lignée. Une carte de bâtard jouée sur un héritier annule son Claim.
 - **Dignités** : leurs bonus sont suspendus au donjon. Une dame otage les
