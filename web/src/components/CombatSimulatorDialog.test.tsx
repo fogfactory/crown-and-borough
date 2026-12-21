@@ -502,9 +502,9 @@ describe('CombatSimulatorDialog', () => {
     expect(screen.getByLabelText('Orders to simulate')).toBeDisabled()
     expect(document.querySelector('[data-attack-card="BO"]')).toBeDisabled()
     expect(screen.getByLabelText('Territory code')).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Add a territory' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Decrease: Troops' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /^Remove / })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add a territory', hidden: true })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Decrease: Troops', hidden: true })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^Remove /, hidden: true })).toBeDisabled()
     // Nothing is asked of the server while locked, and the answer stays.
     await new Promise((resolve) => setTimeout(resolve, 600))
     expect(request).toHaveBeenCalledTimes(calls)
