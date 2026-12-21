@@ -1166,7 +1166,7 @@ de joueurs.
 | `X E NNN` · `X L NNN` | **Excommunier** le noble `NNN`, ou **lever** son excommunication. L'excommunié ne vote pas et n'est pas candidat ; un évêque ou un cardinal perd son titre. Une par hiver, et un excommunié à la fois par joueur adverse. | gratuit |
 | `X D NNN` | **Dissoudre** un mariage, à la demande d'un époux : les deux joueurs écrivent l'ordre, et les époux redeviennent célibataires. | gratuit |
 | `Q HHH NNN` | **Enquêter** (voir le cardinal). | 1 à 5 R |
-| `P DI HHH` | **Dîme** de tous les évêchés, sans cible. | une carte Impôts |
+| `P DI HHH` | **Dîme** de tous les évêchés constitués, sans cible. | une carte Impôts |
 
 ---
 

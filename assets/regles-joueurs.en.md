@@ -1131,7 +1131,7 @@ orders below). Each way has its own cap, set by the number of players.
 | `X E NNN` · `X L NNN` | **Excommunicate** the noble `NNN`, or **lift** their excommunication. The excommunicated noble neither votes nor stands as a candidate; a bishop or cardinal loses the title. One per winter, and one excommunicated noble at a time per opposing player. | free |
 | `X D NNN` | **Dissolve** a marriage, at a spouse's request: both players write the order, and the spouses are single again. | free |
 | `Q HHH NNN` | **Inquire** (see the cardinal). | 1 to 5 R |
-| `P DI HHH` | **Tithe** of every bishopric, with no target. | a Tax card |
+| `P DI HHH` | **Tithe** of every constituted bishopric, with no target. | a Tax card |
 
 ---
 
