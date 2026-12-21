@@ -8,6 +8,7 @@ import type {
   ChronicleHighlightKind,
   ChroniclePoint,
   ChronicleTurn,
+  Player,
   PlayerId,
   ReportHeader,
 } from '@/types'
@@ -53,6 +54,7 @@ export const HIGHLIGHT_KINDS: ChronicleHighlightKind[] = [
   'dignity',
   'troop_loss',
   'prosperity',
+  'tax',
 ]
 
 export interface HighlightGroup {
@@ -145,6 +147,17 @@ export function allianceBands(turns: readonly ChronicleTurn[]): AllianceBand[] {
   return bands
 }
 
+/**
+ * The alliance bands a metric draws: alliances only matter on influence (the
+ * `score` series); the other metrics show plain per-house curves.
+ */
+export function metricBands(
+  turns: readonly ChronicleTurn[],
+  metric: ChronicleMetric,
+): AllianceBand[] {
+  return metric === 'score' ? allianceBands(turns) : []
+}
+
 /** The value of a house at a turn, or null when the turn does not list it. */
 export function metricValue(
   turn: ChronicleTurn,
@@ -184,7 +197,9 @@ export type ChronicleLabelCategory =
   | 'sacrifice'
   | 'slaughter'
   | 'plague'
-  | 'calamity'
+  | 'bad_weather'
+  | 'bad_harvest'
+  | 'tax'
   | 'bishop'
   | 'cardinal'
   | 'pope'
@@ -198,7 +213,7 @@ export const METRIC_LABEL_CATEGORIES: Record<ChronicleMetric, ChronicleLabelCate
     territories: ['annexation', 'conquest', 'prosperity'],
     marriages: ['marriage', 'claim', 'bastard'],
     troops: ['sacrifice', 'slaughter', 'plague'],
-    resources: ['calamity'],
+    resources: ['bad_weather', 'bad_harvest', 'tax'],
     nobles: ['bishop', 'cardinal', 'pope', 'king', 'dignity'],
   }
 
@@ -208,6 +223,27 @@ export const NEW_VILLAGE_REASONS = [
   'prosperity_controlled',
   'prosperity_free',
 ]
+
+/** The players by id, built once for the many lookups of a render. */
+export function playersById(players: readonly Player[]): ReadonlyMap<string, Player> {
+  return new Map(players.map((player) => [player.id, player]))
+}
+
+/** The calamity card behind a calamity highlight (plague, bad weather or famine). */
+export function calamityKind(
+  highlight: ChronicleHighlight,
+): 'plague' | 'bad_weather' | 'famine' {
+  const kind = highlight.data?.cardKind
+  return kind === 'plague' || kind === 'famine' ? kind : 'bad_weather'
+}
+
+/** The kind of a tax highlight: a tithe, a royal tax, else a seigneurial tax. */
+export function taxKind(
+  highlight: ChronicleHighlight,
+): 'seigneurial' | 'tithe' | 'royal' {
+  const tax = highlight.data?.tax
+  return tax === 'tithe' || tax === 'royal' ? tax : 'seigneurial'
+}
 
 /** The label category of a highlight, or null when no label tells it. */
 export function labelCategory(
@@ -233,7 +269,18 @@ export function labelCategory(
     case 'bastard':
       return 'bastard'
     case 'calamity':
-      return 'calamity'
+      // The plague is a loss of troops, told on the troops chart; only what
+      // moves the resources is marked here.
+      switch (calamityKind(highlight)) {
+        case 'bad_weather':
+          return 'bad_weather'
+        case 'famine':
+          return 'bad_harvest'
+        default:
+          return null
+      }
+    case 'tax':
+      return 'tax'
     case 'troop_loss':
       return data.cause === 'sacrifice' ||
         data.cause === 'slaughter' ||
@@ -257,11 +304,11 @@ export function labelCategory(
 /**
  * The houses a highlight tells of, for the shields of its cartouche: both spouses
  * of a marriage, the captor then the victim of a hostage, the conqueror then the
- * loser of a fief, none for a calamity (it strikes a region), the house the fact
- * is about otherwise.
+ * loser of a fief, the houses a calamity hit (none when the report names none),
+ * the house the fact is about otherwise.
  */
 function labelPlayers(highlight: ChronicleHighlight): PlayerId[] {
-  if (highlight.kind === 'calamity') return []
+  if (highlight.kind === 'calamity') return [...new Set(highlight.players)]
   if (highlight.kind === 'marriage' || highlight.kind === 'marriage_dissolved') {
     return highlight.players
   }
@@ -684,20 +731,28 @@ function hasSingular(kind: ChronicleAwardKind): kind is SingularAward {
   return (SINGULAR_AWARDS as readonly string[]).includes(kind)
 }
 
-/** The sentence of an award, from its i18n template. */
+/**
+ * The sentence of an award, from its i18n template. `extra` adds the values
+ * the caller words from the award's data (the feats, the cause of a death...).
+ * The citation of a lady is the `_female` template where the language agrees
+ * in gender.
+ */
 export function awardCitation(
   t: Translate,
   award: ChronicleAward,
   header: ReportHeader | null,
   names: CitationNames,
+  extra: Record<string, string | number> = {},
 ): string {
   const data = award.data ?? {}
   const number = (value: unknown) => (typeof value === 'number' ? value : 0)
   const season = header ? t(`season.${header.season}`) : ''
   const key =
-    award.value === 1 && hasSingular(award.kind)
-      ? (`chronicle.award.${award.kind}.citation_one` as const)
-      : (`chronicle.award.${award.kind}.citation` as const)
+    award.kind === 'gallant' && award.laureate.sex === 'female'
+      ? ('chronicle.award.gallant.citation_female' as const)
+      : award.value === 1 && hasSingular(award.kind)
+        ? (`chronicle.award.${award.kind}.citation_one` as const)
+        : (`chronicle.award.${award.kind}.citation` as const)
   return t(key, {
     noble: names.noble(award),
     house: names.house(award.laureate.player),
@@ -711,6 +766,7 @@ export function awardCitation(
     calamities: number(data.calamities),
     handovers: number(data.handovers),
     occupied: number(data.turnsOccupied),
+    ...extra,
   })
 }
 

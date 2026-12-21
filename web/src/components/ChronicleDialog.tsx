@@ -7,7 +7,7 @@ import {
   ChronicleHighlights,
   type ChronicleNames,
 } from '@/components/ChronicleHighlights'
-import { ChronicleHouses } from '@/components/ChronicleHouses'
+import { ChronicleCurves, ChronicleHouses } from '@/components/ChronicleHouses'
 import { LineageTapestry, type LineageData } from '@/components/LineageDialog'
 import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/i18n/LanguageContext'
@@ -19,12 +19,13 @@ import { playerDisplayName } from '@/lib/player-label'
 import { rankHouses, type OutcomeInput, type VictoryOutcome } from '@/lib/victory-outcome'
 import type { Player, PlayerId, ScoreBreakdown } from '@/types'
 
-type ChronicleTab = 'ranking' | 'highlights' | 'houses' | 'lineage'
+type ChronicleTab = 'ranking' | 'highlights' | 'curves' | 'houses' | 'lineage'
 
 /** Tabs in display order. */
 const TABS: Array<{ id: ChronicleTab; label: MessageKey }> = [
   { id: 'ranking', label: 'chronicle.tabRanking' },
   { id: 'highlights', label: 'chronicle.tabHighlights' },
+  { id: 'curves', label: 'chronicle.tabCurves' },
   { id: 'houses', label: 'chronicle.tabHouses' },
   { id: 'lineage', label: 'chronicle.tabLineage' },
 ]
@@ -101,7 +102,8 @@ export function ChronicleDialog({
   const tabs = TABS.filter(
     (item) =>
       (item.id !== 'lineage' || lineage) &&
-      ((item.id !== 'highlights' && item.id !== 'houses') || loadChronicle),
+      ((item.id !== 'highlights' && item.id !== 'curves' && item.id !== 'houses') ||
+        loadChronicle),
   )
   const nameOf = (id: string) =>
     playerDisplayName(id, [players], t('reports.unknownPlayer'))
@@ -186,54 +188,61 @@ export function ChronicleDialog({
                 />
               </div>
             )}
-            {(tab === 'highlights' || tab === 'houses') && loadChronicle && (
-              <div
-                role="tabpanel"
-                id={`chronicle-panel-${tab}`}
-                aria-labelledby={`chronicle-tab-${tab}`}
-                className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
-              >
-                {chronicle.status === 'ready' ? (
-                  tab === 'highlights' ? (
-                    <ChronicleHighlights
-                      chronicle={chronicle.chronicle}
-                      players={players}
-                      names={names}
-                      onOpenReport={onOpenReport}
-                    />
+            {(tab === 'highlights' || tab === 'curves' || tab === 'houses') &&
+              loadChronicle && (
+                <div
+                  role="tabpanel"
+                  id={`chronicle-panel-${tab}`}
+                  aria-labelledby={`chronicle-tab-${tab}`}
+                  className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
+                >
+                  {chronicle.status === 'ready' ? (
+                    tab === 'highlights' ? (
+                      <ChronicleHighlights
+                        chronicle={chronicle.chronicle}
+                        players={players}
+                        names={names}
+                        onOpenReport={onOpenReport}
+                      />
+                    ) : tab === 'curves' ? (
+                      <ChronicleCurves
+                        chronicle={chronicle.chronicle}
+                        players={players}
+                        names={names}
+                        labelPrefs={labelPrefs}
+                        onLabelPrefs={setLabelPrefs}
+                      />
+                    ) : (
+                      <ChronicleHouses
+                        chronicle={chronicle.chronicle}
+                        players={players}
+                        names={names}
+                      />
+                    )
+                  ) : chronicle.status === 'error' ? (
+                    <div className="mx-auto max-w-md space-y-3 text-center" role="alert">
+                      <p className="font-display italic text-vermilion-700">
+                        {t('chronicle.loadError')}
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={chronicle.retry}
+                      >
+                        {t('chronicle.retry')}
+                      </Button>
+                    </div>
                   ) : (
-                    <ChronicleHouses
-                      chronicle={chronicle.chronicle}
-                      players={players}
-                      names={names}
-                      labelPrefs={labelPrefs}
-                      onLabelPrefs={setLabelPrefs}
-                    />
-                  )
-                ) : chronicle.status === 'error' ? (
-                  <div className="mx-auto max-w-md space-y-3 text-center" role="alert">
-                    <p className="font-display italic text-vermilion-700">
-                      {t('chronicle.loadError')}
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={chronicle.retry}
+                    <p
+                      role="status"
+                      className="text-center font-display italic text-ink-500"
                     >
-                      {t('chronicle.retry')}
-                    </Button>
-                  </div>
-                ) : (
-                  <p
-                    role="status"
-                    className="text-center font-display italic text-ink-500"
-                  >
-                    {t('chronicle.loading')}
-                  </p>
-                )}
-              </div>
-            )}
+                      {t('chronicle.loading')}
+                    </p>
+                  )}
+                </div>
+              )}
             {tab === 'ranking' && (
               <div
                 role="tabpanel"
