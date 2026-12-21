@@ -202,7 +202,7 @@ describe('App command/report tabs', () => {
     expect(
       await screen.findByRole('heading', { name: 'FAQ tactique' }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Quel est l’effet des moulins/)).toBeInTheDocument()
+    expect(screen.getByText(/Où vont les troupes, les nobles et la chaîne/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /^Carte$/ }))
     expect(await screen.findByRole('tablist')).toBeInTheDocument()

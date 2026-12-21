@@ -1771,7 +1771,7 @@ describe('OrdersPanel title and card order dialogs', () => {
   const pope: Noble = { ...nobles[0], religiousTitle: 'pope' }
   const bishoprics = [
     { region: 'AAA', name: 'Ros', territories: ['AAA', 'BBB'], bishop: 'POP' },
-    { region: 'CCC', name: 'Cor', territories: ['CCC'] },
+    { region: 'CCC', name: 'Cor', territories: ['CCC'], bishop: 'COR' },
   ]
 
   it('writes the pope’s tithe without asking for a bishopric', () => {

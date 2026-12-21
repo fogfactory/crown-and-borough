@@ -244,8 +244,8 @@ flux de ressource dans [economie.md](economie.md)). Elle ne touche jamais le
 revenu de territoire des fiefs, qui relève exclusivement de la taxe.
 
 - l'**évêque** ne cible que son propre évêché ;
-- le **cardinal** peut cibler n'importe quel évêché ;
-- le **pape** ne cible pas : sa dîme s'applique à **tous** les évêchés.
+- le **cardinal** peut cibler n'importe quel évêché constitué (qui a un évêque) ;
+- le **pape** ne cible pas : sa dîme s'applique à **tous** les évêchés constitués.
 
 Syntaxe : `P DI HHH XXX` dans la soumission `special`, `HHH` étant le noble
 émetteur et `XXX` le village seed de l'évêché visé ; la dîme du pape s'écrit
@@ -269,7 +269,7 @@ pour la même carte, la taxe (`TX`) ou la dîme (`DI`).
   division) est laissé sur place, sur le moulin, selon le flux normal de
   [economie.md](economie.md). Il n'y a pas de répartition entre les autres
   titres.
-- **Évêché sans évêque** : il reste taxable par un cardinal ou le pape.
+- **Évêché sans évêque** : il ne peut pas être dîmé (un cardinal qui le vise est refusé, la dîme du pape l'ignore).
 - **Un joueur, une part** : un même joueur ne perçoit qu'une dîme par évêché
   et par tour ; ses cartes supplémentaires sont consommées sans effet. Un
   cardinal ou le pape qui est aussi évêque de l'évêché visé compte comme
@@ -442,7 +442,7 @@ enregistré dans la lignée.
 ## À trancher
 
 1. La dîme du pape vise tous les évêchés : elle détourne vers la capitale de son
-   joueur la production des moulins de toute la carte (sauf là où une dîme de
+   joueur la production des moulins de tous les évêchés constitués (sauf là où une dîme de
    rang supérieur est posée) et ouvre la Révolte sur tous les territoires,
    la saison où elle est jouée et la suivante. Son poids en équilibrage
    (revenu, Révolte) est à valider.

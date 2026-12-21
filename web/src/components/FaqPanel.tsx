@@ -16,19 +16,6 @@ const FAQ_ENTRIES = [
   { question: 'faq.q11', answer: 'faq.a11' },
   { question: 'faq.q12', answer: 'faq.a12' },
   { question: 'faq.q13', answer: 'faq.a13' },
-  { question: 'faq.q14', answer: 'faq.a14' },
-  { question: 'faq.q15', answer: 'faq.a15' },
-  { question: 'faq.q16', answer: 'faq.a16' },
-  { question: 'faq.q17', answer: 'faq.a17' },
-  { question: 'faq.q18', answer: 'faq.a18' },
-  { question: 'faq.q19', answer: 'faq.a19' },
-  { question: 'faq.q20', answer: 'faq.a20' },
-  { question: 'faq.q21', answer: 'faq.a21' },
-  { question: 'faq.q22', answer: 'faq.a22' },
-  { question: 'faq.q23', answer: 'faq.a23' },
-  { question: 'faq.q24', answer: 'faq.a24' },
-  { question: 'faq.q25', answer: 'faq.a25' },
-  { question: 'faq.q26', answer: 'faq.a26' },
 ] as const
 
 export function FaqPanel({ showHeading = true }: { showHeading?: boolean }) {
