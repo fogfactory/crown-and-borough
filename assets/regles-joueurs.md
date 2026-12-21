@@ -1141,7 +1141,7 @@ de joueurs.
 
 - **Avantages** : 2 voix aux élections épiscopales, et son seul suffrage donne l'onction
   du roi. Il vote au conclave. Il enquête, juge, et pose la dîme sur n'importe quel
-  évêché.
+  évêché constitué (qui a un évêque).
 - **Contraintes** : même célibat que l'évêque, et aucun point d'influence.
 
 | Ordre | Description | Coût |
@@ -1150,14 +1150,14 @@ de joueurs.
 | `N C NNN [R]` | **Promouvoir par l'enchère**, en hiver : `NNN` est l'un de ses évêques. La mise `R` ne peut pas être inférieure au prix minimum (qui vaut par défaut). Une mise par joueur et par hiver, et un nombre limité de places : les mises les plus hautes les prennent et chaque gagnant paie sa propre mise ; si des mises égales se disputent la dernière place, toutes échouent sans rien coûter. Le titre est conféré en fin d'hiver. | {{religion.cardinal_cost}} R min. |
 | `Q HHH NNN` | **Enquêter** : la dignité cachée de `NNN` est révélée à tous les joueurs. L'enquête révèle aussi, à vous seul, le commanditaire d'un assassinat. Une enquête par cardinal et par hiver. | 1 à 5 R selon le rang de la cible |
 | `J HHH NNN` | **Procès** : deux cardinaux distincts écrivent le même ordre sur la même cible (un seul ne suffit pas, même avec le pape) et l'exécutent. Un cardinal ne porte qu'un procès par hiver. Cibles possibles : une dame non mariée qui porte une dignité, publique ou cachée (hors Abbesse) ; un commanditaire d'assassinat ; tout autre noble, mais excommunié au préalable par le pape. Le roi y échappe. | gratuit |
-| `P DI HHH XXX` | **Dîme** sur n'importe quel évêché. | une carte Impôts |
+| `P DI HHH XXX` | **Dîme** sur n'importe quel évêché constitué. | une carte Impôts |
 
 ### <img src="/rules/icons/pope.webp" width="28" alt=""> Le pape
 
 - **Avantages** : la papauté vaut **1 point d'influence**, et 3 voix aux
   élections épiscopales. Le pape excommunie, dissout les mariages, enquête, et sa
-  dîme s'applique à tous les évêchés (celle de l'évêque, puis celle d'un
-  cardinal, passent avant la sienne).
+  dîme s'applique à tous les évêchés constitués (celle de l'évêque, puis celle
+  d'un cardinal, passent avant la sienne).
 - **Contraintes** : il ne peut pas se marier ni être roi. Il ne peut pas
   s'excommunier lui-même, et sa mort met fin à toutes ses excommunications.
 
@@ -1256,12 +1256,12 @@ devient neutre et ses nobles libres meurent.
 - **Taxe royale** (`P TX KKK XXX`, par le roi) : crée pour le roi le même
   montant que la rente d'un fief qui n'est pas le sien.
 - **Dîme** (`P DI HHH XXX`, ou `P DI HHH` pour le pape sur tous les
-  évêchés) : détourne vers la capitale du joueur la production des moulins de
+  évêchés constitués) : détourne vers la capitale du joueur la production des moulins de
   l'évêché. Un évêque ne la lève que sur son propre évêché ; un cardinal
-  peut la lever sur n'importe quel évêché, même celui d'un autre joueur, sans
+  peut la lever sur n'importe quel évêché constitué, même celui d'un autre joueur, sans
   que le suzerain du fief qui le contient puisse s'y opposer. En revanche,
   si l'évêque de l'évêché lève lui-même la dîme, il passe avant les
-  cardinaux. Une dîme s'écrit toujours `DI`, jamais `TX`.
+  cardinaux. Une dîme s'écrit toujours `DI`, jamais `TX`. Un évêché sans évêque ne peut pas être dîmé.
 
 Toute taxe rend le fief ou l'évêché éligible à la Révolte pendant deux
 saisons.

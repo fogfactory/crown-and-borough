@@ -1106,7 +1106,7 @@ orders below). Each way has its own cap, set by the number of players.
 
 - **Advantages**: 2 votes in bishop elections, and their vote alone gives the
   king's anointing. They vote in the conclave. They inquire, judge, and lay the
-  tithe on any bishopric.
+  tithe on any constituted bishopric (one that has a bishop).
 - **Constraints**: the same celibacy as a bishop, and no influence point.
 
 | Order | Description | Cost |
@@ -1115,14 +1115,14 @@ orders below). Each way has its own cap, set by the number of players.
 | `N C NNN [R]` | **Promote by bid**, in winter: `NNN` is one of your bishops. The bid `R` cannot be below the minimum price (which is the default). One bid per player and per winter, and a limited number of places: the highest bids take them and each winner pays their own bid; if equal bids contest the last place, they all fail at no cost. The title is conferred at the end of winter. | {{religion.cardinal_cost}} R min. |
 | `Q HHH NNN` | **Inquire**: the hidden dignity of `NNN` is revealed to all players. The inquiry also reveals, to you alone, the commissioner of an assassination. One inquiry per cardinal and per winter. | 1 to 5 R depending on the target's rank |
 | `J HHH NNN` | **Trial**: two distinct cardinals write the same order on the same target (one is not enough, even with the pope) and execute them. A cardinal carries only one trial per winter. Possible targets: an unmarried lady who carries a dignity, public or hidden (except the Abbess); an assassination commissioner; any other noble, but excommunicated beforehand by the pope. The king escapes it. | free |
-| `P DI HHH XXX` | **Tithe** on any bishopric. | a Tax card |
+| `P DI HHH XXX` | **Tithe** on any constituted bishopric. | a Tax card |
 
 ### <img src="/rules/icons/pope.webp" width="28" alt=""> The pope
 
 - **Advantages**: the papacy is worth **1 influence point**, and 3 votes in bishop
   elections. The pope excommunicates, dissolves marriages, inquires, and their
-  tithe applies to every bishopric (a bishop's, then a cardinal's, take
-  precedence over it).
+  tithe applies to every constituted bishopric (a bishop's, then a cardinal's,
+  take precedence over it).
 - **Constraints**: they cannot marry or be king. They cannot excommunicate
   themselves, and their death ends all their excommunications.
 
@@ -1220,10 +1220,10 @@ nobles die.
   as the rent of a fief that is not yours.
 - **Tithe** (`P DI HHH XXX`, or `P DI HHH` for the pope over every
   bishopric): diverts the bishopric's mill output to your capital. A bishop
-  can only tithe their own bishopric; a cardinal can tithe any bishopric,
-  even another player's, whatever the lord of the fief that contains it
+  can only tithe their own bishopric; a cardinal can tithe any constituted
+  bishopric, even another player's, whatever the lord of the fief that contains it
   says. However, if the bishopric's own bishop levies the tithe, they come
-  before the cardinals. A tithe is always written `DI`, never `TX`.
+  before the cardinals. A tithe is always written `DI`, never `TX`. A bishopric without a bishop cannot be tithed.
 
 Any tax makes the fief or bishopric eligible for Revolt for two seasons.
 
