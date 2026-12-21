@@ -147,3 +147,16 @@ func TestRateLimitBoundsInvitationCodeGuesses(t *testing.T) {
 		t.Fatalf("other client limited: %d", rec.Code)
 	}
 }
+
+func TestCombatSimulationSharesTheComputeBucket(t *testing.T) {
+	h := limited(t, RateLimitConfig{Requests: 1, Window: time.Hour})
+	if rec := do(h, "POST", "/api/games/g/combat/simulate", "1.1.1.1:1", ""); rec.Code != http.StatusNoContent {
+		t.Fatalf("first simulation limited (%d)", rec.Code)
+	}
+	if rec := do(h, "POST", "/api/games/g/orders/preview", "1.1.1.1:1", ""); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("preview after a simulation = %d, want 429 (same class)", rec.Code)
+	}
+	if rec := do(h, "POST", "/api/games/g/orders", "1.1.1.1:1", ""); rec.Code != http.StatusNoContent {
+		t.Fatalf("order submission limited by the compute class (%d)", rec.Code)
+	}
+}

@@ -42,7 +42,7 @@ type rateLimiter struct {
 // WithRateLimit answers 429 with a Retry-After header to clients that exceed
 // a token bucket on authentication routes, on the routes that take an
 // invitation code (join, and the lobby reads with ?inviteCode=, GET included),
-// on the order preview and victory simulation routes, and on every other
+// on the order preview, victory simulation and combat simulation routes, and on every other
 // mutating API request. Each of these four classes has its own bucket per client, so previews never starve
 // the submission of orders. Reads, health checks and static files are never
 // limited.
@@ -92,7 +92,7 @@ func rateClass(r *http.Request) string {
 		return "invitation"
 	case r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions:
 		return ""
-	case strings.HasSuffix(path, "/orders/preview") || strings.HasSuffix(path, "/victory/simulate"):
+	case strings.HasSuffix(path, "/orders/preview") || strings.HasSuffix(path, "/victory/simulate") || strings.HasSuffix(path, "/combat/simulate"):
 		return "compute"
 	}
 	return "write"

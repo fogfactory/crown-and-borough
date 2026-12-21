@@ -82,6 +82,10 @@ type resolutionContext struct {
 	// control the turn settled on (see snapshotControlNow).
 	settledControl map[models.TerritoryID]models.PlayerID
 
+	// modifiers holds the flat force bonuses of a combat simulation, by army;
+	// nil in a real resolution.
+	modifiers map[models.ArmyID]ArmyModifier
+
 	records             map[models.ArmyID]*orderRecord
 	attacks             map[models.ArmyID]*attackIntent
 	transfers           map[models.ArmyID]*transferIntent

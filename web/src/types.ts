@@ -2193,3 +2193,60 @@ export interface ChronicleAward {
    */
   data?: Record<string, unknown>
 }
+
+/** One typed chain of a combat simulation: the chain runs for the house of its noble. */
+export interface CombatChainInput {
+  player?: PlayerId
+  /** Key of the chain in the answer (its first territory); a noble code is accepted. */
+  noble: string
+  /** Order lines of the army standing on the first territory, whatever noble commands it. */
+  text: string
+}
+
+/** One assumption about the army (or the empty cell) at `territory`. */
+export interface ArmyHypothesisInput {
+  territory: string
+  /** Needed only to create an army on an empty cell without adding a noble. */
+  owner?: PlayerId
+  /** Signed noble delta: +1 a noble stands there, -1 the army's noble leaves. */
+  nobles: number
+  /** Signed troop delta. */
+  troops?: number
+  attackModifier?: number
+  supportModifier?: number
+}
+
+/** Body of POST /api/games/{id}/combat/simulate. */
+export interface CombatSimulationRequest {
+  chains: CombatChainInput[]
+  /**
+   * Card orders (`P ...`, `D C ...`) on their lines of the typed text, every
+   * other line blank; the server supplies the card and the house.
+   */
+  special: string
+  hypotheses: ArmyHypothesisInput[]
+  /** Parse and validate only: the answer holds no report and no state. */
+  preview?: boolean
+}
+
+/** One typed chain that ran in a simulation, with the house of its noble. */
+export interface SimulatedChain extends ChainPreview {
+  player: PlayerId
+}
+
+/**
+ * Answer of POST /api/games/{id}/combat/simulate. `report` and `state` are
+ * null (with HTTP 422 and `error` set) when nothing could be resolved. A
+ * `preview` answer has no report; its `state` is the starting state with the
+ * hypotheses, unresolved.
+ */
+export interface CombatSimulation {
+  error?: string
+  message?: string
+  errors: OrdersPreviewError[]
+  warnings: OrdersPreviewWarning[]
+  /** The typed chains that ran, of every house, to draw their intents. */
+  chains: SimulatedChain[]
+  report: TurnReport | null
+  state: StateData | null
+}

@@ -94,6 +94,37 @@ describe('useGameIntentions', () => {
     )
   })
 
+  it('tags the own drafted attacks with the cards of the special draft', () => {
+    const tagged = buildHook({ specialDraft: 'P BO ROS BRU\nP EM ROS BRU\nP BO BRU ROS' })
+    expect(tagged.result.current.intentions[0].cards).toEqual(['BO', 'EM'])
+    expect(buildHook().result.current.intentions[0].cards).toBeUndefined()
+    // The installed chains are no draft: they carry no card.
+    const installed = buildHook({
+      preview: { errors: [], chains: [], winter: [] },
+      state: {
+        ...state,
+        territories: [
+          {
+            ...state.territories[0],
+            army: {
+              owner: 'P1',
+              size: 2,
+              chain: {
+                noble: 'HUG',
+                visibility: 'known',
+                currentIndex: 0,
+                orders: parseChainDraft('ROS A BRU'),
+              },
+            },
+          },
+          state.territories[1],
+        ],
+      } as unknown as StateData,
+      specialDraft: 'P BO ROS BRU',
+    })
+    expect(installed.result.current.intentions[0]?.cards).toBeUndefined()
+  })
+
   it('builds the active player drafts and color', () => {
     const { result } = buildHook()
 

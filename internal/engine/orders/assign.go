@@ -44,8 +44,43 @@ func AssignChain(game *models.GameState, chain models.Chain) error {
 		return err
 	}
 
-	// All failure paths above return before this point. Build the replacement
-	// first, then make the small state update without any fallible operations.
+	if err := attachChain(game, army, chain); err != nil {
+		return err
+	}
+	noble.LastEmissionTurn = game.Turn
+	return nil
+}
+
+// AssignChainToArmy gives chain to the army standing on its first order's
+// position, whatever noble commands it: the combat simulator orders armies, not
+// nobles. The chain must already name a noble that exists (chain.NobleID, the
+// stand-in the state needs), whose emission capacity is left untouched. ownerID
+// is the house that must own the army.
+func AssignChainToArmy(game *models.GameState, chain models.Chain, ownerID models.PlayerID) error {
+	if game == nil {
+		return assignmentError(ErrInvalidChain, i18n.AssignmentGameNil)
+	}
+	if err := game.Validate(); err != nil {
+		return assignmentError(ErrInvalidChain, i18n.AssignmentInvalidState, err)
+	}
+	if len(chain.Orders) == 0 {
+		return assignmentError(ErrInvalidChain, i18n.AssignmentChainValidation, "empty chain")
+	}
+	indexes := indexGame(game)
+	positionID := chain.Orders[0].PositionID
+	army := armyAtTerritory(game, indexes, positionID)
+	if army == nil {
+		return assignmentError(ErrNoArmyOnPosition, i18n.AssignmentNoArmy, territoryReference(indexes, positionID))
+	}
+	if err := receivingArmyOwnershipError(indexes, positionID, army, ownerID); err != nil {
+		return err
+	}
+	return attachChain(game, army, chain)
+}
+
+// attachChain replaces the chain of army by a copy of chain. Its callers
+// checked the noble and the army; only the chain identifier can still clash.
+func attachChain(game *models.GameState, army *models.Army, chain models.Chain) error {
 	received := cloneChain(chain)
 	receivedID := models.ChainID(fmt.Sprintf("C%d", game.NextChainID))
 	for _, existing := range game.Chains {
@@ -77,6 +112,5 @@ func AssignChain(game *models.GameState, chain models.Chain) error {
 	game.Chains = replacement
 	game.NextChainID++
 	army.ChainID = &receivedID
-	noble.LastEmissionTurn = game.Turn
 	return nil
 }

@@ -71,6 +71,8 @@ interface SelectedTerritoryDetailsProps {
   onClose?: () => void
   /** Fills the active order field with this territory; absent when none is active. */
   onUseForOrder?: () => void
+  /** Opens the combat simulator on this territory; absent when it is not offered. */
+  onSimulate?: () => void
 }
 
 export function SelectedTerritoryDetails({
@@ -92,6 +94,7 @@ export function SelectedTerritoryDetails({
   transferError = null,
   onClose,
   onUseForOrder,
+  onSimulate,
 }: SelectedTerritoryDetailsProps) {
   const { t } = useLanguage()
 
@@ -222,6 +225,17 @@ export function SelectedTerritoryDetails({
               onClick={onUseForOrder}
             >
               {t('map.useForOrder')}
+            </button>
+          )}
+          {onSimulate && (
+            <button
+              type="button"
+              data-simulate
+              title={t('simulator.openTitle')}
+              className="mt-1.5 ml-1.5 rounded-md border border-line-strong bg-paper-100 px-2 py-1 text-xs font-medium text-ink-900 transition hover:bg-paper-200"
+              onClick={onSimulate}
+            >
+              {t('simulator.open')}
             </button>
           )}
         </div>

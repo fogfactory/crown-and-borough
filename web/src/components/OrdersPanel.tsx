@@ -296,7 +296,7 @@ function OrderError({ error }: { error: string | null }) {
   )
 }
 
-function PreviewErrors({
+export function PreviewErrors({
   errors,
   label,
   id,
@@ -331,7 +331,7 @@ function PreviewErrors({
  * written (`warning`), will be rejected by the engine (`error`), or only call
  * for attention (`note`). The reason of a winter line is worded here.
  */
-function PreviewWarnings({ warnings, label }: { warnings: DraftError[]; label: string }) {
+export function PreviewWarnings({ warnings, label }: { warnings: DraftError[]; label: string }) {
   const { t } = useLanguage()
   if (warnings.length === 0) return null
 
@@ -1401,7 +1401,7 @@ function usePreviewDraftWarnings(
  * Code completion of the order editors, from the map, the known nobles and
  * the cards of the hand: each sheet reads the places of its own orders.
  */
-function useCodeSuggesters(
+export function useCodeSuggesters(
   state: StateData,
   player: PlayerId,
   mapTerritories: Territory[] | undefined,

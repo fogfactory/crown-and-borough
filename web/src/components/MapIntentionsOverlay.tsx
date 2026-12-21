@@ -12,7 +12,7 @@ import {
 import { distanceBetween, midpointOf } from '@/lib/map-gestures'
 import { BANNER_HEIGHT, BANNER_WIDTH, FIGURE_HEAD_TOP } from '@/lib/heraldry'
 import { BANNER_LIFT, NoblePawnSilhouette } from '@/components/MapHeraldry'
-import { IntentBadge } from '@/components/MapMarkers'
+import { IntentBadge, IntentCardTag } from '@/components/MapMarkers'
 import {
   DRAFT_INTENTION_OPACITY,
   INTENT_OUTLINE_COLOR,
@@ -642,6 +642,15 @@ export function IntentionsOverlay({
                     color={intentionColor}
                     scale={annotationScale}
                   />
+                  {intention.cards && (
+                    <IntentCardTag
+                      x={badgeAt[0] + 11 * annotationScale}
+                      y={badgeAt[1]}
+                      cards={intention.cards}
+                      color={intentionColor}
+                      scale={annotationScale}
+                    />
+                  )}
                   {carrierMark(
                     segment,
                     segment.from[0] + (segment.to[0] - segment.from[0]) * 0.8,

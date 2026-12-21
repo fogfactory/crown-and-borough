@@ -43,6 +43,7 @@ var viewAsRoutes = map[string]bool{
 	"GET /api/games/{id}/messages":              false,
 	"POST /api/games/{id}/orders/preview":       false,
 	"POST /api/games/{id}/victory/simulate":     false,
+	"POST /api/games/{id}/combat/simulate":      false,
 	"POST /api/games/{id}/orders":               true,
 	"POST /api/games/{id}/messages":             true,
 	"POST /api/games/{id}/messages/read":        true,
