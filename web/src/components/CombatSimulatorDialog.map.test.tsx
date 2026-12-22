@@ -80,9 +80,7 @@ const attack = (position: string, target: string) => ({
 })
 
 const arrows = () =>
-  document.querySelectorAll(
-    'g[aria-label="Intentions overlay"] line:not([data-intent-outline])',
-  )
+  document.querySelectorAll('g[aria-label="Intentions overlay"] [data-intent-attack]')
 
 const answeredChains = [
   { player: 'P1', noble: 'JEA', orders: [attack('ROS', 'BRU')] },
@@ -223,9 +221,7 @@ describe('CombatSimulatorDialog with the real map', () => {
     )
 
     fireEvent.change(box, { target: { value: 'ROS A BRU\nP BO BRU ROS' } })
-    await waitFor(() =>
-      expect(document.querySelector('[data-intent-card]')).toBeNull(),
-    )
+    await waitFor(() => expect(document.querySelector('[data-intent-card]')).toBeNull())
     expect(arrows()).toHaveLength(1)
   })
 })

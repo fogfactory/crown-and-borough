@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { IconCrown, IconTrophy } from '@tabler/icons-react'
 
+import { CombatSimulatorDialog } from '@/components/CombatSimulatorDialog'
 import { GameLayout } from '@/components/GameLayout'
 import { Seal } from '@/components/Seal'
 import { GameMenu } from '@/components/GameMenu'
@@ -39,6 +40,9 @@ import {
   totalTurns,
   turnLabel,
 } from '@/lib/game-progress'
+import { ApiError } from '@/lib/api'
+import { combatSimulationAvailable } from '@/lib/combat-simulation'
+import type { CombatSimulationCall } from '@/lib/use-combat-simulation'
 import { useGameIntentions } from '@/lib/use-game-intentions'
 import { useDraftedProjection } from '@/lib/use-drafted-projection'
 import { useSupplyAndTransfer } from '@/lib/use-supply-and-transfer'
@@ -58,6 +62,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type {
+  CombatSimulation,
   Chronicle,
   MapData,
   PlayerId,
@@ -126,6 +131,8 @@ function AppContent() {
   const { language, t } = useLanguage()
   const desktop = useIsDesktop()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Territory the combat simulator is open on.
+  const [simulatedId, setSimulatedId] = useState<string | null>(null)
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerId>('P1')
   const [gameId, setGameId] = useLocalStorageText('cb.hotseatGame')
   const [gameReady, setGameReady] = useState(false)
@@ -140,6 +147,8 @@ function AppContent() {
   const [winterDrafts, setWinterDrafts] = useState<Record<PlayerId, string>>({})
   const [specialDrafts, setSpecialDrafts] = useState<Record<PlayerId, string>>({})
   const [submittedPlayers, setSubmittedPlayers] = useState<PlayerId[]>([])
+  // The body each house sealed, to tell sealed orders from edits made since.
+  const [sealedBodies, setSealedBodies] = useState<Record<string, string>>({})
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [createError, setCreateError] = useState<string | null>(null)
@@ -327,6 +336,37 @@ function AppContent() {
     }
   }, [gameId, selectedPlayer])
 
+  const combatSimulationRequest = useMemo<CombatSimulationCall | null>(() => {
+    if (!gameId) return null
+    const path = asPlayer(
+      `${hotseatGamePath(gameId)}/combat/simulate`,
+      selectedPlayer,
+      language,
+    )
+    return async (body, signal) => {
+      const response = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal,
+      })
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string
+        code?: string
+        message?: string
+      } | null
+      if (!response.ok) {
+        throw new ApiError(
+          response.status,
+          payload?.error ?? payload?.code ?? 'request_failed',
+          payload?.message ?? `request failed (${response.status})`,
+          payload,
+        )
+      }
+      return payload as unknown as CombatSimulation
+    }
+  }, [gameId, selectedPlayer, language])
+
   const supplyFetcher = useCallback(
     async <T,>(path: string, signal: AbortSignal): Promise<T> => {
       const response = await fetch(asPlayer(path, selectedPlayer), { signal })
@@ -420,6 +460,12 @@ function AppContent() {
     ? (map?.territories.find((territory) => territory.id === sourceTerritoryId) ?? null)
     : null
 
+  const ownOrdersSealed = useMemo(
+    () =>
+      submittedPlayers.includes(selectedPlayer) &&
+      sealedBodies[selectedPlayer] === JSON.stringify(ordersBody),
+    [ordersBody, sealedBodies, selectedPlayer, submittedPlayers],
+  )
   const { intentions, winterIntentions, intentionsColor, troopMarks } = useGameIntentions(
     {
       state,
@@ -428,6 +474,8 @@ function AppContent() {
       preview,
       winterText: ordersBody?.winter[0]?.lines ?? '',
       spectator: false,
+      // Orders sealed and not edited since are validated, not a sketch.
+      ownOrdersSealed,
       specialDraft: specialDrafts[selectedPlayer] ?? '',
     },
   )
@@ -586,15 +634,17 @@ function AppContent() {
     setActionError(null)
     const base = hotseatGamePath(gameId)
     try {
+      const body = buildOrdersBody(state, selectedPlayer, {
+        chainDrafts: chainDrafts[selectedPlayer] ?? {},
+        winterDraft: winterDrafts[selectedPlayer] ?? '',
+        specialDraft: specialDrafts[selectedPlayer] ?? '',
+      })
       const response = await postJSON(
         asPlayer(`${base}/orders`, selectedPlayer, language),
-        buildOrdersBody(state, selectedPlayer, {
-          chainDrafts: chainDrafts[selectedPlayer] ?? {},
-          winterDraft: winterDrafts[selectedPlayer] ?? '',
-          specialDraft: specialDrafts[selectedPlayer] ?? '',
-        }),
+        body,
       )
       if (!response.ok) throw new Error(await responseError(response, t))
+      setSealedBodies((sealed) => ({ ...sealed, [selectedPlayer]: JSON.stringify(body) }))
       let payload = (await response.json()) as OrdersResponse
       let resolvedReport = payload.report ?? null
       if (force && payload.status === 'pending') {
@@ -617,6 +667,7 @@ function AppContent() {
         setWinterDrafts({})
         setSpecialDrafts({})
         setSubmittedPlayers([])
+        setSealedBodies({})
       }
     } catch (error) {
       setActionError(error instanceof Error ? error.message : t('error.resolutionFailed'))
@@ -646,6 +697,7 @@ function AppContent() {
       setWinterDrafts({})
       setSpecialDrafts({})
       setSubmittedPlayers([])
+      setSealedBodies({})
       setSelectedId(null)
       setSelectedPlayer(HOTSEAT_HOST)
       setView('game')
@@ -659,6 +711,14 @@ function AppContent() {
     }
   }
 
+  // The simulator is for the house in play, in a regular season.
+  const simulatorOffered =
+    combatSimulationRequest !== null &&
+    combatSimulationAvailable(state, {
+      gameOver: false,
+      player: selectedPlayer,
+      spectator: false,
+    })
   // The desktop cartouche carries its own close cross in its grip bar.
   const renderTerritoryDetails = (closable: boolean) => (
     <SelectedTerritoryDetails
@@ -679,6 +739,11 @@ function AppContent() {
       transferError={transferError}
       onClose={closable ? () => setSelectedId(null) : undefined}
       onUseForOrder={fillWithSelection}
+      onSimulate={
+        simulatorOffered && selectedTerritory
+          ? () => setSimulatedId(selectedTerritory.id)
+          : undefined
+      }
     />
   )
   // One element per page render, so that the cartouche following a pan or zoom
@@ -1010,6 +1075,26 @@ function AppContent() {
         <main className="mx-auto w-full max-w-[1200px] flex-1 p-4 sm:p-6">
           <InfoPage kind={view} />
         </main>
+      )}
+      {simulatedId !== null && simulatorOffered && state && map && (
+        <CombatSimulatorDialog
+          key={simulatedId}
+          open
+          onOpenChange={(next) => {
+            if (!next) setSimulatedId(null)
+          }}
+          map={map}
+          state={state}
+          territoryId={simulatedId}
+          known={{
+            state,
+            chainDrafts: chainDrafts[selectedPlayer] ?? {},
+            submission: null,
+            player: selectedPlayer,
+          }}
+          request={combatSimulationRequest}
+          regions={map.regions}
+        />
       )}
     </div>
   )

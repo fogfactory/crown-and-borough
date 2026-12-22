@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  affluentCurve,
-  bezierPoint,
   anchorIntentions,
   assignSupportSlots,
   buildIntentions as buildIntentionsFromOrders,
@@ -244,7 +242,7 @@ describe('buildIntentions', () => {
     expect(intentions).toHaveLength(1)
     expect(intentions[0]).toMatchObject({
       armyTerritory: 'ROS',
-      symbol: 'A',
+      type: 'attack',
       turn: 1,
       source: 'draft',
       nobleCode: 'HUG',
@@ -260,9 +258,9 @@ describe('buildIntentions', () => {
     })
 
     expect(intentions).toHaveLength(2)
-    expect(intentions.map(({ symbol, turn }) => ({ symbol, turn }))).toEqual([
-      { symbol: 'P', turn: 1 },
-      { symbol: 'A', turn: 2 },
+    expect(intentions.map(({ type, turn }) => ({ type, turn }))).toEqual([
+      { type: 'pillage', turn: 1 },
+      { type: 'attack', turn: 2 },
     ])
     expect(intentions.map(({ turnLabel }) => turnLabel)).toEqual(['1', '2'])
   })
@@ -273,7 +271,7 @@ describe('buildIntentions', () => {
     })
 
     expect(intentions).toHaveLength(2)
-    expect(intentions[1]).toMatchObject({ symbol: 'A', turn: 2 })
+    expect(intentions[1]).toMatchObject({ type: 'attack', turn: 2 })
     expect(intentions[1].turnLabel).toBe('2')
     expect(intentions[1].from).toEqual([75, 25])
     expect(intentions[1].segments[0].to).toEqual([25, 75])
@@ -397,7 +395,7 @@ describe('buildIntentions', () => {
       HUG: 'HUG\nP ROS',
     })
 
-    expect(pillaged[0]).toMatchObject({ symbol: 'P', turn: 1, segments: [] })
+    expect(pillaged[0]).toMatchObject({ type: 'pillage', turn: 1, segments: [] })
   })
 
   it('renders loop liaisons and marks their turns as uncertain', () => {
@@ -420,7 +418,7 @@ describe('buildIntentions', () => {
     })
 
     expect(intentions).toHaveLength(1)
-    expect(intentions[0].symbol).toBe('A')
+    expect(intentions[0].type).toBe('attack')
     expect(intentions[0].turn).toBe(2)
     expect(intentions[0].segments[0].to).toEqual([75, 25])
   })
@@ -482,7 +480,7 @@ describe('buildIntentions', () => {
     )
 
     expect(intentions).toHaveLength(1)
-    expect(intentions[0]).toMatchObject({ source: 'chain', symbol: 'A' })
+    expect(intentions[0]).toMatchObject({ source: 'chain', type: 'attack' })
   })
 
   it('shows only the remaining installed chain orders in winter after it has advanced', () => {
@@ -527,8 +525,8 @@ describe('buildIntentions', () => {
       { includeInstalledInWinter: true },
     )
 
-    expect(intentions.map(({ symbol, turn }) => ({ symbol, turn }))).toEqual([
-      { symbol: 'P', turn: 1 },
+    expect(intentions.map(({ type, turn }) => ({ type, turn }))).toEqual([
+      { type: 'pillage', turn: 1 },
     ])
   })
 
@@ -581,17 +579,17 @@ describe('buildIntentions', () => {
     expect(intentions).toHaveLength(0)
     expect(intentionsWithChain).toHaveLength(3)
     expect(intentionsWithChain[0]).toMatchObject({
-      symbol: 'A',
+      type: 'attack',
       turn: 1,
       source: 'chain',
     })
     expect(intentionsWithChain[1]).toMatchObject({
-      symbol: 'A',
+      type: 'attack',
       turn: 2,
       source: 'chain',
     })
     expect(intentionsWithChain[1].from).toEqual([75, 25])
-    expect(intentionsWithChain[2]).toMatchObject({ symbol: 'P', turn: 3 })
+    expect(intentionsWithChain[2]).toMatchObject({ type: 'pillage', turn: 3 })
   })
 
   it('renders the current order for an installed chain', () => {
@@ -633,8 +631,8 @@ describe('buildIntentions', () => {
     )
 
     expect(intentions).toHaveLength(2)
-    expect(intentions[0]).toMatchObject({ symbol: 'A', turn: 1, source: 'chain' })
-    expect(intentions[1]).toMatchObject({ symbol: 'S', turn: 2, source: 'chain' })
+    expect(intentions[0]).toMatchObject({ type: 'attack', turn: 1, source: 'chain' })
+    expect(intentions[1]).toMatchObject({ type: 'support', turn: 2, source: 'chain' })
     expect(intentions[1].from).toEqual([75, 25])
   })
 
@@ -785,7 +783,9 @@ describe('buildIntentions', () => {
       const drafts = { ART: 'ART A BOR', CID: 'CID S ART - BOR' }
       // Keyed by nobles the player does not have, nothing is drawn.
       expect(buildIntentions(supportMap, state, 'P1', drafts)).toHaveLength(0)
-      const intentions = buildIntentions(supportMap, state, 'P1', drafts, { byArmy: true })
+      const intentions = buildIntentions(supportMap, state, 'P1', drafts, {
+        byArmy: true,
+      })
       expect(intentions.map((intention) => intention.type)).toEqual(['attack', 'support'])
       // CID holds one troop and no noble: +1, not the 4 troops and noble of ART.
       expect(intentions[1].segments[0].offensive?.value).toBe(1)
@@ -794,7 +794,14 @@ describe('buildIntentions', () => {
         ...state,
         nobles: [
           ...state.nobles,
-          { id: 'N2', code: 'GUY', name: 'Guy', owner: 'P1', location: 'CID', status: 'free' as const },
+          {
+            id: 'N2',
+            code: 'GUY',
+            name: 'Guy',
+            owner: 'P1',
+            location: 'CID',
+            status: 'free' as const,
+          },
         ],
       }
       expect(
@@ -848,25 +855,6 @@ describe('buildIntentions', () => {
       expect(intention.color).toBe('#2b5c9e')
       // The hostage noble of P2 is not a free noble of P2 on ART.
       expect(intention.segments[0].defensive?.value).toBe(2)
-    })
-
-    it('keeps the tributary inside the two territories it links and ends on the attack tip', () => {
-      // ART is [0,50]x[0,50], CID is [50,100]x[50,100].
-      const inside = ([x, y]: [number, number]) =>
-        (x >= -1e-6 && x <= 50 + 1e-6 && y >= -1e-6 && y <= 50 + 1e-6) ||
-        (x >= 50 - 1e-6 && x <= 100 + 1e-6 && y >= 50 - 1e-6 && y <= 100 + 1e-6)
-      const support = offensive().offensive!
-      const { curves, tail } = affluentCurve(support)
-      expect(tail).toEqual(support.arrowEnd)
-      for (const curve of curves) {
-        for (let step = 0; step <= 20; step += 1) {
-          expect(inside(bezierPoint(curve, step / 20))).toBe(true)
-        }
-      }
-    })
-
-    it('starts the tributary on the attacked territory boundary nearest the supporting army', () => {
-      expect(offensive().offensive?.start).toEqual([50, 50])
     })
 
     it('links the supporter to the nearest border of the held territory, with an inward normal', () => {
@@ -943,7 +931,7 @@ describe('buildIntentions', () => {
         })
       })
 
-      it('leaves the supporting army, crosses the shared border and joins the attack arrow inside the attacked territory', () => {
+      it('leaves the supporting army and aims at the centre of the attacked territory', () => {
         const anchors = new Map<string, [number, number]>([
           ['AID', [70, 90]],
           ['SUP', [20, 30]],
@@ -952,50 +940,8 @@ describe('buildIntentions', () => {
         const support = intention.segments[0].offensive!
         expect(intention.segments[0].from).toEqual([70, 90])
         expect(support.origin).toEqual([70, 90])
-        // The border shared by AID and DST is y = 50.
-        expect(support.start[1]).toBe(50)
-        // The arrow runs from the supported army to the attacked territory's centre.
+        // No army holds DST: the attack aims at its centre.
         expect(support.arrowEnd).toEqual([75, 25])
-        expect(support.arrowEntry[0]).toBeCloseTo(50)
-        const { curves, tail } = affluentCurve(support)
-        const [[start, , near, crossing], [again, far, lead, end]] = curves
-        expect(start).toEqual([70, 90])
-        // The two halves meet on the shared border, smoothly.
-        expect(crossing[1]).toBeCloseTo(50)
-        expect(again).toEqual(crossing)
-        const turn =
-          (crossing[0] - near[0]) * (far[1] - crossing[1]) -
-          (crossing[1] - near[1]) * (far[0] - crossing[0])
-        expect(Math.abs(turn)).toBeLessThan(1e-6)
-        // It ends exactly on the tip of the attack arrow, tangent to its vector.
-        expect(tail).toEqual(support.arrowEnd)
-        const onArrow = ([x, y]: [number, number]) => {
-          const [ax, ay] = [20, 30]
-          const [bx, by] = support.arrowEnd
-          return Math.abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) < 1e-6
-        }
-        expect(onArrow(end)).toBe(true)
-        expect(onArrow(lead)).toBe(true)
-        const [tx, ty] = [tail[0] - end[0], tail[1] - end[1]]
-        const [vx, vy] = [support.arrowEnd[0] - 20, support.arrowEnd[1] - 30]
-        expect(tx * vx + ty * vy).toBeGreaterThan(0)
-        // The last stretch is a third of the way from the border to the centre.
-        expect(Math.hypot(tx, ty)).toBeCloseTo(
-          Math.hypot(
-            support.arrowEnd[0] - support.arrowEntry[0],
-            support.arrowEnd[1] - support.arrowEntry[1],
-          ) / 3,
-        )
-        // AID is [50,100]x[50,100] and DST [50,100]x[0,50].
-        for (const curve of curves) {
-          for (let step = 0; step <= 20; step += 1) {
-            const [x, y] = bezierPoint(curve, step / 20)
-            expect(x).toBeGreaterThanOrEqual(50 - 1e-6)
-            expect(x).toBeLessThanOrEqual(100 + 1e-6)
-            expect(y).toBeGreaterThanOrEqual(-1e-6)
-            expect(y).toBeLessThanOrEqual(100 + 1e-6)
-          }
-        }
       })
     })
 
@@ -1012,6 +958,38 @@ describe('buildIntentions', () => {
       // The border BOR shares with ART, the supporter's own territory.
       expect([link.from[0], link.to[0]]).toEqual([50, 50])
       expect([link.from[1], link.to[1]].sort((a, b) => a - b)).toEqual([0, 50])
+    })
+
+    it('aims an attack at the army that holds the attacked territory', () => {
+      const orders = buildIntentions(supportMap, supportState(), 'P1', {
+        HUG: 'HUG\nART A BOR',
+      })
+      const [held] = anchorIntentions(
+        supportMap,
+        orders,
+        new Map([
+          ['ART', [10, 10]],
+          ['BOR', [90, 40]],
+        ]),
+      )
+      expect(held.segments[0].to).toEqual([90, 40])
+      // An empty territory keeps the centre of its cell.
+      const [empty] = anchorIntentions(supportMap, orders, new Map([['ART', [10, 10]]]))
+      expect(empty.segments[0].to).toEqual([75, 25])
+    })
+
+    it('aims the tributary of an offensive support at the army that holds the attacked territory', () => {
+      const orders = buildIntentions(supportMap, supportState(), 'P1', {
+        HUG: 'HUG\nART S BOR - CID',
+      })
+      const anchors = new Map<string, [number, number]>([
+        ['ART', [10, 10]],
+        ['CID', [90, 90]],
+      ])
+      const [anchored] = anchorIntentions(supportMap, orders, anchors)
+      const offensive = anchored.segments[0].offensive
+      // Without an army on CID the support would aim at its centre.
+      expect(offensive?.arrowEnd).toEqual([90, 90])
     })
 
     it('leaves the later orders of a chain where they start', () => {
@@ -1047,7 +1025,6 @@ describe('buildIntentions', () => {
         armyTerritory: 'ART',
         position: 'ART',
         from: [25, 25] as [number, number],
-        symbol: 'S',
         type: 'support' as const,
         turn: 1,
         turnLabel: '1',

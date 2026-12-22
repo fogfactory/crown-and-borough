@@ -63,7 +63,8 @@ Périmètre retenu : **vue privée du joueur + ordres adverses saisis à la main
   que le joueur connaît, actifs dans le tour et impliquant ce territoire (ses
   propres chaînes, soumises ou en cours, via `my-submission` ; les chaînes
   d'autres maisons qu'il est déjà en droit de lire, comme celle d'un noble
-  otage). Le joueur les édite à sa guise ; rien n'est chargé qu'il ne puisse
+  otage). Chaque chaîne est chargée sans le code de son noble, une chaîne par
+  armée, et une soumission d'un tour précédent est ignorée. Le joueur les édite à sa guise ; rien n'est chargé qu'il ne puisse
   déjà lire.
 - **Aucun noble requis** : une armée reçoit un ordre sans noble ; le simulateur
   ne se soucie pas de qui donne les ordres. Le texte saisi se découpe en
@@ -77,7 +78,7 @@ Périmètre retenu : **vue privée du joueur + ordres adverses saisis à la main
   chaînes, sans préciser de maison : la maison est celle de l'armée sur
   l'origine de l'attaque visée (ou, à défaut, de la cible ou du commanditaire).
   Une ligne de carte jouable ajoute la carte à la main de cette maison dans
-  l'état simulé, une carte par ligne ; les cartes d'attaque (boucherie, embuscade, souterrain) disposent de la complétion des attaques saisies et d'une pastille sur la flèche de l'attaque visée ; il n'y a aucune carte à supposer à part.
+  l'état simulé, une carte par ligne ; les cartes d'attaque (boucherie, embuscade, souterrain) disposent de la complétion des attaques saisies et d'une pastille sur la file d'épées de l'attaque visée ; il n'y a aucune carte à supposer à part.
 - **Ordres adverses hypothétiques** : le joueur peut saisir d'autres ordres,
   y compris ceux dont la cible est une armée adverse, même format ; seuls les
   nobles que le joueur voit sont adressables. Une armée adverse sans ordre
@@ -137,7 +138,7 @@ Corps : `chains` (joueur et armées adverses saisies, une chaîne par armée),
 `special` (texte des lignes de carte, sans maison), `hypotheses` (par armée : `nobles` en delta, `troops`
 delta, `attackModifier`, `supportModifier`). Réponse : `errors`, `warnings`,
 `chains` (les lignes d'ordres de chaque chaîne saisie qui s'est exécutée, de
-toutes les maisons, avec leur `player` : la carte en dessine les flèches
+toutes les maisons, avec leur `player` : la carte en dessine les intentions
 d'attaque et de soutien, y compris sur l'état résolu), `report`, `state`. `422` si la saisie est invalide au point de ne rien pouvoir
 résoudre, `403` pour un non-membre, `409` si la partie est terminée. Même
 limiteur de débit que `orders/preview` ; corps plafonné.
@@ -148,10 +149,10 @@ saison : la réponse (`200`, y compris quand tous les ordres échouent, `errors`
 les détaille) porte `errors`, `warnings` et `chains` identiques à ceux de la
 simulation complète pour la même saisie, et `report` et `state` à `null`. La
 modale l'appelle après 400 ms sans frappe (l'appel en cours est abandonné à
-chaque modification) pour dessiner en direct les flèches de toutes les chaînes
+chaque modification) pour dessiner en direct les intentions de toutes les chaînes
 saisies, de toutes les maisons, et afficher en direct les erreurs et
 avertissements du serveur sur leur ligne ; « Simuler » ajoute la résolution.
-Après une réponse de « Simuler », ses chaînes dessinent les flèches tant que
+Après une réponse de « Simuler », ses chaînes dessinent les intentions tant que
 la saisie ne change pas ; ensuite l'aperçu en direct reprend la main.
 
 L'observateur y accède par « vue en tant que » une maison, sans code propre
