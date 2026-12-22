@@ -334,6 +334,11 @@ func CreateGameFromMap(seed string, mapData mapgen.MapData, players []PlayerInit
 		state.SpecialDeck = specialDeck
 	}
 
+	state.EmbassyTokens = make(map[models.PlayerID]int, len(state.Players))
+	for _, player := range state.Players {
+		state.EmbassyTokens[player.ID] = balance.SpecialOrders.EmbassyTokensPerYear
+	}
+
 	starts := make([]models.TerritoryID, len(mapData.Starts))
 	for index, startID := range mapData.Starts {
 		starts[index] = models.TerritoryID(startID)
@@ -644,6 +649,7 @@ func resolveTurn(game *models.GameState, balance assetgen.Balance, input OrdersI
 		}
 	}
 
+	inputErrors.Errors = append(inputErrors.Errors, giftInputErrors(game, balance, players, input.Special)...)
 	markSource(inputErrors.Errors, specialErrorsStart, InputSourceSpecial)
 
 	if len(inputErrors.Errors) != 0 {

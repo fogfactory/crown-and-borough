@@ -236,6 +236,9 @@ const (
 	// DeckOrderTypeAppeasePaid is the safe, paid revolt appeasement of a
 	// bishop (in their bishopric), a cardinal or the pope.
 	DeckOrderTypeAppeasePaid DeckOrderType = "appease_paid"
+	// DeckOrderTypeGive is a card gift (G KIND Pn, specs/ordres-speciaux.md §
+	// Dons de cartes): CardCode is the card given, TargetPlayerID the receiver.
+	DeckOrderTypeGive DeckOrderType = "give_card"
 )
 
 type DeckOrder struct {
@@ -260,10 +263,16 @@ type DeckOrder struct {
 	// seigneurial tax on a fief, which only the order can tell when the target
 	// is both a fief capital and a bishopric seed (religieux.md "Dîme").
 	Tithe bool `json:"tithe,omitempty"`
+	// CardCode is the code typed for the card of a gift: a bonus kind code (BT,
+	// RA...) or the CCC code of a card of the noble deck. Kind is set as well
+	// for a bonus card.
+	CardCode string `json:"cardCode,omitempty"`
+	// TargetPlayerID is the house that receives a gift.
+	TargetPlayerID PlayerID `json:"targetPlayer,omitempty"`
 }
 
 func (t DeckOrderType) IsValid() bool {
-	return t == DeckOrderTypeDiscard || t == DeckOrderTypePlay || t.IsAppeasement()
+	return t == DeckOrderTypeDiscard || t == DeckOrderTypePlay || t == DeckOrderTypeGive || t.IsAppeasement()
 }
 
 // IsAppeasement reports whether the order is a revolt appeasement, which

@@ -425,6 +425,10 @@ type TurnReportView struct {
 	// SpiedHands are the hands of the players holding a spy of the viewer
 	// hostage at the end of the turn; nobody else reads them.
 	SpiedHands []SpiedHandView `json:"spiedHands"`
+	// Gifts are the card gifts and hand overflow discards of the turn that
+	// concern the viewer's house; nobody else reads them (the observer reads
+	// them all).
+	Gifts []engine.GiftReport `json:"gifts"`
 	// HeadAlliances are the head alliances after the turn: public, like the
 	// scores they weigh on. Nil for a report stored before the field existed.
 	HeadAlliances []engine.HeadAlliance `json:"headAlliances"`
@@ -664,6 +668,7 @@ func projectReport(report engine.TurnReport, viewer models.PlayerID, privacy *mo
 		Discards:      visibleDiscards(report.Discards, viewer),
 		NoOrders:      append([]models.PlayerID{}, report.NoOrders...),
 		SpiedHands:    spiedHandsFor(report.SpiedHands, viewer),
+		Gifts:         visibleGifts(report.Gifts, viewer),
 	}
 	if report.HeadAlliances != nil {
 		view.HeadAlliances = append([]engine.HeadAlliance{}, report.HeadAlliances...)
@@ -1106,6 +1111,19 @@ func visibleCards(cards []engine.CardReport, viewer models.PlayerID) []engine.Ca
 			continue
 		}
 		visible = append(visible, card)
+	}
+	return visible
+}
+
+// visibleGifts keeps the gift and overflow entries that tell the viewer's own
+// house: the giver of a gift, its receiver, the owner of the cards lost above
+// the hand limit. The observer reads them all.
+func visibleGifts(gifts []engine.GiftReport, viewer models.PlayerID) []engine.GiftReport {
+	visible := []engine.GiftReport{}
+	for _, gift := range gifts {
+		if viewer == models.SpectatorViewer || gift.Player == viewer {
+			visible = append(visible, gift)
+		}
 	}
 	return visible
 }

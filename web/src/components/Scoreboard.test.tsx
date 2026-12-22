@@ -26,6 +26,29 @@ describe('Scoreboard', () => {
     expect(screen.getAllByText('3')).toHaveLength(2)
   })
 
+  it('shows the identifier and the embassy tokens of each house', () => {
+    render(
+      <LanguageProvider initialLanguage="en">
+        <Scoreboard
+          players={[
+            { id: 'P1', name: 'Alice', color: '#a84632', embassyTokens: 2 },
+            { id: 'P2', name: 'P2', color: '#2f6f9f', embassyTokens: 0 },
+          ]}
+        />
+      </LanguageProvider>,
+    )
+
+    const ids = document.querySelectorAll('[data-house-id]')
+    expect(ids).toHaveLength(1)
+    expect(ids[0].textContent).toBe('P1')
+    expect(document.querySelector('[data-embassy-tokens="P1"]')?.textContent).toBe(
+      'Embassy tokens: 2',
+    )
+    expect(document.querySelector('[data-embassy-tokens="P2"]')?.textContent).toBe(
+      'Embassy tokens: 0',
+    )
+  })
+
   it('shows the marriage influence bonus only when there is one', () => {
     render(
       <LanguageProvider initialLanguage="en">

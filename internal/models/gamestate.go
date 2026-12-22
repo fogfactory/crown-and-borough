@@ -87,6 +87,12 @@ type GameState struct {
 	ElectionCall   *ElectionCall `json:"electionCall,omitempty"`
 	Candidacies    []Candidacy   `json:"candidacies,omitempty"`
 	CandidacyTurns int           `json:"candidacyTurns,omitempty"`
+	// EmbassyTokens is the public count of embassy tokens of each house, which
+	// a card gift spends (specs/ordres-speciaux.md § Dons de cartes). A house
+	// absent from the map, or a state saved before the field existed, holds
+	// special_orders.embassy_tokens_per_year tokens: the engine reads it with
+	// EmbassyTokensOf and writes a full map.
+	EmbassyTokens map[PlayerID]int `json:"embassyTokens,omitempty"`
 }
 
 // ElectionCall is the frozen registry of the elections called by a candidacy
@@ -264,6 +270,11 @@ func (g *GameState) Validate() error {
 			return fmt.Errorf("models: player %q: duplicate id", p.ID)
 		}
 		players[p.ID] = true
+	}
+	for playerID, tokens := range g.EmbassyTokens {
+		if !players[playerID] || tokens < 0 {
+			return fmt.Errorf("models: embassy tokens: invalid entry %q: %d", playerID, tokens)
+		}
 	}
 
 	// 3. Territories: unique trigram ids and valid terrain.

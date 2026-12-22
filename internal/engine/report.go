@@ -56,6 +56,10 @@ type TurnReport struct {
 	// SpiedHands are the hands the Spies reveal at the end of the turn, each
 	// private to the owner of its Spy.
 	SpiedHands []SpiedHandReport `json:"spiedHands"`
+	// Gifts are the card gifts and the hand overflow discards of the turn,
+	// each private to the houses it tells (see GiftReport). Always a JSON
+	// array.
+	Gifts []GiftReport `json:"gifts"`
 	// HeadAlliances are the head alliances of the state after the turn: the
 	// pairs of houses scoring and winning as one. Public. Nil only in reports
 	// stored before the field existed; a new report always lists it (possibly
@@ -381,6 +385,24 @@ type WinterReport struct {
 	Rumors   []RumorReport         `json:"rumors"`
 }
 
+// GiftReport tells one house what happened to a card of its hand outside the
+// plays: EventType is card_given, card_received, card_gift_rejected or
+// hand_overflow_discard. Player is the house told, Other the house on the other
+// side of a gift (the receiver of a card_given, the giver of a card_received).
+// The card is Kind for a bonus card, else CardCode, CardType and CardName of a
+// card of the noble deck. Reason tells why a gift was rejected. Only Player
+// (and the observer) reads the entry.
+type GiftReport struct {
+	EventType EventType            `json:"eventType"`
+	Player    models.PlayerID      `json:"player"`
+	Other     models.PlayerID      `json:"other,omitempty"`
+	Kind      models.CardKind      `json:"kind,omitempty"`
+	CardCode  string               `json:"cardCode,omitempty"`
+	CardType  models.NobleCardKind `json:"cardType,omitempty"`
+	CardName  string               `json:"cardName,omitempty"`
+	Reason    string               `json:"reason,omitempty"`
+}
+
 type CardReport struct {
 	EventType EventType          `json:"eventType"`
 	Kind      models.CardKind    `json:"kind"`
@@ -593,6 +615,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 		Discards:      []OrderDiscard{},
 		NoOrders:      []models.PlayerID{},
 		SpiedHands:    buildSpiedHands(after),
+		Gifts:         []GiftReport{},
 	}
 	report.Receptions = append(report.Receptions, receptions...)
 	if before != nil {
@@ -845,6 +868,11 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 				}
 				report.Winter.Cards = append(report.Winter.Cards, card)
 			}
+		case EventTypeCardGiven, EventTypeCardReceived, EventTypeCardGiftRejected, EventTypeHandOverflowDiscard:
+			report.Gifts = append(report.Gifts, GiftReport{
+				EventType: event.Type, Player: event.OwnerID, Other: event.OtherPlayerID, Kind: event.CardKind,
+				CardCode: event.CardCode, CardType: event.CardType, CardName: event.CardName, Reason: event.Reason,
+			})
 		case EventTypeCalamityApplied, EventTypeCalamityCanceled, EventTypeBonusEffect, EventTypeNeutralArmy, EventTypeArmyRevolt, EventTypeRevoltAppeased, EventTypePlagueDeath, EventTypePlagueSurvived, EventTypeBadWeatherBlocked, EventTypeFamineLoss, EventTypeBadWeatherLoss, EventTypeSacrifice, EventTypeTrial, EventTypeTunnel, EventTypeAmbush, EventTypeSlaughter, EventTypeReinforcement, EventTypeAssassination, EventTypeJustice, EventTypeAssassinationRevealed, EventTypeEonUnmasked, EventTypeDignityRevealed, EventTypeExcommunication, EventTypeExcommunicationLifted:
 			report.SeasonEffects = append(report.SeasonEffects, SeasonEffectReport{
 				Kind: event.Type, CardKind: event.CardKind, Region: event.RegionSeed, Season: event.Season,

@@ -98,6 +98,7 @@ export function SubmissionDots({ players }: { players: SubmissionDotPlayer[] }) 
               <TooltipContent>
                 <span>
                   {player.name}
+                  {player.name !== player.id ? ` (${player.id})` : ''}
                   {player.isYou ? ` · ${t('online.you')}` : ''} ·{' '}
                   {t(STATUS_LABEL_KEY[status])}
                 </span>

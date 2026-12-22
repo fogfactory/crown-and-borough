@@ -380,3 +380,19 @@ func TestDemoFinishedScenario(t *testing.T) {
 		}
 	})
 }
+
+func TestGiftScenarioHoldsFullHandsAndTokens(t *testing.T) {
+	forgeDemoState(t, "gift", func(state *models.GameState, balance assetgen.Balance) {
+		for _, player := range []models.PlayerID{"P1", "P2", "P3"} {
+			bonus, noble := len(state.SpecialDeck.Hands[player]), len(state.NobleDeck.Hands[player])
+			if bonus != 2 || noble != 1 || bonus+noble != balance.SpecialOrders.HandLimit {
+				t.Errorf("%s holds %d bonus and %d noble cards, want a full hand of 2 + 1", player, bonus, noble)
+			}
+		}
+		for _, player := range state.Players {
+			if engine.EmbassyTokensOf(state, balance, player.ID) < 1 {
+				t.Errorf("%s holds no embassy token", player.ID)
+			}
+		}
+	})
+}

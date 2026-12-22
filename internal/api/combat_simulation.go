@@ -270,6 +270,7 @@ func combatOnlyReport(full TurnReportView) TurnReportView {
 		Discards:      []engine.OrderDiscard{},
 		NoOrders:      []models.PlayerID{},
 		SpiedHands:    []SpiedHandView{},
+		Gifts:         []engine.GiftReport{},
 		HeadAlliances: []engine.HeadAlliance{},
 	}
 	for _, order := range full.Orders {

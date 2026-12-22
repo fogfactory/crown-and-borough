@@ -55,6 +55,12 @@ une armée, ou la maintenir sur place, ils utilisent la manœuvre
 Le prompt système (`cmd/botleague/prompt.go`) et les personas doivent présenter
 `M` ; un test garde les exemples du prompt alignés sur les règles joueurs.
 
+## Dons de cartes
+
+Le prompt système présente l'ordre `G CODE Pn` (champ `special`) et les jetons
+d'ambassade (`players[].embassyTokens`, public), pour que les bots échangent des
+cartes dans le cadre de leurs accords de chat.
+
 ## Limites connues
 
 - Les modèles gratuits suivent inégalement la syntaxe des ordres : le journal

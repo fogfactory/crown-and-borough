@@ -99,6 +99,10 @@ func ResolveWinterWithDeckOrders(
 	// Assassination and justice cards are consumed first; their death is
 	// applied at stage 9.
 	reserveWinterEventCards(ctx, deckOrders)
+	// The houses earn their embassy tokens. A hand a gift left over the limit
+	// keeps its excess through the winter, which has no discard order: the next
+	// action turn purges it.
+	ctx.grantEmbassyTokens()
 	// Stage 8: end of winter (calamities of the next year, vacant fiefs,
 	// stocks, prosperity).
 	resolveWinterDeckOrders(ctx)

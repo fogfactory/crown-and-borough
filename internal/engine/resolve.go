@@ -99,7 +99,12 @@ func resolveFromControl(game *models.GameState, balance assetgen.Balance, deckOr
 	}
 	markPendingTaxWindowFiefs(ctx, deckOrders)
 	resolveDeckOrders(ctx, deckOrders)
+	// The hand is settled in this order: the discards and the plays above, the
+	// random loss of the cards a gift put over the limit, the draws, and the
+	// gifts of the turn, which arrive too late to be played or lost.
+	ctx.purgeHandOverflow()
 	ctx.refillHands()
+	ctx.resolveGifts(deckOrders)
 	resolveSeasonEffects(ctx)
 
 	// Chains are attached before Resolve is called; this function only handles

@@ -450,13 +450,20 @@ est dans [politique.md](politique.md).
 
 Chaque joueur détient une main de cartes. À chaque tour d'action, les défausses
 (`D C KIND` pour une carte bonus) et les cartes jouées sont appliquées avant le
-tirage ; le joueur pioche ensuite au plus `special_orders.draw_orders_limit`
+tirage ; si la main dépasse encore la limite (suite à un don), les cartes en excès
+sont défaussées au hasard ; le joueur pioche ensuite au plus `special_orders.draw_orders_limit`
 cartes, tous decks confondus, dont au plus une du deck de nobles, sans dépasser
 les places libres de la main partagée (`special_orders.hand_limit` = 3, cartes
 de noble et de dignité comprises). Il n'y a aucun tirage en hiver et il
 n'existe pas d'ordre de pioche d'événements (`T C`). Les cartes jouables passent
 par une soumission `special` distincte des chaînes : `P KIND TER` est autorisé au
 printemps, en été et en automne.
+
+`G KIND Pn` (champ `special`) donne une carte de la main à la maison `Pn`, pour
+un jeton d'ambassade (1 au départ, 1 de plus chaque hiver, au plus 2). Les dons
+se résolvent après la pioche, à raison d'un don émis et d'un don reçu par maison
+et par tour ; la carte est jouable au tour suivant. Détail :
+[ordres-speciaux.md](ordres-speciaux.md#dons-de-cartes-et-jetons-dambassade).
 
 La limite de main, la taille et la composition du deck, ainsi que les places de
 calamité, sont chargées depuis `assets/balance.yaml`. La génération initiale du
