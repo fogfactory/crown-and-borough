@@ -121,6 +121,7 @@ jobs:
             VITE_APP_VERSION=${{ env.APP_VERSION }}
             VITE_FIREBASE_PROJECT_ID=${{ vars.VITE_FIREBASE_PROJECT_ID }}
             VITE_FIREBASE_APP_ID=${{ vars.VITE_FIREBASE_APP_ID }}
+            VITE_DISCORD_INVITE_URL=${{ vars.VITE_DISCORD_INVITE_URL }}
           secrets: |
             firebase_api_key=${{ vars.VITE_FIREBASE_API_KEY }}
             firebase_auth_domain=${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
