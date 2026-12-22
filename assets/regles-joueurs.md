@@ -1146,8 +1146,8 @@ de joueurs.
 
 | Ordre | Description | Coût |
 |---|---|---|
-| `D N NNN CAR` | **Promouvoir par la carte** : la carte `CAR` se joue sur l'un de ses évêques `NNN`, qui est cardinal aussitôt (ses voix comptent dès cet hiver). Le deck n'en contient qu'un petit nombre. | gratuit |
-| `N C NNN [R]` | **Promouvoir par l'enchère**, en hiver : `NNN` est l'un de ses évêques. La mise `R` ne peut pas être inférieure au prix minimum (qui vaut par défaut). Une mise par joueur et par hiver, et un nombre limité de places : les mises les plus hautes les prennent et chaque gagnant paie sa propre mise ; si des mises égales se disputent la dernière place, toutes échouent sans rien coûter. Le titre est conféré en fin d'hiver. | {{religion.cardinal_cost}} R min. |
+| `D N NNN CAR` | **Promouvoir par la carte** : la carte `CAR` se joue sur un évêque `NNN`, le sien ou celui d'un adversaire, qui est cardinal aussitôt (ses voix comptent dès cet hiver). Le deck n'en contient qu'un petit nombre. | gratuit |
+| `N C NNN [R]` | **Promouvoir par l'enchère**, en hiver : `NNN` est un évêque, le sien ou celui d'un adversaire. La mise `R` ne peut pas être inférieure au prix minimum (qui vaut par défaut). Une mise par joueur et par hiver, et un nombre limité de places : les mises les plus hautes les prennent (plusieurs joueurs peuvent viser le même évêque : la mise la plus haute l'emporte et les autres échouent sans rien coûter ; deux mises égales sur le même évêque échouent) et chaque gagnant paie sa propre mise ; si des mises égales se disputent la dernière place, toutes échouent sans rien coûter. Le titre est conféré en fin d'hiver. | {{religion.cardinal_cost}} R min. |
 | `Q HHH NNN` | **Enquêter** : la dignité cachée de `NNN` est révélée à tous les joueurs. L'enquête révèle aussi, à vous seul, le commanditaire d'un assassinat. Une enquête par cardinal et par hiver. | 1 à 5 R selon le rang de la cible |
 | `J HHH NNN` | **Procès** : deux cardinaux distincts écrivent le même ordre sur la même cible (un seul ne suffit pas, même avec le pape) et l'exécutent. Un cardinal ne porte qu'un procès par hiver. Cibles possibles : une dame non mariée qui porte une dignité, publique ou cachée (hors Abbesse) ; un commanditaire d'assassinat ; tout autre noble, mais excommunié au préalable par le pape. Le roi y échappe. | gratuit |
 | `P DI HHH XXX` | **Dîme** sur n'importe quel évêché constitué. | une carte Impôts |
@@ -1565,7 +1565,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 | `K E NNN BBB` | Candidature à un évêché (appel aux candidatures) | évêché vacant | 0 |
 | `K P NNN` | Candidature au conclave (appel aux candidatures) | 2 cardinaux au moins | 0 |
 | `V R NNN` · `V E NNN BBB` · `V P NNN` | Vote pour un candidat déclaré (trône, évêché, conclave) | élection ouverte | 0 |
-| `N C NNN [R]` | Miser pour promouvoir son évêque cardinal | mise `R` (facultative) | {{religion.cardinal_cost}} min. |
+| `N C NNN [R]` | Miser pour promouvoir un évêque cardinal | mise `R` (facultative) | {{religion.cardinal_cost}} min. |
 | `X E NNN` · `X L NNN` | Excommunier · lever l'excommunication | pape | 0 |
 | `X D NNN` | Dissoudre un mariage | pape et demande d'un époux | 0 |
 | `Q HHH NNN` | Enquête | cardinal ou pape, une par hiver | 1 à 5 |

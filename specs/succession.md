@@ -83,7 +83,7 @@ comme le deck d'ordres spéciaux. Il contient trois sortes de cartes :
   un noble déjà en jeu pour lui conférer une [dignité](dames.md#dignités).
   Le deck compte le [bâtard](#bâtard), les dignités des dames et la
   [carte de cardinal](religieux.md#nomination-et-achat-dun-cardinal) (`CAR`,
-  à jouer sur un de ses évêques).
+  à jouer sur n'importe quel évêque).
 
 **Taille.** Le deck compte `joueurs × (noble_limit_max + 1)` cartes de noble
 (28 à 4 joueurs), réduit au besoin pour que chacune puisse recevoir un nom
