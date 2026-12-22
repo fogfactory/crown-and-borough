@@ -6,6 +6,7 @@ import {
   giftBlocker,
   giftTargets,
   handOverflow,
+  parseGiftLine,
 } from '@/lib/gift'
 
 const players = [
@@ -29,11 +30,17 @@ describe('card gifts', () => {
     expect(draftGiftCount('G BT\n')).toBe(0)
   })
 
+  it('parses a gift line', () => {
+    expect(parseGiftLine('G BT P2')).toEqual({ code: 'BT', house: 'P2' })
+    expect(parseGiftLine('G BT')).toBeNull()
+    expect(parseGiftLine('D C BT')).toBeNull()
+  })
+
   it('tells why a gift cannot be written', () => {
-    expect(giftBlocker({ players }, 'P2', '')).toBe('orders.giftNoToken')
-    expect(giftBlocker({ players }, 'P1', 'G BT P2\n')).toBe('orders.giftAlreadyOrdered')
-    expect(giftBlocker({ players: [players[0]] }, 'P1', '')).toBe('orders.giftNoHouse')
-    expect(giftBlocker({ players }, 'P1', '')).toBeUndefined()
+    expect(giftBlocker({ players }, 'P2', 0)).toBe('orders.giftNoToken')
+    expect(giftBlocker({ players }, 'P1', 1)).toBe('orders.giftAlreadyOrdered')
+    expect(giftBlocker({ players: [players[0]] }, 'P1', 0)).toBe('orders.giftNoHouse')
+    expect(giftBlocker({ players }, 'P1', 0)).toBeUndefined()
   })
 
   it('counts the cards above the hand limit once the discards are carried out', () => {

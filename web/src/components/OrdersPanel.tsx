@@ -53,7 +53,13 @@ import {
 import type { OrdersBody, OrdersDrafts } from '@/lib/orders-body'
 import { WinterLineDetails } from '@/components/WinterLineDetails'
 import { appendDraftLine, draftLines } from '@/lib/winter-draft'
-import { giftBlocker, giftTargets, handOverflow } from '@/lib/gift'
+import {
+  draftGiftCount,
+  giftBlocker,
+  giftTargets,
+  handOverflow,
+  parseGiftLine,
+} from '@/lib/gift'
 import { playerDisplayName } from '@/lib/player-label'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey, Translate } from '@/i18n/messages'
@@ -564,10 +570,13 @@ function draftMentionsCard(draft: string, code: string): boolean {
         (fields[2] === upper || fields[4] === upper)) ||
       (fields[0] === 'D' && fields[1] === 'N' && fields[3] === upper) ||
       (fields[0] === 'D' && fields[1] === 'C' && fields[2] === upper) ||
-      (fields[0] === 'G' && fields[1] === upper)
+      parseGiftLine(line)?.code === upper
     )
   })
 }
+
+/** The houses a card can be given to, as options of the Give control. */
+type GiftHouses = Array<{ value: string; label: string }>
 
 /**
  * The Give control of a card of the hand (`G KIND Pn`): a house to pick, among
@@ -580,6 +589,8 @@ function GiftLauncher({
   code,
   cardName,
   draft,
+  giftCount,
+  houses,
   onChange,
 }: {
   state: StateData
@@ -588,14 +599,14 @@ function GiftLauncher({
   code: string
   cardName: string
   draft: string
+  /** Gift lines already in the draft. */
+  giftCount: number
+  /** The houses a card can be given to, as options. */
+  houses: GiftHouses
   onChange: (text: string) => void
 }) {
   const { t } = useLanguage()
-  const blocker = giftBlocker(state, player, draft)
-  const houses = giftTargets(state.players, player).map((house) => ({
-    value: house.id,
-    label: `${house.id} · ${playerDisplayName(house.id, [state.players], house.id)}`,
-  }))
+  const blocker = giftBlocker(state, player, giftCount)
   const houseName = (id: string) => playerDisplayName(id, [state.players], id)
   return (
     <>
@@ -635,6 +646,8 @@ function NobleCardActions({
   regions,
   winterDraft,
   onWinterChange,
+  giftCount,
+  giftHouses,
   cardsOnly = false,
 }: {
   card: NobleCard
@@ -643,6 +656,8 @@ function NobleCardActions({
   regions: Region[]
   winterDraft: string
   onWinterChange: (text: string) => void
+  giftCount: number
+  giftHouses: GiftHouses
   /** Action seasons: the cards are played and discarded with the special orders. */
   cardsOnly?: boolean
 }) {
@@ -830,6 +845,8 @@ function NobleCardActions({
           code={card.code}
           cardName={card.name ?? card.code}
           draft={winterDraft}
+          giftCount={giftCount}
+          houses={giftHouses}
           onChange={onWinterChange}
         />
       )}
@@ -849,6 +866,8 @@ function SpecialCardActions({
   copies,
   winterDraft,
   onWinterChange,
+  giftCount,
+  giftHouses,
   cardsOnly,
   regions,
   mapTerritories,
@@ -861,6 +880,8 @@ function SpecialCardActions({
   copies: number
   winterDraft: string
   onWinterChange: (text: string) => void
+  giftCount: number
+  giftHouses: GiftHouses
   cardsOnly: boolean
   regions: Region[]
   mapTerritories?: Territory[]
@@ -908,6 +929,8 @@ function SpecialCardActions({
           code={code}
           cardName={card}
           draft={specialDraft}
+          giftCount={giftCount}
+          houses={giftHouses}
           onChange={onSpecialChange}
         />
       </>
@@ -988,6 +1011,15 @@ function HandSection({
     draftNobleDiscardCount(cardDraft),
   )
   const lines = draftLines(cardDraft)
+  const giftCount = draftGiftCount(cardDraft)
+  const giftHouses = useMemo(
+    () =>
+      giftTargets(state.players, player).map((house) => ({
+        value: house.id,
+        label: `${house.id} · ${playerDisplayName(house.id, [state.players], house.id)}`,
+      })),
+    [state.players, player],
+  )
   // The deck contents never change with a draft keystroke: build them once per
   // state and language, not on every render.
   const specialDeckCards = useMemo<DeckCard[]>(
@@ -1027,6 +1059,8 @@ function HandSection({
             copies={copies}
             winterDraft={winterDraft}
             onWinterChange={onWinterChange}
+            giftCount={giftCount}
+            giftHouses={giftHouses}
             cardsOnly={cardsOnly}
             regions={regions}
             mapTerritories={mapTerritories}
@@ -1048,6 +1082,8 @@ function HandSection({
           regions={regions}
           winterDraft={cardDraft}
           onWinterChange={onCardDraftChange}
+          giftCount={giftCount}
+          giftHouses={giftHouses}
           cardsOnly={cardsOnly}
         />
       ),

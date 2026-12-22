@@ -17,26 +17,28 @@ export function giftTargets(
   return players.filter((player) => player.id !== giver)
 }
 
-/** Number of `G KIND Pn` lines of the draft: a house sends one gift a turn. */
-export function draftGiftCount(draft: string): number {
-  return draftLines(draft).filter((line) => /^G\s+\S+\s+P\d+(\s|$)/.test(line)).length
+const GIFT_LINE = /^G\s+(\S+)\s+(P\d+)(\s|$)/
+
+/** The card code and the house of a `G KIND Pn` line (already cleaned); null for any other line. */
+export function parseGiftLine(line: string): { code: string; house: PlayerId } | null {
+  const match = GIFT_LINE.exec(line)
+  return match ? { code: match[1], house: match[2] } : null
 }
 
-/** Number of gift lines of the draft naming this card code. */
-export function draftGiftsOfCard(draft: string, code: string): number {
-  const gift = new RegExp(`^G\\s+${code.toUpperCase()}\\s+P\\d+(\\s|$)`)
-  return draftLines(draft).filter((line) => gift.test(line)).length
+/** Number of `G KIND Pn` lines of the draft: a house sends one gift a turn. */
+export function draftGiftCount(draft: string): number {
+  return draftLines(draft).filter((line) => parseGiftLine(line) !== null).length
 }
 
 /** Why the Give control is off, as a message key; undefined when a gift can be written. */
 export function giftBlocker(
   state: Pick<StateData, 'players'>,
   player: PlayerId,
-  draft: string,
+  giftCount: number,
 ): 'orders.giftNoToken' | 'orders.giftAlreadyOrdered' | 'orders.giftNoHouse' | undefined {
   if (embassyTokensOf(state.players, player) <= 0) return 'orders.giftNoToken'
   if (giftTargets(state.players, player).length === 0) return 'orders.giftNoHouse'
-  if (draftGiftCount(draft) > 0) return 'orders.giftAlreadyOrdered'
+  if (giftCount > 0) return 'orders.giftAlreadyOrdered'
   return undefined
 }
 

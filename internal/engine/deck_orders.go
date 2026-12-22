@@ -283,8 +283,7 @@ func (ctx *resolutionContext) consumeDeckCardWithEvent(playerID models.PlayerID,
 			if card.ID != cardID || card.Kind != kind {
 				continue
 			}
-			ctx.state.SpecialDeck.Hands[playerID] = append(hand[:index], hand[index+1:]...)
-			ctx.state.SpecialDeck.Discard = append(ctx.state.SpecialDeck.Discard, cardID)
+			ctx.discardSpecialHandCard(playerID, index)
 			if emitDiscard {
 				ctx.events = append(ctx.events, Event{Type: EventTypeDeckDiscard, Phase: phaseForSeason(ctx.state.Season), OwnerID: playerID, CardID: cardID, CardKind: kind, Season: ctx.state.Season, Year: ctx.state.Year()})
 			}

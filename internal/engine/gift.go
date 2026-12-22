@@ -66,50 +66,48 @@ type heldCard struct {
 	name     string
 }
 
-// findGiftCard finds, in the hand of the player, the first card a gift order
-// designates: a bonus card of its kind, or a card of the noble deck of its code.
-func findGiftCard(state *models.GameState, playerID models.PlayerID, order models.DeckOrder) (heldCard, bool) {
+// handMatches lists, in the hand of the player, the cards a gift order
+// designates: the bonus cards of its kind, or the cards of the noble deck of
+// its code.
+func handMatches(state *models.GameState, playerID models.PlayerID, order models.DeckOrder) []heldCard {
+	var matches []heldCard
 	if order.Kind != "" {
 		if state.SpecialDeck == nil {
-			return heldCard{}, false
+			return nil
 		}
 		for index, cardID := range state.SpecialDeck.Hands[playerID] {
 			if cardKind(state.SpecialDeck, cardID) == order.Kind {
-				return heldCard{special: true, index: index, kind: order.Kind}, true
+				matches = append(matches, heldCard{special: true, index: index, kind: order.Kind})
 			}
 		}
-		return heldCard{}, false
-	}
-	card, index, found := state.NobleDeck.HandCardByCode(playerID, order.CardCode)
-	if !found {
-		return heldCard{}, false
-	}
-	return heldCard{index: index, code: card.Code, cardType: card.Kind, name: card.Name}, true
-}
-
-// heldCardCount counts the cards of the player's hand a gift order could give.
-func heldCardCount(state *models.GameState, playerID models.PlayerID, order models.DeckOrder) int {
-	count := 0
-	if order.Kind != "" {
-		if state.SpecialDeck == nil {
-			return 0
-		}
-		for _, cardID := range state.SpecialDeck.Hands[playerID] {
-			if cardKind(state.SpecialDeck, cardID) == order.Kind {
-				count++
-			}
-		}
-		return count
+		return matches
 	}
 	if state.NobleDeck == nil {
-		return 0
+		return nil
 	}
-	for _, cardID := range state.NobleDeck.Hands[playerID] {
+	for index, cardID := range state.NobleDeck.Hands[playerID] {
 		if card, found := state.NobleDeck.Card(cardID); found && card.Code == order.CardCode {
-			count++
+			matches = append(matches, heldCard{index: index, code: card.Code, cardType: card.Kind, name: card.Name})
 		}
 	}
-	return count
+	return matches
+}
+
+// giftRejection is the reason code a gift is refused for whatever the turn,
+// or "": unknown receiver, own house, no embassy token, no card left to give
+// (available counts the cards of the hand not already spent by the same orders).
+func giftRejection(state *models.GameState, balance assetgen.Balance, players map[models.PlayerID]bool, giver models.PlayerID, order models.DeckOrder, available int) string {
+	switch {
+	case !players[order.TargetPlayerID]:
+		return GiftUnknownPlayer
+	case order.TargetPlayerID == giver:
+		return GiftSelf
+	case EmbassyTokensOf(state, balance, giver) < 1:
+		return GiftNoEmbassyToken
+	case available < 1:
+		return GiftCardNotInHand
+	}
+	return ""
 }
 
 // cardUseKey identifies the card a gift, a discard or a play names: a bonus
@@ -168,18 +166,23 @@ func giftInputErrors(game *models.GameState, balance assetgen.Balance, players m
 			reject := func(code, key string, args ...any) {
 				found = append(found, newInputError(giver, "", gift.line, code, key, args...))
 			}
-			switch {
-			case game.Phase() != models.TurnPhaseRegular:
+			if game.Phase() != models.TurnPhaseRegular {
 				reject(giftOutOfSeasonError, i18n.GiftOutOfSeason)
-			case !players[gift.order.TargetPlayerID]:
-				reject(GiftUnknownPlayer, i18n.GiftUnknownPlayer, string(gift.order.TargetPlayerID))
-			case gift.order.TargetPlayerID == giver:
-				reject(GiftSelf, i18n.GiftSelf)
-			case index > 0:
+				continue
+			}
+			if index > 0 {
 				reject(GiftLimitSent, i18n.GiftLimitSent)
-			case EmbassyTokensOf(game, balance, giver) < 1:
+				continue
+			}
+			available := len(handMatches(game, giver, gift.order)) - uses[giver][cardUseKey(gift.order.Kind, gift.order.CardCode)]
+			switch giftRejection(game, balance, players, giver, gift.order, available) {
+			case GiftUnknownPlayer:
+				reject(GiftUnknownPlayer, i18n.GiftUnknownPlayer, string(gift.order.TargetPlayerID))
+			case GiftSelf:
+				reject(GiftSelf, i18n.GiftSelf)
+			case GiftNoEmbassyToken:
 				reject(GiftNoEmbassyToken, i18n.GiftNoEmbassyToken)
-			case heldCardCount(game, giver, gift.order)-uses[giver][cardUseKey(gift.order.Kind, gift.order.CardCode)] < 1:
+			case GiftCardNotInHand:
 				reject(GiftCardNotInHand, i18n.GiftCardNotInHand, gift.order.CardCode)
 			}
 		}
@@ -209,58 +212,62 @@ func (ctx *resolutionContext) resolveGifts(deckOrders map[models.PlayerID][]mode
 			}
 			attempted = true
 			receiver := order.TargetPlayerID
-			card, held := findGiftCard(ctx.state, giver, order)
-			switch {
-			case !players[receiver]:
-				ctx.rejectGift(giver, order, GiftUnknownPlayer)
-			case receiver == giver:
-				ctx.rejectGift(giver, order, GiftSelf)
-			case EmbassyTokensOf(ctx.state, ctx.balance, giver) < 1:
-				ctx.rejectGift(giver, order, GiftNoEmbassyToken)
-			case !held:
-				ctx.rejectGift(giver, order, GiftCardNotInHand)
-			case received[receiver]:
-				ctx.rejectGift(giver, order, GiftLimitReceived)
-			default:
-				received[receiver] = true
-				fillEmbassyTokens(ctx.state, ctx.balance)
-				ctx.state.EmbassyTokens[giver]--
-				ctx.moveCard(giver, receiver, card)
-				told := Event{Phase: phaseForSeason(ctx.state.Season), CardKind: card.kind, CardCode: card.code, CardType: card.cardType, CardName: card.name, Season: ctx.state.Season, Year: ctx.state.Year()}
-				given, taken := told, told
-				given.Type, given.OwnerID, given.OtherPlayerID = EventTypeCardGiven, giver, receiver
-				taken.Type, taken.OwnerID, taken.OtherPlayerID = EventTypeCardReceived, receiver, giver
-				ctx.events = append(ctx.events, given, taken)
+			matches := handMatches(ctx.state, giver, order)
+			if reason := giftRejection(ctx.state, ctx.balance, players, giver, order, len(matches)); reason != "" {
+				ctx.rejectGift(giver, order, reason)
+				continue
 			}
+			if received[receiver] {
+				ctx.rejectGift(giver, order, GiftLimitReceived)
+				continue
+			}
+			card := matches[0]
+			received[receiver] = true
+			fillEmbassyTokens(ctx.state, ctx.balance)
+			ctx.state.EmbassyTokens[giver]--
+			ctx.moveCard(giver, receiver, card)
+			given, taken := ctx.cardEvent(EventTypeCardGiven, giver), ctx.cardEvent(EventTypeCardReceived, receiver)
+			given.OtherPlayerID, taken.OtherPlayerID = receiver, giver
+			for _, event := range []*Event{&given, &taken} {
+				event.CardKind, event.CardCode, event.CardType, event.CardName = card.kind, card.code, card.cardType, card.name
+			}
+			ctx.events = append(ctx.events, given, taken)
 		}
 	}
 }
 
+// cardEvent is an event of the current turn told to one house.
+func (ctx *resolutionContext) cardEvent(eventType EventType, owner models.PlayerID) Event {
+	return Event{Type: eventType, Phase: phaseForSeason(ctx.state.Season), OwnerID: owner, Season: ctx.state.Season, Year: ctx.state.Year()}
+}
+
 // rejectGift tells the giver that a gift did not take place.
 func (ctx *resolutionContext) rejectGift(giver models.PlayerID, order models.DeckOrder, reason string) {
-	ctx.events = append(ctx.events, Event{
-		Type: EventTypeCardGiftRejected, Phase: phaseForSeason(ctx.state.Season), OwnerID: giver, OtherPlayerID: order.TargetPlayerID,
-		CardKind: order.Kind, CardCode: order.CardCode, Reason: reason, Season: ctx.state.Season, Year: ctx.state.Year(),
-	})
+	event := ctx.cardEvent(EventTypeCardGiftRejected, giver)
+	event.OtherPlayerID, event.CardKind, event.CardCode, event.Reason = order.TargetPlayerID, order.Kind, order.CardCode, reason
+	ctx.events = append(ctx.events, event)
 }
 
 // moveCard takes the card out of the giver's hand and appends it to the
 // receiver's, in the deck it belongs to.
 func (ctx *resolutionContext) moveCard(giver, receiver models.PlayerID, card heldCard) {
 	if card.special {
-		deck := ctx.state.SpecialDeck
-		cardID := deck.Hands[giver][card.index]
-		deck.Hands[giver] = slices.Delete(deck.Hands[giver], card.index, card.index+1)
-		deck.Hands[receiver] = append(deck.Hands[receiver], cardID)
+		transferCard(ctx.state.SpecialDeck.Hands, giver, receiver, card.index)
 		return
 	}
 	deck := ctx.state.NobleDeck
-	cardID := deck.Hands[giver][card.index]
-	deck.Hands[giver] = slices.Delete(deck.Hands[giver], card.index, card.index+1)
 	if deck.Hands == nil {
 		deck.Hands = map[models.PlayerID][]models.NobleCardID{}
 	}
-	deck.Hands[receiver] = append(deck.Hands[receiver], cardID)
+	transferCard(deck.Hands, giver, receiver, card.index)
+}
+
+// transferCard moves the card at index of the giver's hand to the end of the
+// receiver's.
+func transferCard[T any](hands map[models.PlayerID][]T, giver, receiver models.PlayerID, index int) {
+	cardID := hands[giver][index]
+	hands[giver] = slices.Delete(hands[giver], index, index+1)
+	hands[receiver] = append(hands[receiver], cardID)
 }
 
 // purgeHandOverflow discards at random the cards of a hand above
@@ -305,24 +312,19 @@ func (ctx *resolutionContext) purgeHandOverflow() {
 }
 
 func (ctx *resolutionContext) discardOverflowSpecialCard(playerID models.PlayerID, index int) {
-	deck := ctx.state.SpecialDeck
-	cardID := deck.Hands[playerID][index]
-	deck.Hands[playerID] = slices.Delete(deck.Hands[playerID], index, index+1)
-	deck.Discard = append(deck.Discard, cardID)
-	ctx.events = append(ctx.events, Event{
-		Type: EventTypeHandOverflowDiscard, Phase: phaseForSeason(ctx.state.Season), OwnerID: playerID,
-		CardKind: cardKind(deck, cardID), Season: ctx.state.Season, Year: ctx.state.Year(),
-	})
+	cardID := ctx.discardSpecialHandCard(playerID, index)
+	event := ctx.cardEvent(EventTypeHandOverflowDiscard, playerID)
+	event.CardKind = cardKind(ctx.state.SpecialDeck, cardID)
+	ctx.events = append(ctx.events, event)
 }
 
 func (ctx *resolutionContext) discardOverflowNobleCard(playerID models.PlayerID, index int) {
 	deck := ctx.state.NobleDeck
 	card, _ := deck.Card(deck.Hands[playerID][index])
 	ctx.discardHandCard(playerID, index)
-	ctx.events = append(ctx.events, Event{
-		Type: EventTypeHandOverflowDiscard, Phase: phaseForSeason(ctx.state.Season), OwnerID: playerID,
-		CardCode: card.Code, CardType: card.Kind, CardName: card.Name, Season: ctx.state.Season, Year: ctx.state.Year(),
-	})
+	event := ctx.cardEvent(EventTypeHandOverflowDiscard, playerID)
+	event.CardCode, event.CardType, event.CardName = card.Code, card.Kind, card.Name
+	ctx.events = append(ctx.events, event)
 }
 
 func newHandOverflowRNG(seed string, turn int, playerID models.PlayerID) *rand.Rand {
