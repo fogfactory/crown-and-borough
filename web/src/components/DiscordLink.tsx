@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils'
 export function discordInviteUrl(): string {
   const raw = import.meta.env.VITE_DISCORD_INVITE_URL?.trim() ?? ''
   try {
-    return new URL(raw).protocol === 'https:' ? raw : ''
+    const url = new URL(raw)
+    return url.protocol === 'https:' ? url.href : ''
   } catch {
     return ''
   }
