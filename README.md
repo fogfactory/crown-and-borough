@@ -23,6 +23,8 @@ variables instead.
 
 ## Community
 
+Come and chat on [Discord](https://discord.gg/H4sPUeGtDr).
+
 The app shows a Discord icon (game menu, online header) and a link on the
 sign-in page when `VITE_DISCORD_INVITE_URL` is set to an HTTPS invitation. In
 production it is the GitHub Actions variable of the same name, passed to the
