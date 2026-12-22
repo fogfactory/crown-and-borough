@@ -1,6 +1,6 @@
 import { neighborsOf, reachOfOrder, type BorderReach } from '@/lib/borders'
-import { distanceBetween, midpointOf } from '@/lib/map-gestures'
-import { pointInPolygon, polygonEdges } from '@/lib/map-svg-geometry'
+import { midpointOf } from '@/lib/map-gestures'
+import { polygonEdges } from '@/lib/map-svg-geometry'
 import { formatOrderLabel } from '@/lib/order-label'
 import type {
   MapData,
@@ -12,14 +12,6 @@ import type {
   Territory,
   TransferLine,
 } from '@/types'
-
-const SYMBOLS: Record<OrderType, string> = {
-  attack: 'A',
-  support: 'S',
-  pillage: 'P',
-  maneuver: 'M',
-  transfer: 'T',
-}
 
 export type IntentSegmentKind =
   'attack' | 'movement' | 'support-defensive' | 'support-offensive' | 'transfer' | 'loop'
@@ -48,25 +40,17 @@ export interface DefensiveSupport {
 }
 
 /**
- * An offensive support: a thin tributary from the supporting army, across the
- * border it shares with the attacked territory, to the tip of the attack arrow.
+ * An offensive support: a trail of arrows from the supporting army that joins
+ * the line of the attack it backs.
  */
 export interface OffensiveSupport {
   supported: string
   destination: string
   value: number
-  /** On the border shared by the attacked territory and the supporting army. */
-  start: Point
-  /** Where the supporting army stands: the tributary starts here. */
+  /** Where the supporting army stands: the trail starts here. */
   origin: Point
-  /** Where the attack arrow enters the attacked territory. */
-  arrowEntry: Point
-  /** Centre of the attacked territory, where the arrow ends. */
+  /** Where the attack aims (the army that holds the attacked territory, else its centre). */
   arrowEnd: Point
-  /** The attacked territory's outline. */
-  area: Point[]
-  /** The supporting army's territory outline: the curve stays within it and `area`. */
-  originArea: Point[]
 }
 
 export interface IntentSegment {
@@ -77,6 +61,8 @@ export interface IntentSegment {
   offensive?: OffensiveSupport
   /** Nobles riding this leg of a maneuver (`*` stands for all the remaining ones). */
   nobles?: string[]
+  /** The territory a maneuver leg goes to (its own territory for a loop). */
+  target?: string
   /** The order sheet (the chain) follows the group of this leg: the last destination of a maneuver. */
   carriesChain?: boolean
   /** A transfer's cells between its two ends, when the server planned its path. */
@@ -90,7 +76,6 @@ export interface Intention {
   /** Where the order starts: the army's own territory, or one it has yet to reach. */
   position: string
   from: Point
-  symbol: string
   type: OrderType
   turn: number
   turnLabel: string
@@ -199,18 +184,6 @@ function supportBorders(map: MapData, id: string): BorderEdge[] {
   return borders
 }
 
-function sharedBorders(map: MapData, id: string, other: string): BorderEdge[] {
-  const territory = map.territories.find((candidate) => candidate.id === id)
-  const neighbor = map.territories.find((candidate) => candidate.id === other)
-  if (!territory || !neighbor) return []
-  const center = centroid(territory.points)
-  return sharedEdges(territory, neighbor).map(([from, to]) => ({
-    from,
-    to,
-    inward: inwardNormal(from, to, center),
-  }))
-}
-
 export function middleOf(edge: BorderEdge): Point {
   return midpointOf(edge.from, edge.to)
 }
@@ -240,65 +213,27 @@ function lerp(a: Point, b: Point, t: number): Point {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
 }
 
-/** Where the segment a-b first meets the polygon's boundary, walking from a. */
-function boundaryEntry(polygon: Point[], a: Point, b: Point): Point | null {
-  let best: { t: number; point: Point } | null = null
-  polygon.forEach((from, index) => {
-    const to = polygon[(index + 1) % polygon.length]
-    const rx = b[0] - a[0]
-    const ry = b[1] - a[1]
-    const sx = to[0] - from[0]
-    const sy = to[1] - from[1]
-    const denominator = rx * sy - ry * sx
-    if (Math.abs(denominator) < 1e-9) return
-    const t = ((from[0] - a[0]) * sy - (from[1] - a[1]) * sx) / denominator
-    const u = ((from[0] - a[0]) * ry - (from[1] - a[1]) * rx) / denominator
-    if (t < 0 || t > 1 || u < 0 || u > 1) return
-    if (!best || t < best.t) best = { t, point: [a[0] + rx * t, a[1] + ry * t] }
-  })
-  return (best as { point: Point } | null)?.point ?? null
-}
-
 /**
- * The tributary of an offensive support. It leaves the supporting army (at
- * `origin`), reaches the border it shares with the attacked territory, and
- * curves inside that territory to join the attack arrow, which runs from the
- * supported army (at `supportedFrom`) to the attacked territory's centre.
+ * The data of an offensive support: the supporting army (at `origin`) and the
+ * place the backed attack aims at, an army holding the attacked territory
+ * (`aim`) or else its centre.
  */
 function offensiveSupportGeometry(
   map: MapData,
-  position: string,
   supported: string,
   destination: string,
   value: number,
   origin: Point,
-  supportedFrom: Point,
+  aim?: Point,
 ): OffensiveSupport | null {
   const target = map.territories.find((candidate) => candidate.id === destination)
   if (!target) return null
-  const arrowEnd = centroid(polygonPoints(target))
-  const shared = sharedBorders(map, destination, position)
-  const nearest = nearestBorder(shared, origin)
-  const start: Point = nearest
-    ? middleOf(nearest)
-    : target.points.reduce((best, point) =>
-        distanceSquared(point, origin) < distanceSquared(best, origin) ? point : best,
-      )
-  const arrowEntry =
-    boundaryEntry(target.points, supportedFrom, arrowEnd) ??
-    sharedBorderMidpoint(map, supported, destination) ??
-    lerp(supportedFrom, arrowEnd, 0.5)
   return {
     supported,
     destination,
     value,
-    start,
     origin,
-    arrowEntry,
-    arrowEnd,
-    area: target.points,
-    originArea:
-      map.territories.find((candidate) => candidate.id === position)?.points ?? [],
+    arrowEnd: aim ?? centroid(polygonPoints(target)),
   }
 }
 
@@ -324,111 +259,28 @@ function defensiveSupportGeometry(
   return link ? { supported, value, link, ...place } : null
 }
 
-type Cubic = [Point, Point, Point, Point]
-
-/** A point of a cubic Bézier curve, at `t` in [0, 1]. */
-export function bezierPoint([a, b, c, d]: Cubic, t: number): Point {
-  const u = 1 - t
-  return [
-    u ** 3 * a[0] + 3 * u ** 2 * t * b[0] + 3 * u * t ** 2 * c[0] + t ** 3 * d[0],
-    u ** 3 * a[1] + 3 * u ** 2 * t * b[1] + 3 * u * t ** 2 * c[1] + t ** 3 * d[1],
-  ]
-}
-
-/**
- * The tributary of an offensive support: two cubics joined smoothly at the
- * border crossing, then a straight stretch to the tip of the attack arrow.
- */
-export interface AffluentPath {
-  /** Inside the supporting army's territory: from the army to the border crossing. */
-  curves: [Cubic, Cubic]
-  /** Tip of the affluent, exactly the tip of the attack arrow it backs. */
-  tail: Point
-}
-
-/**
- * The tributary of an offensive support. It starts on the supporting army,
- * crosses the border it shares with the attacked territory, and ends exactly
- * on the tip of the attack it backs, tangent to that arrow's vector and with
- * a straight last third. Each half is a cubic Bézier whose control points lie
- * in one territory only; territories are convex, so the curve never strays
- * over a third one (it bends more, rather than overflow).
- */
-export function affluentCurve(support: OffensiveSupport): AffluentPath {
-  const tail = support.arrowEnd
-  const crossing = support.start
-  // The last stretch runs straight along the arrow, a third of the way from
-  // the border to the centre.
-  const end = lerp(tail, support.arrowEntry, 1 / 3)
-  const lead = lerp(support.arrowEntry, end, 0.4)
-
-  // First half, in the supporter's territory: the largest bow that fits.
-  const chord: Point = [crossing[0] - support.origin[0], crossing[1] - support.origin[1]]
-  const chordLength = distanceBetween(support.origin, crossing)
-  const normal: Point =
-    chordLength > 0 ? [-chord[1] / chordLength, chord[0] / chordLength] : [0, 0]
-  const inOrigin = (point: Point) => pointInPolygon(point, support.originArea)
-  const shape = (height: number): [Point, Point] => [
-    [
-      support.origin[0] + chord[0] * 0.3 + normal[0] * height,
-      support.origin[1] + chord[1] * 0.3 + normal[1] * height,
-    ],
-    [
-      support.origin[0] + chord[0] * 0.75 + normal[0] * height * 0.6,
-      support.origin[1] + chord[1] * 0.75 + normal[1] * height * 0.6,
-    ],
-  ]
-  let first: [Point, Point] = [
-    lerp(support.origin, crossing, 0.33),
-    lerp(support.origin, crossing, 0.67),
-  ]
-  for (const factor of [0.7, 0.5, 0.35, 0.2, 0.1]) {
-    const fitting = [1, -1]
-      .map((sign) => shape(sign * factor * chordLength))
-      .filter(([near, far]) => inOrigin(near) && inOrigin(far))
-    if (fitting.length === 0) continue
-    // Between two sides, the one away from the attacked centre reads best.
-    const away = fitting.find(
-      ([near]) =>
-        (near[0] - support.origin[0]) * (support.origin[0] - tail[0]) +
-          (near[1] - support.origin[1]) * (support.origin[1] - tail[1]) >=
-        0,
-    )
-    first = away ?? fitting[0]!
-    break
-  }
-
-  // Second half, in the attacked territory: leaves the border along the
-  // first half's direction (a smooth join), then runs into the arrow.
-  const heading: Point = [crossing[0] - first[1][0], crossing[1] - first[1][1]]
-  const headingLength = Math.hypot(heading[0], heading[1]) || 1
-  const reach = distanceBetween(lead, crossing)
-  let departure: Point = crossing
-  for (const factor of [0.4, 0.3, 0.2, 0.1, 0.05]) {
-    const candidate: Point = [
-      crossing[0] + (heading[0] / headingLength) * reach * factor,
-      crossing[1] + (heading[1] / headingLength) * reach * factor,
-    ]
-    if (pointInPolygon(candidate, support.area)) {
-      departure = candidate
-      break
-    }
-  }
-
-  return {
-    curves: [
-      [support.origin, first[0], first[1], crossing],
-      [crossing, departure, lead, end],
-    ],
-    tail,
-  }
-}
-
 /**
  * Redraws the intentions from where the armies stand: every leg leaves its
  * army's marker instead of the centre of its territory, and the supports are
  * rebuilt around those positions. `anchors` maps a territory to its army.
  */
+/**
+ * Where a leg ends once its army is anchored: a loop on the army's flag, an
+ * attack on the army that holds the attacked territory (the tip of the sword
+ * aims at it), every other leg at the centre of its territory.
+ */
+function anchoredEnd(
+  segment: IntentSegment,
+  anchor: Point,
+  anchors: Map<string, Point>,
+): Point {
+  if (segment.kind === 'loop') return anchor
+  if (segment.kind === 'attack' && segment.target) {
+    return anchors.get(segment.target) ?? segment.to
+  }
+  return segment.to
+}
+
 export function anchorIntentions(
   map: MapData,
   intentions: Intention[],
@@ -446,7 +298,7 @@ export function anchorIntentions(
         const moved: IntentSegment = {
           ...segment,
           from: anchor,
-          to: segment.kind === 'loop' ? anchor : segment.to,
+          to: anchoredEnd(segment, anchor, anchors),
         }
         const { defensive, offensive } = segment
         if (defensive) {
@@ -461,18 +313,13 @@ export function anchorIntentions(
           return { ...moved, defensive: rebuilt ?? defensive }
         }
         if (offensive) {
-          const supportedFrom =
-            anchors.get(offensive.supported) ??
-            territoryCentroid(map, offensive.supported) ??
-            offensive.arrowEntry
           const rebuilt = offensiveSupportGeometry(
             map,
-            intention.armyTerritory,
             offensive.supported,
             offensive.destination,
             offensive.value,
             anchor,
-            supportedFrom,
+            anchors.get(offensive.destination),
           )
           return { ...moved, offensive: rebuilt ?? offensive }
         }
@@ -517,7 +364,6 @@ function makeIntention(
     armyTerritory: territoryState.id,
     position,
     from,
-    symbol: SYMBOLS[order.type],
     turn,
     turnLabel: turnUncertain || order.liaison === 'loop' ? '?' : String(turn),
     source,
@@ -551,7 +397,7 @@ function makeIntention(
       return {
         ...base,
         type: order.type,
-        segments: [{ from, to, kind: 'attack' }],
+        segments: [{ from, to, kind: 'attack', target }],
       }
     }
     case 'support': {
@@ -569,18 +415,13 @@ function makeIntention(
         const to =
           sharedBorderMidpoint(map, supported, destination) ??
           territoryCentroid(map, destination)
-        const supportedFrom = territoryCentroid(map, supported)
-        const offensive =
-          supportedFrom &&
-          offensiveSupportGeometry(
-            map,
-            position,
-            supported,
-            destination,
-            supportValue,
-            from,
-            supportedFrom,
-          )
+        const offensive = offensiveSupportGeometry(
+          map,
+          supported,
+          destination,
+          supportValue,
+          from,
+        )
         if (!to || !offensive) return null
         return {
           ...base,
@@ -623,6 +464,7 @@ function makeIntention(
           from,
           to,
           kind: stays ? 'loop' : 'movement',
+          target: leg.target,
           ...((leg.nobles?.length || leg.anyNobles) && {
             nobles: [...(leg.nobles ?? []), ...(leg.anyNobles ? ['*'] : [])],
           }),
@@ -727,6 +569,29 @@ function appendChainIntentions(
 }
 
 /** The sum of the defensive supports each territory receives. */
+/**
+ * The territories whose army receives a defensive support on a turn when it
+ * attacks: an attacking army cannot be defended, so those supports count for
+ * nothing.
+ */
+export function attackingSupported(intentions: Intention[]): Set<string> {
+  const attacks = new Set(
+    intentions
+      .filter((intention) => intention.type === 'attack')
+      .map((intention) => `${intention.position}:${intention.turn}`),
+  )
+  const crossed = new Set<string>()
+  for (const intention of intentions) {
+    for (const segment of intention.segments) {
+      const support = segment.defensive
+      if (support && attacks.has(`${support.supported}:${intention.turn}`)) {
+        crossed.add(support.supported)
+      }
+    }
+  }
+  return crossed
+}
+
 export function supportTotals(intentions: Intention[]): Map<string, number> {
   const totals = new Map<string, number>()
   for (const intention of intentions) {
@@ -798,7 +663,10 @@ export function buildIntentions(
 
   if (!winterInstalledOnly) {
     for (const [nobleCode, parsedOrders] of Object.entries(draftOrders)) {
-      if ((!options.byArmy && !ownedNobleCodes.has(nobleCode)) || parsedOrders.length === 0) {
+      if (
+        (!options.byArmy && !ownedNobleCodes.has(nobleCode)) ||
+        parsedOrders.length === 0
+      ) {
         continue
       }
       const firstOrder = parsedOrders[0]

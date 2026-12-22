@@ -202,7 +202,9 @@ describe('App command/report tabs', () => {
     expect(
       await screen.findByRole('heading', { name: 'FAQ tactique' }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Où vont les troupes, les nobles et la chaîne/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/Où vont les troupes, les nobles et la chaîne/),
+    ).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /^Carte$/ }))
     expect(await screen.findByRole('tablist')).toBeInTheDocument()
@@ -394,6 +396,40 @@ describe('App command/report tabs', () => {
     expect(await screen.findByText(/Capitale de One/)).toBeInTheDocument()
   })
 
+  it('offers the combat simulator on a selected territory in a regular season only', async () => {
+    const selectRos = async (current: StateData) => {
+      vi.stubGlobal(
+        'fetch',
+        hotseatFetch((input: RequestInfo | URL) =>
+          Promise.resolve({
+            ok: true,
+            json: async () => (String(input).includes('/map') ? map : current),
+          } as Response),
+        ),
+      )
+      const { container, unmount } = render(<App initialLanguage="en" />)
+      const territory = await waitFor(() => {
+        const found = container.querySelector('[data-territory-id="ROS"]')
+        if (!found) throw new Error('territory did not render')
+        return found
+      })
+      fireEvent.keyDown(territory, { key: 'Enter', code: 'Enter' })
+      return { container, unmount }
+    }
+
+    const spring = await selectRos(state)
+    await waitFor(() =>
+      expect(spring.container.querySelector('[data-simulate]')).not.toBeNull(),
+    )
+    spring.unmount()
+
+    const winter = await selectRos({ ...state, season: 'winter' })
+    await waitFor(() =>
+      expect(winter.container.querySelector('[data-territory-id="ROS"]')).not.toBeNull(),
+    )
+    expect(winter.container.querySelector('[data-simulate]')).toBeNull()
+  })
+
   it('opens on the map with a tab bar and a one-line header on phones', async () => {
     stubPhoneViewport()
     const fetchMock = hotseatFetch((input: RequestInfo | URL) => {
@@ -522,6 +558,62 @@ describe('App command/report tabs', () => {
     // The selected territory's card is still open (the map writes the name too):
     // `BRU`, typed without a space or a line break after it, is not followed yet.
     expect(screen.getByRole('heading', { name: 'Rosemont (ROS)' })).toBeInTheDocument()
+  })
+
+  it('draws sealed orders as validated, and a later edit as a sketch again', async () => {
+    const attackPreview: OrdersPreview = {
+      errors: [],
+      chains: [
+        {
+          noble: 'JEA',
+          orders: [
+            { type: 'attack', position: 'ROS', targets: ['BRU'], liaison: 'single' },
+          ],
+        },
+      ],
+      winter: [],
+    }
+    const fetchMock = hotseatFetch((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.includes('/orders/preview')) {
+        return Promise.resolve({ ok: true, json: async () => attackPreview } as Response)
+      }
+      if (url.includes('/orders') && init?.method === 'POST') {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            status: 'pending',
+            player: 'P1',
+            submitted: ['P1'],
+            remaining: ['P2'],
+            resolved: false,
+            state,
+            required: ['P1', 'P2'],
+          }),
+        } as Response)
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () =>
+          url.includes('/map') ? map : url.includes('/supply') ? supplyLine : state,
+      } as Response)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { container } = render(<App initialLanguage="en" />)
+    const chain = await screen.findByLabelText('Chain for JEA')
+    fireEvent.change(chain, { target: { value: 'ROS A BRU' } })
+    const drafts = () => container.querySelectorAll('[data-intent-draft]').length
+    await waitFor(() => expect(drafts()).toBe(1))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Seal orders' }))
+    await waitFor(() => expect(drafts()).toBe(0))
+    expect(container.querySelector('[data-intent-glyph="sword"]')).not.toBeNull()
+
+    fireEvent.change(screen.getByLabelText('Chain for JEA'), {
+      target: { value: 'ROS A BRU 1' },
+    })
+    await waitFor(() => expect(drafts()).toBe(1))
   })
 
   it('requests a transfer overlay for a drafted action transfer', async () => {
@@ -976,39 +1068,45 @@ describe('App command/report tabs', () => {
   })
 
   it('forces the resolution as the host and reloads the selected player view', async () => {
-    const fetchMock = hotseatFetch((input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input)
-      if (init?.method === 'POST' && url.includes('/orders')) {
+    const fetchMock = hotseatFetch(
+      (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (init?.method === 'POST' && url.includes('/orders')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => ({
+              status: 'pending',
+              submitted: ['P2'],
+              remaining: ['P1'],
+              state,
+            }),
+          } as Response)
+        }
+        if (init?.method === 'POST' && url.includes('/resolve')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => ({
+              status: 'resolved',
+              submitted: ['P2'],
+              remaining: [],
+              state,
+            }),
+          } as Response)
+        }
+        if (url.includes('/reports/0')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => resolvedReport,
+          } as Response)
+        }
         return Promise.resolve({
           ok: true,
-          json: async () => ({
-            status: 'pending',
-            submitted: ['P2'],
-            remaining: ['P1'],
-            state,
-          }),
+          json: async () => (url.includes('/map') ? map : state),
+          text: async () => rulesDocument,
         } as Response)
-      }
-      if (init?.method === 'POST' && url.includes('/resolve')) {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({
-            status: 'resolved',
-            submitted: ['P2'],
-            remaining: [],
-            state,
-          }),
-        } as Response)
-      }
-      if (url.includes('/reports/0')) {
-        return Promise.resolve({ ok: true, json: async () => resolvedReport } as Response)
-      }
-      return Promise.resolve({
-        ok: true,
-        json: async () => (url.includes('/map') ? map : state),
-        text: async () => rulesDocument,
-      } as Response)
-    }, [{ index: 0, header: resolvedReport.header }])
+      },
+      [{ index: 0, header: resolvedReport.header }],
+    )
     vi.stubGlobal('fetch', fetchMock)
 
     render(<App initialLanguage="fr" />)

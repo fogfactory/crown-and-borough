@@ -25,6 +25,10 @@ var demoScenarios = map[string]struct {
 	description string
 	apply       func(*models.GameState) error
 }{
+	"lake-crossing": {
+		description: "the action scenario, plus a P1 army of three with a noble on a free territory L that borders a free territory H across a lake, and a P1 supporter army on a plain neighbor of L (the start prints the cells and the orders), to read the overlays: a maneuver across the lake (footprints, a boat, footprints), a defensive support and the struck-through total shield of a supported army that attacks",
+		apply:       forgeLakeCrossing,
+	},
 	"frontiers": {
 		description: "winter (see the winter scenario), plus a barony of P1 on a castle H with two plain neighbors, and one P1 army with a noble across a lake of H and one across a marsh of H, to check that a marsh carries an annexation to the barony while a lake does not, and that a recruitment on H with only the lake noble beside it is refused",
 		apply:       forgeFrontiers,
@@ -522,6 +526,54 @@ func forgeAnnexation(state *models.GameState) error {
 	state.NextArmyID += len(annexable)
 	fmt.Printf("demo annexation: barony %v (holder %s); annexable territories %v\n", members, state.Nobles[ownedNobles(state, "P1")[0]].Code, annexable)
 	return nil
+}
+
+// forgeLakeCrossing is the action scenario with a P1 army and a noble on a
+// free territory L whose lake border leads to another free territory, a second
+// P1 army with the second P1 noble on a plain neighbor of L (the supporter), and
+// a free plain neighbor T of L to attack.
+func forgeLakeCrossing(state *models.GameState) error {
+	if err := forgeAction(state); err != nil {
+		return err
+	}
+	nobles := ownedNobles(state, "P1")
+	if len(nobles) < 2 {
+		return fmt.Errorf("the base game lacks two P1 nobles")
+	}
+	for _, origin := range state.Territories {
+		if !isFreeTerritory(state, origin.ID) {
+			continue
+		}
+		var lake models.TerritoryID
+		var plains []models.TerritoryID
+		for _, border := range origin.Borders {
+			if !isFreeTerritory(state, border.ID) {
+				continue
+			}
+			switch {
+			case border.Kind == models.BorderLake && lake == "":
+				lake = border.ID
+			case border.Kind == models.BorderNone && len(plains) < 2:
+				plains = append(plains, border.ID)
+			}
+		}
+		if lake == "" || len(plains) < 2 {
+			continue
+		}
+		demoPlaceArmy(state, "ZL", "P1", origin.ID, 3)
+		demoPlaceArmy(state, "ZS", "P1", plains[0], 2)
+		first, second := state.Nobles[nobles[0]], state.Nobles[nobles[1]]
+		if err := demoMoveNoble(state, first.Code, origin.ID); err != nil {
+			return err
+		}
+		if err := demoMoveNoble(state, second.Code, plains[0]); err != nil {
+			return err
+		}
+		fmt.Printf("demo lake-crossing: army and noble %s on %s, lake towards %s: %s M %s\n", first.Code, origin.ID, lake, origin.ID, lake)
+		fmt.Printf("demo lake-crossing: supporter and noble %s on %s: %s S %s, then %s A %s (the supported army attacks: its total shield is struck through)\n", second.Code, plains[0], plains[0], origin.ID, origin.ID, plains[1])
+		return nil
+	}
+	return fmt.Errorf("no free territory with a lake border and two plain free neighbors")
 }
 
 // forgeFrontiers is the winter scenario with a castle on a free territory H

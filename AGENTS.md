@@ -60,6 +60,13 @@ hand: the printed cells give the attack on the four-troop army (Y) and the one
 on the nine-troop army (Z), to try `X A Y 1` and `X A Z` with and without
 `P BO X Y` or `P BO X Z` (twice for two cards).
 
+The `lake-crossing` scenario is the `action` one with a P1 army and noble on a
+free territory whose lake border leads to another free territory (the start
+prints the cells and the order, `L M H`): the maneuver overlay draws footprints,
+then a boat over the lake, then footprints; with a P1 supporter army and an
+attack of the supported army (the printed `S L` and `L A T` orders), the
+total shield of the supported army is struck through.
+
 The `rumors` scenario is the `action` one with bonus cards, a noble card and
 dignity cards in every house's hand: end the turn (seal the orders of the four
 houses) and read the "On dit au marché…" box of the report as each house: each

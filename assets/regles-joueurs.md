@@ -240,9 +240,9 @@ ordres forment une **chaîne**, ou feuille d'ordres, écrite à l'avance : une
 ligne par ordre, sous la forme `POSITION SYMBOLE [cibles]` (où est l'armée,
 ce qu'elle fait, vers où).
 
-![Deux chaînes en saisie, une attaque et une manœuvre, et leurs flèches sur la carte](/rules/fr/chain.webp)
+![Deux chaînes en saisie, une attaque et une manœuvre, et leurs tracés sur la carte](/rules/fr/chain.webp)
 
-*Deux chaînes en saisie : une attaque (flèches `A`) et une manœuvre (flèches `M`), tracées sur la carte.*
+*Deux chaînes en saisie : une attaque (une file d'épées vers l'armée attaquée) et une manœuvre (une série d'empreintes), tracées sur la carte.*
 
 L'armée applique **une ligne par saison**, dans l'ordre. Chaque ligne part de
 la position où l'armée doit se trouver à ce moment-là. Dès qu'une ligne
@@ -1738,7 +1738,8 @@ Exemples :
   n'arrive pas reste avec les troupes de l'origine ; si aucune troupe n'y
   reste, il suit le groupe qui porte la chaîne (à défaut, le dernier groupe
   arrivé) : un noble ne reste jamais seul sur une case vide.
-- *Sur la carte.* Chaque groupe est une flèche marquée `M`. Deux pastilles
+- *Sur la carte.* Chaque groupe est une série d'empreintes, remplacées par une
+  barque là où le trajet franchit un lac ; le tour attendu est dans une pastille. Deux marques
   disent ce qui l'accompagne :
   <img src="/icons/intent-nobles.svg" width="22" alt="pion"> les nobles qui voyagent avec ce groupe (leur code est écrit à côté, `*` pour « tous les restants ») et
   <img src="/icons/intent-chain.svg" width="22" alt="feuille"> la feuille d'ordres de la chaîne, qui suit le groupe de la dernière destination listée.

@@ -270,7 +270,6 @@ describe('MapViewer winter overlay', () => {
         armyTerritory: 'ROS',
         position: 'ROS',
         from: [25, 25],
-        symbol: 'A',
         type: 'attack',
         turn: 1,
         turnLabel: '1',
@@ -1704,7 +1703,7 @@ describe('MapViewer intentions overlay', () => {
   const intentionsFor = (text: string) =>
     buildIntentions(triangleMap, armedState, 'P1', draftOrders({ HUG: text }))
 
-  it('renders an attack as a heavy arrow entering the destination territory', () => {
+  it('renders an attack as a sword whose tip lies on the attacked territory', () => {
     const { svg } = renderMap(
       triangleMap,
       armedState,
@@ -1713,26 +1712,107 @@ describe('MapViewer intentions overlay', () => {
       intentionsFor('HUG\nROS A BRU'),
     )
     const group = svg.querySelector('g[aria-label="Intentions overlay"]')
-    const line = group?.querySelector('line:not([data-intent-outline])')
-    const outline = group?.querySelector('line[data-intent-outline]')
-    const marker = svg.querySelector('#intent-arrow')
-    const referenceMeanArea = (1000 * 700) / (8 * 4 + 4 * (4 + 1))
-    const expectedScale = Math.sqrt((50 * 50) / referenceMeanArea)
+    const sword = group?.querySelector('[data-intent-glyph="sword"]')
+    const blade = sword?.querySelector(':scope > g:last-child > use')
 
     expect(group).toBeInTheDocument()
     expect(group).toHaveAttribute('pointer-events', 'none')
-    expect(line).toHaveAttribute('marker-end', 'url(#intent-arrow)')
-    expect(line).toHaveAttribute('stroke', '#a84632')
-    expect(line).toHaveAttribute('stroke-width', `${4 * expectedScale}`)
-    expect(outline).toHaveAttribute('stroke', '#30291f')
-    expect(outline).toHaveAttribute('stroke-width', `${6 * expectedScale}`)
-    // A draft attack keeps its arrow, dashed.
-    expect(line).toHaveAttribute('stroke-dasharray')
-    expect(marker?.querySelector('path')).toHaveAttribute('fill', '#a84632')
-    expect(marker?.querySelector('path')).toHaveAttribute('stroke', '#30291f')
-    expect(svg.querySelector('#intent-arrow-outline')).toBeNull()
-    expect(line?.getAttribute('x2')).toEqual('75')
-    expect(line?.getAttribute('y2')).toEqual('25')
+    expect(sword).toBeInTheDocument()
+    // A draft is filled with the player's colour, without the ink downstroke.
+    expect(blade).toHaveAttribute('fill', '#a84632')
+    expect(sword?.querySelectorAll('use')).toHaveLength(1)
+    // The sword is turned along the leg, to the east here.
+    expect(blade?.parentElement?.getAttribute('transform')).toMatch(
+      /^rotate\(-?[0-9.e-]+\) scale\(/,
+    )
+    // Only the turn remains on the badge: no letter.
+    expect(group?.querySelector('[data-intent-turn="1"]')?.textContent).toBe('1')
+    expect(group?.querySelector('line')).toBeNull()
+  })
+
+  it('lays the trail of a supported attack beside its line of swords, in the same axis', () => {
+    const state2: StateData = {
+      ...armedState,
+      nobles: [
+        ...armedState.nobles,
+        {
+          id: 'N2',
+          code: 'JEA',
+          name: 'Jean',
+          owner: 'P1',
+          location: 'CHA',
+          status: 'free',
+        },
+      ],
+      territories: armedState.territories.map((territory) =>
+        territory.id === 'CHA'
+          ? { ...territory, owner: 'P1', army: { owner: 'P1', size: 2, chain: null } }
+          : territory,
+      ),
+    }
+    const { svg } = renderMap(
+      triangleMap,
+      state2,
+      vi.fn(),
+      null,
+      buildIntentions(
+        triangleMap,
+        state2,
+        'P1',
+        draftOrders({ HUG: 'HUG\nROS S CHA - BRU', JEA: 'JEA\nCHA A BRU' }),
+      ),
+    )
+    const angleOf = (glyph: Element) =>
+      Number(
+        /rotate\(([-\d.e]+)\)/.exec(
+          glyph.querySelector(':scope > g:last-child')?.getAttribute('transform') ?? '',
+        )?.[1],
+      )
+    const swords = Array.from(
+      svg.querySelectorAll('[data-intent-attack] [data-intent-glyph="sword"]'),
+    )
+    const arrows = Array.from(
+      svg.querySelectorAll('[data-intent-affluent] [data-intent-glyph="arrow"]'),
+    )
+
+    expect(swords.length).toBeGreaterThan(0)
+    expect(arrows.length).toBeGreaterThan(1)
+    // The last arrow is posed on the join, in the axis of the swords it joins.
+    const last = angleOf(arrows[arrows.length - 1])
+    // Angles wrap around at 180 degrees: compare them on the circle.
+    const gap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180)
+    const nearest = Math.min(...swords.map((sword) => gap(angleOf(sword), last)))
+    expect(nearest).toBeLessThan(20)
+    expect(svg.querySelector('[data-intent-support-value="3"]')).toHaveTextContent('+3')
+  })
+
+  it('draws an attack as a line of small swords through the border it crosses', () => {
+    const { svg } = renderMap(
+      triangleMap,
+      armedState,
+      vi.fn(),
+      null,
+      intentionsFor('HUG\nROS A BRU'),
+    )
+    const attack = svg.querySelector('[data-intent-attack]')
+    const swords = Array.from(
+      attack?.querySelectorAll('[data-intent-glyph="sword"]') ?? [],
+    )
+    const x = (sword: Element) =>
+      Number(
+        /translate\(([-\d.]+) ([-\d.]+)\)/.exec(
+          sword.getAttribute('transform') ?? '',
+        )?.[1],
+      )
+
+    expect(swords.length).toBeGreaterThan(0)
+    // ROS and BRU share the edge x = 50: the swords lie around it.
+    for (const sword of swords) {
+      expect(x(sword)).toBeGreaterThan(30)
+      expect(x(sword)).toBeLessThan(70)
+    }
+    // No long pen stroke leads to a big sword any more.
+    expect(attack?.querySelector('path[data-intent-outline]')).toBeNull()
   })
 
   it('fades and dashes drafts in the player color, like installed chains', () => {
@@ -1768,19 +1848,29 @@ describe('MapViewer intentions overlay', () => {
       ...draftIntentions,
       ...installedIntentions,
     ])
-    const lines = Array.from(
-      svg.querySelectorAll(
-        'g[aria-label="Intentions overlay"] line:not([data-intent-outline])',
+    const [draftGroup, sealedGroup] = Array.from(
+      svg.querySelectorAll('g[aria-label="Intentions overlay"] > g'),
+    )
+    const swordsOf = (group: Element) =>
+      Array.from(group.querySelectorAll('[data-intent-glyph="sword"]'))
+    // The last copy of a glyph is the coloured one (the first is its ink).
+    const fills = [draftGroup, sealedGroup].flatMap((group) =>
+      swordsOf(group).map((sword) =>
+        sword.querySelector(':scope > g:last-child > use')?.getAttribute('fill'),
       ),
     )
 
-    expect(lines).toHaveLength(2)
-    expect(lines.map((line) => line.getAttribute('stroke'))).toEqual([
-      '#a84632',
-      '#a84632',
-    ])
-    expect(lines[0]).toHaveAttribute('stroke-dasharray')
-    expect(lines[1]).not.toHaveAttribute('stroke-dasharray')
+    expect(swordsOf(draftGroup).length).toBeGreaterThan(0)
+    expect(swordsOf(sealedGroup).length).toBe(swordsOf(draftGroup).length)
+    // Both are filled with the player's colour; only the sealed one carries the
+    // ink downstroke, and the draft's whole group is translucent.
+    expect(new Set(fills)).toEqual(new Set(['#a84632']))
+    expect(
+      swordsOf(draftGroup).every((sword) => sword.querySelectorAll('use').length === 1),
+    ).toBe(true)
+    expect(
+      swordsOf(sealedGroup).every((sword) => sword.querySelectorAll('use').length === 2),
+    ).toBe(true)
     // The draft is still tentative, so its whole group (line, outline,
     // badge) renders lighter than the installed chain's full-strength group.
     const groups = svg.querySelectorAll('g[aria-label="Intentions overlay"] > g')
@@ -1812,16 +1902,17 @@ describe('MapViewer intentions overlay', () => {
     // The link ends in one shield carrying the value (3 troops, no noble bonus).
     const shield = support?.querySelector('[data-intent-support-value="3"]')
     expect(shield).toHaveTextContent('+3')
-    expect(support?.querySelector('[data-intent-support-link]')).toHaveAttribute(
-      'stroke',
-      '#a84632',
-    )
+    expect(
+      support?.querySelector(
+        '[data-intent-support-link] path:not([data-intent-outline])',
+      ),
+    ).toHaveAttribute('stroke', '#a84632')
     // The shield beside the flag adds up every support received.
     expect(svg.querySelector('[data-intent-support-total="3"]')).toHaveTextContent('+3')
     expect(overlay?.querySelector('marker-end, [marker-end]')).toBeNull()
   })
 
-  it('renders offensive support as a thin tributary with a +N disc', () => {
+  it('renders offensive support as a trail of arrows with its value on the bend', () => {
     const { svg } = renderMap(
       triangleMap,
       armedState,
@@ -1832,17 +1923,14 @@ describe('MapViewer intentions overlay', () => {
     const affluent = svg.querySelector('[data-intent-affluent="BRU"]')
 
     expect(affluent).toBeInTheDocument()
-    expect(affluent?.querySelector('path:not([data-intent-outline])')).toHaveAttribute(
-      'd',
-      expect.stringMatching(/^M .* C .*/),
-    )
     expect(affluent?.querySelector('[data-intent-support-value="3"]')).toHaveTextContent(
       '+3',
     )
-    expect(affluent?.querySelector('path:not([data-intent-outline])')).toHaveAttribute(
-      'marker-end',
-      'url(#intent-affluent-arrow)',
-    )
+    expect(affluent?.querySelector('[marker-end]')).toBeNull()
+    // A trail of arrows, the value written beside it: no bow, no shield.
+    expect(affluent?.querySelector('[data-intent-glyph="arrow"]')).not.toBeNull()
+    expect(affluent?.querySelector('[data-intent-glyph="bow"]')).toBeNull()
+    expect(affluent?.querySelector('[data-intent-glyph="shield"]')).toBeNull()
   })
 
   it('renders one arrow per maneuver destination and a loop back to the origin', () => {
@@ -1865,12 +1953,57 @@ describe('MapViewer intentions overlay', () => {
     )
     const group = svg.querySelector('g[aria-label="Intentions overlay"]')
 
-    expect(group?.querySelectorAll('line:not([data-intent-outline])')).toHaveLength(2)
+    // Two trails of feet, one per destination, and a loop back to the origin.
+    expect(group?.querySelectorAll('[data-intent-glyph="foot"]').length).toBeGreaterThan(
+      2,
+    )
     expect(group?.querySelector('path:not([data-intent-outline])')).not.toBeNull()
     expect(group?.querySelector('path:not([data-intent-outline])')).toHaveAttribute(
       'marker-end',
       'url(#intent-arrow)',
     )
+  })
+
+  it('crosses a lake in a boat where the leg runs over its border', () => {
+    const lakeMap: MapData = {
+      ...triangleMap,
+      territories: triangleMap.territories.map((territory) => ({
+        ...territory,
+        borders: territory.borders.map((border) =>
+          ['ROS', 'BRU'].includes(territory.id) && ['ROS', 'BRU'].includes(border.id)
+            ? { ...border, kind: 'lake' as const }
+            : border,
+        ),
+      })),
+    }
+    const order: Order = {
+      type: 'maneuver',
+      position: 'ROS',
+      liaison: 'single',
+      legs: [{ target: 'BRU', troops: 1 }],
+    }
+    const { svg } = renderMap(
+      lakeMap,
+      armedState,
+      vi.fn(),
+      null,
+      buildIntentions(lakeMap, armedState, 'P1', { HUG: [order] }),
+    )
+    const glyphs = Array.from(
+      svg.querySelectorAll('g[aria-label="Intentions overlay"] [data-intent-glyph]'),
+    ).map((glyph) => glyph.getAttribute('data-intent-glyph'))
+
+    // The leg of this small map is short: the boat takes all of it.
+    expect(glyphs.filter((glyph) => glyph === 'barque')).toHaveLength(1)
+    // Without the lake, the same leg is feet all the way.
+    const dry = renderMap(
+      triangleMap,
+      armedState,
+      vi.fn(),
+      null,
+      buildIntentions(triangleMap, armedState, 'P1', { HUG: [order] }),
+    )
+    expect(dry.svg.querySelector('[data-intent-glyph="barque"]')).toBeNull()
   })
 
   it('marks the maneuver leg that carries any nobles', () => {
@@ -1961,7 +2094,11 @@ describe('MapViewer intentions overlay', () => {
     const group = svg.querySelector('g[aria-label="Intentions overlay"]')
 
     expect(group?.querySelectorAll('line')).toHaveLength(0)
-    expect(group?.textContent).toContain('P')
+    // The torch is tilted, with the turn beside it.
+    const torch = group?.querySelector('[data-intent-glyph="torch"]')
+    expect(torch).toBeInTheDocument()
+    expect(torch?.querySelector('g[transform^="rotate(38"]')).not.toBeNull()
+    expect(group?.querySelector('[data-intent-turn="1"]')).toBeInTheDocument()
   })
 
   it('shows uncertain turn badges after a loop order', () => {

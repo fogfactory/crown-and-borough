@@ -130,8 +130,10 @@ export const WINTER_WARNING_COLOR = '#e07a30'
 
 /** Outline color shared by every intention/order annotation on the map. */
 export const INTENT_OUTLINE_COLOR = MAP_INK
+/** Sheet of parchment of the order sheet's mark on the intentions overlay. */
+export const INTENT_SHEET_PARCHMENT = '#f1e2b4'
 /**
- * Opacity of a drafted (sketched or unsaved, not sealed) order's arrows and
+ * Opacity of a drafted (sketched or unsaved, not sealed) order's glyphs and
  * badges; sealed orders are drawn at full opacity.
  */
 export const DRAFT_INTENTION_OPACITY = 0.6

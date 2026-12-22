@@ -127,7 +127,7 @@ describe('CombatSimulatorDialog', () => {
 
   it('pre-fills the known orders and starts on the current state', () => {
     renderDialog()
-    expect(screen.getByLabelText('Orders to simulate')).toHaveValue('JEA\nROS A BRU')
+    expect(screen.getByLabelText('Orders to simulate')).toHaveValue('ROS A BRU')
     expect(screen.getByTestId('map')).toHaveAttribute('data-turn', '3')
     expect(screen.queryByTestId('report')).not.toBeInTheDocument()
   })
@@ -475,7 +475,7 @@ describe('CombatSimulatorDialog', () => {
       document.querySelector(`[data-attack-card="${card}"]`) as HTMLButtonElement
     fireEvent.click(button('BO'))
     fireEvent.click(button('SO'))
-    expect(box).toHaveValue('JEA\nROS A BRU\nP BO ROS BRU\nP SO ROS - BRU')
+    expect(box).toHaveValue('ROS A BRU\nP BO ROS BRU\nP SO ROS - BRU')
     expect(button('BO')).toHaveAttribute('aria-pressed', 'true')
     expect(button('EM')).toHaveAttribute('aria-pressed', 'false')
     expect(button('BO')).toHaveAccessibleName(
@@ -483,7 +483,7 @@ describe('CombatSimulatorDialog', () => {
     )
     // A second click takes the line away again, and only that one.
     fireEvent.click(button('BO'))
-    expect(box).toHaveValue('JEA\nROS A BRU\nP SO ROS - BRU')
+    expect(box).toHaveValue('ROS A BRU\nP SO ROS - BRU')
 
     // Rows follow the text: no attack, no row.
     fireEvent.change(box, { target: { value: 'JEA' } })
@@ -654,6 +654,6 @@ describe('CombatSimulatorDialog', () => {
     renderDialog()
     fireEvent.click(screen.getByRole('button', { name: 'select BRU' }))
     fireEvent.click(screen.getByRole('button', { name: 'Use for the order' }))
-    expect(screen.getByLabelText('Orders to simulate')).toHaveValue('JEA\nROS A BRU BRU')
+    expect(screen.getByLabelText('Orders to simulate')).toHaveValue('ROS A BRU BRU')
   })
 })
