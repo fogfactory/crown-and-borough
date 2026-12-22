@@ -1,5 +1,57 @@
 # Changelog
 
+## [2.2.0](https://github.com/fogfactory/crown-and-borough/compare/v2.1.0...v2.2.0) (2026-12-22)
+
+
+### Features
+
+* **botleague:** teach the bots the card gift order ([01bffd7](https://github.com/fogfactory/crown-and-borough/commit/01bffd71099cf164ae6e29f5fe6d51ad3dd4250b))
+* **engine:** allow cardinal cards and bids on any bishop ([08fd48f](https://github.com/fogfactory/crown-and-borough/commit/08fd48f5503922fd04f128e61df89af8f0948e03))
+* **engine:** allow cardinal cards and bids on any bishop ([9f36708](https://github.com/fogfactory/crown-and-borough/commit/9f367080702a22d5f7ac6fa1b5702929fa4c867d)), refs [#1064](https://github.com/fogfactory/crown-and-borough/issues/1064)
+* **engine:** exclude noble bonus from supports ([a09c0b2](https://github.com/fogfactory/crown-and-borough/commit/a09c0b2ca10294440d744235e2baaac6f86112b5))
+* **engine:** exclude noble bonus from supports ([8fe95b5](https://github.com/fogfactory/crown-and-borough/commit/8fe95b5c4005010fc3b0262d3e193c76511f543b))
+* **engine:** give hand cards to another house with embassy tokens ([c1f5a91](https://github.com/fogfactory/crown-and-borough/commit/c1f5a917e8b9b3e2533d7d1adb1fd82f1a92a841))
+* **engine:** give hand cards to another house with embassy tokens ([81d79ce](https://github.com/fogfactory/crown-and-borough/commit/81d79ce818d9fd0ad50eda3eae793ef0e763b1dc)), refs [#1065](https://github.com/fogfactory/crown-and-borough/issues/1065)
+* **simulator:** add combat simulator ([296b4c0](https://github.com/fogfactory/crown-and-borough/commit/296b4c02e2795553fd4fb4182ee0ccf558deb28f))
+* **simulator:** add combat simulator ([94a664b](https://github.com/fogfactory/crown-and-borough/commit/94a664b56f7da13831df9187de5ebd4f4da4029e))
+* **simulator:** rework hypotheses, card orders and report tab ([081de84](https://github.com/fogfactory/crown-and-borough/commit/081de84ee5b68b9cb9b79033234ea1dedd0a59a6))
+* **ui:** detailed chronicle awards, separate curves tab, richer end-of-game demo ([ae1fbf7](https://github.com/fogfactory/crown-and-borough/commit/ae1fbf772802744cef1077832f6dd8a8f5ebdb31))
+* **ui:** house shields in the chronicle, resources chart calamities and taxes ([df88d0f](https://github.com/fogfactory/crown-and-borough/commit/df88d0f6c073dc9ca80db99b8899b13e3b890b4e))
+* **ui:** veil afflicted regions and unify calamity icons ([419d424](https://github.com/fogfactory/crown-and-borough/commit/419d42424a267b3597b2019e1c3a637a92281568))
+* **ui:** veil afflicted regions and unify calamity icons ([23305c0](https://github.com/fogfactory/crown-and-borough/commit/23305c0cc6290c9d90883fc6aa798279c1c3cef5))
+* **web:** add a discord invitation link configured by env variable ([df6b145](https://github.com/fogfactory/crown-and-borough/commit/df6b1451e4d1e82ea2d4658790c760031f2b41a5))
+* **web:** add a discord invitation link configured by env variable ([8ff22fe](https://github.com/fogfactory/crown-and-borough/commit/8ff22fe4567075c0835e0c20db4f1efb6ac81b11))
+* **web:** redraw order intentions as quill glyph trails ([7d82c8c](https://github.com/fogfactory/crown-and-borough/commit/7d82c8c94eb0bd05eea15f8343c5fbe5c470d4b1))
+* **web:** redraw order intentions as quill glyph trails ([14124db](https://github.com/fogfactory/crown-and-borough/commit/14124db7197c40285d8db6a2f17bacd0b7a6db17))
+* **web:** thicken sword and arrow glyphs and tidy the trail helpers ([0991d61](https://github.com/fogfactory/crown-and-borough/commit/0991d61cc722725db1c8f592b88b98522f3ec6e7))
+
+
+### Bug Fixes
+
+* **engine:** keep the hand overflow through the winter ([64033d4](https://github.com/fogfactory/crown-and-borough/commit/64033d4d6030af7670de013c3527eb6fdc1cf67d))
+* **engine:** only tithe constituted bishoprics ([588c14c](https://github.com/fogfactory/crown-and-borough/commit/588c14c6bd8221034346d4b5cd26a641ca821018))
+* only tithe constituted bishoprics and trim the tactical FAQ ([1e718db](https://github.com/fogfactory/crown-and-borough/commit/1e718db56c82fc0f5244ba9d8f0fb6125627cbf2))
+* **simulator:** count quick stepper clicks and cap the deltas ([cdad870](https://github.com/fogfactory/crown-and-borough/commit/cdad870d98664d282a51b9d52d0a317fd2720eb5))
+* **web:** ignore vacant bishoprics in tithe projections ([22c2d2c](https://github.com/fogfactory/crown-and-borough/commit/22c2d2cc32ae6985301158bfb209fe67b948c625))
+* **web:** restore typed FAQ entry keys ([292e019](https://github.com/fogfactory/crown-and-borough/commit/292e019989a87308a4cd85ef1e4fbbaf345e686a))
+
+
+### Documentation
+
+* **agents:** document the simulator demo script ([2609faa](https://github.com/fogfactory/crown-and-borough/commit/2609faa2897ef02ec924fdf40463a7cb82f75151))
+* **faq:** rework the tactical FAQ entries ([a6360ea](https://github.com/fogfactory/crown-and-borough/commit/a6360ea7e434c132b0dd15376a531f18d2f6b829))
+* **faq:** trim the tactical FAQ and move rules details into the rules ([740dc1d](https://github.com/fogfactory/crown-and-borough/commit/740dc1d32d008a4981d7ab27c4b8eacbea07f026))
+* **readme:** link the discord invitation ([7715038](https://github.com/fogfactory/crown-and-borough/commit/7715038390637d9eb7b9e5ee453aad3299bddcec))
+* **specs:** propose combat simulator ([6f9dae7](https://github.com/fogfactory/crown-and-borough/commit/6f9dae70473fdef7ec1fbd87b9b1ae8eed146818))
+
+
+### Refactoring
+
+* **engine:** simplify the card gift code ([3ddcb51](https://github.com/fogfactory/crown-and-borough/commit/3ddcb519e92f14a81c1224bc6a279f479b33d840))
+* **simulator:** tidy modifiers, card tables and text parsing ([3c5bfc7](https://github.com/fogfactory/crown-and-borough/commit/3c5bfc72d3845355f84a3c4b5ca2530337ecdc5b))
+* **ui:** share the live calamity filter and test the veil layer ([b4e85de](https://github.com/fogfactory/crown-and-borough/commit/b4e85de588e48ecd8a06baed103a757d82a6ef0f))
+* **web:** normalize the discord invitation and parse it once ([6da1f6b](https://github.com/fogfactory/crown-and-borough/commit/6da1f6bcd367d925bd8432f9db4bc40b30305aee))
+
 ## [2.1.0](https://github.com/fogfactory/crown-and-borough/compare/v2.0.0...v2.1.0) (2026-12-18)
 
 
