@@ -62,10 +62,10 @@ const GLYPHS: Record<IntentGlyphName, ReactNode> = {
   ),
   sword: (
     <>
-      <path d="M-6,-2.2 L20,-2.2 L27,0 L20,2.2 L-6,2.2 Z" />
-      <path d="M-8,-7 L-5,-7.5 L-5,7.5 L-8,7 Z" />
-      <path d="M-17,-1.2 H-8 V1.2 H-17 Z" />
-      <circle cx="-19" cy="0" r="2.4" />
+      <path d="M-6,-3.6 L19,-3.6 L28,0 L19,3.6 L-6,3.6 Z" />
+      <path d="M-8.5,-8.5 L-5,-9 L-5,9 L-8.5,8.5 Z" />
+      <path d="M-17,-2.2 H-8.5 V2.2 H-17 Z" />
+      <circle cx="-19.5" cy="0" r="3.2" />
     </>
   ),
   torch: (
@@ -85,9 +85,9 @@ const GLYPHS: Record<IntentGlyphName, ReactNode> = {
   // An arrow of the bow, flying towards +x.
   arrow: (
     <>
-      <path d="M-9,-0.9 H11 V0.9 H-9 Z" />
-      <path d="M10,-3.4 L17,0 L10,3.4 Z" />
-      <path d="M-9,0 L-13.5,-3.2 L-11.5,0 L-13.5,3.2 Z" />
+      <path d="M-9,-1.6 H11 V1.6 H-9 Z" />
+      <path d="M9.5,-5 L18,0 L9.5,5 Z" />
+      <path d="M-9,0 L-14.5,-4.4 L-12,0 L-14.5,4.4 Z" />
     </>
   ),
   shield: <path d="M-8,-9 H8 V1 C8,6 3,9 0,11 C-3,9 -8,6 -8,1 Z" />,

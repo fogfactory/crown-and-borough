@@ -111,6 +111,11 @@ export function borderLinks(map: MapData): BorderLink[] {
   return links
 }
 
+/** The links of the border between two territories. */
+export function linksBetween(links: BorderLink[], a: string, b: string): BorderLink[] {
+  return links.filter((link) => link.between.includes(a) && link.between.includes(b))
+}
+
 /** Where two segments cross: the distance along the first one, or null. */
 function crossingDistance(a: [Point, Point], b: [Point, Point]): number | null {
   const rx = a[1][0] - a[0][0]
@@ -240,6 +245,11 @@ export function lineSamples(a: Point, b: Point, steps = 12): Point[] {
 export function sideStep(angle: number, distance: number): Point {
   const heading = (angle * Math.PI) / 180
   return [Math.sin(heading) * distance, -Math.cos(heading) * distance]
+}
+
+/** The heading, in degrees (0 = towards +x), of the way from `from` to `to`. */
+export function headingBetween(from: Point, to: Point): number {
+  return (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI
 }
 
 /** Samples of the cubic Bézier curve `a b c d`, `a` and `d` included. */
@@ -418,6 +428,28 @@ export function nearestOnPath(points: Point[], point: Point, lo = 0, hi = 1): Pa
     walked += segment
   }
   return best
+}
+
+/**
+ * Where the trail of an offensive support joins the line of the attack it backs:
+ * the place of that line nearest the supporting army (between 40 % and 75 % of
+ * its length), moved sideways by `offset` towards the army so the trail runs
+ * beside the swords instead of over them, with the heading of the line there.
+ * Without that attack, the trail aims straight at `arrowEnd`.
+ */
+export function supportJoin(
+  attackPath: Point[] | undefined,
+  origin: Point,
+  arrowEnd: Point,
+  offset: number,
+): PathMark {
+  if (!attackPath) {
+    return { x: arrowEnd[0], y: arrowEnd[1], angle: headingBetween(origin, arrowEnd) }
+  }
+  const on = nearestOnPath(attackPath, origin, 0.4, 0.75)
+  const [nx, ny] = sideStep(on.angle, 1)
+  const side = (origin[0] - on.x) * nx + (origin[1] - on.y) * ny >= 0 ? 1 : -1
+  return { ...on, x: on.x + nx * side * offset, y: on.y + ny * side * offset }
 }
 
 /**

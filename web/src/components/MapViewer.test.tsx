@@ -1730,6 +1730,62 @@ describe('MapViewer intentions overlay', () => {
     expect(group?.querySelector('line')).toBeNull()
   })
 
+  it('lays the trail of a supported attack beside its line of swords, in the same axis', () => {
+    const state2: StateData = {
+      ...armedState,
+      nobles: [
+        ...armedState.nobles,
+        {
+          id: 'N2',
+          code: 'JEA',
+          name: 'Jean',
+          owner: 'P1',
+          location: 'CHA',
+          status: 'free',
+        },
+      ],
+      territories: armedState.territories.map((territory) =>
+        territory.id === 'CHA'
+          ? { ...territory, owner: 'P1', army: { owner: 'P1', size: 2, chain: null } }
+          : territory,
+      ),
+    }
+    const { svg } = renderMap(
+      triangleMap,
+      state2,
+      vi.fn(),
+      null,
+      buildIntentions(
+        triangleMap,
+        state2,
+        'P1',
+        draftOrders({ HUG: 'HUG\nROS S CHA - BRU', JEA: 'JEA\nCHA A BRU' }),
+      ),
+    )
+    const angleOf = (glyph: Element) =>
+      Number(
+        /rotate\(([-\d.e]+)\)/.exec(
+          glyph.querySelector(':scope > g:last-child')?.getAttribute('transform') ?? '',
+        )?.[1],
+      )
+    const swords = Array.from(
+      svg.querySelectorAll('[data-intent-attack] [data-intent-glyph="sword"]'),
+    )
+    const arrows = Array.from(
+      svg.querySelectorAll('[data-intent-affluent] [data-intent-glyph="arrow"]'),
+    )
+
+    expect(swords.length).toBeGreaterThan(0)
+    expect(arrows.length).toBeGreaterThan(1)
+    // The last arrow is posed on the join, in the axis of the swords it joins.
+    const last = angleOf(arrows[arrows.length - 1])
+    // Angles wrap around at 180 degrees: compare them on the circle.
+    const gap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180)
+    const nearest = Math.min(...swords.map((sword) => gap(angleOf(sword), last)))
+    expect(nearest).toBeLessThan(20)
+    expect(svg.querySelector('[data-intent-support-value="3"]')).toHaveTextContent('+3')
+  })
+
   it('draws an attack as a line of small swords through the border it crosses', () => {
     const { svg } = renderMap(
       triangleMap,

@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  supportJoin,
   tributaryCurve,
   attackCurve,
   borderCenter,
+  headingBetween,
+  linksBetween,
   nearestOnPath,
   markAt,
   lineSamples,
@@ -250,6 +253,29 @@ describe('spreadBadges', () => {
   })
 })
 
+describe('headingBetween', () => {
+  it('gives the heading of a way in degrees, 0 towards +x and 90 towards +y', () => {
+    expect(headingBetween([0, 0], [10, 0])).toBe(0)
+    expect(headingBetween([0, 0], [0, 10])).toBe(90)
+    expect(headingBetween([0, 0], [-10, 0])).toBe(180)
+    expect(headingBetween([5, 5], [5, -5])).toBe(-90)
+  })
+})
+
+describe('linksBetween', () => {
+  it('keeps the links of the border between two territories only', () => {
+    const link = (a: string, b: string) => ({
+      between: [a, b] as [string, string],
+      kind: 'none' as const,
+      from: [0, 0] as Point,
+      to: [1, 0] as Point,
+    })
+    const links = [link('AAA', 'BBB'), link('AAA', 'CCC'), link('BBB', 'CCC')]
+    expect(linksBetween(links, 'BBB', 'AAA')).toEqual([links[0]])
+    expect(linksBetween(links, 'AAA', 'DDD')).toEqual([])
+  })
+})
+
 describe('attack paths', () => {
   const link = (from: Point, to: Point, a = 'AAA', b = 'BBB') => ({
     between: [a, b] as [string, string],
@@ -288,6 +314,23 @@ describe('attack paths', () => {
     expect(nearestOnPath(line, [30, 40])).toMatchObject({ x: 30, y: 0, angle: 0 })
     expect(nearestOnPath(line, [5, 40], 0.45, 0.85).x).toBeCloseTo(45)
     expect(nearestOnPath(line, [200, 40], 0.45, 0.85).x).toBeCloseTo(85)
+  })
+
+  it('joins the attack line beside it, on the side of the supporter, in its axis', () => {
+    const attack: Point[] = [
+      [0, 0],
+      [100, 0],
+    ]
+    // The supporter is below the line (y > 0): the join is moved below it.
+    const join = supportJoin(attack, [60, 80], [100, 0], 10)
+    expect(join.angle).toBe(0)
+    expect(join.x).toBeCloseTo(60)
+    expect(join.y).toBeCloseTo(10)
+    // Above the line, it is moved above.
+    expect(supportJoin(attack, [60, -80], [100, 0], 10).y).toBeCloseTo(-10)
+    // Without the attack on the map the trail aims straight at the army.
+    const aimed = supportJoin(undefined, [0, 0], [0, 50], 10)
+    expect(aimed).toMatchObject({ x: 0, y: 50, angle: 90 })
   })
 
   it('draws a tributary that arrives along the attack line', () => {

@@ -10,16 +10,18 @@ import {
 import {
   attackCurve,
   borderCenter,
+  headingBetween,
+  linksBetween,
   lineSamples,
   marksAlong,
   markAt,
-  nearestOnPath,
   penStrokePath,
   polylineLength,
   routeRuns,
   sideStep,
   spreadBadges,
   trimPolyline,
+  supportJoin,
   tributaryCurve,
   borderCrossing,
   type BadgeSpot,
@@ -53,6 +55,9 @@ const BARQUE_SPACING = 26
 const CART_SPACING = 42
 /** An attack is a line of small swords, a support a line of arrows (they are wider apart). */
 const SWORD_SPACING = 20
+/** Glyph sizes of the two trails, in map units per glyph unit at annotation scale 1. */
+const SWORD_SIZE = 0.34
+const ARROW_SIZE = 0.5
 const ARROW_SPACING = 20
 
 /** The marks of the leg a noble rides: the pawn and the name of the noble. */
@@ -323,11 +328,7 @@ export function IntentionsOverlay({
   for (const intention of intentions) {
     for (const segment of intention.segments) {
       if (segment.kind !== 'attack') continue
-      const between = borderLinks.filter(
-        (link) =>
-          link.between.includes(intention.position) &&
-          link.between.includes(segment.target ?? ''),
-      )
+      const between = linksBetween(borderLinks, intention.position, segment.target ?? '')
       const path = attackCurve(segment.from, segment.to, borderCenter(between))
       attackOf.set(segment, path)
       attackBacked.set(`${intention.position}>${segment.target}:${intention.turn}`, path)
@@ -478,35 +479,12 @@ export function IntentionsOverlay({
                 // the line of the attack it backs, arriving along it (the way
                 // the swords point). Without that attack on the map, it aims
                 // at the army it would back.
-                const joinOn = backed
-                  ? nearestOnPath(backed, support.origin, 0.4, 0.75)
-                  : {
-                      x: support.arrowEnd[0],
-                      y: support.arrowEnd[1],
-                      angle:
-                        (Math.atan2(
-                          support.arrowEnd[1] - support.origin[1],
-                          support.arrowEnd[0] - support.origin[0],
-                        ) *
-                          180) /
-                        Math.PI,
-                    }
-                // The trail runs beside the line, on the supporter's side, in
-                // the same axis as the swords, so that it does not hide them.
-                const [nx, ny] = sideStep(joinOn.angle, 1)
-                const towards =
-                  (support.origin[0] - joinOn.x) * nx +
-                    (support.origin[1] - joinOn.y) * ny >=
-                  0
-                    ? 1
-                    : -1
-                const join = backed
-                  ? {
-                      ...joinOn,
-                      x: joinOn.x + nx * towards * 11 * scale,
-                      y: joinOn.y + ny * towards * 11 * scale,
-                    }
-                  : joinOn
+                const join = supportJoin(
+                  backed,
+                  support.origin,
+                  support.arrowEnd,
+                  11 * scale,
+                )
                 const reach = Math.hypot(
                   join.x - support.origin[0],
                   join.y - support.origin[1],
@@ -537,7 +515,7 @@ export function IntentionsOverlay({
                         x={mark.x}
                         y={mark.y}
                         angle={mark.angle}
-                        size={0.5 * scale}
+                        size={ARROW_SIZE * scale}
                         color={color}
                         scale={scale}
                         draft={isDraft}
@@ -546,11 +524,7 @@ export function IntentionsOverlay({
                     <SupportValue
                       x={onBend[0]}
                       y={onBend[1]}
-                      angle={
-                        (Math.atan2(afterBend[1] - onBend[1], afterBend[0] - onBend[0]) *
-                          180) /
-                        Math.PI
-                      }
+                      angle={headingBetween(onBend, afterBend)}
                       value={support.value}
                       color={color}
                       scale={scale}
@@ -581,7 +555,7 @@ export function IntentionsOverlay({
                         x={mark.x}
                         y={mark.y}
                         angle={mark.angle}
-                        size={0.34 * scale}
+                        size={SWORD_SIZE * scale}
                         color={color}
                         scale={scale}
                         draft={isDraft}
@@ -614,12 +588,11 @@ export function IntentionsOverlay({
               // two territories: a boat takes the troops over the water.
               const lakeBorders = transfer
                 ? []
-                : borderLinks.filter(
-                    (link) =>
-                      link.kind === 'lake' &&
-                      link.between.includes(intention.position) &&
-                      link.between.includes(segment.target ?? ''),
-                  )
+                : linksBetween(
+                    borderLinks,
+                    intention.position,
+                    segment.target ?? '',
+                  ).filter((link) => link.kind === 'lake')
               const crossing = borderCrossing(segment.from, segment.to, lakeBorders)
               const runs = routeRuns(
                 path,
