@@ -560,6 +560,7 @@ workflow has no service-account key secret and must not be given one.
 | `VITE_FIREBASE_PROJECT_ID`     | Firebase Web `projectId`                                  |
 | `VITE_FIREBASE_APP_ID`         | Firebase Web `appId`                                      |
 | `PUBLIC_APP_URL`               | Optional complete HTTPS origin, usually the Cloud Run URL |
+| `VITE_DISCORD_INVITE_URL`      | Optional HTTPS Discord invitation; no link when empty     |
 | `PUBLIC_HOSTING_URL`           | `https://crown-and-borough.web.app`                       |
 | `BUG_APP_ID`                   | Optional GitHub App ID of the bug reporter                |
 | `BUG_APP_INSTALLATION_ID`      | Optional installation ID of that App on this repository   |
