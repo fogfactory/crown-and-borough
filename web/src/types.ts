@@ -738,6 +738,8 @@ export interface Player {
   color: string
   /** Absent from games created before arms existed. */
   arms?: Arms
+  /** Embassy tokens of the house, public: a card gift (`G KIND Pn`) spends one. */
+  embassyTokens?: number
   capitalTerritory?: string
   /** Territory income projected for the next action turn (never in winter). */
   projectedIncome?: number
@@ -1779,6 +1781,32 @@ export interface TurnReport {
   noOrders?: PlayerId[]
   /** Hands of the houses holding a spy of the viewer hostage, at the end of the turn; private. */
   spiedHands?: SpiedHand[]
+  /** Card gifts and hand overflow discards of the viewer's house (the observer reads all); private. */
+  gifts?: GiftReport[]
+}
+
+/** Event types of a gift entry of the report. */
+export type GiftEventType =
+  | 'card_given'
+  | 'card_received'
+  | 'card_gift_rejected'
+  | 'hand_overflow_discard'
+
+/**
+ * What happened to a card of a hand outside the plays. `player` is the house
+ * told, `other` the house on the other side of a gift. The card is `kind` for
+ * a bonus card, else `cardCode`, `cardType` and `cardName` for a noble-deck card.
+ */
+export interface GiftReport {
+  eventType: GiftEventType
+  player: PlayerId
+  other?: PlayerId
+  kind?: CardKind
+  cardCode?: string
+  cardType?: NobleCardKind
+  cardName?: string
+  /** Why a gift was rejected (`no_embassy_token`, `card_not_in_hand`, `gift_limit_received`…). */
+  reason?: string
 }
 
 /** The hand of a house seen through a spy. */

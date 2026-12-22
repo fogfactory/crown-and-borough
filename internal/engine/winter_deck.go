@@ -22,7 +22,7 @@ func validateDeckOrders(game *models.GameState, deckOrders map[models.PlayerID][
 		}
 		for _, order := range deckOrders[playerID] {
 			switch order.Type {
-			case models.DeckOrderTypeAppeaseRite, models.DeckOrderTypeAppeasePaid:
+			case models.DeckOrderTypeAppeaseRite, models.DeckOrderTypeAppeasePaid, models.DeckOrderTypeGive:
 				// Rejected at submission; ignored here rather than failing the winter.
 			case models.DeckOrderTypePlay:
 				if !isWinterEventCard(order.Kind) {

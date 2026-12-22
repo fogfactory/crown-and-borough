@@ -78,6 +78,10 @@ func validateActionDeckOrders(game *models.GameState, balance assetgen.Balance, 
 				// (appeaseOrder.Apply), never by failing the whole turn.
 				continue
 			}
+			if order.Type == models.DeckOrderTypeGive {
+				// Checked at submission, settled after the draws (resolveGifts).
+				continue
+			}
 			if order.Type == models.DeckOrderTypeDiscard {
 				continue
 			}
@@ -172,6 +176,9 @@ func resolveDeckOrders(ctx *resolutionContext, deckOrders map[models.PlayerID][]
 	var queue []playedOrder
 	for _, playerID := range sortedDeckPlayerIDs(deckOrders) {
 		for _, order := range deckOrders[playerID] {
+			if order.Type == models.DeckOrderTypeGive {
+				continue
+			}
 			queue = append(queue, playedOrder{playerID: playerID, order: order})
 		}
 	}

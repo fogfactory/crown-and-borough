@@ -151,6 +151,19 @@ event deck; a noble card is only drawn with the `T N` order
 from the event deck, the more likely you are to meet one
 ([section 10](#rules-calamities)).
 
+**Giving a card.** A house can give a card from its hand to another with the
+special order `G CARD Pn` (`Pn` is the house identifier, shown next to its name). Each
+gift costs an **embassy token**: every house starts with
+{{special_orders.embassy_tokens_per_year}}, gains {{special_orders.embassy_tokens_per_year}}
+each winter and never holds more than {{special_orders.embassy_token_cap}}; every house's token
+count is public. A house gives and receives at most one card per turn. The gift is settled after
+the draw, and the card can only be played the following turn. The receiver has nothing to accept;
+only the two houses involved know.
+
+**Above the limit.** A gift can take a hand beyond {{special_orders.hand_limit}}
+cards. Before the draw, the excess cards — after discards and cards played — are discarded at
+random: play or discard the excess yourself to choose what you keep.
+
 ![A house's hand in the order sheet](/rules/en/hand.webp)
 
 *A house's hand (2 cards out of {{special_orders.hand_limit}}), under the box of upcoming calamities.

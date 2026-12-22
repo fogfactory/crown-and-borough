@@ -1,6 +1,10 @@
 package engine
 
-import "github.com/fogfactory/crown-and-borough/internal/models"
+import (
+	"maps"
+
+	"github.com/fogfactory/crown-and-borough/internal/models"
+)
 
 func cloneGameState(source *models.GameState) *models.GameState {
 	clone := *source
@@ -116,6 +120,7 @@ func cloneGameState(source *models.GameState) *models.GameState {
 		clone.TrialRevoltWindows = cloneSlice(source.TrialRevoltWindows)
 	}
 	clone.SpecialDeck = cloneSpecialDeck(source.SpecialDeck)
+	clone.EmbassyTokens = maps.Clone(source.EmbassyTokens)
 	clone.NobleDeck = cloneNobleDeck(source.NobleDeck)
 	if source.Auguries != nil {
 		clone.Auguries = make(map[int]models.YearAugury, len(source.Auguries))

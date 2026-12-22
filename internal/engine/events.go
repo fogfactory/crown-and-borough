@@ -179,6 +179,18 @@ const (
 	// (specs/sacrifice.md): Troops is the loss, SizeBefore and SizeAfter the
 	// army, Reason "capped" when the stake was cut to the army size.
 	EventTypeSacrifice EventType = "sacrifice"
+	// The card gifts and the hand overflow purge are private (specs/ordres-
+	// speciaux.md § Dons de cartes): OwnerID is the house the event tells.
+	// EventTypeCardGiven: the giver gave the card (OtherPlayerID is the
+	// receiver). EventTypeCardReceived: the receiver got it (OtherPlayerID is
+	// the giver). EventTypeCardGiftRejected: the giver's gift did not happen
+	// (Reason). EventTypeHandOverflowDiscard: a card above the hand limit was
+	// discarded at random. The card is CardKind for a bonus card, else
+	// CardCode, CardType and CardName of a card of the noble deck.
+	EventTypeCardGiven           EventType = "card_given"
+	EventTypeCardReceived        EventType = "card_received"
+	EventTypeCardGiftRejected    EventType = "card_gift_rejected"
+	EventTypeHandOverflowDiscard EventType = "hand_overflow_discard"
 )
 
 // Outcome is the execution result of one current order.
@@ -285,6 +297,12 @@ type Event struct {
 	SizeAfter          int                `json:"sizeAfter,omitempty"`
 	// Cards is the number of slaughter cards a slaughter event settles.
 	Cards int `json:"cards,omitempty"`
+	// CardCode, CardType and CardName describe the card of the noble deck of a
+	// gift or overflow event; OtherPlayerID is the other house of a gift.
+	CardCode      string               `json:"cardCode,omitempty"`
+	CardType      models.NobleCardKind `json:"cardType,omitempty"`
+	CardName      string               `json:"cardName,omitempty"`
+	OtherPlayerID models.PlayerID      `json:"otherPlayer,omitempty"`
 
 	InfrastructureID   models.InfraID   `json:"infrastructure,omitempty"`
 	InfrastructureType models.InfraType `json:"infrastructureType,omitempty"`

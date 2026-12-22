@@ -18,6 +18,9 @@ func TestLoadSpecialOrdersBalance(t *testing.T) {
 	if balance.SpecialOrders.HandLimit != 4 || balance.SpecialOrders.DrawOrdersLimit != 2 || balance.SpecialOrders.DeckSize(2) != 31 {
 		t.Fatalf("special order limits = %#v", balance.SpecialOrders)
 	}
+	if balance.SpecialOrders.EmbassyTokensPerYear != 1 || balance.SpecialOrders.EmbassyTokenCap != 2 {
+		t.Fatalf("embassy tokens = %#v", balance.SpecialOrders)
+	}
 	if balance.SpecialOrders.CalamitySlotsFor(2) != 2 || balance.SpecialOrders.CalamityWeights[models.CardKindPlague] != 1 {
 		t.Fatalf("special order weights/slots = %#v", balance.SpecialOrders)
 	}
@@ -32,6 +35,12 @@ func TestLoadSpecialOrdersBalanceRejectsInvalidValues(t *testing.T) {
 		{name: "missing cards per slot", edit: func(value string) string {
 			return strings.Replace(value, "  calamity_cards_per_slot: 4.5\n", "", 1)
 		}, want: "special_orders.calamity_cards_per_slot"},
+		{name: "missing embassy tokens per year", edit: func(value string) string {
+			return strings.Replace(value, "  embassy_tokens_per_year: 1\n", "", 1)
+		}, want: "special_orders.embassy_tokens_per_year"},
+		{name: "embassy cap below the yearly amount", edit: func(value string) string {
+			return strings.Replace(value, "embassy_token_cap: 2", "embassy_token_cap: 0", 1)
+		}, want: "embassy_token_cap"},
 		{name: "zero cards per slot", edit: func(value string) string {
 			return strings.Replace(value, "calamity_cards_per_slot: 4.5", "calamity_cards_per_slot: 0", 1)
 		}, want: "calamity_cards_per_slot"},

@@ -187,6 +187,11 @@ special_orders:
   # plus or minus rumors_spread (the calamity and killing rumors come on top).
   rumors_spread: 1
   draw_orders_limit: 2
+  # Embassy tokens: a card gift costs one (specs/ordres-speciaux.md). Each house
+  # starts with embassy_tokens_per_year and gains as many every winter, up to
+  # embassy_token_cap.
+  embassy_tokens_per_year: 1
+  embassy_token_cap: 2
   # The deck sizes are computed from these values and from hand_limit
   # (specs/ordres-speciaux.md). Calamities: calamity_cards_per_slot per calamity slot of a
   # season. Bonus cards: the largest count such that, when every hand is full of

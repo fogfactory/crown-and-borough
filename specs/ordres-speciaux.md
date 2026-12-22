@@ -17,7 +17,9 @@
 - la main est limitée à `special_orders.hand_limit` cartes (3), quel que soit
   le deck d'origine : ordres spéciaux, cartes de noble et cartes de dignité
   comptent ensemble. `T N` est rejeté (`hand_limit_reached`) quand la main est
-  pleine.
+  pleine. Seul un don de carte ([Dons de cartes](#dons-de-cartes-et-jetons-dambassade))
+  peut faire dépasser la limite : les cartes en excès sont défaussées au hasard à la
+  résolution suivante, après les défausses et les cartes jouées.
 
 Chaque carte devra déclarer son coût, ses conditions, son moment d'utilisation,
 son effet et les informations visibles par les autres joueurs.
@@ -523,6 +525,62 @@ prélevé, sa rareté (poids 1 dans `bonus_weights`) est la seule limite.
   marquées et démobilisées au prochain hiver.
 - **Rapport.** Un évènement `reinforcement` (armée, case, taille avant et
   après) est publié dans le rapport du tour.
+
+## Dons de cartes et jetons d'ambassade
+
+Une maison peut donner une carte de sa main à une autre maison. Le don coûte un
+**jeton d'ambassade** ; sans jeton, aucune carte ne change de main. Il n'y a ni
+ordre de réception ni acceptation : le receveur subit le don.
+
+### Jetons
+
+- Chaque maison démarre avec `special_orders.embassy_tokens_per_year` (1) jeton.
+- À chaque hiver, elle en gagne `embassy_tokens_per_year`, sans dépasser
+  `special_orders.embassy_token_cap` (2).
+- Le nombre de jetons de chaque maison est **public**, jamais l'usage qu'elle en
+  fait.
+- Un jeton n'est consommé que si le don est effectivement réalisé ; un ordre
+  refusé ou sans effet le laisse intact.
+
+### Ordre
+
+`G KIND Pn` (champ `special`, grammaire distincte de l'ordre de chaîne `G XXX YYY N`, aux tours de printemps, d'été et d'automne) donne
+à la maison `Pn` une carte de la main de l'émetteur : `KIND` est le code d'une
+carte bonus (`BT`, `RA`…) ou le code `CCC` d'une carte de noble, de dignité, de
+prétention ou de cardinal. `Pn` est l'identifiant de la maison, affiché dans
+l'interface. Si la main contient deux exemplaires, l'un d'eux est donné.
+
+Refus à la soumission (type d'ordre `give_card`) : `no_embassy_token`,
+`card_not_in_hand`, `gift_self`, `unknown_player`, `gift_limit_sent` (déjà un don
+ce tour). Un seul don émis par maison et par tour.
+
+### Résolution
+
+Dans l'ordre d'un tour d'action :
+1. défausses (`D C`) et cartes jouées ;
+2. si la main d'une maison dépasse encore `hand_limit` (suite à un don du tour
+   précédent), défausse au hasard (graine : partie, tour, maison) des cartes en
+   excès ;
+3. pioche : `T N` et pioche d'événements, dans la place libre ;
+4. dons, par identifiant de maison croissant. Un don est réalisé si l'émetteur
+   détient toujours la carte (non jouée, défaussée ni purgée), a un jeton, si le
+   receveur existe et n'a pas déjà reçu de don ce tour (`gift_limit_received` :
+   le premier émetteur par identifiant l'emporte). Les dons sont indépendants :
+   des dons circulaires entre trois mains pleines ne demandent aucun traitement
+   particulier.
+
+La carte donnée n'est jouable qu'au tour suivant. Le receveur peut se retrouver
+au-dessus de la limite ; il peut jouer ou défausser des cartes avant la
+résolution, sinon la purge aléatoire (2) frappe l'excédent. L'hiver applique la
+même purge (après ses défausses et cartes jouées) mais ne résout aucun don.
+
+### Rapports
+
+Événements `card_given` (émetteur) et `card_received` (receveur, avec le nom de
+la carte), visibles par ces deux maisons seulement ; refus `card_gift_rejected`
+côté émetteur. La purge produit `hand_overflow_discard` privé (cartes perdues
+connues du seul joueur concerné). Aucune autre maison n'apprend le don ; les
+rumeurs de main reposent sur le contenu des mains au moment du rapport.
 
 ## Cartes prévues
 

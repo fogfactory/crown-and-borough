@@ -1659,6 +1659,73 @@ describe('OrdersPanel title and card order dialogs', () => {
     expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull()
   })
 
+  const giftPlayers = [
+    { id: 'P1', name: 'One', color: '#a84632', embassyTokens: 1 },
+    { id: 'P2', name: 'Two', color: '#2f6f8f', embassyTokens: 0 },
+  ]
+
+  it('gives a special card to another house with the special orders', () => {
+    const onSpecialChange = renderAction({
+      players: giftPlayers,
+      specialHand: ['fair_weather'],
+    })
+    pickHandCard()
+    fireEvent.click(screen.getByRole('button', { name: 'Give' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('option', { name: 'P2 · Two' })).toBeTruthy()
+    // The giver's own house is not offered.
+    expect(within(dialog).queryByRole('option', { name: /P1/ })).toBeNull()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add the order' }))
+    expect(onSpecialChange).toHaveBeenCalledWith(
+      expect.stringMatching(/^G BT P2 # give .* to Two\n$/),
+    )
+  })
+
+  it('explains that a gift needs an embassy token', () => {
+    renderAction({
+      players: [{ ...giftPlayers[0], embassyTokens: 0 }, giftPlayers[1]],
+      specialHand: ['fair_weather'],
+    })
+    pickHandCard()
+    expect(screen.getByRole('button', { name: 'Give' })).toBeDisabled()
+    expect(document.querySelector('[data-gift-blocker]')?.textContent).toContain(
+      'No embassy token left',
+    )
+  })
+
+  it('offers one gift per turn', () => {
+    renderAction(
+      { players: giftPlayers, specialHand: ['fair_weather'] },
+      'G BT P2 # give\n',
+    )
+    pickHandCard()
+    expect(screen.getByRole('button', { name: 'Give' })).toBeDisabled()
+  })
+
+  it('warns that the cards above the hand limit are discarded at random', () => {
+    renderAction({
+      players: giftPlayers,
+      handLimit: 3,
+      specialHand: ['fair_weather', 'abundant_harvest', 'revolt', 'plague'],
+    })
+    expect(document.querySelector('[data-hand-overflow]')?.textContent).toContain(
+      'discarded at random',
+    )
+    expect(document.querySelector('[data-hand-count]')?.textContent).toBe('Hand: 4/3')
+  })
+
+  it('warns no more once the draft discards the excess', () => {
+    renderAction(
+      {
+        players: giftPlayers,
+        handLimit: 3,
+        specialHand: ['fair_weather', 'abundant_harvest', 'revolt', 'plague'],
+      },
+      'D C PE # discard\n',
+    )
+    expect(document.querySelector('[data-hand-overflow]')).toBeNull()
+  })
+
   it('shows the calamity a bonus card cancels in the chosen region', () => {
     render(
       <LanguageProvider initialLanguage="en">

@@ -36,6 +36,17 @@ func (raw rawBalance) specialOrders(path string) (SpecialOrdersBalance, error) {
 	if err != nil {
 		return SpecialOrdersBalance{}, err
 	}
+	embassyPerYear, err := requiredPositiveInt(path, "special_orders.embassy_tokens_per_year", raw.SpecialOrders.EmbassyTokensPerYear)
+	if err != nil {
+		return SpecialOrdersBalance{}, err
+	}
+	embassyCap, err := requiredPositiveInt(path, "special_orders.embassy_token_cap", raw.SpecialOrders.EmbassyTokenCap)
+	if err != nil {
+		return SpecialOrdersBalance{}, err
+	}
+	if embassyCap < embassyPerYear {
+		return SpecialOrdersBalance{}, fmt.Errorf("assetgen: %s: special_orders.embassy_token_cap must be >= embassy_tokens_per_year", path)
+	}
 	perSlot := raw.SpecialOrders.CalamityCardsPerSlot
 	if perSlot == nil {
 		return SpecialOrdersBalance{}, missingBalanceValue(path, "special_orders.calamity_cards_per_slot")
@@ -102,6 +113,7 @@ func (raw rawBalance) specialOrders(path string) (SpecialOrdersBalance, error) {
 	}
 	config := SpecialOrdersBalance{
 		HandLimit: handLimit, DrawOrdersLimit: drawLimit, RumorsSpread: spread,
+		EmbassyTokensPerYear: embassyPerYear, EmbassyTokenCap: embassyCap,
 		CalamityCardsPerSlot: *perSlot, CalamityOddsPercent: oddsPercent, BonusCardsReserve: reserve,
 		CalamitySlotRegionRatio: slotRegionRatio,
 		CalamityWeights:         calamityWeights, BonusWeights: bonusWeights,
