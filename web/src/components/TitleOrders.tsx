@@ -381,8 +381,9 @@ export function TitleOrdersSection({
   }
 
   for (const code of buyable) {
+    // A bid on an opponent's bishop is an order of the house, not of that noble.
     pushFor(
-      code,
+      byCode.get(code)?.owner === player ? code : undefined,
       <OrderLauncher
         key={`n-c-${code}`}
         label={`${titleHolder(code, 'bishop')} · ${t('orders.buyCardinal')}`}

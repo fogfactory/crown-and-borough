@@ -6,13 +6,15 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
-// buyCardinalOrder is N C NNN [R]: the player bids R to promote its bishop NNN
-// to cardinal (specs/religieux.md § Nomination et achat d'un cardinal). R is
-// at least religion.cardinal_cost and defaults to it. It is a management order
-// (stage 2) that only files a bid: the bids are ranked after the gifts and
-// before every other management order (resolveCardinalBids), the winners pay
-// their own bid and the title is conferred at the investiture. A failed bid
-// costs nothing, so its R remain available to the other orders. Cardinals
+// buyCardinalOrder is N C NNN [R]: the player bids R to promote the bishop NNN
+// (an opponent's included) to cardinal (specs/religieux.md § Nomination et
+// achat d'un cardinal). R is at least religion.cardinal_cost and defaults to
+// it. It is a management order (stage 2) that only files a bid: the bids are
+// ranked after the gifts and before every other management order
+// (resolveCardinalBids), the winners pay their own bid and the title is
+// conferred at the investiture. Several players may bid on the same bishop:
+// the ranking is by amount alone and the highest bid wins the bishop. A failed
+// bid costs nothing, so its R remain available to the other orders. Cardinals
 // obtained by card have their own cap, the number of cardinal cards. A player
 // files at most one bid per winter (cardinal_bid_limit).
 type buyCardinalOrder struct{ order models.WinterOrder }
@@ -33,10 +35,6 @@ func (order buyCardinalOrder) Apply(ctx *ExecutionContext) {
 	noble := resolution.noblesByID[nobleID]
 	if !exists || noble == nil {
 		resolution.rejectWinterOrder(playerID, winterOrder, "unknown_noble")
-		return
-	}
-	if noble.OwnerID != playerID {
-		resolution.rejectWinterOrder(playerID, winterOrder, "noble_not_owned")
 		return
 	}
 	// An excommunicated noble holds no title (stage 1 strips it), so a
@@ -73,8 +71,12 @@ func (order buyCardinalOrder) Apply(ctx *ExecutionContext) {
 
 // resolveCardinalBids ranks the bids filed at stage 2, before the other
 // management orders spend. A player files at most one bid per winter. A bid
-// the player cannot afford is rejected first. The highest bids win the free
-// places under the purchase cap and their holders pay their own bid; a tie
+// the player cannot afford is rejected first. The ranking is by amount alone,
+// whatever the bishops targeted: the bids are then taken from the highest
+// down. A bid on a bishop a higher bid already won fails without using a
+// place (already_cardinal); the highest bids win the free places under the
+// purchase cap and their holders pay their own bid. Equal bids on the same
+// bishop fail (cardinal_bid_tied), and a tie between bids on distinct bishops
 // that straddles the last place makes every tied bid fail, without payment,
 // and leaves the remaining places vacant. Bids with no contention all succeed.
 func (ctx *resolutionContext) resolveCardinalBids() {
@@ -94,14 +96,29 @@ func (ctx *resolutionContext) resolveCardinalBids() {
 	}
 	slices.SortStableFunc(affordable, func(a, b cardinalBid) int { return b.amount - a.amount })
 	places := CardinalPurchaseCap(ctx.state, ctx.balance) - PurchasedCardinals(ctx.state)
+	won := map[models.NobleID]bool{}
 	for start := 0; start < len(affordable); {
 		end := start
 		for end < len(affordable) && affordable[end].amount == affordable[start].amount {
 			end++
 		}
-		group := affordable[start:end]
+		// The bishops of a higher bid are gone; equal bids on one bishop tie.
+		var group []cardinalBid
+		for _, bid := range affordable[start:end] {
+			switch {
+			case won[bid.noble]:
+				ctx.rejectWinterOrder(bid.playerID, bid.order, "already_cardinal")
+			case slices.ContainsFunc(affordable[start:end], func(other cardinalBid) bool {
+				return other.playerID != bid.playerID && other.noble == bid.noble
+			}):
+				ctx.rejectWinterOrder(bid.playerID, bid.order, "cardinal_bid_tied")
+			default:
+				group = append(group, bid)
+			}
+		}
 		if len(group) <= places {
 			for _, bid := range group {
+				won[bid.noble] = true
 				ctx.winCardinalBid(bid)
 			}
 			places -= len(group)
@@ -110,12 +127,15 @@ func (ctx *resolutionContext) resolveCardinalBids() {
 		}
 		// A tie over the last places, or no place left, stops the ranking:
 		// every remaining bid fails and the places left stay vacant.
-		for _, bid := range affordable[start:] {
+		for _, bid := range group {
 			reason := "cardinal_outbid"
-			if places > 0 && bid.amount == group[0].amount {
+			if places > 0 {
 				reason = "cardinal_bid_tied"
 			}
 			ctx.rejectWinterOrder(bid.playerID, bid.order, reason)
+		}
+		for _, bid := range affordable[end:] {
+			ctx.rejectWinterOrder(bid.playerID, bid.order, "cardinal_outbid")
 		}
 		return
 	}
@@ -156,21 +176,17 @@ type pendingCardinal struct {
 }
 
 func (ctx *resolutionContext) hasCardinalPending(id models.NobleID) bool {
-	return slices.ContainsFunc(ctx.pendingCardinals, func(pending pendingCardinal) bool { return pending.noble == id }) ||
-		slices.ContainsFunc(ctx.cardinalBids, func(bid cardinalBid) bool { return bid.noble == id })
+	return slices.ContainsFunc(ctx.pendingCardinals, func(pending pendingCardinal) bool { return pending.noble == id })
 }
 
 // playCardinalCard is D N XXX CAR: it plays a cardinal card of the noble deck
-// on one of the player's own bishops (specs/religieux.md § Nomination et
+// on any bishop, an opponent's included (specs/religieux.md § Nomination et
 // achat d'un cardinal). It is free; the number of cardinal cards in the deck
 // is its cap. Like any dignity card it is played at any time: the noble is a
 // cardinal at once, so it votes and counts in the elections of the same winter
 // (only elected and bought titles wait for the investiture).
 func (ctx *resolutionContext) playCardinalCard(playerID models.PlayerID, order models.WinterOrder, noble *models.Noble, handIndex int) {
 	switch {
-	case noble.OwnerID != playerID:
-		ctx.rejectWinterOrder(playerID, order, "noble_not_owned")
-		return
 	case !ctx.state.IsBishop(noble.ID):
 		ctx.rejectWinterOrder(playerID, order, "cardinal_requires_bishop")
 		return
