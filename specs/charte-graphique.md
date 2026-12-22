@@ -843,40 +843,87 @@ du bâtiment, et la légende rappelle que R désigne les ressources ; aucun
   de 2,5 px.
 - **Ravitaillement :** zone en hachures `ink-900` à 35 % ; ligne en tirets
   à la teinture du joueur (motifs ci-dessous, « Ordre des calques »).
-- **Intentions :** flèches à la teinture du joueur, cernées d'`ink-900`. Le
-  rendu dit l'état des ordres : des ordres **scellés** sont dessinés en
-  opacité pleine ; des ordres **en brouillon** gardent la même flèche à 60 %
-  d'opacité, en tirets, qu'ils soient enregistrés sur le serveur (« Esquissé »)
-  ou seulement saisis (modifications non enregistrées, y compris par-dessus des
-  ordres scellés) : le calque ne distingue pas ces deux cas. Les marqueurs de
-  la feuille d'hiver (bâtiments fantômes, badges, flèches de transfert) suivent
-  la même règle. Lisibilité : le cerne `ink-900` à 60 % sur `paper-map` reste à
-  3,7:1, au-dessus du seuil de 3:1 des éléments graphiques (à 45 %, il tombait à
-  2,5:1) ; les tirets s'ajoutent à la transparence, de sorte que l'état ne
-  repose pas sur l'opacité seule. L'attaque a le
-  trait le plus épais ; les soutiens, plus fins, se distinguent par leur forme
-  et non par la seule couleur :
-  - **Soutien défensif : écu sur la frontière.** Un fin trait à la teinture
-    du soutien, cerné d'`ink-900`, relie l'armée soutenante à la frontière
-    qu'elle partage avec la case soutenue et se termine, à l'intérieur de la
-    case soutenue, par un petit écu « +N » (N : force du soutien, taille de
-    l'armée, +1 si un noble libre du joueur se tient avec elle) à la teinture
-    du soutien. Un écu par soutien. À côté du fanion de l'armée soutenue, à
-    sa droite, un petit écu blanc liseré de la teinture de son propriétaire
-    porte « +X », la somme des soutiens reçus (`SupportTotalsLayer`).
-  - **Soutien offensif : affluent.** Un fin trait qui part du pied du
-    drapeau de l'armée soutenante, franchit la frontière commune avec le
-    territoire attaqué et finit exactement sur la pointe de la flèche
-    d'attaque, tangent à son vecteur, avec un dernier tiers droit (un tiers de
-    la distance entre la frontière et le centre) ; une petite pointe cernée
-    d'`ink-900` le termine. Le trait reste dans ces deux territoires, quitte à
-    plus se couder. Une seule pastille ronde « +N » (N : force du soutien,
-    taille de l'armée, +1 si un noble libre du joueur se tient avec elle) se tient au franchissement
-    de la frontière.
-  - Un soutien en brouillon prend la même transparence et les mêmes tirets que
-    les autres brouillons.
+- **Intentions :** glyphes à la teinture du joueur, dessinés à la plume : la
+  forme en teinture, un liseré d'encre `ink-900` de 0,7 unité autour, et une
+  seconde copie de la forme en encre, à 55 % d'opacité, glissée de 0,55 unité
+  vers le bas et la droite : une ombre discrète qui se lit comme le délié d'un
+  trait de plume. Rien ne tremble : les
+  formes sont identiques à chaque rendu. Le glyphe dit le type d'ordre ; la
+  pastille ronde ne porte que le **tour attendu** (« ? » quand il est
+  incertain), sans lettre. Le rendu dit l'état des ordres : des ordres
+  **scellés** sont dessinés en teinture pleine, avec le délié d'encre ; des
+  ordres **en brouillon** gardent les mêmes glyphes, pleins eux aussi mais
+  translucides (60 % d'opacité) et sans le délié d'encre, qu'ils soient
+  enregistrés sur le serveur (« Esquissé ») ou seulement saisis (modifications
+  non enregistrées, y compris par-dessus des ordres scellés) : le calque ne
+  distingue pas ces deux cas. Les marqueurs de la feuille d'hiver (bâtiments
+  fantômes, badges, flèches de transfert) suivent la même règle de brouillon.
+  L'absence du délié d'encre s'ajoute à la transparence, de sorte que l'état
+  ne repose pas sur l'opacité seule. Les glyphes sont définis une fois (`<g>` dans les
+  définitions de la carte, `web/src/components/MapIntentGlyphs.tsx`) et
+  instanciés par `<use>`.
+  - **Manœuvre : empreintes.** Une série d'empreintes de pas alignées sur le
+    trajet de la jambe, alternativement gauche et droite, tournées dans le sens
+    de la marche (espacement de 8 unités à l'échelle 1, empreintes de 10 unités de long : des pieds nus vus de dessous, avec orteils, plante, voûte et talon, un pied gauche puis un pied droit (symétriques), au liseré d'encre plus fin que les autres glyphes : elles se chevauchent presque). Elles s'arrêtent à
+    14 unités de l'armée et à 28 unités du territoire d'arrivée, où se tient la
+    pastille. Là où la jambe franchit une frontière de **lac** (une arête
+    commune ou, pour deux territoires qui ne se touchent que par un coin, ce
+    coin), les empreintes cèdent la place à une **barque** vue de dessus (coque
+    en amande, plat-bord, deux bancs, deux rames), centrée sur le franchissement
+    et tournée dans le sens du trajet, sur une quinzaine d'unités ; une barque
+    tous les 26 unités si l'eau s'étend plus. Une jambe qui reste sur place
+    garde son petit arc, terminé par une pointe de flèche cernée.
+  - **Attaque : file d'épées.** Une ligne **légèrement courbe** relie l'armée
+    attaquante à l'armée qui occupe le territoire attaqué (au centre du
+    territoire quand il est vide) en passant par le **milieu de la frontière**
+    qu'elle franchit ; elle est faite de petites épées alignées, la pointe vers
+    la cible, comme les empreintes d'une manœuvre mais plus petites (une épée
+    tous les 20 unités à l'échelle 1, de 14 unités de l'armée à 20 unités de la
+    cible). La courbure vient du milieu de la frontière, plafonnée au quart de
+    la distance. La pastille du tour se tient à l'arrivée, l'étiquette des
+    cartes jouées collée à elle ; le pion et la feuille d'ordres se posent à
+    côté de la ligne, vers 40 % de sa longueur.
+  - **Pillage : torche.** Une torche inclinée de 38° à côté du pion de l'armée,
+    avec la pastille du tour à sa droite.
+  - **Transfert : charrettes.** Une série de charrettes vues de dessus (caisse,
+    quatre roues, timon) alignées sur le chemin de soutien que le moteur a
+    calculé, tournées dans le sens du convoi (espacement de 42 unités). Les
+    croix d'interception restent sur les cases concernées.
+  - **Nobles et feuille d'ordres.** Le noble qui voyage avec un groupe est un
+    petit pion à la teinture, son code écrit à côté (`*` pour « tous les
+    restants »). La feuille d'ordres est un rouleau de parchemin déroulé (une feuille
+    couleur parchemin, enroulée en haut et en bas) aux lignes de la teinture,
+    posée derrière le pion. Ces deux marques se tiennent à côté
+    du trajet (à 15 unités), vers 70 % de la jambe.
+  - **Pastilles de tour superposées.** Une pastille par ordre. Quand deux
+    pastilles se touchent (moins de 17 unités entre leurs centres), la
+    suivante glisse perpendiculairement à son trajet jusqu'à trouver une place
+    libre.
+  - **Écus de soutien.** Le soutien défensif porte son « +N » (N : force du
+    soutien, taille de l'armée, +1 si un noble libre du joueur se tient avec
+    elle) sur un **écu** à la teinture du soutien, avec le liseré et le délié
+    d'encre ; le tour attendu est une petite pastille accrochée à son coin
+    supérieur droit. L'écu blanc liseré de la teinture de son propriétaire, à
+    côté du fanion de l'armée soutenue, porte « +X », la somme des soutiens
+    reçus (`SupportTotalsLayer`). Une armée qui attaque ne peut pas être
+    défendue : quand l'armée soutenue attaque le tour même du soutien, cet
+    écu est barré d'une croix d'encre.
+  - **Soutien défensif : écu sur la frontière.** Un trait de plume effilé (fin
+    aux deux bouts, plein au milieu), à la teinture du soutien, relie l'armée
+    soutenante à la frontière qu'elle partage avec la case soutenue et se
+    termine, à l'intérieur de la case soutenue, par l'écu « +N ». Un écu par
+    soutien.
+  - **Soutien offensif : file de flèches.** Même principe que l'attaque, avec
+    de petites flèches d'arc plus espacées (une tous les 20 unités, sans jamais
+    se chevaucher) : la courbe part de l'armée soutenante, ne passe pas par le
+    milieu d'une frontière, et vient se ranger **à côté de la ligne d'épées**
+    de l'attaque soutenue (côté du soutien, vers la moitié de la ligne).
+    Elle l'aborde par un crochet : sa dernière flèche est posée dans l'axe des
+    épées, orientée comme elles. Le « +N » (même valeur que ci-dessus) est
+    écrit sur cette courbure finale, avec le tour attendu sur une petite
+    pastille ; il n'y a ni arc ni écu.
   - La légende de la carte reprend la règle sous l'entrée « Calque
-    d'intentions » : « Atténué = esquisse, pas encore scellée ».
+    d'intentions » : « Translucide = esquisse, pas encore scellée ».
 - **Calamités et cartes :** pictogrammes à l'encre et au papier ; une
   calamité annulée est barrée d'un trait `ink-900`, pas de rouge.
 

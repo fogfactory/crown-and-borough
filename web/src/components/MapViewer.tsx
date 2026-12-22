@@ -29,6 +29,7 @@ import {
   type ArmyPack,
 } from '@/components/MapIntentionsOverlay'
 import { anchorIntentions, markTransferInterceptions } from '@/lib/intent-overlay'
+import { borderLinks } from '@/lib/intent-marks'
 import {
   RegionBadges,
   RegionBands,
@@ -234,6 +235,7 @@ export function MapViewer({
     impassableBorderIcons,
     lakes,
   } = useMapBorders(map)
+  const borderLinkList = useMemo(() => borderLinks(map), [map])
   // Unique per viewer: two maps in one page must not share the mask.
   const lakeMaskId = `lake-cutout-${useId().replace(/:/g, '')}`
   const {
@@ -525,7 +527,6 @@ export function MapViewer({
     const territory = map.territories.find((candidate) => candidate.id === territoryID)
     return territory ? [centroid(territory.points)] : []
   })
-  const passableBorderDash = `${4 * annotationScale} ${3 * annotationScale}`
   const passableBorderDots = `0.1 ${4.5 * annotationScale}`
   const supplyPathDash = `${8 * annotationScale} ${5 * annotationScale}`
   const supplyEndpointDash = `${3 * annotationScale} ${3 * annotationScale}`
@@ -958,8 +959,8 @@ export function MapViewer({
               <IntentionsOverlay
                 intentions={anchoredIntentions}
                 annotationScale={annotationScale}
-                passableBorderDash={passableBorderDash}
                 intentionsColor={intentionsColor}
+                borderLinks={borderLinkList}
               />
             )}
 

@@ -1,13 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 250" width="520" height="250" role="img" aria-label="XXX M YYY/2*HUG ZZZ+">
-  <defs>
-    <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 Z" fill="#a23b2a"/>
-    </marker>
-    <g id="pawn" fill="#fff8e7">
-      <path d="M-5.5 5.6 H5.5 V7.3 Q5.5 8.5 4.3 8.5 H-4.3 Q-5.5 8.5 -5.5 7.3 Z"/>
-      <path d="M-4.1 5.6 L-2 -2.6 Q0 -3.6 2 -2.6 L4.1 5.6 Z"/>
-      <circle cy="-5.6" r="2.9"/>
-    </g>
+    <defs>
+    <g id="foot"><path d="M-3.6,-3.4 C-3.8,-6 -2,-7.4 0,-7.4 C2.4,-7.4 4,-5.8 3.8,-3 C3.6,-0.8 2.2,0.6 1.8,2.2 L-1.8,2.2 C-2.4,0.4 -3.5,-1 -3.6,-3.4 Z"/><path d="M-2.1,4 C-2.1,2.9 2.1,2.9 2.1,4 C2.3,6.6 1.2,8.4 0,8.4 C-1.2,8.4 -2.3,6.6 -2.1,4 Z"/><circle cx="-3.2" cy="-10.6" r="1.9"/><circle cx="0.2" cy="-11.8" r="1.3"/><circle cx="2.7" cy="-10.4" r="1.2"/><circle cx="4" cy="-8.4" r="1.1"/><circle cx="4.4" cy="-6.2" r="0.9"/></g>
+    <g id="footL"><g transform="scale(-1 1)"><path d="M-3.6,-3.4 C-3.8,-6 -2,-7.4 0,-7.4 C2.4,-7.4 4,-5.8 3.8,-3 C3.6,-0.8 2.2,0.6 1.8,2.2 L-1.8,2.2 C-2.4,0.4 -3.5,-1 -3.6,-3.4 Z"/><path d="M-2.1,4 C-2.1,2.9 2.1,2.9 2.1,4 C2.3,6.6 1.2,8.4 0,8.4 C-1.2,8.4 -2.3,6.6 -2.1,4 Z"/><circle cx="-3.2" cy="-10.6" r="1.9"/><circle cx="0.2" cy="-11.8" r="1.3"/><circle cx="2.7" cy="-10.4" r="1.2"/><circle cx="4" cy="-8.4" r="1.1"/><circle cx="4.4" cy="-6.2" r="0.9"/></g></g>
+    <g id="pawn"><circle cx="0" cy="-6" r="3.4"/><path d="M-5.5,9 C-5.5,2 -3.5,-2 0,-2 C3.5,-2 5.5,2 5.5,9 Z"/></g>
+    <g id="sheet"><path d="M-4.6,-5.6 H4.6 V5.6 H-4.6 Z"/><path d="M-6,-8.4 H6 A1.2,1.2 0 0 1 6,-6 H-6 A1.2,1.2 0 0 1 -6,-8.4 Z"/><path d="M-6,6 H6 A1.2,1.2 0 0 1 6,8.4 H-6 A1.2,1.2 0 0 1 -6,6 Z"/></g>
   </defs>
   <rect width="520" height="250" rx="10" fill="#fff8e7"/>
   <g fill="#efe3bd" stroke="#8a7a55" stroke-width="1.5" stroke-dasharray="4 3">
@@ -27,29 +23,49 @@
   <!-- the army -->
   <circle cx="105" cy="130" r="16" fill="#30291f" stroke="#fff8e7" stroke-width="1.5"/>
   <text x="105" y="131" text-anchor="middle" dominant-baseline="central" font-family="Georgia, serif" font-size="15" font-weight="700" fill="#fff8e7">6</text>
-  <!-- the two legs -->
-  <g stroke="#a23b2a" stroke-width="3" stroke-linecap="round" fill="none">
-    <path d="M122 124 L395 66" stroke="#fff8e7" stroke-width="6.5"/>
-    <path d="M122 136 L395 194" stroke="#fff8e7" stroke-width="6.5"/>
-    <path d="M122 124 L395 66" marker-end="url(#head)"/>
-    <path d="M122 136 L395 194" marker-end="url(#head)"/>
+  <!-- the two legs: trails of bare footprints -->
+  <g>
+    <g transform="translate(150.42 121.55) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(149.82 120.95) rotate(78.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(160.69 113.64) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(160.09 113.04) rotate(78.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(173.30 116.69) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(172.70 116.09) rotate(78.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(183.57 108.78) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(182.97 108.18) rotate(78.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(196.17 111.83) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(195.57 111.23) rotate(78.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(206.45 103.92) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(205.85 103.32) rotate(78.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(219.05 106.97) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(218.45 106.37) rotate(78.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(229.32 99.06) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(228.72 98.46) rotate(78.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(241.92 102.11) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(241.32 101.51) rotate(78.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(252.20 94.20) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(251.60 93.60) rotate(78.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(264.80 97.25) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(264.20 96.65) rotate(78.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(275.08 89.34) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(274.48 88.74) rotate(78.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(287.68 92.39) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(287.08 91.79) rotate(78.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(297.95 84.48) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(297.35 83.88) rotate(78.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(310.55 87.53) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(309.95 86.93) rotate(78.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(320.83 79.62) rotate(78.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(320.23 79.02) rotate(78.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(149.26 145.13) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(148.66 144.53) rotate(102.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(161.86 142.08) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(161.26 141.48) rotate(102.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(172.13 149.99) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(171.53 149.39) rotate(102.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(184.73 146.94) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(184.13 146.34) rotate(102.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(195.01 154.85) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(194.41 154.25) rotate(102.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(207.61 151.80) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(207.01 151.20) rotate(102.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(217.89 159.71) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(217.29 159.11) rotate(102.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(230.49 156.66) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(229.89 156.06) rotate(102.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(240.76 164.57) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(240.16 163.97) rotate(102.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(253.36 161.52) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(252.76 160.92) rotate(102.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(263.64 169.43) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(263.04 168.83) rotate(102.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(276.24 166.38) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(275.64 165.78) rotate(102.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(286.51 174.29) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(285.91 173.69) rotate(102.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(299.12 171.24) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(298.52 170.64) rotate(102.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(309.39 179.15) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#foot" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(308.79 178.55) rotate(102.0) scale(0.6)"><use href="#foot" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
+    <g transform="translate(321.99 176.10) rotate(102.0) scale(0.6)" opacity="0.55"><use href="#footL" fill="#30291f" stroke="#30291f" stroke-width="1.00" stroke-linejoin="round"/></g><g transform="translate(321.39 175.50) rotate(102.0) scale(0.6)"><use href="#footL" fill="#a23b2a" stroke="#30291f" stroke-width="0.50" stroke-linejoin="round"/></g>
   </g>
-  <g font-family="Georgia, serif" font-size="9" font-weight="800" fill="#fff8e7" text-anchor="middle">
-    <circle cx="258" cy="95" r="8" fill="#a23b2a" stroke="#fff8e7" stroke-width="1.5"/>
-    <text x="258" y="95.5" dominant-baseline="central">M</text>
-    <circle cx="258" cy="165" r="8" fill="#a23b2a" stroke="#fff8e7" stroke-width="1.5"/>
-    <text x="258" y="165.5" dominant-baseline="central">M</text>
+  <g>
+    <g transform="translate(362 74)"><circle r="8" cx="0.7" cy="0.7" fill="#30291f" opacity="0.55"/><circle r="8" fill="#a23b2a" stroke="#30291f" stroke-width="0.7"/><text text-anchor="middle" dominant-baseline="central" font-family="Georgia, serif" font-size="10" font-weight="700" fill="#fff8e7" y="0.5">1</text></g>
+    <g transform="translate(362 191)"><circle r="8" cx="0.7" cy="0.7" fill="#30291f" opacity="0.55"/><circle r="8" fill="#a23b2a" stroke="#30291f" stroke-width="0.7"/><text text-anchor="middle" dominant-baseline="central" font-family="Georgia, serif" font-size="10" font-weight="700" fill="#fff8e7" y="0.5">1</text></g>
   </g>
   <!-- nobles that ride the upper group -->
-  <g transform="translate(340 78)">
-    <circle r="8" fill="#a23b2a" stroke="#fff8e7" stroke-width="1.5"/>
-    <use href="#pawn" transform="scale(0.6)"/>
-  </g>
-  <text x="326" y="62" font-family="Georgia, serif" font-size="10" font-weight="700" fill="#a23b2a">HUG</text>
+  <g transform="translate(310.60 62.60) rotate(0.0) scale(1.2)" opacity="0.55"><use href="#pawn" fill="#30291f" stroke="#30291f" stroke-width="0.83" stroke-linejoin="round"/></g><g transform="translate(310.00 62.00) rotate(0.0) scale(1.2)"><use href="#pawn" fill="#a23b2a" stroke="#30291f" stroke-width="0.58" stroke-linejoin="round"/></g>
+  <text x="322" y="66" font-family="Georgia, serif" font-size="10" font-weight="700" fill="#a23b2a" stroke="#fff8e7" stroke-width="2.5" paint-order="stroke">HUG</text>
   <!-- the order sheet follows the lower group -->
-  <g transform="translate(340 180)">
-    <circle r="8" fill="#a23b2a" stroke="#fff8e7" stroke-width="1.5"/>
-    <path d="M -3.4 -4.8 H 1.4 L 4.2 -2 V 4.8 H -3.4 Z" fill="#fff8e7"/>
-    <path d="M 1.4 -4.8 V -2 H 4.2 M -1.8 0.4 H 2.6 M -1.8 2.6 H 2.6" fill="none" stroke="#a23b2a" stroke-width="0.9" stroke-linejoin="round"/>
-  </g>
+  <g transform="translate(300.60 158.60) rotate(0.0) scale(1.3)" opacity="0.55"><use href="#sheet" fill="#30291f" stroke="#30291f" stroke-width="0.69" stroke-linejoin="round"/></g><g transform="translate(300.00 158.00) rotate(0.0) scale(1.3)"><use href="#sheet" fill="#f1e2b4" stroke="#30291f" stroke-width="0.46" stroke-linejoin="round"/></g>
+  <path transform="translate(300 158) scale(1.3)" d="M-2.8,-3 H2.8 M-2.8,-0.6 H2.8 M-2.8,1.8 H2.8 M-2.8,4 H0.6" fill="none" stroke="#a23b2a" stroke-width="0.9" stroke-linejoin="round"/>
 </svg>

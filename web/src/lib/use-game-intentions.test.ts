@@ -130,7 +130,7 @@ describe('useGameIntentions', () => {
 
     expect(result.current.intentions).toHaveLength(1)
     expect(result.current.intentions[0]).toMatchObject({
-      symbol: 'A',
+      type: 'attack',
       source: 'draft',
       color: '#a84632',
     })

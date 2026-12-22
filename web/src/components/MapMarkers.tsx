@@ -408,59 +408,6 @@ export function DemobilizedMarker({
   )
 }
 
-export function IntentBadge({
-  x,
-  y,
-  symbol,
-  turnLabel,
-  color,
-  scale,
-}: {
-  x: number
-  y: number
-  symbol: string
-  turnLabel: string
-  color: string
-  scale: number
-}) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <circle
-        cx="0"
-        cy="0"
-        r={8 * scale}
-        fill={color}
-        stroke={MAP_PARCHMENT}
-        strokeWidth={1.5 * scale}
-      />
-      <text
-        x="0"
-        y="0"
-        fill={MAP_PARCHMENT}
-        fontSize={9 * scale}
-        fontWeight="800"
-        textAnchor="middle"
-        dominantBaseline="central"
-      >
-        {symbol}
-      </text>
-      <text
-        x={11 * scale}
-        y={-1 * scale}
-        fill={color}
-        fontSize={9 * scale}
-        fontWeight="700"
-        textAnchor="middle"
-        stroke={MAP_PARCHMENT}
-        strokeWidth={2.5 * scale}
-        paintOrder="stroke"
-      >
-        {turnLabel}
-      </text>
-    </g>
-  )
-}
-
 /** The cards played on an attack, in a small tag beside its badge. */
 export function IntentCardTag({
   x,
