@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { LanguageProvider } from '@/i18n/LanguageContext'
-import { ProfilePage } from '@/online/AuthPages'
+import { ProfilePage, SignInPage } from '@/online/AuthPages'
 import type { ProfileData } from '@/types'
 
 const authState = vi.hoisted(() => ({
@@ -15,7 +15,7 @@ const authState = vi.hoisted(() => ({
 }))
 vi.mock('@/auth/AuthProvider', () => ({
   MISSING_EMAIL_ERROR: 'missing email',
-  useAuth: () => authState,
+  useAuth: () => ({ ...authState, status: 'signed-out', sendSignInLink: vi.fn() }),
 }))
 
 function profile(extra: Partial<ProfileData> = {}): ProfileData {
@@ -124,5 +124,35 @@ describe('ProfilePage notifications', () => {
     renderPage()
     fireEvent.click(screen.getByRole('checkbox', { name: /Public room/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('boom')
+  })
+})
+
+describe('SignInPage Discord invitation', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  function renderSignIn() {
+    return render(
+      <LanguageProvider>
+        <MemoryRouter>
+          <SignInPage />
+        </MemoryRouter>
+      </LanguageProvider>,
+    )
+  }
+
+  it('invites the curious to the Discord server', () => {
+    vi.stubEnv('VITE_DISCORD_INVITE_URL', 'https://discord.gg/abc')
+    renderSignIn()
+
+    const link = screen.getByRole('link', { name: 'Come and chat on Discord' })
+    expect(link).toHaveAttribute('href', 'https://discord.gg/abc')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('shows no invitation when none is configured', () => {
+    vi.stubEnv('VITE_DISCORD_INVITE_URL', '')
+    renderSignIn()
+
+    expect(screen.queryByText('Come and chat on Discord')).not.toBeInTheDocument()
   })
 })

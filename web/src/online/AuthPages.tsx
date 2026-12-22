@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { IconBrandDiscord } from '@tabler/icons-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { MISSING_EMAIL_ERROR, useAuth } from '@/auth/AuthProvider'
+import { discordInviteUrl } from '@/components/DiscordLink'
 import { Seal } from '@/components/Seal'
 import { Alert } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
@@ -37,6 +39,7 @@ export function SignInPage() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const redirect = safeRedirect(searchParams.get('redirect'))
+  const discordUrl = discordInviteUrl()
 
   useEffect(() => {
     if (status === 'signed-in') navigate(redirect, { replace: true })
@@ -113,6 +116,19 @@ export function SignInPage() {
             {t('auth.readRules')}
           </Link>
         </p>
+        {discordUrl && (
+          <p className="mt-2 text-center text-sm">
+            <a
+              href={discordUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-medium text-ink-700 underline underline-offset-4 hover:text-brass-700"
+            >
+              <IconBrandDiscord aria-hidden="true" className="size-4" />
+              {t('auth.joinDiscord')}
+            </a>
+          </p>
+        )}
       </CardContent>
     </Card>
   )
