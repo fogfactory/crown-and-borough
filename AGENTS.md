@@ -72,6 +72,13 @@ dignity cards in every house's hand: end the turn (seal the orders of the four
 houses) and read the "On dit au marché…" box of the report as each house: each
 hears about as many hand rumors as there are houses, the calamity one always.
 
+The `gift` scenario is the `action` one where P1, P2 and P3 each hold a full
+hand of three cards (two bonus cards and one noble-deck card) and every house
+holds two embassy tokens: the start prints the card codes of each hand and the
+orders to type, `G BT P2` (P1), `G RA P3` (P2) and `G EM P1` (P3) for the
+circular gift that keeps every hand full, or `G ZZA P2` to give a noble-deck
+card; a second gift in the same turn or a card not held is refused.
+
 The `finished` scenario starts a game already won by P1 on its duration (two
 vacant baronies, the calendar past the last winter): the chronicle of the realm
 opens by itself with P1 crowned and the other houses ranked, and the finished

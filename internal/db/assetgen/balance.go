@@ -206,6 +206,10 @@ func (v VoteWeight) TitleVotes(t models.ReligiousTitle) int {
 type SpecialOrdersBalance struct {
 	HandLimit       int `json:"hand_limit" yaml:"hand_limit"`
 	DrawOrdersLimit int `json:"draw_orders_limit" yaml:"draw_orders_limit"`
+	// EmbassyTokensPerYear is the embassy tokens a house starts with and gains
+	// at every winter, up to EmbassyTokenCap; a card gift costs one.
+	EmbassyTokensPerYear int `json:"embassy_tokens_per_year" yaml:"embassy_tokens_per_year"`
+	EmbassyTokenCap      int `json:"embassy_token_cap" yaml:"embassy_token_cap"`
 	// The deck sizes are computed, see CalamityCardCount and BonusCardCount:
 	// CalamityCardsPerSlot calamities per calamity slot of a season, and as
 	// many bonus cards as the odds of meeting a calamity allow.
@@ -352,6 +356,8 @@ type rawVictory struct {
 type rawSpecialOrders struct {
 	HandLimit               *int                    `yaml:"hand_limit"`
 	DrawOrdersLimit         *int                    `yaml:"draw_orders_limit"`
+	EmbassyTokensPerYear    *int                    `yaml:"embassy_tokens_per_year"`
+	EmbassyTokenCap         *int                    `yaml:"embassy_token_cap"`
 	CalamityCardsPerSlot    *float64                `yaml:"calamity_cards_per_slot"`
 	CalamityOddsPercent     *int                    `yaml:"calamity_odds_percent"`
 	RumorsSpread            *int                    `yaml:"rumors_spread"`

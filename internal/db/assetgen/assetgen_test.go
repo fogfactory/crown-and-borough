@@ -115,6 +115,8 @@ starting_resources: 10
 special_orders:
   hand_limit: 4
   draw_orders_limit: 2
+  embassy_tokens_per_year: 1
+  embassy_token_cap: 2
   calamity_cards_per_slot: 4.5
   calamity_odds_percent: 62
   bonus_cards_reserve: 6

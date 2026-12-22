@@ -171,6 +171,16 @@ func (ctx *resolutionContext) discardHandCard(playerID models.PlayerID, handInde
 	deck.Discard = append(deck.Discard, cardID)
 }
 
+// discardSpecialHandCard moves the card at index of the player's special-orders
+// hand to the discard pile and returns it.
+func (ctx *resolutionContext) discardSpecialHandCard(playerID models.PlayerID, index int) models.SpecialCardID {
+	deck := ctx.state.SpecialDeck
+	cardID := deck.Hands[playerID][index]
+	deck.Hands[playerID] = slices.Delete(deck.Hands[playerID], index, index+1)
+	deck.Discard = append(deck.Discard, cardID)
+	return cardID
+}
+
 // handSize counts the cards a player holds, the special-orders hand and the
 // noble hand (noble and dignity cards) together: the hand limit applies to
 // their sum.

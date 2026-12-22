@@ -217,6 +217,10 @@ var demoScenarios = map[string]struct {
 		description: "spring (action scenario) where every house holds bonus cards, P2 also holds a noble card, a Spy dignity card and two Bastard cards: end the turn and read the rumors of the report as each house (each hears about as many as there are houses, the calamity one always), the observer reads them all",
 		apply:       forgeRumors,
 	},
+	"gift": {
+		description: "spring (action scenario) where P1, P2 and P3 each hold a full hand of three cards (two bonus cards and a noble or dignity card) and every house holds embassy tokens (the start prints the cards and the orders): `G KIND P2` gives a card (a bonus card by its code, a noble-deck card by its `CCC` code) and spends a token, the receiver cannot refuse it; the circular gifts of P1 to P2, P2 to P3 and P3 to P1 keep every hand full, a second gift in the same turn or a card not held is refused",
+		apply:       forgeGift,
+	},
 	"action": {
 		description: "spring, P1 holds bonus cards (including a Reinforcement: P RF <territory> on any army); a famine is active, a bad weather is announced (one bent by a ritual)",
 		apply:       forgeAction,
@@ -3068,6 +3072,50 @@ func forgeRumors(state *models.GameState) error {
 		models.NobleCard{Kind: models.NobleCardKindDignity, Code: models.DignityBastardCardCode, Dignity: models.DignityBastard},
 		models.NobleCard{Kind: models.NobleCardKindDignity, Code: models.DignityBastardCardCode, Dignity: models.DignityBastard},
 	)
+	return nil
+}
+
+// forgeGift starts from the action scenario and gives P1, P2 and P3 a full
+// hand (two bonus cards and a card of the noble deck each), and two embassy
+// tokens to every house, to try the gift order `G KIND Pn`.
+func forgeGift(state *models.GameState) error {
+	if err := forgeAction(state); err != nil {
+		return err
+	}
+	if state.SpecialDeck == nil || state.NobleDeck == nil {
+		return fmt.Errorf("the base game lacks decks")
+	}
+	type hand struct {
+		player models.PlayerID
+		bonus  []models.CardKind
+		codes  []string
+		noble  models.NobleCard
+	}
+	hands := []hand{
+		{"P1", []models.CardKind{models.CardKindFairWeather, models.CardKindRevolt}, []string{"BT", "RE"},
+			models.NobleCard{Kind: models.NobleCardKindNoble, Code: "ZZA", Name: "Alix", Sex: models.SexFemale}},
+		{"P2", []models.CardKind{models.CardKindAbundantHarvest, models.CardKindTunnel}, []string{"RA", "SO"},
+			models.NobleCard{Kind: models.NobleCardKindDignity, Code: models.DignitySpy.Effect().CardCode, Dignity: models.DignitySpy}},
+		{"P3", []models.CardKind{models.CardKindAmbush, models.CardKindJustice}, []string{"EM", "JU"},
+			models.NobleCard{Kind: models.NobleCardKindNoble, Code: "ZZB", Name: "Berthe", Sex: models.SexFemale}},
+	}
+	for index, entry := range hands {
+		state.SpecialDeck.DrawPile = append(state.SpecialDeck.DrawPile, state.SpecialDeck.Hands[entry.player]...)
+		state.SpecialDeck.Hands[entry.player] = nil
+		state.NobleDeck.DrawPile = append(state.NobleDeck.DrawPile, state.NobleDeck.Hands[entry.player]...)
+		state.NobleDeck.Hands[entry.player] = nil
+		giveSpecialCards(state, entry.player, entry.bonus...)
+		card := entry.noble
+		card.ID = models.NobleCardID(fmt.Sprintf("KG%d", index+1))
+		state.NobleDeck.Cards = append(state.NobleDeck.Cards, card)
+		state.NobleDeck.Hands[entry.player] = append(state.NobleDeck.Hands[entry.player], card.ID)
+		fmt.Printf("demo gift: %s holds %s and %s (bonus) and %s (noble deck)\n", entry.player, entry.codes[0], entry.codes[1], card.Code)
+	}
+	state.EmbassyTokens = make(map[models.PlayerID]int, len(state.Players))
+	for _, player := range state.Players {
+		state.EmbassyTokens[player.ID] = 2
+	}
+	fmt.Printf("demo gift: as P1 `G BT P2` or `G ZZA P2`, as P2 `G RA P3` or `G %s P3`, as P3 `G EM P1` or `G ZZB P1` (the circle keeps the hands full); every house holds 2 embassy tokens\n", models.DignitySpy.Effect().CardCode)
 	return nil
 }
 

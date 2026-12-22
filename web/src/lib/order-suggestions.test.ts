@@ -313,3 +313,43 @@ describe('attack card suggestions', () => {
     expect(codesOf('P BO RVE RLG\nP EM ').slice(0, 1)).toEqual(['RVE RLG'])
   })
 })
+
+describe('card gift suggestions (G KIND Pn)', () => {
+  const houses = [
+    { id: 'P1', name: 'Aldwin' },
+    { id: 'P2', name: 'Bretagne' },
+    { id: 'P3', name: 'Corvin' },
+  ]
+  const index = buildCodeIndex({
+    territories,
+    state,
+    player: 'P1',
+    houses,
+    specialCards: [{ code: 'BT', name: 'Beau temps' }],
+  })
+  const suggest = sheetSuggester(index, SPECIAL_SLOTS)
+
+  it('offers the cards of the hand first', () => {
+    expect(suggest('', 'G ').map((s) => s.code)).toEqual(['BT'])
+  })
+
+  it('then lists the other houses with their ids, never the giver', () => {
+    const offered = suggest('', 'G BT ')
+    expect(offered.map((s) => s.code)).toEqual(['P2', 'P3'])
+    expect(offered[0]).toMatchObject({ name: 'Bretagne', kind: 'house' })
+  })
+
+  it('completes a house by id or by name', () => {
+    expect(suggest('P', 'G BT ').map((s) => s.code)).toEqual(['P2', 'P3'])
+    expect(suggest('cor', 'G BT ').map((s) => s.code)).toEqual(['P3'])
+  })
+
+  it('offers nothing once the house is written', () => {
+    expect(suggest('', 'G BT P2 ')).toEqual([])
+  })
+
+  it('does not offer house ids where no house is expected', () => {
+    expect(chainSuggester(index)('P', '').map((s) => s.code)).not.toContain('P2')
+    expect(suggest('P', 'D C ').map((s) => s.code)).not.toContain('P2')
+  })
+})

@@ -689,6 +689,60 @@ describe('ReportPanel', () => {
     expect(within(spied).getByRole('img', { name: /×2/ })).toBeTruthy()
   })
 
+  it('tells the gifts, the rejections and the hand overflow of the house', () => {
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel
+          report={{
+            ...report,
+            gifts: [
+              { eventType: 'card_given', player: 'P1', other: 'P2', kind: 'fair_weather' },
+              {
+                eventType: 'card_received',
+                player: 'P1',
+                other: 'P2',
+                cardCode: 'ELE',
+                cardType: 'noble',
+                cardName: 'Éléonore',
+              },
+              {
+                eventType: 'card_gift_rejected',
+                player: 'P1',
+                other: 'P2',
+                kind: 'revolt',
+                reason: 'no_embassy_token',
+              },
+              { eventType: 'hand_overflow_discard', player: 'P1', kind: 'plague' },
+            ],
+          }}
+          map={map}
+          players={[
+            { id: 'P1', name: 'One', color: '#a84632' },
+            { id: 'P2', name: 'Two', color: '#2f6f8f' },
+          ]}
+        />
+      </LanguageProvider>,
+    )
+    const block = container.querySelector<HTMLElement>('[data-report-gifts]')
+    if (!block) throw new Error('no gifts block')
+    expect(block.querySelectorAll('[data-gift-event]')).toHaveLength(4)
+    const text = block.textContent ?? ''
+    expect(text).toMatch(/One gave .* to Two\./)
+    expect(text).toContain('One received Éléonore from Two.')
+    expect(text).toMatch(/did not take place: no embassy token\./)
+    expect(text).toMatch(/One lost .*, above the hand limit\./)
+    expect(container.textContent).not.toContain('Nothing to report')
+  })
+
+  it('shows no gifts section without a gift', () => {
+    const { container } = render(
+      <LanguageProvider initialLanguage="en">
+        <ReportPanel report={{ ...report, gifts: [] }} map={map} players={[]} />
+      </LanguageProvider>,
+    )
+    expect(container.querySelector('[data-report-gifts]')).toBeNull()
+  })
+
   it('shows no spied hands section without a spy', () => {
     const { container } = render(
       <LanguageProvider initialLanguage="en">

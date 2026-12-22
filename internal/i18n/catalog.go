@@ -138,6 +138,14 @@ const (
 	DeckOrderNobleUnknown        = "error.special.noble_unknown"
 	DeckOrderTaxNotFiefCapital   = "error.special.tax_not_fief_capital"
 
+	GiftOutOfSeason     = "error.gift.out_of_season"
+	GiftNoEmbassyToken  = "error.gift.no_embassy_token"
+	GiftCardNotInHand   = "error.gift.card_not_in_hand"
+	GiftSelf            = "error.gift.self"
+	GiftUnknownPlayer   = "error.gift.unknown_player"
+	GiftLimitSent       = "error.gift.limit_sent"
+	GiftCardKindInvalid = "error.gift.card_kind_invalid"
+
 	AppeasementOutOfSeason      = "error.appeasement.out_of_season"
 	AppeasementNotYourCleric    = "error.appeasement.not_your_cleric"
 	AppeasementUnknownTerritory = "error.appeasement.unknown_territory"
@@ -297,6 +305,13 @@ func init() {
 	register(DeckOrderCardRejected, "the %q card cannot be played: %s", "la carte %q ne peut pas être jouée : %s")
 	register(DeckOrderCardMissing, "no %q card in hand for this order", "aucune carte %q en main pour cet ordre")
 	register(DeckOrderNobleUnknown, "noble %q does not exist", "le noble %q n'existe pas")
+	register(GiftOutOfSeason, "cards are given in the action seasons only", "les cartes se donnent pendant les saisons d'action seulement")
+	register(GiftNoEmbassyToken, "you have no embassy token left to give a card", "vous n'avez plus de jeton d'ambassade pour donner une carte")
+	register(GiftCardNotInHand, "you hold no card %q to give", "vous ne détenez aucune carte %q à donner")
+	register(GiftSelf, "a house cannot give a card to itself", "une maison ne peut pas se donner une carte à elle-même")
+	register(GiftUnknownPlayer, "house %q does not exist", "la maison %q n'existe pas")
+	register(GiftLimitSent, "a house gives at most one card per turn", "une maison donne au plus une carte par tour")
+	register(GiftCardKindInvalid, "card %q cannot be given", "la carte %q ne peut pas être donnée")
 	register(AppeasementOutOfSeason, "a revolt appeasement cannot be played in winter", "l'apaisement de révolte ne se joue pas en hiver")
 	register(AppeasementNotYourCleric, "%q is not one of your nobles", "%q n'est pas l'un de vos nobles")
 	register(AppeasementUnknownTerritory, "territory %q does not belong to any region", "le territoire %q n'appartient à aucune région")

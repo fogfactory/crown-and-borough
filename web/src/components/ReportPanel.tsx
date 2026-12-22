@@ -48,7 +48,7 @@ import {
 import type { EventMarks } from '@/lib/map-frame'
 import { formatOrderLabel, orderTargets } from '@/lib/order-label'
 import { joinNodes, richTranslate } from '@/lib/rich-text'
-import { formatCardLabel, RITUAL_LETTERS, shortCode } from '@/lib/card-hand'
+import { formatCardName, formatCardLabel, RITUAL_LETTERS, shortCode } from '@/lib/card-hand'
 import { calendarTurn } from '@/lib/game-progress'
 import { SEASON_LABEL_KEYS } from '@/lib/season'
 import { useLanguage } from '@/i18n/LanguageContext'
@@ -82,6 +82,7 @@ import type {
   SeasonEffectReport,
   TurnReport,
   Dignity,
+  GiftReport,
   WinterInvestmentReport,
   WinterOrder,
 } from '@/types'
@@ -406,6 +407,47 @@ function discardItem(
       )}
     </>
   )
+}
+
+const GIFT_REASONS = [
+  'no_embassy_token',
+  'card_not_in_hand',
+  'gift_self',
+  'unknown_player',
+  'gift_limit_sent',
+  'gift_limit_received',
+]
+
+/**
+ * One entry of the gifts of the report, naming both houses (the observer reads
+ * every house's entries, so no "you").
+ */
+export function giftLine(gift: GiftReport, players: Player[], t: Translate): string {
+  const card = gift.kind
+    ? formatCardName(gift.kind, t)
+    : gift.cardName || gift.cardCode || t('reports.gifts.unknownCard')
+  const values = {
+    player: playerLabel(players, gift.player, t),
+    other: playerLabel(players, gift.other, t),
+    card,
+  }
+  switch (gift.eventType) {
+    case 'card_given':
+      return t('reports.gifts.given', values)
+    case 'card_received':
+      return t('reports.gifts.received', values)
+    case 'hand_overflow_discard':
+      return t('reports.gifts.overflow', values)
+    default: {
+      const reason = gift.reason ?? ''
+      return t('reports.gifts.rejected', {
+        ...values,
+        reason: GIFT_REASONS.includes(reason)
+          ? t(`reports.gifts.reason.${reason}` as MessageKey)
+          : reason,
+      })
+    }
+  }
 }
 
 // A house name in bold, after its colour marker where the caller puts one.
@@ -1356,6 +1398,7 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
   const discards = report.discards ?? []
   const noOrders = report.noOrders ?? []
   const spiedHands = report.spiedHands ?? []
+  const gifts = report.gifts ?? []
 
   // Repetitive results fold into one summary card each; lines without
   // effect (nothing credited, a stock unchanged) are left out.
@@ -1402,7 +1445,8 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
     cards.length === 0 &&
     discards.length === 0 &&
     noOrders.length === 0 &&
-    spiedHands.length === 0
+    spiedHands.length === 0 &&
+    gifts.length === 0
 
   return (
     <section className="min-w-0 space-y-4">
@@ -1483,6 +1527,24 @@ export function ReportPanel({ report, map, players, viewerId }: ReportPanelProps
               </div>
             )
           })}
+        </div>
+      )}
+
+      {gifts.length > 0 && (
+        <div data-report-gifts className="space-y-1.5">
+          <h4 className="font-display text-base font-semibold">
+            {t('reports.gifts.title')}
+          </h4>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {gifts.map((gift, index) => (
+              <li
+                key={`${gift.eventType}-${gift.player}-${index}`}
+                data-gift-event={gift.eventType}
+              >
+                {giftLine(gift, players, t)}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

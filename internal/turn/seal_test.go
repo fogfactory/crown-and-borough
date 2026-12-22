@@ -385,3 +385,25 @@ func TestProgressDoesNotWaitForHousesWithoutAnEligibleNobleDuringTheCandidacyTur
 		t.Fatalf("remaining = %v, want P1 alone: the cardinal of P2 is in a dungeon", remaining)
 	}
 }
+
+// A new game gives every house its embassy tokens, and a draft with an
+// impossible gift (no card to give) loses that line only.
+func TestSealDraftsDropsAnImpossibleGiftLine(t *testing.T) {
+	state, balance := sealTestGame(t)
+	for _, player := range state.Players {
+		if got := engine.EmbassyTokensOf(state, balance, player.ID); got != balance.SpecialOrders.EmbassyTokensPerYear || state.EmbassyTokens[player.ID] != got {
+			t.Fatalf("%s starts with %d tokens (stored %d), want %d", player.ID, got, state.EmbassyTokens[player.ID], balance.SpecialOrders.EmbassyTokensPerYear)
+		}
+	}
+	draft := engine.OrdersInput{
+		Chains:  ownChains(state),
+		Special: []engine.DeckSubmission{{Player: "P1", Text: "G BT P1\nG BT P2"}},
+	}
+	valid, dropped, ok := ValidLines(state, balance, draft)
+	if !ok || len(valid.Chains) != len(draft.Chains) {
+		t.Fatalf("ValidLines ok=%v, chains=%d, want the chains kept", ok, len(valid.Chains))
+	}
+	if len(dropped) == 0 || dropped[0].Scope != engine.DiscardScopeLine || dropped[0].Code != engine.GiftSelf || dropped[0].Line != 1 {
+		t.Fatalf("dropped = %#v, want the self gift line set aside", dropped)
+	}
+}

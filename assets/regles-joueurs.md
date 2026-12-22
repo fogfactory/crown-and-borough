@@ -156,6 +156,21 @@ l'ordre `T N` ([section 6](#rules-noble-deck)), qui compte alors pour l'une des
 pioche dans le deck d'événements, plus on risque d'en rencontrer une
 ([section 10](#rules-calamities)).
 
+**Donner une carte.** Une maison peut donner une carte de sa main à une autre avec
+l'ordre spécial `G CARTE Pn` (`Pn` est l'identifiant de la maison, affiché à côté de
+son nom). Chaque don coûte un **jeton d'ambassade** : chaque maison en a
+{{special_orders.embassy_tokens_per_year}} au départ, en gagne
+{{special_orders.embassy_tokens_per_year}} chaque hiver et n'en garde pas plus de
+{{special_orders.embassy_token_cap}} ; le nombre de jetons de chaque maison est public.
+Une maison donne et reçoit au plus une carte par tour. Le don se règle après la pioche,
+et la carte ne se joue qu'au tour suivant. Le receveur n'a rien à accepter ; seules les deux
+maisons concernées le savent.
+
+**Au-dessus de la limite.** Un don peut porter une main au-delà de
+{{special_orders.hand_limit}} cartes. Avant la pioche, les cartes en excès — après
+les défausses et les cartes jouées — sont défaussées au hasard : jouez ou défaussez
+vous-même l'excédent pour choisir ce que vous gardez.
+
 ![La main d'une maison dans la feuille d'ordres](/rules/fr/hand.webp)
 
 *La main d'une maison (2 cartes sur {{special_orders.hand_limit}}), sous l'encadré des calamités à

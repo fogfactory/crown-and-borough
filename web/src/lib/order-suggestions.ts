@@ -2,11 +2,13 @@ import { neighborsOf, reachOfOrder, type BorderReach } from '@/lib/borders'
 import { shortCode } from '@/lib/card-hand'
 import type { MessageKey } from '@/i18n/messages'
 import { isSettlement } from '@/lib/supply'
+import { playerDisplayName } from '@/lib/player-label'
 import { cleanOrderLine } from '@/lib/winter-draft'
 import type {
   CardKind,
   Dignity,
   NobleCardKind,
+  Player,
   PlayerId,
   Region,
   RitualDignity,
@@ -19,7 +21,7 @@ import type {
 export interface CodeSuggestion {
   code: string
   name: string
-  kind: 'territory' | 'noble' | 'card'
+  kind: 'territory' | 'noble' | 'card' | 'house'
 }
 
 /** The word being typed: its bounds in the text and its letters. */
@@ -75,6 +77,7 @@ export type SlotKind =
   | 'dignityCard'
   | 'eonCard'
   | 'handCard'
+  | 'house'
   | 'specialCard'
   | 'calamity'
   | 'excommunicable'
@@ -106,6 +109,8 @@ interface SuggestionSources {
   regions?: readonly Region[]
   nobleCards?: ReadonlyArray<HandCard & { kind: NobleCardKind }>
   specialCards?: readonly HandCard[]
+  /** The houses of the game, whose ids (`P2`) a card gift names (`G KIND Pn`). */
+  houses?: ReadonlyArray<Pick<Player, 'id' | 'name'>>
   /** Calamity kinds a ritual can target (`D S|E|A NNN CAL`). */
   calamities?: readonly HandCard[]
   aids?: WinterAids
@@ -115,6 +120,8 @@ interface IndexedCode extends CodeSuggestion {
   folded: string
   /** Owned by the player: an army or a controlled territory, a noble, a card. */
   own: boolean
+  /** A house id: only offered where an order expects a house. */
+  house?: true
 }
 
 /** Codes the editors can offer, and the lists each kind of place draws from. */
@@ -136,6 +143,7 @@ export function buildCodeIndex({
   regions = [],
   nobleCards = [],
   specialCards = [],
+  houses = [],
   calamities = [],
   aids,
 }: SuggestionSources): CodeIndex {
@@ -182,6 +190,15 @@ export function buildCodeIndex({
     ...[...nobleCards, ...specialCards, ...calamities].map((card) =>
       entry(card.code, card.name, 'card', true),
     ),
+    ...houses.map((house) => ({
+      ...entry(
+        house.id,
+        playerDisplayName(house.id, [houses], house.id),
+        'house',
+        house.id === player,
+      ),
+      house: true as const,
+    })),
   ]
   return {
     codes,
@@ -216,6 +233,8 @@ export function buildCodeIndex({
         ? codesOf(nobleCards.filter((card) => card.dignity === EON_DIGNITY))
         : [],
       handCard: codesOf([...nobleCards, ...specialCards]),
+      // A gift never goes to the giver's own house.
+      house: houses.filter((house) => house.id !== player).map((house) => house.id),
       specialCard: codesOf(specialCards),
       calamity: codesOf(calamities),
       excommunicable: codesOf(aids?.excommunicable ?? []),
@@ -365,6 +384,8 @@ export const SPECIAL_SLOTS: Record<string, SlotKind[]> = {
   'D N': WINTER_SLOTS['D N'],
   P: ['specialCard'],
   'D C': ['handCard'],
+  // Card gift: `G KIND Pn`, a card of the hand then a house.
+  G: ['handCard', 'house'],
   [play('fair_weather')]: ['region'],
   [play('abundant_harvest')]: ['region'],
   [play('revolt')]: ['revoltTarget'],
@@ -445,6 +466,7 @@ export function suggestCodes(
   const others = slotRank.size
   const seen = new Set<string>()
   return index.codes
+    .filter((entry) => !entry.house || slotRank.has(entry.code))
     .filter((entry) => entry.code.startsWith(upper) || entry.folded.startsWith(folded))
     .filter((entry) => !seen.has(entry.code) && Boolean(seen.add(entry.code)))
     .map((entry) => ({

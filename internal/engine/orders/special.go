@@ -124,6 +124,9 @@ func parseDeckOrderLine(line string, lineNumber int, game *models.GameState) (mo
 	if order, parseError, handled := parseAppeasementLine(fields, lineNumber, game); handled {
 		return order, parseError
 	}
+	if fields[0] == "G" {
+		return parseGiftLine(fields, lineNumber)
+	}
 	if len(fields) < 3 {
 		error := parseMessage(lineNumber, ParseCodeMissingTarget, i18n.DeckOrderShape)
 		return models.DeckOrder{}, &error
@@ -223,6 +226,55 @@ func parseDeckOrderLine(line string, lineNumber int, game *models.GameState) (mo
 		return models.DeckOrder{}, &error
 	}
 	return models.DeckOrder{Type: models.DeckOrderTypePlay, Kind: kind, RegionSeed: target}, nil
+}
+
+// parseGiftLine parses "G KIND Pn": the gift of a card of the player's hand to
+// the house Pn (specs/ordres-speciaux.md § Dons de cartes). KIND is a bonus
+// card code (two letters) or the CCC code of a card of the noble deck (noble
+// trigram, dignity code or CLM). Whether the card is held, the house exists and
+// the player has a token is checked at submission and resolution. The shape
+// differs from the chain order "G XXX YYY N" by its player identifier.
+func parseGiftLine(fields []string, lineNumber int) (models.DeckOrder, *ParseError) {
+	if len(fields) != 3 {
+		code := ParseCodeMissingTarget
+		if len(fields) > 3 {
+			code = ParseCodeTooManyTargets
+		}
+		error := parseMessage(lineNumber, code, i18n.DeckOrderShape)
+		return models.DeckOrder{}, &error
+	}
+	if !isPlayerCode(fields[2]) {
+		error := parseMessage(lineNumber, ParseCodeUnknownSymbol, i18n.DeckOrderShape)
+		return models.DeckOrder{}, &error
+	}
+	order := models.DeckOrder{Type: models.DeckOrderTypeGive, CardCode: fields[1], TargetPlayerID: models.PlayerID(fields[2])}
+	if isCode(fields[1]) {
+		return order, nil
+	}
+	kind, parseError := parseSpecialKind(fields[1], lineNumber)
+	if parseError != nil {
+		return models.DeckOrder{}, parseError
+	}
+	if !kind.IsBonus() {
+		error := parseMessage(lineNumber, ParseCodeSpecialKind, i18n.GiftCardKindInvalid, fields[1])
+		return models.DeckOrder{}, &error
+	}
+	order.Kind = kind
+	return order, nil
+}
+
+// isPlayerCode reports whether the code looks like a house identifier: P and
+// its number (P1, P2...).
+func isPlayerCode(code string) bool {
+	if len(code) < 2 || code[0] != 'P' {
+		return false
+	}
+	for _, character := range code[1:] {
+		if character < '0' || character > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 func isAssassinationCode(code string) bool { return code == "AS" }
