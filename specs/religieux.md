@@ -133,14 +133,14 @@ propre plafond :
 
 - une **carte de cardinal** (code `CAR`), une dignité du
   [deck de nobles](succession.md#deck-de-nobles), gratuite. Elle se joue comme
-  toute carte de dignité (`D N NNN CAR`) mais exclusivement sur un de ses
-  propres évêques. Le deck contient `1 + ⌊N / 3⌋` cartes de cardinal (`N` =
+  toute carte de dignité (`D N NNN CAR`), sur n'importe quel évêque, un
+  évêque adverse compris. Le deck contient `1 + ⌊N / 3⌋` cartes de cardinal (`N` =
   nombre de joueurs : 1 en dessous de 3 joueurs, 2 en dessous de 6, etc. ;
   `religion.cardinal_card_base` et `religion.cardinal_card_players_per_extra`
   de `assets/balance.yaml`) : ce nombre est le plafond de cette voie, il n'y a
   pas d'autre limite que celle des cartes disponibles ;
-- un **achat direct en hiver**, contre R, ciblant également un évêque du
-  joueur qui paie (`N C NNN [R]`). C'est une **enchère** : le prix minimum est
+- un **achat direct en hiver**, contre R, ciblant également n'importe quel évêque, un évêque adverse compris,
+  (`N C NNN [R]`). C'est une **enchère** : le prix minimum est
   `religion.cardinal_cost` dans `assets/balance.yaml` (8 R) ; `R` est la mise,
   qui vaut le prix minimum quand elle est omise et ne peut pas lui être
   inférieure (sinon l'ordre est rejeté, `bid_below_price`). Les cardinaux
@@ -151,10 +151,15 @@ propre plafond :
   Un joueur ne peut déposer qu'**une mise par hiver** : les suivantes sont
   rejetées (`cardinal_bid_limit`). Les mises de l'hiver sont départagées après les dons `G` et avant tous les
   autres ordres de gestion : une mise que le joueur ne peut pas payer est rejetée
-  (`insufficient_resources`) ; les plus hautes mises prennent les places
+  (`insufficient_resources`) ; plusieurs joueurs peuvent miser sur le même
+  évêque. Le classement se fait par montant seul, quels que soient les évêques
+  visés, puis les mises sont examinées de la plus haute à la plus basse : une
+  mise sur un évêque déjà emporté par une mise plus haute échoue sans prendre de
+  place (`already_cardinal`) ; les plus hautes mises prennent les places
   restantes sous le plafond et leur auteur paie sa propre mise, prélevée sur
-  ses réserves de paiement depuis sa capitale. Si plusieurs mises égales
-  se disputent la dernière place, toutes échouent sans prélèvement
+  ses réserves de paiement depuis sa capitale. Des mises égales sur le même
+  évêque échouent (`cardinal_bid_tied`). Si plusieurs mises égales sur des
+  évêques différents se disputent la dernière place, toutes échouent sans prélèvement
   (`cardinal_bid_tied`) et les places non attribuées restent vacantes ; les
   mises plus basses échouent aussi (`cardinal_outbid`). Seules les mises
   gagnantes sont prélevées : les R d'une mise perdante, rejetée ou à égalité
@@ -169,7 +174,7 @@ la majorité absolue du conclave. L'**achat** n'est conféré qu'à l'investitur
 le nouveau cardinal ne vote ni ne se présente au conclave du même hiver. Une
 excommunication du même hiver, résolue avant, rend l'ordre caduc : l'achat
 n'est pas prélevé, la carte reste en main. Un ordre
-rejeté (noble qui n'est pas un évêque du joueur, déjà cardinal ou déjà promu
+rejeté (noble qui n'est pas un évêque, déjà cardinal ou déjà promu
 cet hiver) ne coûte rien et ne consomme pas la carte.
 
 Les deux plafonds sont indépendants : à 3 joueurs, jusqu'à 2 cardinaux par

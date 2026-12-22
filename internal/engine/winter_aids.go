@@ -17,7 +17,7 @@ type WinterAids struct {
 	// Liftable are the nobles under a papal excommunication the viewer's pope
 	// can lift.
 	Liftable []models.NobleCode `json:"liftable"`
-	// BuyableCardinals are the viewer's bishops that can be promoted by purchase.
+	// BuyableCardinals are the bishops, the opponents' included, that can be promoted by purchase.
 	BuyableCardinals []models.NobleCode `json:"buyableCardinals"`
 	CardinalCost     int                `json:"cardinalCost"`
 	// Inquirers are the viewer's cardinals and pope able to order an inquiry;
@@ -205,7 +205,7 @@ func (ctx *resolutionContext) cardinalAids(viewer models.PlayerID, aids *WinterA
 	}
 	for i := range ctx.state.Nobles {
 		noble := &ctx.state.Nobles[i]
-		if noble.OwnerID == viewer && ctx.state.IsBishop(noble.ID) && !ctx.state.IsCardinal(noble.ID) {
+		if ctx.state.IsBishop(noble.ID) && !ctx.state.IsCardinal(noble.ID) {
 			aids.BuyableCardinals = append(aids.BuyableCardinals, models.NobleCode(noble.Code))
 		}
 	}

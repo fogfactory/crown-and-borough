@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
@@ -43,13 +44,13 @@ func TestBuyCardinalRejections(t *testing.T) {
 		orders []models.WinterOrder
 		want   string
 	}{
-		{"not a bishop", func(s *models.GameState) {}, []models.WinterOrder{buyCardinal("O1", "LEO")}, "noble_not_owned"},
+		{"not a bishop", func(s *models.GameState) {}, []models.WinterOrder{buyCardinal("O1", "LEO")}, "cardinal_requires_bishop"},
 		{"free noble", func(s *models.GameState) { s.Bishops = nil }, []models.WinterOrder{buyCardinal("O1", "HUG")}, "cardinal_requires_bishop"},
 		{"already cardinal", func(s *models.GameState) { s.Cardinals = []models.NobleID{"N1"} }, []models.WinterOrder{buyCardinal("O1", "HUG")}, "already_cardinal"},
 		{"bid below the price", func(s *models.GameState) {}, []models.WinterOrder{buyCardinalFor("O1", "HUG", 7)}, "bid_below_price"},
 		{"cap already reached", func(s *models.GameState) { s.Cardinals = []models.NobleID{"N4"} }, []models.WinterOrder{buyCardinal("O1", "HUG")}, "cardinal_cap_reached"},
 		{"second bid of the player", func(s *models.GameState) {}, []models.WinterOrder{buyCardinal("O0", "HUG"), buyCardinal("O1", "OTO")}, "cardinal_bid_limit"},
-		{"duplicate order", func(s *models.GameState) {}, []models.WinterOrder{buyCardinal("O0", "HUG"), buyCardinal("O1", "HUG")}, "already_cardinal"},
+		{"duplicate order", func(s *models.GameState) {}, []models.WinterOrder{buyCardinal("O0", "HUG"), buyCardinal("O1", "HUG")}, "cardinal_bid_limit"},
 		{"insufficient resources", func(s *models.GameState) {
 			setTerritoryResources(s, "AAA", 7)
 		}, []models.WinterOrder{buyCardinal("O1", "HUG")}, "insufficient_resources"},
@@ -114,11 +115,29 @@ func TestCardinalCardRejections(t *testing.T) {
 		"P1": {cardinalCardOrder("O1", "LEO"), cardinalCardOrder("O2", "HUG"), cardinalCardOrder("O3", "HUG")},
 	})
 	reasons := electionRejections(resolution.Events)
-	if reasons["O1"] != "noble_not_owned" || reasons["O3"] != "already_cardinal" || len(reasons) != 2 {
+	if reasons["O1"] != "cardinal_requires_bishop" || reasons["O3"] != "already_cardinal" || len(reasons) != 2 {
 		t.Fatalf("rejections = %#v", reasons)
 	}
 	if len(resolution.State.NobleDeck.Hands["P1"]) != 1 {
 		t.Fatalf("a rejected card must stay in hand")
+	}
+}
+
+func TestCardinalCardPlayedOnOpponentBishop(t *testing.T) {
+	state := cardinalTestState(t)
+	state.Bishops = []models.Bishop{{Region: "R1", Noble: "N1"}, {Region: "R2", Noble: "N2"}}
+	giveCardinalCard(state, "P1")
+	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
+		"P1": {cardinalCardOrder("O1", "LEO")},
+	})
+	if reasons := electionRejections(resolution.Events); len(reasons) != 0 {
+		t.Fatalf("rejections = %#v", reasons)
+	}
+	if !resolution.State.IsCardinal("N2") {
+		t.Fatalf("cardinals = %v, want the opponent bishop N2", resolution.State.Cardinals)
+	}
+	if len(resolution.State.NobleDeck.Hands["P1"]) != 0 {
+		t.Fatalf("the card must be consumed")
 	}
 }
 
@@ -348,5 +367,92 @@ func TestCardinalBidLoserSpendsItsBidElsewhereWinnerCannot(t *testing.T) {
 		if id := models.OrderID(fmt.Sprintf("L%d", i)); reasons[id] != "" {
 			t.Errorf("loser order %s rejected: %q", id, reasons[id])
 		}
+	}
+}
+
+func TestBuyCardinalOnOpponentBishop(t *testing.T) {
+	state := cardinalTestState(t)
+	state.Bishops = []models.Bishop{{Region: "R1", Noble: "N1"}, {Region: "R2", Noble: "N2"}}
+	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{"P1": {buyCardinal("O1", "LEO")}})
+	if reasons := electionRejections(resolution.Events); len(reasons) != 0 {
+		t.Fatalf("rejections = %#v", reasons)
+	}
+	if !resolution.State.IsCardinal("N2") {
+		t.Fatalf("cardinals = %v, want the opponent bishop N2", resolution.State.Cardinals)
+	}
+	if spent := eventsOfType(resolution.Events, EventTypeCardinalPurchase); len(spent) != 1 || spent[0].OwnerID != "P1" {
+		t.Fatalf("P1 must pay: %#v", spent)
+	}
+}
+
+func TestBuyableCardinalsIncludeOpponentBishops(t *testing.T) {
+	state := cardinalTestState(t)
+	state.Bishops = []models.Bishop{{Region: "R1", Noble: "N1"}, {Region: "R2", Noble: "N2"}}
+	for _, viewer := range []models.PlayerID{"P1", "P2", "P3"} {
+		aids := ForecastWinterAids(state, testBalance(), viewer)
+		if aids == nil {
+			t.Fatalf("%s: aids = nil in winter", viewer)
+		}
+		got := slices.Clone(aids.BuyableCardinals)
+		slices.Sort(got)
+		if !slices.Equal(got, []models.NobleCode{"HUG", "LEO"}) {
+			t.Errorf("%s: buyable cardinals = %v, want every bishop", viewer, got)
+		}
+	}
+}
+
+func TestCardinalBidsOnSameBishopHighestWins(t *testing.T) {
+	state := cardinalTestState(t)
+	state.Bishops = []models.Bishop{{Region: "R1", Noble: "N1"}, {Region: "R2", Noble: "N2"}}
+	setTerritoryResources(state, "CCC", 20)
+	// P1 files first with the lower bid; the higher bid of P2 must still win.
+	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
+		"P1": {buyCardinalFor("O1", "LEO", 8)},
+		"P2": {buyCardinalFor("O2", "LEO", 12)},
+	})
+	reasons := electionRejections(resolution.Events)
+	if reasons["O1"] != "already_cardinal" || len(reasons) != 1 {
+		t.Fatalf("rejections = %#v, want only the lower bid rejected", reasons)
+	}
+	purchases := eventsOfType(resolution.Events, EventTypeCardinalPurchase)
+	if len(purchases) != 1 || purchases[0].OwnerID != "P2" || purchases[0].ResourceSpent != 12 {
+		t.Fatalf("purchases = %#v, want P2 paying 12", purchases)
+	}
+}
+
+func TestCardinalBidsOnSameBishopTie(t *testing.T) {
+	state := cardinalTestState(t)
+	state.Bishops = []models.Bishop{{Region: "R1", Noble: "N1"}, {Region: "R2", Noble: "N2"}}
+	setTerritoryResources(state, "CCC", 20)
+	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
+		"P1": {buyCardinalFor("O1", "LEO", 10)},
+		"P2": {buyCardinalFor("O2", "LEO", 10)},
+	})
+	reasons := electionRejections(resolution.Events)
+	if reasons["O1"] != "cardinal_bid_tied" || reasons["O2"] != "cardinal_bid_tied" || len(reasons) != 2 {
+		t.Fatalf("rejections = %#v, want both tied", reasons)
+	}
+	if len(eventsOfType(resolution.Events, EventTypeCardinalPurchase)) != 0 {
+		t.Fatalf("a tied bid pays nothing")
+	}
+}
+
+func TestWonBidBeatsCardOnTheSameBishop(t *testing.T) {
+	state := cardinalTestState(t)
+	state.Bishops = []models.Bishop{{Region: "R1", Noble: "N1"}, {Region: "R2", Noble: "N2"}}
+	setTerritoryResources(state, "CCC", 20)
+	giveCardinalCard(state, "P2")
+	resolution := resolveElectionSheets(t, state, map[models.PlayerID][]models.WinterOrder{
+		"P1": {buyCardinal("O1", "LEO")},
+		"P2": {cardinalCardOrder("O2", "LEO")},
+	})
+	// The bids are ranked before the other management orders: the card finds
+	// the bishop already promoted and stays in hand.
+	reasons := electionRejections(resolution.Events)
+	if reasons["O2"] != "already_cardinal" || len(reasons) != 1 {
+		t.Fatalf("rejections = %#v, want only the card rejected", reasons)
+	}
+	if !resolution.State.IsCardinal("N2") || len(resolution.State.NobleDeck.Hands["P2"]) != 1 {
+		t.Fatalf("N2 must be promoted by the bid and the card kept: %v", resolution.State.Cardinals)
 	}
 }

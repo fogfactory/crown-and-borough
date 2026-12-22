@@ -1465,6 +1465,20 @@ describe('OrdersPanel title and card order dialogs', () => {
     expect(onWinterChange).toHaveBeenCalledWith('N C POP # buy cardinal Sieur Pie\n')
   })
 
+  it("lets a player bid for the cardinal title of an opponent's bishop", () => {
+    const onWinterChange = renderWinter({
+      bishoprics: [{ region: 'R1', name: 'Ros', territories: ['AAA'], bishop: 'LEO' }],
+      winterAids: { ...aids, buyableCardinals: ['LEO'] },
+    })
+    // The bid is an order of the house, not of the opponent's noble.
+    const house = document.querySelector('[data-holder-orders="house"]')
+    expect(house?.textContent).toMatch(/Bid for a cardinal/)
+    expect(document.querySelector('[data-holder-orders="LEO"]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Bid for a cardinal/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add the order' }))
+    expect(onWinterChange).toHaveBeenCalledWith('N C LEO # buy cardinal Leon\n')
+  })
+
   it('lets a bishop bid more than the price for a cardinal', () => {
     const onWinterChange = renderWinter({
       bishoprics: [{ region: 'R1', name: 'Ros', territories: ['AAA'], bishop: 'POP' }],
