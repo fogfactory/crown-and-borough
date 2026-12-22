@@ -6,22 +6,15 @@
 ### Features
 
 * **botleague:** teach the bots the card gift order ([01bffd7](https://github.com/fogfactory/crown-and-borough/commit/01bffd71099cf164ae6e29f5fe6d51ad3dd4250b))
-* **engine:** allow cardinal cards and bids on any bishop ([08fd48f](https://github.com/fogfactory/crown-and-borough/commit/08fd48f5503922fd04f128e61df89af8f0948e03))
 * **engine:** allow cardinal cards and bids on any bishop ([9f36708](https://github.com/fogfactory/crown-and-borough/commit/9f367080702a22d5f7ac6fa1b5702929fa4c867d)), refs [#1064](https://github.com/fogfactory/crown-and-borough/issues/1064)
-* **engine:** exclude noble bonus from supports ([a09c0b2](https://github.com/fogfactory/crown-and-borough/commit/a09c0b2ca10294440d744235e2baaac6f86112b5))
 * **engine:** exclude noble bonus from supports ([8fe95b5](https://github.com/fogfactory/crown-and-borough/commit/8fe95b5c4005010fc3b0262d3e193c76511f543b))
-* **engine:** give hand cards to another house with embassy tokens ([c1f5a91](https://github.com/fogfactory/crown-and-borough/commit/c1f5a917e8b9b3e2533d7d1adb1fd82f1a92a841))
 * **engine:** give hand cards to another house with embassy tokens ([81d79ce](https://github.com/fogfactory/crown-and-borough/commit/81d79ce818d9fd0ad50eda3eae793ef0e763b1dc)), refs [#1065](https://github.com/fogfactory/crown-and-borough/issues/1065)
-* **simulator:** add combat simulator ([296b4c0](https://github.com/fogfactory/crown-and-borough/commit/296b4c02e2795553fd4fb4182ee0ccf558deb28f))
 * **simulator:** add combat simulator ([94a664b](https://github.com/fogfactory/crown-and-borough/commit/94a664b56f7da13831df9187de5ebd4f4da4029e))
 * **simulator:** rework hypotheses, card orders and report tab ([081de84](https://github.com/fogfactory/crown-and-borough/commit/081de84ee5b68b9cb9b79033234ea1dedd0a59a6))
 * **ui:** detailed chronicle awards, separate curves tab, richer end-of-game demo ([ae1fbf7](https://github.com/fogfactory/crown-and-borough/commit/ae1fbf772802744cef1077832f6dd8a8f5ebdb31))
 * **ui:** house shields in the chronicle, resources chart calamities and taxes ([df88d0f](https://github.com/fogfactory/crown-and-borough/commit/df88d0f6c073dc9ca80db99b8899b13e3b890b4e))
-* **ui:** veil afflicted regions and unify calamity icons ([419d424](https://github.com/fogfactory/crown-and-borough/commit/419d42424a267b3597b2019e1c3a637a92281568))
 * **ui:** veil afflicted regions and unify calamity icons ([23305c0](https://github.com/fogfactory/crown-and-borough/commit/23305c0cc6290c9d90883fc6aa798279c1c3cef5))
-* **web:** add a discord invitation link configured by env variable ([df6b145](https://github.com/fogfactory/crown-and-borough/commit/df6b1451e4d1e82ea2d4658790c760031f2b41a5))
 * **web:** add a discord invitation link configured by env variable ([8ff22fe](https://github.com/fogfactory/crown-and-borough/commit/8ff22fe4567075c0835e0c20db4f1efb6ac81b11))
-* **web:** redraw order intentions as quill glyph trails ([7d82c8c](https://github.com/fogfactory/crown-and-borough/commit/7d82c8c94eb0bd05eea15f8343c5fbe5c470d4b1))
 * **web:** redraw order intentions as quill glyph trails ([14124db](https://github.com/fogfactory/crown-and-borough/commit/14124db7197c40285d8db6a2f17bacd0b7a6db17))
 * **web:** thicken sword and arrow glyphs and tidy the trail helpers ([0991d61](https://github.com/fogfactory/crown-and-borough/commit/0991d61cc722725db1c8f592b88b98522f3ec6e7))
 
