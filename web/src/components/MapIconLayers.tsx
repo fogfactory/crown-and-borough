@@ -97,6 +97,9 @@ export function ImpassableBorderChain({ icons }: { icons: ImpassableBorderIcon[]
   )
 }
 
+/** Margin around the map covered by the veil's mask and rectangle, in map units. */
+const VEIL_MARGIN = 200
+
 /**
  * Ink veil over each afflicted region, strongest at its heart and fading to
  * nothing along the region's own boundary: the borders of its territories do
@@ -119,13 +122,18 @@ export function CalamityVeilLayer({
   const { t } = useLanguage()
   const veilId = `calamity-veil-${useId().replace(/:/g, '')}`
   const outlines = useMemo(
-    () =>
-      regions.length > 0 ? computeRegionOutlines(territories, regions).outlines : null,
+    () => computeRegionOutlines(territories, regions).outlines,
     [regions, territories],
   )
-  if (!outlines || regions.length === 0) return null
+  if (regions.length === 0) return null
 
   const reach = CALAMITY_VEIL.reach * annotationScale
+  const bounds = {
+    x: -VEIL_MARGIN,
+    y: -VEIL_MARGIN,
+    width: width + 2 * VEIL_MARGIN,
+    height: height + 2 * VEIL_MARGIN,
+  }
   return (
     <g aria-label={t('map.calamityVeil')} pointerEvents="none">
       <defs>
@@ -143,14 +151,7 @@ export function CalamityVeilLayer({
             <clipPath id={`${id}-clip`}>
               <path d={shape} clipRule="evenodd" />
             </clipPath>
-            <mask
-              id={`${id}-mask`}
-              maskUnits="userSpaceOnUse"
-              x="-200"
-              y="-200"
-              width={width + 400}
-              height={height + 400}
-            >
+            <mask id={`${id}-mask`} maskUnits="userSpaceOnUse" {...bounds}>
               <g filter={`url(#${veilId}-blur)`}>
                 <path d={shape} fill="white" fillRule="evenodd" />
                 <path d={shape} fill="none" stroke="black" strokeWidth={reach} />
@@ -158,10 +159,7 @@ export function CalamityVeilLayer({
             </mask>
             <g clipPath={`url(#${id}-clip)`}>
               <rect
-                x="-200"
-                y="-200"
-                width={width + 400}
-                height={height + 400}
+                {...bounds}
                 fill={MAP_INK}
                 opacity={CALAMITY_VEIL.opacity}
                 mask={`url(#${id}-mask)`}
