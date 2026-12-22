@@ -1,11 +1,17 @@
+import { useId, useMemo } from 'react'
+
 import { GameIconGlyph } from '@/components/MapMarkers'
 import { useLanguage } from '@/i18n/LanguageContext'
 import { GAME_ICON_GLYPHS } from '@/lib/game-icon-glyphs'
+import { pointsToPath } from '@/lib/map-svg-geometry'
+import { computeRegionOutlines } from '@/lib/region-geometry'
+import type { Region, Territory } from '@/types'
 import type { LakeShape } from '@/lib/lake-shapes'
 import type { ImpassableBorderIcon } from '@/lib/map-borders'
 import type { CalamityIcon, ScatteredIcon } from '@/lib/region-effect-icons'
 import { BORDER_SYMBOL_BOX, borderSymbolId } from '@/components/MapDecorations'
 import {
+  CALAMITY_VEIL,
   LAKE_DEPTHS,
   LAKE_LINE,
   LAKE_WATER,
@@ -87,6 +93,83 @@ export function ImpassableBorderChain({ icons }: { icons: ImpassableBorderIcon[]
           />
         ),
       )}
+    </g>
+  )
+}
+
+/**
+ * Ink veil over each afflicted region, strongest at its heart and fading to
+ * nothing along the region's own boundary: the borders of its territories do
+ * not show, only the whole region stands out. Drawn under the borders and the
+ * pieces, which stay legible.
+ */
+export function CalamityVeilLayer({
+  regions,
+  territories,
+  width,
+  height,
+  annotationScale,
+}: {
+  regions: Region[]
+  territories: Territory[]
+  width: number
+  height: number
+  annotationScale: number
+}) {
+  const { t } = useLanguage()
+  const veilId = `calamity-veil-${useId().replace(/:/g, '')}`
+  const outlines = useMemo(
+    () =>
+      regions.length > 0 ? computeRegionOutlines(territories, regions).outlines : null,
+    [regions, territories],
+  )
+  if (!outlines || regions.length === 0) return null
+
+  const reach = CALAMITY_VEIL.reach * annotationScale
+  return (
+    <g aria-label={t('map.calamityVeil')} pointerEvents="none">
+      <defs>
+        <filter id={`${veilId}-blur`} x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation={reach / 2} />
+        </filter>
+      </defs>
+      {regions.map((region) => {
+        const outline = outlines.get(region.id)
+        if (!outline) return null
+        const shape = outline.loops.map(pointsToPath).join(' ')
+        const id = `${veilId}-${region.id}`
+        return (
+          <g key={region.id} data-calamity-veil={region.id}>
+            <clipPath id={`${id}-clip`}>
+              <path d={shape} clipRule="evenodd" />
+            </clipPath>
+            <mask
+              id={`${id}-mask`}
+              maskUnits="userSpaceOnUse"
+              x="-200"
+              y="-200"
+              width={width + 400}
+              height={height + 400}
+            >
+              <g filter={`url(#${veilId}-blur)`}>
+                <path d={shape} fill="white" fillRule="evenodd" />
+                <path d={shape} fill="none" stroke="black" strokeWidth={reach} />
+              </g>
+            </mask>
+            <g clipPath={`url(#${id}-clip)`}>
+              <rect
+                x="-200"
+                y="-200"
+                width={width + 400}
+                height={height + 400}
+                fill={MAP_INK}
+                opacity={CALAMITY_VEIL.opacity}
+                mask={`url(#${id}-mask)`}
+              />
+            </g>
+          </g>
+        )
+      })}
     </g>
   )
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CARD_ICONS } from '@/lib/game-icons'
 import {
   calamityIconItems,
+  calamityVeilRegions,
   cardIconItems,
   countCancelingCards,
   fullyCanceledCalamities,
@@ -112,5 +113,28 @@ describe('cardIconItems', () => {
       new Set(['bad_weather-ROS']),
     )
     expect(cleared).toHaveLength(2 * CARD_ICONS.fair_weather.count)
+  })
+})
+
+describe('calamityVeilRegions', () => {
+  it('veils each afflicted region once, however many calamities strike it', () => {
+    const twice: ActiveRegionEffect[] = [
+      ...effects,
+      { kind: 'plague', regionSeed: 'ROS', season: 'summer', year: 1 },
+    ]
+    expect(calamityVeilRegions(twice, regions, new Set()).map((r) => r.id)).toEqual([
+      'r1',
+      'r2',
+    ])
+  })
+
+  it('skips regions whose every calamity is cleared and non-calamity effects', () => {
+    const mixed: ActiveRegionEffect[] = [
+      ...effects,
+      { kind: 'fair_weather', regionSeed: 'ROS', season: 'summer', year: 1 },
+    ]
+    expect(
+      calamityVeilRegions(mixed, regions, new Set(['famine-VAL'])).map((r) => r.id),
+    ).toEqual(['r1'])
   })
 })

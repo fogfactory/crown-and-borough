@@ -100,6 +100,27 @@ export function singleCanceledRegionSeeds(
   return regions
 }
 
+/**
+ * Regions under a calamity, once each however many calamities strike them,
+ * except those where the drafted cards clear every calamity.
+ */
+export function calamityVeilRegions(
+  activeRegionEffects: ActiveRegionEffect[] | undefined,
+  regions: Region[] | undefined,
+  canceledCalamityRegions: Set<string>,
+): Region[] {
+  const seeds = new Set<string>()
+  for (const effect of activeRegionEffects ?? []) {
+    if (
+      effect.kind in CALAMITY_ICONS &&
+      !canceledCalamityRegions.has(`${effect.kind}-${effect.regionSeed}`)
+    ) {
+      seeds.add(effect.regionSeed)
+    }
+  }
+  return (regions ?? []).filter((region) => seeds.has(region.seed))
+}
+
 /** Calamity glyphs scattered over every territory of each afflicted region. */
 export function calamityIconItems(
   activeRegionEffects: ActiveRegionEffect[] | undefined,
