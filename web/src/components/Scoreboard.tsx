@@ -64,6 +64,15 @@ export function Scoreboard({
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                   {player.name || player.id}
                 </span>
+                {player.name && player.name !== player.id && (
+                  <span
+                    data-house-id
+                    title={t('app.houseId', { id: player.id })}
+                    className="shrink-0 rounded bg-paper-100 px-1 font-mono text-2xs font-semibold text-ink-700"
+                  >
+                    {player.id}
+                  </span>
+                )}
                 <span
                   data-score-total
                   className={`shrink-0 text-2xl font-bold leading-none ${active ? 'text-brass-700' : 'text-ink-900'}`}
@@ -92,6 +101,15 @@ export function Scoreboard({
                   </div>
                 )}
               </dl>
+              {player.embassyTokens !== undefined && (
+                <p
+                  data-embassy-tokens={player.id}
+                  title={t('app.embassyTokensTitle')}
+                  className="mt-1 text-xs text-ink-500"
+                >
+                  {t('app.embassyTokens', { count: player.embassyTokens })}
+                </p>
+              )}
               {goal && (
                 <p className="mt-2 text-xs text-ink-500">
                   {t('score.goal', { required: goal.required })}

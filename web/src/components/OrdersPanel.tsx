@@ -53,6 +53,14 @@ import {
 import type { OrdersBody, OrdersDrafts } from '@/lib/orders-body'
 import { WinterLineDetails } from '@/components/WinterLineDetails'
 import { appendDraftLine, draftLines } from '@/lib/winter-draft'
+import {
+  draftGiftCount,
+  giftBlocker,
+  giftTargets,
+  handOverflow,
+  parseGiftLine,
+} from '@/lib/gift'
+import { playerDisplayName } from '@/lib/player-label'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey, Translate } from '@/i18n/messages'
 import { DEFAULT_HAND_LIMIT } from '@/types'
@@ -561,9 +569,73 @@ function draftMentionsCard(draft: string, code: string): boolean {
         fields[1] === 'N' &&
         (fields[2] === upper || fields[4] === upper)) ||
       (fields[0] === 'D' && fields[1] === 'N' && fields[3] === upper) ||
-      (fields[0] === 'D' && fields[1] === 'C' && fields[2] === upper)
+      (fields[0] === 'D' && fields[1] === 'C' && fields[2] === upper) ||
+      parseGiftLine(line)?.code === upper
     )
   })
+}
+
+/** The houses a card can be given to, as options of the Give control. */
+type GiftHouses = Array<{ value: string; label: string }>
+
+/**
+ * The Give control of a card of the hand (`G KIND Pn`): a house to pick, among
+ * the others. A gift costs an embassy token and a house sends one a turn, so
+ * the button says why it is off when the house has no token or has ordered a gift.
+ */
+function GiftLauncher({
+  state,
+  player,
+  code,
+  cardName,
+  draft,
+  giftCount,
+  houses,
+  onChange,
+}: {
+  state: StateData
+  player: PlayerId
+  /** The code `G` names: a bonus card code, or the `CCC` code of a noble-deck card. */
+  code: string
+  cardName: string
+  draft: string
+  /** Gift lines already in the draft. */
+  giftCount: number
+  /** The houses a card can be given to, as options. */
+  houses: GiftHouses
+  onChange: (text: string) => void
+}) {
+  const { t } = useLanguage()
+  const blocker = giftBlocker(state, player, giftCount)
+  const houseName = (id: string) => playerDisplayName(id, [state.players], id)
+  return (
+    <>
+      <OrderLauncher
+        label={t('orders.give')}
+        title={t('orders.giveTitle', { card: cardName })}
+        tooltip={blocker ? t(blocker) : t('orders.giftHint')}
+        disabled={blocker !== undefined}
+        fields={[{ key: 'house', label: t('orders.field.house'), options: houses }]}
+        buildOrder={(values) =>
+          values.house
+            ? {
+                line: `G ${code} ${values.house}`,
+                comment: t('orders.comment.gift', {
+                  card: cardName,
+                  house: houseName(values.house),
+                }),
+              }
+            : null
+        }
+        onConfirm={(line) => onChange(appendDraftLine(draft, line))}
+      />
+      {blocker === 'orders.giftNoToken' && (
+        <span data-gift-blocker className="text-xs italic text-warning-700">
+          {t(blocker)}
+        </span>
+      )}
+    </>
+  )
 }
 
 /** Play and discard controls of a noble, claim or dignity card of the hand. */
@@ -574,6 +646,8 @@ function NobleCardActions({
   regions,
   winterDraft,
   onWinterChange,
+  giftCount,
+  giftHouses,
   cardsOnly = false,
 }: {
   card: NobleCard
@@ -582,6 +656,8 @@ function NobleCardActions({
   regions: Region[]
   winterDraft: string
   onWinterChange: (text: string) => void
+  giftCount: number
+  giftHouses: GiftHouses
   /** Action seasons: the cards are played and discarded with the special orders. */
   cardsOnly?: boolean
 }) {
@@ -762,6 +838,18 @@ function NobleCardActions({
           {t('hand.discard')}
         </Button>
       )}
+      {cardsOnly && (
+        <GiftLauncher
+          state={state}
+          player={player}
+          code={card.code}
+          cardName={card.name ?? card.code}
+          draft={winterDraft}
+          giftCount={giftCount}
+          houses={giftHouses}
+          onChange={onWinterChange}
+        />
+      )}
     </>
   )
 }
@@ -778,6 +866,8 @@ function SpecialCardActions({
   copies,
   winterDraft,
   onWinterChange,
+  giftCount,
+  giftHouses,
   cardsOnly,
   regions,
   mapTerritories,
@@ -790,6 +880,8 @@ function SpecialCardActions({
   copies: number
   winterDraft: string
   onWinterChange: (text: string) => void
+  giftCount: number
+  giftHouses: GiftHouses
   cardsOnly: boolean
   regions: Region[]
   mapTerritories?: Territory[]
@@ -831,6 +923,16 @@ function SpecialCardActions({
         >
           {t('hand.discard')}
         </Button>
+        <GiftLauncher
+          state={state}
+          player={player}
+          code={code}
+          cardName={card}
+          draft={specialDraft}
+          giftCount={giftCount}
+          houses={giftHouses}
+          onChange={onSpecialChange}
+        />
       </>
     )
   }
@@ -900,7 +1002,24 @@ function HandSection({
   const handFull =
     specialCount + hand.length - draftNobleDiscardCount(cardDraft) >= handLimit
   const drawDisabled = drawn || deckSize === 0 || handFull
+  // A gift can leave the hand above its limit; in an action season the cards
+  // still above it at the resolution, after the discards the draft orders, go at
+  // random. Winter has no purge nor discard: the excess waits for spring.
+  const overflow = handOverflow(
+    specialCount + hand.length,
+    handLimit,
+    draftNobleDiscardCount(cardDraft),
+  )
   const lines = draftLines(cardDraft)
+  const giftCount = draftGiftCount(cardDraft)
+  const giftHouses = useMemo(
+    () =>
+      giftTargets(state.players, player).map((house) => ({
+        value: house.id,
+        label: `${house.id} · ${playerDisplayName(house.id, [state.players], house.id)}`,
+      })),
+    [state.players, player],
+  )
   // The deck contents never change with a draft keystroke: build them once per
   // state and language, not on every render.
   const specialDeckCards = useMemo<DeckCard[]>(
@@ -940,6 +1059,8 @@ function HandSection({
             copies={copies}
             winterDraft={winterDraft}
             onWinterChange={onWinterChange}
+            giftCount={giftCount}
+            giftHouses={giftHouses}
             cardsOnly={cardsOnly}
             regions={regions}
             mapTerritories={mapTerritories}
@@ -961,6 +1082,8 @@ function HandSection({
           regions={regions}
           winterDraft={cardDraft}
           onWinterChange={onCardDraftChange}
+          giftCount={giftCount}
+          giftHouses={giftHouses}
           cardsOnly={cardsOnly}
         />
       ),
@@ -1011,7 +1134,10 @@ function HandSection({
                 onOpenRules={onOpenRules}
               />
               <span aria-hidden="true">·</span>
-              <span>
+              <span
+                data-hand-count
+                className={overflow > 0 ? 'font-semibold text-warning-700' : undefined}
+              >
                 {t('deck.hand', { count: specialCount + hand.length, limit: handLimit })}
               </span>
             </span>
@@ -1025,6 +1151,11 @@ function HandSection({
               >
                 {t('orders.nobleDraw')}
               </Button>
+            )}
+            {cardsOnly && overflow > 0 && (
+              <span role="status" data-hand-overflow className="w-full text-warning-700">
+                {t('deck.handOverflow', { count: overflow })}
+              </span>
             )}
             {cardsOnly && drawn && <span>{t('orders.nobleDrawUsed')}</span>}
             {cardsOnly && !drawn && deckSize === 0 && (
@@ -1426,6 +1557,7 @@ export function useCodeSuggesters(
         code: shortCode(kind),
         name: formatCardName(kind, t),
       })),
+      houses: state.players,
       calamities: CALAMITY_KINDS.map((kind) => ({
         code: shortCode(kind),
         name: formatCardName(kind, t),

@@ -253,3 +253,35 @@ func TestParseDeckOrdersReinforcementTargetsATerritory(t *testing.T) {
 		t.Error("an unknown territory was accepted")
 	}
 }
+
+func TestParseGiftOrders(t *testing.T) {
+	game := orderTestState()
+	parsed, parseErrors := ParseDeckOrders("g bt p2\nG CLM P3\nG ABC P10", game)
+	if len(parseErrors) != 0 {
+		t.Fatalf("ParseDeckOrders errors = %#v", parseErrors)
+	}
+	want := []models.DeckOrder{
+		{ID: "O1", Type: models.DeckOrderTypeGive, Kind: models.CardKindFairWeather, CardCode: "BT", TargetPlayerID: "P2"},
+		{ID: "O2", Type: models.DeckOrderTypeGive, CardCode: "CLM", TargetPlayerID: "P3"},
+		{ID: "O3", Type: models.DeckOrderTypeGive, CardCode: "ABC", TargetPlayerID: "P10"},
+	}
+	if len(parsed) != len(want) {
+		t.Fatalf("parsed = %#v, want %d gifts", parsed, len(want))
+	}
+	for index := range want {
+		if parsed[index] != want[index] {
+			t.Errorf("gift %d = %#v, want %#v", index, parsed[index], want[index])
+		}
+	}
+}
+
+func TestParseGiftOrdersRejectsInvalidShapes(t *testing.T) {
+	game := orderTestState()
+	// The chain order shape, a missing or foreign target, a calamity, an
+	// unknown kind.
+	for _, line := range []string{"G AAA BBB 2", "G BT", "G BT ROS", "G BT P", "G PE P2", "G XX P2", "G BT P2 P3"} {
+		if parsed, parseErrors := ParseDeckOrders(line, game); parsed != nil || len(parseErrors) != 1 {
+			t.Errorf("ParseDeckOrders(%q) = %#v/%#v, want one error", line, parsed, parseErrors)
+		}
+	}
+}

@@ -140,6 +140,8 @@ func renderRules(document []byte, balance Balance) ([]byte, error) {
 		"special_orders.deck_rows":                    specialDeckRows(balance.SpecialOrders),
 		"special_orders.hand_limit":                   stringValue(balance.SpecialOrders.HandLimit),
 		"special_orders.draw_orders_limit":            stringValue(balance.SpecialOrders.DrawOrdersLimit),
+		"special_orders.embassy_tokens_per_year":      stringValue(balance.SpecialOrders.EmbassyTokensPerYear),
+		"special_orders.embassy_token_cap":            stringValue(balance.SpecialOrders.EmbassyTokenCap),
 		"special_orders.effects.plague_army_divisor":  stringValue(balance.SpecialOrders.Effects.PlagueArmyDivisor),
 		"special_orders.effects.revolt_army_min_size": stringValue(balance.SpecialOrders.Effects.RevoltArmyMinSize),
 		"special_orders.effects.revolt_army_max_size": stringValue(balance.SpecialOrders.Effects.RevoltArmyMaxSize),

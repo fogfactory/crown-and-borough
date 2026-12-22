@@ -498,6 +498,7 @@ développement. La politique de divulgation est la suivante :
 
 - la carte et les valeurs dynamiques chiffrées restent communes ;
 - `handLimit` est la limite de main partagée (`special_orders.hand_limit`), commune à `specialHand` et `nobleHand` (cartes de noble et de dignité), et publique ;
+- chaque entrée de `players` porte son identifiant `id` (`P1`, `P2`... : celui que nomme l'ordre `G KIND Pn`) et `embassyTokens`, son nombre de jetons d'ambassade, publics ;
 - `specialHand` contient uniquement les kinds bonus de la main du joueur courant ; la pioche, la défausse et les IDs internes restent absents ;
 - `nobleHand` contient uniquement les cartes du deck de nobles de la main du joueur courant (`id`, `kind` `noble` ou `dignity`, `code`, et selon le kind `name` et `sex` ou `dignity`) ; `nobleDeckSize` est le nombre de cartes restant dans la pioche et `nobleDiscardSize` le nombre de cartes de la défausse, publics ; `specialDeckSize` est le nombre de cartes (bonus et calamités) restant dans la pioche du deck spécial, public lui aussi ; `specialDeckCards` (`kind`, `count`) et `nobleDeckCards` (`kind`, `code`, `name`/`sex`/`dignity`, `count`) listent le contenu complet de chaque deck (pioche, défausse, mains, cartes en jeu et réserve), identique pour tous les joueurs et indépendant de l'emplacement de chaque carte (le deck de nobles change à la mort d'un noble : sa carte sort et une nouvelle la remplace ; l'interface les affiche dans le popover ouvert par les compteurs de deck) ; l'ordre de la pioche et les mains des autres joueurs restent absents. Chaque noble de `nobles` expose ses `dignities` (par exemple `bastard`), publiques ;
 - un joueur voit le détail des chaînes qu'il a émises, ainsi que celles émises
@@ -621,6 +622,18 @@ otage une Espionne du lecteur, sa main à la fin du tour (`player`,
 deck de nobles, de même forme que `nobleHand` de l'état). Le moteur conserve
 les mains de toutes les Espionnes ; la projection ne garde que celles du
 lecteur, et l'observateur n'en reçoit aucune. La vue d'état ne les porte pas.
+
+Le rapport porte enfin `gifts` (toujours un tableau, vide à défaut ; un ancien
+rapport sans le champ se relit `[]`) : les dons de cartes et les défausses de
+l'excédent de main du tour, privés. Chaque entrée porte `eventType`
+(`card_given` côté émetteur, `card_received` côté receveur, `card_gift_rejected`
+côté émetteur avec `reason`, `hand_overflow_discard` côté propriétaire), `player`
+(la maison informée), `other` (le receveur d'un `card_given`, l'émetteur d'un
+`card_received`) et la carte : `kind` pour une carte bonus, sinon `cardCode`,
+`cardType` (`noble`, `dignity`, `claim`) et `cardName`. La projection ne garde
+que les entrées dont `player` est le lecteur ; l'observateur les reçoit toutes.
+L'état stocke `embassyTokens` (jetons par maison ; une maison absente ou un état
+ancien vaut `special_orders.embassy_tokens_per_year`).
 
 La connaissance privée ne doit pas être déduite uniquement de l'état courant.
 Le serveur conserve des métadonnées par partie, joueur, chaîne et combat. Le
@@ -1376,7 +1389,7 @@ les défausses et les cartes jouées, chaque joueur pioche
 carte de noble (`T N`) ce tour, sans dépasser les places libres de la main
 partagée (`hand_limit` moins les cartes d'ordres spéciaux, de noble et de dignité
 détenues) ; il n'existe pas d'ordre de pioche d'événements. `T N` est rejeté
-(`hand_limit_reached`) quand la main partagée est pleine. Il n'y a aucun tirage
+(`hand_limit_reached`) quand la main partagée est pleine. L'ordre `G KIND Pn` (don de carte, jeton d'ambassade, `embassyTokens` public par joueur dans l'état) est décrit dans [ordres-speciaux.md](ordres-speciaux.md#dons-de-cartes-et-jetons-dambassade). Il n'y a aucun tirage
 en hiver. Aucun de ces ordres n'exige de noble et ils ne sont jamais intégrés à la
 grammaire des chaînes de nobles. Les infrastructures absentes du modèle v1 ne
 possèdent ni symbole de parser ni coût dans `balance.yaml`.
