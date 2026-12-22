@@ -1111,8 +1111,8 @@ orders below). Each way has its own cap, set by the number of players.
 
 | Order | Description | Cost |
 |---|---|---|
-| `D N NNN CAR` | **Promote by the card**: the `CAR` card is played on one of your bishops `NNN`, who is a cardinal at once (their votes count this winter). The deck holds only a few. | free |
-| `N C NNN [R]` | **Promote by bid**, in winter: `NNN` is one of your bishops. The bid `R` cannot be below the minimum price (which is the default). One bid per player and per winter, and a limited number of places: the highest bids take them and each winner pays their own bid; if equal bids contest the last place, they all fail at no cost. The title is conferred at the end of winter. | {{religion.cardinal_cost}} R min. |
+| `D N NNN CAR` | **Promote by the card**: the `CAR` card is played on a bishop `NNN`, yours or an opponent's, who is a cardinal at once (their votes count this winter). The deck holds only a few. | free |
+| `N C NNN [R]` | **Promote by bid**, in winter: `NNN` is a bishop, yours or an opponent's. The bid `R` cannot be below the minimum price (which is the default). One bid per player and per winter, and a limited number of places: the highest bids take them (several players may target the same bishop: the highest bid wins it, the others fail at no cost; equal bids on the same bishop fail) and each winner pays their own bid; if equal bids contest the last place, they all fail at no cost. The title is conferred at the end of winter. | {{religion.cardinal_cost}} R min. |
 | `Q HHH NNN` | **Inquire**: the hidden dignity of `NNN` is revealed to all players. The inquiry also reveals, to you alone, the commissioner of an assassination. One inquiry per cardinal and per winter. | 1 to 5 R depending on the target's rank |
 | `J HHH NNN` | **Trial**: two distinct cardinals write the same order on the same target (one is not enough, even with the pope) and execute them. A cardinal carries only one trial per winter. Possible targets: an unmarried lady who carries a dignity, public or hidden (except the Abbess); an assassination commissioner; any other noble, but excommunicated beforehand by the pope. The king escapes it. | free |
 | `P DI HHH XXX` | **Tithe** on any constituted bishopric. | a Tax card |
@@ -1513,7 +1513,7 @@ card. Army orders are free.
 | `K E NNN BBB` | Candidacy for a bishopric (call to candidacies) | vacant bishopric | 0 |
 | `K P NNN` | Candidacy in the conclave (call to candidacies) | at least 2 cardinals | 0 |
 | `V R NNN` · `V E NNN BBB` · `V P NNN` | Vote for a declared candidate (throne, bishopric, conclave) | open election | 0 |
-| `N C NNN [R]` | Bid to promote your bishop to cardinal | bid `R` (optional) | {{religion.cardinal_cost}} min. |
+| `N C NNN [R]` | Bid to promote a bishop to cardinal | bid `R` (optional) | {{religion.cardinal_cost}} min. |
 | `X E NNN` · `X L NNN` | Excommunicate · lift the excommunication | pope | 0 |
 | `X D NNN` | Dissolve a marriage | pope and a spouse's request | 0 |
 | `Q HHH NNN` | Inquiry | cardinal or pope, one per winter | 1 to 5 |
