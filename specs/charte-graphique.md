@@ -474,7 +474,8 @@ De bas en haut :
    (`web/src/components/MapLegend.tsx`) le montre.
 2. Terrain gravé (`MapDecorations.tsx`).
 3. Évêchés : cadre et liseré (`MapRegionLayers.tsx`).
-4. Voile de saison, et neige en hiver.
+4. Voile de saison, et neige en hiver, puis voile des calamités (encre,
+   sous les frontières et les pièces).
 5. Couleurs des joueurs (calque optionnel, voir « Couleurs des joueurs »).
 6. Zone de ravitaillement.
 7. Frontières franchissables, frontières infranchissables, contour extérieur.
@@ -925,7 +926,18 @@ du bâtiment, et la légende rappelle que R désigne les ressources ; aucun
   - La légende de la carte reprend la règle sous l'entrée « Calque
     d'intentions » : « Translucide = esquisse, pas encore scellée ».
 - **Calamités et cartes :** pictogrammes à l'encre et au papier ; une
-  calamité annulée est barrée d'un trait `ink-900`, pas de rouge.
+  calamité annulée est barrée d'un trait `ink-900`, pas de rouge. Les trois
+  calamités (peste, mauvais temps, famine) partagent le même rendu : glyphe
+  `paper-50` cerné d'un liséré `ink-900` de 14/512 du glyphe, opacité 95 %.
+  Seul le glyphe les distingue.
+- **Voile des calamités :** chaque région frappée reçoit un voile `ink-900`
+  à 30 %, plein au cœur de la région et fondu sur 45 unités vers **sa
+  frontière** (flou, sans trace des limites de territoires). Le voile est
+  neutre, sans teinte de gameplay, et se place sous les frontières et les
+  pièces, qui restent lisibles. Une région frappée par plusieurs calamités
+  n'a qu'un voile ; deux régions voisines frappées se fondent chacune vers
+  leur frontière commune. Il suit le calque « Calamités » de la légende et
+  disparaît quand les cartes annulent toutes les calamités de la région.
 
 ### Étiquettes
 

@@ -114,6 +114,12 @@ export const SEASON_VEILS: Record<Season, { color: string; opacity: number }> = 
   autumn: { color: '#c0703a', opacity: 0.17 },
   winter: { color: '#e3edf7', opacity: 0.42 },
 }
+/**
+ * Veil of a calamity: ink (never a gameplay hue) at full strength at the
+ * heart of the afflicted region, fading to nothing over `reach` map units
+ * towards its boundary.
+ */
+export const CALAMITY_VEIL = { opacity: 0.3, reach: 45 }
 export const SNOW_STROKE = '#f8fbff'
 export const WINTER_ERROR_COLOR = '#c43b2a'
 /** Supply line of an army that asks nothing of the grid: neutral, no house colour (`ink-500`). */

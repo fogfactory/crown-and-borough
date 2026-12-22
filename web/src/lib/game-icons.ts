@@ -23,30 +23,21 @@ export interface CalamityIconStyle {
   opacity: number
 }
 
+/** Every calamity shares one look: parchment glyph, ink outline. */
+const CALAMITY_ICON_LOOK = {
+  fill: MAP_PARCHMENT,
+  stroke: MAP_INK,
+  strokeWidth: 14,
+  opacity: 0.95,
+}
+
 export const CALAMITY_ICONS: Record<
   'plague' | 'bad_weather' | 'famine',
   CalamityIconStyle
 > = {
-  plague: {
-    glyph: glyph('reaper-scythe'),
-    count: 5,
-    fill: MAP_INK,
-    opacity: 0.6,
-  },
-  bad_weather: {
-    glyph: glyph('raining'),
-    count: 4,
-    fill: MAP_PARCHMENT,
-    opacity: 0.8,
-  },
-  famine: {
-    glyph: glyph('desert-skull'),
-    count: 3,
-    fill: MAP_PARCHMENT,
-    stroke: MAP_INK,
-    strokeWidth: 16,
-    opacity: 0.9,
-  },
+  plague: { glyph: glyph('reaper-scythe'), count: 5, ...CALAMITY_ICON_LOOK },
+  bad_weather: { glyph: glyph('raining'), count: 4, ...CALAMITY_ICON_LOOK },
+  famine: { glyph: glyph('desert-skull'), count: 3, ...CALAMITY_ICON_LOOK },
 }
 
 /**
