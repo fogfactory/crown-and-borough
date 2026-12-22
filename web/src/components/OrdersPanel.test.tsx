@@ -1714,6 +1714,33 @@ describe('OrdersPanel title and card order dialogs', () => {
     expect(document.querySelector('[data-hand-count]')?.textContent).toBe('Hand: 4/3')
   })
 
+  it('does not warn about the purge in winter, which has no discard', () => {
+    render(
+      <LanguageProvider initialLanguage="en">
+        <OrdersPanel
+          state={{
+            ...state,
+            season: 'winter',
+            phase: 'winter',
+            nobles,
+            players: giftPlayers,
+            handLimit: 3,
+            specialHand: ['fair_weather', 'abundant_harvest', 'revolt', 'plague'],
+          }}
+          player="P1"
+          chainDrafts={{}}
+          winterDraft=""
+          specialDraft=""
+          onChainChange={vi.fn()}
+          onWinterChange={vi.fn()}
+          onSpecialChange={vi.fn()}
+          onOpenRules={vi.fn()}
+        />
+      </LanguageProvider>,
+    )
+    expect(document.querySelector('[data-hand-overflow]')).toBeNull()
+  })
+
   it('warns no more once the draft discards the excess', () => {
     renderAction(
       {

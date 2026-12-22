@@ -317,10 +317,8 @@ func (ctx *resolutionContext) discardOverflowSpecialCard(playerID models.PlayerI
 
 func (ctx *resolutionContext) discardOverflowNobleCard(playerID models.PlayerID, index int) {
 	deck := ctx.state.NobleDeck
-	cardID := deck.Hands[playerID][index]
-	deck.Hands[playerID] = slices.Delete(deck.Hands[playerID], index, index+1)
-	deck.Discard = append(deck.Discard, cardID)
-	card, _ := deck.Card(cardID)
+	card, _ := deck.Card(deck.Hands[playerID][index])
+	ctx.discardHandCard(playerID, index)
 	ctx.events = append(ctx.events, Event{
 		Type: EventTypeHandOverflowDiscard, Phase: phaseForSeason(ctx.state.Season), OwnerID: playerID,
 		CardCode: card.Code, CardType: card.Kind, CardName: card.Name, Season: ctx.state.Season, Year: ctx.state.Year(),

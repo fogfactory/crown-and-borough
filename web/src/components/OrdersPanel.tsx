@@ -979,8 +979,9 @@ function HandSection({
   const handFull =
     specialCount + hand.length - draftNobleDiscardCount(cardDraft) >= handLimit
   const drawDisabled = drawn || deckSize === 0 || handFull
-  // A gift can leave the hand above its limit; the cards still above it at the
-  // resolution, after the discards the draft orders, go at random.
+  // A gift can leave the hand above its limit; in an action season the cards
+  // still above it at the resolution, after the discards the draft orders, go at
+  // random. Winter has no purge nor discard: the excess waits for spring.
   const overflow = handOverflow(
     specialCount + hand.length,
     handLimit,
@@ -1115,7 +1116,7 @@ function HandSection({
                 {t('orders.nobleDraw')}
               </Button>
             )}
-            {overflow > 0 && (
+            {cardsOnly && overflow > 0 && (
               <span role="status" data-hand-overflow className="w-full text-warning-700">
                 {t('deck.handOverflow', { count: overflow })}
               </span>

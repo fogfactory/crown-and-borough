@@ -322,7 +322,7 @@ func TestGiftsAreSettledAfterTheDraws(t *testing.T) {
 	}
 }
 
-func TestWinterGrantsEmbassyTokensUpToTheCapAndPurgesTheHand(t *testing.T) {
+func TestWinterGrantsEmbassyTokensUpToTheCapAndKeepsTheHand(t *testing.T) {
 	state := winterDeckState()
 	state.Players = append(state.Players, models.Player{ID: "P3", Name: "Three"})
 	state.Territories = append(state.Territories, models.Territory{ID: "CCC", Name: "CCC", Terrain: models.TerrainPlain})
@@ -344,8 +344,8 @@ func TestWinterGrantsEmbassyTokensUpToTheCapAndPurgesTheHand(t *testing.T) {
 			t.Errorf("%s tokens = %d, want %d", playerID, got, want)
 		}
 	}
-	if size := len(resolution.State.SpecialDeck.Hands["P1"]); size != balance.SpecialOrders.HandLimit {
-		t.Fatalf("P1 holds %d cards after the winter purge, want %d", size, balance.SpecialOrders.HandLimit)
+	if size := len(resolution.State.SpecialDeck.Hands["P1"]); size != 4 {
+		t.Fatalf("P1 holds %d cards after the winter, want 4: the winter does not purge", size)
 	}
 }
 

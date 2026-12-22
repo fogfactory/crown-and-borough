@@ -571,8 +571,9 @@ Dans l'ordre d'un tour d'action :
 
 La carte donnée n'est jouable qu'au tour suivant. Le receveur peut se retrouver
 au-dessus de la limite ; il peut jouer ou défausser des cartes avant la
-résolution, sinon la purge aléatoire (2) frappe l'excédent. L'hiver applique la
-même purge (après ses défausses et cartes jouées) mais ne résout aucun don.
+résolution, sinon la purge aléatoire (2) frappe l'excédent. L'hiver ne
+connaît ni défausse ni purge et ne résout aucun don : l'excédent attend le
+premier tour d'action suivant.
 
 ### Rapports
 
