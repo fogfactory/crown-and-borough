@@ -100,6 +100,35 @@ export function singleCanceledRegionSeeds(
   return regions
 }
 
+/**
+ * Calamities still to suffer: the active effects that are calamities, minus
+ * those the drafted cards clear.
+ */
+function liveCalamities(
+  activeRegionEffects: ActiveRegionEffect[] | undefined,
+  canceledCalamityRegions: Set<string>,
+): ActiveRegionEffect[] {
+  return (activeRegionEffects ?? []).filter(
+    (effect) =>
+      Object.hasOwn(CALAMITY_ICONS, effect.kind) &&
+      !canceledCalamityRegions.has(`${effect.kind}-${effect.regionSeed}`),
+  )
+}
+
+/** Regions under a calamity, once each however many calamities strike them. */
+export function calamityVeilRegions(
+  activeRegionEffects: ActiveRegionEffect[] | undefined,
+  regions: Region[] | undefined,
+  canceledCalamityRegions: Set<string>,
+): Region[] {
+  const seeds = new Set(
+    liveCalamities(activeRegionEffects, canceledCalamityRegions).map(
+      (effect) => effect.regionSeed,
+    ),
+  )
+  return (regions ?? []).filter((region) => seeds.has(region.seed))
+}
+
 /** Calamity glyphs scattered over every territory of each afflicted region. */
 export function calamityIconItems(
   activeRegionEffects: ActiveRegionEffect[] | undefined,
@@ -113,14 +142,8 @@ export function calamityIconItems(
     territories.map((territory) => [territory.id, territory]),
   )
   const items: CalamityIcon[] = []
-  for (const effect of activeRegionEffects ?? []) {
-    if (canceledCalamityRegions.has(`${effect.kind}-${effect.regionSeed}`)) {
-      continue
-    }
+  for (const effect of liveCalamities(activeRegionEffects, canceledCalamityRegions)) {
     const style = CALAMITY_ICONS[effect.kind as keyof typeof CALAMITY_ICONS]
-    if (!style) {
-      continue
-    }
     const region = regionsBySeed.get(effect.regionSeed)
     if (!region) {
       continue

@@ -19,6 +19,7 @@ import { HeraldryDefs, armyBearerFoot } from '@/components/MapHeraldry'
 import { EngravedTerrainLayer, snowPatternVariant } from '@/components/MapDecorations'
 import {
   CalamityIconLayer,
+  CalamityVeilLayer,
   CardIconLayer,
   ImpassableBorderChain,
   LakeLayer,
@@ -249,7 +250,7 @@ export function MapViewer({
     regionHoleTesters,
     bandMargin,
   } = useRegionLayout(map, showRegions, mapWidth, mapHeight)
-  const { calamityIcons, cardIcons } = useRegionEffectIcons({
+  const { calamityIcons, calamityRegions, cardIcons } = useRegionEffectIcons({
     map,
     state,
     specialOrders,
@@ -675,6 +676,13 @@ export function MapViewer({
                 ))}
               </g>
             )}
+            <CalamityVeilLayer
+              regions={calamityRegions}
+              territories={map.territories}
+              width={mapWidth}
+              height={mapHeight}
+              annotationScale={annotationScale}
+            />
             {showTerritoryColors && (
               <TerritoryColorLayer
                 territories={map.territories}
