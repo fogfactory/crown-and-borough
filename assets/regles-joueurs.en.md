@@ -230,9 +230,9 @@ form a **chain**, or order sheet, written in advance: one line per order, in
 the form `POSITION SYMBOL [targets]` (where the army is, what it does, toward
 where).
 
-![Two chains being written, an attack and a maneuver, and their arrows on the map](/rules/en/chain.webp)
+![Two chains being written, an attack and a maneuver, and their marks on the map](/rules/en/chain.webp)
 
-*Two chains being written: an attack (`A` arrows) and a maneuver (`M` arrows), drawn on the map.*
+*Two chains being written: an attack (a line of swords towards the attacked army) and a maneuver (a trail of footprints), drawn on the map.*
 
 The army applies **one line per season**, in order. Each line starts from the
 position the army must be in at that moment. As soon as a line becomes invalid
@@ -1681,7 +1681,8 @@ repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
   not arrive stays with the troops on the origin; if no troop stays, it
   follows the group that carries the chain (otherwise the last group to
   arrive): a noble never stays alone on an empty territory.
-- *On the map.* Each group is an arrow marked `M`. Two badges say what
+- *On the map.* Each group is a trail of footprints, replaced by a boat where the
+  route crosses a lake; the expected turn is in a badge. Two marks say what
   travels with it:
   <img src="/icons/intent-nobles.svg" width="22" alt="pawn"> the nobles that go with this group (their code is written beside it, `*` for "all the remaining ones") and
   <img src="/icons/intent-chain.svg" width="22" alt="sheet"> the chain's order sheet, which follows the group of the last listed destination.

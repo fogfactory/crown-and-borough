@@ -102,7 +102,7 @@ describe('knownOrdersText', () => {
       'BRU',
     )
     // MAR's draft does not involve BRU; JEA's does. GUY's known chain is loaded too.
-    expect(text).toBe('JEA\nROS A BRU\n\nGUY\nBRU A ROS')
+    expect(text).toBe('ROS A BRU\n\nBRU A ROS')
   })
 
   it('falls back on the submitted chain and drops the header', () => {
@@ -118,7 +118,24 @@ describe('knownOrdersText', () => {
       },
       'ROS',
     )
-    expect(text.startsWith('JEA\nROS A BRU')).toBe(true)
+    expect(text.startsWith('ROS A BRU')).toBe(true)
+    expect(text).not.toContain('JEA')
+  })
+
+  it('ignores a submission of an earlier turn', () => {
+    const text = knownOrdersText(
+      {
+        ...known,
+        submission: {
+          turn: 2,
+          season: 'spring',
+          status: 'pending',
+          chains: [{ noble: 'JEA', text: 'JEA\nROS A CHA' }],
+        },
+      },
+      'ROS',
+    )
+    expect(text).not.toContain('ROS A CHA')
   })
 
   it('lets an emptied draft hide the submitted chain', () => {

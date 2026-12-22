@@ -7,20 +7,15 @@ import {
   WINTER_SNOW_TILE,
   WINTER_SNOW_VARIANT_ROTATIONS,
 } from '@/components/MapDecorations'
+import { IntentGlyphDefs } from '@/components/MapIntentGlyphs'
 import { pointsToPath } from '@/lib/map-svg-geometry'
 import type { Terrain, Territory } from '@/types'
 import { INTENT_OUTLINE_COLOR, MAP_INK, SNOW_STROKE } from '@/lib/map-palette'
 
-/** Arrowhead markers of the intentions overlay: id and size (in stroke widths). */
-const ARROW_MARKERS: ReadonlyArray<readonly [string, number]> = [
-  ['intent-arrow', 4],
-  ['intent-affluent-arrow', 6],
-]
-
 /**
  * Shared SVG definitions referenced by the map layers: per-territory clip
  * paths, the supply hatch, engraved terrain and border symbols, snow
- * patterns, the region frame clip and the intention arrow/circle markers.
+ * patterns, the region frame clip and the loop arrow marker and the intention glyphs.
  */
 export function MapSvgDefs({
   territories,
@@ -100,62 +95,24 @@ export function MapSvgDefs({
       <clipPath id="region-frame-clip">
         <rect x={-bandMarginX} y={-bandMarginY} width={viewWidth} height={viewHeight} />
       </clipPath>
-      {ARROW_MARKERS.map(([id, size]) => (
-        <marker
-          key={id}
-          id={id}
-          viewBox="0 0 10 10"
-          refX="8.5"
-          refY="5"
-          markerWidth={size}
-          markerHeight={size}
-          orient="auto"
-        >
-          <path
-            d="M1 0 L9 5 L1 10 Z"
-            fill={intentionsColor}
-            stroke={INTENT_OUTLINE_COLOR}
-            strokeWidth="1.2"
-            strokeLinejoin="round"
-          />
-        </marker>
-      ))}
       <marker
-        id="intent-circle-outline"
+        id="intent-arrow"
         viewBox="0 0 10 10"
-        refX="5"
+        refX="8.5"
         refY="5"
-        markerWidth="4"
-        markerHeight="4"
+        markerWidth={4}
+        markerHeight={4}
         orient="auto"
       >
-        <circle
-          cx="5"
-          cy="5"
-          r="3.8"
-          fill="none"
+        <path
+          d="M1 0 L9 5 L1 10 Z"
+          fill={intentionsColor}
           stroke={INTENT_OUTLINE_COLOR}
-          strokeWidth="2.8"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
         />
       </marker>
-      <marker
-        id="intent-circle"
-        viewBox="0 0 10 10"
-        refX="5"
-        refY="5"
-        markerWidth="3.4"
-        markerHeight="3.4"
-        orient="auto"
-      >
-        <circle
-          cx="5"
-          cy="5"
-          r="3.8"
-          fill="none"
-          stroke={intentionsColor}
-          strokeWidth="2"
-        />
-      </marker>
+      <IntentGlyphDefs />
     </defs>
   )
 }

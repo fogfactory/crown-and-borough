@@ -68,8 +68,9 @@ function mentions(text: string, territoryId: string): boolean {
  * Chain text, in the usual format, of every order the viewer knows to be
  * active this turn that involves `territoryId`: the viewer's own drafts (else
  * their submitted chains) and the chains of other houses the state shows them
- * (a hostage noble's). Each chain starts with its noble's code; chains are
- * separated by a blank line.
+ * (a hostage noble's). A chain is its orders alone, with no noble's code: the
+ * army on the origin of its first order carries it. Chains are separated by a
+ * blank line.
  */
 export function knownOrdersText(known: KnownOrders, territoryId: string): string {
   const { state, chainDrafts, submission, player } = known
@@ -79,7 +80,9 @@ export function knownOrdersText(known: KnownOrders, territoryId: string): string
     nobleAt(code)?.location === territoryId || mentions(body, territoryId)
 
   const own = new Map<string, string>()
-  for (const chain of submission?.chains ?? []) {
+  // A submission of an earlier turn says nothing about this one.
+  const current = submission && submission.turn === state.turn ? submission : null
+  for (const chain of current?.chains ?? []) {
     own.set(chain.noble, stripNobleHeader(chain.noble, chain.text))
   }
   for (const [code, draft] of Object.entries(chainDrafts)) {
@@ -89,7 +92,7 @@ export function knownOrdersText(known: KnownOrders, territoryId: string): string
   for (const [code, body] of own) {
     const noble = nobleAt(code)
     if (noble?.owner !== player || body.trim() === '' || !involves(code, body)) continue
-    blocks.push(`${code}\n${body}`)
+    blocks.push(body)
   }
 
   for (const territory of state.territories) {
@@ -100,7 +103,7 @@ export function knownOrdersText(known: KnownOrders, territoryId: string): string
     if (orders.length === 0) continue
     const body = orders.map((order) => formatOrderLabel(order)).join('\n')
     if (involves(chain.noble, body) || territory.id === territoryId) {
-      blocks.push(`${chain.noble}\n${body}`)
+      blocks.push(body)
     }
   }
   return blocks.join('\n\n')
