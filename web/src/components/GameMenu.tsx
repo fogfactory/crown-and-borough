@@ -12,6 +12,7 @@ import {
   type DiscordSettingsProps,
 } from '@/components/DiscordSettings'
 import { ViewAsControls, type ViewAsControlsProps } from '@/components/ViewAsControls'
+import { DiscordLink } from '@/components/DiscordLink'
 import { GithubLink } from '@/components/GithubLink'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { VersionBadge } from '@/components/VersionBadge'
@@ -292,6 +293,7 @@ export function GameMenu({
             )}
             <div className="flex items-center justify-between gap-2">
               <VersionBadge />
+              <DiscordLink />
               <GithubLink />
             </div>
           </Popover.Content>

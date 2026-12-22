@@ -23,6 +23,7 @@ import { HomePage } from '@/online/HomePage'
 import { JoinPage } from '@/online/JoinPage'
 import { InfoPage, type InfoPageKind } from '@/components/InfoPage'
 import { BugReportButton } from '@/components/BugReportDialog'
+import { DiscordLink } from '@/components/DiscordLink'
 import { GithubLink } from '@/components/GithubLink'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { VersionBadge } from '@/components/VersionBadge'
@@ -107,6 +108,7 @@ function OnlineHeader() {
           )}
           <LanguageSwitcher />
           {signedIn && <BugReportButton />}
+          <DiscordLink />
           <GithubLink />
           {signedIn && (
             <Button

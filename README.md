@@ -21,6 +21,14 @@ variables empty, even when `web/.env.local` is configured for the emulator
 flow. `make run-online` and `make compose-up` deliberately use those public
 variables instead.
 
+## Community
+
+The app shows a Discord icon (game menu, online header) and a link on the
+sign-in page when `VITE_DISCORD_INVITE_URL` is set to an HTTPS invitation. In
+production it is the GitHub Actions variable of the same name, passed to the
+frontend build by the deploy workflow; locally, put it in `web/.env.local`.
+Without it, no Discord link is shown. See `docs/deploy-cloudrun.md`.
+
 ## Git Workflow
 
 The repository uses two long-lived branches:

@@ -13,13 +13,15 @@ ARG VITE_FIREBASE_APP_ID
 ARG VITE_FIREBASE_FIRESTORE_EMULATOR_HOST
 ARG APP_VERSION=dev
 ARG VITE_APP_VERSION
+ARG VITE_DISCORD_INVITE_URL
 # BuildKit does not key its cache on secret contents: callers pass a digest of
 # the secrets here so that changing one rebuilds the bundle.
 ARG FIREBASE_CONFIG_DIGEST=
 
 ENV VITE_FIREBASE_PROJECT_ID="$VITE_FIREBASE_PROJECT_ID" \
     VITE_FIREBASE_APP_ID="$VITE_FIREBASE_APP_ID" \
-    VITE_FIREBASE_FIRESTORE_EMULATOR_HOST="$VITE_FIREBASE_FIRESTORE_EMULATOR_HOST"
+    VITE_FIREBASE_FIRESTORE_EMULATOR_HOST="$VITE_FIREBASE_FIRESTORE_EMULATOR_HOST" \
+    VITE_DISCORD_INVITE_URL="$VITE_DISCORD_INVITE_URL"
 
 # The three values Docker's secret lint flags (API key, auth domain, auth
 # emulator host) come in as BuildKit secrets, not ARG/ENV, so that check stays
