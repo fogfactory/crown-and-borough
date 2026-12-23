@@ -1847,7 +1847,10 @@ export interface TurnReport {
 
 /** Event types of a gift entry of the report. */
 export type GiftEventType =
-  'card_given' | 'card_received' | 'card_gift_rejected' | 'hand_overflow_discard'
+  | 'card_given'
+  | 'card_received'
+  | 'card_gift_rejected'
+  | 'hand_overflow_discard'
 
 /**
  * What happened to a card of a hand outside the plays. `player` is the house

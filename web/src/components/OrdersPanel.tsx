@@ -112,7 +112,12 @@ interface OrdersPanelProps {
 }
 
 // Dignities a married lady cannot receive (the others suit a married lady).
-const MARRIAGE_EXCLUDED_DIGNITIES: Dignity[] = ['d_arc', 'abbess', 'herbalist', 'd_eon']
+const MARRIAGE_EXCLUDED_DIGNITIES: Dignity[] = [
+  'd_arc',
+  'abbess',
+  'herbalist',
+  'd_eon',
+]
 
 // A lady dignity needs a lady; the bastard is open to any noble.
 // Dignities only their owner knows (the others see a lady without them).
@@ -280,13 +285,7 @@ export function PreviewErrors({
  * written (`warning`), will be rejected by the engine (`error`), or only call
  * for attention (`note`). The reason of a winter line is worded here.
  */
-export function PreviewWarnings({
-  warnings,
-  label,
-}: {
-  warnings: DraftError[]
-  label: string
-}) {
+export function PreviewWarnings({ warnings, label }: { warnings: DraftError[]; label: string }) {
   const { t } = useLanguage()
   if (warnings.length === 0) return null
 

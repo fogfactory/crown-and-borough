@@ -1,26 +1,11 @@
-import type { ReactNode } from 'react'
-
 import { HelpPopover } from '@/components/HelpPopover'
 import { NobleRef, TerritoryRef, useMapLinks } from '@/components/MapLinks'
 import type { RulesSection } from '@/components/RulesPanel'
 import { Fold } from '@/components/Fold'
+import { joinNodes } from '@/lib/rich-text'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey } from '@/i18n/messages'
 import type { TroopCapBreakdown, TroopCapMarkedArmy } from '@/types'
-
-/** A list of references separated by commas. */
-function Joined({ items }: { items: ReactNode[] }) {
-  return (
-    <>
-      {items.map((item, index) => (
-        <span key={index}>
-          {index > 0 && ', '}
-          {item}
-        </span>
-      ))}
-    </>
-  )
-}
 
 function Distance({ steps }: { steps: number | null }) {
   return <>{steps === null ? '∞' : steps}</>
@@ -76,25 +61,25 @@ export function TroopCapCard({
             {breakdown.nobles.length > 0 && (
               <>
                 {' '}
-                <Joined
-                  items={breakdown.nobles.map((noble) => (
+                {joinNodes(
+                  breakdown.nobles.map((noble) => (
                     <span key={noble.code}>
                       <NobleRef code={noble.code} />
                       {noble.status === 'hostage' && ` ${t('troopCap.hostage')}`}
                     </span>
-                  ))}
-                />
+                  )),
+                  ', ',
+                )}
               </>
             )}
           </li>
           {excluded.length > 0 && (
             <li data-troop-cap-term="excluded">
               {t('troopCap.excluded')}{' '}
-              <Joined
-                items={excluded.map((code) => (
-                  <NobleRef key={code} code={code} />
-                ))}
-              />
+              {joinNodes(
+                excluded.map((code) => <NobleRef key={code} code={code} />),
+                ', ',
+              )}
             </li>
           )}
           <li data-troop-cap-term="territories">
@@ -106,11 +91,10 @@ export function TroopCapCard({
             {breakdown.territories.length > 0 && (
               <>
                 {' '}
-                <Joined
-                  items={breakdown.territories.map((id) => (
-                    <TerritoryRef key={id} id={id} />
-                  ))}
-                />
+                {joinNodes(
+                  breakdown.territories.map((id) => <TerritoryRef key={id} id={id} />),
+                  ', ',
+                )}
               </>
             )}
           </li>
