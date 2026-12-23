@@ -18,6 +18,12 @@ describe('draftedLines', () => {
     ])
   })
 
+  it('marks the extra copy of a line the server holds once', () => {
+    expect([...draftedLines('R T BCH\nR T BCH\nR T BCH', 'R T BCH\nR T BCH')]).toEqual([
+      3,
+    ])
+  })
+
   it('marks nothing without a saved sheet to compare with', () => {
     expect(draftedLines('C C SVT', undefined).size).toBe(0)
   })
