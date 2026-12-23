@@ -48,6 +48,11 @@ type TroopCapPreview struct {
 	Vanish int
 	// Marked is the troops that would vanish, by territory of their army.
 	Marked map[models.TerritoryID]int
+	// Breakdown is the cap term by term, once the sheet has run.
+	Breakdown TroopCapBreakdown
+	// Armies are the armies the end of winter would demobilize, in the order of
+	// the list frozen at the opening of winter.
+	Armies []TroopCapMarkedArmy
 }
 
 // ChainPreview is the parsed content of one submitted chain.
@@ -349,16 +354,22 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 		}
 	}
 	preview.TroopCap = &TroopCapPreview{
-		Cap:    TroopCap(resolution.State, balance.TroopCap, playerID),
-		Total:  troopTotal(resolution.State, playerID) + vanish,
-		Vanish: vanish,
-		Marked: marked,
+		Cap:       TroopCap(resolution.State, balance.TroopCap, playerID),
+		Total:     troopTotal(resolution.State, playerID) + vanish,
+		Vanish:    vanish,
+		Marked:    marked,
+		Breakdown: TroopCapBreakdownOf(resolution.State, balance.TroopCap, playerID),
+		Armies:    []TroopCapMarkedArmy{},
 	}
 	outcomes := firstOutcomes(events)
 	cost.Conserved = playerStock(resolution.State, playerID)
 	cost.Stocks = winterStockOutcomes(game, resolution.WinterTrace, playerID)
 	cost.Divisor = balance.WinterStockDivisor
 	startCtx := newResolutionContext(cloneGameState(game), balance)
+	if vanish > 0 {
+		// Ranking the armies walks the supply graph: only when troops vanish.
+		preview.TroopCap.Armies = troopCapMarkedArmies(startCtx, playerID, events)
+	}
 	gridEntry := startCtx.winterGridEntryOf(playerID)
 	// carried is, per grid of the player, what the lines of the sheet spend or
 	// give from its stocks.

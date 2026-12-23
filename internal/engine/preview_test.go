@@ -317,3 +317,23 @@ func TestPreviewSpecialCardsCountsTheDiscardsOfTheSheet(t *testing.T) {
 		t.Errorf("T N after a discard = %+v, want it applied", entries)
 	}
 }
+
+func TestPreviewOrdersExplainsTheTroopCap(t *testing.T) {
+	game := previewTestGame(t, "preview-troop-cap")
+	game.Turn = 4
+	game.Season = models.SeasonForTurn(game.Turn)
+	balance := testBalance()
+	preview, err := PreviewOrders(game, balance, "P1", OrdersInput{Winter: []WinterSubmission{{Player: "P1"}}})
+	if err != nil {
+		t.Fatalf("PreviewOrders: %v", err)
+	}
+	if preview.TroopCap == nil {
+		t.Fatal("no troop cap preview in winter")
+	}
+	if preview.TroopCap.Breakdown.Total != preview.TroopCap.Cap {
+		t.Errorf("breakdown total = %d, want the cap %d", preview.TroopCap.Breakdown.Total, preview.TroopCap.Cap)
+	}
+	if got := len(preview.TroopCap.Armies); got > 0 && preview.TroopCap.Vanish == 0 {
+		t.Errorf("%d marked armies for no vanishing troop", got)
+	}
+}

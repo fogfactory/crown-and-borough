@@ -95,9 +95,9 @@ recrutement est alors bloqué et l'hiver sert de délai de réajustement :
 3. **Fin de l'hiver**, après les procès et les morts de la saison : l'excès est
    recalculé, et autant de troupes disparaissent, sans passage en neutre, selon
    la liste ordonnée **figée à l'ouverture de l'hiver**. Prendre un préfixe de
-   cette liste revient à lever les dernières marquées d'abord ; construire un
-   dépôt ou fonder un fief pendant l'hiver ne change donc pas quelles troupes
-   disparaissent.
+   cette liste revient à épargner les dernières marquées d'abord : construire un
+   dépôt ne change pas l'ordre, et fonder un fief ou relever le plafond
+   raccourcit le préfixe sans jamais le réordonner.
 
 Un plafond qui baisse pendant l'hiver (noble mis au cachot, mort) n'a pas de
 marque de début d'hiver : seul le recalcul de fin d'hiver en tient compte.
@@ -151,8 +151,24 @@ Une armée sans noble dont toutes les troupes disparaissent est supprimée.
 - Compteur `troupes / plafond` dans la barre de trésorerie (saisons d'action) et
   sur la feuille d'hiver, où il suit la saisie (recrutements, licenciements,
   relèvements du plafond) et indique les troupes qui disparaîtraient.
-- Bloc repliable de la feuille d'hiver listant les armées qui seraient
-  démobilisées (territoire et nombre de troupes).
+- Carte repliable sous le compteur de la feuille d'hiver (fermée au départ,
+  bouton « ? » vers la règle), alimentée par l'aperçu d'ordres (`troopCap` :
+  `breakdown` et `armies`, calculés sur l'état simulé après la feuille) :
+  - le **calcul du plafond** terme à terme, dont le total est le plafond du
+    compteur : nobles comptés (libres et otages, `per_noble` chacun) et nobles
+    au cachot non comptés, territoires ancrés (`per_territory` chacun), bonus de
+    rang de chaque fief (fief et titre), gardes du roi, de la reine (ou de la
+    régente) et du pape (noble porteur et montant) ;
+  - la **liste ordonnée des armées démobilisées**, dans l'ordre de la liste
+    figée à l'ouverture de l'hiver : territoire, troupes marquées sur la taille
+    de l'armée, commandée par un noble ou non, distances à la grille, à la
+    capitale du fief et à la capitale de la maison (`∞` quand rien n'atteint
+    l'armée), armée marquée en partie ; une armée levée pendant l'hiver (absente de la liste figée,
+    classée en dernier) est signalée comme telle, sans distances ; un état vide explicite quand aucune
+    troupe ne dépasse ; survoler une armée l'éclaire sur la carte ;
+  - un rappel de l'ordre figé de la liste et des leviers (`D T`, fondation ou annexion,
+    rang, carte de noble, dignité).
+  Territoires et nobles s'écrivent « libellé puis code ».
 - Badge « −n » sur les armées marquées, sur la carte : pendant la saisie il
   reflète ce que la feuille en cours démobiliserait encore (un `D T` ailleurs ou
   un relèvement du plafond le fait baisser). Les recrutements et licenciements

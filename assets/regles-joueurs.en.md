@@ -638,7 +638,8 @@ The number of troops a house can keep is capped. The cap is the sum of:
 
 A troop beyond the cap cannot be recruited. Troops exceeding it when winter opens
 vanish at its end, unless the house raises the cap or dismisses troops itself
-(`D T XXX`).
+(`D T XXX`). Under the counter of the winter sheet, a foldable block details how
+the cap is computed and lists the armies that would vanish, in order.
 
 ![The winter sheet and the map facing an exceeded troop cap](/rules/en/troop-cap.webp)
 

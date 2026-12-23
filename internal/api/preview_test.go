@@ -9,6 +9,7 @@ import (
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/engine"
+	"github.com/fogfactory/crown-and-borough/internal/i18n"
 	"github.com/fogfactory/crown-and-borough/internal/models"
 	"github.com/fogfactory/crown-and-borough/internal/store"
 )
@@ -169,5 +170,35 @@ func TestWinterCostViewServesTheGridsAndTheirIndexes(t *testing.T) {
 	}
 	if len(got.Grids) != 2 || !got.Grids[0].Capital || got.Grids[1].Capital || len(got.Grids[0].Lines) != 1 {
 		t.Errorf("grids = %+v, want the capital grid first with its line", got.Grids)
+	}
+}
+
+func TestOrdersPreviewViewExplainsTheTroopCapInWinter(t *testing.T) {
+	handler, gameStore := newPreviewTestHandler(t)
+	game := createGameHTTP(t, handler, "P1", `{"name":"Cap","seed":"preview-cap-api","players":["One","Two"]}`)
+	snapshot, err := gameStore.State(context.Background(), store.Actor{ID: "P1", Development: true}, game.ID)
+	if err != nil {
+		t.Fatalf("load state: %v", err)
+	}
+	state := snapshot.State
+	state.Turn = 4
+	state.Season = models.SeasonForTurn(state.Turn)
+	balance, err := assetgen.LoadBalance("../../assets")
+	if err != nil {
+		t.Fatalf("load balance: %v", err)
+	}
+	view, err := previewView(state, balance, "P1", engine.OrdersInput{Winter: []engine.WinterSubmission{{Player: "P1"}}}, i18n.French)
+	if err != nil {
+		t.Fatalf("previewView: %v", err)
+	}
+	if view.TroopCap == nil || view.TroopCap.Breakdown.Total != view.TroopCap.Cap || len(view.TroopCap.Breakdown.Nobles) == 0 {
+		t.Fatalf("troop cap = %+v, want a breakdown that sums to the cap", view.TroopCap)
+	}
+	body, err := json.Marshal(view)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if !strings.Contains(string(body), `"breakdown":{"nobles":[`) || !strings.Contains(string(body), `"armies":[`) {
+		t.Errorf("body = %s, want the breakdown and a non-null armies list", body)
 	}
 }
