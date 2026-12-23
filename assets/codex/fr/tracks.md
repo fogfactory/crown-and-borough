@@ -10,6 +10,9 @@ steps:
   - { deck: orders-chain, mode: skim }
   - { deck: move-and-take, mode: skim }
   - { deck: combat-support, mode: skim }
+  - { deck: army-cost, mode: skim }
+  - { deck: supply-grid, mode: skim }
+  - { deck: famine, mode: skim }
 done_when: Tu sais ce qui change par rapport à Diplomacy et tu peux écrire une chaîne.
 ---
 kind: track
@@ -23,6 +26,9 @@ steps:
   - { deck: orders-chain, mode: full }
   - { deck: move-and-take, mode: full }
   - { deck: combat-support, mode: full }
+  - { deck: army-cost, mode: skim }
+  - { deck: supply-grid, mode: skim }
+  - { deck: famine, mode: skim }
 done_when: Tu sais écrire des ordres, prévoir un combat et lire ton rapport.
 ---
 kind: track
@@ -37,6 +43,10 @@ steps:
   - { deck: move-and-take, mode: full }
   - { deck: reading-the-report, mode: full }
   - { deck: combat-support, mode: full }
+  - { deck: army-cost, mode: full }
+  - { deck: supply-grid, mode: full }
+  - { deck: famine, mode: full }
+  - { deck: income-production, mode: full }
 done_when: Tu sais ce qui rapporte des points, comment écrire et sceller des ordres, et lire un rapport.
 ---
 kind: track
@@ -47,4 +57,6 @@ steps:
   - { deck: orders-chain, mode: skim }
   - { deck: move-and-take, mode: skim }
   - { deck: combat-support, mode: skim }
+  - { deck: supply-grid, mode: skim }
+  - { deck: famine, mode: skim }
 done_when: Tu connais les cas limites des chaînes, des manœuvres et des soutiens.

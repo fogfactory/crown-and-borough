@@ -482,6 +482,8 @@ Un noble peut envoyer des ordres à n'importe quelle armée de son joueur
 
 ## 4. Nourrir ses armées
 
+<a id="rules-army-cost"></a>
+
 ### Le coût d'une armée
 
 Le ravitaillement est calculé **à la fin de chaque saison d'action**, jamais
@@ -526,6 +528,8 @@ rédigés, en tenant compte de la calamité annoncée et des cartes bonus déjà
 écrites, mais ne prévoit ni les cartes à venir ni un transfert ou une manœuvre
 de dernière minute. Elle n'est jamais affichée en hiver.
 
+<a id="rules-income"></a>
+
 ### Revenus et production
 
 - **Rente seigneuriale** (territoires de fief) :
@@ -564,6 +568,8 @@ de dernière minute. Elle n'est jamais affichée en hiver.
     proche, sinon au château le plus proche (hors ruines, à moins de
     {{supply_range}} cases, de même allégeance : au même joueur, ou neutre pour
     un moulin neutre), sinon gardés sur place. La dîme les détourne.
+
+<a id="rules-famine"></a>
 
 ### La famine
 

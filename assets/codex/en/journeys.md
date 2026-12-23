@@ -14,3 +14,11 @@ goal: Predict the outcome of an action season by comparing strengths square by s
 audience: both
 decks: [combat-support]
 done_when: You can tell who enters a square, which supports count and which are cut.
+---
+kind: journey
+id: feeding-armies
+title: Feeding your armies
+goal: Understand why a big army is a trap, where its food comes from and how to avoid famine.
+audience: both
+decks: [army-cost, supply-grid, famine, income-production]
+done_when: You can work out an army's need, spot its supply grid and react before famine.

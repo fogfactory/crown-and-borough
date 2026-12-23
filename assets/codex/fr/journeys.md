@@ -14,3 +14,11 @@ goal: Prévoir l'issue d'une saison d'action en comparant des forces case par ca
 audience: both
 decks: [combat-support]
 done_when: Tu sais dire qui entre sur une case, quels soutiens comptent et lesquels sont coupés.
+---
+kind: journey
+id: feeding-armies
+title: Nourrir ses armées
+goal: Comprendre pourquoi une grosse armée est un piège, d'où vient sa nourriture et comment éviter la famine.
+audience: both
+decks: [army-cost, supply-grid, famine, income-production]
+done_when: Tu sais calculer le besoin d'une armée, repérer sa grille de ravitaillement et réagir avant la famine.

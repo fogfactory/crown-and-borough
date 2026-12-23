@@ -149,7 +149,7 @@ func TestCodexHandlerServesTracks(t *testing.T) {
 	if code := getCodex(t, handler, "/api/codex/tracks/veteran?lang=en", &track); code != http.StatusOK {
 		t.Fatalf("GET track = %d", code)
 	}
-	if track.Title != "Veteran player" || len(track.DeckList) != 3 || track.DeckList[0].Mode != assetgen.CodexModeSkim {
+	if track.Title != "Veteran player" || len(track.DeckList) != 5 || track.DeckList[0].Mode != assetgen.CodexModeSkim {
 		t.Errorf("track = %+v", track)
 	}
 	if code := getCodex(t, handler, "/api/codex/tracks/ghost", nil); code != http.StatusNotFound {

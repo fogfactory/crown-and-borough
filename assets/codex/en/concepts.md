@@ -174,3 +174,35 @@ aliases: [hostages]
 definition: A noble captured by another player's army; their titles earn influence for their jailer as long as they are not put in the dungeon.
 cites: [rules-victory]
 see: [goal-and-influence]
+---
+kind: concept
+id: ration
+name: Ration
+aliases: [rations, supply]
+definition: The food an army needs at the end of each action season; one troop needs one, and each extra troop doubles the need.
+cites: [rules-army-cost]
+see: [army-cost]
+---
+kind: concept
+id: troop-cap
+name: Troop cap
+aliases: [cap, demobilization]
+definition: The maximum number of troops a house can maintain; beyond it nothing is recruited and the extra troops disappear at the end of winter.
+cites: [rules-troop-cap]
+see: [army-cost]
+---
+kind: concept
+id: supply-grid
+name: Supply grid
+aliases: [grid, supply point, range]
+definition: The network linking a player's supply points within range of each other; an army draws its stocks from it, as long as no enemy army cuts the link.
+cites: [rules-supply-network]
+see: [supply-grid]
+---
+kind: concept
+id: famine
+name: Famine
+aliases: [starving, starving army]
+definition: "The state of an army short of rations: it defends at reduced strength, can neither attack nor support, and loses troops if the hunger lasts."
+cites: [rules-famine]
+see: [famine]

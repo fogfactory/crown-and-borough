@@ -465,6 +465,8 @@ one who accompanies it gives the bonus.
 
 ## 4. Feeding your armies
 
+<a id="rules-army-cost"></a>
+
 ### The cost of an army
 
 Supply is computed **at the end of every action season**, never in winter.
@@ -506,6 +508,8 @@ end-of-turn supply with the orders as currently drafted, taking into account
 the announced calamity and the bonus cards already written, but not cards yet
 to come nor a last-minute transfer or maneuver. It is never shown in winter.
 
+<a id="rules-income"></a>
+
 ### Income and production
 
 - **Seigneurial rent** (fief territories):
@@ -541,6 +545,8 @@ to come nor a last-minute transfer or maneuver. It is never shown in winter.
     otherwise the nearest castle (ruins excluded, within {{supply_range}}
     territories, of the same allegiance: the same player, or neutral for a
     neutral mill), otherwise kept in place. The tithe diverts it.
+
+<a id="rules-famine"></a>
 
 ### Famine
 

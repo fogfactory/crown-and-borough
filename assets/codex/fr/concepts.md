@@ -174,3 +174,35 @@ aliases: [otages]
 definition: Noble capturé par l'armée d'un autre joueur ; ses titres rapportent de l'influence à son geôlier tant qu'il n'est pas mis au cachot.
 cites: [rules-victory]
 see: [goal-and-influence]
+---
+kind: concept
+id: ration
+name: Ration
+aliases: [rations, ravitaillement]
+definition: Nourriture que demande une armée à la fin de chaque saison d'action ; une troupe seule en demande une, et chaque troupe de plus double le besoin.
+cites: [rules-army-cost]
+see: [army-cost]
+---
+kind: concept
+id: troop-cap
+name: Plafond de troupes
+aliases: [plafond, démobilisation]
+definition: Nombre maximal de troupes qu'une maison peut entretenir ; au-delà, on ne recrute pas et les troupes en trop disparaissent à la fin de l'hiver.
+cites: [rules-troop-cap]
+see: [army-cost]
+---
+kind: concept
+id: supply-grid
+name: Grille de ravitaillement
+aliases: [grille, point de ravitaillement, portée]
+definition: Réseau qui relie les points de ravitaillement d'un joueur à portée les uns des autres ; une armée y puise les stocks, tant qu'aucune armée adverse ne coupe la liaison.
+cites: [rules-supply-network]
+see: [supply-grid]
+---
+kind: concept
+id: famine
+name: Famine
+aliases: [affamée, armée affamée]
+definition: "État d'une armée qui manque de rations : elle se défend à force réduite, ne peut ni attaquer ni soutenir, et perd des troupes si la faim dure."
+cites: [rules-famine]
+see: [famine]
