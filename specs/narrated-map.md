@@ -441,12 +441,27 @@ JSON-RPC écrit à la main. La dépendance est acceptée pour suivre l'évolutio
 protocole ; elle reste confinée à un seul paquet (`internal/mcp`) qui
 n'importe que l'index du codex, pour que le reste du serveur n'en dépende pas.
 
+**Objectif.** Donner aux agents IA le même accès au codex que les humains, pour
+qu'ils apprennent et vérifient les règles **à la demande** plutôt que de les
+recevoir toutes dans leur prompt :
+
+- chercher un terme, un cas limite ou un exemple d'ordre (`search`) ;
+- relire le texte canonique d'un passage des règles joueurs (`get_rule`), pour
+  limiter les erreurs de syntaxe d'ordres ;
+- suivre un parcours adapté à ce que le modèle sait déjà : `get_journey`
+  accepte un profil (`diplomacy`, `fief`, `beginner`, `veteran`) ;
+- retrouver la définition d'un terme (`get_concept`).
+
+Le MCP n'est qu'un second adaptateur, au-dessus du même chargeur que l'API et
+l'interface : lecture seule, aucun accès à une partie, aucun ordre envoyé,
+aucun contenu propre.
+
 **Premier consommateur.** Les bots de la ligue (`cmd/botleague`) parlent à des
 API compatibles OpenAI et non MCP : ils reçoivent aujourd'hui les règles
-entières (`full`) ou un résumé (`compact`) dans le prompt système. Le codex a
-deux usages pour eux :
+entières (`full`) ou un résumé (`compact`) dans le prompt système. Deux voies,
+à trancher avec la ligue :
 
-1. **Injection** : un mode `rules: codex` assemble le parcours « Ton premier
+1. **Injection** : un mode `rules: codex` assemble les parcours « Ton premier
    tour » et « Combats » depuis `LoadCodex` à la place du résumé `compact`.
    Même corpus, sans MCP.
 2. **Outils** : l'orchestrateur expose `search` / `get_rule` comme fonctions du
