@@ -31,3 +31,21 @@ const REACH_OF_ORDER: Record<string, BorderReach> = {
 export function reachOfOrder(verb: string): BorderReach {
   return REACH_OF_ORDER[verb]
 }
+
+/** The order verbs that go to a neighbouring territory, from the most to the least demanding border. */
+const NEIGHBOR_VERBS = ['A', 'S', 'M'] as const
+
+/**
+ * The verbs (A, S, M) of the orders an army can send towards each neighbour of
+ * `territory`, read from the border kinds the engine published. A neighbour no
+ * order reaches (a mountain border) is left out.
+ */
+export function ordersTowardsNeighbors(territory: Territory): Map<string, string[]> {
+  const orders = new Map<string, string[]>()
+  for (const verb of NEIGHBOR_VERBS) {
+    for (const id of neighborsOf(territory, reachOfOrder(verb))) {
+      orders.set(id, [...(orders.get(id) ?? []), verb])
+    }
+  }
+  return orders
+}

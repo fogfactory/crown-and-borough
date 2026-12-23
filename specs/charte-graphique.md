@@ -842,6 +842,13 @@ du bâtiment, et la légende rappelle que R désigne les ressources ; aucun
 
 - **Sélection :** halo `brass-400` de 8 unités à 30 % et trait `brass-700`
   de 2,5 px.
+- **Ordres possibles :** à la sélection d'un territoire qui porte une armée
+  (hors hiver), une pastille de lettres encre `ink-900` sur papier, posée entre
+  ce territoire et chaque voisin, liste les ordres que la frontière laisse
+  passer : `A` attaque, `S` soutien, `M` manœuvre (`ASM` frontière
+  franchissable, `SM` marais, `M` lac) ; une frontière de montagnes n'a pas de
+  pastille. Aucune couleur d'état : la couleur ne distingue que les joueurs.
+  Les lettres se lisent à la sélection, sans survol, donc au tactile.
 - **Ravitaillement :** emprise de la grille du château ou village sélectionné
   (nœuds + `supply_range`, coupures respectées) : teinte du joueur à 14 % sur
   les territoires couverts, cernée d'un seul contour fusionné (filet du joueur
