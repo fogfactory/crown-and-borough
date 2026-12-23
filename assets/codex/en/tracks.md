@@ -70,7 +70,7 @@ done_when: You can write orders, predict a combat and read your report.
 ---
 kind: track
 id: beginner
-title: Beginner
+title: "Beginner: my first turn"
 assumes: No prior knowledge of board or strategy games.
 steps:
   - { deck: wargame-primer, mode: full }
@@ -78,15 +78,22 @@ steps:
   - { deck: seasons-and-sealing, mode: full }
   - { deck: orders-chain, mode: full }
   - { deck: move-and-take, mode: full }
-  - { deck: reading-the-report, mode: full }
   - { deck: combat-support, mode: full }
+  - { deck: army-cost, mode: full }
+  - { deck: supply-grid, mode: full }
+  - { deck: famine, mode: full }
+done_when: You know what earns points, how to write and seal orders, move an army, predict a combat and feed your troops.
+---
+kind: track
+id: beginner-next
+title: "Beginner: going further"
+assumes: "You read “Beginner: my first turn” and played a few seasons."
+steps:
+  - { deck: reading-the-report, mode: full }
   - { deck: retreats, mode: full }
   - { deck: borders, mode: full }
   - { deck: sacrifice, mode: full }
   - { deck: strongholds, mode: full }
-  - { deck: army-cost, mode: full }
-  - { deck: supply-grid, mode: full }
-  - { deck: famine, mode: full }
   - { deck: transfers, mode: full }
   - { deck: income-production, mode: full }
   - { deck: winter-sheet, mode: full }
@@ -103,7 +110,7 @@ steps:
   - { deck: cards, mode: full }
   - { deck: endgame, mode: full }
   - { deck: strategy, mode: full }
-done_when: You know what earns points, how to write and seal orders, and how to read a report.
+done_when: You master winter, nobles, the crown and the Church, and the small rules that win games.
 ---
 kind: track
 id: veteran

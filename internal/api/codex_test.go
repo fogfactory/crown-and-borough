@@ -142,8 +142,8 @@ func TestCodexHandlerServesRulePassages(t *testing.T) {
 func TestCodexHandlerServesTracks(t *testing.T) {
 	handler := newTestCodexHandler(t)
 	var tracks []assetgen.CodexTrack
-	if code := getCodex(t, handler, "/api/codex/tracks", &tracks); code != http.StatusOK || len(tracks) != 4 {
-		t.Fatalf("GET tracks = %d, %d tracks, want 4", code, len(tracks))
+	if code := getCodex(t, handler, "/api/codex/tracks", &tracks); code != http.StatusOK || len(tracks) != 5 {
+		t.Fatalf("GET tracks = %d, %d tracks, want 5", code, len(tracks))
 	}
 	var track assetgen.CodexResolvedTrack
 	if code := getCodex(t, handler, "/api/codex/tracks/veteran?lang=en", &track); code != http.StatusOK {

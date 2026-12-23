@@ -70,7 +70,7 @@ done_when: Tu sais écrire des ordres, prévoir un combat et lire ton rapport.
 ---
 kind: track
 id: beginner
-title: Débutant
+title: "Débutant : mon premier tour"
 assumes: Aucune connaissance préalable des jeux de plateau ou de stratégie.
 steps:
   - { deck: wargame-primer, mode: full }
@@ -78,15 +78,22 @@ steps:
   - { deck: seasons-and-sealing, mode: full }
   - { deck: orders-chain, mode: full }
   - { deck: move-and-take, mode: full }
-  - { deck: reading-the-report, mode: full }
   - { deck: combat-support, mode: full }
+  - { deck: army-cost, mode: full }
+  - { deck: supply-grid, mode: full }
+  - { deck: famine, mode: full }
+done_when: Tu sais ce qui rapporte des points, écrire et sceller des ordres, déplacer une armée, prévoir un combat et nourrir tes troupes.
+---
+kind: track
+id: beginner-next
+title: "Débutant : aller plus loin"
+assumes: "Tu as lu « Débutant : mon premier tour » et joué quelques saisons."
+steps:
+  - { deck: reading-the-report, mode: full }
   - { deck: retreats, mode: full }
   - { deck: borders, mode: full }
   - { deck: sacrifice, mode: full }
   - { deck: strongholds, mode: full }
-  - { deck: army-cost, mode: full }
-  - { deck: supply-grid, mode: full }
-  - { deck: famine, mode: full }
   - { deck: transfers, mode: full }
   - { deck: income-production, mode: full }
   - { deck: winter-sheet, mode: full }
@@ -103,7 +110,7 @@ steps:
   - { deck: cards, mode: full }
   - { deck: endgame, mode: full }
   - { deck: strategy, mode: full }
-done_when: Tu sais ce qui rapporte des points, comment écrire et sceller des ordres, et lire un rapport.
+done_when: Tu maîtrises l’hiver, les nobles, la couronne et l’Église, et les petites règles qui font gagner.
 ---
 kind: track
 id: veteran

@@ -123,27 +123,20 @@ complet) :
 | Id | Titre | Decks | Slides |
 |---|---|---|---:|
 | `first-turn` | Ton premier tour | `goal-and-influence`, `seasons-and-sealing`, `orders-chain`, `move-and-take`, `reading-the-report` | 25 |
-| `support-and-standoffs` | Combats, soutiens et statu quo | `combat-support`, `retreats` | 11 |
-| `feeding-armies` | Nourrir ses armées | `army-cost`, `supply-grid`, `famine`, `income-production` | 13 |
+| `support-and-standoffs` | Combats, soutiens et statu quo | `combat-support`, `retreats`, `borders`, `sacrifice`, `strongholds` | 19 |
+| `feeding-armies` | Nourrir ses armées | `army-cost`, `supply-grid`, `famine`, `income-production`, `transfers` | 15 |
 | `winter-building` | L'hiver : bâtir | `winter-sheet`, `build`, `found-fief`, `winter-stocks` | 13 |
 | `houses-and-alliances` | Nobles, mariages et alliances | `noble-deck`, `hostages`, `marriages`, `claims-succession`, `dignities` | 16 |
 | `crown-church-chance` | Couronne, Église et hasards | `crown`, `church`, `cards`, `endgame` | 16 |
+| `strategy` | Stratégie et conseils | `strategy` | 6 |
 
 Decks hors parcours thématique : `bridge-diplomacy`, `bridge-fief`,
-`wargame-primer` (ponts, lus en tête des parcours de persona) et `edge-cases`
-(lu en entier par le profil confirmé).
+`wargame-primer` (ponts, lus en tête des parcours de persona), `edge-cases` et
+`edge-cases-houses` (lus en entier par le profil confirmé).
 
-**Reste à écrire** : `borders` (frontières simples, marais, lacs, montagnes),
-`sacrifice` (la mise de troupes d'un noble), `strongholds` (châteaux, cités,
-villages fortifiés, ruines, pillage), `loops-and-patience` (boucles, mauvais
-temps), `transfers` (le transfert `T`), les cas limites des nobles et des cartes
-de l'annexe C, et le parcours transverse `strategy`.
-
-**À faire une fois tous les decks écrits** : découper le profil `beginner`
-(98 slides aujourd'hui) en deux étapes, « jouer un premier tour » puis « aller
-plus loin », pour qu'un débutant puisse commencer à jouer avant d'avoir tout
-lu. Les étapes se règlent dans `tracks.md` (deux profils, ou un profil à
-paliers) ; il n'y a rien à toucher dans les decks.
+Tous les decks prévus sont écrits. Les cas limites de l'annexe C restent
+extensibles : on ajoute une slide au deck concerné quand un cas pose problème
+en partie.
 
 ### Parcours transverse : stratégie et diplomatie (`strategy`)
 
@@ -164,7 +157,7 @@ qu'une fois ; les slides portent la liste des personas qu'elles servent
 |---|---|---|---|
 | Joueur de Diplomacy | `diplomacy` | Ordres simultanés, soutien, coupure, statu quo, cercle, négociation | Pas de convois ni de décompte de centres ; forces variables et bonus de noble ; chaînes écrites à l'avance ; ravitaillement ; hiver ; titres et mariages |
 | Joueur de Fief | `fief` | Maisons, nobles, mariages, fiefs, Église, élection du roi, cartes | Résolution simultanée et secrète ; combat par force et soutiens ; logistique et famine ; ordres écrits en chaîne |
-| Débutant (jeu de plateau, wargame) | `beginner` | Rien de spécifique | Tout, dans l'ordre, avec un vocabulaire expliqué et des quiz |
+| Débutant (jeu de plateau, wargame) | `beginner`, `beginner-next` | Rien de spécifique | Tout, dans l'ordre, avec un vocabulaire expliqué et des quiz |
 | Confirmé (jeu de plateau, wargame) | `veteran` | Lire des règles, évaluer un rapport de forces, négocier | Les cas limites, les pièges d'ordres, la stratégie |
 
 Les écarts avec Diplomacy et Fief sont des **faux amis**. Ils sont enseignés
@@ -184,14 +177,16 @@ sans la définir par rapport à l'autre jeu :
   pourquoi on écrit ses ordres plutôt que de les jouer ;
 - `edge-cases` (confirmé) : sept cas limites tirés de l'annexe C, une slide par cas.
 
-Les quatre parcours livrés :
+Les parcours livrés (le débutant est en deux étapes : `beginner` pour jouer
+un premier tour, `beginner-next` pour aller plus loin) :
 
 | Persona | Étapes (`skim` = les slides taguées seulement) | Decks | Slides |
 |---|---|---:|---:|
-| `diplomacy` | `bridge-diplomacy`, `goal-and-influence` (skim), `seasons-and-sealing` (skim), `orders-chain` (skim), `move-and-take` (skim), `combat-support` (skim), `retreats` (skim), `army-cost` (skim), `supply-grid` (skim), `famine` (skim), `winter-sheet` (skim), `build` (skim), `found-fief` (skim), `winter-stocks` (skim), `noble-deck` (skim), `hostages` (skim), `marriages` (skim), `claims-succession` (skim), `dignities` (skim), `crown` (skim), `church` (skim), `cards` (skim), `endgame` (skim) | 23 | 53 |
-| `fief` | `bridge-fief`, `goal-and-influence` (skim), `seasons-and-sealing`, `orders-chain`, `move-and-take`, `combat-support`, `retreats` (skim), `army-cost` (skim), `supply-grid` (skim), `famine` (skim), `winter-sheet` (skim), `build` (skim), `found-fief` (skim), `noble-deck` (skim), `hostages` (skim), `marriages` (skim), `claims-succession` (skim), `dignities` (skim), `crown` (skim), `church` (skim), `cards` (skim), `endgame` (skim) | 22 | 66 |
-| `beginner` | `wargame-primer`, `goal-and-influence`, `seasons-and-sealing`, `orders-chain`, `move-and-take`, `reading-the-report`, `combat-support`, `retreats`, `army-cost`, `supply-grid`, `famine`, `income-production`, `winter-sheet`, `build`, `found-fief`, `winter-stocks`, `noble-deck`, `hostages`, `marriages`, `claims-succession`, `dignities`, `crown`, `church`, `cards`, `endgame` | 25 | 98 |
-| `veteran` | `orders-chain` (skim), `move-and-take` (skim), `combat-support` (skim), `retreats` (skim), `supply-grid` (skim), `famine` (skim), `winter-sheet` (skim), `found-fief` (skim), `winter-stocks` (skim), `hostages` (skim), `marriages` (skim), `claims-succession` (skim), `dignities` (skim), `crown` (skim), `church` (skim), `cards` (skim), `endgame` (skim), `edge-cases` | 18 | 48 |
+| `diplomacy` | `bridge-diplomacy`, `goal-and-influence` (skim), `seasons-and-sealing` (skim), `orders-chain` (skim), `move-and-take` (skim), `combat-support` (skim), `retreats` (skim), `borders` (skim), `sacrifice` (skim), `strongholds` (skim), `army-cost` (skim), `supply-grid` (skim), `famine` (skim), `transfers` (skim), `winter-sheet` (skim), `build` (skim), `found-fief` (skim), `winter-stocks` (skim), `noble-deck` (skim), `hostages` (skim), `marriages` (skim), `claims-succession` (skim), `dignities` (skim), `crown` (skim), `church` (skim), `cards` (skim), `endgame` (skim), `strategy` (skim) | 28 | 62 |
+| `fief` | `bridge-fief`, `goal-and-influence` (skim), `seasons-and-sealing`, `orders-chain`, `move-and-take`, `combat-support`, `retreats` (skim), `borders` (skim), `sacrifice` (skim), `strongholds` (skim), `army-cost` (skim), `supply-grid` (skim), `famine` (skim), `transfers` (skim), `winter-sheet` (skim), `build` (skim), `found-fief` (skim), `noble-deck` (skim), `hostages` (skim), `marriages` (skim), `claims-succession` (skim), `dignities` (skim), `crown` (skim), `church` (skim), `cards` (skim), `endgame` (skim), `strategy` (skim) | 27 | 76 |
+| `beginner` | `wargame-primer`, `goal-and-influence`, `seasons-and-sealing`, `orders-chain`, `move-and-take`, `combat-support`, `army-cost`, `supply-grid`, `famine` | 9 | 43 |
+| `beginner-next` | `reading-the-report`, `retreats`, `borders`, `sacrifice`, `strongholds`, `transfers`, `income-production`, `winter-sheet`, `build`, `found-fief`, `winter-stocks`, `noble-deck`, `hostages`, `marriages`, `claims-succession`, `dignities`, `crown`, `church`, `cards`, `endgame`, `strategy` | 21 | 71 |
+| `veteran` | `orders-chain` (skim), `move-and-take` (skim), `combat-support` (skim), `retreats` (skim), `borders` (skim), `sacrifice` (skim), `strongholds` (skim), `supply-grid` (skim), `famine` (skim), `transfers` (skim), `winter-sheet` (skim), `found-fief` (skim), `winter-stocks` (skim), `hostages` (skim), `marriages` (skim), `claims-succession` (skim), `dignities` (skim), `crown` (skim), `church` (skim), `cards` (skim), `endgame` (skim), `edge-cases`, `edge-cases-houses`, `strategy` | 24 | 68 |
 
 **Chaque parcours doit permettre de remplir sa première chaîne et de lire son
 premier rapport avant le dernier tiers.** Les `done_when` de chaque persona :
