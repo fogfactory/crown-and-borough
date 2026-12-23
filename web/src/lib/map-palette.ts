@@ -212,3 +212,15 @@ export const TINCTURE_INFO: Record<Tincture, { color: string; metal: Metal }> = 
   sanguine: { color: '#6e1a1a', metal: 'or' },
   turquoise: { color: '#0e5f66', metal: 'or' },
 }
+
+/** Wash of the supply footprint; the potential-range hatch uses the same opacity. */
+export const SUPPLY_WASH_OPACITY = 0.14
+/** Same period and stripe as the occupation bands, running the opposite way. */
+export const SUPPLY_HATCH_PERIOD = 18
+export const SUPPLY_HATCH_STRIPE = 8
+/** Outline of the real footprint: halo under a house-coloured line. */
+export const SUPPLY_OUTLINE_HALO_WIDTH = 5.2
+export const SUPPLY_OUTLINE_WIDTH = 2.6
+/** Dashed outline of the potential range. */
+export const SUPPLY_POTENTIAL_OUTLINE_WIDTH = 1.8
+export const SUPPLY_POTENTIAL_DASH = '5 4'

@@ -842,7 +842,10 @@ du bâtiment, et la légende rappelle que R désigne les ressources ; aucun
 
 - **Sélection :** halo `brass-400` de 8 unités à 30 % et trait `brass-700`
   de 2,5 px.
-- **Ravitaillement :** zone en hachures `ink-900` à 35 % ; ligne en tirets
+- **Ravitaillement :** emprise de la grille du château ou village sélectionné
+  (nœuds + `supply_range`, coupures respectées) : teinte du joueur à 14 % sur
+  les territoires couverts, cernée d'un seul contour fusionné (filet du joueur
+  de 2,6 px sur liseré `paper-map` de 5,2 px, sans bordures internes) ; la **portée potentielle** (même grille et même portée, armées ennemies ignorées, pour préparer les conquêtes) ajoute les territoires que seule une armée ennemie prive de ravitaillement : hachures du joueur à 14 %, de période 18 et inclinées à l'inverse des bandes d'occupation, cernées d'un filet pointillé du joueur de 1,8 px ; ligne en tirets
   à la teinture du joueur (motifs ci-dessous, « Ordre des calques »).
 - **Intentions :** glyphes à la teinture du joueur, dessinés à la plume : la
   forme en teinture, un liseré d'encre `ink-900` de 0,7 unité autour, et une

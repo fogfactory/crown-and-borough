@@ -204,3 +204,26 @@ export function placeMarker(
   }
   return along(inside)
 }
+
+/**
+ * Edges bounding a set of territories: those no other territory of the set
+ * shares, so the merged outline of the footprint without inner borders.
+ */
+export function footprintBoundary(
+  territories: Array<{ id: string; points: Point[] }>,
+  ids: ReadonlySet<string>,
+): Array<{ key: string; from: Point; to: Point }> {
+  const edges = new Map<string, { from: Point; to: Point; count: number }>()
+  for (const territory of territories) {
+    if (!ids.has(territory.id)) continue
+    for (const [from, to] of polygonEdges(territory.points)) {
+      const key = edgeKey(from, to)
+      const known = edges.get(key)
+      if (known) known.count += 1
+      else edges.set(key, { from, to, count: 1 })
+    }
+  }
+  return [...edges]
+    .filter(([, edge]) => edge.count === 1)
+    .map(([key, edge]) => ({ key, from: edge.from, to: edge.to }))
+}
