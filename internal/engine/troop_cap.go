@@ -68,37 +68,47 @@ func anchoredTerritories(state *models.GameState, playerID models.PlayerID) map[
 	return anchored
 }
 
-// troopGuardBonus is the royal and papal guard of playerID. A regent cumulates
-// the queen's and the king's guard; a dowager queen without the regency has
-// none; a noble in a dungeon loses the bonus with its share.
+// troopGuardBonus is the royal and papal guard of playerID: the sum of its
+// guards.
 func troopGuardBonus(state *models.GameState, balance assetgen.TroopCapBalance, playerID models.PlayerID) int {
 	bonus := 0
-	free := func(id *models.NobleID) bool {
+	for _, guard := range troopGuards(state, balance, playerID) {
+		bonus += guard.Amount
+	}
+	return bonus
+}
+
+// troopGuards lists the guards of playerID. A regent cumulates the queen's and
+// the king's guard; a dowager queen without the regency has none; a noble in a
+// dungeon loses the bonus with its share.
+func troopGuards(state *models.GameState, balance assetgen.TroopCapBalance, playerID models.PlayerID) []TroopCapGuard {
+	var guards []TroopCapGuard
+	free := func(id *models.NobleID) (models.Noble, bool) {
 		if id == nil {
-			return false
+			return models.Noble{}, false
 		}
 		for _, noble := range state.Nobles {
 			if noble.ID == *id {
-				return noble.OwnerID == playerID && noble.Status != models.NobleStatusDungeon
+				return noble, noble.OwnerID == playerID && noble.Status != models.NobleStatusDungeon
 			}
 		}
-		return false
+		return models.Noble{}, false
 	}
-	if free(state.King) {
-		bonus += balance.KingGuard
+	if noble, ok := free(state.King); ok {
+		guards = append(guards, TroopCapGuard{Kind: TroopGuardKing, Noble: noble.Code, Amount: balance.KingGuard})
 	}
-	if free(state.Pope) {
-		bonus += balance.PapalGuard
+	if noble, ok := free(state.Pope); ok {
+		guards = append(guards, TroopCapGuard{Kind: TroopGuardPope, Noble: noble.Code, Amount: balance.PapalGuard})
 	}
-	if free(state.Queen) {
+	if noble, ok := free(state.Queen); ok {
 		regent, regency := state.Regent()
 		if regency && regent.ID == *state.Queen {
-			bonus += balance.KingGuard + balance.QueenGuard
+			guards = append(guards, TroopCapGuard{Kind: TroopGuardRegent, Noble: noble.Code, Amount: balance.KingGuard + balance.QueenGuard})
 		} else if !state.IsDowagerQueen(*state.Queen) {
-			bonus += balance.QueenGuard
+			guards = append(guards, TroopCapGuard{Kind: TroopGuardQueen, Noble: noble.Code, Amount: balance.QueenGuard})
 		}
 	}
-	return bonus
+	return guards
 }
 
 // troopTotal is the number of troops of playerID, in every army.
@@ -174,6 +184,27 @@ func (ctx *resolutionContext) freezeDemobilization() {
 }
 
 func (ctx *resolutionContext) computeDemobilizationOrder(playerID models.PlayerID) []*models.Army {
+	ranked := ctx.rankArmies(playerID)
+	ordered := make([]*models.Army, len(ranked))
+	for index, entry := range ranked {
+		ordered[index] = entry.army
+	}
+	return ordered
+}
+
+// armyRank is an army of a house with the keys that place it in the
+// demobilization order: led by a noble, then the distances (in steps, or
+// unreachableDistance) to the supply grid, to the capital of its fief and to
+// the capital of the house.
+type armyRank struct {
+	army              *models.Army
+	led               bool
+	grid, fief, house int
+}
+
+// rankArmies lists the armies of playerID in demobilization order, from the
+// state of the context.
+func (ctx *resolutionContext) rankArmies(playerID models.PlayerID) []armyRank {
 	gridDistance := ctx.gridDistances(playerID)
 	houseDistances := map[models.TerritoryID]int(nil)
 	if capitalID, _, hasCapital := ctx.capitalTerritory(playerID); hasCapital {
@@ -181,18 +212,13 @@ func (ctx *resolutionContext) computeDemobilizationOrder(playerID models.PlayerI
 	}
 	fiefDistances := make(map[models.TerritoryID]map[models.TerritoryID]int)
 
-	type ranked struct {
-		army              *models.Army
-		led               bool
-		grid, fief, house int
-	}
-	var armies []ranked
+	var armies []armyRank
 	for index := range ctx.state.Armies {
 		army := &ctx.state.Armies[index]
 		if army.OwnerID != playerID {
 			continue
 		}
-		entry := ranked{army: army, led: ctx.armyLedByNoble(army), grid: unreachableDistance, fief: unreachableDistance, house: unreachableDistance}
+		entry := armyRank{army: army, led: ctx.armyLedByNoble(army), grid: unreachableDistance, fief: unreachableDistance, house: unreachableDistance}
 		if distance, reached := gridDistance[army.TerritoryID]; reached {
 			entry.grid = distance
 		}
@@ -225,11 +251,7 @@ func (ctx *resolutionContext) computeDemobilizationOrder(playerID models.PlayerI
 		}
 		return a.army.TerritoryID < b.army.TerritoryID
 	})
-	ordered := make([]*models.Army, len(armies))
-	for index, entry := range armies {
-		ordered[index] = entry.army
-	}
-	return ordered
+	return armies
 }
 
 // gridDistances is the number of steps from the nearest node of a supply grid of
@@ -379,6 +401,11 @@ type TroopCapStatus struct {
 	Cap    int                        `json:"cap"`
 	Total  int                        `json:"total"`
 	Marked map[models.TerritoryID]int `json:"marked,omitempty"`
+	// Breakdown and Armies, in winter, explain the cap term by term and list
+	// the armies that would be demobilized in the order of the frozen list: the
+	// card of the winter sheet shows them before any order is drafted.
+	Breakdown *TroopCapBreakdown   `json:"breakdown,omitempty"`
+	Armies    []TroopCapMarkedArmy `json:"armies,omitempty"`
 }
 
 // TroopCapStatuses reports the cap and the total of every player and, in
@@ -392,16 +419,171 @@ func TroopCapStatuses(state *models.GameState, balance assetgen.Balance) map[mod
 			Cap:   TroopCap(state, balance.TroopCap, player.ID),
 			Total: troopTotal(state, player.ID),
 		}
-		if excess := status.Total - status.Cap; excess > 0 && state.Season == models.SeasonWinter {
-			if ctx == nil {
-				ctx = newResolutionContext(cloneGameState(state), balance)
-			}
-			status.Marked = make(map[models.TerritoryID]int)
-			for _, mark := range ctx.markedTroops(player.ID, excess) {
-				status.Marked[ctx.armiesByID[mark.armyID].TerritoryID] = mark.count
+		if state.Season == models.SeasonWinter {
+			breakdown := TroopCapBreakdownOf(state, balance.TroopCap, player.ID)
+			status.Breakdown = &breakdown
+			status.Armies = []TroopCapMarkedArmy{}
+			if excess := status.Total - status.Cap; excess > 0 {
+				if ctx == nil {
+					ctx = newResolutionContext(cloneGameState(state), balance)
+				}
+				status.Marked = make(map[models.TerritoryID]int)
+				ranks := ctx.armyRanks(player.ID)
+				for _, mark := range ctx.markedTroops(player.ID, excess) {
+					army := ctx.armiesByID[mark.armyID]
+					status.Marked[army.TerritoryID] = mark.count
+					status.Armies = append(status.Armies, describeMarkedArmy(ranks, army.ID, army.TerritoryID, mark.count, army.Size, army.Size-mark.count))
+				}
 			}
 		}
 		statuses[player.ID] = status
 	}
 	return statuses
+}
+
+// Kinds of guard of the cap breakdown.
+const (
+	TroopGuardKing   = "king"
+	TroopGuardQueen  = "queen"
+	TroopGuardRegent = "regent" // a regent queen: the queen's guard and the king's
+	TroopGuardPope   = "pope"
+)
+
+// TroopCapNoble is a noble that counts in the cap.
+type TroopCapNoble struct {
+	Code   string             `json:"code"`
+	Status models.NobleStatus `json:"status"`
+}
+
+// TroopCapFiefRank is the rank bonus of a fief.
+type TroopCapFiefRank struct {
+	Fief    models.FiefID      `json:"fief"`
+	Capital models.TerritoryID `json:"capital"`
+	Title   models.FiefTitle   `json:"title"`
+	Bonus   int                `json:"bonus"`
+}
+
+// TroopCapGuard is the guard of a king, a queen or a pope owned by the house.
+type TroopCapGuard struct {
+	Kind   string `json:"kind"`
+	Noble  string `json:"noble"`
+	Amount int    `json:"amount"`
+}
+
+// TroopCapBreakdown is the cap of a house term by term: Total is TroopCap.
+type TroopCapBreakdown struct {
+	// Nobles count PerNoble each (free and hostage); Excluded are in a dungeon
+	// and count for nobody.
+	Nobles   []TroopCapNoble `json:"nobles"`
+	Excluded []string        `json:"excluded,omitempty"`
+	PerNoble int             `json:"perNoble"`
+	// Territories are the cells held through a fief or the capital castle,
+	// PerTerritory each.
+	Territories  []models.TerritoryID `json:"territories"`
+	PerTerritory int                  `json:"perTerritory"`
+	Ranks        []TroopCapFiefRank   `json:"ranks,omitempty"`
+	Guards       []TroopCapGuard      `json:"guards,omitempty"`
+	Total        int                  `json:"total"`
+}
+
+// TroopCapBreakdownOf explains TroopCap(state, balance, playerID) term by term.
+func TroopCapBreakdownOf(state *models.GameState, balance assetgen.TroopCapBalance, playerID models.PlayerID) TroopCapBreakdown {
+	breakdown := TroopCapBreakdown{
+		Nobles:       []TroopCapNoble{},
+		Territories:  []models.TerritoryID{},
+		PerNoble:     balance.PerNoble,
+		PerTerritory: balance.PerTerritory,
+	}
+	for _, noble := range state.Nobles {
+		if noble.OwnerID != playerID {
+			continue
+		}
+		if noble.Status == models.NobleStatusDungeon {
+			breakdown.Excluded = append(breakdown.Excluded, noble.Code)
+			continue
+		}
+		breakdown.Nobles = append(breakdown.Nobles, TroopCapNoble{Code: noble.Code, Status: noble.Status})
+	}
+	for territoryID := range anchoredTerritories(state, playerID) {
+		breakdown.Territories = append(breakdown.Territories, territoryID)
+	}
+	sort.Slice(breakdown.Territories, func(i, j int) bool { return breakdown.Territories[i] < breakdown.Territories[j] })
+	for _, fief := range state.Fiefs {
+		if fief.OwnerID == playerID {
+			breakdown.Ranks = append(breakdown.Ranks, TroopCapFiefRank{Fief: fief.ID, Capital: fief.CapitalTerritoryID, Title: fief.Title, Bonus: balance.FiefRank.ForTitle(fief.Title)})
+		}
+	}
+	breakdown.Guards = troopGuards(state, balance, playerID)
+	breakdown.Total = balance.PerNoble*len(breakdown.Nobles) + balance.PerTerritory*len(breakdown.Territories)
+	for _, rank := range breakdown.Ranks {
+		breakdown.Total += rank.Bonus
+	}
+	for _, guard := range breakdown.Guards {
+		breakdown.Total += guard.Amount
+	}
+	return breakdown
+}
+
+// TroopCapMarkedArmy is an army the end of winter would demobilize, with why it
+// comes at this place of the list. A distance is nil when nothing reaches the
+// army (no grid, no fief, no capital): the farthest of all.
+type TroopCapMarkedArmy struct {
+	Territory models.TerritoryID `json:"territory"`
+	Marked    int                `json:"marked"`
+	Size      int                `json:"size"`
+	// Led is true when a free noble of the house stands on the army: it is
+	// touched only after the armies without a noble, and keeps one troop.
+	Led bool `json:"led,omitempty"`
+	// Partial is true when troops of the army stay.
+	Partial bool `json:"partial,omitempty"`
+	// Born is true for an army raised during winter: the list frozen at its
+	// opening does not rank it, so it comes last and has no distances.
+	Born  bool `json:"born,omitempty"`
+	Grid  *int `json:"grid"`
+	Fief  *int `json:"fief"`
+	House *int `json:"house"`
+}
+
+// troopCapMarkedArmies describes the troops the disband events of a house take,
+// in the order of the frozen list. start is the context of the state at the
+// opening of winter, where the list was ranked.
+func troopCapMarkedArmies(start *resolutionContext, playerID models.PlayerID, events []Event) []TroopCapMarkedArmy {
+	ranks := start.armyRanks(playerID)
+	armies := []TroopCapMarkedArmy{}
+	for _, event := range events {
+		if event.Type != EventTypeTroopsDisbanded || event.OwnerID != playerID {
+			continue
+		}
+		armies = append(armies, describeMarkedArmy(ranks, event.ArmyID, event.TerritoryID, event.Troops, event.SizeBefore, event.SizeAfter))
+	}
+	return armies
+}
+
+// armyRanks indexes the demobilization ranking of playerID by army.
+func (ctx *resolutionContext) armyRanks(playerID models.PlayerID) map[models.ArmyID]armyRank {
+	ranks := make(map[models.ArmyID]armyRank)
+	for _, rank := range ctx.rankArmies(playerID) {
+		ranks[rank.army.ID] = rank
+	}
+	return ranks
+}
+
+// describeMarkedArmy is the entry of an army that loses marked troops, from a
+// size before to a size after; an army the ranking does not know was raised
+// during winter.
+func describeMarkedArmy(ranks map[models.ArmyID]armyRank, armyID models.ArmyID, territoryID models.TerritoryID, marked, sizeBefore, sizeAfter int) TroopCapMarkedArmy {
+	entry := TroopCapMarkedArmy{Territory: territoryID, Marked: marked, Size: sizeBefore, Partial: sizeAfter > 0}
+	rank, ok := ranks[armyID]
+	if !ok {
+		entry.Born = true
+		return entry
+	}
+	distance := func(steps int) *int {
+		if steps >= unreachableDistance {
+			return nil
+		}
+		return &steps
+	}
+	entry.Led, entry.Grid, entry.Fief, entry.House = rank.led, distance(rank.grid), distance(rank.fief), distance(rank.house)
+	return entry
 }
