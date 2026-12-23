@@ -139,6 +139,12 @@ villages fortifiés, ruines, pillage), `loops-and-patience` (boucles, mauvais
 temps), `transfers` (le transfert `T`), les cas limites des nobles et des cartes
 de l'annexe C, et le parcours transverse `strategy`.
 
+**À faire une fois tous les decks écrits** : découper le profil `beginner`
+(98 slides aujourd'hui) en deux étapes, « jouer un premier tour » puis « aller
+plus loin », pour qu'un débutant puisse commencer à jouer avant d'avoir tout
+lu. Les étapes se règlent dans `tracks.md` (deux profils, ou un profil à
+paliers) ; il n'y a rien à toucher dans les decks.
+
 ### Parcours transverse : stratégie et diplomatie (`strategy`)
 
 Decks de conseils, marqués `kind: tip` pour ne pas être confondus avec la
