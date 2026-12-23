@@ -43,71 +43,71 @@ const (
 
 // CodexCheck is the optional multiple choice question closing a slide.
 type CodexCheck struct {
-	Question string   `yaml:"question"`
-	Options  []string `yaml:"options"`
-	Answer   int      `yaml:"answer"`
-	Explain  string   `yaml:"explain"`
+	Question string   `yaml:"question" json:"question"`
+	Options  []string `yaml:"options" json:"options"`
+	Answer   int      `yaml:"answer" json:"answer"`
+	Explain  string   `yaml:"explain" json:"explain"`
 }
 
 // CodexSlide is one short, focused explanation. Cites are anchors of the
 // player rules; GDD are anchors of the game design document.
 type CodexSlide struct {
-	ID       string      `yaml:"id"`
-	Title    string      `yaml:"title"`
-	Kind     string      `yaml:"kind"`
-	Cites    []string    `yaml:"cites"`
-	GDD      []string    `yaml:"gdd"`
-	Concepts []string    `yaml:"concepts"`
-	Tracks   []string    `yaml:"tracks"`
-	Check    *CodexCheck `yaml:"check"`
+	ID       string      `yaml:"id" json:"id"`
+	Title    string      `yaml:"title" json:"title"`
+	Kind     string      `yaml:"kind" json:"kind"`
+	Cites    []string    `yaml:"cites" json:"cites"`
+	GDD      []string    `yaml:"gdd" json:"gdd"`
+	Concepts []string    `yaml:"concepts" json:"concepts"`
+	Tracks   []string    `yaml:"tracks" json:"tracks"`
+	Check    *CodexCheck `yaml:"check" json:"check"`
 	// Body is the Markdown of the slide, placeholders rendered.
-	Body string `yaml:"-"`
+	Body string `yaml:"-" json:"body"`
 }
 
 // CodexDeck is an ordered list of slides on one topic.
 type CodexDeck struct {
-	ID            string   `yaml:"id"`
-	Title         string   `yaml:"title"`
-	Kind          string   `yaml:"kind"`
-	Summary       string   `yaml:"summary"`
-	Journey       string   `yaml:"journey"`
-	Position      int      `yaml:"position"`
-	Minutes       int      `yaml:"minutes"`
-	Prerequisites []string `yaml:"prerequisites"`
-	Concepts      []string `yaml:"concepts"`
+	ID            string   `yaml:"id" json:"id"`
+	Title         string   `yaml:"title" json:"title"`
+	Kind          string   `yaml:"kind" json:"kind"`
+	Summary       string   `yaml:"summary" json:"summary"`
+	Journey       string   `yaml:"journey" json:"journey"`
+	Position      int      `yaml:"position" json:"position"`
+	Minutes       int      `yaml:"minutes" json:"minutes"`
+	Prerequisites []string `yaml:"prerequisites" json:"prerequisites"`
+	Concepts      []string `yaml:"concepts" json:"concepts"`
 	// BalanceAssumptions are the balance values the worked examples of the
 	// deck were computed with. They must equal the current balance.
-	BalanceAssumptions map[string]string `yaml:"balance_assumptions"`
-	Slides             []CodexSlide      `yaml:"-"`
+	BalanceAssumptions map[string]string `yaml:"balance_assumptions" json:"balance_assumptions"`
+	Slides             []CodexSlide      `yaml:"-" json:"slides"`
 }
 
 // CodexConcept is a glossary entry.
 type CodexConcept struct {
-	Kind       string   `yaml:"kind"`
-	ID         string   `yaml:"id"`
-	Name       string   `yaml:"name"`
-	Aliases    []string `yaml:"aliases"`
-	Definition string   `yaml:"definition"`
-	Cites      []string `yaml:"cites"`
-	See        []string `yaml:"see"`
+	Kind       string   `yaml:"kind" json:"kind"`
+	ID         string   `yaml:"id" json:"id"`
+	Name       string   `yaml:"name" json:"name"`
+	Aliases    []string `yaml:"aliases" json:"aliases"`
+	Definition string   `yaml:"definition" json:"definition"`
+	Cites      []string `yaml:"cites" json:"cites"`
+	See        []string `yaml:"see" json:"see"`
 }
 
 // CodexJourney is an ordered learning path through decks.
 type CodexJourney struct {
-	Kind     string   `yaml:"kind"`
-	ID       string   `yaml:"id"`
-	Title    string   `yaml:"title"`
-	Goal     string   `yaml:"goal"`
-	Audience string   `yaml:"audience"`
-	Decks    []string `yaml:"decks"`
-	DoneWhen string   `yaml:"done_when"`
+	Kind     string   `yaml:"kind" json:"kind"`
+	ID       string   `yaml:"id" json:"id"`
+	Title    string   `yaml:"title" json:"title"`
+	Goal     string   `yaml:"goal" json:"goal"`
+	Audience string   `yaml:"audience" json:"audience"`
+	Decks    []string `yaml:"decks" json:"decks"`
+	DoneWhen string   `yaml:"done_when" json:"done_when"`
 }
 
 // CodexLanguage is the corpus of one language.
 type CodexLanguage struct {
-	Journeys []CodexJourney
-	Concepts []CodexConcept
-	Decks    []CodexDeck
+	Journeys []CodexJourney `json:"journeys"`
+	Concepts []CodexConcept `json:"concepts"`
+	Decks    []CodexDeck    `json:"decks"`
 }
 
 // Codex holds the learning corpus of every available language.

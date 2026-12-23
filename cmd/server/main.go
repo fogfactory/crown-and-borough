@@ -51,6 +51,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed to load player rules: %v", err)
 	}
+	codex, err := assetgen.LoadCodex(assetsDir, balance)
+	if err != nil {
+		log.Fatalf("failed to load codex: %v", err)
+	}
 	log.Printf("assets loaded from %s: %d communes, %d prenoms", assetsDir, len(assets.Communes), len(assets.Prenoms))
 
 	onlineDevMode := os.Getenv("ONLINE_DEV_MODE") == "true"
@@ -81,6 +85,7 @@ func main() {
 
 	options := serverOptions{
 		Rules:            rules,
+		Codex:            codex,
 		Balance:          balance,
 		Store:            gameStore,
 		Development:      onlineDevMode,
@@ -282,6 +287,7 @@ func parsePlayerCount(value string, fallback int) (int, error) {
 // must authenticate requests.
 type serverOptions struct {
 	Rules       assetgen.Rules
+	Codex       assetgen.Codex
 	Balance     assetgen.Balance
 	Store       store.GameStore
 	Development bool
@@ -353,6 +359,7 @@ func newApplicationServer(options serverOptions) *http.ServeMux {
 		w.WriteHeader(http.StatusOK)
 	})
 	mux.Handle("GET /api/rules", api.RulesHandler(options.Rules))
+	mux.Handle("/api/codex/", api.CodexHandler(options.Codex))
 	profiles, _ := options.Store.(store.ProfileStore)
 	// The chat is online only: hotseat has no accounts to sign messages for.
 	var chat *store.ChatService
