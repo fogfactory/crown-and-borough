@@ -481,6 +481,7 @@ jobs:
       - name: Build the Hosting frontend
         env:
           VITE_APP_VERSION: ${{ env.APP_VERSION }}
+          VITE_DISCORD_INVITE_URL: ${{ vars.VITE_DISCORD_INVITE_URL }}
         run: npm ci && npm run build
         working-directory: web
 
