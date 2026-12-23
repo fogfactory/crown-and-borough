@@ -95,9 +95,9 @@ recrutement est alors bloqué et l'hiver sert de délai de réajustement :
 3. **Fin de l'hiver**, après les procès et les morts de la saison : l'excès est
    recalculé, et autant de troupes disparaissent, sans passage en neutre, selon
    la liste ordonnée **figée à l'ouverture de l'hiver**. Prendre un préfixe de
-   cette liste revient à lever les dernières marquées d'abord ; construire un
-   dépôt ou fonder un fief pendant l'hiver ne change donc pas quelles troupes
-   disparaissent.
+   cette liste revient à épargner les dernières marquées d'abord : construire un
+   dépôt ne change pas l'ordre, et fonder un fief ou relever le plafond
+   raccourcit le préfixe sans jamais le réordonner.
 
 Un plafond qui baisse pendant l'hiver (noble mis au cachot, mort) n'a pas de
 marque de début d'hiver : seul le recalcul de fin d'hiver en tient compte.
@@ -166,7 +166,7 @@ Une armée sans noble dont toutes les troupes disparaissent est supprimée.
     l'armée), armée marquée en partie ; une armée levée pendant l'hiver (absente de la liste figée,
     classée en dernier) est signalée comme telle, sans distances ; un état vide explicite quand aucune
     troupe ne dépasse ; survoler une armée l'éclaire sur la carte ;
-  - un rappel de la liste figée et des leviers (`D T`, fondation ou annexion,
+  - un rappel de l'ordre figé de la liste et des leviers (`D T`, fondation ou annexion,
     rang, carte de noble, dignité).
   Territoires et nobles s'écrivent « libellé puis code ».
 - Badge « −n » sur les armées marquées, sur la carte : pendant la saisie il

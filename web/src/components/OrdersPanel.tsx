@@ -112,12 +112,7 @@ interface OrdersPanelProps {
 }
 
 // Dignities a married lady cannot receive (the others suit a married lady).
-const MARRIAGE_EXCLUDED_DIGNITIES: Dignity[] = [
-  'd_arc',
-  'abbess',
-  'herbalist',
-  'd_eon',
-]
+const MARRIAGE_EXCLUDED_DIGNITIES: Dignity[] = ['d_arc', 'abbess', 'herbalist', 'd_eon']
 
 // A lady dignity needs a lady; the bastard is open to any noble.
 // Dignities only their owner knows (the others see a lady without them).
@@ -194,6 +189,25 @@ function troopFigure(
   if (!status) return null
   const marked = Object.values(status.marked ?? {}).reduce((sum, count) => sum + count, 0)
   return { ...status, vanish: marked }
+}
+
+/**
+ * What the troop cap card shows: the preview of the drafted sheet, or, before
+ * the preview answers (or when it fails), the state of the house at the opening
+ * of winter.
+ */
+function troopCardOf(
+  status: TroopCapStatus | undefined,
+  after: OrdersPreview['troopCap'] | null | undefined,
+) {
+  const source = after?.breakdown ? after : status
+  const figure = troopFigure(status, after)
+  if (!source?.breakdown || !figure) return null
+  return {
+    breakdown: source.breakdown,
+    armies: source.armies ?? [],
+    vanish: figure.vanish,
+  }
 }
 
 function ownedNobles(state: StateData, player: PlayerId): Noble[] {
@@ -299,7 +313,13 @@ export function PreviewErrors({
  * written (`warning`), will be rejected by the engine (`error`), or only call
  * for attention (`note`). The reason of a winter line is worded here.
  */
-export function PreviewWarnings({ warnings, label }: { warnings: DraftError[]; label: string }) {
+export function PreviewWarnings({
+  warnings,
+  label,
+}: {
+  warnings: DraftError[]
+  label: string
+}) {
   const { t } = useLanguage()
   if (warnings.length === 0) return null
 
@@ -1651,6 +1671,7 @@ export function OrdersPanel({
   }
 
   if (state.phase === 'winter') {
+    const troopCard = troopCardOf(state.troopCaps?.[player], preview?.troopCap)
     return (
       <section className="space-y-3 rounded-xl border border-winter-700/30 bg-winter-100/80 p-4 shadow-inner shadow-winter-700/40">
         <SectionHeading
@@ -1726,11 +1747,11 @@ export function OrdersPanel({
           savedWinter={savedWinter}
           sheetStatus={sheetStatus}
         />
-        {preview?.troopCap?.breakdown && (
+        {troopCard && (
           <TroopCapCard
-            breakdown={preview.troopCap.breakdown}
-            armies={preview.troopCap.armies ?? []}
-            vanish={preview.troopCap.vanish}
+            breakdown={troopCard.breakdown}
+            armies={troopCard.armies}
+            vanish={troopCard.vanish}
             onOpenRules={onOpenRules}
           />
         )}

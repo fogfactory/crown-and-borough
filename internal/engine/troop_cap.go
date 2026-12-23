@@ -401,6 +401,11 @@ type TroopCapStatus struct {
 	Cap    int                        `json:"cap"`
 	Total  int                        `json:"total"`
 	Marked map[models.TerritoryID]int `json:"marked,omitempty"`
+	// Breakdown and Armies, in winter, explain the cap term by term and list
+	// the armies that would be demobilized in the order of the frozen list: the
+	// card of the winter sheet shows them before any order is drafted.
+	Breakdown *TroopCapBreakdown   `json:"breakdown,omitempty"`
+	Armies    []TroopCapMarkedArmy `json:"armies,omitempty"`
 }
 
 // TroopCapStatuses reports the cap and the total of every player and, in
@@ -414,13 +419,21 @@ func TroopCapStatuses(state *models.GameState, balance assetgen.Balance) map[mod
 			Cap:   TroopCap(state, balance.TroopCap, player.ID),
 			Total: troopTotal(state, player.ID),
 		}
-		if excess := status.Total - status.Cap; excess > 0 && state.Season == models.SeasonWinter {
-			if ctx == nil {
-				ctx = newResolutionContext(cloneGameState(state), balance)
-			}
-			status.Marked = make(map[models.TerritoryID]int)
-			for _, mark := range ctx.markedTroops(player.ID, excess) {
-				status.Marked[ctx.armiesByID[mark.armyID].TerritoryID] = mark.count
+		if state.Season == models.SeasonWinter {
+			breakdown := TroopCapBreakdownOf(state, balance.TroopCap, player.ID)
+			status.Breakdown = &breakdown
+			status.Armies = []TroopCapMarkedArmy{}
+			if excess := status.Total - status.Cap; excess > 0 {
+				if ctx == nil {
+					ctx = newResolutionContext(cloneGameState(state), balance)
+				}
+				status.Marked = make(map[models.TerritoryID]int)
+				ranks := ctx.armyRanks(player.ID)
+				for _, mark := range ctx.markedTroops(player.ID, excess) {
+					army := ctx.armiesByID[mark.armyID]
+					status.Marked[army.TerritoryID] = mark.count
+					status.Armies = append(status.Armies, describeMarkedArmy(ranks, army.ID, army.TerritoryID, mark.count, army.Size, army.Size-mark.count))
+				}
 			}
 		}
 		statuses[player.ID] = status
@@ -535,9 +548,35 @@ type TroopCapMarkedArmy struct {
 // in the order of the frozen list. start is the context of the state at the
 // opening of winter, where the list was ranked.
 func troopCapMarkedArmies(start *resolutionContext, playerID models.PlayerID, events []Event) []TroopCapMarkedArmy {
+	ranks := start.armyRanks(playerID)
+	armies := []TroopCapMarkedArmy{}
+	for _, event := range events {
+		if event.Type != EventTypeTroopsDisbanded || event.OwnerID != playerID {
+			continue
+		}
+		armies = append(armies, describeMarkedArmy(ranks, event.ArmyID, event.TerritoryID, event.Troops, event.SizeBefore, event.SizeAfter))
+	}
+	return armies
+}
+
+// armyRanks indexes the demobilization ranking of playerID by army.
+func (ctx *resolutionContext) armyRanks(playerID models.PlayerID) map[models.ArmyID]armyRank {
 	ranks := make(map[models.ArmyID]armyRank)
-	for _, rank := range start.rankArmies(playerID) {
+	for _, rank := range ctx.rankArmies(playerID) {
 		ranks[rank.army.ID] = rank
+	}
+	return ranks
+}
+
+// describeMarkedArmy is the entry of an army that loses marked troops, from a
+// size before to a size after; an army the ranking does not know was raised
+// during winter.
+func describeMarkedArmy(ranks map[models.ArmyID]armyRank, armyID models.ArmyID, territoryID models.TerritoryID, marked, sizeBefore, sizeAfter int) TroopCapMarkedArmy {
+	entry := TroopCapMarkedArmy{Territory: territoryID, Marked: marked, Size: sizeBefore, Partial: sizeAfter > 0}
+	rank, ok := ranks[armyID]
+	if !ok {
+		entry.Born = true
+		return entry
 	}
 	distance := func(steps int) *int {
 		if steps >= unreachableDistance {
@@ -545,18 +584,6 @@ func troopCapMarkedArmies(start *resolutionContext, playerID models.PlayerID, ev
 		}
 		return &steps
 	}
-	armies := []TroopCapMarkedArmy{}
-	for _, event := range events {
-		if event.Type != EventTypeTroopsDisbanded || event.OwnerID != playerID {
-			continue
-		}
-		entry := TroopCapMarkedArmy{Territory: event.TerritoryID, Marked: event.Troops, Size: event.SizeBefore, Partial: event.SizeAfter > 0}
-		if rank, ok := ranks[event.ArmyID]; ok {
-			entry.Led, entry.Grid, entry.Fief, entry.House = rank.led, distance(rank.grid), distance(rank.fief), distance(rank.house)
-		} else {
-			entry.Born = true
-		}
-		armies = append(armies, entry)
-	}
-	return armies
+	entry.Led, entry.Grid, entry.Fief, entry.House = rank.led, distance(rank.grid), distance(rank.fief), distance(rank.house)
+	return entry
 }

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey } from '@/i18n/messages'
@@ -10,6 +10,7 @@ import {
 } from '@/components/MapLinks'
 import { joinNodes, richTranslate } from '@/lib/rich-text'
 import { CapitalHelp, GridFigure } from '@/components/WinterBalance'
+import { Fold } from '@/components/Fold'
 import type { RulesSection } from '@/components/RulesPanel'
 import {
   winterConservation,
@@ -51,35 +52,6 @@ function GridGroups<T>({
         </div>
       ))}
     </>
-  )
-}
-
-/** A boxed section of the winter sheet that opens and closes, closed at first. */
-export function Fold({
-  id,
-  summary,
-  children,
-}: {
-  id: string
-  summary: string
-  children: React.ReactNode
-}) {
-  const [open, setOpen] = useState(false)
-  return (
-    <details
-      data-winter-fold={id}
-      open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="group rounded-md border border-winter-700/30 bg-paper-50 px-2 py-1.5 text-xs text-winter-700"
-    >
-      <summary className="flex cursor-pointer select-none items-center justify-between font-semibold">
-        <span>{summary}</span>
-        <span aria-hidden="true" className="transition-transform group-open:rotate-90">
-          ›
-        </span>
-      </summary>
-      <div className="mt-1 space-y-1">{children}</div>
-    </details>
   )
 }
 

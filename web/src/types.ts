@@ -1595,6 +1595,10 @@ export interface TroopCapStatus {
   total: number
   /** Winter only: the troops marked for demobilization, by army territory. */
   marked?: Record<string, number>
+  /** Winter only: the cap term by term, before any order is drafted. */
+  breakdown?: TroopCapBreakdown
+  /** Winter only: the armies that would be demobilized, in order. */
+  armies?: TroopCapMarkedArmy[]
 }
 
 export interface WinterInvestmentReport {

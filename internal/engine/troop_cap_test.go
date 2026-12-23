@@ -362,3 +362,24 @@ func TestMarkedArmiesFlagAnArmyRaisedDuringWinter(t *testing.T) {
 		t.Fatalf("armies = %+v, want one army flagged as raised during winter", armies)
 	}
 }
+
+func TestWinterStatusExplainsTheCapBeforeAnyOrder(t *testing.T) {
+	state := troopCapState(t)
+	state.Armies[0].Size = 8
+	status := TroopCapStatuses(state, troopCapBalance())["P1"]
+	if status.Breakdown == nil || status.Breakdown.Total != status.Cap {
+		t.Fatalf("breakdown = %+v, want one that sums to the cap %d", status.Breakdown, status.Cap)
+	}
+	if len(status.Armies) != len(status.Marked) {
+		t.Fatalf("armies = %+v, want one entry per marked army %v", status.Armies, status.Marked)
+	}
+	for _, army := range status.Armies {
+		if army.Marked != status.Marked[army.Territory] {
+			t.Errorf("army %+v, want %d marked troops", army, status.Marked[army.Territory])
+		}
+	}
+	state.Season = models.SeasonSpring
+	if outside := TroopCapStatuses(state, troopCapBalance())["P1"]; outside.Breakdown != nil || outside.Armies != nil {
+		t.Errorf("outside winter = %+v, want no breakdown nor armies", outside)
+	}
+}

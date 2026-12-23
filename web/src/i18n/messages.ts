@@ -814,7 +814,7 @@ const englishMessages = {
   'troopCap.order':
     'Order: armies without a noble first, then those led by a noble; in each group the farthest from the supply grid, then from the capital of its fief, then from the capital of the house (∞ when nothing reaches it), then the territory code.',
   'troopCap.frozen':
-    'The list is frozen when winter opens: founding a fief or building a depot during winter does not change which troops vanish.',
+    'The order of the list is frozen when winter opens: founding a fief or building a depot does not change it. Raising the cap or dismissing troops spares the armies at the end of the list first.',
   'troopCap.levers':
     'To lower the excess: dismiss troops (D T), found a fief or annex a territory, raise a fief in rank (T R), play a noble card (R N) or a royal or papal dignity.',
   'orders.troopCapOver':
@@ -3540,7 +3540,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'troopCap.order':
     'Ordre : d’abord les armées sans noble, puis celles commandées par un noble ; dans chaque groupe, la plus éloignée de la grille de ravitaillement, puis de la capitale de son fief, puis de la capitale de la maison (∞ si rien ne l’atteint), enfin le code du territoire.',
   'troopCap.frozen':
-    'La liste est figée à l’ouverture de l’hiver : fonder un fief ou construire un dépôt pendant l’hiver ne change pas quelles troupes disparaissent.',
+    'L’ordre de la liste est figé à l’ouverture de l’hiver : fonder un fief ou construire un dépôt ne le change pas. Relever le plafond ou licencier des troupes épargne d’abord les armées en fin de liste.',
   'troopCap.levers':
     'Pour réduire l’excès : licencier des troupes (D T), fonder un fief ou annexer un territoire, monter un fief d’un rang (T R), jouer une carte de noble (R N) ou une dignité royale ou papale.',
   'orders.troopCapOver':
