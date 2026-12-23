@@ -284,23 +284,25 @@ Les coûts sont prélevés avec les stocks **les plus proches de la cible** : le
 stock de la case ciblée, puis les sources contrôlées de la grille qui porte ou
 atteint la cible, par distance croissante (départage par trigramme), qu'elle
 contienne ou non une capitale ; un ordre de construction ou de recrutement hors
-de toutes les grilles du joueur est refusé (`target_outside_grids`). La dernière ressource d'un village ou d'un château
+de toutes les grilles du joueur est refusé (`target_outside_grids`). La dernière ressource d'un village, d'un château ou d'un dépôt de vivres
 n'est consommée qu'en dernier recours. Si la réserve totale est insuffisante,
 aucun prélèvement partiel n'est effectué.
 
-Seuls les stocks de châteaux et villages contrôlés, **non occupés contre leur
-contrôleur**, sont des réserves de paiement en hiver ; les caches ordinaires
-et les dépôts ne paient pas les investissements. Un moulin fait exception à
+Seuls les stocks de châteaux et villages contrôlés et des dépôts de vivres
+nœuds d'une grille du joueur, **non occupés contre leur contrôleur**, sont des
+réserves de paiement en hiver ; les caches ordinaires ne paient pas les
+investissements. Un moulin fait exception à
 cette règle pour sa propre amélioration (`C M`) : il puise d'abord sur son
 propre stock, avant de recourir au paiement d'hiver habituel (voir
 [economie.md](economie.md#amélioration-dun-moulin)).
 
 À la fin de l'hiver, dans cet ordre :
 
-- chaque village et chaque château hors capitale conserve 1 R ; le reste est
+- chaque village, chaque château hors capitale et chaque dépôt de vivres
+  conserve 1 R ; le reste est
   rapatrié vers la capitale de son fief (vers la capitale du joueur pour un
-  village hors fief) lorsque cette capitale est dans la même grille ; un
-  village ou un château que la grille ne relie pas à sa capitale, ou un village en ruine (qui n'est pas
+  village ou un dépôt hors fief) lorsque cette capitale est dans la même grille ; un
+  village, un château ou un dépôt que la grille ne relie pas à sa capitale, ou un village en ruine (qui n'est pas
   un nœud), garde son stock.
   Un territoire occupé contre son contrôleur ne rapatrie rien ; une capitale remplacée par `E C` ce même hiver rapatrie encore son
   surplus en tant qu'ancienne capitale avant de perdre son ancrage (voir
@@ -1207,7 +1209,7 @@ détail figure dans [titres.md](titres.md#conquête-dun-fief-par-un-noble).
 | Infrastructure | Condition | Effet v1 | Coût |
 |---|---|---|---:|
 | Moulin | Construction sur case vide contrôlée, adjacente à un château ou village (voisinage requis pour la construction seulement, pas pour l'amélioration) | `N` R par niveau, versés à une seule infrastructure : le village le plus proche, sinon le château le plus proche, de même allégeance, sinon la case du moulin elle-même (voir [economie.md](economie.md#moulin)) | 3 / 5 / 7 |
-| Dépôt de vivres | Aucune condition structurelle | Nœud de la grille de ravitaillement, seulement lorsqu'il est ancré ou occupé (voir ci-dessus) ; inerte sinon ; reçoit une ressource à la répartition d'hiver | 3 |
+| Dépôt de vivres | Aucune condition structurelle | Nœud de la grille de ravitaillement, seulement lorsqu'il est ancré ou occupé (voir ci-dessus) ; inerte sinon ; paie les investissements d'hiver, rapatrie son surplus vers la capitale et reçoit une ressource à la répartition d'hiver | 3 |
 | Château | Aucune | +1 défense tant qu'il reste ancré ou occupé (voir ci-dessus), sinon inerte ; reçoit la rente seigneuriale de son fief lorsqu'il en est la capitale (§3) ; devient une cité (+2 défense au lieu de +1) lorsqu'il est la capitale d'un fief ([titres.md](titres.md#constitution-dun-fief)) ; en ruine, il n'apporte plus aucune défense (voir « Pillage et ruines ») | 10 |
 | Village | Généré neutre, non constructible ; niveau de 0 à `village_max_level` (3), niveau 1 à la génération | Produit `village_production` R par niveau et par tour dans son propre stock (comme le moulin, il ne devient jamais inerte) ; ajoute le bonus de village à la rente ou au revenu d'occupation de son territoire ; un village de niveau 0 est en ruine et ne produit rien | — |
 

@@ -30,7 +30,7 @@ import { RulesPanel, type RulesSection } from '@/components/RulesPanel'
 import { InfoPage } from '@/components/InfoPage'
 import { GameDrawer, drawerPanelOf, type Panel } from '@/components/GameDrawer'
 import { useIsDesktop } from '@/lib/use-media-query'
-import { buildOrdersBody } from '@/lib/orders-body'
+import { buildOrdersBody, type OrdersBody } from '@/lib/orders-body'
 import { draftOrdersByNoble } from '@/lib/transfer-preview'
 import { useOrdersPreview, type OrdersPreviewRequest } from '@/lib/use-orders-preview'
 import {
@@ -424,7 +424,11 @@ function AppContent() {
       return (await response.json()) as OrdersPreview
     }
   }, [gameId, language, selectedPlayer, t])
-  const { preview, body: previewedBody } = useOrdersPreview(ordersBody, previewRequest)
+  const { preview, body: previewedBody } = useOrdersPreview(
+    ordersBody,
+    previewRequest,
+    { previewEmpty: state?.phase === 'winter' },
+  )
   const draftOrders = useMemo(() => draftOrdersByNoble(preview?.chains), [preview])
 
   const {
@@ -466,6 +470,15 @@ function AppContent() {
       sealedBodies[selectedPlayer] === JSON.stringify(ordersBody),
     [ordersBody, sealedBodies, selectedPlayer, submittedPlayers],
   )
+  // The winter sheet sealed for the viewed house: what the balance does not
+  // count as a draft. Nothing is saved before the seal.
+  const sealedWinter = useMemo(() => {
+    const sealed = sealedBodies[selectedPlayer]
+    if (!submittedPlayers.includes(selectedPlayer) || !sealed) return ''
+    return ((JSON.parse(sealed) as OrdersBody).winter ?? [])
+      .map((entry) => entry.lines)
+      .join('\n')
+  }, [sealedBodies, selectedPlayer, submittedPlayers])
   const { intentions, winterIntentions, intentionsColor, troopMarks } = useGameIntentions(
     {
       state,
@@ -1031,6 +1044,12 @@ function AppContent() {
                             chainDrafts={chainDrafts[selectedPlayer] ?? {}}
                             winterDraft={winterDrafts[selectedPlayer] ?? ''}
                             preview={preview}
+                            savedWinter={sealedWinter}
+                            sheetStatus={
+                              submittedPlayers.includes(selectedPlayer)
+                                ? 'submitted'
+                                : 'pending'
+                            }
                             ordersBody={ordersBody}
                             previewedBody={previewedBody}
                             specialDraft={specialDrafts[selectedPlayer] ?? ''}

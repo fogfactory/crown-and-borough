@@ -781,9 +781,6 @@ const englishMessages = {
   'orders.troopCapMarkedArmy': '{territory}: {count} troops',
   'orders.troopCapOver':
     'Troops: {total}/{cap}, {vanish} would vanish at the end of winter (D T to dismiss them, or raise the cap)',
-  'orders.winterCostEstimate': '{spent}/{available} R spent · {left} R left in stock',
-  'orders.winterCostGiven':
-    '{spent}/{available} R spent, of which {given} given · {left} R left in stock',
   'orders.submittedEditable':
     'Orders sealed. Break the seal to edit them, or reseal your changes.',
   'orders.sketchSaved': 'Sketch saved. Your orders are not sealed yet.',
@@ -1647,6 +1644,11 @@ const englishMessages = {
   'orders.winterPaymentNone':
     'No stock of a grid that holds or reaches the target can pay it.',
   'orders.winterConservationSummary': 'End-of-winter conservation · {kept} R kept',
+  'orders.winterConservationGrid': 'Grid of {grid}: {kept} R kept',
+  'orders.winterConservationGridCapital': 'Capital grid of {grid}: {kept} R kept',
+  'orders.winterPaymentsEmpty': 'No spending on the sheet.',
+  'orders.winterConservationEmpty': 'No stock holds anything.',
+  'orders.winterConservationStock': '{territory}:',
   'orders.winterConservationRow':
     '{afterSheet} R after the sheet{moves} → {before} R, keeps ⌈{before}/{divisor}⌉ = {after}',
   'orders.winterMoveSent': 'sends {amount} to the capital',
@@ -2573,6 +2575,17 @@ const englishMessages = {
   'links.deceased': 'deceased',
   'help.about': 'Help: {topic}',
   'treasury.title': 'Treasury',
+  'treasury.winterBalance': 'Winter spending',
+  'treasury.winterGrid': 'Grid of {grid}:',
+  'treasury.winterGridCapital': 'Capital grid of {grid}:',
+  'treasury.capital': 'Capital:',
+  'treasury.capitalHelp':
+    'The capital’s grid pays the orders that name no grid (fief, rank, annexation, inquiry, cardinal). Every other grid pays only the lines aimed at it.',
+  'treasury.winterResources': 'Resources:',
+  'treasury.winterRest': '/{available}{unit}',
+  'treasury.winterRestGiven': '/{available}{unit}, of which {given} given',
+  'treasury.stateDraft': '(draft)',
+  'treasury.stateSketch': '(sketch)',
   'hand.play': 'Play',
   'hand.playWithEon': 'Play as D’Éon',
   'hand.playWithEonTitle': 'Recruit {name} as a D’Éon',
@@ -3454,10 +3467,6 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.troopCapMarkedArmy': '{territory} : {count} troupes',
   'orders.troopCapOver':
     'Troupes : {total}/{cap}, {vanish} disparaîtraient à la fin de l’hiver (D T pour les licencier, ou relevez le plafond)',
-  'orders.winterCostEstimate':
-    '{spent}/{available} R dépensées · reste {left} R en stock',
-  'orders.winterCostGiven':
-    '{spent}/{available} R dépensées, dont {given} données · reste {left} R en stock',
   'orders.submittedEditable':
     'Ordres scellés. Rompez le sceau pour les modifier, ou scellez à nouveau vos modifications.',
   'orders.sketchSaved': 'Esquisse enregistrée. Vos ordres ne sont pas encore scellés.',
@@ -4338,6 +4347,11 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.winterPaymentNone':
     'Aucun stock d’une grille qui porte ou atteint la cible ne peut la payer.',
   'orders.winterConservationSummary': 'Conservation de fin d’hiver · {kept} R conservées',
+  'orders.winterConservationGrid': 'Grille de {grid} : {kept} R conservées',
+  'orders.winterConservationGridCapital': 'Grille capitale de {grid} : {kept} R conservées',
+  'orders.winterPaymentsEmpty': 'Aucune dépense sur la feuille.',
+  'orders.winterConservationEmpty': 'Aucun stock ne contient de ressources.',
+  'orders.winterConservationStock': '{territory} :',
   'orders.winterConservationRow':
     '{afterSheet} R après la feuille{moves} → {before} R, conserve ⌈{before}/{divisor}⌉ = {after}',
   'orders.winterMoveSent': 'envoie {amount} à la capitale',
@@ -5291,6 +5305,17 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'links.deceased': 'décédé',
   'help.about': 'Aide : {topic}',
   'treasury.title': 'Trésor',
+  'treasury.winterBalance': "Dépenses d'hiver",
+  'treasury.winterGrid': 'Grille de {grid} :',
+  'treasury.winterGridCapital': 'Grille capitale de {grid} :',
+  'treasury.capital': 'Capitale :',
+  'treasury.capitalHelp':
+    'La grille de la capitale paie les ordres qui ne visent aucune grille (fief, rang, annexation, enquête, cardinal). Chaque autre grille ne paie que les lignes qui la visent.',
+  'treasury.winterResources': 'Ressources :',
+  'treasury.winterRest': '/{available}{unit}',
+  'treasury.winterRestGiven': '/{available}{unit}, dont {given} données',
+  'treasury.stateDraft': '(brouillon)',
+  'treasury.stateSketch': '(esquisse)',
   'hand.play': 'Jouer',
   'hand.playWithEon': 'Jouer en D’Éon',
   'hand.playWithEonTitle': 'Recruter {name} en D’Éon',

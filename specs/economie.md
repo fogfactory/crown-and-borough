@@ -460,11 +460,14 @@ décrit dans la [charte graphique](charte-graphique.md).
   couleur ne distingue que les joueurs.
 - **Dépenses d'hiver** : sur chaque stock, une icône `-X (Y)` (`X` R
   dépensées, `Y` numéro de la ligne d'ordre) et le stock restant par village.
-- **Feuille d'ordres d'hiver** : estimation `X/Y R dépensées ·
-  reste Y-X R en stock`, mise à jour à chaque ordre ; deux sections repliables
-  la détaillent : « Qui paie chaque ligne » (quels stocks paient chaque ligne) et
-  « Conservation de fin d'hiver » (chaque stock à travers le rapatriement, la
-  répartition et la division, avec les totaux).
+- **Feuille d'ordres d'hiver** : sous la zone de saisie, le bilan des
+  dépenses (voir la fin de ce fichier), mis à jour à chaque ordre. Le
+  disponible ne compte que les stocks qui peuvent payer : une grille de
+  ravitaillement ne paie que les lignes dont la cible est un de ses nœuds ou
+  à portée, jamais celles d'une autre grille. Deux sections repliables
+  détaillent la feuille : « Qui paie chaque ligne » (quels stocks paient chaque
+  ligne) et « Conservation de fin d'hiver » (chaque stock à travers le
+  rapatriement, la répartition et la division, avec les totaux).
 - **Panneau d'un territoire occupé** : il indique qui peut consommer son stock.
 - **Rapport de tour** : revenus perdus, revenus d'occupation et lignes
   coupées ; section « Transferts » du bloc de chaque maison (voir
@@ -588,7 +591,7 @@ n'est pas interceptable et n'utilise pas le plafond de transport.
 
 Les achats se paient avec les stocks **les plus proches de la cible** : le
 stock de la case visée, puis ceux des châteaux et villages contrôlés non
-occupés **de la grille qui porte ou atteint la cible**, par distance croissante
+occupés et des dépôts de vivres **de la grille qui porte ou atteint la cible**, par distance croissante
 (départage par trigramme), qu'elle contienne ou non une capitale. Le stock d'un
 nœud ne paie jamais un ordre dont la cible est dans une autre grille (au-delà de
 `supply_range`, ou coupée par une armée adverse). Cela vaut pour la
@@ -597,17 +600,18 @@ troupe. Un ordre de ce genre dont la cible n'est portée ni atteinte par aucune
 grille du joueur est refusé (`target_outside_grids`) et rien n'est prélevé. Les
 ordres de fief, de rang et d'annexion, l'enquête et l'achat de cardinal, dont la
 cible peut ne pas encore être un nœud, paient avec tous les châteaux et villages
-contrôlés du joueur. Le rapatriement et la répartition de fin d'hiver, eux,
-suivent la grille de la capitale. La dernière ressource d'un village ou d'un
-château n'est consommée qu'en dernier recours.
-Les stocks hors château et village ne peuvent pas payer les investissements
-hivernaux, à l'exception du stock d'un moulin pour sa propre amélioration.
+contrôlés du joueur et avec les dépôts de vivres de la grille de sa capitale. Le rapatriement et la répartition de fin d'hiver, eux,
+suivent la grille de la capitale. La dernière ressource d'un village, d'un
+château ou d'un dépôt de vivres n'est consommée qu'en dernier recours.
+Les stocks hors château, village et dépôt de vivres de la grille ne peuvent pas
+payer les investissements hivernaux, à l'exception du stock d'un moulin pour sa
+propre amélioration.
 
 En fin d'hiver, dans cet ordre :
 
-1. **rapatriement** : chaque village et chaque château hors capitale conserve
-   1 R ; le reste part vers la capitale de son fief (vers la capitale du joueur
-   pour un village hors fief), **à condition que cette capitale soit dans la même
+1. **rapatriement** : chaque village, chaque château hors capitale et chaque
+   dépôt de vivres conserve 1 R ; le reste part vers la capitale de son fief (vers la capitale du joueur
+   pour un village ou un dépôt hors fief), **à condition que cette capitale soit dans la même
    grille** : un village ou un château que la grille ne relie pas à sa capitale
    (au-delà de `supply_range`, ou coupé par une armée adverse) ne rapatrie rien et
    garde son stock sur place, comme un village en ruine (qui n'est pas un nœud). Un territoire occupé contre son contrôleur ne
@@ -700,3 +704,57 @@ territoire d'origine a déclenché la fondation.
 Le seuil `N` est le réglage `prosperity_loss_threshold` de `assets/balance.yaml`,
 calibré sur une perte de conservation sommée sur toute la carte plutôt que sur
 un seul lieu-dit.
+
+## Bilan des dépenses d'hiver sous la feuille (#956)
+
+Pendant l'hiver (hors appel aux candidatures, #924), le bandeau de
+trésorerie est masqué ; le bilan des dépenses prévues s'affiche directement
+sous la zone de saisie de la feuille, là où l'on tape les ordres, au-dessus de
+« Qui paie chaque ligne » et de « Conservation de fin d'hiver ».
+
+- **Dépenses retenues** : les lignes de la feuille qui débitent un stock :
+  investissements (construction, recrutement, fief, rang, annexion…), achats
+  de titres et de cartes, et dons `G` (comptés à part : ils quittent le stock
+  sans être une dépense). L'entretien, prélevé à la résolution hors des ordres,
+  n'en fait pas partie.
+- **Une ligne** : sous la zone de saisie, une ligne verte (rouge si la feuille
+  dépense plus qu'elle ne dispose ou si des troupes seraient démobilisées),
+  sans encadré : `Troupes : X/Y   Ressources : X/Y`, avec `(−N)` après les
+  troupes si N seraient démobilisées, et, avec plusieurs grilles,
+  `(Capitale : X/Y) (?)` après les ressources (dépensé sur disponible de la
+  grille de la capitale ; le `(?)` renvoie aux règles de la grille de
+  ravitaillement). Les ressources sont le total de
+  toutes les grilles du joueur : dépensé sur disponible, toutes grilles
+  confondues. La ligne s'affiche avec ou sans troupes, avec ou sans dépenses.
+- **Les grilles dans les sections repliables** : quand le joueur a plusieurs
+  grilles, « Qui paie chaque ligne » et « Conservation de fin d'hiver »
+  regroupent leurs lignes par grille (toutes les grilles du joueur y figurent,
+  même sans ligne ; les sections s'affichent aussi sans dépense), sous un titre `Grille de ABC : X/Y R`
+  (dépensé sur disponible de la grille seule, `ABC` nommant la grille : son nœud le mieux classé, dans l'ordre capitale du
+  joueur, capitale de fief, château, village fortifié, village, dépôt de vivres,
+  l'identifiant le plus petit départageant) pour
+  la première et `Grille de ABC : N R conservées` pour la seconde. Les lignes
+  qu'aucune grille ne porte (refusées, hors des grilles) suivent les groupes,
+  sans titre.
+- **Survol** : survoler la ligne verte met en surbrillance sur la carte les
+  dépenses de toutes les lignes ; un titre de grille, celles de ses lignes
+  (« Qui paie chaque ligne ») ou ses stocks (« Conservation de fin d'hiver »).
+  Survoler une ligne ou un stock les met en surbrillance seuls.
+- **Grille de la capitale** : son titre est `Grille capitale de Bléclair (BLA)`, avec un
+  `(?)` qui renvoie aux règles de la grille de ravitaillement : c'est la grille
+  qui paie les ordres sans grille visée (fief, rang, annexation, enquête,
+  cardinal), le total de ressources pouvant compter des dépôts d'autres
+  grilles qu'ils ne peuvent pas utiliser.
+- **Typographie** : seul le montant dépensé est concerné, scindé selon l'état
+  des lignes qui le composent. La part dépensée par des lignes en brouillon
+  (absentes de la dernière version enregistrée, ou modifiées depuis) est en
+  *italique* ; le reste suit l'état de la feuille : ***gras italique*** si
+  elle est enregistrée sans être scellée (esquisse), normal si elle est
+  scellée. Exemple pour 9 R dont 3 en brouillon sur une feuille scellée :
+  « Ressources : *3* + 6/20 R ». Sans brouillon, le montant n'est pas scindé. La
+  scission s'applique au total et aux titres de grille. Dans « Qui paie chaque
+  ligne », chaque ligne prend la typographie de son état.
+- **Calcul** : le moteur simule la feuille de l'éditeur, comme l'estimation
+  actuelle ; il fournit le coût de chaque ligne et le front en déduit l'état (brouillon ou état de la feuille). Les
+  dépenses d'une ligne refusée ne comptent pas.
+

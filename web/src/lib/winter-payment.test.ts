@@ -86,7 +86,7 @@ describe('winterPayments', () => {
 
 describe('winterLineMarks', () => {
   it('asks the order overlay for the payment of a line, and lights no territory', () => {
-    expect(winterLineMarks(2)).toEqual({ territories: [], winterLine: 2 })
+    expect(winterLineMarks(2)).toEqual({ territories: [], winterLines: [2] })
   })
 })
 

@@ -565,7 +565,7 @@ A territory carries a single infrastructure, active or inert (see
 | Village | Produces {{village_production}} R per level into its stock, +1 R to its territory's rent | Loses 1 level (0 = ruin) |
 | Fortified village | Like a village, plus a castle's defense | Its wall falls |
 | Mill | `N` R per season | Loses 1 level, disappears at level 1 |
-| Supply depot | Grid territory, receives a resource in the winter handout | Disappears |
+| Supply depot | Grid territory, pays winter investments, repatriates its surplus to the capital and receives a resource in the winter handout | Disappears |
 
 A ruin cannot be pillaged and produces nothing. The stock of a pillaged
 infrastructure is added to the pillager's loot.
@@ -598,8 +598,9 @@ investments (the full list is in [appendix B](#rules-winter-orders)):
 | `G XXX YYY N` | **Give** R to another player. | free |
 
 - **Payment** is taken from the stock of the target territory, then from the
-  stocks of the supply grid that reaches the target, nearest first; the last
-  resource of a village or castle is taken only as a last resort. If the total
+  stocks of the supply grid that reaches the target (castles, villages and
+  supply depots), nearest first; the last resource of a village, castle or
+  depot is taken only as a last resort. If the total
   falls short, or the target is outside all of your grids, the order is refused
   and nothing is taken.
 - **You only build at home**: the territory must be controlled by you and not
@@ -612,7 +613,9 @@ investments (the full list is in [appendix B](#rules-winter-orders)):
 *Winter orders layer: two recruitments (`R T BLA`, `R T TLP`), a mill
 (`C M VER`) and a supply depot (`C D TLP`). The `-X (Y)` tags on the stock of
 Bléclair show what line `Y` takes from it (`X` R). The sheet totals the spending,
-8 R out of 40, and what will be left in stock.*
+8 R out of 40, and what will be left in stock. With several supply grids, the
+available total is given per grid: a grid only pays for the lines that concern
+it.*
 
 <a id="rules-troop-cap"></a>
 
@@ -663,8 +666,8 @@ assassinations. The details are in [appendix B](#rules-winter-orders).
 
 The end of winter reduces the stocks in three steps:
 
-1. **Repatriation.** Each village and each castle other than the capital keeps
-   1 R; the rest joins its fief's capital (or the house's capital outside a
+1. **Repatriation.** Each village, each castle other than the capital and each
+   depot keeps 1 R; the rest joins its fief's capital (or the house's capital outside a
    fief) if the grid links it. A point the grid does not link to its capital, and
    a ruined village, keep their stock.
 2. **Handout.** The capital's stock is handed out, 1 R at a time, to the empty

@@ -159,6 +159,8 @@ interface OrderEditorProps {
    * map; `kind` is known for a chosen code.
    */
   onCodeTyped?: (code: string, kind?: CodeSuggestion['kind']) => void
+  /** Shown right under the editor, above the map-click hint. */
+  footer?: ReactNode
 }
 
 /**
@@ -184,6 +186,7 @@ export const OrderEditor = forwardRef<HTMLTextAreaElement, OrderEditorProps>(
       lineNumbers,
       suggest,
       onCodeTyped,
+      footer,
     },
     forwardedRef,
   ) {
@@ -521,7 +524,10 @@ export const OrderEditor = forwardRef<HTMLTextAreaElement, OrderEditorProps>(
             </ul>
           )}
         </div>
-        {mapTarget && !disabled && <MapPickHint visible={mapTarget.targeted} reserve />}
+        {footer}
+        {mapTarget && !disabled && (
+          <MapPickHint visible={mapTarget.targeted} reserve={!footer} />
+        )}
       </>
     )
   },

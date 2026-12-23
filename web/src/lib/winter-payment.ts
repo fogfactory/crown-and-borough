@@ -18,6 +18,8 @@ export interface LinePayment {
   mobilizable: Array<{ territory: string; stock: number }>
   /** Engine reason of a refused line. */
   reason?: string
+  /** Index in `winterCost.grids` of the grid that pays the line. */
+  grid?: number
 }
 
 /**
@@ -60,6 +62,7 @@ export function winterPayments(
           }))
         : [],
       reason: refused ? line.reason : undefined,
+      grid: line.grid,
     })
   }
   return payments
@@ -67,7 +70,12 @@ export function winterPayments(
 
 /** What hovering a payment line asks of the map: the order overlay draws that line's payment. */
 export function winterLineMarks(line: number): EventMarks {
-  return { territories: [], winterLine: line }
+  return winterLinesMarks([line])
+}
+
+/** What hovering a group of lines (a grid) asks of the map: the payment of each. */
+export function winterLinesMarks(lines: number[]): EventMarks {
+  return { territories: [], winterLines: lines }
 }
 
 /** The whole end of the winter: the stocks and the totals that explain the sum. */

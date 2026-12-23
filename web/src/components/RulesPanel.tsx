@@ -19,6 +19,7 @@ import { apiTextRequest, type TokenProvider } from '@/lib/api'
 export const RULE_SECTION_IDS = {
   'action-orders': 'rules-action-orders',
   'winter-orders': 'rules-winter-orders',
+  'supply-network': 'rules-supply-network',
   'bonus-cards': 'rules-bonus-cards',
   calamities: 'rules-calamities',
   'noble-deck': 'rules-noble-deck',

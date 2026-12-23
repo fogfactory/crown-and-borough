@@ -175,6 +175,23 @@ export function MapMention({
   )
 }
 
+/**
+ * A territory written in full without a link, « Rochevent (RVE) »; the code
+ * alone when its name is unknown (charte-graphique.md § Identifiants et liens
+ * vers la carte).
+ */
+export function TerritoryLabel({ id, name }: { id: string; name?: string }) {
+  const links = useMapLinks()
+  const fullName = name ?? links?.territoryName(id)
+  return fullName ? (
+    <>
+      {fullName} <CodeTag code={id} />
+    </>
+  ) : (
+    <>{id}</>
+  )
+}
+
 /** A territory written in full, « Rochevent (RVE) », linked to the map. */
 export function TerritoryRef({
   id,
@@ -190,16 +207,9 @@ export function TerritoryRef({
   className?: string
 }) {
   const links = useMapLinks()
-  const fullName = name ?? links?.territoryName(id)
   const label = (
     <span className={className}>
-      {fullName ? (
-        <>
-          {fullName} <CodeTag code={id} />
-        </>
-      ) : (
-        id
-      )}
+      <TerritoryLabel id={id} name={name} />
     </span>
   )
   if (!links?.hasTerritory(id)) return label
@@ -283,4 +293,23 @@ export function NobleRef({
       <span className={className}>{label}</span>
     </MapLink>
   )
+}
+
+/**
+ * The handlers that light `what` on the map while an element is hovered or
+ * focused, and clear it when the pointer or the focus leaves.
+ */
+export function lightOnHover(
+  links: MapLinks | null,
+  what: Parameters<MapLinks['highlight']>[0],
+) {
+  const light = () => links?.highlight(what)
+  const clear = () => links?.highlight(null)
+  return { onMouseEnter: light, onFocus: light, onMouseLeave: clear, onBlur: clear }
+}
+
+/** `TerritoryLabel` as plain text, for an accessible name. */
+export function territoryText(links: MapLinks | null, id: string): string {
+  const name = links?.territoryName(id)
+  return name ? `${name} (${id})` : id
 }
