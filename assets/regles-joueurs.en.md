@@ -992,11 +992,15 @@ is neutral or controlled.
 
 ## 8. Royalty
 
+<a id="rules-crown"></a>
+
 ### <img src="/rules/icons/king.webp" width="28" alt=""> The crown
 
 The **king** is a man, not a bastard, who cannot be pope. He reigns for life.
 The crown is worth **1 influence point** to his house, on top of its fiefs. His
 wife is the **queen**.
+
+<a id="rules-royal-election"></a>
 
 ### The royal election
 
@@ -1035,6 +1039,8 @@ It is reassessed every winter as long as these conditions hold. It follows the
 
 **When the king dies**, his first eligible Claim heir receives the crown, with no
 election. Otherwise the queen rules as regent and the throne is vacant.
+
+<a id="rules-royal-powers"></a>
 
 ### The king, the queen and the regent
 
@@ -1099,6 +1105,8 @@ The conditions depend on the election:
 
 One candidacy per player and per election. Candidacies are public and binding.
 
+<a id="rules-vote"></a>
+
 ### The vote
 
 All of a house's votes go to the **same candidate**, declared in the same
@@ -1127,6 +1135,8 @@ A religious title is lost on death or through excommunication, never through
 capture: a hostage bishop or cardinal keeps votes and powers, and in the dungeon
 keeps them suspended.
 
+<a id="rules-bishops"></a>
+
 ### <img src="/rules/icons/bishop.webp" width="28" alt=""> Bishops
 
 - **Advantages**: 1 vote in elections, the royal one included (two bishops give
@@ -1139,6 +1149,8 @@ keeps them suspended.
 |---|---|---|
 | `P DI HHH XXX` | **Tithe**: the Tax card played by the bishop `HHH` on their bishopric (`XXX` is its seed village) diverts the mill output of the bishopric to the player's capital ([section 10](#rules-bonus-cards)). | a Tax card |
 | `P FQ HHH TER` · `P PQ HHH TER` | **Appease a revolt**: removes the rebel army from `TER`, through a free rite (a die roll, with a risk of death) or a paid, risk-free one ([section 10](#rules-bonus-cards)). | free · {{religion.appeasement_cost_base}} R for one rebel troop, double for each more |
+
+<a id="rules-cardinals"></a>
 
 ### <img src="/rules/icons/cardinal.webp" width="28" alt=""> Cardinals
 
@@ -1157,6 +1169,8 @@ orders below). Each way has its own cap, set by the number of players.
 | `Q HHH NNN` | **Inquire**: the hidden dignity of `NNN` is revealed to all players. The inquiry also reveals, to you alone, the commissioner of an assassination. One inquiry per cardinal and per winter. | 1 to 5 R depending on the target's rank |
 | `J HHH NNN` | **Trial**: two distinct cardinals write the same order on the same target (one is not enough, even with the pope) and execute them. A cardinal carries only one trial per winter. Possible targets: an unmarried lady who carries a dignity, public or hidden (except the Abbess); an assassination commissioner; any other noble, but excommunicated beforehand by the pope. The king escapes it. | free |
 | `P DI HHH XXX` | **Tithe** on any constituted bishopric. | a Tax card |
+
+<a id="rules-pope"></a>
 
 ### <img src="/rules/icons/pope.webp" width="28" alt=""> The pope
 

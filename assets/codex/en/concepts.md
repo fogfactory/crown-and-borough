@@ -254,3 +254,35 @@ aliases: [dignities, bastard]
 definition: "A card played on a noble that earns no influence point but gives an effect or a ritual; hidden dignities are known only to their player."
 cites: [rules-dignities]
 see: [dignities, noble-deck]
+---
+kind: concept
+id: crown
+name: Crown
+aliases: [king, queen, regent]
+definition: "The single title, held for life by a non-bastard man, worth 1 influence point and giving royal rent and royal orders; the queen exercises the regency if the king is in the dungeon."
+cites: [rules-crown]
+see: [crown]
+---
+kind: concept
+id: bishop
+name: Clergy
+aliases: [bishop, cardinal, pope, bishopric]
+definition: "Bishops, cardinals and the pope give votes and powers but no points (except 1 for the papacy); they cannot marry while holding their title."
+cites: [rules-church]
+see: [church]
+---
+kind: concept
+id: calamity
+name: Calamity
+aliases: [calamities, plague, bad weather, bad harvest]
+definition: "An announced event striking a region for a season: plague, bad weather or bad harvest."
+cites: [rules-calamities]
+see: [cards]
+---
+kind: concept
+id: bonus-card
+name: Bonus card
+aliases: [bonus cards, special cards, events]
+definition: "A hand card played in the special orders, before the army orders: weather, harvest, revolt, taxes, ambush, assassination, and so on."
+cites: [rules-bonus-cards]
+see: [cards]

@@ -38,3 +38,11 @@ goal: Savoir recruter des nobles, les marier, bâtir une alliance et transmettre
 audience: both
 decks: [noble-deck, hostages, marriages, claims-succession, dignities]
 done_when: Tu sais recruter un noble, écrire un mariage et distinguer un mariage de tête d'un mariage d'influence.
+---
+kind: journey
+id: crown-church-chance
+title: "Couronne, Église et hasards"
+goal: Comprendre le roi, l'Église, les cartes et les calamités, et comment une partie se conclut.
+audience: both
+decks: [crown, church, cards, endgame]
+done_when: Tu sais comment on élit un roi ou un pape, ce que fait une calamité et comment la contrer.

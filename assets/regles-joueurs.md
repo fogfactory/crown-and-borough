@@ -1030,11 +1030,15 @@ qu'il soit neutre ou contrôlé.
 
 ## 8. La royauté
 
+<a id="rules-crown"></a>
+
 ### <img src="/rules/icons/king.webp" width="28" alt=""> La couronne
 
 Le **roi** est un homme, non bâtard, qui ne peut pas être pape. Il règne à vie.
 La couronne vaut **1 point d'influence** à sa maison, en plus de ses fiefs. Son
 épouse est la **reine**.
+
+<a id="rules-royal-election"></a>
 
 ### L'élection royale
 
@@ -1071,6 +1075,8 @@ l'[appel aux candidatures](#rules-candidacies).
 
 **À la mort du roi**, son premier héritier de Claim éligible reçoit la couronne,
 sans élection. Sinon, la reine assure la régence et le trône est vacant.
+
+<a id="rules-royal-powers"></a>
 
 ### Le roi, la reine et la régente
 
@@ -1136,6 +1142,8 @@ Les conditions dépendent de l'élection :
 Une seule candidature par joueur et par élection. Les candidatures sont
 publiques et définitives.
 
+<a id="rules-vote"></a>
+
 ### Le vote
 
 Toutes les voix d'une maison vont au **même candidat**, déclaré à la même
@@ -1165,6 +1173,8 @@ Un titre religieux se perd à la mort ou par excommunication, jamais par
 capture : un évêque ou un cardinal otage garde ses voix et ses pouvoirs, au
 donjon il les garde suspendus.
 
+<a id="rules-bishops"></a>
+
 ### <img src="/rules/icons/bishop.webp" width="28" alt=""> Les évêques
 
 - **Avantages** : 1 voix aux élections, y compris royale (deux évêques donnent
@@ -1176,6 +1186,8 @@ donjon il les garde suspendus.
 |---|---|---|
 | `P DI HHH XXX` | **Dîme** : la carte Impôts jouée par l'évêque `HHH` sur son évêché (`XXX` est son chef-lieu) détourne la production des moulins de l'évêché vers la capitale du joueur ([section 10](#rules-bonus-cards)). | une carte Impôts |
 | `P AG HHH TER` · `P AP HHH TER` | **Apaiser une révolte** : retire l'armée rebelle de `TER`, par un rite gratuit (au dé, avec un risque de mort) ou payant et sans risque ([section 10](#rules-bonus-cards)). | gratuit · {{religion.appeasement_cost_base}} R pour une troupe rebelle, le double par troupe de plus |
+
+<a id="rules-cardinals"></a>
 
 ### <img src="/rules/icons/cardinal.webp" width="28" alt=""> Les cardinaux
 
@@ -1195,6 +1207,8 @@ de joueurs.
 | `Q HHH NNN` | **Enquêter** : la dignité cachée de `NNN` est révélée à tous les joueurs. L'enquête révèle aussi, à vous seul, le commanditaire d'un assassinat. Une enquête par cardinal et par hiver. | 1 à 5 R selon le rang de la cible |
 | `J HHH NNN` | **Procès** : deux cardinaux distincts écrivent le même ordre sur la même cible (un seul ne suffit pas, même avec le pape) et l'exécutent. Un cardinal ne porte qu'un procès par hiver. Cibles possibles : une dame non mariée qui porte une dignité, publique ou cachée (hors Abbesse) ; un commanditaire d'assassinat ; tout autre noble, mais excommunié au préalable par le pape. Le roi y échappe. | gratuit |
 | `P DI HHH XXX` | **Dîme** sur n'importe quel évêché constitué. | une carte Impôts |
+
+<a id="rules-pope"></a>
 
 ### <img src="/rules/icons/pope.webp" width="28" alt=""> Le pape
 

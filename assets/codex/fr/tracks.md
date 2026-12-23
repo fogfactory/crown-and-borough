@@ -22,6 +22,10 @@ steps:
   - { deck: marriages, mode: skim }
   - { deck: claims-succession, mode: skim }
   - { deck: dignities, mode: skim }
+  - { deck: crown, mode: skim }
+  - { deck: church, mode: skim }
+  - { deck: cards, mode: skim }
+  - { deck: endgame, mode: skim }
 done_when: Tu sais ce qui change par rapport à Diplomacy et tu peux écrire une chaîne.
 ---
 kind: track
@@ -46,6 +50,10 @@ steps:
   - { deck: marriages, mode: skim }
   - { deck: claims-succession, mode: skim }
   - { deck: dignities, mode: skim }
+  - { deck: crown, mode: skim }
+  - { deck: church, mode: skim }
+  - { deck: cards, mode: skim }
+  - { deck: endgame, mode: skim }
 done_when: Tu sais écrire des ordres, prévoir un combat et lire ton rapport.
 ---
 kind: track
@@ -73,6 +81,10 @@ steps:
   - { deck: marriages, mode: full }
   - { deck: claims-succession, mode: full }
   - { deck: dignities, mode: full }
+  - { deck: crown, mode: full }
+  - { deck: church, mode: full }
+  - { deck: cards, mode: full }
+  - { deck: endgame, mode: full }
 done_when: Tu sais ce qui rapporte des points, comment écrire et sceller des ordres, et lire un rapport.
 ---
 kind: track
@@ -92,4 +104,8 @@ steps:
   - { deck: marriages, mode: skim }
   - { deck: claims-succession, mode: skim }
   - { deck: dignities, mode: skim }
+  - { deck: crown, mode: skim }
+  - { deck: church, mode: skim }
+  - { deck: cards, mode: skim }
+  - { deck: endgame, mode: skim }
 done_when: Tu connais les cas limites des chaînes, des manœuvres et des soutiens.

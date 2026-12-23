@@ -22,6 +22,10 @@ steps:
   - { deck: marriages, mode: skim }
   - { deck: claims-succession, mode: skim }
   - { deck: dignities, mode: skim }
+  - { deck: crown, mode: skim }
+  - { deck: church, mode: skim }
+  - { deck: cards, mode: skim }
+  - { deck: endgame, mode: skim }
 done_when: You know what differs from Diplomacy and you can write a chain.
 ---
 kind: track
@@ -46,6 +50,10 @@ steps:
   - { deck: marriages, mode: skim }
   - { deck: claims-succession, mode: skim }
   - { deck: dignities, mode: skim }
+  - { deck: crown, mode: skim }
+  - { deck: church, mode: skim }
+  - { deck: cards, mode: skim }
+  - { deck: endgame, mode: skim }
 done_when: You can write orders, predict a combat and read your report.
 ---
 kind: track
@@ -73,6 +81,10 @@ steps:
   - { deck: marriages, mode: full }
   - { deck: claims-succession, mode: full }
   - { deck: dignities, mode: full }
+  - { deck: crown, mode: full }
+  - { deck: church, mode: full }
+  - { deck: cards, mode: full }
+  - { deck: endgame, mode: full }
 done_when: You know what earns points, how to write and seal orders, and how to read a report.
 ---
 kind: track
@@ -92,4 +104,8 @@ steps:
   - { deck: marriages, mode: skim }
   - { deck: claims-succession, mode: skim }
   - { deck: dignities, mode: skim }
+  - { deck: crown, mode: skim }
+  - { deck: church, mode: skim }
+  - { deck: cards, mode: skim }
+  - { deck: endgame, mode: skim }
 done_when: You know the edge cases of chains, maneuvers and supports.

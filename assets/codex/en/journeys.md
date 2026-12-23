@@ -38,3 +38,11 @@ goal: Know how to recruit nobles, marry them, build an alliance and pass a fief 
 audience: both
 decks: [noble-deck, hostages, marriages, claims-succession, dignities]
 done_when: You can recruit a noble, write a marriage and tell a head marriage from an influence marriage.
+---
+kind: journey
+id: crown-church-chance
+title: "Crown, Church and chance"
+goal: Understand the king, the Church, cards and calamities, and how a game ends.
+audience: both
+decks: [crown, church, cards, endgame]
+done_when: You know how a king or a pope is elected, what a calamity does and how to counter it.

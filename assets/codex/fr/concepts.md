@@ -254,3 +254,35 @@ aliases: [dignités, bâtard]
 definition: "Carte jouée sur un noble qui ne rapporte aucun point d'influence mais donne un effet ou un rituel ; les dignités cachées ne sont connues que de leur joueur."
 cites: [rules-dignities]
 see: [dignities, noble-deck]
+---
+kind: concept
+id: crown
+name: Couronne
+aliases: [roi, reine, régente]
+definition: "Titre unique, détenu à vie par un homme non bâtard, qui vaut 1 point d'influence, donne une rente royale et des ordres royaux ; la reine exerce la régence si le roi est au donjon."
+cites: [rules-crown]
+see: [crown]
+---
+kind: concept
+id: bishop
+name: Clergé
+aliases: [évêque, cardinal, pape, évêché]
+definition: "Évêques, cardinaux et pape donnent des voix et des pouvoirs mais aucun point (sauf 1 pour la papauté) ; ils ne peuvent pas se marier tant qu'ils gardent leur titre."
+cites: [rules-church]
+see: [church]
+---
+kind: concept
+id: calamity
+name: Calamité
+aliases: [calamités, peste, mauvais temps, mauvaise récolte]
+definition: "Événement annoncé qui frappe une région pendant une saison : peste, mauvais temps ou mauvaise récolte."
+cites: [rules-calamities]
+see: [cards]
+---
+kind: concept
+id: bonus-card
+name: Carte bonus
+aliases: [cartes bonus, cartes spéciales, événements]
+definition: "Carte de la main jouée dans les ordres spéciaux, avant les ordres d'armée : temps, récolte, révolte, impôts, embuscade, assassinat, etc."
+cites: [rules-bonus-cards]
+see: [cards]

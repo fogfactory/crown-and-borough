@@ -147,7 +147,7 @@ var (
 	codexForbiddenWording = regexp.MustCompile(`(?i)désormais|ne fait plus|ne font plus|no longer|any more|now instead|used to|ne bloque plus|plus rien`)
 	codexFence            = regexp.MustCompile("(?s)```text\n(.*?)```")
 	// The syntax of the army orders, as the player rules give it.
-	codexOrderLine = regexp.MustCompile(`^[A-Z]{3} (A [A-Z]{3}( \d+)?|S [A-Z]{3}( - [A-Z]{3})?|M [A-Z]{3}(/\d+|\+)?(\*([A-Z]{3})?)?( [A-Z]{3}(/\d+|\+)?(\*([A-Z]{3})?)?)*|T [A-Z]{3} \d+)$|^P [A-Z]{3}$|^(R|D) T [A-Z]{3}$|^C [MCD] [A-Z]{3}$|^T F [A-Z]{3}( [A-Z]{3}){3,}$|^T X [A-Z]{3} [A-Z]{3} [A-Z]{3}$|^T R [A-Z]{3} [A-Z]{3}$|^G [A-Z]{3} [A-Z]{3} \d+$|^T N$|^(R|C|D|M) N [A-Z]{3} [A-Z]{3}$|^(O|P) N [A-Z]{3}$|^T C [A-Z]{3}$`)
+	codexOrderLine = regexp.MustCompile(`^[A-Z]{3} (A [A-Z]{3}( \d+)?|S [A-Z]{3}( - [A-Z]{3})?|M [A-Z]{3}(/\d+|\+)?(\*([A-Z]{3})?)?( [A-Z]{3}(/\d+|\+)?(\*([A-Z]{3})?)?)*|T [A-Z]{3} \d+)$|^P [A-Z]{3}$|^(R|D) T [A-Z]{3}$|^C [MCD] [A-Z]{3}$|^T F [A-Z]{3}( [A-Z]{3}){3,}$|^T X [A-Z]{3} [A-Z]{3} [A-Z]{3}$|^T R [A-Z]{3} [A-Z]{3}$|^G [A-Z]{3} [A-Z]{3} \d+$|^T N$|^(R|C|D|M) N [A-Z]{3} [A-Z]{3}$|^(O|P) N [A-Z]{3}$|^T C [A-Z]{3}$|^(K|V) (R|P) [A-Z]{3}$|^(K|V) E [A-Z]{3} [A-Z]{3}$|^X [ELD] [A-Z]{3}$|^N C [A-Z]{3}( \d+)?$|^[QJ] [A-Z]{3} [A-Z]{3}$|^W [XRFG] [A-Z]{3} [A-Z]{3}( [A-Z]{3})?$|^P (BT|RA|RE|TX|DI|SO|EM|BO|RF|AS|JU|AG|AP) [A-Z]{3}( [A-Z]{3})?$`)
 	codexBodyImage = regexp.MustCompile(`!\\[[^\\]]*\\]\\(([^)]+)\\)`)
 	codexNobleCode = regexp.MustCompile(`^[A-Z]{3}$`)
 	codexLoopLine  = regexp.MustCompile(`^\((.*)\)$`)
