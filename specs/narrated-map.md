@@ -452,6 +452,19 @@ recevoir toutes dans leur prompt :
   accepte un profil (`diplomacy`, `fief`, `beginner`, `veteran`) ;
 - retrouver la définition d'un terme (`get_concept`).
 
+**Les joueurs aussi.** Un joueur peut brancher `/mcp` sur son propre assistant
+(compatible MCP) et lui poser ses questions sur le jeu, sans accès au dépôt ni
+au code : les réponses viennent des règles joueurs en vigueur, avec les valeurs
+de `balance.yaml` et l'identifiant de chaque règle citée. Un assistant sans MCP
+dispose de l'API REST ou de `GET /api/rules`.
+
+- **Exposition publique, sans authentification** : comme `/api/codex/…`, le
+  serveur ne sert que du texte de règles, jamais de donnée de partie. La limite
+  de requêtes du serveur s'applique.
+- **Pas d'accès à sa partie** : l'assistant ne voit pas la situation du joueur,
+  qui doit la décrire. Lire l'état d'une partie serait une fonction à part,
+  authentifiée, hors périmètre de cette spécification.
+
 Le MCP n'est qu'un second adaptateur, au-dessus du même chargeur que l'API et
 l'interface : lecture seule, aucun accès à une partie, aucun ordre envoyé,
 aucun contenu propre.
