@@ -40,6 +40,14 @@ const proseComponents: Components = {
     ),
 }
 
+// The emblem of each profile, taken from the game's icons.
+const PROFILE_ICONS: Record<string, string> = {
+  diplomacy: '/rules/icons/noble.webp',
+  fief: '/rules/icons/castle-capital.webp',
+  beginner: '/rules/icons/army.webp',
+  veteran: '/rules/icons/king.webp',
+}
+
 const buttonClass =
   'rounded-md border border-line px-3 py-1.5 text-sm font-semibold text-ink-900 transition hover:bg-paper-100 disabled:cursor-not-allowed disabled:opacity-40'
 
@@ -160,23 +168,40 @@ export function CodexPanel() {
     <CodexFrame reading={false}>
       <div className="space-y-8">
         {tracks.length > 0 && (
-          <section aria-labelledby="codex-profiles" className="space-y-3">
-            <h2 id="codex-profiles" className="font-display text-xl text-ink-900">
-              {t('codex.profileTitle')}
-            </h2>
+          <section
+            aria-labelledby="codex-profiles"
+            className="-mx-1 space-y-4 rounded-2xl bg-ink-900 p-4 text-paper-50 shadow-inner sm:p-6"
+          >
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brass-300">
+                {t('codex.profileKicker')}
+              </p>
+              <h2 id="codex-profiles" className="font-display text-2xl">
+                {t('codex.profileTitle')}
+              </h2>
+            </div>
             <ul className="grid gap-3 sm:grid-cols-2">
               {tracks.map((candidate) => (
                 <li key={candidate.id}>
                   <button
                     type="button"
                     onClick={() => setTrackId(candidate.id)}
-                    className="h-full w-full rounded-lg border border-line bg-paper-50 p-4 text-left transition hover:border-brass-700 hover:bg-paper-100"
+                    className="group flex h-full w-full items-center gap-3 rounded-xl border border-brass-500/50 bg-ink-700/60 p-3 text-left transition hover:border-brass-300 hover:bg-ink-700"
                   >
-                    <span className="block font-semibold text-ink-900">
-                      {candidate.title}
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-paper-100 ring-2 ring-brass-400">
+                      <img
+                        src={PROFILE_ICONS[candidate.id] ?? '/rules/icons/shield.webp'}
+                        alt=""
+                        className="h-9 w-auto"
+                      />
                     </span>
-                    <span className="mt-1 block text-sm text-ink-500">
-                      {candidate.assumes}
+                    <span className="min-w-0">
+                      <span className="block font-display text-lg leading-tight text-brass-300">
+                        {candidate.title}
+                      </span>
+                      <span className="mt-0.5 block text-sm leading-snug text-paper-200">
+                        {candidate.assumes}
+                      </span>
                     </span>
                   </button>
                 </li>
@@ -184,6 +209,9 @@ export function CodexPanel() {
             </ul>
           </section>
         )}
+        <h2 className="border-b border-line pb-1 font-display text-xl text-ink-900">
+          {t('codex.themesTitle')}
+        </h2>
         {journeys.map((journey) => (
           <section
             key={journey.id}
@@ -199,21 +227,26 @@ export function CodexPanel() {
               </h2>
               <p className="text-sm text-ink-500">{journey.goal}</p>
             </div>
-            <ol className="grid gap-3 sm:grid-cols-2">
-              {journey.deck_list.map((candidate) => (
+            <ol className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-paper-50">
+              {journey.deck_list.map((candidate, index) => (
                 <li key={candidate.id}>
                   <button
                     type="button"
                     onClick={() => setDeck(candidate)}
-                    className="h-full w-full rounded-lg border border-line bg-paper-50 p-4 text-left transition hover:border-brass-700 hover:bg-paper-100"
+                    className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-paper-100"
                   >
-                    <span className="block font-semibold text-ink-900">
-                      {candidate.title}
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brass-500 text-xs font-bold text-brass-700">
+                      {index + 1}
                     </span>
-                    <span className="mt-1 block text-sm text-ink-500">
-                      {candidate.summary}
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold leading-tight text-ink-900">
+                        {candidate.title}
+                      </span>
+                      <span className="block truncate text-xs text-ink-500">
+                        {candidate.summary}
+                      </span>
                     </span>
-                    <span className="mt-2 block text-xs text-ink-500">
+                    <span className="shrink-0 text-xs text-ink-500">
                       {t('codex.deckMeta', {
                         slides: candidate.slides.length,
                         minutes: candidate.minutes,
