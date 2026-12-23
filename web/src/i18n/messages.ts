@@ -801,6 +801,7 @@ const englishMessages = {
   'troopCap.none': 'No troop exceeds the cap: no army would be demobilized.',
   'troopCap.armiesIntro':
     '{vanish} troops would vanish at the end of winter, in this order:',
+  'troopCap.colon': ': ',
   'troopCap.armyWhole': '{marked} troops, the whole army',
   'troopCap.armyPartial': '{marked} of {size} troops',
   'troopCap.led': 'led by a noble (last resort, keeps one troop)',
@@ -3524,6 +3525,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Aucune troupe ne dépasse le plafond : aucune armée ne serait démobilisée.',
   'troopCap.armiesIntro':
     '{vanish} troupes disparaîtraient à la fin de l’hiver, dans cet ordre :',
+  'troopCap.colon': ' : ',
   'troopCap.armyWhole': '{marked} troupes, toute l’armée',
   'troopCap.armyPartial': '{marked} troupes sur {size}',
   'troopCap.led': 'commandée par un noble (dernier recours, garde une troupe)',
@@ -4422,7 +4424,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Aucun stock d’une grille qui porte ou atteint la cible ne peut la payer.',
   'orders.winterConservationSummary': 'Conservation de fin d’hiver · {kept} R conservées',
   'orders.winterConservationGrid': 'Grille de {grid} : {kept} R conservées',
-  'orders.winterConservationGridCapital': 'Grille capitale de {grid} : {kept} R conservées',
+  'orders.winterConservationGridCapital':
+    'Grille capitale de {grid} : {kept} R conservées',
   'orders.winterPaymentsEmpty': 'Aucune dépense sur la feuille.',
   'orders.winterConservationEmpty': 'Aucun stock ne contient de ressources.',
   'orders.winterConservationStock': '{territory} :',

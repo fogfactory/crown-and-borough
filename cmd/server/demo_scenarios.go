@@ -46,7 +46,7 @@ var demoScenarios = map[string]struct {
 		apply:       forgeHand,
 	},
 	"troop-cap": {
-		description: "winter (see the winter scenario) with four troops added to every P1 army, far above the troop cap: the excess is marked on the map at the start of winter (armies far from the supply grid first, the armies led by a noble last, never dissolved) and the order sheet shows troops/cap. Try D T <territory> to dismiss one, R N to raise the cap, and watch the marks vanish at the end of winter",
+		description: "winter (see the winter scenario) where P1 also holds a county and a marquisate (rank bonuses in the cap calculation), with eight troops added to every P1 army, far above the troop cap: the excess is marked on the map at the start of winter (armies far from the supply grid first, the armies led by a noble last, never dissolved) and the order sheet shows troops/cap. Try D T <territory> to dismiss one, R N to raise the cap, and watch the marks vanish at the end of winter",
 		apply:       forgeTroopCap,
 	},
 	"finished": {
@@ -1225,24 +1225,56 @@ func forgeFinished(state *models.GameState) error {
 	return nil
 }
 
-// forgeTroopCap starts from the winter scenario and fattens every P1 army by
-// four troops, so that P1 stands well above its troop cap
-// (specs/plafond-troupes.md) when the winter opens.
+// forgeTroopCap starts from the winter scenario, gives P1 a county and a
+// marquisate on free territories (their rank bonus and territories show in the
+// cap calculation) and fattens every P1 army by eight troops, so that P1 stands
+// well above its troop cap (specs/plafond-troupes.md) when the winter opens.
 func forgeTroopCap(state *models.GameState) error {
 	if err := forgeWinter(state); err != nil {
 		return err
 	}
+	taken := make(map[models.TerritoryID]bool)
+	for _, fief := range state.Fiefs {
+		for _, id := range fief.Territories {
+			taken[id] = true
+		}
+	}
+	for index, size := range []int{4, 5} {
+		chain, err := demoFindChain(state, models.ReachSupport, "troop-cap", fmt.Sprintf("%d free territories outside every fief", size), size, func(chain []models.TerritoryID) bool {
+			last := chain[len(chain)-1]
+			if taken[last] {
+				return false
+			}
+			_, controlled := state.TerritoryController(last)
+			return !controlled
+		})
+		if err != nil {
+			return err
+		}
+		title, _ := models.FiefTitleForSize(size)
+		state.Fiefs = append(state.Fiefs, models.Fief{
+			ID:                 models.FiefID(fmt.Sprintf("FTC%d", index+1)),
+			Title:              title,
+			CapitalTerritoryID: chain[0],
+			Territories:        slices.Clone(chain),
+			OwnerID:            "P1",
+		})
+		for _, id := range chain {
+			taken[id] = true
+		}
+		fmt.Printf("demo troop-cap: P1 %s on %v\n", title, chain)
+	}
 	fattened := 0
 	for index := range state.Armies {
 		if state.Armies[index].OwnerID == "P1" {
-			state.Armies[index].Size += 4
+			state.Armies[index].Size += 8
 			fattened++
 		}
 	}
 	if fattened == 0 {
 		return fmt.Errorf("the base game lacks a P1 army")
 	}
-	fmt.Printf("demo troop-cap: %d P1 armies fattened by four troops each\n", fattened)
+	fmt.Printf("demo troop-cap: %d P1 armies fattened by eight troops each\n", fattened)
 	return nil
 }
 

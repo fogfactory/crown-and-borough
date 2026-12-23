@@ -155,7 +155,7 @@ export function TroopCapCard({
                     className="rounded px-1 py-0.5 hover:bg-winter-100 focus:bg-winter-100 focus:outline focus:outline-1 focus:outline-ink-900"
                   >
                     <TerritoryRef id={army.territory} />
-                    {' : '}
+                    {t('troopCap.colon')}
                     {t(army.partial ? 'troopCap.armyPartial' : 'troopCap.armyWhole', {
                       marked: army.marked,
                       size: army.size,
