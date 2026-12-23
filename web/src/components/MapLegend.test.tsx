@@ -238,7 +238,9 @@ describe('MapLegend', () => {
         />
       </LanguageProvider>,
     )
-    expect(container.querySelector('[data-legend-supply-key]')).toBeNull()
+    expect(container.querySelector('[data-legend-supply="footprint"]')).not.toBeNull()
+    expect(container.querySelector('[data-legend-supply="footprint-potential"]')).not.toBeNull()
+    expect(container.querySelector('[data-legend-supply="grid-active"]')).toBeNull()
 
     rerender(
       <LanguageProvider initialLanguage="fr">
@@ -256,6 +258,8 @@ describe('MapLegend', () => {
       'grid-inactive',
       'grid-cut',
       'grid-node',
+      'footprint',
+      'footprint-potential',
       'grid-mill',
     ]) {
       expect(container.querySelector(`[data-legend-supply="${kind}"]`)).not.toBeNull()

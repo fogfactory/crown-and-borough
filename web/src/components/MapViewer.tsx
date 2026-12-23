@@ -56,6 +56,7 @@ import { EventArrows } from '@/components/MapEventArrows'
 import {
   boundsOf,
   centroid,
+  footprintBoundary,
   pointsToPath,
   territoryCenters,
 } from '@/lib/map-svg-geometry'
@@ -103,6 +104,13 @@ import {
   SEASON_VEILS,
   SELECTION_HALO,
   SELECTION_STROKE,
+  SUPPLY_HATCH_PERIOD,
+  SUPPLY_HATCH_STRIPE,
+  SUPPLY_OUTLINE_HALO_WIDTH,
+  SUPPLY_OUTLINE_WIDTH,
+  SUPPLY_POTENTIAL_DASH,
+  SUPPLY_POTENTIAL_OUTLINE_WIDTH,
+  SUPPLY_WASH_OPACITY,
 } from '@/lib/map-palette'
 
 const OUTER_BORDER_WIDTH = 2.2
@@ -522,7 +530,24 @@ export function MapViewer({
         hasSupplySource(selectedTerritoryState)))
       ? supply
       : null
-  const supplyReachable = new Set(selectedSupply?.reachable ?? [])
+  const { supplyReachable, supplyBoundary, supplyPotential, supplyPotentialBoundary } =
+    useMemo(() => {
+      const reachable = new Set(selectedSupply?.reachable ?? [])
+      const potential = new Set(
+        (selectedSupply?.potential ?? []).filter((id) => !reachable.has(id)),
+      )
+      const boundary = footprintBoundary(map.territories, reachable)
+      const solid = new Set(boundary.map((edge) => edge.key))
+      return {
+        supplyReachable: reachable,
+        supplyBoundary: boundary,
+        supplyPotential: potential,
+        supplyPotentialBoundary: footprintBoundary(
+          map.territories,
+          new Set([...potential, ...reachable]),
+        ).filter((edge) => !solid.has(edge.key)),
+      }
+    }, [selectedSupply, map.territories])
   const supplyColor = playerColors.get(selectedSupply?.armyOwner ?? '') ?? PLAYER_RED
   const supplyPathPoints = (selectedSupply?.path ?? []).flatMap((territoryID) => {
     const territory = map.territories.find((candidate) => candidate.id === territoryID)
@@ -691,22 +716,82 @@ export function MapViewer({
               />
             )}
 
-            {supplyReachable.size > 0 && (
+            {(supplyReachable.size > 0 || supplyPotential.size > 0) && (
               <g aria-label={t('map.supplyZone')} pointerEvents="none">
+                <defs>
+                  <pattern
+                    id="supply-potential-hatch"
+                    width={SUPPLY_HATCH_PERIOD}
+                    height={SUPPLY_HATCH_PERIOD}
+                    patternUnits="userSpaceOnUse"
+                    patternTransform="rotate(-45)"
+                  >
+                    <rect
+                      width={SUPPLY_HATCH_PERIOD}
+                      height={SUPPLY_HATCH_STRIPE}
+                      fill={supplyColor}
+                      fillOpacity={SUPPLY_WASH_OPACITY}
+                    />
+                  </pattern>
+                </defs>
                 {map.territories.map((territory) => {
-                  if (!supplyReachable.has(territory.id)) {
+                  const real = supplyReachable.has(territory.id)
+                  if (!real && !supplyPotential.has(territory.id)) {
                     return null
                   }
 
                   return (
                     <path
                       key={territory.id}
-                      data-supply-territory-id={territory.id}
+                      {...(real
+                        ? { 'data-supply-territory-id': territory.id }
+                        : { 'data-supply-potential-id': territory.id })}
                       d={pointsToPath(territory.points)}
-                      fill="url(#supply-zone-hatch)"
+                      fill={real ? supplyColor : 'url(#supply-potential-hatch)'}
+                      fillOpacity={real ? SUPPLY_WASH_OPACITY : undefined}
                     />
                   )
                 })}
+                {supplyPotentialBoundary.map((edge) => (
+                  <line
+                    key={edge.key}
+                    data-supply-potential-edge
+                    x1={edge.from[0]}
+                    y1={edge.from[1]}
+                    x2={edge.to[0]}
+                    y2={edge.to[1]}
+                    stroke={supplyColor}
+                    strokeWidth={SUPPLY_POTENTIAL_OUTLINE_WIDTH}
+                    strokeDasharray={SUPPLY_POTENTIAL_DASH}
+                    strokeOpacity="0.8"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+                {supplyBoundary.map((edge) => (
+                  <g key={edge.key} data-supply-footprint-edge>
+                    <line
+                      x1={edge.from[0]}
+                      y1={edge.from[1]}
+                      x2={edge.to[0]}
+                      y2={edge.to[1]}
+                      stroke={MAP_PAPER_FILL}
+                      strokeWidth={SUPPLY_OUTLINE_HALO_WIDTH}
+                      strokeOpacity="0.8"
+                      strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    <line
+                      x1={edge.from[0]}
+                      y1={edge.from[1]}
+                      x2={edge.to[0]}
+                      y2={edge.to[1]}
+                      stroke={supplyColor}
+                      strokeWidth={SUPPLY_OUTLINE_WIDTH}
+                      strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </g>
+                ))}
               </g>
             )}
 
