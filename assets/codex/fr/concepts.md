@@ -53,7 +53,7 @@ name: Manœuvre
 aliases: [M]
 definition: Ordre `M` qui déplace pacifiquement une armée ou la répartit en groupes, planifié au début du tour et appliqué à la fin.
 cites: [rules-maneuver]
-see: [combat-support]
+see: [move-and-take, combat-support]
 ---
 kind: concept
 id: influence

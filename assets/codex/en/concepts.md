@@ -53,7 +53,7 @@ name: Maneuver
 aliases: [M]
 definition: The `M` order that moves an army peacefully or splits it into groups, planned at the start of the turn and applied at the end.
 cites: [rules-maneuver]
-see: [combat-support]
+see: [move-and-take, combat-support]
 ---
 kind: concept
 id: influence

@@ -124,7 +124,7 @@ Le curriculum a deux niveaux :
 | `goal-and-influence` | Gagner = titres. Ce qui rapporte, ce qui ne rapporte rien |
 | `seasons-and-sealing` | 3 saisons d'action + hiver ; esquisse, sceau ; public/secret |
 | `orders-chain` | Noble, chaîne, une ligne par saison, Sans Ordre, erreurs et avertissements |
-| `move-and-take` | `A`, contrôle éphémère, capitale |
+| `move-and-take` | `A`, manœuvre `M` (`TER/N`, `TER+`, nobles, arrivée), contrôle éphémère, fiefs, occupation |
 | `reading-the-report` | Rapport de tour, ce que voient les autres |
 
 ### Parcours 2 : Combats, soutiens et statu quo (`support-and-standoffs`)
@@ -135,7 +135,6 @@ Le curriculum a deux niveaux :
 | `retreats` | Ordre de repli, fusion, destruction, capture |
 | `borders` | Frontières simples, marais, lacs, montagnes : ce que traversent l'attaque, le soutien, la manœuvre |
 | `sacrifice` | Mise de troupes d'un noble sur une attaque |
-| `maneuvers` | `M`, `TER/N`, `TER+`, nobles, arrivée, boucle |
 | `loops-and-patience` | `( … )`, mauvais temps, chaîne remplacée |
 | `strongholds` | Château, cité, village fortifié, ruine, pillage |
 
@@ -227,8 +226,8 @@ persona) :
 | 2 | `goal-and-influence` | `seasons-and-sealing` | `goal-and-influence` | `orders-chain` `skim` |
 | 3 | `orders-chain` `skim` | `orders-chain` | `seasons-and-sealing` | `combat-support` `skim` |
 | 4 | `combat-support` `skim` | `combat-support` | `orders-chain` | `edge-cases` |
-| 5 | `maneuvers` | `retreats` | `move-and-take` | `supply-network` `skim` |
-| 6 | `supply-network` | `maneuvers` | `combat-support` | `famine` `skim` |
+| 5 | `move-and-take` `skim` | `retreats` | `move-and-take` | `supply-network` `skim` |
+| 6 | `supply-network` | `move-and-take` `skim` | `combat-support` | `famine` `skim` |
 | 7 | `famine`, `transfers` | `supply-network`, `famine` | `retreats`, `reading-the-report` | `winter-order` |
 | 8 | `winter-sheet`, `found-fief` | `winter-sheet` `skim`, `found-fief` `skim` | `supply-network`, `famine` | `marriages` `skim`, `endgame` |
 | 9 | `marriages`, `endgame` | `endgame` `skim` | `winter-sheet`, `found-fief` | `strategy` (tout) |

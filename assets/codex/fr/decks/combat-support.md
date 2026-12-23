@@ -135,15 +135,14 @@ id: maneuver-strength
 title: Les troupes qui partent ne pèsent rien
 cites: [rules-maneuver, rules-maneuver-combat]
 concepts: [maneuver]
-image: /codex/maneuver.svg
-image_alt: "Une manœuvre répartit une armée de 6 troupes entre deux destinations"
 ---
 
-Une manœuvre `M` est **planifiée au début du tour** et **appliquée à la fin**.
+Une manœuvre `M` (voir « Se déplacer ») est **planifiée au début du tour** et
+**appliquée à la fin**. Pendant le tour :
 
-- Les troupes qui **restent** font la force de l'armée.
-- Celles qui **partent** n'ont **aucun effet** sur le combat.
-- Elle n'attaque ni ne soutient.
+- les troupes qui **restent** font la force de l'armée ;
+- celles qui **partent** n'ont **aucun effet** sur le combat ;
+- l'armée n'attaque ni ne soutient.
 
 Un groupe dont la destination est tenue, prise ou disputée **retourne à son
 point de départ**.

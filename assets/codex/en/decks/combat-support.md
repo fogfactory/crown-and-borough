@@ -134,16 +134,14 @@ id: maneuver-strength
 title: Troops that leave weigh nothing
 cites: [rules-maneuver, rules-maneuver-combat]
 concepts: [maneuver]
-image: /codex/maneuver.svg
-image_alt: "A maneuver splits an army of 6 troops between two destinations"
 ---
 
-A maneuver `M` is **planned at the start of the turn** and **applied at the
-end**.
+A maneuver `M` (see "Moving") is **planned at the start of the turn** and
+**applied at the end**. During the turn:
 
-- The troops that **stay** make the army's strength.
-- The ones that **leave** have **no effect** on combat.
-- It neither attacks nor supports.
+- the troops that **stay** make the army's strength;
+- the ones that **leave** have **no effect** on combat;
+- the army neither attacks nor supports.
 
 A group whose destination is held, taken or contested **goes back to its
 starting square**.

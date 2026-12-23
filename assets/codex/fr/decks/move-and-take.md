@@ -5,9 +5,9 @@ title: Se déplacer et tenir des territoires
 summary: Lire la carte, avancer d'une case et comprendre qui contrôle quoi.
 journey: first-turn
 position: 4
-minutes: 4
+minutes: 6
 prerequisites: [orders-chain]
-concepts: [trigram, control, occupation, fief]
+concepts: [trigram, control, occupation, fief, maneuver]
 ---
 kind: slide
 id: read-the-map
@@ -40,6 +40,53 @@ ROS A BOI
 
 **Une case au plus par saison**, par une frontière simple. Une case occupée
 déclenche un combat.
+
+---
+kind: slide
+id: maneuver-basics
+title: "Manœuvrer : déplacer sans combattre"
+cites: [rules-maneuver, rules-orders-table]
+concepts: [maneuver]
+image: /codex/maneuver.svg
+image_alt: "Une armée de 6 troupes se répartit entre Boisrond (2 troupes) et Beaufort (4 troupes)"
+check:
+  question: "Une armée de 6 troupes reçoit `ROS M BOI/2 BEA+`. Combien de troupes vont à Beaufort ?"
+  options:
+    - "2 troupes"
+    - "4 troupes"
+    - "6 troupes"
+  answer: 1
+  explain: "`BOI/2` envoie 2 troupes à Boisrond ; `BEA+` envoie toutes les troupes restantes, soit 4, à Beaufort."
+---
+
+`M` déplace une armée **sans combattre**, ou la **répartit** en groupes.
+
+```text
+ROS M BOI/2 BEA+
+```
+
+- `TER` : 1 troupe · `TER/N` : N troupes · `TER+` : toutes les troupes restantes.
+- Les troupes non affectées **restent** sur place.
+
+`M` remplace `H`, `J` et `D`, dépréciés.
+
+---
+kind: slide
+id: maneuver-arrival
+title: Nobles, chaîne et arrivée
+cites: [rules-maneuver]
+concepts: [maneuver]
+---
+
+Les groupes **partent en fin de tour** et arrivent **en même temps** :
+
+- case vide et non disputée : le groupe s'y installe ;
+- armée alliée : il la rejoint ;
+- case tenue par l'ennemi, prise ou disputée : il **retourne** à son point de
+  départ.
+
+La **chaîne suit** le groupe de la dernière destination, avec les nobles non
+affectés. `*NOBLE` envoie un noble ailleurs.
 
 ---
 kind: slide

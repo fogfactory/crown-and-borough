@@ -5,9 +5,9 @@ title: Moving and holding territories
 summary: Read the map, advance one square and understand who controls what.
 journey: first-turn
 position: 4
-minutes: 4
+minutes: 6
 prerequisites: [orders-chain]
-concepts: [trigram, control, occupation, fief]
+concepts: [trigram, control, occupation, fief, maneuver]
 ---
 kind: slide
 id: read-the-map
@@ -40,6 +40,53 @@ ROS A BOI
 
 **One square at most per season**, across a plain border. A held square
 triggers a combat.
+
+---
+kind: slide
+id: maneuver-basics
+title: "Maneuvering: moving without fighting"
+cites: [rules-maneuver, rules-orders-table]
+concepts: [maneuver]
+image: /codex/maneuver.svg
+image_alt: "An army of 6 troops splits between Boisrond (2 troops) and Beaufort (4 troops)"
+check:
+  question: "An army of 6 troops receives `ROS M BOI/2 BEA+`. How many troops go to Beaufort?"
+  options:
+    - "2 troops"
+    - "4 troops"
+    - "6 troops"
+  answer: 1
+  explain: "`BOI/2` sends 2 troops to Boisrond; `BEA+` sends all the remaining troops, that is 4, to Beaufort."
+---
+
+`M` moves an army **without fighting**, or **splits** it into groups.
+
+```text
+ROS M BOI/2 BEA+
+```
+
+- `TER`: 1 troop · `TER/N`: N troops · `TER+`: all remaining troops.
+- Unassigned troops **stay** where they are.
+
+`M` replaces `H`, `J` and `D`, which are deprecated.
+
+---
+kind: slide
+id: maneuver-arrival
+title: Nobles, chain and arrival
+cites: [rules-maneuver]
+concepts: [maneuver]
+---
+
+Groups **leave at the end of the turn** and arrive **at the same time**:
+
+- empty, uncontested square: the group settles there;
+- allied army: it joins it;
+- square held by the enemy, taken or contested: it **goes back** to its
+  starting square.
+
+The **chain follows** the group of the last destination, with the unassigned
+nobles. `*NOBLE` sends a noble elsewhere.
 
 ---
 kind: slide
