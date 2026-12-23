@@ -55,7 +55,8 @@ Other sources add to it, covered later:
 - the **head marriage**, your best-ranked marriage: the two houses ally and win
   **together**;
 - other marriages, called **influence** marriages: you gain the spouse's titles;
-- **hostages**: you gain the titles of the nobles you hold captive.
+- **hostages**: you gain the titles of the nobles you hold captive (outside
+  the dungeon).
 
 ---
 kind: slide

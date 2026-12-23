@@ -32,7 +32,7 @@ cites: [rules-worked-example, rules-visibility]
 concepts: [report]
 ---
 
-Hugues attacks Brune at Beaufort (BEA). Brune, who fought, reads the
+The player Hugues attacks the player Brune at Beaufort (BEA). Brune, who fought, reads the
 **detail**: the forces and the support. An outside player only sees that
 **Beaufort changed hands**.
 

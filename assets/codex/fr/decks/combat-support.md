@@ -83,7 +83,8 @@ tracks: [diplomacy]
 `XXX S YYY - ZZZ` soutient l'**attaque** de `YYY` vers `ZZZ`.
 
 Le soutien ajoute la **taille** de l'armée qui soutient, pour n'importe quel
-joueur. Une armée qui **attaque** renonce à tout soutien défensif.
+joueur. Elle doit être **voisine** (frontière simple ou marais). Une armée qui
+**attaque** renonce à tout soutien défensif.
 
 ---
 kind: slide

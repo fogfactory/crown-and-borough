@@ -55,7 +55,8 @@ D'autres sources s'ajoutent, vues plus tard :
 - le **mariage de tête**, ton mariage le mieux classé : les deux maisons
   s'allient et gagnent **ensemble** ;
 - les autres mariages, dits **d'influence** : tu gagnes les titres du conjoint ;
-- les **otages** : tu gagnes les titres des nobles que tu retiens captifs.
+- les **otages** : tu gagnes les titres des nobles que tu retiens captifs (hors
+  donjon).
 
 ---
 kind: slide

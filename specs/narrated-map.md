@@ -117,66 +117,27 @@ Le curriculum a deux niveaux :
 
 ### 3.1 Parcours thématiques
 
-### Parcours 1 : Ton premier tour (`first-turn`)
+Livrés, en français et en anglais (le nombre de slides est celui du parcours
+complet) :
 
-| Deck | Contenu |
-|---|---|
-| `goal-and-influence` | Gagner = titres. Ce qui rapporte, ce qui ne rapporte rien |
-| `seasons-and-sealing` | 3 saisons d'action + hiver ; esquisse, sceau ; public/secret |
-| `orders-chain` | Noble, chaîne, une ligne par saison, Sans Ordre, erreurs et avertissements |
-| `move-and-take` | `A`, manœuvre `M` (`TER/N`, `TER+`, nobles, arrivée), contrôle éphémère, fiefs, occupation |
-| `reading-the-report` | Rapport de tour, ce que voient les autres |
+| Id | Titre | Decks | Slides |
+|---|---|---|---:|
+| `first-turn` | Ton premier tour | `goal-and-influence`, `seasons-and-sealing`, `orders-chain`, `move-and-take`, `reading-the-report` | 25 |
+| `support-and-standoffs` | Combats, soutiens et statu quo | `combat-support`, `retreats` | 11 |
+| `feeding-armies` | Nourrir ses armées | `army-cost`, `supply-grid`, `famine`, `income-production` | 13 |
+| `winter-building` | L'hiver : bâtir | `winter-sheet`, `build`, `found-fief`, `winter-stocks` | 13 |
+| `houses-and-alliances` | Nobles, mariages et alliances | `noble-deck`, `hostages`, `marriages`, `claims-succession`, `dignities` | 16 |
+| `crown-church-chance` | Couronne, Église et hasards | `crown`, `church`, `cards`, `endgame` | 16 |
 
-### Parcours 2 : Combats, soutiens et statu quo (`support-and-standoffs`)
+Decks hors parcours thématique : `bridge-diplomacy`, `bridge-fief`,
+`wargame-primer` (ponts, lus en tête des parcours de persona) et `edge-cases`
+(lu en entier par le profil confirmé).
 
-| Deck | Contenu |
-|---|---|
-| `combat-support` | **Deck d'exemple fourni** : force, statu quo, soutien, coupure |
-| `retreats` | Ordre de repli, fusion, destruction, capture |
-| `borders` | Frontières simples, marais, lacs, montagnes : ce que traversent l'attaque, le soutien, la manœuvre |
-| `sacrifice` | Mise de troupes d'un noble sur une attaque |
-| `loops-and-patience` | `( … )`, mauvais temps, chaîne remplacée |
-| `strongholds` | Château, cité, village fortifié, ruine, pillage |
-
-### Parcours 3 : Nourrir ses armées (`feeding-armies`)
-
-| Deck | Contenu |
-|---|---|
-| `army-cost` | Coût doublant, rations de terrain |
-| `supply-network` | Sources, portée, dépôts, armée adverse sur le trajet |
-| `income` | Revenu territorial, moulins, villages |
-| `famine` | Valeur ravitaillée, pillage forcé, perte de troupes |
-| `transfers` | `T`, plafonds, blocage |
-
-### Parcours 4 : L'hiver, bâtir (`winter-building`)
-
-| Deck | Contenu |
-|---|---|
-| `winter-sheet` | Feuille d'ordres, coût sur place puis au plus proche |
-| `build` | Moulin, château, dépôt |
-| `found-fief` | `T F`, rangs, annexion, scission |
-| `stocks-and-prosperity` | Fonte des stocks, rapatriement, prospérité |
-| `winter-order` | Ordre fixe de résolution |
-
-### Parcours 5 : Nobles, mariages et alliances (`houses-and-alliances`)
-
-| Deck | Contenu |
-|---|---|
-| `noble-deck` | Piocher, recruter, plafond, main |
-| `lineage` | Ligne de succession, bâtards, otages |
-| `marriages` | Ordres réciproques, poids, mariage de tête, mariage d'influence |
-| `claims` | Prétentions, exil, usurpation |
-| `dignities` | Dames, dignités cachées |
-
-### Parcours 6 : Couronne, Église et hasards (`crown-church-chance`)
-
-| Deck | Contenu |
-|---|---|
-| `crown` | Roi, reine, ordres royaux, élection |
-| `church` | Évêques, cardinaux, pape, pouvoirs |
-| `bonus-cards` | Cartes bonus, révolte, impôts |
-| `calamities` | Calamités, présage |
-| `endgame` | Objectifs, alliance, égalités, élimination |
+**Reste à écrire** : `borders` (frontières simples, marais, lacs, montagnes),
+`sacrifice` (la mise de troupes d'un noble), `strongholds` (châteaux, cités,
+villages fortifiés, ruines, pillage), `loops-and-patience` (boucles, mauvais
+temps), `transfers` (le transfert `T`), les cas limites des nobles et des cartes
+de l'annexe C, et le parcours transverse `strategy`.
 
 ### Parcours transverse : stratégie et diplomatie (`strategy`)
 
@@ -215,28 +176,16 @@ sans la définir par rapport à l'autre jeu :
   de tête) ;
 - `wargame-primer` (débutant) : lire une carte, ce qu'est un tour simultané,
   pourquoi on écrit ses ordres plutôt que de les jouer ;
-- `edge-cases` (confirmé) : l'annexe C regroupée par thème, une slide par cas.
+- `edge-cases` (confirmé) : sept cas limites tirés de l'annexe C, une slide par cas.
 
-Les quatre parcours (les decks `skim` ne gardent que les slides taguées pour le
-persona) :
+Les quatre parcours livrés :
 
-| # | Diplomacy (`diplomacy`) | Fief (`fief`) | Débutant (`beginner`) | Confirmé (`veteran`) |
-|---|---|---|---|---|
-| 1 | `bridge-diplomacy` | `bridge-fief` | `wargame-primer` | `veteran-overview` (une page) |
-| 2 | `goal-and-influence` | `seasons-and-sealing` | `goal-and-influence` | `orders-chain` `skim` |
-| 3 | `orders-chain` `skim` | `orders-chain` | `seasons-and-sealing` | `combat-support` `skim` |
-| 4 | `combat-support` `skim` | `combat-support` | `orders-chain` | `edge-cases` |
-| 5 | `move-and-take` `skim` | `retreats` | `move-and-take` | `supply-network` `skim` |
-| 6 | `supply-network` | `move-and-take` `skim` | `combat-support` | `famine` `skim` |
-| 7 | `famine`, `transfers` | `supply-network`, `famine` | `retreats`, `reading-the-report` | `winter-order` |
-| 8 | `winter-sheet`, `found-fief` | `winter-sheet` `skim`, `found-fief` `skim` | `supply-network`, `famine` | `marriages` `skim`, `endgame` |
-| 9 | `marriages`, `endgame` | `endgame` `skim` | `winter-sheet`, `found-fief` | `strategy` (tout) |
-| 10 | `strategy` | `strategy` | `noble-deck`, `marriages`, `endgame` | |
-
-Les couches 5 et 6 (Église, cartes, calamités, couronne) restent hors du
-chemin critique du débutant et du joueur de Diplomacy : elles s'ouvrent à la
-demande depuis `crown`, `church`, `bonus-cards`, `calamities`. Le joueur de
-Fief les reçoit en `skim`.
+| Persona | Étapes (`skim` = les slides taguées seulement) | Decks | Slides |
+|---|---|---:|---:|
+| `diplomacy` | `bridge-diplomacy`, `goal-and-influence` (skim), `seasons-and-sealing` (skim), `orders-chain` (skim), `move-and-take` (skim), `combat-support` (skim), `retreats` (skim), `army-cost` (skim), `supply-grid` (skim), `famine` (skim), `winter-sheet` (skim), `build` (skim), `found-fief` (skim), `winter-stocks` (skim), `noble-deck` (skim), `hostages` (skim), `marriages` (skim), `claims-succession` (skim), `dignities` (skim), `crown` (skim), `church` (skim), `cards` (skim), `endgame` (skim) | 23 | 53 |
+| `fief` | `bridge-fief`, `goal-and-influence` (skim), `seasons-and-sealing`, `orders-chain`, `move-and-take`, `combat-support`, `retreats` (skim), `army-cost` (skim), `supply-grid` (skim), `famine` (skim), `winter-sheet` (skim), `build` (skim), `found-fief` (skim), `noble-deck` (skim), `hostages` (skim), `marriages` (skim), `claims-succession` (skim), `dignities` (skim), `crown` (skim), `church` (skim), `cards` (skim), `endgame` (skim) | 22 | 66 |
+| `beginner` | `wargame-primer`, `goal-and-influence`, `seasons-and-sealing`, `orders-chain`, `move-and-take`, `reading-the-report`, `combat-support`, `retreats`, `army-cost`, `supply-grid`, `famine`, `income-production`, `winter-sheet`, `build`, `found-fief`, `winter-stocks`, `noble-deck`, `hostages`, `marriages`, `claims-succession`, `dignities`, `crown`, `church`, `cards`, `endgame` | 25 | 98 |
+| `veteran` | `orders-chain` (skim), `move-and-take` (skim), `combat-support` (skim), `retreats` (skim), `supply-grid` (skim), `famine` (skim), `winter-sheet` (skim), `found-fief` (skim), `winter-stocks` (skim), `hostages` (skim), `marriages` (skim), `claims-succession` (skim), `dignities` (skim), `crown` (skim), `church` (skim), `cards` (skim), `endgame` (skim), `edge-cases` | 18 | 48 |
 
 **Chaque parcours doit permettre de remplir sa première chaîne et de lire son
 premier rapport avant le dernier tiers.** Les `done_when` de chaque persona :
@@ -258,7 +207,7 @@ persona inexistant. `GET /api/codex/tracks` liste les profils et
 `GET /api/codex/tracks/{id}` renvoie les decks du parcours, déjà filtrés. L'état
 des parcours livrés : `diplomacy` (pont `bridge-diplomacy`), `beginner` (pont
 `wargame-primer`), `fief` (pont `bridge-fief`, écrit d'après le règlement officiel de
-*Fief : France 1429*, v1.10) et `veteran` ; le deck `edge-cases` reste à écrire.
+*Fief : France 1429*, v1.10) et `veteran` (deck `edge-cases`).
 
 **Dans le MCP**, `get_journey(id)` accepte aussi un persona (`diplomacy`,
 `fief`, `beginner`, `veteran`) et renvoie la liste ordonnée des slides à
@@ -484,24 +433,26 @@ entières (`full`) ou un résumé (`compact`) dans le prompt système. Deux voie
 
 ## 6. Plan de mise en œuvre
 
-1. **Ancres** : ajouter les `<a id>` dans les règles joueurs FR/EN et le GDD ;
-   corriger l'écart sur la coupure de soutien et l'exemple de l'annexe D.
-2. **Loader et tests** : `LoadCodex` et la batterie de la section 4.
-3. **Deck pilote** : relire `combat-support` avec le moteur ; ajouter le
-   parcours 1 et les quatre parcours de persona sur les decks existants.
-4. **API REST** et **vue front**.
-5. **Parcours 2 à 6**, un PR par parcours.
-6. **MCP** et branchement des bots (mode `rules: codex`).
+État (suivi dans l'issue #1038 et la PR #1092) :
 
-Le front et le MCP ne dépendent que de l'étape 2 : ils peuvent avancer en
-parallèle.
+1. **Ancres** : faites, FR/EN et GDD ; l'écart sur la coupure de soutien et
+   l'exemple de l'annexe D sont corrigés.
+2. **Chargeur et tests** : faits (`LoadCodex`, tracks, passages de règles).
+3. **Deck pilote et parcours par persona** : faits.
+4. **API REST et vue front** : faites, y compris le choix du profil.
+5. **Parcours thématiques** : six livrés ; voir la liste « reste à écrire » en 3.1.
+6. **MCP** et branchement des bots (mode `rules: codex`) : à faire, en dernier ;
+   le transport retenu est le SDK Go officiel.
 
 ## 7. Questions ouvertes
 
 - **Où héberger la FAQ** : la garder dans les messages i18n, ou migrer ses 26
   entrées en slides `kind: tip` ?
-- **Illustrations** : réutiliser les captures `web/public/rules/` et le schéma
-  `maneuver-example.svg`, ou produire des schémas SVG par deck.
+- **Illustrations** (tranché) : pas de schéma décoratif ; des listes et des
+  tableaux avec les icônes du jeu en ligne, les captures des règles quand
+  elles montrent le jeu, et quatre schémas SVG au même style (flèches portant
+  le symbole de l'ordre) pour le combat. Un deck tient sur un écran de
+  téléphone : 80 mots au plus par slide.
 - **Mode agent** : un champ `audience: agent` pour des decks de pièges
   d'implémentation (syntaxe des ordres, erreurs fréquentes), à valider avec la
   ligue de bots.

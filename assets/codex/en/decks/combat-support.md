@@ -82,8 +82,8 @@ tracks: [diplomacy]
 `XXX S YYY` supports the **defense** of the army staying on `YYY`.
 `XXX S YYY - ZZZ` supports the **attack** from `YYY` to `ZZZ`.
 
-A support adds the **size** of the supporting army, for any player. An army
-that **attacks** gives up any defensive support.
+A support adds the **size** of the supporting army, for any player. It must be **neighboring** (plain border or marsh). An army that
+**attacks** gives up any defensive support.
 
 ---
 kind: slide

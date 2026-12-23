@@ -32,7 +32,7 @@ cites: [rules-worked-example, rules-visibility]
 concepts: [report]
 ---
 
-Hugues attaque Brune à Beaufort (BEA). Brune, qui a combattu, lit le
+Le joueur Hugues attaque le joueur Brune à Beaufort (BEA). Brune, qui a combattu, lit le
 **détail** : les forces et le soutien. Un joueur extérieur voit seulement que
 **Beaufort a changé de mains**.
 
