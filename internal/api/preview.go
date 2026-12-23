@@ -254,7 +254,7 @@ func winterLineView(line engine.WinterLinePreview, language i18n.Language) Winte
 		view.Noble = order.NobleCode
 		view.Cost = line.Cost
 		for _, debit := range line.Debits {
-			view.Debits = append(view.Debits, StockDebitView(debit))
+			view.Debits = append(view.Debits, StockDebitView{Territory: debit.Territory, Amount: debit.Amount})
 		}
 		view.Payers = append([]models.TerritoryID(nil), line.Payers...)
 		view.Grid = line.Grid

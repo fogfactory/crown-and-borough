@@ -126,11 +126,15 @@ export function groupByGrid<T>(
   gridOf: (item: T) => number | undefined,
 ): Array<{ row: WinterBalanceRow | null; items: T[] }> {
   if (rows.length === 0) return [{ row: null, items }]
-  const groups = rows.map((row, index) => ({
+  const groups = rows.map((row) => ({
     row: row as WinterBalanceRow | null,
-    items: items.filter((item) => gridOf(item) === index),
+    items: [] as T[],
   }))
-  const rest = items.filter((item) => rows[gridOf(item) ?? -1] === undefined)
+  const rest: T[] = []
+  for (const item of items) {
+    const group = groups[gridOf(item) ?? -1]
+    ;(group ? group.items : rest).push(item)
+  }
   return rest.length > 0 ? [...groups, { row: null, items: rest }] : groups
 }
 
