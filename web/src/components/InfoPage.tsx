@@ -10,13 +10,15 @@ export type InfoPageKind = 'rules' | 'codex' | 'faq' | 'credits'
 
 const PAGES = {
   rules: { title: 'rules.pageTitle', intro: 'rules.pageIntro' },
-  codex: { title: 'codex.pageTitle', intro: 'codex.pageIntro' },
   faq: { title: 'faq.title', intro: 'faq.intro' },
   credits: { title: 'credits.title', intro: 'credits.intro' },
 } as const
 
 export function InfoPage({ kind }: { kind: InfoPageKind }) {
   const { t } = useLanguage()
+
+  // The codex draws its own header: it gives the screen to the deck being read.
+  if (kind === 'codex') return <CodexPanel />
 
   return (
     <div className="space-y-6">
@@ -25,7 +27,6 @@ export function InfoPage({ kind }: { kind: InfoPageKind }) {
       <Card className="border-line">
         <CardContent className="p-4 sm:p-8">
           {kind === 'rules' && <RulesPanel variant="page" />}
-          {kind === 'codex' && <CodexPanel />}
           {kind === 'faq' && <FaqPanel showHeading={false} />}
           {kind === 'credits' && <CreditsPanel />}
         </CardContent>

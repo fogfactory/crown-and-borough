@@ -19,7 +19,11 @@ func newTestCodexHandler(t *testing.T) http.Handler {
 	if err != nil {
 		t.Fatalf("LoadCodex = %v", err)
 	}
-	return CodexHandler(codex)
+	rules, err := assetgen.LoadRules("../../assets", balance)
+	if err != nil {
+		t.Fatalf("LoadRules = %v", err)
+	}
+	return CodexHandler(codex, rules)
 }
 
 func getCodex(t *testing.T, handler http.Handler, path string, into any) int {
@@ -113,5 +117,24 @@ func TestCodexHandlerSearchRanksTheConceptFirst(t *testing.T) {
 	var none []assetgen.CodexResult
 	if code := getCodex(t, handler, "/api/codex/search?q=xyzzy", &none); code != http.StatusOK || none == nil || len(none) != 0 {
 		t.Errorf("empty search = %d, %v, want an empty list", code, none)
+	}
+}
+
+func TestCodexHandlerServesRulePassages(t *testing.T) {
+	handler := newTestCodexHandler(t)
+	var passage assetgen.Passage
+	if code := getCodex(t, handler, "/api/codex/rules/rules-army-strength", &passage); code != http.StatusOK {
+		t.Fatalf("GET rule = %d", code)
+	}
+	if passage.ID != "rules-army-strength" || passage.Title == "" || passage.Text == "" {
+		t.Errorf("passage = %+v", passage)
+	}
+	var english assetgen.Passage
+	getCodex(t, handler, "/api/codex/rules/rules-army-strength?lang=en", &english)
+	if english.Title == passage.Title {
+		t.Errorf("the English passage has the French title %q", english.Title)
+	}
+	if code := getCodex(t, handler, "/api/codex/rules/rules-missing", nil); code != http.StatusNotFound {
+		t.Errorf("missing rule = %d, want 404", code)
 	}
 }

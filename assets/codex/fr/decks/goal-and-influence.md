@@ -24,7 +24,9 @@ Ce ne sont pas les armées qui font gagner : ce sont les **titres**.
 | ![](/rules/icons/king.webp) | La **couronne** | 1 |
 | ![](/rules/icons/pope.webp) | La **papauté** | 1 |
 
-Territoires, armées et or servent à **fonder** des fiefs et à **les tenir**.
+Un fief (3 territoires contigus au moins) n'existe pas d'office : tu dois le
+**fonder** pendant l'hiver. Territoires, armées et or
+servent à le fonder et à le tenir.
 
 ---
 kind: slide
@@ -46,8 +48,12 @@ check:
 |---|---|
 | ![](/rules/icons/shield-fief.webp) fiefs, ![](/rules/icons/king.webp) couronne, ![](/rules/icons/pope.webp) papauté | ![](/rules/icons/army.webp) armées, or, territoires, dignités |
 
-Trois autres sources s'ajoutent aux titres, vues plus tard : les **mariages
-d'influence**, les **otages** et l'**alliance de tête**.
+D'autres sources s'ajoutent, vues plus tard :
+
+- le **mariage de tête**, ton mariage le mieux classé : les deux maisons
+  s'allient et gagnent **ensemble** ;
+- les autres mariages, dits **d'influence** : tu gagnes les titres du conjoint ;
+- les **otages** : tu gagnes les titres des nobles que tu retiens captifs.
 
 ---
 kind: slide

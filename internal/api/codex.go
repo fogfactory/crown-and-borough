@@ -13,10 +13,10 @@ const (
 	codexMaxSearchLimit     = 50
 )
 
-// CodexHandler serves the learning codex (journeys, decks, concepts and a
-// lexical search) read-only. Like the player rules it needs no authentication
+// CodexHandler serves the learning codex (journeys, decks, concepts, a lexical
+// search and the canonical passages of the player rules) read-only. Like the player rules it needs no authentication
 // and defaults to French when the caller gives no ?lang.
-func CodexHandler(codex assetgen.Codex) http.Handler {
+func CodexHandler(codex assetgen.Codex, rules assetgen.Rules) http.Handler {
 	mux := http.NewServeMux()
 
 	// lookup resolves the language of the request or answers 404.
@@ -81,6 +81,15 @@ func CodexHandler(codex assetgen.Codex) http.Handler {
 			return
 		}
 		writeCodexJSON(w, concept)
+	})
+	mux.HandleFunc("GET /api/codex/rules/{id}", func(w http.ResponseWriter, r *http.Request) {
+		language := r.URL.Query().Get("lang")
+		passage, found := rules.Passage(language, r.PathValue("id"))
+		if !found {
+			http.Error(w, "rule not found", http.StatusNotFound)
+			return
+		}
+		writeCodexJSON(w, passage)
 	})
 	mux.HandleFunc("GET /api/codex/search", func(w http.ResponseWriter, r *http.Request) {
 		corpus, ok := lookup(w, r)

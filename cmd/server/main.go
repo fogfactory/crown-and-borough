@@ -359,7 +359,7 @@ func newApplicationServer(options serverOptions) *http.ServeMux {
 		w.WriteHeader(http.StatusOK)
 	})
 	mux.Handle("GET /api/rules", api.RulesHandler(options.Rules))
-	mux.Handle("/api/codex/", api.CodexHandler(options.Codex))
+	mux.Handle("/api/codex/", api.CodexHandler(options.Codex, options.Rules))
 	profiles, _ := options.Store.(store.ProfileStore)
 	// The chat is online only: hotseat has no accounts to sign messages for.
 	var chat *store.ChatService

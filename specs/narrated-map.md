@@ -392,7 +392,7 @@ GET /api/codex/journeys/{id}?lang=
 GET /api/codex/decks/{id}?lang=
 GET /api/codex/concepts/{id}?lang=
 GET /api/codex/search?q=&lang=
-GET /api/codex/rules/{id}?lang=      # pas encore livrée : extraction des passages par ancre
+GET /api/codex/rules/{id}?lang=      # passage canonique d'une ancre : {id, title, text}
 ```
 
 Le même paquet sert le front et le MCP : le MCP n'est qu'un second adaptateur.

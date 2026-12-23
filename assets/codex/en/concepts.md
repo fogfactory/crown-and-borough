@@ -155,7 +155,7 @@ kind: concept
 id: head-alliance
 name: Head alliance
 aliases: [head marriage, head ally]
-definition: The union of two houses through their highest-weight marriage; their influence scores add up for a shared victory, and neither can win alone.
+definition: "The union of two houses through their best-ranked marriage, the head marriage: their influence scores add up for a shared victory, and neither can win alone."
 cites: [rules-victory]
 see: [goal-and-influence]
 ---
@@ -163,7 +163,7 @@ kind: concept
 id: influence-marriage
 name: Influence marriage
 aliases: [influence marriages, secondary marriage]
-definition: A marriage between two houses that is not their head marriage; each house gains as many points as the titles held by the other's spouse.
+definition: "Any marriage that is not the head marriage (the best-ranked one between two houses): each house gains as many points as the titles held by the other's spouse."
 cites: [rules-victory]
 see: [goal-and-influence]
 ---

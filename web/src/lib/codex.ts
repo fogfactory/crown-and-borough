@@ -71,3 +71,18 @@ export function loadCodexConcept(
 ): Promise<CodexConcept> {
   return codexRequest<CodexConcept>(`concepts/${encodeURIComponent(id)}`, language, signal)
 }
+
+export interface CodexRulePassage {
+  id: string
+  title: string
+  text: string
+}
+
+/** Loads the canonical passage of the player rules that carries an anchor. */
+export function loadCodexRule(
+  id: string,
+  language: string,
+  signal?: AbortSignal,
+): Promise<CodexRulePassage> {
+  return codexRequest<CodexRulePassage>(`rules/${encodeURIComponent(id)}`, language, signal)
+}

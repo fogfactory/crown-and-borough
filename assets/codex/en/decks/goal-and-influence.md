@@ -24,7 +24,9 @@ Armies do not win the game: **titles** do.
 | ![](/rules/icons/king.webp) | The **crown** | 1 |
 | ![](/rules/icons/pope.webp) | The **papacy** | 1 |
 
-Territories, armies and gold are there to **found** fiefs and **hold** them.
+A fief (3 contiguous territories at least) does not exist by default: you must
+**found** it during winter. Territories, armies and gold are
+there to found it and hold it.
 
 ---
 kind: slide
@@ -46,8 +48,12 @@ check:
 |---|---|
 | ![](/rules/icons/shield-fief.webp) fiefs, ![](/rules/icons/king.webp) crown, ![](/rules/icons/pope.webp) papacy | ![](/rules/icons/army.webp) armies, gold, territories, dignities |
 
-Three other sources add to titles, covered later: **influence marriages**,
-**hostages** and the **head alliance**.
+Other sources add to it, covered later:
+
+- the **head marriage**, your best-ranked marriage: the two houses ally and win
+  **together**;
+- other marriages, called **influence** marriages: you gain the spouse's titles;
+- **hostages**: you gain the titles of the nobles you hold captive.
 
 ---
 kind: slide

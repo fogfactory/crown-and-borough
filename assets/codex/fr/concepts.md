@@ -155,7 +155,7 @@ kind: concept
 id: head-alliance
 name: Alliance de tête
 aliases: [mariage de tête, allié de tête]
-definition: Union de deux maisons par leur mariage de plus grand poids ; leurs scores d'influence s'additionnent pour une victoire commune, et aucune des deux ne peut gagner seule.
+definition: "Union de deux maisons par leur mariage le mieux classé, le mariage de tête : leurs scores d'influence s'additionnent pour une victoire commune, et aucune des deux ne peut gagner seule."
 cites: [rules-victory]
 see: [goal-and-influence]
 ---
@@ -163,7 +163,7 @@ kind: concept
 id: influence-marriage
 name: Mariage d'influence
 aliases: [mariages d'influence, mariage secondaire]
-definition: Mariage entre deux maisons qui n'est pas leur mariage de tête ; chaque maison gagne autant de points que les titres du conjoint de l'autre.
+definition: "Tout mariage qui n'est pas le mariage de tête (le mieux classé entre deux maisons) : chaque maison gagne autant de points que les titres du conjoint de l'autre."
 cites: [rules-victory]
 see: [goal-and-influence]
 ---
