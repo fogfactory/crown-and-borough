@@ -1,5 +1,40 @@
 # Changelog
 
+## [2.3.0](https://github.com/fogfactory/crown-and-borough/compare/v2.2.0...v2.3.0) (2026-12-23)
+
+
+### Features
+
+* **demo:** give P1 a county and a marquisate in the troop-cap scenario ([7c5a4f3](https://github.com/fogfactory/crown-and-borough/commit/7c5a4f34498ad34adf8c55bd55c0bec9cd29c947))
+* **economy:** winter spending balance per supply grid ([afcdb91](https://github.com/fogfactory/crown-and-borough/commit/afcdb9174dd1818466d39a368096afe3eb9e11af))
+* **economy:** winter spending balance per supply grid ([983a5bc](https://github.com/fogfactory/crown-and-borough/commit/983a5bcd7f730394a1a58df459e1ef8c4b208227)), refs [#1005](https://github.com/fogfactory/crown-and-borough/issues/1005)
+* **ui:** flag armies raised during winter in the troop cap card ([91da861](https://github.com/fogfactory/crown-and-borough/commit/91da86173b2ce7df739084c657d18c7cb65b675b))
+* **ui:** foldable troop cap card on the winter sheet ([5eedc68](https://github.com/fogfactory/crown-and-borough/commit/5eedc68083c1ed293bd2f970b075c26e97d92e56))
+* **ui:** foldable troop cap card on the winter sheet ([61c8b6d](https://github.com/fogfactory/crown-and-borough/commit/61c8b6d36bdcb88e10d7f3246758d6b27ff1a908))
+* **ui:** redraw the supply range around the supply grid footprint ([7ee9819](https://github.com/fogfactory/crown-and-borough/commit/7ee98193e4e3265b9522e4459c8898016cd5ea24))
+* **ui:** redraw the supply range around the supply grid footprint ([61a0de1](https://github.com/fogfactory/crown-and-borough/commit/61a0de19b044641dd0f90a6e19e86a1c699c6520))
+* **ui:** show the possible orders towards each neighbour of a selected army ([b1b05be](https://github.com/fogfactory/crown-and-borough/commit/b1b05be23e6da6c1d16fb645cc6771963439053a))
+* **ui:** show the possible orders towards each neighbour of a selected army ([53a67f2](https://github.com/fogfactory/crown-and-borough/commit/53a67f263d86490691b0b5fa487751182b78f44d))
+
+
+### Bug Fixes
+
+* **ui:** show the troop cap card from the state and word the frozen order ([8d78897](https://github.com/fogfactory/crown-and-borough/commit/8d78897486b560443f8cb9cdea746f1c369f0779))
+* **web:** count duplicate lines when telling the drafted winter lines ([ea70961](https://github.com/fogfactory/crown-and-borough/commit/ea70961a4fe3631e9da45707cd194491729a8cd3))
+* **web:** pass the discord invite to the hosting build and fix the rules subtitle ([bf0012d](https://github.com/fogfactory/crown-and-borough/commit/bf0012d43e3dc72e58c3c89bd0ec9ff537a4f239))
+* **web:** pass the discord invite to the hosting build and fix the rules subtitle ([02cf487](https://github.com/fogfactory/crown-and-borough/commit/02cf4871e6e510adb68fb76ce6fb9fcdeab6ff99))
+* **web:** tint a cardinal's crosier veil with its bishopric color ([f9d4391](https://github.com/fogfactory/crown-and-borough/commit/f9d4391d19e614ba0c776eadaa99c1907016a62f))
+* **web:** tint a cardinal's crosier veil with its bishopric color ([80535d7](https://github.com/fogfactory/crown-and-borough/commit/80535d713b38233c1003249702124fc6379e6b68))
+* **web:** write the stock label of the winter conservation per language ([368aa4d](https://github.com/fogfactory/crown-and-borough/commit/368aa4d844d328f07e2a6d3d65dbcde6e5484831))
+
+
+### Refactoring
+
+* **economy:** name supply grids by their best-ranked node ([fc4141f](https://github.com/fogfactory/crown-and-borough/commit/fc4141feccd611ea53e4b4ea3db2d465aa5da903))
+* **economy:** one payer rule and grid-tagged debits for the winter preview ([88bcc7d](https://github.com/fogfactory/crown-and-borough/commit/88bcc7d4bccab897d8ab8f8b09ae1f10688db1db))
+* **web:** move the troop cap card source to a tested lib ([abd8ca0](https://github.com/fogfactory/crown-and-borough/commit/abd8ca094c9127ddc0e0616a970e50f7943a66cb))
+* **web:** reuse joinNodes in the troop cap card and drop formatting noise ([752b817](https://github.com/fogfactory/crown-and-borough/commit/752b817a64128360fb7fa8c8e52e354ce41b9827))
+
 ## [2.2.0](https://github.com/fogfactory/crown-and-borough/compare/v2.1.0...v2.2.0) (2026-12-22)
 
 
