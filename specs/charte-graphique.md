@@ -778,7 +778,7 @@ sa couronne au-dessus d'un blason `neutral`.
   | Duc | Surcot aux armes ; couronne à trois fleurons |
   | Roi | Surcot aux armes ; couronne fermée (arceaux, arceau central, croix) ; sceptre tenu à droite |
   | Évêque | Chasuble, mitre et voile de crosse à la couleur de son évêché ; crosse dorée tenue à gauche |
-  | Cardinal | Mozzetta écarlate pourpré à liseré or, chapeau à glands ; crosse dorée dont le voile est à la teinture de sa maison |
+  | Cardinal | Mozzetta écarlate pourpré à liseré or, chapeau à glands ; crosse dorée dont le voile est à la teinte de son évêché |
   | Pape | Robe blanche à croix d'or, tiare, férule dorée sans voile |
 
   Plus le rang est haut, moins la couronne a de pics : un anneau (baron), sept
