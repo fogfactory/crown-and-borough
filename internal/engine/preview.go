@@ -139,7 +139,9 @@ type WinterCostPreview struct {
 // WinterGridCost is the winter spending of one supply grid against its own
 // reserves.
 type WinterGridCost struct {
-	// Nodes are the castles and villages of the grid, in grid order.
+	// Root names the grid: its best-ranked node (see gridRoot). Nodes are all the
+	// castles, villages and depots of the grid.
+	Root  models.TerritoryID
 	Nodes []models.TerritoryID
 	// Capital tells the grid of the player's capital: the one the orders that
 	// name no grid (fief, rank, annexation...) draw their depots from.
@@ -361,11 +363,7 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 	// carried is, per grid of the player, what the lines of the sheet spend or
 	// give from its stocks.
 	carried := make([]WinterGridCost, len(gridEntry.grids))
-	// gridOfRoot finds a grid by its first node, as the debits name it.
-	gridOfRoot := make(map[models.TerritoryID]int, len(gridEntry.grids))
-	for index, grid := range gridEntry.grids {
-		gridOfRoot[grid.nodes[0]] = index
-	}
+	gridOfRoot := gridIndexByRoot(gridEntry)
 	for index := range preview.Winter {
 		entry := &preview.Winter[index]
 		if entry.Play != nil {
@@ -425,7 +423,7 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 			}
 		}
 		if len(carried) > 1 {
-			previewGridCarry(entry, gridOfRoot, carried)
+			previewGridCarry(startCtx, playerID, entry, gridOfRoot, carried)
 			entry.Grid = previewLineGrid(startCtx, playerID, entry, gridOfRoot)
 		}
 	}
@@ -443,15 +441,26 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 	return nil
 }
 
+// debitGrid is the grid of the sheet start that a debit was paid from: the one
+// its tag names or, when an earlier line of the sheet changed the grids so that
+// the name is unknown (a new node became their first), the one holding the
+// debited stock.
+func debitGrid(ctx *resolutionContext, playerID models.PlayerID, debit StockDebit, gridOfRoot map[models.TerritoryID]int) (int, bool) {
+	if index, found := gridOfRoot[debit.Grid]; found {
+		return index, true
+	}
+	return ctx.winterGridIndexOf(playerID, debit.Territory)
+}
+
 // previewGridCarry adds what a line spends or gives to the grids its debits
-// name. A refused line debits nothing: it counts for no grid.
-func previewGridCarry(entry *WinterLinePreview, gridOfRoot map[models.TerritoryID]int, carried []WinterGridCost) {
+// come from. A refused line debits nothing: it counts for no grid.
+func previewGridCarry(ctx *resolutionContext, playerID models.PlayerID, entry *WinterLinePreview, gridOfRoot map[models.TerritoryID]int, carried []WinterGridCost) {
 	if entry.Order == nil || !entry.Applied || entry.Cost == 0 {
 		return
 	}
 	gift := entry.Order.Type == models.WinterOrderTypeTransfer
 	for _, debit := range entry.Debits {
-		index, found := gridOfRoot[debit.Grid]
+		index, found := debitGrid(ctx, playerID, debit, gridOfRoot)
 		if !found {
 			continue
 		}
@@ -473,7 +482,7 @@ func previewLineGrid(ctx *resolutionContext, playerID models.PlayerID, entry *Wi
 		return nil
 	}
 	for _, debit := range entry.Debits {
-		if index, found := gridOfRoot[debit.Grid]; found {
+		if index, found := debitGrid(ctx, playerID, debit, gridOfRoot); found {
 			return &index
 		}
 	}
@@ -486,6 +495,15 @@ func previewLineGrid(ctx *resolutionContext, playerID models.PlayerID, entry *Wi
 	return nil
 }
 
+// gridIndexByRoot finds a grid by its name (see gridRoot), as the debits name it.
+func gridIndexByRoot(entry *winterGridEntry) map[models.TerritoryID]int {
+	indexes := make(map[models.TerritoryID]int, len(entry.roots))
+	for index, root := range entry.roots {
+		indexes[root] = index
+	}
+	return indexes
+}
+
 // previewWinterGrids lists every grid of the player with its own reserves,
 // net of the gifts it makes.
 func previewWinterGrids(ctx *resolutionContext, playerID models.PlayerID, grids []supplyGrid, reserves map[models.TerritoryID]int, carried []WinterGridCost) []WinterGridCost {
@@ -495,10 +513,12 @@ func previewWinterGrids(ctx *resolutionContext, playerID models.PlayerID, grids 
 			held[index] += amount
 		}
 	}
+	entry := ctx.winterGridEntryOf(playerID)
 	capitalGrid, hasCapitalGrid := ctx.capitalGridIndex(playerID)
 	listed := make([]WinterGridCost, 0, len(grids))
 	for index, grid := range grids {
 		gridCost := carried[index]
+		gridCost.Root = entry.roots[index]
 		gridCost.Nodes = append([]models.TerritoryID(nil), grid.nodes...)
 		gridCost.Capital = hasCapitalGrid && index == capitalGrid
 		gridCost.Available = held[index] - gridCost.Given

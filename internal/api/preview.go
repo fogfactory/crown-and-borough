@@ -98,6 +98,8 @@ type WinterCostPreviewView struct {
 // WinterGridCostView is the winter spending of one supply grid against its
 // own reserves; Nodes are its castles and villages.
 type WinterGridCostView struct {
+	// Root names the grid: its best-ranked node.
+	Root  models.TerritoryID   `json:"root"`
 	Nodes []models.TerritoryID `json:"nodes"`
 	// Capital tells the grid of the player's capital.
 	Capital   bool `json:"capital,omitempty"`
@@ -303,7 +305,7 @@ func winterCostView(cost engine.WinterCostPreview) *WinterCostPreviewView {
 		view.Stocks = append(view.Stocks, WinterStockView(stock))
 	}
 	for _, grid := range cost.Grids {
-		gridView := WinterGridCostView{Nodes: grid.Nodes, Capital: grid.Capital, Spent: grid.Spent, Given: grid.Given, Available: grid.Available}
+		gridView := WinterGridCostView{Root: grid.Root, Nodes: grid.Nodes, Capital: grid.Capital, Spent: grid.Spent, Given: grid.Given, Available: grid.Available}
 		for _, line := range grid.Lines {
 			gridView.Lines = append(gridView.Lines, WinterGridLineView(line))
 		}

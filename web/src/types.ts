@@ -1212,6 +1212,8 @@ export interface OrdersPreview {
     divisor?: number
     /** Every supply grid when there are several; `available` is the total of all of them. */
     grids?: Array<{
+      /** Names the grid: its best-ranked node. */
+      root: string
       nodes: string[]
       /** The grid of the player's capital. */
       capital?: boolean

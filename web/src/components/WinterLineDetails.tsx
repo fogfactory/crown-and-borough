@@ -2,7 +2,13 @@ import { useState, type ReactNode } from 'react'
 
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey } from '@/i18n/messages'
-import { lightOnHover, useMapLinks } from '@/components/MapLinks'
+import {
+  lightOnHover,
+  TerritoryLabel,
+  territoryText,
+  useMapLinks,
+} from '@/components/MapLinks'
+import { joinNodes, richTranslate } from '@/lib/rich-text'
 import { CapitalHelp, GridFigure } from '@/components/WinterBalance'
 import type { RulesSection } from '@/components/RulesPanel'
 import {
@@ -150,23 +156,29 @@ export function WinterLineDetails({
           </span>
         )}{' '}
         {payment.sources.length > 0 ? (
-          payment.sources
-            .map((source) =>
-              t('orders.winterPaymentSource', {
-                territory: source.territory,
+          joinNodes(
+            payment.sources.map((source) =>
+              richTranslate(t, 'orders.winterPaymentSource', {
+                territory: <TerritoryLabel id={source.territory} />,
                 amount: source.amount,
                 left: source.left,
               }),
-            )
-            .join(' · ')
+            ),
+            ' · ',
+          )
         ) : (
           <>
             {payment.reason ? t(`reports.reason.${payment.reason}` as MessageKey) : ''}{' '}
             {payment.mobilizable.length > 0
-              ? t('orders.winterPaymentCouldPay', {
-                  sources: payment.mobilizable
-                    .map((source) => `${source.territory} ${source.stock} R`)
-                    .join(' · '),
+              ? richTranslate(t, 'orders.winterPaymentCouldPay', {
+                  sources: joinNodes(
+                    payment.mobilizable.map((source) => (
+                      <>
+                        <TerritoryLabel id={source.territory} /> {source.stock} R
+                      </>
+                    )),
+                    ' · ',
+                  ),
                 })
               : t('orders.winterPaymentNone')}
           </>
@@ -185,7 +197,9 @@ export function WinterLineDetails({
         {...lightOnHover(links, stock.territory)}
         className={cn('py-0.5', HOVER_ROW)}
       >
-        <span className="font-semibold">{stock.territory} :</span>{' '}
+        <span className="font-semibold">
+          <TerritoryLabel id={stock.territory} /> :
+        </span>{' '}
         {t('orders.winterConservationRow', {
           afterSheet: stock.afterSheet,
           moves: moves ? ` (${moves})` : '',
@@ -215,7 +229,7 @@ export function WinterLineDetails({
       </p>
       {capital && (
         <CapitalHelp
-          topic={t('treasury.winterGridCapital', { grid: key })}
+          topic={t('treasury.winterGridCapital', { grid: territoryText(links, key) })}
           onOpenRules={onOpenRules}
         />
       )}
@@ -270,12 +284,13 @@ export function WinterLineDetails({
             heading={(row, stocks) =>
               heading(
                 row.grid ?? '',
-                t(
+                richTranslate(
+                  t,
                   row.capital
                     ? 'orders.winterConservationGridCapital'
                     : 'orders.winterConservationGrid',
                   {
-                    grid: row.grid ?? '',
+                    grid: <TerritoryLabel id={row.grid ?? ''} />,
                     kept: stocks.reduce((sum, stock) => sum + stock.after, 0),
                   },
                 ),
