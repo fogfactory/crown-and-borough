@@ -1916,29 +1916,31 @@ Exemples :
   fief est vacant et garde son propriétaire, sans qu'aucune prétention soit
   servie ; des morts réglées à des moments différents s'appliquent l'une après
   l'autre.
-- **Bâtard** : il ne reçoit un nouveau fief que s'il est le dernier de la
+- <a id="rules-bastard-details"></a>**Bâtard** : il ne reçoit un nouveau fief que s'il est le dernier de la
   lignée. Une carte de bâtard jouée sur un héritier annule son Claim.
 - **Dignités** : leurs bonus sont suspendus au donjon. Une dame otage les
   garde, et son geôlier profite aussi des bonus passifs.
-- **D'Éon** : recrutée avec la carte de la dame, elle apparaît comme
+- <a id="rules-masks"></a>**D'Éon** : recrutée avec la carte de la dame, elle apparaît comme
   un homme. Démasquée (par capture, enquête, ou Claim visant son
   mariage), elle est excommuniée d'office.
-- **Sorcière** : `D S NNN CAL` fait frapper sa région par la première
+- <a id="rules-sorceress"></a>**Sorcière** : `D S NNN CAL` fait frapper sa région par la première
   calamité du type `CAL` (`PE`, `MT` ou `FA`) tirée cet hiver ; elle agit même
   au donjon. Démasquée, elle est excommuniée.
-- **Enchanteresse** : `D E NNN CAL` écarte de sa région la première calamité du
+- <a id="rules-enchantress"></a>**Enchanteresse** : `D E NNN CAL` écarte de sa région la première calamité du
   type `CAL` tirée cet hiver ; elle agit même au donjon. Si la Sorcière
   vise la même région et le même type, la Sorcière l'emporte. Démasquée, elle
   est excommuniée.
-- **Reine et régente** : la reine est l'épouse du roi. Elle garde son titre
+- <a id="rules-queen"></a>**Reine et régente** : la reine est l'épouse du roi. Elle garde son titre
   veuve, et le perd si elle se remarie. Régente, elle exerce les ordres
   royaux et la taxe royale.
-- **Fief de la couronne** : un fief dont le joueur n'a plus de noble passe à
+- <a id="rules-crown-fief"></a>**Fief de la couronne** : un fief dont le joueur n'a plus de noble passe à
   la couronne, s'il y a un roi. Seul `W G` l'octroie.
 - **Mariage et élections** : un noble marié ne peut pas devenir évêque ni
   pape. Il peut devenir roi.
 - **Enquête sur un mort** : elle coûte le prix du titre qu'il portait à sa
   mort.
+
+<a id="rules-card-details"></a>
 
 ### Cartes
 

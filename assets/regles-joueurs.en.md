@@ -1851,29 +1851,31 @@ repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
   stays exiled. If both die together, the fief is vacant and keeps its owner,
   with no claim served; deaths settled at different moments apply one after the
   other.
-- **Bastard**: they only receive a new fief if they are the last of your
+- <a id="rules-bastard-details"></a>**Bastard**: they only receive a new fief if they are the last of your
   line. A bastard card played on an heir cancels their Claim.
 - **Dignities**: their bonuses are suspended in the dungeon. A hostage lady
   keeps them, and her captor also benefits from the passive bonuses.
-- **D'Éon**: recruited with the lady's card, she appears as a man.
+- <a id="rules-masks"></a>**D'Éon**: recruited with the lady's card, she appears as a man.
   Once unmasked (by capture, inquiry, or a Claim
   targeting her marriage), she is excommunicated ex officio.
-- **Witch**: `D S NNN CAL` makes the first calamity of kind `CAL` (`PE`,
+- <a id="rules-sorceress"></a>**Witch**: `D S NNN CAL` makes the first calamity of kind `CAL` (`PE`,
   `MT` or `FA`) drawn this winter strike her region; she acts even from a
   dungeon. Once unmasked, she is excommunicated.
-- **Enchantress**: `D E NNN CAL` keeps the first calamity of kind `CAL` drawn
+- <a id="rules-enchantress"></a>**Enchantress**: `D E NNN CAL` keeps the first calamity of kind `CAL` drawn
   this winter away from her region; she acts even from a dungeon. If the Witch
   targets the same region and kind, the Witch wins. Once unmasked, she is
   excommunicated.
-- **Queen and regent**: the queen is the king's wife. She keeps her title as
+- <a id="rules-queen"></a>**Queen and regent**: the queen is the king's wife. She keeps her title as
   a widow, and loses it if she remarries. As regent, she issues the royal
   orders and the royal tax.
-- **Crown fief**: a fief whose player has no noble left passes to the crown,
+- <a id="rules-crown-fief"></a>**Crown fief**: a fief whose player has no noble left passes to the crown,
   if there is a king. Only `W G` grants it.
 - **Marriage and elections**: a married noble cannot become bishop or pope.
   He can become king.
 - **Inquiry on a dead noble**: it costs the price of the title they held at
   death.
+
+<a id="rules-card-details"></a>
 
 ### Cards
 

@@ -132,5 +132,6 @@ steps:
   - { deck: cards, mode: skim }
   - { deck: endgame, mode: skim }
   - { deck: edge-cases, mode: full }
+  - { deck: edge-cases-houses, mode: full }
   - { deck: strategy, mode: full }
 done_when: Tu connais les cas limites des chaînes, des manœuvres et des soutiens.
