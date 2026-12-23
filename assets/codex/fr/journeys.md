@@ -12,7 +12,7 @@ id: support-and-standoffs
 title: Combats, soutiens et statu quo
 goal: Prévoir l'issue d'une saison d'action en comparant des forces case par case.
 audience: both
-decks: [combat-support, retreats]
+decks: [combat-support, retreats, borders, sacrifice, strongholds]
 done_when: Tu sais dire qui entre sur une case, quels soutiens comptent et lesquels sont coupés.
 ---
 kind: journey
@@ -20,7 +20,7 @@ id: feeding-armies
 title: Nourrir ses armées
 goal: Comprendre pourquoi une grosse armée est un piège, d'où vient sa nourriture et comment éviter la famine.
 audience: both
-decks: [army-cost, supply-grid, famine, income-production]
+decks: [army-cost, supply-grid, famine, income-production, transfers]
 done_when: Tu sais calculer le besoin d'une armée, repérer sa grille de ravitaillement et réagir avant la famine.
 ---
 kind: journey
@@ -46,3 +46,11 @@ goal: Comprendre le roi, l'Église, les cartes et les calamités, et comment une
 audience: both
 decks: [crown, church, cards, endgame]
 done_when: Tu sais comment on élit un roi ou un pape, ce que fait une calamité et comment la contrer.
+---
+kind: journey
+id: strategy
+title: "Stratégie et conseils"
+goal: Adopter les bons réflexes de jeu qui découlent des règles.
+audience: both
+decks: [strategy]
+done_when: Tu sais pourquoi on fonde tôt, on protège sa grille et on pèse ses mariages.

@@ -12,7 +12,7 @@ id: support-and-standoffs
 title: Combat, support and standoffs
 goal: Predict the outcome of an action season by comparing strengths square by square.
 audience: both
-decks: [combat-support, retreats]
+decks: [combat-support, retreats, borders, sacrifice, strongholds]
 done_when: You can tell who enters a square, which supports count and which are cut.
 ---
 kind: journey
@@ -20,7 +20,7 @@ id: feeding-armies
 title: Feeding your armies
 goal: Understand why a big army is a trap, where its food comes from and how to avoid famine.
 audience: both
-decks: [army-cost, supply-grid, famine, income-production]
+decks: [army-cost, supply-grid, famine, income-production, transfers]
 done_when: You can work out an army's need, spot its supply grid and react before famine.
 ---
 kind: journey
@@ -46,3 +46,11 @@ goal: Understand the king, the Church, cards and calamities, and how a game ends
 audience: both
 decks: [crown, church, cards, endgame]
 done_when: You know how a king or a pope is elected, what a calamity does and how to counter it.
+---
+kind: journey
+id: strategy
+title: "Strategy and tips"
+goal: Adopt the good playing habits that follow from the rules.
+audience: both
+decks: [strategy]
+done_when: You know why you found early, protect your grid and weigh your marriages.

@@ -1668,7 +1668,7 @@ the seal.
 - **Supporting another player's army.** It is only recalled by a note, unless
   you can read its chain because one of its nobles is your hostage: the
   support is then judged as for your own armies.
-- **Cut support.** An attack cuts a support as soon as it targets the
+- <a id="rules-support-cut-details"></a>**Cut support.** An attack cuts a support as soon as it targets the
   supporting army, even if it fails, unless it comes from the supported
   territory (`YYY` for a defensive support, `ZZZ` for an offensive one). Only
   another player's attack cuts: an attack from your own army does not cut the
@@ -1683,16 +1683,16 @@ the seal.
 - **Defensive support.** Any army that does not leave its territory receives
   it, including an army maneuvering in place, supporting, pillaging or with No Orders. An
   army that attacks gives it up, even if its attack fails.
-- **Self-capture.** An army can attack your own empty castle to move in,
+- <a id="rules-self-capture"></a>**Self-capture.** An army can attack your own empty castle to move in,
   without the castle's defense pushing it back.
-- **Transfer.** The recipient is an active castle or village, a supply depot,
+- <a id="rules-transfers"></a>**Transfer.** The recipient is an active castle or village, a supply depot,
   or the army of another owner (player or neutral); your own armies and
   territories are refused. Out of range, the order is invalid. An army that is neither the sender's nor the recipient's and holds a
   territory on the path intercepts the convoy: the R are dropped on the first
   territory so held. The amount is capped at
   the supply cost of an army of that size (section 4). As a loop, a short stock
   sends what is left and ends the order.
-- **Bad weather.** A move blocked by bad weather does not break the chain:
+- <a id="rules-weather-chains"></a>**Bad weather.** A move blocked by bad weather does not break the chain:
   the line waits for the next season.
 
 <a id="rules-maneuver"></a>

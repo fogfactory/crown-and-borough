@@ -101,6 +101,21 @@ concepts: [maneuver]
 
 ---
 kind: slide
+id: own-armies
+title: Your own armies and bad weather
+cites: [rules-support-cut-details, rules-self-capture, rules-weather-chains]
+concepts: [support, support-cut]
+---
+
+- An attack by an army of the **same player** does not cut a support, unless it
+  **dislodges** the supporting army.
+- An army can **attack the empty castle** of its own player to move in, without
+  the castle's defense repelling it.
+- **Bad weather**: a blocked move **does not break the chain**; the line waits
+  for the next season.
+
+---
+kind: slide
 id: rhythm
 title: Pace and deadlines
 cites: [rules-sealing]

@@ -241,6 +241,7 @@ export function CodexPanel() {
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold leading-tight text-ink-900">
                         {candidate.title}
+                        <TipBadge deck={candidate} />
                       </span>
                       <span className="block truncate text-xs text-ink-500">
                         {candidate.summary}
@@ -261,6 +262,16 @@ export function CodexPanel() {
         ))}
       </div>
     </CodexFrame>
+  )
+}
+
+function TipBadge({ deck }: { deck: CodexDeck }) {
+  const { t } = useLanguage()
+  if (deck.kind !== 'tip') return null
+  return (
+    <span className="ml-2 rounded-full border border-brass-700 px-2 py-0.5 align-middle text-xs font-semibold text-brass-700">
+      {t('codex.tipBadge')}
+    </span>
   )
 }
 
@@ -294,6 +305,7 @@ function TrackView({
             >
               <span className="block font-semibold text-ink-900">
                 {index + 1}. {candidate.title}
+                <TipBadge deck={candidate} />
               </span>
               <span className="mt-1 block text-sm text-ink-500">{candidate.summary}</span>
               <span className="mt-2 block text-xs text-ink-500">

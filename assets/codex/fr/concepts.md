@@ -294,3 +294,35 @@ aliases: [retraites, délogée, armée délogée]
 definition: "Recul d'une armée chassée de sa case par une attaque victorieuse : vers une case vide à soi, une autre case vide, ou en fusionnant avec une armée voisine ; sans issue, elle est détruite."
 cites: [rules-retreat]
 see: [retreats]
+---
+kind: concept
+id: border
+name: Frontière
+aliases: [frontières, frontière simple, marais, lac, montagnes]
+definition: "Le type d'une frontière entre deux territoires décide ce qui la traverse : attaque, soutien, manœuvre."
+cites: [rules-borders]
+see: [borders]
+---
+kind: concept
+id: sacrifice
+name: Sacrifice
+aliases: [mise, sacrifier des troupes]
+definition: "Pari de troupes supplémentaires par une armée commandée par un noble libre, ajouté à son attaque et perdu si elle échoue."
+cites: [rules-sacrifice]
+see: [sacrifice]
+---
+kind: concept
+id: pillage
+name: Pillage
+aliases: [piller, pillé]
+definition: "L'ordre P dégrade l'infrastructure de la case et rapporte des ressources et son stock."
+cites: [rules-pillage]
+see: [strongholds]
+---
+kind: concept
+id: transfer
+name: Transfert
+aliases: [transferts, ordre T]
+definition: "Ordre par lequel une armée envoie des ressources du stock de sa case vers un château, un village, un dépôt ou l'armée d'un autre propriétaire."
+cites: [rules-transfers]
+see: [transfers]

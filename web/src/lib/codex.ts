@@ -21,6 +21,7 @@ export interface CodexSlide {
 
 export interface CodexDeck {
   id: string
+  kind?: string
   title: string
   summary: string
   minutes: number

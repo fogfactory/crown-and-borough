@@ -11,9 +11,13 @@ steps:
   - { deck: move-and-take, mode: skim }
   - { deck: combat-support, mode: skim }
   - { deck: retreats, mode: skim }
+  - { deck: borders, mode: skim }
+  - { deck: sacrifice, mode: skim }
+  - { deck: strongholds, mode: skim }
   - { deck: army-cost, mode: skim }
   - { deck: supply-grid, mode: skim }
   - { deck: famine, mode: skim }
+  - { deck: transfers, mode: skim }
   - { deck: winter-sheet, mode: skim }
   - { deck: build, mode: skim }
   - { deck: found-fief, mode: skim }
@@ -27,6 +31,7 @@ steps:
   - { deck: church, mode: skim }
   - { deck: cards, mode: skim }
   - { deck: endgame, mode: skim }
+  - { deck: strategy, mode: skim }
 done_when: Tu sais ce qui change par rapport à Diplomacy et tu peux écrire une chaîne.
 ---
 kind: track
@@ -41,9 +46,13 @@ steps:
   - { deck: move-and-take, mode: full }
   - { deck: combat-support, mode: full }
   - { deck: retreats, mode: skim }
+  - { deck: borders, mode: skim }
+  - { deck: sacrifice, mode: skim }
+  - { deck: strongholds, mode: skim }
   - { deck: army-cost, mode: skim }
   - { deck: supply-grid, mode: skim }
   - { deck: famine, mode: skim }
+  - { deck: transfers, mode: skim }
   - { deck: winter-sheet, mode: skim }
   - { deck: build, mode: skim }
   - { deck: found-fief, mode: skim }
@@ -56,6 +65,7 @@ steps:
   - { deck: church, mode: skim }
   - { deck: cards, mode: skim }
   - { deck: endgame, mode: skim }
+  - { deck: strategy, mode: skim }
 done_when: Tu sais écrire des ordres, prévoir un combat et lire ton rapport.
 ---
 kind: track
@@ -71,9 +81,13 @@ steps:
   - { deck: reading-the-report, mode: full }
   - { deck: combat-support, mode: full }
   - { deck: retreats, mode: full }
+  - { deck: borders, mode: full }
+  - { deck: sacrifice, mode: full }
+  - { deck: strongholds, mode: full }
   - { deck: army-cost, mode: full }
   - { deck: supply-grid, mode: full }
   - { deck: famine, mode: full }
+  - { deck: transfers, mode: full }
   - { deck: income-production, mode: full }
   - { deck: winter-sheet, mode: full }
   - { deck: build, mode: full }
@@ -88,6 +102,7 @@ steps:
   - { deck: church, mode: full }
   - { deck: cards, mode: full }
   - { deck: endgame, mode: full }
+  - { deck: strategy, mode: full }
 done_when: Tu sais ce qui rapporte des points, comment écrire et sceller des ordres, et lire un rapport.
 ---
 kind: track
@@ -99,8 +114,12 @@ steps:
   - { deck: move-and-take, mode: skim }
   - { deck: combat-support, mode: skim }
   - { deck: retreats, mode: skim }
+  - { deck: borders, mode: skim }
+  - { deck: sacrifice, mode: skim }
+  - { deck: strongholds, mode: skim }
   - { deck: supply-grid, mode: skim }
   - { deck: famine, mode: skim }
+  - { deck: transfers, mode: skim }
   - { deck: winter-sheet, mode: skim }
   - { deck: found-fief, mode: skim }
   - { deck: winter-stocks, mode: skim }
@@ -113,4 +132,5 @@ steps:
   - { deck: cards, mode: skim }
   - { deck: endgame, mode: skim }
   - { deck: edge-cases, mode: full }
+  - { deck: strategy, mode: full }
 done_when: Tu connais les cas limites des chaînes, des manœuvres et des soutiens.

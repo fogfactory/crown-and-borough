@@ -1725,7 +1725,7 @@ rompre le sceau.
 - **Soutien d'une armée adverse.** Soutenir l'armée d'un autre joueur n'est
   rappelé que par une note, sauf si l'on lit sa chaîne parce qu'un de ses nobles
   est un otage : le soutien est alors jugé comme pour ses propres armées.
-- **Soutien coupé.** Une attaque coupe un soutien dès qu'elle vise l'armée qui
+- <a id="rules-support-cut-details"></a>**Soutien coupé.** Une attaque coupe un soutien dès qu'elle vise l'armée qui
   soutient, même si elle échoue, sauf si elle vient de la case soutenue (`YYY`
   pour un soutien défensif, `ZZZ` pour un soutien offensif). Seule l'attaque
   d'un autre joueur coupe : celle d'une armée du même joueur ne coupe pas le soutien,
@@ -1740,9 +1740,9 @@ rompre le sceau.
 - **Soutien défensif.** Toute armée qui ne quitte pas sa case le reçoit, y
   compris une armée en manœuvre sur place, en soutien, en pillage ou Sans Ordre. Une
   armée qui attaque y renonce, même si son attaque échoue.
-- **Auto-capture.** Une armée peut attaquer le château vide de son propre joueur pour s'y
+- <a id="rules-self-capture"></a>**Auto-capture.** Une armée peut attaquer le château vide de son propre joueur pour s'y
   installer, sans que la défense du château la repousse.
-- **Transfert.** Le destinataire est un château ou un village actif, un dépôt
+- <a id="rules-transfers"></a>**Transfert.** Le destinataire est un château ou un village actif, un dépôt
   de vivres, ou une armée d'un autre propriétaire (joueur ou neutre) ; les
   armées et territoires de l'émetteur sont refusés. Hors de portée, l'ordre est
   invalide. Une armée qui n'est ni celle de l'émetteur ni celle du destinataire
@@ -1750,7 +1750,7 @@ rompre le sceau.
   première case ainsi tenue. Le montant est plafonné au coût
   de ravitaillement d'une armée de cette taille (section 4). En boucle, un stock
   insuffisant envoie ce qui reste et termine l'ordre.
-- **Mauvais temps.** Un mouvement bloqué par le mauvais temps ne casse pas la
+- <a id="rules-weather-chains"></a>**Mauvais temps.** Un mouvement bloqué par le mauvais temps ne casse pas la
   chaîne : la ligne attend la saison suivante.
 
 <a id="rules-maneuver"></a>

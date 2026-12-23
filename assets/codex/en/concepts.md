@@ -294,3 +294,35 @@ aliases: [retreats, dislodged, dislodged army]
 definition: "The fall back of an army chased from its square by a winning attack: to an empty square of its own, to another empty square, or by merging with a neighboring army; with no exit it is destroyed."
 cites: [rules-retreat]
 see: [retreats]
+---
+kind: concept
+id: border
+name: Border
+aliases: [borders, plain border, marsh, lake, mountains]
+definition: "The type of a border between two territories decides what crosses it: attack, support, maneuver."
+cites: [rules-borders]
+see: [borders]
+---
+kind: concept
+id: sacrifice
+name: Sacrifice
+aliases: [bet, sacrificing troops]
+definition: "A bet of extra troops by an army led by a free noble, added to its attack and lost if the attack fails."
+cites: [rules-sacrifice]
+see: [sacrifice]
+---
+kind: concept
+id: pillage
+name: Pillage
+aliases: [pillaging, pillaged]
+definition: "The P order degrades the infrastructure of the square and yields resources and its stock."
+cites: [rules-pillage]
+see: [strongholds]
+---
+kind: concept
+id: transfer
+name: Transfer
+aliases: [transfers, T order]
+definition: "An order by which an army sends resources from its square's stock to a castle, a village, a depot or another owner's army."
+cites: [rules-transfers]
+see: [transfers]

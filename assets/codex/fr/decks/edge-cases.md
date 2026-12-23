@@ -103,6 +103,21 @@ concepts: [maneuver]
 
 ---
 kind: slide
+id: own-armies
+title: Tes propres armées et le mauvais temps
+cites: [rules-support-cut-details, rules-self-capture, rules-weather-chains]
+concepts: [support, support-cut]
+---
+
+- Une attaque d'une armée du **même joueur** ne coupe pas un soutien, sauf si elle
+  **déloge** l'armée qui soutient.
+- Une armée peut **attaquer le château vide** de son propre joueur pour s'y
+  installer, sans que la défense du château la repousse.
+- **Mauvais temps** : un mouvement bloqué **ne casse pas la chaîne** ; la ligne
+  attend la saison suivante.
+
+---
+kind: slide
 id: rhythm
 title: Rythme et échéances
 cites: [rules-sealing]
