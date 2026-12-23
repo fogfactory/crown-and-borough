@@ -206,3 +206,27 @@ aliases: [affamée, armée affamée]
 definition: "État d'une armée qui manque de rations : elle se défend à force réduite, ne peut ni attaquer ni soutenir, et perd des troupes si la faim dure."
 cites: [rules-famine]
 see: [famine]
+---
+kind: concept
+id: winter-sheet
+name: Feuille d'hiver
+aliases: [ordres d'hiver]
+definition: "Feuille d'ordres directs, sans chaîne, remplie l'hiver pour recruter, bâtir, fonder des fiefs, marier ses nobles ou donner des ressources."
+cites: [rules-winter-sheet]
+see: [winter-sheet]
+---
+kind: concept
+id: capital
+name: Capitale
+aliases: [capitale d'un fief, cité]
+definition: "Territoire d'un fief qui porte un château : sa conquête par une armée avec un noble libre fait tomber le fief, et le château devient une cité."
+cites: [rules-fiefs]
+see: [found-fief]
+---
+kind: concept
+id: prosperity
+name: Prospérité
+aliases: [villages]
+definition: "Chaque tranche de ressources perdue pendant l'hiver fait naître ou grandir un village près de l'endroit de la perte."
+cites: [rules-prosperity]
+see: [winter-stocks]

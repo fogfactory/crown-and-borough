@@ -592,6 +592,8 @@ infrastructure is added to the pillager's loot.
 
 ## 5. Winter: build and invest
 
+<a id="rules-winter-sheet"></a>
+
 ### Winter orders
 
 In winter, you fill in a sheet of direct orders, without chains. The interface
@@ -669,6 +671,8 @@ the supply grid first. An army led by a noble always keeps one troop.*
 
 Winter is also when votes are cast in elections, when candidates have declared
 themselves: see [section 9](#rules-church).
+
+<a id="rules-winter-resolution"></a>
 
 ### Resolving the winter
 

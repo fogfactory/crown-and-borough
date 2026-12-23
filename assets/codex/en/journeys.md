@@ -22,3 +22,11 @@ goal: Understand why a big army is a trap, where its food comes from and how to 
 audience: both
 decks: [army-cost, supply-grid, famine, income-production]
 done_when: You can work out an army's need, spot its supply grid and react before famine.
+---
+kind: journey
+id: winter-building
+title: "Winter: building"
+goal: Know how to use winter to recruit, build and found fiefs.
+audience: both
+decks: [winter-sheet, build, found-fief, winter-stocks]
+done_when: You can fill in a winter sheet, found a fief and know what becomes of your stocks.

@@ -206,3 +206,27 @@ aliases: [starving, starving army]
 definition: "The state of an army short of rations: it defends at reduced strength, can neither attack nor support, and loses troops if the hunger lasts."
 cites: [rules-famine]
 see: [famine]
+---
+kind: concept
+id: winter-sheet
+name: Winter sheet
+aliases: [winter orders]
+definition: "A sheet of direct orders, with no chain, filled in during winter to recruit, build, found fiefs, marry nobles or give resources."
+cites: [rules-winter-sheet]
+see: [winter-sheet]
+---
+kind: concept
+id: capital
+name: Capital
+aliases: [fief capital, city]
+definition: "The territory of a fief that holds a castle: taking it with an army carrying a free noble brings the fief down, and its castle becomes a city."
+cites: [rules-fiefs]
+see: [found-fief]
+---
+kind: concept
+id: prosperity
+name: Prosperity
+aliases: [villages]
+definition: "Each batch of resources lost during winter makes a village appear or grow near where it was lost."
+cites: [rules-prosperity]
+see: [winter-stocks]

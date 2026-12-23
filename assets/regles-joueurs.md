@@ -616,6 +616,8 @@ infrastructure pillée s'ajoute au butin du pilleur.
 
 ## 5. L'hiver : bâtir et investir
 
+<a id="rules-winter-sheet"></a>
+
 ### Les ordres d'hiver
 
 L'hiver, chaque joueur remplit une feuille d'ordres directs, sans chaîne.
@@ -697,6 +699,8 @@ premier. Une armée commandée par un noble garde toujours une troupe.*
 
 L'hiver sert aussi à voter dans les élections lorsque des candidats se sont
 déclarés : voir la [section 9](#rules-church).
+
+<a id="rules-winter-resolution"></a>
 
 ### La résolution de l'hiver
 

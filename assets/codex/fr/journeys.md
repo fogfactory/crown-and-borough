@@ -22,3 +22,11 @@ goal: Comprendre pourquoi une grosse armée est un piège, d'où vient sa nourri
 audience: both
 decks: [army-cost, supply-grid, famine, income-production]
 done_when: Tu sais calculer le besoin d'une armée, repérer sa grille de ravitaillement et réagir avant la famine.
+---
+kind: journey
+id: winter-building
+title: "L'hiver : bâtir"
+goal: Savoir utiliser l'hiver pour recruter, bâtir et fonder des fiefs.
+audience: both
+decks: [winter-sheet, build, found-fief, winter-stocks]
+done_when: Tu sais remplir une feuille d'hiver, fonder un fief et ce que deviennent tes stocks.
