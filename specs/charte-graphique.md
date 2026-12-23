@@ -1255,6 +1255,13 @@ utilisés par la surcouche d'intentions (`web/src/lib/intent-overlay.ts`).
   survolée, les lignes de paiement (points fins, courbes `ink-900` de chaque case
   qui paie vers la cible) et agrandit en `ink-900` les étiquettes `-X (Y)` de
   cette ligne ; aucune couleur ne porte cet état.
+- Sous la ligne « Troupes : X/Y » de la même feuille, une troisième section
+  repliable (même gabarit, fermée au départ) détaille le plafond Y terme à
+  terme, la liste ordonnée des armées démobilisées avec leur classement (grille,
+  capitale du fief, capitale de la maison, `∞` si inatteignable) et les leviers
+  pour l'éviter ; survoler ou focaliser une armée de la liste éclaire son
+  territoire sur la carte. Territoires et nobles y suivent la règle « libellé
+  puis code ».
 - La saison, l'année et le tour restent écrits en toutes lettres dans la
   barre du haut, pour ne jamais dépendre de la couleur seule.
 

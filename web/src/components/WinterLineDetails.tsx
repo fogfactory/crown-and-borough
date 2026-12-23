@@ -55,7 +55,7 @@ function GridGroups<T>({
 }
 
 /** A boxed section of the winter sheet that opens and closes, closed at first. */
-function Fold({
+export function Fold({
   id,
   summary,
   children,

@@ -51,6 +51,7 @@ import {
   type DraftWarnings,
 } from '@/lib/draft-errors'
 import type { OrdersBody, OrdersDrafts } from '@/lib/orders-body'
+import { TroopCapCard } from '@/components/TroopCapCard'
 import { WinterBalance } from '@/components/WinterBalance'
 import { WinterLineDetails } from '@/components/WinterLineDetails'
 import { appendDraftLine, draftLines } from '@/lib/winter-draft'
@@ -193,35 +194,6 @@ function troopFigure(
   if (!status) return null
   const marked = Object.values(status.marked ?? {}).reduce((sum, count) => sum + count, 0)
   return { ...status, vanish: marked }
-}
-
-/** The armies that would be demobilized, under the balance. */
-function TroopCapMarked({
-  t,
-  status,
-  after,
-}: {
-  t: Translate
-  status?: TroopCapStatus
-  after?: { marked?: Record<string, number> } | null
-}) {
-  if (!status) return null
-  const list = Object.entries((after ? after.marked : status.marked) ?? {}).sort(
-    ([a], [b]) => a.localeCompare(b),
-  )
-  if (list.length === 0) return null
-  return (
-    <details data-testid="troop-cap-marked" className="text-xs text-ink-700">
-      <summary className="cursor-pointer font-semibold">
-        {t('orders.troopCapMarked', { count: list.length })}
-      </summary>
-      <ul className="mt-1 list-disc pl-5">
-        {list.map(([territory, count]) => (
-          <li key={territory}>{t('orders.troopCapMarkedArmy', { territory, count })}</li>
-        ))}
-      </ul>
-    </details>
-  )
 }
 
 function ownedNobles(state: StateData, player: PlayerId): Noble[] {
@@ -1754,11 +1726,14 @@ export function OrdersPanel({
           savedWinter={savedWinter}
           sheetStatus={sheetStatus}
         />
-        <TroopCapMarked
-          t={t}
-          status={state.troopCaps?.[player]}
-          after={preview?.troopCap}
-        />
+        {preview?.troopCap?.breakdown && (
+          <TroopCapCard
+            breakdown={preview.troopCap.breakdown}
+            armies={preview.troopCap.armies ?? []}
+            vanish={preview.troopCap.vanish}
+            onOpenRules={onOpenRules}
+          />
+        )}
         <PreviewWarnings
           warnings={draftWarnings.winter}
           label={t('orders.winterDiagnosticsAria')}

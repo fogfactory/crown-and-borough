@@ -1199,6 +1199,10 @@ export interface OrdersPreview {
     vanish: number
     /** Troops that would vanish, by army territory. */
     marked?: Record<string, number>
+    /** The cap term by term; `breakdown.total` is `cap`. */
+    breakdown?: TroopCapBreakdown
+    /** Armies that would vanish, in the order of the list frozen at the opening of winter. */
+    armies?: TroopCapMarkedArmy[]
   }
   winterCost?: {
     spent: number
@@ -1551,6 +1555,39 @@ export interface MoveReport extends TransferInterception {
   troopsMerged?: number
 }
 
+export interface TroopCapBreakdown {
+  /** Nobles counted (free or hostage), `perNoble` each. */
+  nobles: Array<{ code: string; status: string }>
+  /** Nobles in a dungeon, counted for nobody. */
+  excluded?: string[]
+  perNoble: number
+  /** Cells held through a fief or the capital castle, `perTerritory` each. */
+  territories: string[]
+  perTerritory: number
+  ranks?: Array<{ fief: string; capital: string; title: string; bonus: number }>
+  /** Guards of the king, the queen (or regent) and the pope the house owns. */
+  guards?: Array<{
+    kind: 'king' | 'queen' | 'regent' | 'pope'
+    noble: string
+    amount: number
+  }>
+  total: number
+}
+
+/** An army the end of winter would demobilize; a null distance is unreachable (infinite). */
+export interface TroopCapMarkedArmy {
+  territory: string
+  marked: number
+  size: number
+  /** A free noble of the house stands on the army: touched last, keeps one troop. */
+  led?: boolean
+  /** Troops of the army stay. */
+  partial?: boolean
+  grid: number | null
+  fief: number | null
+  house: number | null
+}
+
 export interface TroopCapStatus {
   cap: number
   total: number
@@ -1804,10 +1841,7 @@ export interface TurnReport {
 
 /** Event types of a gift entry of the report. */
 export type GiftEventType =
-  | 'card_given'
-  | 'card_received'
-  | 'card_gift_rejected'
-  | 'hand_overflow_discard'
+  'card_given' | 'card_received' | 'card_gift_rejected' | 'hand_overflow_discard'
 
 /**
  * What happened to a card of a hand outside the plays. `player` is the house

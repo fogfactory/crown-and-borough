@@ -25,6 +25,7 @@ export const RULE_SECTION_IDS = {
   'noble-deck': 'rules-noble-deck',
   claims: 'rules-claims',
   dignities: 'rules-dignities',
+  'troop-cap': 'rules-troop-cap',
 } as const
 
 export type RulesSection = keyof typeof RULE_SECTION_IDS
