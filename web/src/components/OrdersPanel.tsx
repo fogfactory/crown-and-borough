@@ -52,6 +52,7 @@ import {
 } from '@/lib/draft-errors'
 import type { OrdersBody, OrdersDrafts } from '@/lib/orders-body'
 import { TroopCapCard } from '@/components/TroopCapCard'
+import { troopCardOf, troopFigure } from '@/lib/troop-cap'
 import { WinterBalance } from '@/components/WinterBalance'
 import { WinterLineDetails } from '@/components/WinterLineDetails'
 import { appendDraftLine, draftLines } from '@/lib/winter-draft'
@@ -77,7 +78,6 @@ import type {
   Region,
   Territory,
   StateData,
-  TroopCapStatus,
   VoiceSource,
 } from '@/types'
 
@@ -175,39 +175,6 @@ function canReceiveCardinalCard(
         fields[3] === 'CAR')
     )
   })
-}
-
-/**
- * Troops against the cap of the house (specs/plafond-troupes.md): at rest, then
- * after the drafted winter sheet, with the troops that would vanish.
- */
-function troopFigure(
-  status: TroopCapStatus | undefined,
-  after: { cap: number; total: number; vanish: number } | null | undefined,
-) {
-  if (after) return after
-  if (!status) return null
-  const marked = Object.values(status.marked ?? {}).reduce((sum, count) => sum + count, 0)
-  return { ...status, vanish: marked }
-}
-
-/**
- * What the troop cap card shows: the preview of the drafted sheet, or, before
- * the preview answers (or when it fails), the state of the house at the opening
- * of winter.
- */
-function troopCardOf(
-  status: TroopCapStatus | undefined,
-  after: OrdersPreview['troopCap'] | null | undefined,
-) {
-  const source = after?.breakdown ? after : status
-  const figure = troopFigure(status, after)
-  if (!source?.breakdown || !figure) return null
-  return {
-    breakdown: source.breakdown,
-    armies: source.armies ?? [],
-    vanish: figure.vanish,
-  }
 }
 
 function ownedNobles(state: StateData, player: PlayerId): Noble[] {
