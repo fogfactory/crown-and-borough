@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react'
+import { useId, useMemo, type ReactNode } from 'react'
 import { IconBook, IconSnowflake } from '@tabler/icons-react'
 import { ownerName } from '@/lib/game-progress'
 
@@ -51,6 +51,7 @@ import {
   type DraftWarnings,
 } from '@/lib/draft-errors'
 import type { OrdersBody, OrdersDrafts } from '@/lib/orders-body'
+import { WinterBalance } from '@/components/WinterBalance'
 import { WinterLineDetails } from '@/components/WinterLineDetails'
 import { appendDraftLine, draftLines } from '@/lib/winter-draft'
 import {
@@ -94,6 +95,9 @@ interface OrdersPanelProps {
   /** Map territories, for the commune names of the Tax card targets. */
   mapTerritories?: Territory[]
   specialDraft: string
+  /** The winter sheet the server holds, and its status (sketch or seal); unset in hotseat. */
+  savedWinter?: string
+  sheetStatus?: OrdersStatus
   draftDiffers?: {
     chains?: Record<string, boolean>
     winter?: boolean
@@ -181,58 +185,42 @@ function canReceiveCardinalCard(
  * Troops against the cap of the house (specs/plafond-troupes.md): at rest, then
  * after the drafted winter sheet, with the troops that would vanish.
  */
-function TroopCapLine({
+function troopFigure(
+  status: TroopCapStatus | undefined,
+  after: { cap: number; total: number; vanish: number } | null | undefined,
+) {
+  if (after) return after
+  if (!status) return null
+  const marked = Object.values(status.marked ?? {}).reduce((sum, count) => sum + count, 0)
+  return { ...status, vanish: marked }
+}
+
+/** The armies that would be demobilized, under the balance. */
+function TroopCapMarked({
   t,
   status,
   after,
 }: {
   t: Translate
   status?: TroopCapStatus
-  after?: {
-    cap: number
-    total: number
-    vanish: number
-    marked?: Record<string, number>
-  } | null
+  after?: { marked?: Record<string, number> } | null
 }) {
   if (!status) return null
-  const marked = Object.values(status.marked ?? {}).reduce((sum, count) => sum + count, 0)
-  const shown = after ? after : { ...status, vanish: marked }
-  const over = shown.vanish > 0
   const list = Object.entries((after ? after.marked : status.marked) ?? {}).sort(
     ([a], [b]) => a.localeCompare(b),
   )
+  if (list.length === 0) return null
   return (
-    <div>
-      <p
-        role="status"
-        aria-live="polite"
-        data-testid="troop-cap"
-        className={`text-xs font-semibold ${over ? 'text-vermilion-700' : 'text-success-700'}`}
-      >
-        {over
-          ? t('orders.troopCapOver', {
-              total: shown.total,
-              cap: shown.cap,
-              vanish: shown.vanish,
-            })
-          : t('orders.troopCap', { total: shown.total, cap: shown.cap })}
-      </p>
-      {list.length > 0 && (
-        <details data-testid="troop-cap-marked" className="mt-1 text-xs text-ink-700">
-          <summary className="cursor-pointer font-semibold">
-            {t('orders.troopCapMarked', { count: list.length })}
-          </summary>
-          <ul className="mt-1 list-disc pl-5">
-            {list.map(([territory, count]) => (
-              <li key={territory}>
-                {t('orders.troopCapMarkedArmy', { territory, count })}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </div>
+    <details data-testid="troop-cap-marked" className="text-xs text-ink-700">
+      <summary className="cursor-pointer font-semibold">
+        {t('orders.troopCapMarked', { count: list.length })}
+      </summary>
+      <ul className="mt-1 list-disc pl-5">
+        {list.map(([territory, count]) => (
+          <li key={territory}>{t('orders.troopCapMarkedArmy', { territory, count })}</li>
+        ))}
+      </ul>
+    </details>
   )
 }
 
@@ -407,7 +395,9 @@ function EditorZone({
   ariaLabel,
   className,
   suggest,
+  footer,
 }: {
+  footer?: ReactNode
   value: string
   onChange: (value: string) => void
   errors: DraftError[]
@@ -438,6 +428,7 @@ function EditorZone({
         lineNumbers
         suggest={suggest}
         onCodeTyped={follow}
+        footer={footer}
       />
       <PreviewErrors id={errorsId} errors={errors} label={errorsLabel} />
     </div>
@@ -1605,6 +1596,8 @@ export function OrdersPanel({
   mapTerritories,
   specialDraft,
   draftDiffers,
+  savedWinter,
+  sheetStatus,
   onChainChange,
   onWinterChange,
   onSpecialChange,
@@ -1686,7 +1679,6 @@ export function OrdersPanel({
   }
 
   if (state.phase === 'winter') {
-    const winterEstimate = preview?.winterCost ?? null
     return (
       <section className="space-y-3 rounded-xl border border-winter-700/30 bg-winter-100/80 p-4 shadow-inner shadow-winter-700/40">
         <SectionHeading
@@ -1744,29 +1736,25 @@ export function OrdersPanel({
           className="min-h-28"
           placeholder={t('orders.winterPlaceholder')}
           ariaLabel={t('orders.winterAria', { player: ownerName(player, state) })}
+          footer={
+            <WinterBalance
+              preview={preview}
+              winterDraft={winterDraft}
+              savedWinter={savedWinter}
+              sheetStatus={sheetStatus}
+              troops={troopFigure(state.troopCaps?.[player], preview?.troopCap)}
+              onOpenRules={onOpenRules}
+            />
+          }
         />
-        {winterEstimate && (
-          <p
-            role="status"
-            aria-live="polite"
-            className={`text-xs font-semibold ${winterEstimate.spent <= winterEstimate.available ? 'text-success-700' : 'text-vermilion-700'}`}
-          >
-            {winterEstimate.given
-              ? t('orders.winterCostGiven', {
-                  spent: winterEstimate.spent,
-                  available: winterEstimate.available,
-                  given: winterEstimate.given,
-                  left: Math.max(0, winterEstimate.available - winterEstimate.spent),
-                })
-              : t('orders.winterCostEstimate', {
-                  spent: winterEstimate.spent,
-                  available: winterEstimate.available,
-                  left: Math.max(0, winterEstimate.available - winterEstimate.spent),
-                })}
-          </p>
-        )}
-        <WinterLineDetails preview={preview ?? null} />
-        <TroopCapLine
+        <WinterLineDetails
+          onOpenRules={onOpenRules}
+          preview={preview ?? null}
+          winterDraft={winterDraft}
+          savedWinter={savedWinter}
+          sheetStatus={sheetStatus}
+        />
+        <TroopCapMarked
           t={t}
           status={state.troopCaps?.[player]}
           after={preview?.troopCap}

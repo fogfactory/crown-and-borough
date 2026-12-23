@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
+	"github.com/fogfactory/crown-and-borough/internal/engine"
+	"github.com/fogfactory/crown-and-borough/internal/models"
 	"github.com/fogfactory/crown-and-borough/internal/store"
 )
 
@@ -131,5 +133,41 @@ func TestSubmittedOrdersIncludeTheServerPreview(t *testing.T) {
 	chains := submitted.Submissions[0].Preview.Chains
 	if len(chains) != 1 || len(chains[0].Orders) != 1 || chains[0].Orders[0].Type != "maneuver" {
 		t.Fatalf("P1 preview chains = %#v, want the submitted maneuver", chains)
+	}
+}
+
+func TestWinterCostViewServesTheGridsAndTheirIndexes(t *testing.T) {
+	first := 0
+	view := winterCostView(engine.WinterCostPreview{
+		Spent: 5, Available: 20,
+		Stocks: []engine.WinterStockPreview{{Territory: "LAX", Grid: &first}, {Territory: "NNN"}},
+		Grids: []engine.WinterGridCost{
+			{Nodes: []models.TerritoryID{"LAX"}, Capital: true, Spent: 5, Available: 12, Lines: []engine.WinterGridLine{{Line: 3, Spent: 5}}},
+			{Nodes: []models.TerritoryID{"LHX"}, Available: 8},
+		},
+	})
+	encoded, err := json.Marshal(view)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	var got struct {
+		Stocks []struct {
+			Territory string `json:"territory"`
+			Grid      *int   `json:"grid"`
+		} `json:"stocks"`
+		Grids []struct {
+			Capital bool             `json:"capital"`
+			Lines   []map[string]any `json:"lines"`
+			Nodes   []string         `json:"nodes"`
+		} `json:"grids"`
+	}
+	if err := json.Unmarshal(encoded, &got); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if len(got.Stocks) != 2 || got.Stocks[0].Grid == nil || *got.Stocks[0].Grid != first || got.Stocks[1].Grid != nil {
+		t.Errorf("stocks = %+v, want the grid index of LAX only", got.Stocks)
+	}
+	if len(got.Grids) != 2 || !got.Grids[0].Capital || got.Grids[1].Capital || len(got.Grids[0].Lines) != 1 {
+		t.Errorf("grids = %+v, want the capital grid first with its line", got.Grids)
 	}
 }

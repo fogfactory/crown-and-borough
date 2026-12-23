@@ -124,36 +124,6 @@ describe('OrdersPanel seasonal presentation', () => {
     expect(container.querySelector('section')).toHaveClass('bg-winter-100/80')
   })
 
-  it('shows the server winter cost against the controlled stock', () => {
-    renderWithPreview('winter', {
-      errors: [],
-      chains: [],
-      winter: [],
-      winterCost: { spent: 21, available: 25, conserved: 2 },
-    })
-
-    const estimate = screen.getByRole('status')
-    expect(estimate).toHaveTextContent('21/25 R dépensées · reste 4 R en stock')
-    expect(estimate).toHaveClass('text-success-700')
-  })
-
-  it('marks the cost when the sheet exceeds the available stock', () => {
-    renderWithPreview(
-      'winter',
-      {
-        errors: [],
-        chains: [],
-        winter: [],
-        winterCost: { spent: 26, available: 25, conserved: 0 },
-      },
-      'en',
-    )
-
-    const estimate = screen.getByRole('status')
-    expect(estimate).toHaveTextContent('26/25 R spent · 0 R left in stock')
-    expect(estimate).toHaveClass('text-vermilion-700')
-  })
-
   it('lists the server messages of malformed winter lines', () => {
     renderWithPreview(
       'winter',
@@ -183,7 +153,6 @@ describe('OrdersPanel seasonal presentation', () => {
     expect(within(errors).getAllByRole('listitem')).toHaveLength(2)
     expect(errors).toHaveTextContent(/Ligne 1 .*Ordre d’hiver inconnu/)
     expect(errors).toHaveTextContent(/Ligne 3 .*ZZZ/)
-    expect(screen.getByText('1/25 R dépensées · reste 24 R en stock')).toBeInTheDocument()
   })
 
   it('lists refused winter lines and resource warnings with line numbers', () => {

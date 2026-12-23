@@ -62,7 +62,7 @@ func (order buildOrder) Apply(ctx *ExecutionContext) {
 		if existing.Type == models.InfraTypeMill && winterOrder.InfraType == models.InfraTypeMill {
 			nextLevel := existing.Level + 1
 			sources := resolution.millUpgradePaymentSources(playerID, winterOrder.TerritoryID)
-			spent, debits, paid := resolution.payFromSources(sources, upgradeCost)
+			spent, debits, paid := resolution.payFromSources(playerID, sources, upgradeCost)
 			if !paid {
 				resolution.rejectWinterOrder(playerID, winterOrder, "insufficient_resources")
 				return

@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/fogfactory/crown-and-borough/internal/models"
@@ -217,5 +219,226 @@ func TestWinterNodeOccupiedAgainstItsControllerIsNeitherRepatriatedNorHandedOut(
 		if got := resolution.State.TerritoryStates["LAX"].Resources; got != 4 {
 			t.Errorf("capital stock = %d, want 4 (stock %d of the village: nothing repatriated or handed out)", got, stock)
 		}
+	}
+}
+
+func TestWinterCostPreviewSplitsTheTotalByGrid(t *testing.T) {
+	// 16 R on an isolated village and 12 R on the grid of the capital: the total
+	// is 28 R, but a castle bought on the capital's grid only draws on its 12 R.
+	state := winterGridState(t, "LCX", "LHX")
+	setTerritoryResources(state, "LCX", 0)
+	setTerritoryResources(state, "LHX", 16)
+	setTerritoryResources(state, "LAX", 12)
+	validateTestState(t, state)
+
+	preview := OrdersPreview{}
+	if err := previewWinter(&preview, state, testBalance(), "P1", "C C LCX"); err != nil {
+		t.Fatalf("previewWinter: %v", err)
+	}
+	cost := preview.WinterCost
+	spent := testBalance().Costs.Castle
+	if cost.Spent != spent || cost.Available != 28 {
+		t.Errorf("cost = spent %d available %d, want %d and 28, the total of both grids", cost.Spent, cost.Available, spent)
+	}
+	if len(cost.Grids) != 2 || cost.Grids[0].Available != 12 || cost.Grids[0].Spent != spent || cost.Grids[1].Available != 16 || cost.Grids[1].Spent != 0 {
+		t.Fatalf("grids = %#v, want the capital's grid (12 R, %d spent) and the isolated village's (16 R, nothing spent)", cost.Grids, spent)
+	}
+
+	if line := preview.Winter[0]; line.Grid == nil || *line.Grid != 0 {
+		t.Errorf("castle line grid = %v, want the capital's grid 0", line.Grid)
+	}
+	for _, stock := range cost.Stocks {
+		want := 0
+		if stock.Territory == "LHX" {
+			want = 1
+		}
+		if stock.Grid == nil || *stock.Grid != want {
+			t.Errorf("stock %s grid = %v, want %d", stock.Territory, stock.Grid, want)
+		}
+	}
+	if !cost.Grids[0].Capital || cost.Grids[1].Capital {
+		t.Errorf("grids = %#v, want only the first (the capital's) flagged as the capital grid", cost.Grids)
+	}
+
+	// Without a line the total is the same: every grid counts.
+	empty := OrdersPreview{}
+	if err := previewWinter(&empty, state, testBalance(), "P1", ""); err != nil {
+		t.Fatalf("previewWinter: %v", err)
+	}
+	if empty.WinterCost.Available != 28 || len(empty.WinterCost.Grids) != 2 {
+		t.Errorf("empty sheet cost = %#v, want 28 R available and both grids listed", empty.WinterCost)
+	}
+}
+
+func TestWinterSupplyDepotOfTheGridPaysInvestments(t *testing.T) {
+	// A depot two steps from the capital holds the only stock: it is a node of
+	// the capital's grid, so it pays, down to its last resource.
+	state := winterGridState(t, "LCX")
+	setTerritoryResources(state, "LAX", 0)
+	setTerritoryResources(state, "LCX", 0)
+	addInfrastructure(state, models.Infrastructure{ID: "I9", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "LBX"})
+	setTerritoryOwner(state, "LBX", "P1")
+	setTerritoryResources(state, "LBX", 12)
+	validateTestState(t, state)
+
+	cost := testBalance().Costs.Troop
+	resolution, err := ResolveWinter(state, testBalance(), map[models.PlayerID][]models.WinterOrder{"P1": {
+		{ID: "O1", Type: models.WinterOrderTypeBuild, InfraType: models.InfraTypeCastle, TerritoryID: "LCX"},
+	}})
+	if err != nil {
+		t.Fatalf("ResolveWinter: %v", err)
+	}
+	paid := false
+	for _, event := range resolution.Events {
+		if event.OrderID == "O1" && event.Type == EventTypeFortify {
+			paid = len(event.Debits) == 1 && event.Debits[0].Territory == "LBX" && event.ResourceSpent > 0
+		}
+	}
+	if !paid {
+		t.Errorf("events = %#v, want the castle paid by the depot LBX alone (troop cost %d)", resolution.Events, cost)
+	}
+
+	preview := OrdersPreview{}
+	if err := previewWinter(&preview, state, testBalance(), "P1", "C C LCX"); err != nil {
+		t.Fatalf("previewWinter: %v", err)
+	}
+	if preview.WinterCost.Available != 12 {
+		t.Errorf("available = %d, want the depot's 12 R", preview.WinterCost.Available)
+	}
+}
+
+func TestWinterSupplyDepotKeepsItsLastResource(t *testing.T) {
+	// The depot is nearer to the target than the capital, yet keeps 1 R while
+	// another stock can pay the rest.
+	state := winterGridState(t, "LCX")
+	castle := testBalance().Costs.Castle
+	setTerritoryResources(state, "LCX", 0)
+	setTerritoryResources(state, "LAX", castle)
+	addInfrastructure(state, models.Infrastructure{ID: "I9", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "LBX"})
+	setTerritoryOwner(state, "LBX", "P1")
+	setTerritoryResources(state, "LBX", 3)
+	validateTestState(t, state)
+
+	resolution, err := ResolveWinter(state, testBalance(), map[models.PlayerID][]models.WinterOrder{"P1": {
+		{ID: "O1", Type: models.WinterOrderTypeBuild, InfraType: models.InfraTypeCastle, TerritoryID: "LCX"},
+	}})
+	if err != nil {
+		t.Fatalf("ResolveWinter: %v", err)
+	}
+	for _, event := range resolution.Events {
+		if event.OrderID != "O1" || event.Type != EventTypeFortify {
+			continue
+		}
+		want := []StockDebit{{Territory: "LBX", Amount: 2, Grid: "LAX"}, {Territory: "LAX", Amount: castle - 2, Grid: "LAX"}}
+		if !reflect.DeepEqual(event.Debits, want) {
+			t.Errorf("debits = %v, want %v: the depot keeps its last resource", event.Debits, want)
+		}
+		return
+	}
+	t.Fatalf("events = %#v, want the castle fortified", resolution.Events)
+}
+
+func TestWinterSupplyDepotRepatriatesToTheCapital(t *testing.T) {
+	// A depot of the capital's grid sends all but its reserve to the capital.
+	state := winterGridState(t, "LCX")
+	setTerritoryResources(state, "LCX", 0)
+	setTerritoryResources(state, "LAX", 0)
+	addInfrastructure(state, models.Infrastructure{ID: "I9", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "LBX"})
+	setTerritoryOwner(state, "LBX", "P1")
+	setTerritoryResources(state, "LBX", 9)
+	validateTestState(t, state)
+
+	resolution, err := ResolveWinter(state, testBalance(), nil)
+	if err != nil {
+		t.Fatalf("ResolveWinter: %v", err)
+	}
+	reserve := testBalance().VillageStockCap
+	stocks := resolution.State.TerritoryStates
+	// The capital keeps ceil((9-reserve)/2) of what it received, the depot ceil(reserve/2).
+	if got, want := stocks["LAX"].Resources, (9-reserve+1)/2; got < want {
+		t.Errorf("capital stock = %d, want at least %d from the depot", got, want)
+	}
+	if got, want := stocks["LBX"].Resources, (reserve+1)/2; got != want {
+		t.Errorf("depot stock = %d, want its reserve %d conserved as %d", got, reserve, want)
+	}
+}
+
+func TestWinterOrderWithoutGridDrawsOnTheCapitalGridDepotsOnly(t *testing.T) {
+	// LBX is a depot of the capital's grid; LGX a depot of the isolated village's.
+	state := winterGridState(t, "LCX", "LHX")
+	for _, depot := range []models.TerritoryID{"LBX", "LGX"} {
+		addInfrastructure(state, models.Infrastructure{ID: models.InfraID("D" + string(depot)), Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: depot})
+		setTerritoryOwner(state, depot, "P1")
+		setTerritoryResources(state, depot, 4)
+	}
+	validateTestState(t, state)
+
+	ctx := newResolutionContext(cloneGameState(state), testBalance())
+	sources := ctx.winterPaymentSources("P1", "LCX", false)
+	if !slices.Contains(sources, "LBX") || slices.Contains(sources, "LGX") {
+		t.Errorf("sources = %v, want the capital grid's depot LBX and not LGX", sources)
+	}
+	onGrid := ctx.winterPaymentSources("P1", "LHX", true)
+	if !slices.Contains(onGrid, "LGX") || slices.Contains(onGrid, "LBX") {
+		t.Errorf("sources on the grid of LHX = %v, want its depot LGX and not LBX", onGrid)
+	}
+}
+
+func TestPreviewGridCarryFallsBackOnTheDebitedStockWhenTheGridNameIsUnknown(t *testing.T) {
+	// An earlier line of the sheet can change the grids so that a debit names a
+	// grid the start of the winter does not know: the debited stock still tells.
+	state := winterGridState(t, "LCX")
+	ctx := newResolutionContext(cloneGameState(state), testBalance())
+	grids := ctx.winterGridEntryOf("P1").grids
+	gridOfRoot := gridIndexByRoot(ctx.winterGridEntryOf("P1"))
+	entry := &WinterLinePreview{
+		Line: 1, Applied: true, Cost: 3,
+		Order:  &models.WinterOrder{Type: models.WinterOrderTypeBuild},
+		Debits: []StockDebit{{Territory: "LAX", Amount: 3, Grid: "ZZZ"}},
+	}
+	carried := make([]WinterGridCost, len(grids))
+	previewGridCarry(ctx, "P1", entry, gridOfRoot, carried)
+	if carried[0].Spent != 3 || len(carried[0].Lines) != 1 {
+		t.Errorf("carried = %#v, want the 3 R of LAX counted on the capital's grid", carried)
+	}
+	if grid := previewLineGrid(ctx, "P1", entry, gridOfRoot); grid == nil || *grid != 0 {
+		t.Errorf("line grid = %v, want 0", grid)
+	}
+}
+
+func TestGridIsNamedByItsBestRankedNode(t *testing.T) {
+	state := winterGridState(t, "LCX")
+	addInfrastructure(state, models.Infrastructure{ID: "R1", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "LBX"})
+	addInfrastructure(state, models.Infrastructure{ID: "R2", Type: models.InfraTypeVillage, Level: 1, Fortified: true, TerritoryID: "LDX"})
+	addInfrastructure(state, models.Infrastructure{ID: "R3", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "LEX"})
+	addInfrastructure(state, models.Infrastructure{ID: "R4", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "LFX"})
+	addInfrastructure(state, models.Infrastructure{ID: "R5", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "LGX"})
+	for _, id := range []models.TerritoryID{"LBX", "LDX", "LEX", "LFX", "LGX", "LHX"} {
+		setTerritoryOwner(state, id, "P1")
+	}
+	state.Fiefs = []models.Fief{{ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "LFX", Territories: []models.TerritoryID{"LFX", "LGX", "LHX"}, OwnerID: "P1"}}
+	validateTestState(t, state)
+	ctx := newResolutionContext(cloneGameState(state), testBalance())
+
+	for _, test := range []struct {
+		nodes []models.TerritoryID
+		want  models.TerritoryID
+		why   string
+	}{
+		{[]models.TerritoryID{"LAX", "LBX", "LCX", "LDX", "LEX", "LFX"}, "LAX", "the capital of the player"},
+		{[]models.TerritoryID{"LBX", "LCX", "LDX", "LEX", "LFX"}, "LFX", "the capital of a fief before a castle"},
+		{[]models.TerritoryID{"LBX", "LCX", "LDX", "LEX"}, "LEX", "a castle before a fortified village"},
+		{[]models.TerritoryID{"LBX", "LCX", "LDX"}, "LDX", "a fortified village before a village"},
+		{[]models.TerritoryID{"LBX", "LCX"}, "LCX", "a village before a depot"},
+		{[]models.TerritoryID{"LBX"}, "LBX", "a depot alone"},
+	} {
+		if got := ctx.gridRoot("P1", supplyGrid{nodes: test.nodes}); got != test.want {
+			t.Errorf("root of %v = %s, want %s: %s", test.nodes, got, test.want, test.why)
+		}
+	}
+
+	// Equal ranks: the smallest territory id, whatever the listing order.
+	if got := ctx.gridRoot("P1", supplyGrid{nodes: []models.TerritoryID{"LGX", "LEX"}}); got != "LEX" {
+		t.Errorf("root of two castles = %s, want the smaller id LEX", got)
 	}
 }
