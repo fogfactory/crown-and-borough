@@ -39,10 +39,14 @@ function toMarks(what: string | string[] | EventMarks | null): EventMarks {
   return Array.isArray(what) ? { territories: what } : what
 }
 
+function sameNumbers(a: number[] = [], b: number[] = []): boolean {
+  return a.length === b.length && a.every((value, index) => value === b[index])
+}
+
 function sameMarks(a: EventMarks, b: EventMarks): boolean {
   const arrows = (marks: EventMarks) => marks.arrows ?? []
   return (
-    a.winterLine === b.winterLine &&
+    sameNumbers(a.winterLines, b.winterLines) &&
     a.territories.length === b.territories.length &&
     a.territories.every((id, index) => id === b.territories[index]) &&
     arrows(a).length === arrows(b).length &&

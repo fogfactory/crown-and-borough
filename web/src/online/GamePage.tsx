@@ -819,7 +819,11 @@ export function GamePage() {
         signal,
       })
   }, [gameId, tokenProvider, language, playerID])
-  const { preview, body: previewedBody } = useOrdersPreview(ordersBody, previewRequest)
+  const { preview, body: previewedBody } = useOrdersPreview(
+    ordersBody,
+    previewRequest,
+    { previewEmpty: state?.phase === 'winter' },
+  )
   const simulationRequest = useMemo<VictorySimulationRequest | null>(() => {
     if (!gameId || !playerID) return null
     const path = `/api/games/${encodeURIComponent(gameId)}/victory/simulate`
@@ -1711,6 +1715,12 @@ export function GamePage() {
                           winterDraft={winterDraft}
                           specialDraft={specialDraft}
                           preview={preview}
+                          savedWinter={
+                            serverStatus === 'pending'
+                              ? ''
+                              : (serverSubmission?.winter?.lines ?? '')
+                          }
+                          sheetStatus={serverStatus}
                           ordersBody={ordersBody}
                           previewedBody={previewedBody}
                           draftDiffers={draftDiffers}

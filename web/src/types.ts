@@ -1162,6 +1162,8 @@ export interface WinterLinePreview {
   payers?: string[]
   reason?: string
   message?: string
+  /** Index in `winterCost.grids` of the grid that pays the line (several grids only). */
+  grid?: number
 }
 
 /** One stock through the end of the simulated winter. */
@@ -1177,6 +1179,8 @@ export interface WinterStockStep {
   beforeConservation: number
   /** What the conservation keeps. */
   after: number
+  /** Index in `winterCost.grids` of the grid holding the stock (several grids only). */
+  grid?: number
 }
 
 /** Server dry run of the current player's draft (`POST .../orders/preview`). */
@@ -1206,6 +1210,19 @@ export interface OrdersPreview {
     stocks?: WinterStockStep[]
     /** The winter stock divisor: a stock keeps its half, rounded up. */
     divisor?: number
+    /** Every supply grid when there are several; `available` is the total of all of them. */
+    grids?: Array<{
+      /** Names the grid: its best-ranked node. */
+      root: string
+      nodes: string[]
+      /** The grid of the player's capital. */
+      capital?: boolean
+      spent: number
+      given?: number
+      available: number
+      /** What each sheet line takes from the grid. */
+      lines?: Array<{ line: number; spent?: number }>
+    }>
   }
 }
 

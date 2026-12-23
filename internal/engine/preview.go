@@ -85,6 +85,10 @@ type WinterLinePreview struct {
 	// read on the start of the winter; empty when the line pays nothing or its
 	// territory is outside every grid.
 	Payers []models.TerritoryID
+	// Grid is the index in WinterCost.Grids of the grid that pays the line (its
+	// first debit, else the grid holding or reaching its territory); nil with a
+	// single grid or when no grid does.
+	Grid *int
 }
 
 // WinterStockPreview is what one stock of the player holds before the winter
@@ -103,6 +107,9 @@ type WinterStockPreview struct {
 	Handout            int
 	BeforeConservation int
 	After              int
+	// Grid is the index in WinterCost.Grids of the grid that holds the stock;
+	// nil with a single grid or when no grid does.
+	Grid *int
 }
 
 // WinterCostPreview compares the resources the simulated winter sheet spends
@@ -123,6 +130,35 @@ type WinterCostPreview struct {
 	Stocks []WinterStockPreview
 	// Divisor is the winter stock divisor: a stock keeps its half, rounded up.
 	Divisor int
+	// Grids lists every supply grid when the player has several, with its own
+	// figures: a grid only pays for what it holds or reaches, while Available
+	// is the total of all of them.
+	Grids []WinterGridCost
+}
+
+// WinterGridCost is the winter spending of one supply grid against its own
+// reserves.
+type WinterGridCost struct {
+	// Root names the grid: its best-ranked node (see gridRoot). Nodes are all the
+	// castles, villages and depots of the grid.
+	Root  models.TerritoryID
+	Nodes []models.TerritoryID
+	// Capital tells the grid of the player's capital: the one the orders that
+	// name no grid (fief, rank, annexation...) draw their depots from.
+	Capital   bool
+	Spent     int
+	Given     int
+	Available int
+	// Lines is what each line of the sheet spends or gives from the grid, so
+	// that the interface can tell the drafted part of the spending.
+	Lines []WinterGridLine
+}
+
+// WinterGridLine is the part of a sheet line that a grid pays.
+type WinterGridLine struct {
+	Line  int
+	Spent int
+	Given int
 }
 
 // PreviewOrders dry-runs input, which must already belong to playerID.
@@ -292,7 +328,8 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 		preview.Winter = append(preview.Winter, entry)
 	}
 
-	cost := &WinterCostPreview{Available: winterPaymentReserves(game, balance, playerID, winterOrders)}
+	reserves := winterPaymentReserves(game, balance, playerID, winterOrders)
+	cost := &WinterCostPreview{Available: sumStocks(reserves)}
 	preview.WinterCost = cost
 
 	resolution, err := ResolveWinterWithDeckOrders(game, balance,
@@ -322,6 +359,11 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 	cost.Stocks = winterStockOutcomes(game, resolution.WinterTrace, playerID)
 	cost.Divisor = balance.WinterStockDivisor
 	startCtx := newResolutionContext(cloneGameState(game), balance)
+	gridEntry := startCtx.winterGridEntryOf(playerID)
+	// carried is, per grid of the player, what the lines of the sheet spend or
+	// give from its stocks.
+	carried := make([]WinterGridCost, len(gridEntry.grids))
+	gridOfRoot := gridIndexByRoot(gridEntry)
 	for index := range preview.Winter {
 		entry := &preview.Winter[index]
 		if entry.Play != nil {
@@ -380,11 +422,109 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 				cost.Spent += entry.Cost
 			}
 		}
+		if len(carried) > 1 {
+			previewGridCarry(startCtx, playerID, entry, gridOfRoot, carried)
+			entry.Grid = previewLineGrid(startCtx, playerID, entry, gridOfRoot)
+		}
 	}
 	// G orders are paid first: what they give is no longer available to the
 	// other orders.
 	cost.Available -= cost.Given
+	if len(carried) > 1 {
+		for index := range cost.Stocks {
+			if grid, found := startCtx.winterGridIndexOf(playerID, cost.Stocks[index].Territory); found {
+				cost.Stocks[index].Grid = &grid
+			}
+		}
+		cost.Grids = previewWinterGrids(startCtx, playerID, gridEntry.grids, reserves, carried)
+	}
 	return nil
+}
+
+// debitGrid is the grid of the sheet start that a debit was paid from: the one
+// its tag names or, when an earlier line of the sheet changed the grids so that
+// the name is unknown (a new node became their first), the one holding the
+// debited stock.
+func debitGrid(ctx *resolutionContext, playerID models.PlayerID, debit StockDebit, gridOfRoot map[models.TerritoryID]int) (int, bool) {
+	if index, found := gridOfRoot[debit.Grid]; found {
+		return index, true
+	}
+	return ctx.winterGridIndexOf(playerID, debit.Territory)
+}
+
+// previewGridCarry adds what a line spends or gives to the grids its debits
+// come from. A refused line debits nothing: it counts for no grid.
+func previewGridCarry(ctx *resolutionContext, playerID models.PlayerID, entry *WinterLinePreview, gridOfRoot map[models.TerritoryID]int, carried []WinterGridCost) {
+	if entry.Order == nil || !entry.Applied || entry.Cost == 0 {
+		return
+	}
+	gift := entry.Order.Type == models.WinterOrderTypeTransfer
+	for _, debit := range entry.Debits {
+		index, found := debitGrid(ctx, playerID, debit, gridOfRoot)
+		if !found {
+			continue
+		}
+		line := WinterGridLine{Line: entry.Line, Spent: debit.Amount}
+		if gift {
+			line = WinterGridLine{Line: entry.Line, Given: debit.Amount}
+		}
+		carried[index].Spent += line.Spent
+		carried[index].Given += line.Given
+		carried[index].Lines = append(carried[index].Lines, line)
+	}
+}
+
+// previewLineGrid is the grid that pays a line: the one its first debit names,
+// else the one holding or reaching its territory (a refused line); nil when no
+// grid does.
+func previewLineGrid(ctx *resolutionContext, playerID models.PlayerID, entry *WinterLinePreview, gridOfRoot map[models.TerritoryID]int) *int {
+	if entry.Order == nil {
+		return nil
+	}
+	for _, debit := range entry.Debits {
+		if index, found := debitGrid(ctx, playerID, debit, gridOfRoot); found {
+			return &index
+		}
+	}
+	if entry.Territory == "" {
+		return nil
+	}
+	if index, found := ctx.winterGridIndexOf(playerID, entry.Territory); found {
+		return &index
+	}
+	return nil
+}
+
+// gridIndexByRoot finds a grid by its name (see gridRoot), as the debits name it.
+func gridIndexByRoot(entry *winterGridEntry) map[models.TerritoryID]int {
+	indexes := make(map[models.TerritoryID]int, len(entry.roots))
+	for index, root := range entry.roots {
+		indexes[root] = index
+	}
+	return indexes
+}
+
+// previewWinterGrids lists every grid of the player with its own reserves,
+// net of the gifts it makes.
+func previewWinterGrids(ctx *resolutionContext, playerID models.PlayerID, grids []supplyGrid, reserves map[models.TerritoryID]int, carried []WinterGridCost) []WinterGridCost {
+	held := make([]int, len(grids))
+	for territoryID, amount := range reserves {
+		if index, found := ctx.winterGridIndexOf(playerID, territoryID); found {
+			held[index] += amount
+		}
+	}
+	entry := ctx.winterGridEntryOf(playerID)
+	capitalGrid, hasCapitalGrid := ctx.capitalGridIndex(playerID)
+	listed := make([]WinterGridCost, 0, len(grids))
+	for index, grid := range grids {
+		gridCost := carried[index]
+		gridCost.Root = entry.roots[index]
+		gridCost.Nodes = append([]models.TerritoryID(nil), grid.nodes...)
+		gridCost.Capital = hasCapitalGrid && index == capitalGrid
+		gridCost.Available = held[index] - gridCost.Given
+		listed = append(listed, gridCost)
+	}
+	return listed
 }
 
 // playerStock is the sum of the stocks of the territories playerID controls.
@@ -416,48 +556,27 @@ func royalAccordOnOtherSheet(game *models.GameState, playerID models.PlayerID, o
 	return false
 }
 
-// winterPaymentReserves is the stock a player can spend on winter orders: the
-// resources of every controlled castle and village, plus the stock of any
-// mill targeted by one of winterOrders' build lines, since a mill upgrade can
-// pay for itself first (see #195's millUpgradePaymentSources). A settlement
-// or mill occupied against its controller is excluded: it pays for no
-// investment (titres.md).
-func winterPaymentReserves(game *models.GameState, balance assetgen.Balance, playerID models.PlayerID, winterOrders []models.WinterOrder) int {
-	// With grids only their nodes pay.
+// winterPaymentReserves is the stock a player can spend on winter orders, by
+// territory: the resources of every controlled castle and village and of the
+// supply depots that are nodes of a grid, plus the
+// stock of any mill targeted by one of winterOrders' build lines, since a mill
+// upgrade can pay for itself first (see #195's millUpgradePaymentSources). A
+// settlement or mill occupied against its controller is excluded: it pays for
+// no investment (titres.md).
+func winterPaymentReserves(game *models.GameState, balance assetgen.Balance, playerID models.PlayerID, winterOrders []models.WinterOrder) map[models.TerritoryID]int {
 	ctx := newResolutionContext(cloneGameState(game), balance)
-	inGrid := make(map[models.TerritoryID]bool)
-	grids, restricted := ctx.winterGrids(playerID)
-	for _, grid := range grids {
-		for _, nodeID := range grid.nodes {
-			inGrid[nodeID] = true
-		}
-	}
-	settlements := make(map[models.InfraID]bool)
-	for _, infrastructure := range game.Infrastructures {
-		// Like winterPaymentSources: a ruin still pays from whatever stock it holds.
-		if infrastructure.IsSettlement() {
-			settlements[infrastructure.ID] = true
-		}
-	}
-	counted := make(map[models.TerritoryID]bool)
-	total := 0
+	scope := ctx.winterReserveScope(playerID)
+	counted := make(map[models.TerritoryID]int)
 	for territoryID, territoryState := range game.TerritoryStates {
-		if controller, controlled := game.TerritoryController(territoryID); !controlled || controller != playerID || territoryState.Resources <= 0 {
-			continue
-		}
-		if territoryOccupiedAgainstController(game, territoryID) {
-			continue
-		}
-		if restricted && !inGrid[territoryID] {
-			continue
-		}
-		if territoryState.Infrastructures != nil && settlements[*territoryState.Infrastructures] {
-			total += territoryState.Resources
-			counted[territoryID] = true
+		if territoryState.Resources > 0 && ctx.paysWinter(playerID, territoryID, scope) {
+			counted[territoryID] = territoryState.Resources
 		}
 	}
 	for _, order := range winterOrders {
-		if order.Type != models.WinterOrderTypeBuild || order.InfraType != models.InfraTypeMill || counted[order.TerritoryID] {
+		if order.Type != models.WinterOrderTypeBuild || order.InfraType != models.InfraTypeMill {
+			continue
+		}
+		if _, done := counted[order.TerritoryID]; done {
 			continue
 		}
 		territoryState, exists := game.TerritoryStates[order.TerritoryID]
@@ -467,8 +586,16 @@ func winterPaymentReserves(game *models.GameState, balance assetgen.Balance, pla
 		if territoryOccupiedAgainstController(game, order.TerritoryID) {
 			continue
 		}
-		total += territoryState.Resources
-		counted[order.TerritoryID] = true
+		counted[order.TerritoryID] = territoryState.Resources
+	}
+	return counted
+}
+
+// sumStocks adds up the stocks of reserves.
+func sumStocks(reserves map[models.TerritoryID]int) int {
+	total := 0
+	for _, amount := range reserves {
+		total += amount
 	}
 	return total
 }
