@@ -17,6 +17,7 @@ id: fief
 title: Fief player
 assumes: You know houses, nobles, fiefs and marriages, but not simultaneous resolution.
 steps:
+  - { deck: bridge-fief, mode: full }
   - { deck: goal-and-influence, mode: skim }
   - { deck: seasons-and-sealing, mode: full }
   - { deck: orders-chain, mode: full }

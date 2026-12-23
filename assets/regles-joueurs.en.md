@@ -748,6 +748,8 @@ another player:
 | `P N NNN` | **Dungeon**: puts the prisoner `NNN` in the dungeon. | free |
 | `H N NNN XXX [O\|P]` | **Hand over** the noble `NNN` to another player's army standing on `XXX`, who need not accept. A prisoner keeps their status, and is freed if the army is their owner's: that is how you return one. One of your own free nobles becomes that other player's hostage, a pledge useful in negotiations, a marriage for instance. The `O` or `P` option forces hostage or dungeon status; without it, the status is kept. | free |
 
+<a id="rules-marriages"></a>
+
 ### Marriages and alliances
 
 Two free, unmarried nobles of different sexes and of two different players

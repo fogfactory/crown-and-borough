@@ -257,8 +257,8 @@ le chargeur refuse un `skim` sans slide taguée, un mode inconnu, un deck ou un
 persona inexistant. `GET /api/codex/tracks` liste les profils et
 `GET /api/codex/tracks/{id}` renvoie les decks du parcours, déjà filtrés. L'état
 des parcours livrés : `diplomacy` (pont `bridge-diplomacy`), `beginner` (pont
-`wargame-primer`), `fief` et `veteran` ; le pont `bridge-fief` et le deck
-`edge-cases` restent à écrire.
+`wargame-primer`), `fief` (pont `bridge-fief`, écrit d'après le règlement officiel de
+*Fief : France 1429*, v1.10) et `veteran` ; le deck `edge-cases` reste à écrire.
 
 **Dans le MCP**, `get_journey(id)` accepte aussi un persona (`diplomacy`,
 `fief`, `beginner`, `veteran`) et renvoie la liste ordonnée des slides à

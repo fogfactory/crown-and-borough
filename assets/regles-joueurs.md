@@ -778,6 +778,8 @@ confié à un autre joueur :
 | `P N NNN` | **Donjon** : place le prisonnier `NNN` au donjon. | gratuit |
 | `H N NNN XXX [O\|P]` | **Remettre** le noble `NNN` à l'armée d'un autre joueur présente sur `XXX`, sans que celui-ci ait à l'accepter. Un prisonnier garde son statut, et est libéré si l'armée est celle de son propriétaire : c'est ainsi qu'on le rend. L'un de ses nobles libres devient otage de cet autre joueur, un gage utile pour négocier, un mariage par exemple. L'option `O` ou `P` impose le statut otage ou donjon ; sans elle, le statut est conservé. | gratuit |
 
+<a id="rules-marriages"></a>
+
 ### Mariages et alliances
 
 Deux nobles libres et célibataires, de sexe différent et de deux joueurs

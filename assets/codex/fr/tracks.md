@@ -17,6 +17,7 @@ id: fief
 title: Joueur de Fief
 assumes: Tu connais les maisons, les nobles, les fiefs et les mariages, mais pas la résolution simultanée.
 steps:
+  - { deck: bridge-fief, mode: full }
   - { deck: goal-and-influence, mode: skim }
   - { deck: seasons-and-sealing, mode: full }
   - { deck: orders-chain, mode: full }
