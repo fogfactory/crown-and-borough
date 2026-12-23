@@ -28,15 +28,19 @@ export interface WinterBalance {
 export function draftedLines(draft: string, saved: string | undefined): Set<number> {
   const drafted = new Set<number>()
   if (saved === undefined) return drafted
-  const held = new Set(
-    normalizeOrdersText(saved)
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line !== ''),
-  )
+  // Each saved line covers one line of the editor: a line typed twice when the
+  // server holds it once has a drafted copy.
+  const held = new Map<string, number>()
+  for (const text of normalizeOrdersText(saved).split('\n')) {
+    const line = text.trim()
+    if (line !== '') held.set(line, (held.get(line) ?? 0) + 1)
+  }
   draft.split('\n').forEach((text, index) => {
     const line = text.trim()
-    if (line !== '' && !held.has(line)) drafted.add(index + 1)
+    if (line === '') return
+    const left = held.get(line) ?? 0
+    if (left > 0) held.set(line, left - 1)
+    else drafted.add(index + 1)
   })
   return drafted
 }
