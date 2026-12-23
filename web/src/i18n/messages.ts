@@ -735,6 +735,8 @@ const englishMessages = {
     "Where each army's rations come from, and whether they suffice",
   'legend.supplyKey': 'Grid and supply lines',
   'legend.supplyKeyHint': 'The colour is the house; the pattern is the state',
+  'legend.supplyFootprint': 'Supply footprint of the selected castle: its grid and the range around it',
+  'legend.supplyPotential': 'Potential range: the footprint with no enemy army in the way (to plan conquests)',
   'legend.gridActive': 'Active link: both nodes belong to the same house',
   'legend.gridInactive':
     'Inactive link: between two houses, or toward a neutral settlement',
@@ -3459,6 +3461,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'legend.supplyLinesHint': "D'où vient chaque ration des armées, et si elles suffisent",
   'legend.supplyKey': 'Grille et lignes de ravitaillement',
   'legend.supplyKeyHint': 'La couleur est la maison ; le motif est l’état',
+  'legend.supplyFootprint': 'Emprise de ravitaillement du château sélectionné : sa grille et la portée autour',
+  'legend.supplyPotential': 'Portée potentielle : l’emprise sans armée ennemie en travers (pour préparer les conquêtes)',
   'legend.gridActive': 'Lien actif : les deux nœuds sont de la même maison',
   'legend.gridInactive': 'Lien inactif : entre deux maisons, ou vers une place neutre',
   'legend.gridCut': 'Lien coupé par une armée adverse',

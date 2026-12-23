@@ -42,6 +42,13 @@ import {
   PLAYER_PALETTE,
   PLAYER_RED,
   SUPPLY_NEUTRAL_COLOR,
+  SUPPLY_HATCH_PERIOD,
+  SUPPLY_HATCH_STRIPE,
+  SUPPLY_OUTLINE_HALO_WIDTH,
+  SUPPLY_OUTLINE_WIDTH,
+  SUPPLY_POTENTIAL_DASH,
+  SUPPLY_POTENTIAL_OUTLINE_WIDTH,
+  SUPPLY_WASH_OPACITY,
 } from '@/lib/map-palette'
 
 export const TERRAIN_LABEL_KEYS: Record<Terrain, MessageKey> = {
@@ -307,6 +314,8 @@ function SupplySwatch({ kind, children }: { kind: string; children: ReactNode })
   )
 }
 
+const FOOTPRINT_SWATCH_BOX = { x: -26, y: -6, width: 52, height: 12, rx: 3 }
+
 const SWATCH_FROM: [number, number] = [-24, 0]
 const SWATCH_TO: [number, number] = [24, 0]
 
@@ -566,6 +575,63 @@ function SupplyKey({ grid, lines }: { grid: boolean; lines: boolean }) {
       },
     )
   }
+  rows.push({
+    kind: 'footprint',
+    label: 'legend.supplyFootprint',
+    swatch: (
+      <>
+        <rect
+          {...FOOTPRINT_SWATCH_BOX}
+          fill={LEGEND_SAMPLE_OWNER}
+          fillOpacity={SUPPLY_WASH_OPACITY}
+        />
+        <rect
+          {...FOOTPRINT_SWATCH_BOX}
+          fill="none"
+          stroke={MAP_PAPER_FILL}
+          strokeWidth={SUPPLY_OUTLINE_HALO_WIDTH}
+          strokeOpacity="0.8"
+        />
+        <rect
+          {...FOOTPRINT_SWATCH_BOX}
+          fill="none"
+          stroke={LEGEND_SAMPLE_OWNER}
+          strokeWidth={SUPPLY_OUTLINE_WIDTH}
+        />
+      </>
+    ),
+  })
+  rows.push({
+    kind: 'footprint-potential',
+    label: 'legend.supplyPotential',
+    swatch: (
+      <>
+        <defs>
+          <pattern
+            id="legend-supply-potential-hatch"
+            width={SUPPLY_HATCH_PERIOD}
+            height={SUPPLY_HATCH_PERIOD}
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(-45)"
+          >
+            <rect
+              width={SUPPLY_HATCH_PERIOD}
+              height={SUPPLY_HATCH_STRIPE}
+              fill={LEGEND_SAMPLE_OWNER}
+              fillOpacity={SUPPLY_WASH_OPACITY}
+            />
+          </pattern>
+        </defs>
+        <rect
+          {...FOOTPRINT_SWATCH_BOX}
+          fill="url(#legend-supply-potential-hatch)"
+          stroke={LEGEND_SAMPLE_OWNER}
+          strokeWidth={SUPPLY_POTENTIAL_OUTLINE_WIDTH}
+          strokeDasharray={SUPPLY_POTENTIAL_DASH}
+        />
+      </>
+    ),
+  })
   return (
     <div
       className="space-y-1.5 rounded-md bg-paper-100 px-2 py-1.5"
@@ -749,12 +815,11 @@ export function MapLegend({ section, toggles = [] }: MapLegendProps) {
               )}
             </LegendSection>
           )}
-          {(!section || section === 'supply') &&
-            (layerOn('supplyGrid') || layerOn('supplyLines')) && (
-              <LegendSection title={t('legend.section.supply')} bare={!!section}>
-                <SupplyKey grid={layerOn('supplyGrid')} lines={layerOn('supplyLines')} />
-              </LegendSection>
-            )}
+          {(!section || section === 'supply') && (
+            <LegendSection title={t('legend.section.supply')} bare={!!section}>
+              <SupplyKey grid={layerOn('supplyGrid')} lines={layerOn('supplyLines')} />
+            </LegendSection>
+          )}
           {(!section || section === 'terrain') && (
             <LegendSection title={t('legend.section.terrain')} bare={!!section}>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">

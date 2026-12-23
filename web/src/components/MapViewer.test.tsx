@@ -1093,7 +1093,8 @@ describe('MapViewer territorial overlays', () => {
       source: 'BRU',
       distance: 1,
       path: ['BRU', 'ROS'],
-      reachable: ['ROS', 'BRU'],
+      reachable: ['ROS'],
+      potential: ['ROS', 'BRU'],
       selfSupplied: false,
     }
     const { svg } = renderMap(map, supplyState, vi.fn(), supply)
@@ -1107,19 +1108,15 @@ describe('MapViewer territorial overlays', () => {
     const supplyZone = svg.querySelector('g[aria-label="Supply zone"]')
     const supplyPath = svg.querySelector('g[aria-label="Supply line"]')
     expect(supplyZone).toBeInTheDocument()
-    expect(supplyZone?.querySelectorAll('[data-supply-territory-id]')).toHaveLength(2)
-    expect(supplyZone?.querySelector('path')).toHaveAttribute(
+    expect(supplyZone?.querySelectorAll('[data-supply-territory-id]')).toHaveLength(1)
+    expect(supplyZone?.querySelectorAll('[data-supply-potential-id="BRU"]')).toHaveLength(1)
+    expect(supplyZone?.querySelector('[data-supply-potential-id]')).toHaveAttribute(
       'fill',
-      'url(#supply-zone-hatch)',
+      'url(#supply-potential-hatch)',
     )
-    expect(svg.querySelector('#supply-zone-hatch line')).toHaveAttribute(
-      'stroke-opacity',
-      '0.35',
-    )
-    expect(svg.querySelector('#supply-zone-hatch line')).toHaveAttribute(
-      'stroke',
-      '#30291f',
-    )
+    expect(supplyZone?.querySelector('path')).toHaveAttribute('fill', '#a84632')
+    expect(supplyZone?.querySelectorAll('[data-supply-footprint-edge]').length).toBeGreaterThan(0)
+    expect(svg.querySelector('#supply-zone-hatch')).toBeNull()
     expect(supplyPath).toBeInTheDocument()
     expect(supplyPath?.querySelector('polyline')).toHaveAttribute('points', '75,25 25,25')
     expect(supplyPath).toHaveAttribute('pointer-events', 'none')

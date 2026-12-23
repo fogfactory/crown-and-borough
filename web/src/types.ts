@@ -1044,6 +1044,8 @@ export interface SupplyLine {
   distance: number
   path: string[]
   reachable: string[]
+  /** Reachable with every enemy army ignored (contains `reachable`). */
+  potential?: string[]
   selfSupplied: boolean
 }
 

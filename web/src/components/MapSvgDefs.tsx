@@ -10,7 +10,7 @@ import {
 import { IntentGlyphDefs } from '@/components/MapIntentGlyphs'
 import { pointsToPath } from '@/lib/map-svg-geometry'
 import type { Terrain, Territory } from '@/types'
-import { INTENT_OUTLINE_COLOR, MAP_INK, SNOW_STROKE } from '@/lib/map-palette'
+import { INTENT_OUTLINE_COLOR, SNOW_STROKE } from '@/lib/map-palette'
 
 /**
  * Shared SVG definitions referenced by the map layers: per-territory clip
@@ -45,23 +45,6 @@ export function MapSvgDefs({
           <path d={pointsToPath(territory.points)} />
         </clipPath>
       ))}
-      <pattern
-        id="supply-zone-hatch"
-        width={8 * annotationScale}
-        height={8 * annotationScale}
-        patternUnits="userSpaceOnUse"
-        patternTransform="rotate(45)"
-      >
-        <line
-          x1={4 * annotationScale}
-          y1="0"
-          x2={4 * annotationScale}
-          y2={8 * annotationScale}
-          stroke={MAP_INK}
-          strokeWidth={1.4 * annotationScale}
-          strokeOpacity="0.35"
-        />
-      </pattern>
       {(Object.keys(TERRAIN_SYMBOL_PATHS) as Terrain[]).map((terrain) => (
         <TerrainSymbol key={terrain} terrain={terrain} />
       ))}
