@@ -230,3 +230,27 @@ aliases: [villages]
 definition: "Chaque tranche de ressources perdue pendant l'hiver fait naître ou grandir un village près de l'endroit de la perte."
 cites: [rules-prosperity]
 see: [winter-stocks]
+---
+kind: concept
+id: claim
+name: Prétention
+aliases: [claim, prétentions]
+definition: "Carte publique par laquelle un héritier réclame les titres d'un noble fieffé d'un autre joueur ; à sa mort, les fiefs passent au premier héritier vivant."
+cites: [rules-claims]
+see: [claims-succession]
+---
+kind: concept
+id: succession-line
+name: Ligne de succession
+aliases: [succession]
+definition: "Ordre de recrutement des nobles d'un joueur, les bâtards en dernier ; un noble ne reçoit un titre que si les nobles du même sexe placés avant lui en détiennent déjà un."
+cites: [rules-succession-line]
+see: [claims-succession]
+---
+kind: concept
+id: dignity
+name: Dignité
+aliases: [dignités, bâtard]
+definition: "Carte jouée sur un noble qui ne rapporte aucun point d'influence mais donne un effet ou un rituel ; les dignités cachées ne sont connues que de leur joueur."
+cites: [rules-dignities]
+see: [dignities, noble-deck]

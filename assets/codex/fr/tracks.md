@@ -17,6 +17,11 @@ steps:
   - { deck: build, mode: skim }
   - { deck: found-fief, mode: skim }
   - { deck: winter-stocks, mode: skim }
+  - { deck: noble-deck, mode: skim }
+  - { deck: hostages, mode: skim }
+  - { deck: marriages, mode: skim }
+  - { deck: claims-succession, mode: skim }
+  - { deck: dignities, mode: skim }
 done_when: Tu sais ce qui change par rapport à Diplomacy et tu peux écrire une chaîne.
 ---
 kind: track
@@ -36,6 +41,11 @@ steps:
   - { deck: winter-sheet, mode: skim }
   - { deck: build, mode: skim }
   - { deck: found-fief, mode: skim }
+  - { deck: noble-deck, mode: skim }
+  - { deck: hostages, mode: skim }
+  - { deck: marriages, mode: skim }
+  - { deck: claims-succession, mode: skim }
+  - { deck: dignities, mode: skim }
 done_when: Tu sais écrire des ordres, prévoir un combat et lire ton rapport.
 ---
 kind: track
@@ -58,6 +68,11 @@ steps:
   - { deck: build, mode: full }
   - { deck: found-fief, mode: full }
   - { deck: winter-stocks, mode: full }
+  - { deck: noble-deck, mode: full }
+  - { deck: hostages, mode: full }
+  - { deck: marriages, mode: full }
+  - { deck: claims-succession, mode: full }
+  - { deck: dignities, mode: full }
 done_when: Tu sais ce qui rapporte des points, comment écrire et sceller des ordres, et lire un rapport.
 ---
 kind: track
@@ -73,4 +88,8 @@ steps:
   - { deck: winter-sheet, mode: skim }
   - { deck: found-fief, mode: skim }
   - { deck: winter-stocks, mode: skim }
+  - { deck: hostages, mode: skim }
+  - { deck: marriages, mode: skim }
+  - { deck: claims-succession, mode: skim }
+  - { deck: dignities, mode: skim }
 done_when: Tu connais les cas limites des chaînes, des manœuvres et des soutiens.

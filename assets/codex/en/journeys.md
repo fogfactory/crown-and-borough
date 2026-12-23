@@ -30,3 +30,11 @@ goal: Know how to use winter to recruit, build and found fiefs.
 audience: both
 decks: [winter-sheet, build, found-fief, winter-stocks]
 done_when: You can fill in a winter sheet, found a fief and know what becomes of your stocks.
+---
+kind: journey
+id: houses-and-alliances
+title: "Nobles, marriages and alliances"
+goal: Know how to recruit nobles, marry them, build an alliance and pass a fief on.
+audience: both
+decks: [noble-deck, hostages, marriages, claims-succession, dignities]
+done_when: You can recruit a noble, write a marriage and tell a head marriage from an influence marriage.

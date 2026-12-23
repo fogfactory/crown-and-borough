@@ -735,6 +735,8 @@ played in any season: in spring, summer and autumn you write them in the
 special orders box; in winter, on the winter sheet. They take effect at the
 start of the turn, before any movement.
 
+<a id="rules-hostages"></a>
+
 ### Hostages and prisoners
 
 A captured noble is held by the player whose army took them, either as a
@@ -942,7 +944,7 @@ conquered passes to the conqueror with no usurper or exile, and stays vacant.
 Retaking the capital with an army, with or without a noble, restores the exile.
 Details in [appendix C](#rules-usurpation).
 
-**The line of succession** is the order in which you recruited your nobles,
+<a id="rules-succession-line"></a>**The line of succession** is the order in which you recruited your nobles,
 bastards always last. A noble only receives a title if the nobles **of the
 same sex** ahead of them already hold a title at least as high. Clergy block
 no one.

@@ -30,3 +30,11 @@ goal: Savoir utiliser l'hiver pour recruter, bâtir et fonder des fiefs.
 audience: both
 decks: [winter-sheet, build, found-fief, winter-stocks]
 done_when: Tu sais remplir une feuille d'hiver, fonder un fief et ce que deviennent tes stocks.
+---
+kind: journey
+id: houses-and-alliances
+title: "Nobles, mariages et alliances"
+goal: Savoir recruter des nobles, les marier, bâtir une alliance et transmettre un fief.
+audience: both
+decks: [noble-deck, hostages, marriages, claims-succession, dignities]
+done_when: Tu sais recruter un noble, écrire un mariage et distinguer un mariage de tête d'un mariage d'influence.

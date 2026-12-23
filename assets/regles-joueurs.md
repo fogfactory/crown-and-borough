@@ -766,6 +766,8 @@ jouent en toute saison : au printemps, en été et en automne, on les écrit dan
 la zone des ordres spéciaux ; en hiver, sur la feuille d'hiver. Elles prennent
 effet au début du tour, avant les mouvements.
 
+<a id="rules-hostages"></a>
+
 ### Otages et prisonniers
 
 Un noble capturé est détenu par le joueur dont l'armée l'a pris, soit comme
@@ -979,7 +981,7 @@ entier au conquérant, le noble devient **usurpateur** et l'ancien titulaire
 conquérant sans usurpateur ni exilé, et reste vacant. Reprendre la capitale avec
 une armée, noble ou non, restaure l'exilé. Détails en [annexe C](#rules-usurpation).
 
-**La ligne de succession** est l'ordre de recrutement des nobles d'un joueur, les
+<a id="rules-succession-line"></a>**La ligne de succession** est l'ordre de recrutement des nobles d'un joueur, les
 bâtards toujours en dernier. Un noble ne reçoit un titre que si les nobles
 **du même sexe** placés avant lui détiennent déjà un titre au moins
 équivalent. Le clergé ne bloque personne.

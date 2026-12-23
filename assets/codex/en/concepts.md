@@ -230,3 +230,27 @@ aliases: [villages]
 definition: "Each batch of resources lost during winter makes a village appear or grow near where it was lost."
 cites: [rules-prosperity]
 see: [winter-stocks]
+---
+kind: concept
+id: claim
+name: Claim
+aliases: [claims, pretension]
+definition: "A public card by which an heir claims the titles of a fief-holding noble of another player; at their death, the fiefs go to the first living heir."
+cites: [rules-claims]
+see: [claims-succession]
+---
+kind: concept
+id: succession-line
+name: Line of succession
+aliases: [succession]
+definition: "The order in which a player recruited their nobles, bastards last; a noble only receives a title if the nobles of the same sex before them already hold one."
+cites: [rules-succession-line]
+see: [claims-succession]
+---
+kind: concept
+id: dignity
+name: Dignity
+aliases: [dignities, bastard]
+definition: "A card played on a noble that earns no influence point but gives an effect or a ritual; hidden dignities are known only to their player."
+cites: [rules-dignities]
+see: [dignities, noble-deck]
