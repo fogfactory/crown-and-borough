@@ -89,9 +89,9 @@ Toutes **libres** pour le mariage, et **cachées** :
 
 | Dignité | Effet |
 |---|---|
-| D'Éon | une dame passe pour un homme |
-| Correspondante | otage : révèle les ordres du geôlier |
-| Espionne | otage : révèle la main du geôlier |
+| D'Éon | passe pour un homme ; révèle les chaînes de sa région |
+| Correspondante | otage : ordres du geôlier |
+| Espionne | otage : main du geôlier |
 | Empoisonneuse | +1 ration aux armées adverses de sa région |
-| Sorcière | oriente une calamité vers sa région |
-| Enchanteresse | écarte une calamité de sa région |
+| Sorcière | attire une calamité |
+| Enchanteresse | écarte une calamité |

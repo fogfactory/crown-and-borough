@@ -88,9 +88,9 @@ All **free** for marriage, and **hidden**:
 
 | Dignity | Effect |
 |---|---|
-| D'Éon | a lady passes as a man |
-| Correspondent | hostage: reveals the jailer's orders |
-| Spy | hostage: reveals the jailer's hand |
+| D'Éon | passes as a man; reveals the chains of her region |
+| Correspondent | hostage: jailer's orders |
+| Spy | hostage: jailer's hand |
 | Poisoner | +1 ration for enemy armies of her region |
-| Witch | steers a calamity toward her region |
-| Enchantress | wards a calamity off her region |
+| Witch | draws a calamity |
+| Enchantress | wards a calamity off |
