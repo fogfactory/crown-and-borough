@@ -14,6 +14,7 @@ id: one-noble-one-army
 title: Un noble, une armée, une chaîne
 cites: [rules-chain]
 concepts: [chain, noble]
+tracks: [diplomacy]
 image: "/rules/{lang}/chain.webp"
 image_alt: Deux chaînes en saisie et leurs tracés sur la carte
 ---
@@ -30,6 +31,7 @@ id: one-line-per-season
 title: Une ligne par saison
 cites: [rules-chain]
 concepts: [chain]
+tracks: [diplomacy]
 check:
   question: "Ta chaîne contient trois lignes. Combien de lignes l'armée exécute-t-elle ce printemps ?"
   options:
@@ -55,6 +57,7 @@ id: chain-breaks
 title: Quand la chaîne casse
 cites: [rules-chain, rules-sealing]
 concepts: [chain]
+tracks: [veteran]
 ---
 
 Si une ligne est impossible (l'armée n'est pas où elle devrait être), la chaîne
@@ -68,6 +71,7 @@ id: loops
 title: "Les boucles : retenter jusqu'à réussir"
 cites: [rules-loops]
 concepts: [loop]
+tracks: [diplomacy, veteran]
 ---
 
 Une ligne entre **parenthèses** est retentée chaque saison, puis la chaîne passe
@@ -87,6 +91,7 @@ id: replace-a-chain
 title: Remplacer une chaîne
 cites: [rules-chain-replace]
 concepts: [chain, noble]
+tracks: [veteran]
 check:
   question: "Deux de tes nobles envoient chacun une chaîne à la même armée la même saison. Que se passe-t-il ?"
   options:

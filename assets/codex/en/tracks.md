@@ -1,0 +1,49 @@
+---
+kind: track
+id: diplomacy
+title: Diplomacy player
+assumes: You know simultaneous orders, support, cutting and negotiation.
+steps:
+  - { deck: bridge-diplomacy, mode: full }
+  - { deck: goal-and-influence, mode: skim }
+  - { deck: seasons-and-sealing, mode: skim }
+  - { deck: orders-chain, mode: skim }
+  - { deck: move-and-take, mode: skim }
+  - { deck: combat-support, mode: skim }
+done_when: You know what differs from Diplomacy and you can write a chain.
+---
+kind: track
+id: fief
+title: Fief player
+assumes: You know houses, nobles, fiefs and marriages, but not simultaneous resolution.
+steps:
+  - { deck: goal-and-influence, mode: skim }
+  - { deck: seasons-and-sealing, mode: full }
+  - { deck: orders-chain, mode: full }
+  - { deck: move-and-take, mode: full }
+  - { deck: combat-support, mode: full }
+done_when: You can write orders, predict a combat and read your report.
+---
+kind: track
+id: beginner
+title: Beginner
+assumes: No prior knowledge of board or strategy games.
+steps:
+  - { deck: wargame-primer, mode: full }
+  - { deck: goal-and-influence, mode: full }
+  - { deck: seasons-and-sealing, mode: full }
+  - { deck: orders-chain, mode: full }
+  - { deck: move-and-take, mode: full }
+  - { deck: reading-the-report, mode: full }
+  - { deck: combat-support, mode: full }
+done_when: You know what earns points, how to write and seal orders, and how to read a report.
+---
+kind: track
+id: veteran
+title: Veteran player
+assumes: You read rules fast and mostly want the pitfalls and edge cases.
+steps:
+  - { deck: orders-chain, mode: skim }
+  - { deck: move-and-take, mode: skim }
+  - { deck: combat-support, mode: skim }
+done_when: You know the edge cases of chains, maneuvers and supports.

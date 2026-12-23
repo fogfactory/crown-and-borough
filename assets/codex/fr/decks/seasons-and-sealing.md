@@ -45,6 +45,7 @@ id: draft-and-seal
 title: Esquisser et sceller
 cites: [rules-sealing]
 concepts: [seal]
+tracks: [diplomacy]
 check:
   question: "Tu as enregistré une esquisse mais tu ne l'as pas scellée. Le tour est résolu. Que deviennent tes ordres ?"
   options:
@@ -70,6 +71,7 @@ id: when-time-runs-out
 title: Si tu n'as pas scellé à temps
 cites: [rules-sealing]
 concepts: [seal]
+tracks: [diplomacy]
 ---
 
 Si l'hôte résout avant toi, ou à l'échéance, ton esquisse est **scellée à ta

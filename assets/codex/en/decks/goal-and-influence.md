@@ -14,6 +14,7 @@ id: win-with-titles
 title: You win with titles
 cites: [rules-essentials, rules-victory]
 concepts: [influence, fief]
+tracks: [diplomacy, fief]
 ---
 
 Armies do not win the game: **titles** do.
@@ -34,6 +35,7 @@ id: what-counts
 title: What earns points and what does not
 cites: [rules-victory]
 concepts: [influence, influence-marriage, hostage]
+tracks: [diplomacy]
 check:
   question: "Your house holds the largest army on the map and a lot of gold. Does that earn points?"
   options:
@@ -61,6 +63,7 @@ id: objective-and-end
 title: The goal and the end of the game
 cites: [rules-victory]
 concepts: [influence, head-alliance]
+tracks: [diplomacy, fief]
 image: "/rules/{lang}/scores.webp"
 image_alt: The scores panel and everyone's goal
 ---

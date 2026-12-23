@@ -33,6 +33,7 @@ id: army-strength
 title: La force d'une armée
 cites: [rules-army-strength]
 concepts: [strength]
+tracks: [diplomacy, veteran]
 ---
 
 | | Force | |
@@ -75,6 +76,7 @@ id: support-basics
 title: Soutenir une armée
 cites: [rules-orders-table, rules-support]
 concepts: [support]
+tracks: [diplomacy]
 ---
 
 `XXX S YYY` soutient la **défense** de l'armée qui reste sur `YYY`.
@@ -89,6 +91,7 @@ id: cutting-support
 title: Couper un soutien
 cites: [rules-support-cut]
 concepts: [support-cut]
+tracks: [diplomacy, veteran]
 image: /codex/cutting-support.svg
 image_alt: Fougères-du-Marais soutient l'attaque de Rosemont ; une attaque de Boisrond coupe ce soutien
 check:
@@ -113,6 +116,7 @@ id: failed-attacks-block
 title: Une attaque ratée bloque quand même
 cites: [rules-failed-attack, rules-head-on]
 concepts: [head-on]
+tracks: [veteran]
 check:
   question: "Une attaque vers Beaufort est repoussée. Une deuxième armée, plus faible, visait aussi Beaufort. Peut-elle y entrer ?"
   options:
@@ -135,6 +139,7 @@ id: maneuver-strength
 title: Les troupes qui partent ne pèsent rien
 cites: [rules-maneuver, rules-maneuver-combat]
 concepts: [maneuver]
+tracks: [diplomacy, veteran]
 ---
 
 Une manœuvre `M` (voir « Se déplacer ») est **planifiée au début du tour** et
@@ -153,6 +158,7 @@ id: worked-turn
 title: Un tour de bout en bout
 cites: [rules-worked-example]
 concepts: [strength, support, stalemate]
+tracks: [diplomacy]
 image: /codex/worked-turn.svg
 image_alt: Rosemont attaque Beaufort avec le soutien de Fougères-du-Marais, 4 contre 3
 ---

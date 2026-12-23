@@ -45,6 +45,7 @@ id: draft-and-seal
 title: Draft and seal
 cites: [rules-sealing]
 concepts: [seal]
+tracks: [diplomacy]
 check:
   question: "You saved a draft but did not seal it. The turn is resolved. What happens to your orders?"
   options:
@@ -70,6 +71,7 @@ id: when-time-runs-out
 title: If you did not seal in time
 cites: [rules-sealing]
 concepts: [seal]
+tracks: [diplomacy]
 ---
 
 If the host resolves before you, or at the deadline, your draft is **sealed for

@@ -14,6 +14,7 @@ id: one-noble-one-army
 title: One noble, one army, one chain
 cites: [rules-chain]
 concepts: [chain, noble]
+tracks: [diplomacy]
 image: "/rules/{lang}/chain.webp"
 image_alt: Two chains being written and their paths on the map
 ---
@@ -30,6 +31,7 @@ id: one-line-per-season
 title: One line per season
 cites: [rules-chain]
 concepts: [chain]
+tracks: [diplomacy]
 check:
   question: "Your chain has three lines. How many lines does the army carry out this spring?"
   options:
@@ -55,6 +57,7 @@ id: chain-breaks
 title: When the chain breaks
 cites: [rules-chain, rules-sealing]
 concepts: [chain]
+tracks: [veteran]
 ---
 
 If a line is impossible (the army is not where it should be), the chain is
@@ -68,6 +71,7 @@ id: loops
 title: "Loops: retry until it works"
 cites: [rules-loops]
 concepts: [loop]
+tracks: [diplomacy, veteran]
 ---
 
 A line in **parentheses** is retried every season, then the chain moves on.
@@ -86,6 +90,7 @@ id: replace-a-chain
 title: Replacing a chain
 cites: [rules-chain-replace]
 concepts: [chain, noble]
+tracks: [veteran]
 check:
   question: "Two of your nobles each send a chain to the same army in the same season. What happens?"
   options:

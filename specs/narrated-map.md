@@ -250,6 +250,16 @@ premier rapport avant le dernier tiers.** Les `done_when` de chaque persona :
 - `veteran` : connaît les cas limites listés, choisit une stratégie
   d'ouverture.
 
+**Format.** Les parcours de persona sont dans `assets/codex/<langue>/tracks.md`
+(`kind: track`, `id`, `title`, `assumes`, `steps: [{deck, mode}]`, `done_when`).
+Un deck en `skim` ne garde que les slides qui portent `tracks: [<persona>, …]` ;
+le chargeur refuse un `skim` sans slide taguée, un mode inconnu, un deck ou un
+persona inexistant. `GET /api/codex/tracks` liste les profils et
+`GET /api/codex/tracks/{id}` renvoie les decks du parcours, déjà filtrés. L'état
+des parcours livrés : `diplomacy` (pont `bridge-diplomacy`), `beginner` (pont
+`wargame-primer`), `fief` et `veteran` ; le pont `bridge-fief` et le deck
+`edge-cases` restent à écrire.
+
 **Dans le MCP**, `get_journey(id)` accepte aussi un persona (`diplomacy`,
 `fief`, `beginner`, `veteran`) et renvoie la liste ordonnée des slides à
 lire. Un agent qui connaît ses antécédents (par exemple un modèle qui sait

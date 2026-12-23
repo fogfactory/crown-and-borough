@@ -109,6 +109,7 @@ type CodexJourney struct {
 // CodexLanguage is the corpus of one language.
 type CodexLanguage struct {
 	Journeys []CodexJourney `json:"journeys"`
+	Tracks   []CodexTrack   `json:"tracks"`
 	Concepts []CodexConcept `json:"concepts"`
 	Decks    []CodexDeck    `json:"decks"`
 }
@@ -184,6 +185,18 @@ func loadCodexLanguage(dir string, balance Balance) (CodexLanguage, error) {
 			return corpus, err
 		}
 		corpus.Journeys = append(corpus.Journeys, journey)
+	}
+
+	blocks, err = readCodexBlocks(filepath.Join(dir, codexTracksFile))
+	if err != nil {
+		return corpus, err
+	}
+	for _, block := range blocks {
+		var track CodexTrack
+		if err := block.decode(CodexKindTrack, &track); err != nil {
+			return corpus, err
+		}
+		corpus.Tracks = append(corpus.Tracks, track)
 	}
 
 	blocks, err = readCodexBlocks(filepath.Join(dir, codexConceptsFile))
@@ -330,6 +343,9 @@ func (l CodexLanguage) validate() error {
 			return err
 		}
 	}
+	if err := l.validateTracks(decks); err != nil {
+		return err
+	}
 	return l.checkPrerequisiteCycles()
 }
 
@@ -463,7 +479,7 @@ func (b codexBlock) decode(kind string, into any) error {
 func readCodexBlocks(path string) ([]codexBlock, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) && (filepath.Base(path) == codexJourneysFile || filepath.Base(path) == codexConceptsFile) {
+		if errors.Is(err, os.ErrNotExist) && (filepath.Base(path) == codexJourneysFile || filepath.Base(path) == codexConceptsFile || filepath.Base(path) == codexTracksFile) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("%s: %w", path, err)

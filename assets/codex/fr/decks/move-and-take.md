@@ -47,6 +47,7 @@ id: maneuver-basics
 title: "Manœuvrer : déplacer sans combattre"
 cites: [rules-maneuver, rules-orders-table]
 concepts: [maneuver]
+tracks: [diplomacy]
 image: /codex/maneuver.svg
 image_alt: "Une armée de 6 troupes se répartit entre Boisrond (2 troupes) et Beaufort (4 troupes)"
 check:
@@ -76,6 +77,7 @@ id: maneuver-arrival
 title: Nobles, chaîne et arrivée
 cites: [rules-maneuver]
 concepts: [maneuver]
+tracks: [diplomacy, veteran]
 ---
 
 Les groupes **partent en fin de tour** et arrivent **en même temps** :
@@ -94,6 +96,7 @@ id: ephemeral-control
 title: Hors fief, le contrôle est éphémère
 cites: [rules-control]
 concepts: [control, fief]
+tracks: [diplomacy, veteran]
 check:
   question: "Ton armée quitte un territoire qui ne fait partie d'aucun fief. À qui appartient-il ensuite ?"
   options:
@@ -115,6 +118,7 @@ id: solid-fiefs
 title: Un fief est solide
 cites: [rules-control]
 concepts: [fief, occupation]
+tracks: [diplomacy, veteran]
 ---
 
 Les cases d'un fief ![](/rules/icons/shield-fief.webp) **restent à leur propriétaire**, même
@@ -130,6 +134,7 @@ id: occupied-squares
 title: Ce que change l'occupation
 cites: [rules-control]
 concepts: [occupation]
+tracks: [veteran]
 ---
 
 Un blason grisé ![](/rules/icons/shield-grey.webp) marque une case **occupée par l'ennemi**. Elle :

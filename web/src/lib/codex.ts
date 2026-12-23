@@ -35,6 +35,21 @@ export interface CodexJourney {
   deck_list: CodexDeck[]
 }
 
+export interface CodexTrack {
+  id: string
+  title: string
+  assumes: string
+  done_when: string
+}
+
+export interface CodexTrackDeck extends CodexDeck {
+  mode: 'full' | 'skim'
+}
+
+export interface CodexResolvedTrack extends CodexTrack {
+  deck_list: CodexTrackDeck[]
+}
+
 export interface CodexConcept {
   id: string
   name: string
@@ -42,9 +57,15 @@ export interface CodexConcept {
   aliases: string[] | null
 }
 
-async function codexRequest<T>(path: string, language: string, signal?: AbortSignal): Promise<T> {
+async function codexRequest<T>(
+  path: string,
+  language: string,
+  signal?: AbortSignal,
+): Promise<T> {
   const separator = path.includes('?') ? '&' : '?'
-  const response = await fetch(`/api/codex/${path}${separator}lang=${language}`, { signal })
+  const response = await fetch(`/api/codex/${path}${separator}lang=${language}`, {
+    signal,
+  })
   if (!response.ok) {
     throw new Error(String(response.status))
   }
@@ -59,7 +80,11 @@ export async function loadCodexJourneys(
   const summaries = await codexRequest<{ id: string }[]>('journeys', language, signal)
   return Promise.all(
     summaries.map((journey) =>
-      codexRequest<CodexJourney>(`journeys/${encodeURIComponent(journey.id)}`, language, signal),
+      codexRequest<CodexJourney>(
+        `journeys/${encodeURIComponent(journey.id)}`,
+        language,
+        signal,
+      ),
     ),
   )
 }
@@ -69,7 +94,11 @@ export function loadCodexConcept(
   language: string,
   signal?: AbortSignal,
 ): Promise<CodexConcept> {
-  return codexRequest<CodexConcept>(`concepts/${encodeURIComponent(id)}`, language, signal)
+  return codexRequest<CodexConcept>(
+    `concepts/${encodeURIComponent(id)}`,
+    language,
+    signal,
+  )
 }
 
 export interface CodexRulePassage {
@@ -84,5 +113,30 @@ export function loadCodexRule(
   language: string,
   signal?: AbortSignal,
 ): Promise<CodexRulePassage> {
-  return codexRequest<CodexRulePassage>(`rules/${encodeURIComponent(id)}`, language, signal)
+  return codexRequest<CodexRulePassage>(
+    `rules/${encodeURIComponent(id)}`,
+    language,
+    signal,
+  )
+}
+
+/** Loads the profiles (personas) a player can follow. */
+export function loadCodexTracks(
+  language: string,
+  signal?: AbortSignal,
+): Promise<CodexTrack[]> {
+  return codexRequest<CodexTrack[]>('tracks', language, signal)
+}
+
+/** Loads the decks of a profile, a skimmed deck holding its essential slides. */
+export function loadCodexTrack(
+  id: string,
+  language: string,
+  signal?: AbortSignal,
+): Promise<CodexResolvedTrack> {
+  return codexRequest<CodexResolvedTrack>(
+    `tracks/${encodeURIComponent(id)}`,
+    language,
+    signal,
+  )
 }

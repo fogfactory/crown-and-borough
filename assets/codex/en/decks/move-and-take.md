@@ -47,6 +47,7 @@ id: maneuver-basics
 title: "Maneuvering: moving without fighting"
 cites: [rules-maneuver, rules-orders-table]
 concepts: [maneuver]
+tracks: [diplomacy]
 image: /codex/maneuver.svg
 image_alt: "An army of 6 troops splits between Boisrond (2 troops) and Beaufort (4 troops)"
 check:
@@ -76,6 +77,7 @@ id: maneuver-arrival
 title: Nobles, chain and arrival
 cites: [rules-maneuver]
 concepts: [maneuver]
+tracks: [diplomacy, veteran]
 ---
 
 Groups **leave at the end of the turn** and arrive **at the same time**:
@@ -94,6 +96,7 @@ id: ephemeral-control
 title: Outside a fief, control is fleeting
 cites: [rules-control]
 concepts: [control, fief]
+tracks: [diplomacy, veteran]
 check:
   question: "Your army leaves a territory that belongs to no fief. Who does it belong to afterward?"
   options:
@@ -115,6 +118,7 @@ id: solid-fiefs
 title: A fief is solid
 cites: [rules-control]
 concepts: [fief, occupation]
+tracks: [diplomacy, veteran]
 ---
 
 The squares of a fief ![](/rules/icons/shield-fief.webp) **stay with their owner**, even when
@@ -130,6 +134,7 @@ id: occupied-squares
 title: What occupation changes
 cites: [rules-control]
 concepts: [occupation]
+tracks: [veteran]
 ---
 
 A greyed shield ![](/rules/icons/shield-grey.webp) marks a square **occupied by the enemy**. It:

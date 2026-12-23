@@ -138,3 +138,21 @@ func TestCodexHandlerServesRulePassages(t *testing.T) {
 		t.Errorf("missing rule = %d, want 404", code)
 	}
 }
+
+func TestCodexHandlerServesTracks(t *testing.T) {
+	handler := newTestCodexHandler(t)
+	var tracks []assetgen.CodexTrack
+	if code := getCodex(t, handler, "/api/codex/tracks", &tracks); code != http.StatusOK || len(tracks) != 4 {
+		t.Fatalf("GET tracks = %d, %d tracks, want 4", code, len(tracks))
+	}
+	var track assetgen.CodexResolvedTrack
+	if code := getCodex(t, handler, "/api/codex/tracks/veteran?lang=en", &track); code != http.StatusOK {
+		t.Fatalf("GET track = %d", code)
+	}
+	if track.Title != "Veteran player" || len(track.DeckList) != 3 || track.DeckList[0].Mode != assetgen.CodexModeSkim {
+		t.Errorf("track = %+v", track)
+	}
+	if code := getCodex(t, handler, "/api/codex/tracks/ghost", nil); code != http.StatusNotFound {
+		t.Errorf("unknown track = %d, want 404", code)
+	}
+}

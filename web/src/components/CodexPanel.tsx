@@ -11,11 +11,15 @@ import {
   loadCodexConcept,
   loadCodexRule,
   loadCodexJourneys,
+  loadCodexTrack,
+  loadCodexTracks,
   type CodexConcept,
   type CodexDeck,
   type CodexJourney,
+  type CodexResolvedTrack,
   type CodexRulePassage,
   type CodexSlide,
+  type CodexTrack,
 } from '@/lib/codex'
 
 // Markdown of a slide or of a cited rule.
@@ -69,12 +73,19 @@ export function CodexPanel() {
   const [journeys, setJourneys] = useState<CodexJourney[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [deck, setDeck] = useState<CodexDeck | null>(null)
+  const [tracks, setTracks] = useState<CodexTrack[]>([])
+  const [trackId, setTrackId] = useState<string | null>(null)
+  const [track, setTrack] = useState<CodexResolvedTrack | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
-    loadCodexJourneys(language, controller.signal)
-      .then((loaded) => {
-        setJourneys(loaded)
+    Promise.all([
+      loadCodexJourneys(language, controller.signal),
+      loadCodexTracks(language, controller.signal),
+    ])
+      .then(([loadedJourneys, loadedTracks]) => {
+        setJourneys(loadedJourneys)
+        setTracks(loadedTracks)
         setError(null)
       })
       .catch((loadError: unknown) => {
@@ -87,6 +98,18 @@ export function CodexPanel() {
       })
     return () => controller.abort()
   }, [language, t])
+
+  // The decks of the chosen profile, read again when the language changes.
+  useEffect(() => {
+    if (!trackId) return
+    const controller = new AbortController()
+    loadCodexTrack(trackId, language, controller.signal)
+      .then(setTrack)
+      .catch(() => {
+        if (!controller.signal.aborted) setTrackId(null)
+      })
+    return () => controller.abort()
+  }, [trackId, language])
 
   if (error) {
     return (
@@ -106,10 +129,11 @@ export function CodexPanel() {
   if (deck) {
     // The deck of the language being read: the selection survives a language
     // switch because the decks are looked up again by id.
-    const current =
-      journeys
-        .flatMap((journey) => journey.deck_list)
-        .find((candidate) => candidate.id === deck.id) ?? deck
+    const pool =
+      trackId && track
+        ? track.deck_list
+        : journeys.flatMap((journey) => journey.deck_list)
+    const current = pool.find((candidate) => candidate.id === deck.id) ?? deck
     return (
       <CodexFrame reading>
         <DeckViewer deck={current} onClose={() => setDeck(null)} />
@@ -117,9 +141,49 @@ export function CodexPanel() {
     )
   }
 
+  if (trackId && track) {
+    return (
+      <CodexFrame reading={false}>
+        <TrackView
+          track={track}
+          onBack={() => {
+            setTrackId(null)
+            setTrack(null)
+          }}
+          onOpen={setDeck}
+        />
+      </CodexFrame>
+    )
+  }
+
   return (
     <CodexFrame reading={false}>
       <div className="space-y-8">
+        {tracks.length > 0 && (
+          <section aria-labelledby="codex-profiles" className="space-y-3">
+            <h2 id="codex-profiles" className="font-display text-xl text-ink-900">
+              {t('codex.profileTitle')}
+            </h2>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {tracks.map((candidate) => (
+                <li key={candidate.id}>
+                  <button
+                    type="button"
+                    onClick={() => setTrackId(candidate.id)}
+                    className="h-full w-full rounded-lg border border-line bg-paper-50 p-4 text-left transition hover:border-brass-700 hover:bg-paper-100"
+                  >
+                    <span className="block font-semibold text-ink-900">
+                      {candidate.title}
+                    </span>
+                    <span className="mt-1 block text-sm text-ink-500">
+                      {candidate.assumes}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {journeys.map((journey) => (
           <section
             key={journey.id}
@@ -164,6 +228,51 @@ export function CodexPanel() {
         ))}
       </div>
     </CodexFrame>
+  )
+}
+
+// The decks of a profile, in reading order.
+function TrackView({
+  track,
+  onBack,
+  onOpen,
+}: {
+  track: CodexResolvedTrack
+  onBack: () => void
+  onOpen: (deck: CodexDeck) => void
+}) {
+  const { t } = useLanguage()
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <button type="button" className={buttonClass} onClick={onBack}>
+          {t('codex.backToList')}
+        </button>
+        <h2 className="font-display text-xl text-ink-900">{track.title}</h2>
+      </div>
+      <p className="text-sm text-ink-500">{track.assumes}</p>
+      <ol className="grid gap-3 sm:grid-cols-2">
+        {track.deck_list.map((candidate, index) => (
+          <li key={candidate.id}>
+            <button
+              type="button"
+              onClick={() => onOpen(candidate)}
+              className="h-full w-full rounded-lg border border-line bg-paper-50 p-4 text-left transition hover:border-brass-700 hover:bg-paper-100"
+            >
+              <span className="block font-semibold text-ink-900">
+                {index + 1}. {candidate.title}
+              </span>
+              <span className="mt-1 block text-sm text-ink-500">{candidate.summary}</span>
+              <span className="mt-2 block text-xs text-ink-500">
+                {t(candidate.mode === 'skim' ? 'codex.modeSkim' : 'codex.modeFull')} ·{' '}
+                {t('codex.slideCount', { slides: candidate.slides.length })}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <p className="text-sm italic text-ink-500">{track.done_when}</p>
+    </div>
   )
 }
 

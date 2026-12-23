@@ -110,8 +110,23 @@ func TestShippedCodexLanguagesAreAligned(t *testing.T) {
 					(other.Check == nil) != (slide.Check == nil) {
 					t.Errorf("%s: slide %s/%s differs from fr", language, deck.ID, slide.ID)
 				}
+				if !reflect.DeepEqual(other.Tracks, slide.Tracks) {
+					t.Errorf("%s: slide %s/%s is tagged for other tracks than fr", language, deck.ID, slide.ID)
+				}
 				if slide.Check != nil && other.Check != nil && other.Check.Answer != slide.Check.Answer {
 					t.Errorf("%s: slide %s/%s has another right answer than fr", language, deck.ID, slide.ID)
+				}
+			}
+		}
+		if !reflect.DeepEqual(other.Tracks, french.Tracks) {
+			// Titles differ by language; the steps and the ids do not.
+			if len(other.Tracks) != len(french.Tracks) {
+				t.Errorf("%s has %d tracks, fr has %d", language, len(other.Tracks), len(french.Tracks))
+			} else {
+				for index, track := range french.Tracks {
+					if other.Tracks[index].ID != track.ID || !reflect.DeepEqual(other.Tracks[index].Steps, track.Steps) {
+						t.Errorf("%s: track %q differs from fr in its steps", language, track.ID)
+					}
 				}
 			}
 		}
@@ -200,6 +215,9 @@ func TestCodexRejectsBadContent(t *testing.T) {
 		return "---\nkind: deck\nid: demo\ntitle: Demo\n" + extraDeck + "---\nkind: slide\nid: first\ntitle: First\ncites: [rules-chain]\n" + slide + "---\n\nBody\n"
 	}
 	journeys := "---\nkind: journey\nid: path\ntitle: Path\ngoal: g\naudience: both\ndecks: [demo]\ndone_when: d\n"
+	trackBlock := func(step string) string {
+		return "---\nkind: track\nid: path\ntitle: Path\nassumes: a\nsteps:\n  - { " + step + " }\ndone_when: d\n"
+	}
 	tests := []struct {
 		name  string
 		files map[string]string
@@ -215,6 +233,11 @@ func TestCodexRejectsBadContent(t *testing.T) {
 		{name: "journey with unknown deck", files: map[string]string{"decks/demo.md": deck("", ""), "journeys.md": strings.Replace(journeys, "[demo]", "[ghost]", 1)}, want: "unknown deck"},
 		{name: "stale balance assumption", files: map[string]string{"decks/demo.md": deck("balance_assumptions:\n  noble_command_bonus: 99\n", "")}, want: "balance assumption"},
 		{name: "too many slides", files: map[string]string{"decks/demo.md": deck("", "") + strings.Repeat("---\nkind: slide\nid: s\ntitle: S\ncites: [x]\n---\nB\n", 8)}, want: "slides"},
+		{name: "track with an unknown deck", files: map[string]string{"decks/demo.md": deck("", ""), "tracks.md": trackBlock("deck: ghost, mode: full")}, want: "unknown deck"},
+		{name: "track with a bad mode", files: map[string]string{"decks/demo.md": deck("", ""), "tracks.md": trackBlock("deck: demo, mode: quick")}, want: "want full, skim or skip"},
+		{name: "skim without tagged slide", files: map[string]string{"decks/demo.md": deck("", ""), "tracks.md": trackBlock("deck: demo, mode: skim")}, want: "no slide tagged"},
+		{name: "skim with a tagged slide", files: map[string]string{"decks/demo.md": deck("", "tracks: [path]\n"), "tracks.md": trackBlock("deck: demo, mode: skim")}},
+		{name: "slide tagged for an unknown track", files: map[string]string{"decks/demo.md": deck("", "tracks: [ghost]\n"), "tracks.md": trackBlock("deck: demo, mode: full")}, want: "unknown track"},
 		{name: "prerequisite cycle", files: map[string]string{
 			"decks/demo.md":  deck("prerequisites: [other]\n", ""),
 			"decks/other.md": strings.Replace(deck("prerequisites: [demo]\n", ""), "id: demo", "id: other", 1),
@@ -291,5 +314,27 @@ func TestShippedCodexQuizAnswersAreSpreadOut(t *testing.T) {
 		if len(positions) < 3 {
 			t.Errorf("%s: answers use only %d positions, want 3", language, len(positions))
 		}
+	}
+}
+
+func TestResolveTrackSkimKeepsTheTaggedSlides(t *testing.T) {
+	codex, _ := loadShippedCodex(t)
+	corpus, _ := codex.Language(DefaultRulesLanguage)
+	resolved, ok := corpus.ResolveTrack("diplomacy")
+	if !ok || len(resolved.DeckList) == 0 {
+		t.Fatalf("diplomacy track = %+v, %t", resolved, ok)
+	}
+	for index, step := range resolved.Steps {
+		deck := resolved.DeckList[index]
+		full, _ := corpus.Deck(step.Deck)
+		if step.Mode == CodexModeSkim && (len(deck.Slides) == 0 || len(deck.Slides) >= len(full.Slides)) {
+			t.Errorf("deck %s skimmed to %d of %d slides", step.Deck, len(deck.Slides), len(full.Slides))
+		}
+		if step.Mode == CodexModeFull && len(deck.Slides) != len(full.Slides) {
+			t.Errorf("deck %s read in full has %d of %d slides", step.Deck, len(deck.Slides), len(full.Slides))
+		}
+	}
+	if _, ok := corpus.ResolveTrack("ghost"); ok {
+		t.Error("an unknown track was resolved")
 	}
 }

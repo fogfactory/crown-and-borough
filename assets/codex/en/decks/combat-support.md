@@ -33,6 +33,7 @@ id: army-strength
 title: The strength of an army
 cites: [rules-army-strength]
 concepts: [strength]
+tracks: [diplomacy, veteran]
 ---
 
 | | Strength | |
@@ -75,6 +76,7 @@ id: support-basics
 title: Supporting an army
 cites: [rules-orders-table, rules-support]
 concepts: [support]
+tracks: [diplomacy]
 ---
 
 `XXX S YYY` supports the **defense** of the army staying on `YYY`.
@@ -89,6 +91,7 @@ id: cutting-support
 title: Cutting a support
 cites: [rules-support-cut]
 concepts: [support-cut]
+tracks: [diplomacy, veteran]
 image: /codex/cutting-support.svg
 image_alt: Fougères-du-Marais supports Rosemont's attack; an attack from Boisrond cuts that support
 check:
@@ -113,6 +116,7 @@ id: failed-attacks-block
 title: A failed attack still blocks
 cites: [rules-failed-attack, rules-head-on]
 concepts: [head-on]
+tracks: [veteran]
 check:
   question: "An attack on Beaufort is repelled. A second, weaker army also aimed at Beaufort. Can it enter?"
   options:
@@ -134,6 +138,7 @@ id: maneuver-strength
 title: Troops that leave weigh nothing
 cites: [rules-maneuver, rules-maneuver-combat]
 concepts: [maneuver]
+tracks: [diplomacy, veteran]
 ---
 
 A maneuver `M` (see "Moving") is **planned at the start of the turn** and
@@ -152,6 +157,7 @@ id: worked-turn
 title: A turn, end to end
 cites: [rules-worked-example]
 concepts: [strength, support, stalemate]
+tracks: [diplomacy]
 image: /codex/worked-turn.svg
 image_alt: Rosemont attacks Beaufort with Fougères-du-Marais' support, 4 against 3
 ---

@@ -14,6 +14,7 @@ id: win-with-titles
 title: On gagne avec des titres
 cites: [rules-essentials, rules-victory]
 concepts: [influence, fief]
+tracks: [diplomacy, fief]
 ---
 
 Ce ne sont pas les armées qui font gagner : ce sont les **titres**.
@@ -34,6 +35,7 @@ id: what-counts
 title: Ce qui rapporte, ce qui ne rapporte rien
 cites: [rules-victory]
 concepts: [influence, influence-marriage, hostage]
+tracks: [diplomacy]
 check:
   question: "Ta maison tient la plus grande armée de la carte et beaucoup d'or. Cela te rapporte-t-il des points ?"
   options:
@@ -61,6 +63,7 @@ id: objective-and-end
 title: L'objectif et la fin de partie
 cites: [rules-victory]
 concepts: [influence, head-alliance]
+tracks: [diplomacy, fief]
 image: "/rules/{lang}/scores.webp"
 image_alt: Le panneau des scores et l'objectif de chacun
 ---

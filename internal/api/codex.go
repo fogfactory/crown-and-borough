@@ -58,6 +58,29 @@ func CodexHandler(codex assetgen.Codex, rules assetgen.Rules) http.Handler {
 			DeckList []assetgen.CodexDeck `json:"deck_list"`
 		}{journey, decks})
 	})
+	mux.HandleFunc("GET /api/codex/tracks", func(w http.ResponseWriter, r *http.Request) {
+		corpus, ok := lookup(w, r)
+		if !ok {
+			return
+		}
+		tracks := corpus.Tracks
+		if tracks == nil {
+			tracks = []assetgen.CodexTrack{}
+		}
+		writeCodexJSON(w, tracks)
+	})
+	mux.HandleFunc("GET /api/codex/tracks/{id}", func(w http.ResponseWriter, r *http.Request) {
+		corpus, ok := lookup(w, r)
+		if !ok {
+			return
+		}
+		track, found := corpus.ResolveTrack(r.PathValue("id"))
+		if !found {
+			http.Error(w, "track not found", http.StatusNotFound)
+			return
+		}
+		writeCodexJSON(w, track)
+	})
 	mux.HandleFunc("GET /api/codex/decks/{id}", func(w http.ResponseWriter, r *http.Request) {
 		corpus, ok := lookup(w, r)
 		if !ok {
