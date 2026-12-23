@@ -74,6 +74,8 @@ import { useElementSize } from '@/lib/use-element-size'
 import { isPickModifier } from '@/lib/map-gestures'
 import { armyIconAt, supplyAnchors } from '@/lib/supply-layers'
 import { SupplyGridLayer } from '@/components/MapSupplyGridLayer'
+import { NeighborOrdersLayer } from '@/components/MapNeighborOrdersLayer'
+import { ordersTowardsNeighbors } from '@/lib/borders'
 import { SupplyLinesLayer } from '@/components/MapSupplyLinesLayer'
 import { useMapGestures } from '@/lib/use-map-gestures'
 import { useRegionEffectIcons } from '@/lib/use-region-effect-icons'
@@ -548,6 +550,15 @@ export function MapViewer({
         ).filter((edge) => !solid.has(edge.key)),
       }
     }, [selectedSupply, map.territories])
+  // The orders the army of the selected territory can send to each neighbour.
+  const selectedOrigin = selectedId ? centers.get(selectedId) : undefined
+  const selectedMapTerritory = selectedTerritoryState?.army
+    ? map.territories.find((territory) => territory.id === selectedId)
+    : undefined
+  const neighborOrders = useMemo(
+    () => (selectedMapTerritory ? ordersTowardsNeighbors(selectedMapTerritory) : null),
+    [selectedMapTerritory],
+  )
   const supplyColor = playerColors.get(selectedSupply?.armyOwner ?? '') ?? PLAYER_RED
   const supplyPathPoints = (selectedSupply?.path ?? []).flatMap((territoryID) => {
     const territory = map.territories.find((candidate) => candidate.id === territoryID)
@@ -1054,6 +1065,15 @@ export function MapViewer({
                 annotationScale={annotationScale}
                 intentionsColor={intentionsColor}
                 borderLinks={borderLinkList}
+              />
+            )}
+
+            {neighborOrders && selectedOrigin && !inWinter && (
+              <NeighborOrdersLayer
+                origin={selectedOrigin}
+                centers={centers}
+                orders={neighborOrders}
+                annotationScale={annotationScale}
               />
             )}
 
