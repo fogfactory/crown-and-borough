@@ -1,0 +1,71 @@
+// Types and requests of the learning codex (GET /api/codex/..., public).
+
+export interface CodexCheck {
+  question: string
+  options: string[]
+  answer: number
+  explain: string
+}
+
+export interface CodexSlide {
+  id: string
+  title: string
+  kind: string
+  cites: string[]
+  concepts: string[]
+  check?: CodexCheck | null
+  body: string
+}
+
+export interface CodexDeck {
+  id: string
+  title: string
+  summary: string
+  minutes: number
+  slides: CodexSlide[]
+}
+
+export interface CodexJourney {
+  id: string
+  title: string
+  goal: string
+  done_when: string
+  deck_list: CodexDeck[]
+}
+
+export interface CodexConcept {
+  id: string
+  name: string
+  definition: string
+  aliases: string[] | null
+}
+
+async function codexRequest<T>(path: string, language: string, signal?: AbortSignal): Promise<T> {
+  const separator = path.includes('?') ? '&' : '?'
+  const response = await fetch(`/api/codex/${path}${separator}lang=${language}`, { signal })
+  if (!response.ok) {
+    throw new Error(String(response.status))
+  }
+  return (await response.json()) as T
+}
+
+/** Loads every journey with its decks. */
+export async function loadCodexJourneys(
+  language: string,
+  signal?: AbortSignal,
+): Promise<CodexJourney[]> {
+  const summaries = await codexRequest<{ id: string }[]>('journeys', language, signal)
+  return Promise.all(
+    summaries.map((journey) =>
+      codexRequest<CodexJourney>(`journeys/${encodeURIComponent(journey.id)}`, language, signal),
+    ),
+  )
+}
+
+export function loadCodexConcept(
+  id: string,
+  language: string,
+  signal?: AbortSignal,
+): Promise<CodexConcept> {
+  return codexRequest<CodexConcept>(`concepts/${encodeURIComponent(id)}`, language, signal)
+}
