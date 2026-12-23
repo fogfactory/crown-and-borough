@@ -247,6 +247,8 @@ vous avez pris part.
 
 ## 2. Commander : nobles et chaînes
 
+<a id="rules-chain"></a>
+
 ### La chaîne d'ordres
 
 Chaque saison d'action (printemps, été, automne), chaque noble libre ou otage
@@ -296,13 +298,15 @@ BOI A ATL     # puis attaque ATL
 Si l'attaque échoue au printemps puis à l'été, elle est retentée ; elle
 réussit à l'automne, et `BOI A ATL` est joué au printemps suivant.
 
+<a id="rules-orders-table"></a>
+
 ### Les ordres
 
 | Ordre | Effet | Fin de la boucle `(…)` |
 |---|---|---|
 | `XXX A YYY`<br>`XXX A YYY n` | **Attaque.** Entre sur `YYY`, de l'autre côté d'une [frontière simple](#rules-borders), en combattant si besoin. Une armée qui attaque ne reçoit aucun soutien défensif, même si son attaque échoue. Avec un noble libre à la tête de l'armée, `n` troupes peuvent être [sacrifiées](#rules-sacrifice) pour renforcer l'attaque. | À la première réussite. |
-| `XXX S YYY` | **Soutien défensif.** Renforce l'armée qui reste sur `YYY`, à condition qu'elle n'attaque pas, quel que soit son joueur. Annulé si `XXX` subit une attaque (même ratée), est délogée ou affamée. | Quand l'armée soutenue quitte `YYY` (déplacée ou délogée). Un soutien annulé ne met pas fin à la boucle : il est retenté la saison suivante. |
-| `XXX S YYY - ZZZ` | **Soutien offensif.** Renforce l'attaque de `YYY` vers `ZZZ`, quel que soit son joueur. `XXX` doit être adjacente à `ZZZ`. Annulé si `XXX` subit une attaque (sauf depuis `ZZZ`), est délogée ou affamée. | Quand l'attaque soutenue réussit, ou qu'il n'y a plus d'armée sur `YYY`. Un soutien annulé est retenté la saison suivante. |
+| <a id="rules-support"></a>`XXX S YYY` | **Soutien défensif.** Renforce l'armée qui reste sur `YYY`, à condition qu'elle n'attaque pas, quel que soit son joueur. <a id="rules-support-cut"></a>Annulé si `XXX` subit une attaque d'un autre joueur (même ratée, sauf depuis `YYY`), est délogée ou affamée. | Quand l'armée soutenue quitte `YYY` (déplacée ou délogée). Un soutien annulé ne met pas fin à la boucle : il est retenté la saison suivante. |
+| `XXX S YYY - ZZZ` | **Soutien offensif.** Renforce l'attaque de `YYY` vers `ZZZ`, quel que soit son joueur. `XXX` doit être adjacente à `ZZZ`. Annulé si `XXX` subit une attaque d'un autre joueur (sauf depuis `ZZZ`), est délogée ou affamée. | Quand l'attaque soutenue réussit, ou qu'il n'y a plus d'armée sur `YYY`. Un soutien annulé est retenté la saison suivante. |
 | `XXX M DEST1 DEST2 …` | **Manœuvre.** Déplace pacifiquement l'armée, la répartit entre des destinations (`TER/N` : N troupes, `TER+` : toutes les troupes restantes, `TER` : une troupe) ou la garde sur place, sans combattre, par une frontière simple, un marais ou un lac. Les groupes partent en fin de tour ; la chaîne suit celui de la dernière destination ([détail en annexe C](#rules-maneuver)). | Quand tous ses groupes sont livrés. |
 | `P XXX` | **Pillage.** Dégrade l'infrastructure de la case et rapporte {{pillage_bonus}} R. Sans infrastructure pillable, l'ordre est invalide. | Quand la case n'a plus d'infrastructure pillable. |
 | `XXX T YYY N` | **Transfert.** Envoie `N` R pris sur le stock de la case de l'armée vers un château ou un village actif, un dépôt de vivres, ou une armée d'un autre propriétaire, à {{supply_range}} cases ou moins de la [grille de ravitaillement](#rules-supply-network) de l'émetteur. Exécuté après les combats et les manœuvres ; l'armée ne fait rien d'autre ce tour-là ([détail en annexe C](#rules-edge-cases)). | Quand le stock ne suffit plus (il envoie alors ce qui reste). |
@@ -372,6 +376,8 @@ décide ce qui la traverse :
 Dans la suite, « voisin » désigne un territoire joint par le soutien (frontière
 simple ou marais) ; l'attaque et la manœuvre précisent leur propre voisinage.
 
+<a id="rules-army-strength"></a>
+
 ### Qui l'emporte
 
 La **force** d'une armée, en attaque comme en défense, est la somme de :
@@ -384,7 +390,7 @@ La **force** d'une armée, en attaque comme en défense, est la somme de :
   village fortifié actif, **+{{city_defense_bonus}}** avec une cité (le
   château d'une capitale de fief).
 
-La plus forte l'emporte si elle est seule en tête. En cas d'égalité, **avantage
+<a id="rules-stalemate"></a>La plus forte l'emporte si elle est seule en tête. En cas d'égalité, **avantage
 à la défense** : l'armée attaquante reste sur place. L'armée vaincue est
 **délogée** : elle bat en retraite (voir ci-dessous) et l'attaquante entre sur
 sa case.
@@ -400,7 +406,7 @@ sa case.
 
 
 - Plusieurs attaques à égalité sur une même case : aucune n'y entre.
-- Deux armées qui s'attaquent mutuellement : la plus forte déloge l'autre.
+- <a id="rules-head-on"></a>Deux armées qui s'attaquent mutuellement : la plus forte déloge l'autre.
 - Des attaques en cercle (A→B, B→C, C→A) réussissent toutes si rien ne s'y
   oppose.
 - Attaquer sa propre armée est un combat comme un autre.
@@ -1733,7 +1739,7 @@ Exemples :
 | `BRI M ATL/2 BRI+` | Idem, et la chaîne reste avec le reste. |
 | `BRI M ATL/2*HUG NOR+` | HUG part avec les deux troupes d'ATL ; le reste, avec la chaîne, va à NOR. |
 
-- *Force pendant le tour.* L'ordre est planifié au début du tour : les
+- <a id="rules-maneuver-combat"></a>*Force pendant le tour.* L'ordre est planifié au début du tour : les
   troupes qui restent forment la force de l'armée pour tout le tour
   (défense, soutiens défensifs reçus, bonus de commandement de `+1` seulement
   si un noble reste). Les troupes qui partent n'ont aucun effet sur le
@@ -1790,7 +1796,7 @@ Exemples :
 ### Combat
 
 - Une attaque sur une case tenue par une armée du même joueur est un combat comme un autre.
-- Une attaque repoussée bloque encore sa destination, sauf si elle a perdu un
+- <a id="rules-failed-attack"></a>Une attaque repoussée bloque encore sa destination, sauf si elle a perdu un
   face-à-face.
 - Un château en ruine n'apporte aucune défense, même comme capitale de fief.
 - **Sacrifice.** Une mise supérieure à la taille de l'armée est ramenée à cette
@@ -1964,12 +1970,13 @@ FOU S ROS - ATL  # soutient l'attaque ROS -> ATL
 **Ce que Brune écrit.** Rien : son armée est Sans Ordre, mais elle se défend
 normalement.
 
-**La résolution.** L'attaque pèse 2 + 1 de soutien = 3, contre 2 en défense.
-Les bonus de noble s'appliquent des deux côtés et ne changent rien. Hugues
+**La résolution.** L'attaque pèse 2 troupes + 1 de noble = 3, plus 1 pour le soutien de FOU
+(le noble d'une armée soutenante n'ajoute rien), soit 4, contre 2 + 1 = 3 en
+défense. Hugues
 entre dans ATL. L'armée de Brune recule vers NOR, case vide et non attaquée,
 et MIA la suit.
 
-**Le rapport.** Brune, qui a combattu, voit le détail : 3 contre 2, avec le
+**Le rapport.** Brune, qui a combattu, voit le détail : 4 contre 3, avec le
 soutien de FOU. Un joueur extérieur voit seulement qu'ATL a changé de mains.
 
 ---

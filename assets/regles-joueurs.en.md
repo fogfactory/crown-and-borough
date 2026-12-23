@@ -235,6 +235,8 @@ in.
 
 ## 2. Commanding: nobles and chains
 
+<a id="rules-chain"></a>
+
 ### The order chain
 
 Each action season (spring, summer, autumn), each free or hostage noble can
@@ -283,13 +285,15 @@ BOI A ATL     # then attacks ATL
 If the attack fails in spring and again in summer, it is retried; it succeeds
 in autumn, and `BOI A ATL` is played the following spring.
 
+<a id="rules-orders-table"></a>
+
 ### The orders
 
 | Order | Effect | Loop `(…)` ends |
 |---|---|---|
 | `XXX A YYY`<br>`XXX A YYY n` | **Attack.** Enters `YYY`, across a [plain border](#rules-borders), fighting if needed. An army that attacks receives no defensive support, even if its attack fails. With a free noble leading the army, `n` troops can be [sacrificed](#rules-sacrifice) to strengthen the attack. | At the first success. |
-| `XXX S YYY` | **Defensive support.** Strengthens the army that stays on `YYY`, provided it does not attack, whoever owns it. Cancelled if `XXX` is attacked (even if the attack fails), dislodged or starving. | When the supported army leaves `YYY` (moved or dislodged). A cancelled support does not end the loop: it is retried the next season. |
-| `XXX S YYY - ZZZ` | **Offensive support.** Strengthens the attack from `YYY` to `ZZZ`, whoever owns it. `XXX` must be adjacent to `ZZZ`. Cancelled if `XXX` is attacked (unless from `ZZZ`), dislodged or starving. | When the supported attack succeeds, or there is no longer an army on `YYY`. A cancelled support is retried the next season. |
+| <a id="rules-support"></a>`XXX S YYY` | **Defensive support.** Strengthens the army that stays on `YYY`, provided it does not attack, whoever owns it. <a id="rules-support-cut"></a>Cancelled if `XXX` is attacked by another player (even if the attack fails, unless from `YYY`), dislodged or starving. | When the supported army leaves `YYY` (moved or dislodged). A cancelled support does not end the loop: it is retried the next season. |
+| `XXX S YYY - ZZZ` | **Offensive support.** Strengthens the attack from `YYY` to `ZZZ`, whoever owns it. `XXX` must be adjacent to `ZZZ`. Cancelled if `XXX` is attacked by another player (unless from `ZZZ`), dislodged or starving. | When the supported attack succeeds, or there is no longer an army on `YYY`. A cancelled support is retried the next season. |
 | `XXX M DEST1 DEST2 …` | **Maneuver.** Moves the army peacefully, splits it among destinations (`TER/N`: N troops, `TER+`: all remaining troops, `TER`: one troop) or keeps it in place, without fighting, across a plain border, a marsh or a lake. Groups leave at the end of the turn; the chain follows the group of the last destination ([details in appendix C](#rules-maneuver)). | When all its groups are delivered. |
 | `P XXX` | **Pillage.** Degrades the territory's infrastructure and yields {{pillage_bonus}} R. With no infrastructure to pillage, the order is invalid. | When the territory has no infrastructure left to pillage. |
 | `XXX T YYY N` | **Transfer.** Sends `N` R taken from the stock of the army's territory to an active castle or village, a supply depot, or an army of another owner, within {{supply_range}} territories of the sender's [supply grid](#rules-supply-network). Runs after combats and maneuvers; the army does nothing else that turn ([details in appendix C](#rules-edge-cases)). | When the stock is no longer enough (it then sends what is left). |
@@ -348,6 +352,8 @@ what crosses it:
 Below, "neighbor" means a territory reached by support (a plain border or a
 marsh); the attack and the maneuver state their own neighborhood.
 
+<a id="rules-army-strength"></a>
+
 ### Who wins
 
 The **strength** of an army, attacking or defending, is the sum of:
@@ -360,7 +366,7 @@ The **strength** of an army, attacking or defending, is the sum of:
   fortified village, **+{{city_defense_bonus}}** with a city (the castle of a
   fief capital).
 
-The strongest wins if it is alone at the top. In a tie, **the defense has the
+<a id="rules-stalemate"></a>The strongest wins if it is alone at the top. In a tie, **the defense has the
 edge**: the attacking army stays where it is. The beaten army is
 **dislodged**: it retreats (see below) and the attacker enters its territory.
 
@@ -382,7 +388,7 @@ edge**: the attacking army stays where it is. The beaten army is
 > Terrepierre, the armies stay where they are.
 
 - Several attacks tied on the same territory: none of them gets in.
-- Two armies attacking each other: the stronger dislodges the other.
+- <a id="rules-head-on"></a>Two armies attacking each other: the stronger dislodges the other.
 - Attacks in a circle (A→B, B→C, C→A) all succeed if nothing stands in the
   way.
 - Attacking your own army is a combat like any other. Two of your armies
@@ -1674,7 +1680,7 @@ repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
 | `BRI M ATL/2 BRI+` | Same, and the chain stays with the rest. |
 | `BRI M ATL/2*HUG NOR+` | HUG leaves with the two troops sent to ATL; the rest, with the chain, goes to NOR. |
 
-- *Strength during the turn.* The order is planned at the start of the turn:
+- <a id="rules-maneuver-combat"></a>*Strength during the turn.* The order is planned at the start of the turn:
   the troops that stay make up the army's strength for the whole turn
   (defense, defensive supports received, the `+1` command bonus only if a
   noble stays). Departing troops have no effect on combat. An army that
@@ -1729,7 +1735,7 @@ repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
 ### Combat
 
 - An attack on a territory held by your army is a combat like any other.
-- A repelled attack still blocks its destination, unless it lost a
+- <a id="rules-failed-attack"></a>A repelled attack still blocks its destination, unless it lost a
   head-to-head.
 - A ruined castle gives no defense, even as a fief capital.
 - **Sacrifice.** A stake larger than the size of the army is cut to that size,
@@ -1899,12 +1905,13 @@ FOU S ROS - ATL  # support the attack ROS -> ATL
 **What Brune writes.** Nothing: her army has No Orders, but it defends
 normally.
 
-**The resolution.** The attack weighs 2 + 1 of support = 3, against 2 in
-defense. The noble bonuses apply on both sides and change nothing. Hugues
+**The resolution.** The attack weighs 2 troops + 1 noble = 3, plus 1 for FOU's support
+(a supporting army's noble adds nothing), for 4, against 2 + 1 = 3 in
+defense. Hugues
 enters ATL. Brune's army falls back to NOR, an empty territory that was not
 attacked, and MIA follows it.
 
-**The report.** Brune, who fought, sees the details: 3 against 2, with FOU's
+**The report.** Brune, who fought, sees the details: 4 against 3, with FOU's
 support. An outside player only sees that ATL changed hands.
 
 ---
