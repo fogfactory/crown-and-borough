@@ -161,16 +161,22 @@ export function TroopCapCard({
                       size: army.size,
                     })}
                     {' · '}
-                    {t(army.led ? 'troopCap.led' : 'troopCap.notLed')}
-                    {' · '}
-                    {t('troopCap.distances')}{' '}
-                    <span data-troop-cap-distances>
-                      {t('troopCap.grid')} <Distance steps={army.grid} />
-                      {' / '}
-                      {t('troopCap.fief')} <Distance steps={army.fief} />
-                      {' / '}
-                      {t('troopCap.house')} <Distance steps={army.house} />
-                    </span>
+                    {army.born ? (
+                      t('troopCap.born')
+                    ) : (
+                      <>
+                        {t(army.led ? 'troopCap.led' : 'troopCap.notLed')}
+                        {' · '}
+                        {t('troopCap.distances')}{' '}
+                        <span data-troop-cap-distances>
+                          {t('troopCap.grid')} <Distance steps={army.grid} />
+                          {' / '}
+                          {t('troopCap.fief')} <Distance steps={army.fief} />
+                          {' / '}
+                          {t('troopCap.house')} <Distance steps={army.house} />
+                        </span>
+                      </>
+                    )}
                   </li>
                 )
               })}

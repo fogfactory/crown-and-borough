@@ -806,6 +806,7 @@ const englishMessages = {
   'troopCap.armyPartial': '{marked} of {size} troops',
   'troopCap.led': 'led by a noble (last resort, keeps one troop)',
   'troopCap.notLed': 'no noble',
+  'troopCap.born': 'raised during winter, at the end of the list',
   'troopCap.distances': 'distance to the grid / the fief capital / the house capital:',
   'troopCap.grid': 'grid',
   'troopCap.fief': 'fief',
@@ -3530,6 +3531,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'troopCap.armyPartial': '{marked} troupes sur {size}',
   'troopCap.led': 'commandée par un noble (dernier recours, garde une troupe)',
   'troopCap.notLed': 'sans noble',
+  'troopCap.born': 'levée pendant l’hiver, en fin de liste',
   'troopCap.distances':
     'distance à la grille / à la capitale du fief / à la capitale de la maison :',
   'troopCap.grid': 'grille',

@@ -359,18 +359,22 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 		Vanish:    vanish,
 		Marked:    marked,
 		Breakdown: TroopCapBreakdownOf(resolution.State, balance.TroopCap, playerID),
+		Armies:    []TroopCapMarkedArmy{},
 	}
 	outcomes := firstOutcomes(events)
 	cost.Conserved = playerStock(resolution.State, playerID)
 	cost.Stocks = winterStockOutcomes(game, resolution.WinterTrace, playerID)
 	cost.Divisor = balance.WinterStockDivisor
 	startCtx := newResolutionContext(cloneGameState(game), balance)
+	if vanish > 0 {
+		// Ranking the armies walks the supply graph: only when troops vanish.
+		preview.TroopCap.Armies = troopCapMarkedArmies(startCtx, playerID, events)
+	}
 	gridEntry := startCtx.winterGridEntryOf(playerID)
 	// carried is, per grid of the player, what the lines of the sheet spend or
 	// give from its stocks.
 	carried := make([]WinterGridCost, len(gridEntry.grids))
 	gridOfRoot := gridIndexByRoot(gridEntry)
-	preview.TroopCap.Armies = troopCapMarkedArmies(startCtx, playerID, events)
 	for index := range preview.Winter {
 		entry := &preview.Winter[index]
 		if entry.Play != nil {

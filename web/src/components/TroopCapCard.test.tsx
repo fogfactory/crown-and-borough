@@ -83,6 +83,24 @@ describe('TroopCapCard', () => {
     )
   })
 
+  it('flags an army raised during winter instead of ranking it', () => {
+    renderCard([
+      {
+        territory: 'EEE',
+        marked: 1,
+        size: 1,
+        born: true,
+        grid: null,
+        fief: null,
+        house: null,
+      },
+    ])
+    const row = document.querySelector('[data-troop-cap-army="EEE"]')
+    expect(row?.textContent).toContain('levée pendant l’hiver')
+    expect(row?.textContent).not.toContain('sans noble')
+    expect(row?.querySelector('[data-troop-cap-distances]')).toBeNull()
+  })
+
   it('says so when nothing exceeds the cap', () => {
     renderCard([])
     expect(document.querySelector('[data-troop-cap-empty]')?.textContent).toContain(

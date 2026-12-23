@@ -1583,6 +1583,8 @@ export interface TroopCapMarkedArmy {
   led?: boolean
   /** Troops of the army stay. */
   partial?: boolean
+  /** Raised during winter: ranked after the frozen list, with no distances. */
+  born?: boolean
   grid: number | null
   fief: number | null
   house: number | null

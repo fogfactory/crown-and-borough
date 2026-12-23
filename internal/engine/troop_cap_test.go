@@ -351,3 +351,14 @@ func TestMarkedArmiesFollowTheFrozenOrderWithTheirRanking(t *testing.T) {
 		t.Fatalf("second = %+v, want one step from the capital of its fief", second)
 	}
 }
+
+func TestMarkedArmiesFlagAnArmyRaisedDuringWinter(t *testing.T) {
+	state := troopCapState(t)
+	balance := troopCapBalance()
+	start := newResolutionContext(cloneGameState(state), balance)
+	events := []Event{{Type: EventTypeTroopsDisbanded, OwnerID: "P1", ArmyID: "RAISED", TerritoryID: "EEE", Troops: 1, SizeBefore: 1, SizeAfter: 0}}
+	armies := troopCapMarkedArmies(start, "P1", events)
+	if len(armies) != 1 || !armies[0].Born || armies[0].Led {
+		t.Fatalf("armies = %+v, want one army flagged as raised during winter", armies)
+	}
+}

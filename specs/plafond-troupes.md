@@ -163,7 +163,8 @@ Une armée sans noble dont toutes les troupes disparaissent est supprimée.
     figée à l'ouverture de l'hiver : territoire, troupes marquées sur la taille
     de l'armée, commandée par un noble ou non, distances à la grille, à la
     capitale du fief et à la capitale de la maison (`∞` quand rien n'atteint
-    l'armée), armée marquée en partie ; un état vide explicite quand aucune
+    l'armée), armée marquée en partie ; une armée levée pendant l'hiver (absente de la liste figée,
+    classée en dernier) est signalée comme telle, sans distances ; un état vide explicite quand aucune
     troupe ne dépasse ; survoler une armée l'éclaire sur la carte ;
   - un rappel de la liste figée et des leviers (`D T`, fondation ou annexion,
     rang, carte de noble, dignité).

@@ -523,9 +523,12 @@ type TroopCapMarkedArmy struct {
 	Led bool `json:"led,omitempty"`
 	// Partial is true when troops of the army stay.
 	Partial bool `json:"partial,omitempty"`
-	Grid    *int `json:"grid"`
-	Fief    *int `json:"fief"`
-	House   *int `json:"house"`
+	// Born is true for an army raised during winter: the list frozen at its
+	// opening does not rank it, so it comes last and has no distances.
+	Born  bool `json:"born,omitempty"`
+	Grid  *int `json:"grid"`
+	Fief  *int `json:"fief"`
+	House *int `json:"house"`
 }
 
 // troopCapMarkedArmies describes the troops the disband events of a house take,
@@ -550,6 +553,8 @@ func troopCapMarkedArmies(start *resolutionContext, playerID models.PlayerID, ev
 		entry := TroopCapMarkedArmy{Territory: event.TerritoryID, Marked: event.Troops, Size: event.SizeBefore, Partial: event.SizeAfter > 0}
 		if rank, ok := ranks[event.ArmyID]; ok {
 			entry.Led, entry.Grid, entry.Fief, entry.House = rank.led, distance(rank.grid), distance(rank.fief), distance(rank.house)
+		} else {
+			entry.Born = true
 		}
 		armies = append(armies, entry)
 	}
