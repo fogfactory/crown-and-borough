@@ -5,82 +5,64 @@ title: "Winning: titles and influence"
 summary: What earns points, what does not, and how a game ends.
 journey: first-turn
 position: 1
-minutes: 5
+minutes: 3
 prerequisites: []
-concepts: [influence, fief, house]
+concepts: [influence, fief, house, head-alliance]
 ---
 kind: slide
 id: win-with-titles
 title: You win with titles
 cites: [rules-essentials, rules-victory]
 concepts: [influence, fief]
+image: "/rules/{lang}/overview.webp"
+image_alt: The map and the command post in spring
 ---
 
-In Crown & Borough, armies and territories do not win the game: **titles** do.
+Armies do not win the game: **titles** do.
 
-- Every **fief** you lead is worth **1 influence point**, whatever its rank.
-- The **crown** is worth 1 point.
-- The **papacy** is worth 1 point.
+- Every **fief** you lead is worth **1 influence point**.
+- The **crown** is worth 1 point, and so is the **papacy**.
 
-Territories, armies and gold earn nothing by themselves. They are there to
-**found** fiefs and **hold** them.
-
-> **Remember.** When you hesitate between two plans, ask which one brings you
-> closer to one more title.
+Territories, armies and gold are there to **found** fiefs and **hold** them.
 
 ---
 kind: slide
 id: what-counts
 title: What earns points and what does not
 cites: [rules-victory]
-concepts: [influence]
+concepts: [influence, influence-marriage, hostage]
+image: "/codex/{lang}/what-counts.svg"
+image_alt: A fief, the crown and the papacy earn a point; armies, gold and territories earn none
 check:
-  question: "Your house holds the largest army on the map and a lot of gold. Does that earn influence points?"
+  question: "Your house holds the largest army on the map and a lot of gold. Does that earn points?"
   options:
     - "Yes, one point per army."
-    - "No: neither armies nor gold earn points."
     - "Only the gold."
-  answer: 1
-  explain: "Only titles count, with influence marriages, hostages and the head alliance. Armies, gold, territories, dignities, bishoprics and cardinalates earn nothing."
+    - "No: only titles count."
+  answer: 2
+  explain: "Armies, gold, territories, dignities, bishoprics and cardinalates earn nothing. Only titles count, with influence marriages, hostages and the head alliance."
 ---
 
-Your influence score adds up:
-
-- your **titles**: fiefs (vacant ones included), the crown, the papacy;
-- your **influence marriages**: the titles of the spouse of each house allied
-  by a secondary marriage;
-- your **hostages**: the titles of the nobles you hold hostage, as long as
-  they are not in the dungeon;
-- the influence of your **head ally**, if you have one.
-
-**Nothing** is earned by dignities, bishoprics, cardinalates, territories,
-armies or resources.
-
-Marriages, hostages and the head alliance have their own decks. For now,
-remember that **everything goes through titles**.
+Your influence score counts your **titles**. Three other sources are added to
+it, covered later: **influence marriages**, **hostages** and the **head
+alliance**.
 
 ---
 kind: slide
 id: objective-and-end
 title: The goal and the end of the game
 cites: [rules-victory]
-concepts: [influence]
+concepts: [influence, head-alliance]
+image: "/rules/{lang}/scores.webp"
+image_alt: The scores panel and everyone's goal
 ---
 
-The influence goal **depends on the number of players** and is shown in the
-scores panel. There are two:
+The goal depends on the **number of players** and is shown in the scores
+panel: a **solo** goal, and a higher one for a **head alliance** (two houses
+united by a head marriage, who win together).
 
-- a **solo** goal, for a player without a head alliance;
-- an **alliance** goal, higher, for a couple allied by a head marriage.
-
-The game stops after the turn in which:
-
-1. a player without a head alliance reaches the solo goal;
-2. or an allied couple reaches the alliance goal together;
-3. or only one player is left in the running;
-4. or the last year has been played: the best score wins.
-
-The winner, or the winning couple, gets a **major victory**.
+The game ends when a player or an alliance reaches it, when only one player is
+left, or on the last year: the best score wins.
 
 ---
 kind: slide
@@ -88,38 +70,15 @@ id: your-house
 title: Your house at the start
 cites: [rules-houses]
 concepts: [house, noble, army]
+image: "/rules/{lang}/houses.webp"
+image_alt: Fiefs and occupations of four houses
 ---
 
-You lead a **house**: a color, a coat of arms, a family name.
+You lead a **house**. At the start:
 
-It starts with:
-
-- a **capital**: a castle on a non-mountain territory, with
-  {{starting_resources}} R of stock and an army of {{starting_troops}} troops;
+- a **capital**: a castle, {{starting_resources}} R of stock and an army of
+  {{starting_troops}} troops;
 - {{starting_nobles}} free **nobles**, who give the orders;
-- {{starting_outposts}} one-troop **outposts** on neighboring territories.
+- {{starting_outposts}} one-troop **outposts**.
 
-A house is **eliminated** when it has no fief, no capital and no army left.
-
----
-kind: slide
-id: the-levers
-title: What helps you win
-cites: [rules-essentials]
-concepts: [noble, army]
----
-
-Titles are won with four levers, covered in the following journeys:
-
-- **Commanding**: each noble sends orders to one army per season. More
-  nobles, more options.
-- **Fighting and holding**: taking squares, defending them, cutting enemy
-  supports.
-- **Feeding your armies**: the food cost doubles with each extra troop. The
-  number of troops a house can maintain is also capped: strength alone is not
-  enough.
-- **Negotiating**: promises, threats and alliances happen in the game chat.
-  Diplomacy is not optional.
-
-**Winter** is the management season: you build, found fiefs, marry your nobles
-and elect bishops, pope and king.
+With no fief, capital or army left, a house is **eliminated**.

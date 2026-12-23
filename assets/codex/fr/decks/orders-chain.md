@@ -5,7 +5,7 @@ title: Nobles et chaînes d'ordres
 summary: Comment un noble commande une armée avec une feuille d'ordres écrite à l'avance.
 journey: first-turn
 position: 3
-minutes: 6
+minutes: 4
 prerequisites: [seasons-and-sealing]
 concepts: [chain, noble, loop]
 ---
@@ -14,17 +14,15 @@ id: one-noble-one-army
 title: Un noble, une armée, une chaîne
 cites: [rules-chain]
 concepts: [chain, noble]
+image: "/rules/{lang}/chain.webp"
+image_alt: Deux chaînes en saisie et leurs tracés sur la carte
 ---
 
-Chaque saison d'action, chaque noble libre (ou otage) peut envoyer des ordres à
-**une armée** de ton joueur, **même éloignée**.
+Chaque saison d'action, un noble envoie une **chaîne d'ordres** à **une armée**,
+même éloignée : une ligne par ordre, `POSITION SYMBOLE [cibles]`. L'interface
+ajoute son nom.
 
-Ces ordres forment une **chaîne**, ou feuille d'ordres, écrite à l'avance :
-une ligne par ordre, sous la forme `POSITION SYMBOLE [cibles]`, c'est-à-dire :
-où est l'armée, ce qu'elle fait, vers où. L'interface ajoute le nom du noble en
-tête.
-
-Plus tu as de nobles, plus tu peux commander d'armées dans la même saison.
+Plus de nobles, plus d'armées commandées.
 
 ---
 kind: slide
@@ -32,6 +30,8 @@ id: one-line-per-season
 title: Une ligne par saison
 cites: [rules-chain]
 concepts: [chain]
+image: /codex/one-line-per-season.svg
+image_alt: Rosemont vers Boisrond à la saison 1, puis Boisrond vers Beaufort à la saison 2
 check:
   question: "Ta chaîne contient trois lignes. Combien de lignes l'armée exécute-t-elle ce printemps ?"
   options:
@@ -39,24 +39,17 @@ check:
     - "Une seule : la première."
     - "Aucune, il faut attendre l'été."
   answer: 1
-  explain: "Une armée applique une ligne par saison d'action, dans l'ordre. Les suivantes seront exécutées aux saisons suivantes."
+  explain: "Une armée applique une ligne par saison d'action, dans l'ordre. Les suivantes sont jouées aux saisons suivantes."
 ---
 
-L'armée applique **une ligne par saison**, dans l'ordre. Chaque ligne part de
-la position où l'armée doit se trouver à ce moment-là.
-
 ```text
-HUG
 ROS A BOI
-BOI A ATL
-P ATL
+BOI A BEA
+P BEA
 ```
 
-| Saison | Si tout se passe bien | Si quelque chose échoue |
-|---|---|---|
-| Printemps | `ROS A BOI` : l'armée entre en BOI | l'attaque échoue ou l'armée est délogée : elle n'est pas en BOI |
-| Été | `BOI A ATL` : elle entre en ATL | ligne invalide, la chaîne est abandonnée |
-| Automne | `P ATL` : elle pille ATL | l'armée reste sur place, sans ordre |
+Printemps : Rosemont (ROS) vers Boisrond (BOI). Été : vers Beaufort (BEA).
+Automne : pillage.
 
 ---
 kind: slide
@@ -66,19 +59,10 @@ cites: [rules-chain, rules-sealing]
 concepts: [chain]
 ---
 
-Dès qu'une ligne devient **invalide** (l'armée n'est pas à la position
-attendue), la chaîne est **abandonnée** et l'armée reste sur place, « Sans
-Ordre ». Une armée Sans Ordre se défend normalement.
+Si une ligne est impossible (l'armée n'est pas où elle devrait être), la chaîne
+est **abandonnée** : l'armée reste sur place, « Sans Ordre », et se défend.
 
-Deux cas à bien distinguer :
-
-- **une erreur dans ce que tu écris** (syntaxe, case non adjacente…) est
-  détectée au moment de **sceller** : tes ordres sont refusés en entier, avec la
-  ligne à corriger ;
-- **une ligne impossible à exécuter** parce que la situation a changé
-  (l'armée a été repoussée) abandonne la chaîne **pendant la résolution**.
-
-Quand ta chaîne casse, renvoie de nouveaux ordres à l'armée la saison suivante.
+Une **erreur d'écriture** est repérée plus tôt, au moment de sceller.
 
 ---
 kind: slide
@@ -88,22 +72,16 @@ cites: [rules-loops]
 concepts: [loop]
 ---
 
-Une ligne entre **parenthèses**, `(…)`, est **retentée chaque saison** au lieu
-de casser la chaîne, jusqu'à ce que la boucle prenne fin. La chaîne passe alors
-à la ligne suivante.
+Une ligne entre **parenthèses** est retentée chaque saison, puis la chaîne passe
+à la suite.
 
 ```text
-HUG
 (ROS A BOI)
-BOI A ATL
+BOI A BEA
 ```
 
-Si l'attaque échoue au printemps puis à l'été, elle est retentée. Elle réussit
-à l'automne, et `BOI A ATL` est joué au printemps suivant.
-
-La fin de la boucle dépend de l'ordre : l'attaque se termine à sa première
-réussite, un soutien quand l'armée soutenue quitte sa case, une manœuvre quand
-tous ses groupes sont livrés.
+Boisrond est retenté tant que l'attaque échoue ; la suite est jouée la saison
+d'après.
 
 ---
 kind: slide
@@ -115,17 +93,13 @@ check:
   question: "Deux de tes nobles envoient chacun une chaîne à la même armée la même saison. Que se passe-t-il ?"
   options:
     - "La dernière écrite remplace l'autre."
-    - "Les deux sont refusées et l'armée garde son ancienne chaîne."
     - "L'armée exécute les deux, l'une après l'autre."
-  answer: 1
+    - "Les deux sont refusées et l'armée garde son ancienne chaîne."
+  answer: 2
   explain: "Chaque noble n'émet qu'une chaîne par saison, et deux chaînes visant la même armée la même saison sont toutes deux refusées."
 ---
 
-Une nouvelle chaîne reçue par une armée **remplace aussitôt** la précédente.
+Une nouvelle chaîne **remplace aussitôt** l'ancienne.
 
-Chaque noble n'émet qu'**une** chaîne par saison. Si **deux** chaînes visent la
-même armée la même saison, les deux sont **refusées** et l'armée garde son
-ancienne chaîne.
-
-> **À retenir.** Avant de changer le cap d'une armée, vérifie qu'aucun autre de
-> tes nobles ne lui écrit déjà.
+Si **deux** chaînes visent la même armée la même saison, **les deux sont
+refusées**.

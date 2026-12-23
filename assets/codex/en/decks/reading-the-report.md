@@ -5,7 +5,7 @@ title: Reading the turn report
 summary: What you learn after a resolution, and what the others see.
 journey: first-turn
 position: 5
-minutes: 4
+minutes: 3
 prerequisites: [move-and-take]
 concepts: [report]
 ---
@@ -16,17 +16,13 @@ cites: [rules-seasons]
 concepts: [report]
 ---
 
-Once the season is resolved, the **turn report** is available at the start of
-the next season. It is your starting point for writing the next orders.
+The **turn report** is available at the start of the next season. Look for:
 
-When you open it, look first for:
+1. what **changed hands**;
+2. **your combats**, with their detail;
+3. the **errors**: discarded orders, dropped chains.
 
-1. **what changed hands**: squares taken, lost, held;
-2. **the combats you took part in**, with their detail;
-3. **the errors**: discarded orders, dropped chains.
-
-Income and supply of the season are computed on the final positions: check
-that your armies are still fed before writing what comes next.
+Also check that your armies are still fed.
 
 ---
 kind: slide
@@ -34,34 +30,29 @@ id: what-others-see
 title: What the others see
 cites: [rules-worked-example, rules-visibility]
 concepts: [report]
+image: /codex/worked-turn.svg
+image_alt: Rosemont attacks Beaufort with Fougères-du-Marais' support
 ---
 
-In the worked turn, Hugues attacks Brune with a support. Brune, who fought,
-sees the detail in her report: the forces involved and FOU's support.
+Hugues attacks Brune at Beaufort (BEA). Brune, who fought, reads the
+**detail**: the forces and the support. An outside player only sees that
+**Beaufort changed hands**.
 
-An outside player only sees that **ATL changed hands**.
-
-The general rule: you see the detail of **your** combats and **your** chains;
-the others only see the outcome.
+You see the detail of **your** combats; the others see the outcome.
 
 ---
 kind: slide
 id: discarded-orders
-title: Discarded orders and houses without orders
+title: Discarded orders, houses without orders
 cites: [rules-sealing]
 concepts: [report, seal]
 ---
 
-Two mentions deserve your attention:
+- **"Discarded orders"**: only you read it; each chain or line discarded, with
+  the reason.
+- **"No orders this turn"**: visible to all; the houses with no sealed orders.
 
-- the **"Discarded orders"** block, which **only you** read, lists each chain
-  or line that was discarded with the reason, or the whole draft if nothing
-  could be read;
-- the **"No orders this turn"** mention, visible to all, names the houses that
-  had no sealed orders at the resolution.
-
-If your house appears in the second list, your army did nothing: seal earlier
-next time.
+If you are listed, your army did nothing: seal earlier.
 
 ---
 kind: slide
@@ -71,9 +62,7 @@ cites: [rules-visibility]
 concepts: [report]
 ---
 
-At the end of the game, the **chronicle of the realm** sums things up and
-reveals to everyone the combats and orders of every turn: who fought whom,
-with what forces, which noble led which army.
+At the end, the **chronicle** reveals to everyone the combats and orders of
+**every turn**: who fought whom, with what forces.
 
-It is the moment to understand the plans you did not see coming, and to prepare
-the rematch.
+It is the moment to understand the plans you did not see coming.

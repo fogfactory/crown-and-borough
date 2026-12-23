@@ -52,13 +52,16 @@ type CodexCheck struct {
 // CodexSlide is one short, focused explanation. Cites are anchors of the
 // player rules; GDD are anchors of the game design document.
 type CodexSlide struct {
-	ID       string      `yaml:"id" json:"id"`
-	Title    string      `yaml:"title" json:"title"`
-	Kind     string      `yaml:"kind" json:"kind"`
-	Cites    []string    `yaml:"cites" json:"cites"`
-	GDD      []string    `yaml:"gdd" json:"gdd"`
-	Concepts []string    `yaml:"concepts" json:"concepts"`
-	Tracks   []string    `yaml:"tracks" json:"tracks"`
+	ID       string   `yaml:"id" json:"id"`
+	Title    string   `yaml:"title" json:"title"`
+	Kind     string   `yaml:"kind" json:"kind"`
+	Cites    []string `yaml:"cites" json:"cites"`
+	GDD      []string `yaml:"gdd" json:"gdd"`
+	Concepts []string `yaml:"concepts" json:"concepts"`
+	Tracks   []string `yaml:"tracks" json:"tracks"`
+	// Image is a path under web/public; "{lang}" stands for the language.
+	Image    string      `yaml:"image" json:"image,omitempty"`
+	ImageAlt string      `yaml:"image_alt" json:"image_alt,omitempty"`
 	Check    *CodexCheck `yaml:"check" json:"check"`
 	// Body is the Markdown of the slide, placeholders rendered.
 	Body string `yaml:"-" json:"body"`
@@ -357,6 +360,9 @@ func (l CodexLanguage) validateDeck(deck CodexDeck, decks, concepts, journeys ma
 		}
 		if strings.TrimSpace(slide.Title) == "" || strings.TrimSpace(slide.Body) == "" {
 			return fmt.Errorf("slide %s/%s needs a title and a body", deck.ID, slide.ID)
+		}
+		if (slide.Image == "") != (slide.ImageAlt == "") {
+			return fmt.Errorf("slide %s/%s: image and image_alt go together", deck.ID, slide.ID)
 		}
 		if len(slide.Cites) == 0 {
 			return fmt.Errorf("slide %s/%s cites no rule", deck.ID, slide.ID)

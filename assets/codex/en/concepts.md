@@ -150,3 +150,27 @@ aliases: [report, chronicle]
 definition: The account of a resolution, with the detail of the combats you took part in; the chronicle of the realm reveals everything at the end of the game.
 cites: [rules-visibility]
 see: [reading-the-report]
+---
+kind: concept
+id: head-alliance
+name: Head alliance
+aliases: [head marriage, head ally]
+definition: The union of two houses through their highest-weight marriage; their influence scores add up for a shared victory, and neither can win alone.
+cites: [rules-victory]
+see: [goal-and-influence]
+---
+kind: concept
+id: influence-marriage
+name: Influence marriage
+aliases: [influence marriages, secondary marriage]
+definition: A marriage between two houses that is not their head marriage; each house gains as many points as the titles held by the other's spouse.
+cites: [rules-victory]
+see: [goal-and-influence]
+---
+kind: concept
+id: hostage
+name: Hostage
+aliases: [hostages]
+definition: A noble captured by another player's army; their titles earn influence for their jailer as long as they are not put in the dungeon.
+cites: [rules-victory]
+see: [goal-and-influence]

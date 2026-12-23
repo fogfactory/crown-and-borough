@@ -150,3 +150,27 @@ aliases: [rapport, chronique]
 definition: Compte rendu d'une résolution, avec le détail des combats auxquels tu as pris part ; la chronique du royaume révèle tout à la fin de la partie.
 cites: [rules-visibility]
 see: [reading-the-report]
+---
+kind: concept
+id: head-alliance
+name: Alliance de tête
+aliases: [mariage de tête, allié de tête]
+definition: Union de deux maisons par leur mariage de plus grand poids ; leurs scores d'influence s'additionnent pour une victoire commune, et aucune des deux ne peut gagner seule.
+cites: [rules-victory]
+see: [goal-and-influence]
+---
+kind: concept
+id: influence-marriage
+name: Mariage d'influence
+aliases: [mariages d'influence, mariage secondaire]
+definition: Mariage entre deux maisons qui n'est pas leur mariage de tête ; chaque maison gagne autant de points que les titres du conjoint de l'autre.
+cites: [rules-victory]
+see: [goal-and-influence]
+---
+kind: concept
+id: hostage
+name: Otage
+aliases: [otages]
+definition: Noble capturé par l'armée d'un autre joueur ; ses titres rapportent de l'influence à son geôlier tant qu'il n'est pas mis au cachot.
+cites: [rules-victory]
+see: [goal-and-influence]

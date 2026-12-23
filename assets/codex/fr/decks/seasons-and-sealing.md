@@ -2,10 +2,10 @@
 kind: deck
 id: seasons-and-sealing
 title: Saisons et ordres scellés
-summary: Le rythme d'une année, ce qui se passe à chaque saison d'action et comment sceller ses ordres.
+summary: Le rythme d'une année et comment sceller ses ordres.
 journey: first-turn
 position: 2
-minutes: 5
+minutes: 4
 prerequisites: [goal-and-influence]
 concepts: [season, seal]
 ---
@@ -14,36 +14,26 @@ id: four-seasons
 title: Quatre saisons par an
 cites: [rules-seasons]
 concepts: [season]
+image: "/codex/{lang}/four-seasons.svg"
+image_alt: Trois saisons d'action puis l'hiver, saison de gestion
 ---
 
-Une année compte quatre tours :
-
-- **printemps, été, automne** : les saisons d'**action**. On déplace ses armées
-  et on combat ;
-- **hiver** : la saison de **gestion**. Pas de mouvement ni de combat : on
-  investit, on tire des cartes, on marie ses nobles, on tient les élections.
+Printemps, été, automne : on **déplace et on combat**. L'hiver : on **gère**,
+sans mouvement ni combat.
 
 Le nombre d'années est fixé à la création de la partie.
-
-> **À noter.** Quand une élection est ouverte à l'hiver, un tour s'intercale
-> avant l'hiver pour porter les nobles candidats.
 
 ---
 kind: slide
 id: action-season
-title: Une saison d'action, étape par étape
+title: Une saison d'action
 cites: [rules-seasons]
 concepts: [season, seal]
+image: "/codex/{lang}/action-season.svg"
+image_alt: Les cinq étapes d'une saison d'action
 ---
 
-Chaque saison d'action suit les mêmes cinq étapes :
-
-1. les joueurs donnent leurs ordres par leurs nobles, jouent leurs cartes, puis
-   **scellent** leurs ordres ;
-2. manœuvres et combats sont résolus **pour tout le monde en même temps** ;
-3. le contrôle des territoires est mis à jour ;
-4. revenus et ravitaillement sont calculés sur les **positions finales** ;
-5. le rapport de tour est disponible au début de la saison suivante.
+Tout le monde est résolu **en même temps**, sur les **positions finales**.
 
 Tu ne vois pas les ordres des autres avant la résolution, et eux ne voient pas
 les tiens.
@@ -51,33 +41,24 @@ les tiens.
 ---
 kind: slide
 id: draft-and-seal
-title: Esquisser, sceller, rompre le sceau
+title: Esquisser et sceller
 cites: [rules-sealing]
 concepts: [seal]
+image: "/codex/{lang}/seal-states.svg"
+image_alt: "Trois états des ordres : en attente, esquissé, scellé"
 check:
-  question: "Tu as enregistré une esquisse d'ordres mais tu ne l'as pas scellée. Le tour est résolu. Que deviennent tes ordres ?"
+  question: "Tu as enregistré une esquisse mais tu ne l'as pas scellée. Le tour est résolu. Que deviennent tes ordres ?"
   options:
-    - "Ils sont joués normalement."
     - "Ils sont écartés : seuls des ordres scellés sont lus."
+    - "Ils sont joués normalement."
     - "Ils sont joués à la saison suivante."
-  answer: 1
-  explain: "Seuls des ordres scellés sont lus par la résolution. Une esquisse non scellée est écartée, sauf si l'hôte déclenche la résolution : voir la slide suivante."
+  answer: 0
+  explain: "Seuls des ordres scellés sont lus par la résolution. Seule exception : si l'hôte déclenche la résolution, ton esquisse est scellée à ta place avec ses lignes valides."
 ---
 
-Les ordres d'une maison ont trois états, visibles de tous, maison par maison :
-
-| État | Sens |
-|---|---|
-| **En attente** | rien n'est enregistré ni scellé |
-| **Esquissé** | une esquisse est enregistrée sur le serveur, sans vérification |
-| **Scellé** | les ordres sont vérifiés et seront lus par la résolution |
-
-- **Enregistrer l'esquisse** garde tes ordres même incomplets ou invalides.
-  Rien n'est enregistré automatiquement.
-- **Sceller** les vérifie : une erreur les fait refuser **en entier**. Tu peux
-  resceller par-dessus.
-- **Rompre le sceau** rend tes ordres scellés à l'état d'esquisse, tant que le
-  tour n'est pas résolu.
+- **Esquisser** garde tes ordres, même invalides.
+- **Sceller** les vérifie : une erreur les fait refuser **en entier**.
+- **Rompre le sceau** les rend modifiables, tant que le tour n'est pas résolu.
 
 ---
 kind: slide
@@ -87,38 +68,24 @@ cites: [rules-sealing]
 concepts: [seal]
 ---
 
-Si l'hôte déclenche la résolution avant que tout le monde ait scellé, ou si
-l'échéance du tour arrive, ton esquisse est **scellée à ta place**, mais
-seulement avec ses **lignes valides** :
+Si l'hôte résout avant toi, ou à l'échéance, ton esquisse est **scellée à ta
+place**, avec ses **lignes valides** seulement. Une chaîne invalide est écartée
+entièrement.
 
-- une chaîne invalide est écartée **tout entière** ;
-- si rien de valide ne reste, ou si rien n'a été enregistré, ta maison joue
-  **sans ordres** ce tour-là.
-
-Ce qui est écarté apparaît dans ton rapport de tour, en erreur, dans un bloc
-« Ordres écartés » que **toi seul** lis. Tous les joueurs voient en revanche
-quelles maisons n'avaient aucun ordre scellé (« Sans ordres ce tour »).
-
-> **Conseil.** Esquisse tôt, scelle dès que tu es prêt, et rouvre si tu
-> changes d'avis.
+Sans rien de valide, ta maison joue **sans ordres**. Le rapport t'explique ce
+qui a été écarté, et tous voient qui n'avait pas scellé.
 
 ---
 kind: slide
 id: public-and-secret
-title: Ce qui est public, ce qui est secret
+title: Public et secret
 cites: [rules-visibility]
 concepts: [report]
 ---
 
-**Public** : la carte, les armées, les stocks, les infrastructures et la
+**Public** : la carte, les armées, les stocks, les infrastructures, la
 position des nobles.
 
-**Secret** : les **intentions** de chacun. Les autres ne voient que le
-résultat.
+**Secret** : les **intentions**. Les autres ne voient que le résultat.
 
-Certains jeux de pouvoir (otages, espions) peuvent livrer à d'autres ce que tu
-croyais être seul à savoir.
-
-À la fin de la partie, la **chronique du royaume** révèle à tous les combats et
-les ordres de tous les tours. Pendant la partie, elle ne contient que ce qui
-est public et les combats auxquels tu as pris part.
+À la fin de la partie, la **chronique** révèle les ordres de tous les tours.

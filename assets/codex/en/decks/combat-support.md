@@ -5,7 +5,7 @@ title: Combat and support
 summary: How an action season settles attacks, supports and defenses.
 journey: support-and-standoffs
 position: 1
-minutes: 6
+minutes: 5
 prerequisites: [orders-chain]
 concepts: [chain, strength, support, support-cut, stalemate, head-on, maneuver]
 balance_assumptions:
@@ -17,234 +17,154 @@ kind: slide
 id: all-at-once
 title: Everyone plays at the same time
 cites: [rules-seasons, rules-chain]
-gdd: [gdd-cycle-seasons, gdd-armies-force]
 concepts: [chain]
 ---
 
-In spring, summer and autumn every player writes their chains in secret. The
-engine then reads **all intentions together**, before moving a single army:
-there is no first come, first served and no turn order between houses.
+The engine reads **all intentions together** before moving a single army: no
+first come, first served.
 
-- An army runs **one line per season**: `ROS A ATL`.
-- An army **without a chain** is "Sans Ordre" (no orders): it stays put and
-  defends normally.
-- What a neighbouring army does does **not** change what you wrote; only the
-  resolution decides its effect.
+An army with no chain is **No Orders**: it stays put and defends.
 
-Remember the method: to predict a turn, do not replay orders one by one.
-**Compare strengths**, square by square.
+To predict a turn, **compare strengths**, square by square.
 
 ---
 kind: slide
 id: army-strength
 title: The strength of an army
 cites: [rules-army-strength]
-gdd: [gdd-armies-force]
 concepts: [strength]
+image: /codex/army-strength.svg
+image_alt: Rosemont attacks Beaufort, 2 plus 1 against 2 plus 1 plus 1
 ---
 
-A square only ever holds one army. Its strength is the sum of:
+Strength = **size** + **{{noble_command_bonus}}** if a free noble is **on the
+square** + the size of each **supporting** army (without its noble).
 
-- its **size**, in troops;
-- **+{{noble_command_bonus}}** if one of your free nobles is **on its square**
-  (commanding from afar gives nothing);
-- **+ the size of every army that supports it**, without its noble bonus
-  (see below);
-- **when attacking only**: sacrificed troops, a bet by your noble covered in
-  its own deck;
-- **when defending only**: **+{{castle_defense_bonus}}** for an active castle
-  or fortified village, **+{{city_defense_bonus}}** for a city (never
-  stacked).
-
-A starving army defends at strength `s − 1` with no noble bonus; famine is
-covered in the "Feeding your armies" journey.
-
-> **Remember.** Stronghold bonuses only help on defense: an army that attacks
-> does not carry them along.
+**When defending** only: **+{{castle_defense_bonus}}** castle,
+**+{{city_defense_bonus}}** city.
 
 ---
 kind: slide
 id: who-enters
 title: Who enters the square?
 cites: [rules-army-strength, rules-stalemate, rules-head-on]
-gdd: [gdd-armies-force]
 concepts: [strength, stalemate, head-on]
+image: "/rules/{lang}/combat-tie.webp"
+image_alt: Two tied attacks on an empty square
 check:
   question: "Two armies of strength 3 attack the same empty square. What happens?"
   options:
     - "The older one enters."
-    - "Neither enters: it is a stalemate."
     - "They both enter and merge."
-  answer: 1
+    - "Neither enters: it is a stalemate."
+  answer: 2
   explain: "The top strength must be strictly unique among attackers. A tie blocks everyone, even on an empty square."
 ---
 
-**The strongest wins, provided it is alone at the top.**
+**The strongest wins, if it is alone at the top.**
 
-- **Attacker against defender on a tie**: the defense has the edge. The
-  attacking army stays put.
-- **Several attacks tied** on the same square: none of them enters, even if
-  the square is empty.
-- **Head-on** (A attacks B and B attacks A): the stronger one dislodges the
-  other. On a tie, or between two armies of the same player, both fail.
-- **Circle** (A→B, B→C, C→A): everyone advances, if nothing else opposes it.
-- **Against your own army**: an attack on one of your armies that stays put is
-  resolved like any other. If it is strictly the strongest, the attacked army
-  is dislodged and retreats.
-
-A dislodged army retreats in full; the retreat rules have their own deck.
+- Attacker and defender tied: the **defense** wins.
+- Several attacks tied: **none** enters.
+- **Head-on**: the stronger dislodges the other; on a tie, both fail.
 
 ---
 kind: slide
 id: support-basics
 title: Supporting an army
 cites: [rules-orders-table, rules-support]
-gdd: [gdd-armies-force, gdd-chain-syntax]
 concepts: [support]
+image: "/rules/{lang}/combat.webp"
+image_alt: A supported attack against a supported defense
 ---
 
-A support adds **the size of the supporting army** to the strength of the
-supported army, **with no noble bonus**: a supporting army's noble adds
-nothing. It works for an army of **any player**.
+`XXX S YYY` supports the **defense** of the army staying on `YYY`.
+`XXX S YYY - ZZZ` supports the **attack** from `YYY` to `ZZZ`.
 
-| Order | Syntax | Helps… |
-|---|---|---|
-| Defensive support | `XXX S YYY` | the army that **stays** on `YYY` |
-| Offensive support | `XXX S YYY - ZZZ` | the attack from `YYY` to `ZZZ` |
-
-- **Defensive**: any army that does not leave its square benefits: hold,
-  support, pillage or Sans Ordre.
-- **An army that attacks gives it up**, even if its attack fails.
-- **Borders**: the supporting army must neighbor the supported square. A
-  support crosses a plain border or a marsh; the supported attack only crosses
-  a plain border.
-- **Offensive**: the support only counts if the supported army **really
-  carries out** the announced attack. For one of your own armies, that attack
-  must be its current order.
+A support adds the **size** of the supporting army, for any player. An army
+that **attacks** gives up any defensive support.
 
 ---
 kind: slide
 id: cutting-support
 title: Cutting a support
 cites: [rules-support-cut]
-gdd: [gdd-armies-force]
 concepts: [support-cut]
+image: /codex/cutting-support.svg
+image_alt: Fougères-du-Marais supports Rosemont's attack; an attack from Boisrond cuts that support
 check:
-  question: "FOU supports the attack ROS → ATL. The army on ATL attacks FOU. Is the support cut?"
+  question: "Fougères supports Rosemont's attack on Beaufort. The army on Beaufort attacks Fougères. Is the support cut?"
   options:
+    - "No: the attack comes from Beaufort, the destination of the support."
     - "Yes, any attack cuts."
-    - "No: the attack comes from ATL, the destination of the support."
     - "Only if the attack succeeds."
-  answer: 1
-  explain: "An attack coming from the supported square (the target of a defensive support, the destination of an offensive one) does not cut. And a failed attack still cuts when it comes from elsewhere."
+  answer: 0
+  explain: "An attack coming from the destination of an offensive support (or from the supported square in defense) does not cut. And a failed attack still cuts when it comes from elsewhere."
 ---
 
-A support is **cut** when the supporting army is attacked by another player,
-**from a square other than the one it supports**:
+A support is **cut** if the supporting army is attacked by **another player**,
+**from a square other than the one supported**.
 
-- defensive support `FOU S ROS`: an attack from ROS does not cut;
-- offensive support `FOU S ROS - ATL`: an attack from ATL does not cut.
-
-Three details that win games:
-
-1. **The attack does not need to succeed.** A repelled probe is enough to cut.
-2. **A supporting army that is dislodged also loses its support.**
-3. **A starving army cannot support at all.**
-
-Cutting a support is often better value than attacking the target: you remove
-strength from your opponent without having to beat them.
+The attack **does not need to succeed**. A **dislodged** army also loses its
+support; a **starving** army cannot support.
 
 ---
 kind: slide
 id: failed-attacks-block
 title: A failed attack still blocks
 cites: [rules-failed-attack, rules-head-on]
-gdd: [gdd-armies-force]
 concepts: [head-on]
 check:
-  question: "An attack on ATL is repelled. A second, weaker army also aimed at ATL. Can it enter?"
+  question: "An attack on Beaufort is repelled. A second, weaker army also aimed at Beaufort. Can it enter?"
   options:
     - "Yes: the square is free."
-    - "No: the repelled attack still blocks ATL."
+    - "No: the repelled attack still blocks Beaufort."
     - "Yes, if it wins a head-on."
   answer: 1
   explain: "The only exception is an attack that lost a head-on: it does not block its destination."
 ---
 
 A **repelled** attack keeps forbidding its destination to the other
-attackers, even if its army is later dislodged.
+attackers.
 
-**Exception**: an attack that **lost a head-on** does not block its destination.
-
-In practice, two opposing attacks that cancel out on a square leave it to its
-defender, and to nobody else. A third army does not slip in.
+**Exception**: one that lost a **head-on** does not block its destination.
 
 ---
 kind: slide
 id: maneuver-strength
 title: Troops that leave weigh nothing
 cites: [rules-maneuver, rules-maneuver-combat]
-gdd: [gdd-armies-force, gdd-chain-syntax]
 concepts: [maneuver]
+image: /rules/maneuver-example.svg
+image_alt: A maneuver splitting an army between two destinations
 ---
 
-A maneuver `XXX M DEST…` is **planned at the start of the turn** and
-**applied at the end**. During the turn:
+A maneuver `M` is **planned at the start of the turn** and **applied at the
+end**.
 
-- the troops that **stay** form the army's strength (defense, defensive
-  supports received, noble bonus only if a noble stays);
-- the troops that **leave** have **no effect** on combat;
-- the army **neither attacks nor supports**;
-- an attack on the starting square does **not cancel** the maneuver.
+- The troops that **stay** make the army's strength.
+- The ones that **leave** have **no effect** on combat.
+- It neither attacks nor supports.
 
-An army that leaves entirely has no defender left: only the defensive supports
-it receives and a castle's fixed bonus protect it. Keeping one troop, as in
-`BRI M BRI/1 ATL+`, gives it a defender back.
-
-On arrival, a group whose destination is held by the enemy, taken by an
-opposing attacker, or empty but contested **goes back to its starting
-square**.
-
-> `M` replaces hold `H`, join `J` and dispersal `D`, which are deprecated.
-> Write `M` only.
+A group whose destination is held, taken or contested **goes back to its
+starting square**.
 
 ---
 kind: slide
 id: worked-turn
 title: A turn, end to end
 cites: [rules-worked-example]
-gdd: [gdd-armies-force]
 concepts: [strength, support, stalemate]
+image: /codex/worked-turn.svg
+image_alt: Rosemont attacks Beaufort with Fougères-du-Marais' support, 4 against 3
 ---
 
-Hugues holds **ROS** (2 troops, noble HUG) and **FOU** (1 troop, noble ODA).
-Brune holds **ATL** (2 troops, noble MIA, no stronghold). **NOR** is empty and
-touches ATL.
+Hugues attacks Beaufort (Brune) from Rosemont, with Fougères-du-Marais'
+support:
 
 ```text
-HUG
-ROS A ATL
+ROS A BEA
+FOU S ROS - BEA
 ```
 
-```text
-ODA
-FOU S ROS - ATL
-```
-
-Brune writes nothing: her army is Sans Ordre and defends.
-
-| | Calculation | Strength |
-|---|---|---:|
-| Attack ROS → ATL | 2 troops + 1 noble | 3 |
-| FOU's support | 1 troop (the noble adds nothing) | 1 |
-| **Attack total** | | **4** |
-| ATL's defense | 2 troops + 1 noble | **3** |
-
-4 against 3: the attack is strictly the strongest. Hugues enters ATL; Brune's
-army retreats to NOR, an empty square that was not attacked, and MIA follows.
-
-Brune, who fought, reads the detail in her report. An outside player only sees
-that ATL changed hands.
-
-**Try it.** Another army of Hugues attacks FOU the same season. Is FOU's
-support cut? *(Answer: no. Only an attack by another player cuts a support.)*
+Attack: 2 troops + 1 noble + 1 support = **4**. Defense: 2 + 1 = **3**.
+Hugues enters; Brune falls back to Norgard (NOR).

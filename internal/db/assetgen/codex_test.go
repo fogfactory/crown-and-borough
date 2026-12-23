@@ -10,6 +10,9 @@ import (
 	"testing"
 )
 
+// codexMaxSlideWords keeps a slide readable on a phone screen.
+const codexMaxSlideWords = 80
+
 const codexTestAssets = "../../../assets"
 
 func loadShippedCodex(t *testing.T) (Codex, Balance) {
@@ -130,6 +133,7 @@ var (
 	codexFence            = regexp.MustCompile("(?s)```text\n(.*?)```")
 	// The syntax of the army orders, as the player rules give it.
 	codexOrderLine = regexp.MustCompile(`^[A-Z]{3} (A [A-Z]{3}( \d+)?|S [A-Z]{3}( - [A-Z]{3})?|M [A-Z]{3}(/\d+|\+)?(\*([A-Z]{3})?)?( [A-Z]{3}(/\d+|\+)?(\*([A-Z]{3})?)?)*|T [A-Z]{3} \d+)$|^P [A-Z]{3}$`)
+	codexNobleCode = regexp.MustCompile(`^[A-Z]{3}$`)
 	codexLoopLine  = regexp.MustCompile(`^\((.*)\)$`)
 )
 
@@ -140,8 +144,15 @@ func TestShippedCodexContentRules(t *testing.T) {
 		for _, deck := range corpus.Decks {
 			for _, slide := range deck.Slides {
 				where := fmt.Sprintf("%s: slide %s/%s", language, deck.ID, slide.ID)
-				if words := len(strings.Fields(slide.Body)); words > 200 {
-					t.Errorf("%s has %d words, want 200 at most", where, words)
+				// A slide fits on a phone screen, next to its illustration.
+				if words := len(strings.Fields(slide.Body)); words > codexMaxSlideWords {
+					t.Errorf("%s has %d words, want %d at most", where, words, codexMaxSlideWords)
+				}
+				if slide.Image != "" {
+					path := filepath.Join("..", "..", "..", "web", "public", filepath.FromSlash(strings.ReplaceAll(slide.Image, "{lang}", language)))
+					if _, err := os.Stat(path); err != nil {
+						t.Errorf("%s: image %s: %v", where, slide.Image, err)
+					}
 				}
 				text := slide.Title + "\n" + slide.Body
 				if slide.Check != nil {
@@ -152,11 +163,13 @@ func TestShippedCodexContentRules(t *testing.T) {
 				}
 				for _, fence := range codexFence.FindAllStringSubmatch(slide.Body, -1) {
 					lines := strings.Split(strings.TrimSpace(fence[1]), "\n")
-					if len(lines) < 2 || !regexp.MustCompile(`^[A-Z]{3}$`).MatchString(lines[0]) {
-						t.Errorf("%s: an order example must start with the noble code, got %q", where, lines[0])
+					// The interface adds the noble's code on its own: an order
+					// sheet shown to a human holds the order lines only.
+					if codexNobleCode.MatchString(lines[0]) {
+						t.Errorf("%s: an order example must not show the noble code %q", where, lines[0])
 						continue
 					}
-					for _, line := range lines[1:] {
+					for _, line := range lines {
 						order := strings.TrimSpace(strings.SplitN(line, "#", 2)[0])
 						if loop := codexLoopLine.FindStringSubmatch(order); loop != nil {
 							order = loop[1]
@@ -242,5 +255,34 @@ func TestCodexRendersBalancePlaceholders(t *testing.T) {
 	want := fmt.Sprintf("**+%d**", balance.NobleCommandBonus)
 	if !strings.Contains(strength.Body, want) {
 		t.Errorf("army-strength slide does not render the noble bonus %s:\n%s", want, strength.Body)
+	}
+}
+
+// The right answer of a quiz must not always sit at the same place.
+func TestShippedCodexQuizAnswersAreSpreadOut(t *testing.T) {
+	codex, _ := loadShippedCodex(t)
+	for _, language := range codex.Languages() {
+		corpus, _ := codex.Language(language)
+		positions := map[int]int{}
+		total := 0
+		for _, deck := range corpus.Decks {
+			for _, slide := range deck.Slides {
+				if slide.Check != nil {
+					positions[slide.Check.Answer]++
+					total++
+				}
+			}
+		}
+		if total < 3 {
+			continue
+		}
+		for position, count := range positions {
+			if count*2 > total {
+				t.Errorf("%s: %d of %d quizzes have their answer at position %d", language, count, total, position)
+			}
+		}
+		if len(positions) < 3 {
+			t.Errorf("%s: answers use only %d positions, want 3", language, len(positions))
+		}
 	}
 }

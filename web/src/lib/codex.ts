@@ -14,6 +14,8 @@ export interface CodexSlide {
   cites: string[]
   concepts: string[]
   check?: CodexCheck | null
+  image?: string
+  image_alt?: string
   body: string
 }
 

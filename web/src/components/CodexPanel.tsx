@@ -90,11 +90,25 @@ export function CodexPanel() {
   )
 }
 
+// A page is what fits on one phone screen: the body of a slide, or its quiz.
+interface CodexPage {
+  slide: CodexSlide
+  quiz: boolean
+}
+
+function deckPages(deck: CodexDeck): CodexPage[] {
+  return deck.slides.flatMap((slide) => [
+    { slide, quiz: false },
+    ...(slide.check ? [{ slide, quiz: true }] : []),
+  ])
+}
+
 function DeckViewer({ deck, onClose }: { deck: CodexDeck; onClose: () => void }) {
   const { t } = useLanguage()
   const [index, setIndex] = useState(0)
-  const last = deck.slides.length - 1
-  const slide = deck.slides[Math.min(index, last)]
+  const pages = deckPages(deck)
+  const last = pages.length - 1
+  const page = pages[Math.min(index, last)]
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -106,31 +120,35 @@ function DeckViewer({ deck, onClose }: { deck: CodexDeck; onClose: () => void })
   }, [last])
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
         <button type="button" className={buttonClass} onClick={onClose}>
           {t('codex.back')}
         </button>
-        <h2 className="font-display text-xl text-ink-900">{deck.title}</h2>
-        <span className="text-sm text-ink-500" aria-live="polite">
-          {t('codex.slideOf', { current: index + 1, total: deck.slides.length })}
+        <h2 className="truncate font-display text-base text-ink-900 sm:text-xl">{deck.title}</h2>
+        <span className="shrink-0 text-xs text-ink-500" aria-live="polite">
+          {t('codex.slideOf', { current: index + 1, total: pages.length })}
         </span>
       </div>
 
       <div
         role="progressbar"
         aria-valuemin={1}
-        aria-valuemax={deck.slides.length}
+        aria-valuemax={pages.length}
         aria-valuenow={index + 1}
         className="h-1.5 w-full overflow-hidden rounded-full bg-paper-100"
       >
         <div
           className="h-full bg-brass-700 transition-all"
-          style={{ width: `${((index + 1) / deck.slides.length) * 100}%` }}
+          style={{ width: `${((index + 1) / pages.length) * 100}%` }}
         />
       </div>
 
-      <SlideView key={slide.id} slide={slide} />
+      {page.quiz && page.slide.check ? (
+        <QuizPage key={`${page.slide.id}-quiz`} slide={page.slide} check={page.slide.check} />
+      ) : (
+        <SlideView key={page.slide.id} slide={page.slide} />
+      )}
 
       <div className="flex justify-between">
         <button
@@ -156,22 +174,43 @@ function DeckViewer({ deck, onClose }: { deck: CodexDeck; onClose: () => void })
 }
 
 function SlideView({ slide }: { slide: CodexSlide }) {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   return (
-    <article className="space-y-4 rounded-lg border border-line bg-paper-50 p-4 sm:p-6">
-      <h3 className="font-display text-lg text-ink-900">{slide.title}</h3>
-      <div className="space-y-3 text-sm leading-relaxed text-ink-900 [&_blockquote]:border-l-4 [&_blockquote]:border-brass-700 [&_blockquote]:pl-3 [&_code]:rounded [&_code]:bg-paper-100 [&_code]:px-1 [&_code]:font-mono [&_li]:ml-5 [&_li]:list-disc [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-paper-100 [&_pre]:p-3 [&_table]:w-full [&_td]:border [&_td]:border-line [&_td]:px-2 [&_th]:border [&_th]:border-line [&_th]:px-2">
+    <article className="space-y-3 rounded-lg border border-line bg-paper-50 p-3 sm:p-6">
+      <h3 className="font-display text-base text-ink-900 sm:text-lg">{slide.title}</h3>
+      {slide.image && (
+        <img
+          src={slide.image.replace('{lang}', language)}
+          alt={slide.image_alt}
+          className="mx-auto max-h-[32dvh] w-full rounded-md object-contain"
+        />
+      )}
+      <div className="space-y-2 text-sm leading-snug text-ink-900 [&_blockquote]:border-l-4 [&_blockquote]:border-brass-700 [&_blockquote]:pl-3 [&_code]:rounded [&_code]:bg-paper-100 [&_code]:px-1 [&_code]:font-mono [&_li]:ml-5 [&_li]:list-disc [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-paper-100 [&_pre]:p-2 [&_table]:w-full [&_td]:border [&_td]:border-line [&_td]:px-2 [&_th]:border [&_th]:border-line [&_th]:px-2">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{slide.body}</ReactMarkdown>
       </div>
-      {slide.check && <Quiz check={slide.check} />}
       <ConceptChips ids={slide.concepts} />
-      <p className="text-xs text-ink-500">
-        {t('codex.cites')} {slide.cites.map((id) => (
-          <code key={id} className="mr-1">
-            {id}
-          </code>
-        ))}
-      </p>
+      <details className="text-xs text-ink-500">
+        <summary className="cursor-pointer">{t('codex.cites')}</summary>
+        <p className="mt-1">
+          {slide.cites.map((id) => (
+            <code key={id} className="mr-1">
+              {id}
+            </code>
+          ))}
+        </p>
+      </details>
+    </article>
+  )
+}
+
+function QuizPage({ slide, check }: { slide: CodexSlide; check: NonNullable<CodexSlide['check']> }) {
+  const { t } = useLanguage()
+  return (
+    <article className="space-y-3 rounded-lg border border-line bg-paper-50 p-3 sm:p-6">
+      <h3 className="font-display text-base text-ink-900 sm:text-lg">
+        {t('codex.quizTitle')} <span className="text-ink-500">· {slide.title}</span>
+      </h3>
+      <Quiz check={check} />
     </article>
   )
 }
@@ -180,8 +219,8 @@ function Quiz({ check }: { check: NonNullable<CodexSlide['check']> }) {
   const { t } = useLanguage()
   const [picked, setPicked] = useState<number | null>(null)
   return (
-    <div className="space-y-2 rounded-md border border-line p-3">
-      <p className="font-semibold text-ink-900">{check.question}</p>
+    <div className="space-y-2">
+      <p className="text-sm font-semibold text-ink-900">{check.question}</p>
       <ul className="space-y-1">
         {check.options.map((option, optionIndex) => (
           <li key={option}>

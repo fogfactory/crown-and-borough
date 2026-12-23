@@ -25,6 +25,8 @@ const deck = {
       cites: ['rules-support'],
       concepts: [],
       body: 'Autre texte.',
+      image: '/codex/{lang}/demo.svg',
+      image_alt: 'Un schéma',
       check: { question: 'Qui entre ?', options: ['Personne', 'Tout le monde'], answer: 0, explain: 'Statu quo.' },
     },
   ],
@@ -73,7 +75,7 @@ describe('CodexPanel', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Combats et soutiens/ }))
     expect(screen.getByRole('heading', { name: 'Première slide' })).toBeInTheDocument()
     expect(screen.getByText('claire')).toBeInTheDocument()
-    expect(screen.getByText('Slide 1 sur 2')).toBeInTheDocument()
+    expect(screen.getByText('Slide 1 sur 3')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Précédent' })).toBeDisabled()
 
     const concept = await screen.findByRole('button', { name: 'Soutien' })
@@ -82,6 +84,11 @@ describe('CodexPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Suivant' }))
     expect(screen.getByRole('heading', { name: 'Seconde slide' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Un schéma' })).toHaveAttribute('src', '/codex/fr/demo.svg')
+
+    // The quiz is a page of its own.
+    fireEvent.click(screen.getByRole('button', { name: 'Suivant' }))
+    expect(screen.getByRole('heading', { name: /Vérifie-toi/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Tout le monde' }))
     expect(screen.getByRole('status')).toHaveTextContent('Pas tout à fait. Statu quo.')
 
