@@ -198,7 +198,9 @@ export function WinterLineDetails({
         className={cn('py-0.5', HOVER_ROW)}
       >
         <span className="font-semibold">
-          <TerritoryLabel id={stock.territory} /> :
+          {richTranslate(t, 'orders.winterConservationStock', {
+            territory: <TerritoryLabel id={stock.territory} />,
+          })}
         </span>{' '}
         {t('orders.winterConservationRow', {
           afterSheet: stock.afterSheet,

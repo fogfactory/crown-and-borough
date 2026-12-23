@@ -1648,6 +1648,7 @@ const englishMessages = {
   'orders.winterConservationGridCapital': 'Capital grid of {grid}: {kept} R kept',
   'orders.winterPaymentsEmpty': 'No spending on the sheet.',
   'orders.winterConservationEmpty': 'No stock holds anything.',
+  'orders.winterConservationStock': '{territory}:',
   'orders.winterConservationRow':
     '{afterSheet} R after the sheet{moves} → {before} R, keeps ⌈{before}/{divisor}⌉ = {after}',
   'orders.winterMoveSent': 'sends {amount} to the capital',
@@ -4350,6 +4351,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.winterConservationGridCapital': 'Grille capitale de {grid} : {kept} R conservées',
   'orders.winterPaymentsEmpty': 'Aucune dépense sur la feuille.',
   'orders.winterConservationEmpty': 'Aucun stock ne contient de ressources.',
+  'orders.winterConservationStock': '{territory} :',
   'orders.winterConservationRow':
     '{afterSheet} R après la feuille{moves} → {before} R, conserve ⌈{before}/{divisor}⌉ = {after}',
   'orders.winterMoveSent': 'envoie {amount} à la capitale',
