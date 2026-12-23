@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { HelpPopover } from '@/components/HelpPopover'
 import { lightOnHover, useMapLinks } from '@/components/MapLinks'
 import type { RulesSection } from '@/components/RulesPanel'
@@ -52,29 +54,29 @@ function SpentFigure({
 }) {
   const { t } = useLanguage()
   const state = savedState(sheetStatus)
-  const saved = (
-    <Amount
-      value={row.savedSpent}
-      className={row.savedSpent > 0 ? stateClass(state) : undefined}
-      label={
-        state === 'sketch' && row.savedSpent > 0 ? t('treasury.stateSketch') : undefined
-      }
-    />
-  )
-  if (row.draftSpent === 0) return saved
-  const draft = (
-    <Amount
-      value={row.draftSpent}
-      className={stateClass('draft')}
-      label={t('treasury.stateDraft')}
-    />
-  )
-  if (row.savedSpent === 0) return draft
-  return (
-    <>
-      {draft} + {saved}
-    </>
-  )
+  const parts: ReactNode[] = []
+  if (row.draftSpent > 0) {
+    parts.push(
+      <Amount
+        key="draft"
+        value={row.draftSpent}
+        className={stateClass('draft')}
+        label={t('treasury.stateDraft')}
+      />,
+    )
+  }
+  if (row.savedSpent > 0 || parts.length === 0) {
+    const sketched = state === 'sketch' && row.savedSpent > 0
+    parts.push(
+      <Amount
+        key="saved"
+        value={row.savedSpent}
+        className={row.savedSpent > 0 ? stateClass(state) : undefined}
+        label={sketched ? t('treasury.stateSketch') : undefined}
+      />,
+    )
+  }
+  return parts.flatMap((part, index) => (index === 0 ? [part] : [' + ', part]))
 }
 
 /** `X/Y R` of a row: what it spent, in the state of the sheet, over what it holds. */

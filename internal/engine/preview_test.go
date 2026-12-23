@@ -116,7 +116,7 @@ func TestPreviewOrdersSimulatesEachWinterLine(t *testing.T) {
 	want := &WinterCostPreview{Spent: testBalance().Costs.Troop, Available: testBalance().StartingResources, Conserved: (left + 1) / 2,
 		Divisor: testBalance().WinterStockDivisor,
 		Stocks:  []WinterStockPreview{{Territory: capital, Before: testBalance().StartingResources, AfterSheet: left, BeforeConservation: left, After: (left + 1) / 2}}}
-	if wantDebits := []StockDebit{{Territory: capital, Amount: testBalance().Costs.Troop}}; !reflect.DeepEqual(troop.Debits, wantDebits) {
+	if wantDebits := []StockDebit{{Territory: capital, Amount: testBalance().Costs.Troop, Grid: capital}}; !reflect.DeepEqual(troop.Debits, wantDebits) {
 		t.Errorf("troop debits = %#v, want %#v", troop.Debits, wantDebits)
 	}
 	if !reflect.DeepEqual(preview.WinterCost, want) {

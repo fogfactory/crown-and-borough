@@ -12,13 +12,41 @@ import {
   winterPayments,
   type LinePayment,
 } from '@/lib/winter-payment'
-import { groupByGrid, lineState, stateClass, winterBalance } from '@/lib/winter-balance'
+import {
+  groupByGrid,
+  lineState,
+  stateClass,
+  winterBalance,
+  type WinterBalanceRow,
+} from '@/lib/winter-balance'
 import { cn } from '@/lib/utils'
 import type { OrdersPreview, OrdersStatus, WinterStockStep } from '@/types'
 
 /** A focusable row that lights its stocks on the map, tinted while hovered or focused. */
 const HOVER_ROW =
   'rounded px-1 hover:bg-winter-100 focus:bg-winter-100 focus:outline focus:outline-1 focus:outline-ink-900'
+
+/** The items of a fold grouped by grid: a titled list per grid, then the items no grid carries. */
+function GridGroups<T>({
+  groups,
+  heading,
+  renderItem,
+}: {
+  groups: Array<{ row: WinterBalanceRow | null; items: T[] }>
+  heading: (row: WinterBalanceRow, items: T[]) => ReactNode
+  renderItem: (item: T) => ReactNode
+}) {
+  return (
+    <>
+      {groups.map((group) => (
+        <div key={group.row?.grid ?? 'other'}>
+          {group.row && heading(group.row, group.items)}
+          <ul className="space-y-1">{group.items.map(renderItem)}</ul>
+        </div>
+      ))}
+    </>
+  )
+}
 
 /** A boxed section of the winter sheet that opens and closes, closed at first. */
 function Fold({
@@ -209,18 +237,18 @@ export function WinterLineDetails({
         summary={t('orders.winterPaymentsSummary', { count: payments.length })}
       >
         <div data-winter-payments aria-label={t('orders.winterPaymentsAria')}>
-          {paymentGroups.map((group) => (
-            <div key={group.row?.grid ?? 'other'}>
-              {group.row &&
-                heading(
-                  group.row.grid ?? '',
-                  <GridFigure row={group.row} sheetStatus={sheetStatus} />,
-                  winterLinesMarks(group.row.lines),
-                  group.row.capital,
-                )}
-              <ul className="space-y-1">{group.items.map(renderPayment)}</ul>
-            </div>
-          ))}
+          <GridGroups
+            groups={paymentGroups}
+            renderItem={renderPayment}
+            heading={(row) =>
+              heading(
+                row.grid ?? '',
+                <GridFigure row={row} sheetStatus={sheetStatus} />,
+                winterLinesMarks(row.lines),
+                row.capital,
+              )
+            }
+          />
           {payments.length === 0 && !grouped && (
             <p className="text-ink-500">{t('orders.winterPaymentsEmpty')}</p>
           )}
@@ -236,30 +264,26 @@ export function WinterLineDetails({
           {!conservation && !grouped && (
             <p className="text-ink-500">{t('orders.winterConservationEmpty')}</p>
           )}
-          {stockGroups(conservation?.rows ?? []).map((group) => (
-            <div key={group.row?.grid ?? 'other'}>
-              {group.row &&
-                heading(
-                  group.row.grid ?? '',
-                  t(
-                    group.row.capital
-                      ? 'orders.winterConservationGridCapital'
-                      : 'orders.winterConservationGrid',
-                    {
-                      grid: group.row.grid ?? '',
-                      kept: group.items.reduce((sum, stock) => sum + stock.after, 0),
-                    },
-                  ),
-                  group.items.map((stock) => stock.territory),
-                  group.row.capital,
-                )}
-              <ul className="space-y-1">
-                {group.items.map((stock) =>
-                  renderStock(stock, conservation?.divisor ?? 0),
-                )}
-              </ul>
-            </div>
-          ))}
+          <GridGroups
+            groups={stockGroups(conservation?.rows ?? [])}
+            renderItem={(stock) => renderStock(stock, conservation?.divisor ?? 0)}
+            heading={(row, stocks) =>
+              heading(
+                row.grid ?? '',
+                t(
+                  row.capital
+                    ? 'orders.winterConservationGridCapital'
+                    : 'orders.winterConservationGrid',
+                  {
+                    grid: row.grid ?? '',
+                    kept: stocks.reduce((sum, stock) => sum + stock.after, 0),
+                  },
+                ),
+                stocks.map((stock) => stock.territory),
+                row.capital,
+              )
+            }
+          />
         </div>
         {conservation && (
           <>

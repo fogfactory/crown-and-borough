@@ -361,6 +361,11 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 	// carried is, per grid of the player, what the lines of the sheet spend or
 	// give from its stocks.
 	carried := make([]WinterGridCost, len(gridEntry.grids))
+	// gridOfRoot finds a grid by its first node, as the debits name it.
+	gridOfRoot := make(map[models.TerritoryID]int, len(gridEntry.grids))
+	for index, grid := range gridEntry.grids {
+		gridOfRoot[grid.nodes[0]] = index
+	}
 	for index := range preview.Winter {
 		entry := &preview.Winter[index]
 		if entry.Play != nil {
@@ -420,8 +425,8 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 			}
 		}
 		if len(carried) > 1 {
-			previewGridCarry(startCtx, playerID, entry, carried)
-			entry.Grid = previewLineGrid(startCtx, playerID, entry)
+			previewGridCarry(entry, gridOfRoot, carried)
+			entry.Grid = previewLineGrid(startCtx, playerID, entry, gridOfRoot)
 		}
 	}
 	// G orders are paid first: what they give is no longer available to the
@@ -438,16 +443,15 @@ func previewWinter(preview *OrdersPreview, game *models.GameState, balance asset
 	return nil
 }
 
-// previewGridCarry adds what a line spends or gives to the grid that pays it,
-// read from the stocks it debits. A refused line debits nothing: it counts for
-// no grid.
-func previewGridCarry(ctx *resolutionContext, playerID models.PlayerID, entry *WinterLinePreview, carried []WinterGridCost) {
+// previewGridCarry adds what a line spends or gives to the grids its debits
+// name. A refused line debits nothing: it counts for no grid.
+func previewGridCarry(entry *WinterLinePreview, gridOfRoot map[models.TerritoryID]int, carried []WinterGridCost) {
 	if entry.Order == nil || !entry.Applied || entry.Cost == 0 {
 		return
 	}
 	gift := entry.Order.Type == models.WinterOrderTypeTransfer
 	for _, debit := range entry.Debits {
-		index, found := ctx.winterGridIndexOf(playerID, debit.Territory)
+		index, found := gridOfRoot[debit.Grid]
 		if !found {
 			continue
 		}
@@ -461,15 +465,15 @@ func previewGridCarry(ctx *resolutionContext, playerID models.PlayerID, entry *W
 	}
 }
 
-// previewLineGrid is the grid that pays a line: the one of its first debit,
+// previewLineGrid is the grid that pays a line: the one its first debit names,
 // else the one holding or reaching its territory (a refused line); nil when no
 // grid does.
-func previewLineGrid(ctx *resolutionContext, playerID models.PlayerID, entry *WinterLinePreview) *int {
+func previewLineGrid(ctx *resolutionContext, playerID models.PlayerID, entry *WinterLinePreview, gridOfRoot map[models.TerritoryID]int) *int {
 	if entry.Order == nil {
 		return nil
 	}
 	for _, debit := range entry.Debits {
-		if index, found := ctx.winterGridIndexOf(playerID, debit.Territory); found {
+		if index, found := gridOfRoot[debit.Grid]; found {
 			return &index
 		}
 	}
@@ -540,29 +544,11 @@ func royalAccordOnOtherSheet(game *models.GameState, playerID models.PlayerID, o
 // settlement or mill occupied against its controller is excluded: it pays for
 // no investment (titres.md).
 func winterPaymentReserves(game *models.GameState, balance assetgen.Balance, playerID models.PlayerID, winterOrders []models.WinterOrder) map[models.TerritoryID]int {
-	// With grids only their nodes pay.
 	ctx := newResolutionContext(cloneGameState(game), balance)
-	inGrid := make(map[models.TerritoryID]bool)
-	grids, restricted := ctx.winterGrids(playerID)
-	for _, grid := range grids {
-		for _, nodeID := range grid.nodes {
-			inGrid[nodeID] = true
-		}
-	}
+	scope := ctx.winterReserveScope(playerID)
 	counted := make(map[models.TerritoryID]int)
 	for territoryID, territoryState := range game.TerritoryStates {
-		if controller, controlled := game.TerritoryController(territoryID); !controlled || controller != playerID || territoryState.Resources <= 0 {
-			continue
-		}
-		if territoryOccupiedAgainstController(game, territoryID) {
-			continue
-		}
-		if restricted && !inGrid[territoryID] {
-			continue
-		}
-		// Like winterPaymentSources: a ruin still pays from whatever stock it
-		// holds, and a supply depot pays as a node of a grid.
-		if ctx.hasSettlement(territoryID) || (ctx.hasInfrastructure(territoryID, models.InfraTypeSupplyDepot) && inGrid[territoryID]) {
+		if territoryState.Resources > 0 && ctx.paysWinter(playerID, territoryID, scope) {
 			counted[territoryID] = territoryState.Resources
 		}
 	}

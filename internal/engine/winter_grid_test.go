@@ -329,7 +329,7 @@ func TestWinterSupplyDepotKeepsItsLastResource(t *testing.T) {
 		if event.OrderID != "O1" || event.Type != EventTypeFortify {
 			continue
 		}
-		want := []StockDebit{{Territory: "LBX", Amount: 2}, {Territory: "LAX", Amount: castle - 2}}
+		want := []StockDebit{{Territory: "LBX", Amount: 2, Grid: "LAX"}, {Territory: "LAX", Amount: castle - 2, Grid: "LAX"}}
 		if !reflect.DeepEqual(event.Debits, want) {
 			t.Errorf("debits = %v, want %v: the depot keeps its last resource", event.Debits, want)
 		}
