@@ -131,10 +131,10 @@ cites: [rules-support-cut]
 gdd: [gdd-armies-force]
 concepts: [support-cut]
 check:
-  question: "FOU soutient ROS (défensif). Une armée adverse venue de ROS attaque FOU. Le soutien est-il coupé ?"
+  question: "FOU soutient l'attaque ROS → ATL. L'armée d'ATL attaque FOU. Le soutien est-il coupé ?"
   options:
     - "Oui, toute attaque coupe."
-    - "Non : l'attaque vient de la case soutenue."
+    - "Non : l'attaque vient d'ATL, la destination du soutien."
     - "Seulement si l'attaque réussit."
   answer: 1
   explain: "Une attaque venue de la case soutenue (la cible d'un soutien défensif, la destination d'un soutien offensif) ne coupe pas. Et une attaque qui échoue coupe quand même, si elle vient d'ailleurs."
@@ -248,6 +248,6 @@ l'armée de Brune recule vers NOR, case vide et non attaquée, et MIA la suit.
 Brune, qui a combattu, lit le détail dans son rapport. Un joueur extérieur voit
 seulement qu'ATL a changé de mains.
 
-**Pour t'entraîner.** Brune attaque FOU depuis ATL, la même saison. Le
-soutien de FOU est-il coupé ? *(Réponse : non. L'attaque vient d'ATL, la
-destination du soutien offensif. Un soutien se coupe depuis une autre case.)*
+**Pour t'entraîner.** Une autre armée de Hugues attaque FOU la même saison. Le
+soutien de FOU est-il coupé ? *(Réponse : non. Seule l'attaque d'un autre
+joueur coupe un soutien.)*

@@ -130,10 +130,10 @@ cites: [rules-support-cut]
 gdd: [gdd-armies-force]
 concepts: [support-cut]
 check:
-  question: "FOU defensively supports ROS. An enemy army coming from ROS attacks FOU. Is the support cut?"
+  question: "FOU supports the attack ROS → ATL. The army on ATL attacks FOU. Is the support cut?"
   options:
     - "Yes, any attack cuts."
-    - "No: the attack comes from the supported square."
+    - "No: the attack comes from ATL, the destination of the support."
     - "Only if the attack succeeds."
   answer: 1
   explain: "An attack coming from the supported square (the target of a defensive support, the destination of an offensive one) does not cut. And a failed attack still cuts when it comes from elsewhere."
@@ -246,6 +246,5 @@ army retreats to NOR, an empty square that was not attacked, and MIA follows.
 Brune, who fought, reads the detail in her report. An outside player only sees
 that ATL changed hands.
 
-**Try it.** Brune attacks FOU from ATL the same season. Is FOU's support cut?
-*(Answer: no. The attack comes from ATL, the destination of the offensive
-support. A support is cut from another square.)*
+**Try it.** Another army of Hugues attacks FOU the same season. Is FOU's
+support cut? *(Answer: no. Only an attack by another player cuts a support.)*
