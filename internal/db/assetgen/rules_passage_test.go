@@ -101,6 +101,10 @@ func TestShippedRulesPassagesOfTheCodex(t *testing.T) {
 			}
 		}
 	}
+	houses, _ := rules.Passage("fr", "rules-houses")
+	if !strings.Contains(houses.Text, "![](/rules/icons/shield.webp)") || strings.Contains(houses.Text, "<img") {
+		t.Errorf("the icons of the houses passage are not Markdown images:\n%s", houses.Text)
+	}
 	support, _ := rules.Passage("fr", "rules-support-cut")
 	if !strings.Contains(support.Text, "XXX S YYY") {
 		t.Errorf("support-cut passage = %q, want the support rows", support.Text)

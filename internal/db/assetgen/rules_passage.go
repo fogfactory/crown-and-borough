@@ -19,6 +19,8 @@ var (
 	passageAnchorTag = regexp.MustCompile(`<a id="[^"]*"></a>`)
 	passageHTMLTag   = regexp.MustCompile(`</?(img|span|br|div)[^>]*>`)
 	passageHeading   = regexp.MustCompile(`^(#{1,6})\s+(.*)$`)
+	passageImgTag    = regexp.MustCompile(`<img\s[^>]*?src="([^"]*)"[^>]*?>`)
+	passageImgAlt    = regexp.MustCompile(`alt="([^"]*)"`)
 )
 
 // Passage returns the passage of a language that carries an anchor. An anchor
@@ -146,6 +148,15 @@ func blockEnd(lines []string, start int) int {
 }
 
 func cleanPassage(text string) string {
+	// An HTML icon becomes a Markdown image, which the clients render.
+	text = passageImgTag.ReplaceAllStringFunc(text, func(tag string) string {
+		src := passageImgTag.FindStringSubmatch(tag)[1]
+		alt := ""
+		if match := passageImgAlt.FindStringSubmatch(tag); match != nil {
+			alt = match[1]
+		}
+		return "![" + alt + "](" + src + ")"
+	})
 	text = passageAnchorTag.ReplaceAllString(text, "")
 	text = passageHTMLTag.ReplaceAllString(text, "")
 	return strings.TrimSpace(text)

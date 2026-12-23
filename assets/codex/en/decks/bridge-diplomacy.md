@@ -27,16 +27,17 @@ Negotiation happens in the game chat.
 ---
 kind: slide
 id: strength-differs
-title: An army is not worth 1
+title: Each army weighs by its size
 cites: [rules-army-strength]
 concepts: [strength]
 ---
 
-An army has a **size** in troops, plus **a bonus** if a free noble goes with
-it. A support adds the **size** of the supporting army.
+Armies do not all have the same impact: strength depends on their **size** in
+troops, plus **a bonus** if a free noble goes with them. A support adds the
+**size** of the supporting army.
 
-A castle gives a **defense** bonus. Counting strengths takes arithmetic, not
-just squares.
+A castle gives a **defense** bonus. Predicting a combat is arithmetic, not just
+squares.
 
 ---
 kind: slide
@@ -55,16 +56,17 @@ defends and does not move.
 ---
 kind: slide
 id: no-retreat-orders
-title: Automatic retreats, no center-based builds
-cites: [rules-retreats, rules-winter]
+title: Automatic retreats, capped troops
+cites: [rules-retreats, rules-troop-cap]
 concepts: [army]
 ---
 
 A dislodged army **falls back on its own**, following preference rules: you do
 not write a retreat order.
 
-There is **no build or disband phase** based on a center count: troops are
-recruited **in winter**, with resources.
+No build or disband phase based on a center count: you recruit **in winter**,
+with resources. A house's number of troops is **capped**; beyond it, troops are
+**demobilized**.
 
 ---
 kind: slide

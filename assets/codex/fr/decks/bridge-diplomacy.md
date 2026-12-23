@@ -27,15 +27,16 @@ Les négociations se font dans le chat de la partie.
 ---
 kind: slide
 id: strength-differs
-title: Une armée n'a pas la force 1
+title: Chaque armée pèse selon sa taille
 cites: [rules-army-strength]
 concepts: [strength]
 ---
 
-Une armée a une **taille** en troupes, plus **un bonus** si un noble libre
-l'accompagne. Un soutien ajoute la **taille** de l'armée qui soutient.
+Les armées n'ont pas toutes le même impact : la force dépend de leur **taille**
+en troupes, plus **un bonus** si un noble libre les accompagne. Un soutien ajoute
+la **taille** de l'armée qui soutient.
 
-Un château donne un bonus de **défense**. Compter les forces demande de
+Un château donne un bonus de **défense**. Prévoir un combat, c'est de
 l'arithmétique, pas seulement des cases.
 
 ---
@@ -55,16 +56,17 @@ chaîne se défend et ne bouge pas.
 ---
 kind: slide
 id: no-retreat-orders
-title: Retraites automatiques, pas de renforts par centre
-cites: [rules-retreats, rules-winter]
+title: Retraites automatiques, troupes plafonnées
+cites: [rules-retreats, rules-troop-cap]
 concepts: [army]
 ---
 
 Une armée délogée **recule seule**, selon des règles de préférence : tu n'écris
 pas d'ordre de retraite.
 
-Il n'y a **ni construction, ni dissolution** selon un décompte de centres : les
-troupes se recrutent **l'hiver**, avec des ressources.
+Pas de construction ni de dissolution selon un décompte de centres : on recrute
+**l'hiver**, avec des ressources. Le nombre de troupes d'une maison est
+**plafonné** ; au-delà, elles sont **démobilisées**.
 
 ---
 kind: slide
