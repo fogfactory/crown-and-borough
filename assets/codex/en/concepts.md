@@ -286,3 +286,11 @@ aliases: [bonus cards, special cards, events]
 definition: "A hand card played in the special orders, before the army orders: weather, harvest, revolt, taxes, ambush, assassination, and so on."
 cites: [rules-bonus-cards]
 see: [cards]
+---
+kind: concept
+id: retreat
+name: Retreat
+aliases: [retreats, dislodged, dislodged army]
+definition: "The fall back of an army chased from its square by a winning attack: to an empty square of its own, to another empty square, or by merging with a neighboring army; with no exit it is destroyed."
+cites: [rules-retreat]
+see: [retreats]

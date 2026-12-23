@@ -10,6 +10,7 @@ steps:
   - { deck: orders-chain, mode: skim }
   - { deck: move-and-take, mode: skim }
   - { deck: combat-support, mode: skim }
+  - { deck: retreats, mode: skim }
   - { deck: army-cost, mode: skim }
   - { deck: supply-grid, mode: skim }
   - { deck: famine, mode: skim }
@@ -39,6 +40,7 @@ steps:
   - { deck: orders-chain, mode: full }
   - { deck: move-and-take, mode: full }
   - { deck: combat-support, mode: full }
+  - { deck: retreats, mode: skim }
   - { deck: army-cost, mode: skim }
   - { deck: supply-grid, mode: skim }
   - { deck: famine, mode: skim }
@@ -68,6 +70,7 @@ steps:
   - { deck: move-and-take, mode: full }
   - { deck: reading-the-report, mode: full }
   - { deck: combat-support, mode: full }
+  - { deck: retreats, mode: full }
   - { deck: army-cost, mode: full }
   - { deck: supply-grid, mode: full }
   - { deck: famine, mode: full }
@@ -95,6 +98,7 @@ steps:
   - { deck: orders-chain, mode: skim }
   - { deck: move-and-take, mode: skim }
   - { deck: combat-support, mode: skim }
+  - { deck: retreats, mode: skim }
   - { deck: supply-grid, mode: skim }
   - { deck: famine, mode: skim }
   - { deck: winter-sheet, mode: skim }
@@ -108,4 +112,5 @@ steps:
   - { deck: church, mode: skim }
   - { deck: cards, mode: skim }
   - { deck: endgame, mode: skim }
+  - { deck: edge-cases, mode: full }
 done_when: You know the edge cases of chains, maneuvers and supports.

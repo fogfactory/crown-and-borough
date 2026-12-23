@@ -420,6 +420,8 @@ An army led by a free noble can **wager** `n` more troops on its attack
 > With `GFO A TPR 2`, it weighs 5 and wins, but it loses the 2 sacrificed
 > troops, since it needed them: the army disappears.
 
+<a id="rules-retreat"></a>
+
 ### Retreating
 
 An army that is **dislodged**, driven off its territory by a winning attack,
@@ -1790,6 +1792,8 @@ repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
   merge into it with the friendly merge rule: `N − 1` troops (or 1 if
   `N = 1`).
 
+<a id="rules-supply-details"></a>
+
 ### Supply
 
 - Your sources' reserve serves the nearest armies first, then the smallest.
@@ -1814,6 +1818,8 @@ repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
   the origin territory's controller, then in their land, then anywhere. The
   village belongs to whoever controls its territory, not necessarily the player
   whose loss triggered it.
+
+<a id="rules-ruins"></a>
 
 ### Ruins and capitals
 

@@ -437,6 +437,8 @@ son attaque (`GFO A TPR 2`), au plus la taille de l'armée.
 > Avec `GFO A TPR 2`, elle pèse 5 et l'emporte, mais elle perd les 2 troupes
 > sacrifiées, car il les lui fallait : l'armée disparaît.
 
+<a id="rules-retreat"></a>
+
 ### Battre en retraite
 
 Une armée **délogée**, chassée de sa case par une attaque victorieuse, recule
@@ -1850,6 +1852,8 @@ Exemples :
   trigramme le plus petit) occupe la case et les autres la fusionnent, avec la
   règle de fusion amie : `N − 1` troupes (ou 1 si `N = 1`).
 
+<a id="rules-supply-details"></a>
+
 ### Ravitaillement
 
 - La réserve des sources d'un joueur sert d'abord les armées les plus proches, puis
@@ -1876,6 +1880,8 @@ Exemples :
   du contrôleur du territoire d'origine, puis sur ses terres, puis n'importe où.
   Le village appartient au contrôleur de sa case, pas forcément au joueur dont
   la perte l'a fait naître.
+
+<a id="rules-ruins"></a>
 
 ### Ruines et capitales
 

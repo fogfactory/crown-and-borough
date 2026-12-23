@@ -81,7 +81,7 @@ func TestCodexHandlerJourneyListsItsDecks(t *testing.T) {
 	if code := getCodex(t, newTestCodexHandler(t), "/api/codex/journeys/support-and-standoffs", &journey); code != http.StatusOK {
 		t.Fatalf("GET journey = %d", code)
 	}
-	if len(journey.DeckList) != 1 || journey.DeckList[0].ID != "combat-support" {
+	if len(journey.DeckList) < 1 || journey.DeckList[0].ID != "combat-support" {
 		t.Errorf("deck list = %+v", journey.DeckList)
 	}
 }

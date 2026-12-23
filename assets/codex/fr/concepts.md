@@ -286,3 +286,11 @@ aliases: [cartes bonus, cartes spéciales, événements]
 definition: "Carte de la main jouée dans les ordres spéciaux, avant les ordres d'armée : temps, récolte, révolte, impôts, embuscade, assassinat, etc."
 cites: [rules-bonus-cards]
 see: [cards]
+---
+kind: concept
+id: retreat
+name: Retraite
+aliases: [retraites, délogée, armée délogée]
+definition: "Recul d'une armée chassée de sa case par une attaque victorieuse : vers une case vide à soi, une autre case vide, ou en fusionnant avec une armée voisine ; sans issue, elle est détruite."
+cites: [rules-retreat]
+see: [retreats]
