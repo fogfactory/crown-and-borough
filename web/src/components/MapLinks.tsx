@@ -284,3 +284,16 @@ export function NobleRef({
     </MapLink>
   )
 }
+
+/**
+ * The handlers that light `what` on the map while an element is hovered or
+ * focused, and clear it when the pointer or the focus leaves.
+ */
+export function lightOnHover(
+  links: MapLinks | null,
+  what: Parameters<MapLinks['highlight']>[0],
+) {
+  const light = () => links?.highlight(what)
+  const clear = () => links?.highlight(null)
+  return { onMouseEnter: light, onFocus: light, onMouseLeave: clear, onBlur: clear }
+}

@@ -69,9 +69,11 @@ type WinterLinePreviewView struct {
 	// map tags with `-X (line)`.
 	Debits []StockDebitView `json:"debits,omitempty"`
 	// Payers are the stocks that can pay the line, nearest first.
-	Payers  []models.TerritoryID `json:"payers,omitempty"`
-	Reason  string               `json:"reason,omitempty"`
-	Message string               `json:"message,omitempty"`
+	Payers []models.TerritoryID `json:"payers,omitempty"`
+	// Grid is the index in the grids of the cost of the grid that pays the line.
+	Grid    *int   `json:"grid,omitempty"`
+	Reason  string `json:"reason,omitempty"`
+	Message string `json:"message,omitempty"`
 }
 
 // WinterCostPreviewView compares what the winter sheet spends with the
@@ -88,6 +90,29 @@ type WinterCostPreviewView struct {
 	Stocks []WinterStockView `json:"stocks,omitempty"`
 	// Divisor is the winter stock divisor: a stock keeps its half, rounded up.
 	Divisor int `json:"divisor"`
+	// Grids splits the figures by supply grid when the player has several;
+	// Available is the total of all of them.
+	Grids []WinterGridCostView `json:"grids,omitempty"`
+}
+
+// WinterGridCostView is the winter spending of one supply grid against its
+// own reserves; Nodes are its castles and villages.
+type WinterGridCostView struct {
+	Nodes []models.TerritoryID `json:"nodes"`
+	// Capital tells the grid of the player's capital.
+	Capital   bool `json:"capital,omitempty"`
+	Spent     int  `json:"spent"`
+	Given     int  `json:"given,omitempty"`
+	Available int  `json:"available"`
+	// Lines is what each sheet line takes from the grid.
+	Lines []WinterGridLineView `json:"lines,omitempty"`
+}
+
+// WinterGridLineView is the part of a sheet line that a grid pays.
+type WinterGridLineView struct {
+	Line  int `json:"line"`
+	Spent int `json:"spent,omitempty"`
+	Given int `json:"given,omitempty"`
 }
 
 // WinterStockView is one stock through the end of the simulated winter: what it
@@ -101,6 +126,8 @@ type WinterStockView struct {
 	Handout            int                `json:"handout"`
 	BeforeConservation int                `json:"beforeConservation"`
 	After              int                `json:"after"`
+	// Grid is the index in the grids of the cost of the grid holding the stock.
+	Grid *int `json:"grid,omitempty"`
 }
 
 // StockDebitView is the part of a payment taken from one territory's stock.
@@ -179,10 +206,7 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 		view.Special = append(view.Special, winterLineView(line, language))
 	}
 	if preview.WinterCost != nil {
-		view.WinterCost = &WinterCostPreviewView{Spent: preview.WinterCost.Spent, Given: preview.WinterCost.Given, Available: preview.WinterCost.Available, Conserved: preview.WinterCost.Conserved, Divisor: preview.WinterCost.Divisor}
-		for _, stock := range preview.WinterCost.Stocks {
-			view.WinterCost.Stocks = append(view.WinterCost.Stocks, WinterStockView(stock))
-		}
+		view.WinterCost = winterCostView(*preview.WinterCost)
 	}
 	if preview.TroopCap != nil {
 		view.TroopCap = &TroopCapPreviewView{Cap: preview.TroopCap.Cap, Total: preview.TroopCap.Total, Vanish: preview.TroopCap.Vanish, Marked: preview.TroopCap.Marked}
@@ -233,6 +257,7 @@ func winterLineView(line engine.WinterLinePreview, language i18n.Language) Winte
 			view.Debits = append(view.Debits, StockDebitView(debit))
 		}
 		view.Payers = append([]models.TerritoryID(nil), line.Payers...)
+		view.Grid = line.Grid
 		view.Reason = line.Reason
 	}
 	return view
@@ -268,4 +293,21 @@ func localizedInputError(inputError engine.InputError, language i18n.Language) e
 		inputError.Message = i18n.Translate(language, i18n.Message{Key: inputError.MessageKey, Args: inputError.MessageArgs})
 	}
 	return inputError
+}
+
+// winterCostView is the JSON view of the winter cost estimate, its stocks and
+// its grids.
+func winterCostView(cost engine.WinterCostPreview) *WinterCostPreviewView {
+	view := &WinterCostPreviewView{Spent: cost.Spent, Given: cost.Given, Available: cost.Available, Conserved: cost.Conserved, Divisor: cost.Divisor}
+	for _, stock := range cost.Stocks {
+		view.Stocks = append(view.Stocks, WinterStockView(stock))
+	}
+	for _, grid := range cost.Grids {
+		gridView := WinterGridCostView{Nodes: grid.Nodes, Capital: grid.Capital, Spent: grid.Spent, Given: grid.Given, Available: grid.Available}
+		for _, line := range grid.Lines {
+			gridView.Lines = append(gridView.Lines, WinterGridLineView(line))
+		}
+		view.Grids = append(view.Grids, gridView)
+	}
+	return view
 }

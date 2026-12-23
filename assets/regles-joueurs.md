@@ -589,7 +589,7 @@ Une case porte une seule infrastructure, active ou inerte (voir
 | Village | Produit {{village_production}} R par niveau dans son stock, +1 R à la rente de son territoire | Il perd 1 niveau (0 = ruine) |
 | Village fortifié | Comme un village, plus la défense d'un château | Sa muraille tombe |
 | Moulin | `N` R par saison | Il perd 1 niveau, et disparaît au niveau 1 |
-| Dépôt de vivres | Case de la grille, reçoit une ressource à la répartition d'hiver | Il disparaît |
+| Dépôt de vivres | Case de la grille, paie les investissements d'hiver, rapatrie son surplus vers la capitale et reçoit une ressource à la répartition d'hiver | Il disparaît |
 
 Une ruine ne peut pas être pillée et ne produit rien. Le stock d'une
 infrastructure pillée s'ajoute au butin du pilleur.
@@ -623,9 +623,9 @@ L'interface propose des aides pour la plupart des ordres, mais on peut aussi les
 | `G XXX YYY N` | **Donner** des R à un autre joueur. | gratuit |
 
 - **Le paiement** se prend sur le stock de la case visée, puis sur les stocks de
-  la grille de ravitaillement qui atteint la cible, du plus proche au plus
-  lointain ; la dernière ressource d'un village ou d'un château n'est prise
-  qu'en dernier recours. Si le total ne suffit pas, ou si la cible est hors de
+  la grille de ravitaillement qui atteint la cible (châteaux, villages et dépôts
+  de vivres), du plus proche au plus lointain ; la dernière ressource d'un
+  village, d'un château ou d'un dépôt n'est prise qu'en dernier recours. Si le total ne suffit pas, ou si la cible est hors de
   toute grille du joueur, l'ordre est refusé sans rien prélever.
 - **On ne bâtit que chez soi** : le territoire doit être contrôlé ou occupé par le joueur
   et non occupé par l'ennemi.
@@ -638,7 +638,9 @@ L'interface propose des aides pour la plupart des ordres, mais on peut aussi les
 *Calque des ordres d'hiver : deux recrutements (`R T BLA`, `R T TLP`), un moulin
 (`C M VER`) et un dépôt de vivres (`C D TLP`). Les étiquettes `-X (Y)` sur le
 stock de Bléclair indiquent ce que la ligne `Y` y prélève (`X` R). La feuille
-totalise la dépense, 8 R sur 40, et ce qu'il restera en stock.*
+totalise la dépense, 8 R sur 40, et ce qu'il restera en stock. Avec plusieurs
+grilles de ravitaillement, le total disponible est donné par grille : une
+grille ne paie que les lignes qui la concernent.*
 
 <a id="rules-troop-cap"></a>
 
@@ -691,7 +693,8 @@ assassinats. Le détail est en [annexe B](#rules-winter-orders).
 
 La fin d'hiver réduit les stocks en trois temps :
 
-1. **Rapatriement.** Chaque village et chaque château hors capitale garde 1 R ;
+1. **Rapatriement.** Chaque village, chaque château hors capitale et chaque
+   dépôt garde 1 R ;
    le reste rejoint la capitale de son fief (ou la capitale de la maison hors
    fief) s'il est relié par la grille. Un point que la grille ne relie pas à sa
    capitale, et un village en ruine, gardent leur stock.

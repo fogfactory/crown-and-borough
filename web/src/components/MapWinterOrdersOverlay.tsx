@@ -88,17 +88,18 @@ export function WinterOrdersOverlay({
   winterIntentions,
   annotationScale,
   stocks,
-  lightedLine,
+  lightedLines,
 }: {
   territories: Territory[]
   winterIntentions: WinterIntention[]
   annotationScale: number
   /** Stock of each territory before the orders: the spending layer shows what is left. */
   stocks?: Map<string, number>
-  /** Sheet line hovered in the payment details: its payment lines and `-X (Y)` icons are emphasized. */
-  lightedLine?: number
+  /** Sheet lines hovered in the winter details: their payment lines and `-X (Y)` icons are emphasized. */
+  lightedLines?: number[]
 }) {
   const { t } = useLanguage()
+  const isLit = (line: number) => lightedLines?.includes(line) ?? false
   const spending = useMemo(
     () => winterSpending(winterIntentions, stocks ?? NO_STOCKS),
     [winterIntentions, stocks],
@@ -253,12 +254,12 @@ export function WinterOrdersOverlay({
                     x={centerX + 30 * annotationScale}
                     y={centerY + (14 + index * 15) * annotationScale}
                     text={`-${debit.amount} (${debit.line})`}
-                    color={lightedLine === debit.line ? MAP_INK : WINTER_ERROR_COLOR}
+                    color={isLit(debit.line) ? MAP_INK : WINTER_ERROR_COLOR}
                     scale={
-                      lightedLine === debit.line ? annotationScale * 1.3 : annotationScale
+                      isLit(debit.line) ? annotationScale * 1.3 : annotationScale
                     }
                     dataAttr={
-                      lightedLine === debit.line
+                      isLit(debit.line)
                         ? {
                             'data-winter-debit': debit.line,
                             'data-winter-debit-lit': debit.line,
@@ -303,11 +304,11 @@ export function WinterOrdersOverlay({
           </g>
         )
       })}
-      {lightedLine !== undefined &&
+      {lightedLines !== undefined &&
         winterIntentions
           .filter(
             (intention) =>
-              intention.line === lightedLine &&
+              isLit(intention.line) &&
               intention.valid &&
               intention.territory &&
               (intention.debits?.length ?? 0) > 0,

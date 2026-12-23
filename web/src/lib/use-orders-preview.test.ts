@@ -42,6 +42,22 @@ describe('useOrdersPreview', () => {
     expect(result.current.body).toEqual(body('HUG\nROS A BRU'))
   })
 
+  it('asks for an empty draft only when told to', async () => {
+    const request = vi.fn<OrdersPreviewRequest>(() => Promise.resolve(preview))
+    const empty: OrdersBody = { chains: [], winter: [], special: [] }
+    renderHook(() => useOrdersPreview(empty, request))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300)
+    })
+    expect(request).not.toHaveBeenCalled()
+
+    renderHook(() => useOrdersPreview(empty, request, { previewEmpty: true }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300)
+    })
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+
   it('does not refetch for an equal draft', async () => {
     const request = vi.fn<OrdersPreviewRequest>(() => Promise.resolve(preview))
     const { rerender } = renderHook(({ draft }) => useOrdersPreview(draft, request), {
