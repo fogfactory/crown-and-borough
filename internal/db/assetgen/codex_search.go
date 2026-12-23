@@ -81,7 +81,7 @@ func (l CodexLanguage) Search(query string, limit int) []CodexResult {
 			part{concept.Name + " " + strings.Join(concept.Aliases, " "), 6},
 			part{concept.Definition, 2},
 		)
-		if _, exact := l.Concept(query); exact {
+		if named, found := l.Concept(query); found && named.ID == concept.ID {
 			// A query that names a concept comes back with that concept first.
 			total += 1000
 		}

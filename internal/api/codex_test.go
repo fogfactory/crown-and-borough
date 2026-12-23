@@ -105,6 +105,11 @@ func TestCodexHandlerSearchRanksTheConceptFirst(t *testing.T) {
 	if len(results) == 0 || results[0].ID != "support-cut" || results[0].Type != assetgen.CodexResultConcept {
 		t.Fatalf("results = %+v, want the support-cut concept first", results)
 	}
+	for _, result := range results {
+		if result.ID == "chain" {
+			t.Errorf("the chain concept does not match %q: %+v", "soutien coupé", results)
+		}
+	}
 	var none []assetgen.CodexResult
 	if code := getCodex(t, handler, "/api/codex/search?q=xyzzy", &none); code != http.StatusOK || none == nil || len(none) != 0 {
 		t.Errorf("empty search = %d, %v, want an empty list", code, none)
