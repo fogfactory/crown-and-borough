@@ -2142,7 +2142,7 @@ func TestWinterCapitalHandout(t *testing.T) {
 		}
 	})
 
-	t.Run("depot stock is halved like any other", func(t *testing.T) {
+	t.Run("depot repatriates its surplus, then keeps its reserve halved", func(t *testing.T) {
 		state := handoutState(t, 1)
 		setTerritoryResources(state, "CCC", 5)
 		validateTestState(t, state)
@@ -2150,8 +2150,9 @@ func TestWinterCapitalHandout(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ResolveWinter: %v", err)
 		}
-		if got := resolution.State.TerritoryStates["CCC"].Resources; got != 3 {
-			t.Errorf("depot stock = %d, want ceil(5/2) = 3", got)
+		reserve := testBalance().VillageStockCap
+		if got, want := resolution.State.TerritoryStates["CCC"].Resources, (reserve+1)/2; got != want {
+			t.Errorf("depot stock = %d, want its reserve %d conserved as %d", got, reserve, want)
 		}
 	})
 

@@ -32,7 +32,7 @@ const territories: Territory[] = [
 function renderOverlay(
   winterIntentions: WinterIntention[],
   stocks?: Map<string, number>,
-  lightedLine?: number,
+  lightedLines?: number[],
 ) {
   return render(
     <LanguageProvider>
@@ -42,7 +42,7 @@ function renderOverlay(
           winterIntentions={winterIntentions}
           annotationScale={1}
           stocks={stocks}
-          lightedLine={lightedLine}
+          lightedLines={lightedLines}
         />
       </svg>
     </LanguageProvider>,
@@ -170,7 +170,7 @@ describe('WinterOrdersOverlay spending layer', () => {
       ),
     ).toBeNull()
 
-    const { container } = renderOverlay(intentions, stocks, 5)
+    const { container } = renderOverlay(intentions, stocks, [5])
     // From each paying stock to the target, in dots along a curve.
     const lines = Array.from(container.querySelectorAll('[data-winter-payment-line]'))
     expect(lines.map((line) => line.getAttribute('data-winter-payment-line'))).toEqual([

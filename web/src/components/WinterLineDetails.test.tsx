@@ -56,6 +56,27 @@ const preview = {
   },
 } as unknown as OrdersPreview
 
+/** The shared preview with its grids, the grid of each line and of each stock set. */
+function withGrids(
+  grids: unknown[],
+  lineGrids: Record<number, number>,
+  stockGrids: Record<string, number>,
+): OrdersPreview {
+  const cost = preview.winterCost as NonNullable<OrdersPreview['winterCost']>
+  return {
+    ...preview,
+    winter: preview.winter.map((line) => ({ ...line, grid: lineGrids[line.line] })),
+    winterCost: {
+      ...cost,
+      grids,
+      stocks: cost.stocks?.map((stock) => ({
+        ...stock,
+        grid: stockGrids[stock.territory],
+      })),
+    },
+  } as unknown as OrdersPreview
+}
+
 function renderDetails(highlight = vi.fn()) {
   const links = { highlight } as unknown as MapLinks
   render(
@@ -113,13 +134,141 @@ describe('WinterLineDetails', () => {
     const highlight = renderDetails()
     const line = document.querySelector('[data-winter-payment="1"]') as HTMLElement
     fireEvent.mouseEnter(line)
-    expect(highlight).toHaveBeenLastCalledWith({ territories: [], winterLine: 1 })
+    expect(highlight).toHaveBeenLastCalledWith({ territories: [], winterLines: [1] })
     fireEvent.mouseLeave(line)
     expect(highlight).toHaveBeenLastCalledWith(null)
     fireEvent.focus(line)
-    expect(highlight).toHaveBeenLastCalledWith({ territories: [], winterLine: 1 })
+    expect(highlight).toHaveBeenLastCalledWith({ territories: [], winterLines: [1] })
     fireEvent.blur(line)
     expect(highlight).toHaveBeenLastCalledWith(null)
     expect(screen.getByLabelText('Paiement des lignes d’hiver')).toBeInTheDocument()
+  })
+
+  it('writes the lines in the state of the sheet: italic for a draft, bold italic for a sketch', () => {
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <WinterLineDetails
+          preview={preview}
+          winterDraft={'C C SVT\nC C BCH'}
+          savedWinter="C C SVT"
+          sheetStatus="draft"
+        />
+      </LanguageProvider>,
+    )
+    const sketched = document.querySelector('[data-winter-payment="1"]')
+    const drafted = document.querySelector('[data-winter-payment="2"]')
+    expect(sketched).toHaveClass('font-bold', 'italic')
+    expect(drafted).toHaveClass('italic')
+    expect(drafted).not.toHaveClass('font-bold')
+  })
+
+  it('lights a stock on the map while its conservation row is hovered', () => {
+    const highlight = renderDetails()
+    const row = document.querySelector(
+      '[data-winter-conservation-row="SVT"]',
+    ) as HTMLElement
+    fireEvent.mouseEnter(row)
+    expect(highlight).toHaveBeenLastCalledWith('SVT')
+    fireEvent.mouseLeave(row)
+    expect(highlight).toHaveBeenLastCalledWith(null)
+  })
+
+  it('groups the lines and the stocks by grid when there are several', () => {
+    const highlight = vi.fn()
+    const grouped = withGrids(
+      [
+        { nodes: ['SVT'], spent: 5, available: 6, lines: [{ line: 1, spent: 5 }] },
+        { nodes: ['FGR'], spent: 0, available: 5, lines: [] },
+      ],
+      { 1: 0 },
+      { SVT: 0, FGR: 1 },
+    )
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <MapLinksProvider value={{ highlight } as unknown as MapLinks}>
+          <WinterLineDetails preview={grouped} />
+        </MapLinksProvider>
+      </LanguageProvider>,
+    )
+    const heading = document.querySelector(
+      '[data-winter-payments] [data-winter-grid="SVT"]',
+    ) as HTMLElement
+    expect(heading).toHaveTextContent('Grille de SVT : 5/6 R')
+    fireEvent.mouseEnter(heading)
+    expect(highlight).toHaveBeenLastCalledWith({ territories: [], winterLines: [1] })
+    // The refused line 2 belongs to no grid: it follows the groups, with no heading.
+    expect(document.querySelector('[data-winter-payment="2"]')).not.toBeNull()
+
+    const stocks = document.querySelector(
+      '[data-winter-conservation] [data-winter-grid="FGR"]',
+    ) as HTMLElement
+    expect(stocks).toHaveTextContent('Grille de FGR : 2 R conservées')
+    fireEvent.mouseEnter(stocks)
+    expect(highlight).toHaveBeenLastCalledWith(['FGR'])
+  })
+
+  it('keeps both folds, and every grid, when the sheet spends nothing', () => {
+    const empty = {
+      errors: [],
+      chains: [],
+      winter: [],
+      winterCost: {
+        spent: 0,
+        available: 11,
+        conserved: 0,
+        grids: [
+          { nodes: ['SVT'], spent: 0, available: 6 },
+          { nodes: ['BCH'], spent: 0, available: 5 },
+        ],
+      },
+    } as unknown as OrdersPreview
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <WinterLineDetails preview={empty} />
+      </LanguageProvider>,
+    )
+    expect(document.querySelector('[data-winter-fold="payments"]')).not.toBeNull()
+    expect(document.querySelector('[data-winter-fold="conservation"]')).not.toBeNull()
+    const grids = document.querySelectorAll('[data-winter-payments] [data-winter-grid]')
+    expect([...grids].map((grid) => grid.textContent)).toEqual([
+      'Grille de SVT : 0/6 R',
+      'Grille de BCH : 0/5 R',
+    ])
+  })
+
+  it('names the capital grid and points its help to the supply grid rules', () => {
+    const onOpenRules = vi.fn()
+    const grouped = {
+      ...preview,
+      winterCost: {
+        ...preview.winterCost,
+        grids: [
+          {
+            nodes: ['SVT'],
+            capital: true,
+            spent: 5,
+            available: 6,
+            lines: [{ line: 1, spent: 5 }],
+          },
+          { nodes: ['FGR'], spent: 0, available: 5 },
+        ],
+      },
+    } as unknown as OrdersPreview
+    render(
+      <LanguageProvider initialLanguage="fr">
+        <WinterLineDetails preview={grouped} onOpenRules={onOpenRules} />
+      </LanguageProvider>,
+    )
+    expect(
+      document.querySelector('[data-winter-payments] [data-winter-grid="SVT"]'),
+    ).toHaveTextContent('Grille capitale (SVT) : 5/6 R')
+    expect(
+      document.querySelector('[data-winter-conservation] [data-winter-grid="SVT"]'),
+    ).toHaveTextContent('Grille capitale (SVT) :')
+    expect(
+      document.querySelector('[data-winter-payments] [data-winter-grid="FGR"]'),
+    ).toHaveTextContent('Grille de FGR : 0/5 R')
+    // One "?" per capital title, none on the other grids.
+    expect(screen.getAllByRole('button', { name: /Aide/ })).toHaveLength(2)
   })
 })
