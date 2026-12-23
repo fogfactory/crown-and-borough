@@ -14,6 +14,8 @@ en secret, pour aider ou frapper alliés et ennemis. Tout est ensuite résolu
 
 ---
 
+<a id="rules-essentials"></a>
+
 ## L'essentiel pour gagner
 
 ![La carte et le poste de commandement au printemps](/rules/fr/overview.webp)
@@ -38,6 +40,8 @@ en secret, pour aider ou frapper alliés et ennemis. Tout est ensuite résolu
 ---
 
 ## 1. Le monde et les saisons
+
+<a id="rules-map"></a>
 
 ### Lire la carte
 
@@ -228,7 +232,7 @@ investit, on fait divers achats, on tire des cartes, on marie ses nobles, et
 c'est là que se tiennent les élections (évêques, pape, roi). Voir la
 [section 5](#rules-winter).
 
-**Ce qui est public, ce qui est secret.** La carte, les armées, les stocks, les
+<a id="rules-visibility"></a>**Ce qui est public, ce qui est secret.** La carte, les armées, les stocks, les
 infrastructures et la position des nobles sont visibles par tous. Les
 **intentions** de chacun restent secrètes : les autres ne voient que le
 résultat. Mais certains jeux de pouvoir — otages, espions… — peuvent livrer à
@@ -280,12 +284,12 @@ abandonnée et l'armée reste sur place, « Sans Ordre ».
 > | Été | `BOI A ATL` : elle attaque ATL et y entre. | <span style="color:#b3261e">`BOI A ATL` : invalide, l'armée n'est pas en BOI. La chaîne est abandonnée.</span> |
 > | Automne | `P ATL` : elle pille ATL. | *Sans ordre : l'armée reste sur place.* |
 
-**Remplacer une chaîne.** Une nouvelle chaîne reçue par une armée remplace
+<a id="rules-chain-replace"></a>**Remplacer une chaîne.** Une nouvelle chaîne reçue par une armée remplace
 aussitôt la précédente. Chaque noble n'émet qu'une chaîne par saison. Si deux
 chaînes visent la même armée la même saison, les deux sont refusées et l'armée
 garde son ancienne chaîne.
 
-**Boucles.** Une ligne entre parenthèses, `(…)`, est retentée chaque saison
+<a id="rules-loops"></a>**Boucles.** Une ligne entre parenthèses, `(…)`, est retentée chaque saison
 au lieu de casser la chaîne, jusqu'à ce que la boucle prenne fin ; la chaîne
 passe alors à l'ordre suivant. La fin dépend de l'ordre (dernière colonne du
 tableau ci-dessous).

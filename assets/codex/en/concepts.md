@@ -54,3 +54,99 @@ aliases: [M]
 definition: The `M` order that moves an army peacefully or splits it into groups, planned at the start of the turn and applied at the end.
 cites: [rules-maneuver]
 see: [combat-support]
+---
+kind: concept
+id: influence
+name: Influence
+aliases: [influence score, influence points]
+definition: The score that picks the winner, the sum of titles (fiefs, crown, papacy), influence marriages, hostages and the head ally.
+cites: [rules-victory]
+see: [goal-and-influence]
+---
+kind: concept
+id: fief
+name: Fief
+aliases: [fiefs, title]
+definition: A group of at least three contiguous territories whose capital holds a castle; it is worth one influence point and stays with its owner even when occupied.
+cites: [rules-fiefs, rules-control]
+see: [goal-and-influence, move-and-take]
+---
+kind: concept
+id: house
+name: House
+aliases: [houses, player]
+definition: The family a player leads, with its color, nobles, armies, fiefs and influence score.
+cites: [rules-houses]
+see: [goal-and-influence]
+---
+kind: concept
+id: noble
+name: Noble
+aliases: [nobles, free noble]
+definition: A member of your house who sends a chain of orders to one army per season and gives a strength bonus to the army that accompanies them.
+cites: [rules-chain]
+see: [orders-chain]
+---
+kind: concept
+id: army
+name: Army
+aliases: [armies, troops]
+definition: The only force of a territory, of a given size in troops, which carries out one line of its chain per season.
+cites: [rules-houses]
+see: [goal-and-influence]
+---
+kind: concept
+id: season
+name: Season
+aliases: [seasons, action season, winter]
+definition: One game turn; spring, summer and autumn are action seasons, winter is the management season.
+cites: [rules-seasons]
+see: [seasons-and-sealing]
+---
+kind: concept
+id: seal
+name: Seal
+aliases: [sealing, draft]
+definition: The check and locking of a house's orders; only sealed orders are read by the resolution.
+cites: [rules-sealing]
+see: [seasons-and-sealing]
+---
+kind: concept
+id: loop
+name: Loop
+aliases: [loops, loop line]
+definition: An order line in parentheses, retried every season until its end condition is met.
+cites: [rules-loops]
+see: [orders-chain]
+---
+kind: concept
+id: trigram
+name: Trigram
+aliases: [territory code]
+definition: The three-letter code of a territory, used in orders.
+cites: [rules-map]
+see: [move-and-take]
+---
+kind: concept
+id: control
+name: Control
+aliases: [controlling]
+definition: A territory belonging to a player, through the fief it is part of or, outside a fief, as long as one of their armies stands there.
+cites: [rules-control]
+see: [move-and-take]
+---
+kind: concept
+id: occupation
+name: Occupation
+aliases: [occupying]
+definition: The presence of an army on a neutral or controlled territory; a square occupied by the enemy cuts its owner's supply grid.
+cites: [rules-control]
+see: [move-and-take]
+---
+kind: concept
+id: report
+name: Turn report
+aliases: [report, chronicle]
+definition: The account of a resolution, with the detail of the combats you took part in; the chronicle of the realm reveals everything at the end of the game.
+cites: [rules-visibility]
+see: [reading-the-report]

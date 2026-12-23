@@ -54,3 +54,99 @@ aliases: [M]
 definition: Ordre `M` qui déplace pacifiquement une armée ou la répartit en groupes, planifié au début du tour et appliqué à la fin.
 cites: [rules-maneuver]
 see: [combat-support]
+---
+kind: concept
+id: influence
+name: Influence
+aliases: [score d'influence, points d'influence]
+definition: Score qui désigne le vainqueur, somme des titres (fiefs, couronne, papauté), des mariages d'influence, des otages et de l'allié de tête.
+cites: [rules-victory]
+see: [goal-and-influence]
+---
+kind: concept
+id: fief
+name: Fief
+aliases: [fiefs, titre]
+definition: Groupe d'au moins trois territoires contigus dont la capitale porte un château ; il vaut un point d'influence et reste à son propriétaire même occupé.
+cites: [rules-fiefs, rules-control]
+see: [goal-and-influence, move-and-take]
+---
+kind: concept
+id: house
+name: Maison
+aliases: [maison, joueur]
+definition: La famille que dirige un joueur, avec sa couleur, ses nobles, ses armées, ses fiefs et son score d'influence.
+cites: [rules-houses]
+see: [goal-and-influence]
+---
+kind: concept
+id: noble
+name: Noble
+aliases: [nobles, noble libre]
+definition: Membre de ta maison qui envoie une chaîne d'ordres à une armée par saison et donne un bonus de force à l'armée qui l'accompagne.
+cites: [rules-chain]
+see: [orders-chain]
+---
+kind: concept
+id: army
+name: Armée
+aliases: [armées, troupes]
+definition: L'unique force d'un territoire, d'une certaine taille en troupes, qui exécute une ligne de sa chaîne par saison.
+cites: [rules-houses]
+see: [goal-and-influence]
+---
+kind: concept
+id: season
+name: Saison
+aliases: [saisons, saison d'action, hiver]
+definition: Un tour de jeu ; printemps, été et automne sont des saisons d'action, l'hiver est la saison de gestion.
+cites: [rules-seasons]
+see: [seasons-and-sealing]
+---
+kind: concept
+id: seal
+name: Sceau
+aliases: [sceller, esquisse]
+definition: Vérification et verrouillage des ordres d'une maison ; seuls des ordres scellés sont lus par la résolution.
+cites: [rules-sealing]
+see: [seasons-and-sealing]
+---
+kind: concept
+id: loop
+name: Boucle
+aliases: [boucles, ligne en boucle]
+definition: Ligne d'ordre entre parenthèses, retentée chaque saison jusqu'à ce que sa condition de fin soit remplie.
+cites: [rules-loops]
+see: [orders-chain]
+---
+kind: concept
+id: trigram
+name: Trigramme
+aliases: [code de territoire]
+definition: Code de trois lettres d'un territoire, utilisé dans les ordres.
+cites: [rules-map]
+see: [move-and-take]
+---
+kind: concept
+id: control
+name: Contrôle
+aliases: [contrôler]
+definition: "Appartenance d'un territoire à un joueur, par le fief dont il fait partie ou, hors fief, tant qu'une de ses armées y stationne."
+cites: [rules-control]
+see: [move-and-take]
+---
+kind: concept
+id: occupation
+name: Occupation
+aliases: [occuper]
+definition: Présence d'une armée sur un territoire neutre ou contrôlé ; une case occupée par l'ennemi coupe la grille de ravitaillement de son propriétaire.
+cites: [rules-control]
+see: [move-and-take]
+---
+kind: concept
+id: report
+name: Rapport de tour
+aliases: [rapport, chronique]
+definition: Compte rendu d'une résolution, avec le détail des combats auxquels tu as pris part ; la chronique du royaume révèle tout à la fin de la partie.
+cites: [rules-visibility]
+see: [reading-the-report]

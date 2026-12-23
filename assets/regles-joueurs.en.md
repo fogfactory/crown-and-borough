@@ -13,6 +13,8 @@ time**, season after season.
 
 ---
 
+<a id="rules-essentials"></a>
+
 ## Everything you need to win
 
 ![The map and the command post in spring](/rules/en/overview.webp)
@@ -36,6 +38,8 @@ time**, season after season.
 ---
 
 ## 1. The world and the seasons
+
+<a id="rules-map"></a>
 
 ### Reading the map
 
@@ -217,7 +221,7 @@ turns: **spring, summer, autumn** (the action seasons) and **winter**.
 various purchases, draw cards, marry your nobles, and this is where elections
 (bishops, pope, king) take place. See [section 5](#rules-winter).
 
-**What is public, what is secret.** The map, armies, stocks, infrastructure
+<a id="rules-visibility"></a>**What is public, what is secret.** The map, armies, stocks, infrastructure
 and noble positions are visible to everyone. Your **intentions** stay
 secret: others see only the outcome. But some games of power — hostages,
 spies… — can hand others what you thought only you knew. This secrecy holds
@@ -268,12 +272,12 @@ stays put, with "No Orders".
 > | Summer | `BOI A ATL`: it attacks ATL and enters it. | <span style="color:#b3261e">`BOI A ATL`: invalid, the army is not in BOI. The chain is dropped.</span> |
 > | Autumn | `P ATL`: it pillages ATL. | *No order: the army stays put.* |
 
-**Replacing a chain.** A new chain received by an army replaces the previous
+<a id="rules-chain-replace"></a>**Replacing a chain.** A new chain received by an army replaces the previous
 one at once. Each noble issues only one chain per season. If two chains target
 the same army in the same season, both are refused and the army keeps its old
 chain.
 
-**Loops.** A line in parentheses, `(…)`, is retried every season instead of
+<a id="rules-loops"></a>**Loops.** A line in parentheses, `(…)`, is retried every season instead of
 breaking the chain, until the loop ends; the chain then moves on to the next
 order. How it ends depends on the order (last column of the table below).
 

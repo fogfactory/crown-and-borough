@@ -6,7 +6,7 @@ summary: Comment une saison d'action tranche les attaques, les soutiens et les d
 journey: support-and-standoffs
 position: 1
 minutes: 6
-prerequisites: []
+prerequisites: [orders-chain]
 concepts: [chain, strength, support, support-cut, stalemate, head-on, maneuver]
 balance_assumptions:
   noble_command_bonus: 1

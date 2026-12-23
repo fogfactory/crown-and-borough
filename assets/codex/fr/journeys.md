@@ -1,5 +1,13 @@
 ---
 kind: journey
+id: first-turn
+title: Ton premier tour
+goal: Comprendre comment on gagne et écrire ta première chaîne d'ordres.
+audience: both
+decks: [goal-and-influence, seasons-and-sealing, orders-chain, move-and-take, reading-the-report]
+done_when: Tu sais ce qui rapporte des points, comment sceller des ordres et lire ton rapport.
+---
+kind: journey
 id: support-and-standoffs
 title: Combats, soutiens et statu quo
 goal: Prévoir l'issue d'une saison d'action en comparant des forces case par case.
