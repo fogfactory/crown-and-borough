@@ -30,8 +30,6 @@ id: what-others-see
 title: What the others see
 cites: [rules-worked-example, rules-visibility]
 concepts: [report]
-image: /codex/worked-turn.svg
-image_alt: Rosemont attacks Beaufort with Fougères-du-Marais' support
 ---
 
 Hugues attacks Brune at Beaufort (BEA). Brune, who fought, reads the

@@ -18,9 +18,9 @@ image: "/rules/{lang}/chain.webp"
 image_alt: Deux chaînes en saisie et leurs tracés sur la carte
 ---
 
-Chaque saison d'action, un noble envoie une **chaîne d'ordres** à **une armée**,
-même éloignée : une ligne par ordre, `POSITION SYMBOLE [cibles]`. L'interface
-ajoute son nom.
+Chaque saison d'action, un noble ![](/rules/icons/noble.webp) envoie une **chaîne d'ordres** à
+**une armée** ![](/rules/icons/army.webp), même éloignée : une ligne par ordre,
+`POSITION SYMBOLE [cibles]`. L'interface ajoute son nom.
 
 Plus de nobles, plus d'armées commandées.
 
@@ -30,8 +30,6 @@ id: one-line-per-season
 title: Une ligne par saison
 cites: [rules-chain]
 concepts: [chain]
-image: /codex/one-line-per-season.svg
-image_alt: Rosemont vers Boisrond à la saison 1, puis Boisrond vers Beaufort à la saison 2
 check:
   question: "Ta chaîne contient trois lignes. Combien de lignes l'armée exécute-t-elle ce printemps ?"
   options:

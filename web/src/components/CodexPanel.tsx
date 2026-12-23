@@ -185,7 +185,7 @@ function SlideView({ slide }: { slide: CodexSlide }) {
           className="mx-auto max-h-[32dvh] w-full rounded-md object-contain"
         />
       )}
-      <div className="space-y-2 text-sm leading-snug text-ink-900 [&_blockquote]:border-l-4 [&_blockquote]:border-brass-700 [&_blockquote]:pl-3 [&_code]:rounded [&_code]:bg-paper-100 [&_code]:px-1 [&_code]:font-mono [&_li]:ml-5 [&_li]:list-disc [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-paper-100 [&_pre]:p-2 [&_table]:w-full [&_td]:border [&_td]:border-line [&_td]:px-2 [&_th]:border [&_th]:border-line [&_th]:px-2">
+      <div className="space-y-2 text-sm leading-snug text-ink-900 [&_blockquote]:border-l-4 [&_blockquote]:border-brass-700 [&_blockquote]:pl-3 [&_img]:mx-0.5 [&_img]:inline [&_img]:h-6 [&_img]:w-6 [&_img]:align-middle [&_code]:rounded [&_code]:bg-paper-100 [&_code]:px-1 [&_code]:font-mono [&_li]:ml-5 [&_li]:list-disc [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-paper-100 [&_pre]:p-2 [&_table]:w-full [&_td]:border [&_td]:border-line [&_td]:px-2 [&_th]:border [&_th]:border-line [&_th]:px-2">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{slide.body}</ReactMarkdown>
       </div>
       <ConceptChips ids={slide.concepts} />

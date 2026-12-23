@@ -14,14 +14,15 @@ id: win-with-titles
 title: On gagne avec des titres
 cites: [rules-essentials, rules-victory]
 concepts: [influence, fief]
-image: "/rules/{lang}/overview.webp"
-image_alt: La carte et le poste de commandement au printemps
 ---
 
 Ce ne sont pas les armées qui font gagner : ce sont les **titres**.
 
-- Chaque **fief** que tu diriges vaut **1 point d'influence**.
-- La **couronne** vaut 1 point, la **papauté** aussi.
+| | Titre | Points |
+|---|---|---:|
+| ![](/rules/icons/shield-fief.webp) | Chaque **fief** que tu diriges | 1 |
+| ![](/rules/icons/king.webp) | La **couronne** | 1 |
+| ![](/rules/icons/pope.webp) | La **papauté** | 1 |
 
 Territoires, armées et or servent à **fonder** des fiefs et à **les tenir**.
 
@@ -31,8 +32,6 @@ id: what-counts
 title: Ce qui rapporte, ce qui ne rapporte rien
 cites: [rules-victory]
 concepts: [influence, influence-marriage, hostage]
-image: "/codex/{lang}/what-counts.svg"
-image_alt: Un fief, la couronne et la papauté rapportent un point ; armées, or et territoires, aucun
 check:
   question: "Ta maison tient la plus grande armée de la carte et beaucoup d'or. Cela te rapporte-t-il des points ?"
   options:
@@ -43,9 +42,12 @@ check:
   explain: "Armées, or, territoires, dignités, évêchés et cardinalats ne rapportent rien. Seuls les titres comptent, avec les mariages d'influence, les otages et l'alliance de tête."
 ---
 
-Ton score d'influence compte tes **titres**. Trois autres sources s'y
-ajoutent, vues plus tard : les **mariages d'influence**, les **otages** et
-l'**alliance de tête**.
+| Rapporte | Ne rapporte rien |
+|---|---|
+| ![](/rules/icons/shield-fief.webp) fiefs, ![](/rules/icons/king.webp) couronne, ![](/rules/icons/pope.webp) papauté | ![](/rules/icons/army.webp) armées, or, territoires, dignités |
+
+Trois autres sources s'ajoutent aux titres, vues plus tard : les **mariages
+d'influence**, les **otages** et l'**alliance de tête**.
 
 ---
 kind: slide
@@ -70,15 +72,14 @@ id: your-house
 title: Ta maison au départ
 cites: [rules-houses]
 concepts: [house, noble, army]
-image: "/rules/{lang}/houses.webp"
-image_alt: Fiefs et occupations de quatre maisons
 ---
 
 Tu diriges une **maison**. Au départ :
 
-- une **capitale** : un château, {{starting_resources}} R de stock et une armée
-  de {{starting_troops}} troupes ;
-- {{starting_nobles}} **nobles** libres, qui donnent les ordres ;
-- {{starting_outposts}} **avant-postes** d'une troupe.
+- ![](/rules/icons/castle-capital.webp) une **capitale** : {{starting_resources}} R de stock et une armée de
+  {{starting_troops}} troupes ;
+- ![](/rules/icons/noble.webp) {{starting_nobles}} **nobles** libres, qui donnent les ordres ;
+- ![](/rules/icons/army.webp) {{starting_outposts}} **avant-postes** d'une troupe.
 
 Sans fief, capitale ni armée, la maison est **éliminée**.
+

@@ -14,12 +14,12 @@ id: four-seasons
 title: Four seasons a year
 cites: [rules-seasons]
 concepts: [season]
-image: "/codex/{lang}/four-seasons.svg"
-image_alt: Three action seasons, then winter, the management season
 ---
 
-Spring, summer, autumn: you **move and fight**. Winter: you **manage**, with
-no movement or combat.
+| Season | Type |
+|---|---|
+| Spring, summer, autumn | **Action**: you move and fight |
+| Winter | **Management**: you build, found, marry, elect |
 
 The number of years is set when the game is created.
 
@@ -29,14 +29,15 @@ id: action-season
 title: An action season
 cites: [rules-seasons]
 concepts: [season, seal]
-image: "/codex/{lang}/action-season.svg"
-image_alt: The five steps of an action season
 ---
 
-Everyone is resolved **at the same time**, on the **final positions**.
+1. Orders are given, then **sealed**.
+2. Everyone is resolved **at the same time**.
+3. Control of the territories is updated.
+4. Income and supply are computed on the **final positions**.
+5. The **turn report** arrives.
 
-You cannot see the others' orders before the resolution, and they cannot see
-yours.
+You cannot see the others' orders before the resolution.
 
 ---
 kind: slide
@@ -44,8 +45,6 @@ id: draft-and-seal
 title: Draft and seal
 cites: [rules-sealing]
 concepts: [seal]
-image: "/codex/{lang}/seal-states.svg"
-image_alt: "Three states of orders: pending, drafted, sealed"
 check:
   question: "You saved a draft but did not seal it. The turn is resolved. What happens to your orders?"
   options:
@@ -56,9 +55,14 @@ check:
   explain: "Only sealed orders are read by the resolution. One exception: if the host triggers the resolution, your draft is sealed for you with its valid lines."
 ---
 
-- **Draft** keeps your orders, even invalid ones.
-- **Seal** checks them: one error makes them **all** rejected.
-- **Break the seal** to edit them again, while the turn is not resolved.
+| State | Meaning |
+|---|---|
+| **Pending** | nothing saved |
+| **Drafted** | saved, not checked |
+| **Sealed** | checked, read by the resolution |
+
+**Sealing** checks the orders: one error makes them **all** rejected.
+**Breaking the seal** lets you edit them, while the turn is not resolved.
 
 ---
 kind: slide

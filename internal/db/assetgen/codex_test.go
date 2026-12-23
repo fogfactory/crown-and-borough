@@ -133,6 +133,7 @@ var (
 	codexFence            = regexp.MustCompile("(?s)```text\n(.*?)```")
 	// The syntax of the army orders, as the player rules give it.
 	codexOrderLine = regexp.MustCompile(`^[A-Z]{3} (A [A-Z]{3}( \d+)?|S [A-Z]{3}( - [A-Z]{3})?|M [A-Z]{3}(/\d+|\+)?(\*([A-Z]{3})?)?( [A-Z]{3}(/\d+|\+)?(\*([A-Z]{3})?)?)*|T [A-Z]{3} \d+)$|^P [A-Z]{3}$`)
+	codexBodyImage = regexp.MustCompile(`!\\[[^\\]]*\\]\\(([^)]+)\\)`)
 	codexNobleCode = regexp.MustCompile(`^[A-Z]{3}$`)
 	codexLoopLine  = regexp.MustCompile(`^\((.*)\)$`)
 )
@@ -152,6 +153,12 @@ func TestShippedCodexContentRules(t *testing.T) {
 					path := filepath.Join("..", "..", "..", "web", "public", filepath.FromSlash(strings.ReplaceAll(slide.Image, "{lang}", language)))
 					if _, err := os.Stat(path); err != nil {
 						t.Errorf("%s: image %s: %v", where, slide.Image, err)
+					}
+				}
+				for _, match := range codexBodyImage.FindAllStringSubmatch(slide.Body, -1) {
+					path := filepath.Join("..", "..", "..", "web", "public", filepath.FromSlash(strings.ReplaceAll(match[1], "{lang}", language)))
+					if _, err := os.Stat(path); err != nil {
+						t.Errorf("%s: image %s: %v", where, match[1], err)
 					}
 				}
 				text := slide.Title + "\n" + slide.Body

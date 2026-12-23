@@ -33,15 +33,15 @@ id: army-strength
 title: The strength of an army
 cites: [rules-army-strength]
 concepts: [strength]
-image: /codex/army-strength.svg
-image_alt: Rosemont attacks Beaufort, 2 plus 1 against 2 plus 1 plus 1
 ---
 
-Strength = **size** + **{{noble_command_bonus}}** if a free noble is **on the
-square** + the size of each **supporting** army (without its noble).
-
-**When defending** only: **+{{castle_defense_bonus}}** castle,
-**+{{city_defense_bonus}}** city.
+| | Strength | |
+|---|---|---|
+| ![](/rules/icons/army.webp) Army | its **size** | |
+| ![](/rules/icons/noble.webp) Free noble **on the square** | **+{{noble_command_bonus}}** | |
+| **Supporting** armies | their size | without their noble |
+| ![](/rules/icons/castle.webp) Castle | **+{{castle_defense_bonus}}** | defense only |
+| ![](/rules/icons/castle-capital.webp) City | **+{{city_defense_bonus}}** | defense only |
 
 ---
 kind: slide
@@ -49,8 +49,8 @@ id: who-enters
 title: Who enters the square?
 cites: [rules-army-strength, rules-stalemate, rules-head-on]
 concepts: [strength, stalemate, head-on]
-image: "/rules/{lang}/combat-tie.webp"
-image_alt: Two tied attacks on an empty square
+image: /codex/tie.svg
+image_alt: "Two armies of strength 3 attack the same empty square: none enters"
 check:
   question: "Two armies of strength 3 attack the same empty square. What happens?"
   options:
@@ -67,14 +67,14 @@ check:
 - Several attacks tied: **none** enters.
 - **Head-on**: the stronger dislodges the other; on a tie, both fail.
 
+In the diagrams, arrows carry the order symbol: `A`, `S`, `M`.
+
 ---
 kind: slide
 id: support-basics
 title: Supporting an army
 cites: [rules-orders-table, rules-support]
 concepts: [support]
-image: "/rules/{lang}/combat.webp"
-image_alt: A supported attack against a supported defense
 ---
 
 `XXX S YYY` supports the **defense** of the army staying on `YYY`.
@@ -134,8 +134,8 @@ id: maneuver-strength
 title: Troops that leave weigh nothing
 cites: [rules-maneuver, rules-maneuver-combat]
 concepts: [maneuver]
-image: /rules/maneuver-example.svg
-image_alt: A maneuver splitting an army between two destinations
+image: /codex/maneuver.svg
+image_alt: "A maneuver splits an army of 6 troops between two destinations"
 ---
 
 A maneuver `M` is **planned at the start of the turn** and **applied at the

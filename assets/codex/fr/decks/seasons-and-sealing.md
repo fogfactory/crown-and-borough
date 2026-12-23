@@ -14,12 +14,12 @@ id: four-seasons
 title: Quatre saisons par an
 cites: [rules-seasons]
 concepts: [season]
-image: "/codex/{lang}/four-seasons.svg"
-image_alt: Trois saisons d'action puis l'hiver, saison de gestion
 ---
 
-Printemps, été, automne : on **déplace et on combat**. L'hiver : on **gère**,
-sans mouvement ni combat.
+| Saison | Type |
+|---|---|
+| Printemps, été, automne | **Action** : on déplace et on combat |
+| Hiver | **Gestion** : on bâtit, on fonde, on marie, on élit |
 
 Le nombre d'années est fixé à la création de la partie.
 
@@ -29,14 +29,15 @@ id: action-season
 title: Une saison d'action
 cites: [rules-seasons]
 concepts: [season, seal]
-image: "/codex/{lang}/action-season.svg"
-image_alt: Les cinq étapes d'une saison d'action
 ---
 
-Tout le monde est résolu **en même temps**, sur les **positions finales**.
+1. Les ordres sont donnés, puis **scellés**.
+2. Tout le monde est résolu **en même temps**.
+3. Le contrôle des territoires est mis à jour.
+4. Revenus et ravitaillement sont calculés sur les **positions finales**.
+5. Le **rapport de tour** arrive.
 
-Tu ne vois pas les ordres des autres avant la résolution, et eux ne voient pas
-les tiens.
+Tu ne vois pas les ordres des autres avant la résolution.
 
 ---
 kind: slide
@@ -44,8 +45,6 @@ id: draft-and-seal
 title: Esquisser et sceller
 cites: [rules-sealing]
 concepts: [seal]
-image: "/codex/{lang}/seal-states.svg"
-image_alt: "Trois états des ordres : en attente, esquissé, scellé"
 check:
   question: "Tu as enregistré une esquisse mais tu ne l'as pas scellée. Le tour est résolu. Que deviennent tes ordres ?"
   options:
@@ -56,9 +55,14 @@ check:
   explain: "Seuls des ordres scellés sont lus par la résolution. Seule exception : si l'hôte déclenche la résolution, ton esquisse est scellée à ta place avec ses lignes valides."
 ---
 
-- **Esquisser** garde tes ordres, même invalides.
-- **Sceller** les vérifie : une erreur les fait refuser **en entier**.
-- **Rompre le sceau** les rend modifiables, tant que le tour n'est pas résolu.
+| État | Sens |
+|---|---|
+| **En attente** | rien d'enregistré |
+| **Esquissé** | enregistré, non vérifié |
+| **Scellé** | vérifié, lu par la résolution |
+
+**Sceller** vérifie les ordres : une erreur les fait refuser **en entier**.
+**Rompre le sceau** les rend modifiables, tant que le tour n'est pas résolu.
 
 ---
 kind: slide

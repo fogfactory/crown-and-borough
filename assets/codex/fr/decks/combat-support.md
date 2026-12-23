@@ -33,16 +33,15 @@ id: army-strength
 title: La force d'une armée
 cites: [rules-army-strength]
 concepts: [strength]
-image: /codex/army-strength.svg
-image_alt: Rosemont attaque Beaufort, 2 plus 1 contre 2 plus 1 plus 1
 ---
 
-Force = **taille** + **{{noble_command_bonus}}** si un noble libre est
-**sur la case** + la taille de chaque armée qui la **soutient** (sans son
-noble).
-
-En **défense** seulement : **+{{castle_defense_bonus}}** château,
-**+{{city_defense_bonus}}** cité.
+| | Force | |
+|---|---|---|
+| ![](/rules/icons/army.webp) Armée | sa **taille** | |
+| ![](/rules/icons/noble.webp) Noble libre **sur la case** | **+{{noble_command_bonus}}** | |
+| Armées qui **soutiennent** | leur taille | sans leur noble |
+| ![](/rules/icons/castle.webp) Château | **+{{castle_defense_bonus}}** | défense seulement |
+| ![](/rules/icons/castle-capital.webp) Cité | **+{{city_defense_bonus}}** | défense seulement |
 
 ---
 kind: slide
@@ -50,8 +49,8 @@ id: who-enters
 title: Qui entre sur la case ?
 cites: [rules-army-strength, rules-stalemate, rules-head-on]
 concepts: [strength, stalemate, head-on]
-image: "/rules/{lang}/combat-tie.webp"
-image_alt: Deux attaques à égalité sur une case vide
+image: /codex/tie.svg
+image_alt: "Deux armées de force 3 attaquent la même case vide : aucune n'entre"
 check:
   question: "Deux armées de force 3 attaquent la même case vide. Que se passe-t-il ?"
   options:
@@ -68,14 +67,14 @@ check:
 - Plusieurs attaques à égalité : **aucune** n'entre.
 - **Face-à-face** : la plus forte déloge l'autre ; à égalité, les deux échouent.
 
+Sur les schémas, les flèches portent le symbole de l'ordre : `A`, `S`, `M`.
+
 ---
 kind: slide
 id: support-basics
 title: Soutenir une armée
 cites: [rules-orders-table, rules-support]
 concepts: [support]
-image: "/rules/{lang}/combat.webp"
-image_alt: Une attaque soutenue contre une défense soutenue
 ---
 
 `XXX S YYY` soutient la **défense** de l'armée qui reste sur `YYY`.
@@ -136,8 +135,8 @@ id: maneuver-strength
 title: Les troupes qui partent ne pèsent rien
 cites: [rules-maneuver, rules-maneuver-combat]
 concepts: [maneuver]
-image: /rules/maneuver-example.svg
-image_alt: Une manœuvre qui répartit une armée entre deux destinations
+image: /codex/maneuver.svg
+image_alt: "Une manœuvre répartit une armée de 6 troupes entre deux destinations"
 ---
 
 Une manœuvre `M` est **planifiée au début du tour** et **appliquée à la fin**.

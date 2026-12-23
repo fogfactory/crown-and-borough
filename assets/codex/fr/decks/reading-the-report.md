@@ -30,8 +30,6 @@ id: what-others-see
 title: Ce que voient les autres
 cites: [rules-worked-example, rules-visibility]
 concepts: [report]
-image: /codex/worked-turn.svg
-image_alt: Rosemont attaque Beaufort avec le soutien de Fougères-du-Marais
 ---
 
 Hugues attaque Brune à Beaufort (BEA). Brune, qui a combattu, lit le

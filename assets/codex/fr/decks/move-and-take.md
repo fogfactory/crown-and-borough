@@ -30,8 +30,6 @@ id: advance-one-square
 title: Avancer d'une case
 cites: [rules-combat, rules-borders]
 concepts: [trigram]
-image: /codex/advance-one-square.svg
-image_alt: L'armée de Rosemont avance sur la case vide de Boisrond
 ---
 
 Vers une **case libre**, une armée avance sans combattre.
@@ -72,11 +70,12 @@ cites: [rules-control]
 concepts: [fief, occupation]
 ---
 
-Les cases d'un fief **restent à leur propriétaire**, même occupées.
+Les cases d'un fief ![](/rules/icons/shield-fief.webp) **restent à leur propriétaire**, même
+occupées.
 
 Seule la prise de la **capitale du fief** le fait tomber, et il y faut une armée
-avec un **noble libre**. Il passe alors tout entier au conquérant, point
-d'influence compris.
+avec un **noble libre** ![](/rules/icons/noble.webp). Il passe alors tout entier au conquérant,
+point d'influence compris.
 
 ---
 kind: slide
@@ -86,9 +85,10 @@ cites: [rules-control]
 concepts: [occupation]
 ---
 
-Une case **occupée par l'ennemi** :
+Un blason grisé ![](/rules/icons/shield-grey.webp) marque une case **occupée par l'ennemi**. Elle :
 
 - coupe ton **ravitaillement** ;
 - refuse tout **investissement d'hiver** ;
 - ne verse **pas de rente** ;
 - garde ses stocks, que l'occupant peut consommer.
+

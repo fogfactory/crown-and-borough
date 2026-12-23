@@ -14,14 +14,15 @@ id: win-with-titles
 title: You win with titles
 cites: [rules-essentials, rules-victory]
 concepts: [influence, fief]
-image: "/rules/{lang}/overview.webp"
-image_alt: The map and the command post in spring
 ---
 
 Armies do not win the game: **titles** do.
 
-- Every **fief** you lead is worth **1 influence point**.
-- The **crown** is worth 1 point, and so is the **papacy**.
+| | Title | Points |
+|---|---|---:|
+| ![](/rules/icons/shield-fief.webp) | Every **fief** you lead | 1 |
+| ![](/rules/icons/king.webp) | The **crown** | 1 |
+| ![](/rules/icons/pope.webp) | The **papacy** | 1 |
 
 Territories, armies and gold are there to **found** fiefs and **hold** them.
 
@@ -31,8 +32,6 @@ id: what-counts
 title: What earns points and what does not
 cites: [rules-victory]
 concepts: [influence, influence-marriage, hostage]
-image: "/codex/{lang}/what-counts.svg"
-image_alt: A fief, the crown and the papacy earn a point; armies, gold and territories earn none
 check:
   question: "Your house holds the largest army on the map and a lot of gold. Does that earn points?"
   options:
@@ -43,9 +42,12 @@ check:
   explain: "Armies, gold, territories, dignities, bishoprics and cardinalates earn nothing. Only titles count, with influence marriages, hostages and the head alliance."
 ---
 
-Your influence score counts your **titles**. Three other sources are added to
-it, covered later: **influence marriages**, **hostages** and the **head
-alliance**.
+| Earns points | Earns nothing |
+|---|---|
+| ![](/rules/icons/shield-fief.webp) fiefs, ![](/rules/icons/king.webp) crown, ![](/rules/icons/pope.webp) papacy | ![](/rules/icons/army.webp) armies, gold, territories, dignities |
+
+Three other sources add to titles, covered later: **influence marriages**,
+**hostages** and the **head alliance**.
 
 ---
 kind: slide
@@ -70,15 +72,14 @@ id: your-house
 title: Your house at the start
 cites: [rules-houses]
 concepts: [house, noble, army]
-image: "/rules/{lang}/houses.webp"
-image_alt: Fiefs and occupations of four houses
 ---
 
 You lead a **house**. At the start:
 
-- a **capital**: a castle, {{starting_resources}} R of stock and an army of
+- ![](/rules/icons/castle-capital.webp) a **capital**: {{starting_resources}} R of stock and an army of
   {{starting_troops}} troops;
-- {{starting_nobles}} free **nobles**, who give the orders;
-- {{starting_outposts}} one-troop **outposts**.
+- ![](/rules/icons/noble.webp) {{starting_nobles}} free **nobles**, who give the orders;
+- ![](/rules/icons/army.webp) {{starting_outposts}} one-troop **outposts**.
 
 With no fief, capital or army left, a house is **eliminated**.
+

@@ -30,8 +30,6 @@ id: advance-one-square
 title: Advancing one square
 cites: [rules-combat, rules-borders]
 concepts: [trigram]
-image: /codex/advance-one-square.svg
-image_alt: Rosemont's army advances onto the empty square of Boisrond
 ---
 
 Toward a **free square**, an army advances without fighting.
@@ -72,11 +70,12 @@ cites: [rules-control]
 concepts: [fief, occupation]
 ---
 
-The squares of a fief **stay with their owner**, even when occupied.
+The squares of a fief ![](/rules/icons/shield-fief.webp) **stay with their owner**, even when
+occupied.
 
 Only taking the **fief's capital** brings it down, and it takes an army with a
-**free noble**. The fief then passes whole to the conqueror, influence point
-included.
+**free noble** ![](/rules/icons/noble.webp). The fief then passes whole to the conqueror,
+influence point included.
 
 ---
 kind: slide
@@ -86,9 +85,10 @@ cites: [rules-control]
 concepts: [occupation]
 ---
 
-A square **occupied by the enemy**:
+A greyed shield ![](/rules/icons/shield-grey.webp) marks a square **occupied by the enemy**. It:
 
 - cuts your **supply**;
 - refuses any **winter investment**;
 - pays **no rent**;
 - keeps its stocks, which the occupier can consume.
+
