@@ -65,9 +65,21 @@ describe('winterBalance', () => {
   it('reads each grid from its lines and sums the total', () => {
     const balance = winterBalance(
       preview([
-        { nodes: ['LAX'], spent: 3, available: 12, lines: [{ line: 1, spent: 3 }] },
-        { nodes: ['LHX'], spent: 1, available: 8, lines: [{ line: 2, spent: 1 }] },
-        { nodes: ['BCH'], spent: 0, available: 5 },
+        {
+          root: 'LAX',
+          nodes: ['LAX'],
+          spent: 3,
+          available: 12,
+          lines: [{ line: 1, spent: 3 }],
+        },
+        {
+          root: 'LHX',
+          nodes: ['LHX'],
+          spent: 1,
+          available: 8,
+          lines: [{ line: 2, spent: 1 }],
+        },
+        { root: 'BCH', nodes: ['BCH'], spent: 0, available: 5 },
       ]),
       'a\nb',
       'a',

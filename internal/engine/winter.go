@@ -335,6 +335,9 @@ type winterGridEntry struct {
 	// capitalNodes is the node set of the grid of the capital, built on first
 	// use.
 	capitalNodes map[models.TerritoryID]bool
+	// roots names each grid by its best-ranked node (see gridRoot), on the state
+	// the grids were read on.
+	roots []models.TerritoryID
 }
 
 // coverageOf is the cells within supply_range of grids[index], computed once.
@@ -352,7 +355,10 @@ func (ctx *resolutionContext) winterGridEntryOf(playerID models.PlayerID) *winte
 		return entry
 	}
 	grids := ctx.playerGrids(playerID, ctx.controllerAtStart)
-	entry := &winterGridEntry{grids: grids, coverage: make([]map[models.TerritoryID]int, len(grids))}
+	entry := &winterGridEntry{grids: grids, coverage: make([]map[models.TerritoryID]int, len(grids)), roots: make([]models.TerritoryID, len(grids))}
+	for index, grid := range grids {
+		entry.roots[index] = ctx.gridRoot(playerID, grid)
+	}
 	if ctx.winterGridCache == nil {
 		ctx.winterGridCache = make(map[models.PlayerID]*winterGridEntry)
 	}
@@ -419,14 +425,54 @@ func (ctx *resolutionContext) rejectIfOutsideGrids(playerID models.PlayerID, ord
 	return true
 }
 
-// gridRootOf names the grid of playerID that holds territoryID by its first
-// node; empty when no grid does.
+// gridRootOf names the grid of playerID that holds territoryID (see gridRoot);
+// empty when no grid does.
 func (ctx *resolutionContext) gridRootOf(playerID models.PlayerID, territoryID models.TerritoryID) models.TerritoryID {
 	index, found := ctx.winterGridIndexOf(playerID, territoryID)
 	if !found {
 		return ""
 	}
-	return ctx.winterGridEntryOf(playerID).grids[index].nodes[0]
+	return ctx.winterGridEntryOf(playerID).roots[index]
+}
+
+// gridNamingRank ranks a node for naming its grid, the lowest rank naming it
+// (the opposite polarity of gridNodeRank, which prefers the highest): the
+// capital of the player, then the capital of a fief, a castle, a fortified
+// village, a village and a supply depot.
+func (ctx *resolutionContext) gridNamingRank(playerID models.PlayerID, territoryID models.TerritoryID) int {
+	if ctx.isCapitalOf(playerID, territoryID) {
+		return 0
+	}
+	if fief := ctx.state.FiefByCapital(territoryID); fief != nil && fief.OwnerID == playerID {
+		return 1
+	}
+	if infrastructure := ctx.infrastructureAt(territoryID); infrastructure != nil {
+		switch {
+		case infrastructure.Type == models.InfraTypeCastle:
+			return 2
+		case infrastructure.Type == models.InfraTypeVillage && infrastructure.Fortified:
+			return 3
+		case infrastructure.Type == models.InfraTypeVillage:
+			return 4
+		case infrastructure.Type == models.InfraTypeSupplyDepot:
+			return 5
+		}
+	}
+	return 6
+}
+
+// gridRoot names a grid by its best-ranked node (see gridNamingRank), the
+// smallest territory id among equals: the name stays the same whatever order
+// the nodes are listed in.
+func (ctx *resolutionContext) gridRoot(playerID models.PlayerID, grid supplyGrid) models.TerritoryID {
+	root := grid.nodes[0]
+	best := ctx.gridNamingRank(playerID, root)
+	for _, nodeID := range grid.nodes[1:] {
+		if rank := ctx.gridNamingRank(playerID, nodeID); rank < best || (rank == best && nodeID < root) {
+			root, best = nodeID, rank
+		}
+	}
+	return root
 }
 
 // capitalGridIndex is the index of the grid of playerID's capital; false

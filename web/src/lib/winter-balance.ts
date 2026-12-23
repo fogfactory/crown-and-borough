@@ -76,7 +76,7 @@ export function winterBalance(
   const rows: WinterBalanceRow[] = []
   if (cost.grids && cost.grids.length > 1) {
     for (const grid of cost.grids) {
-      const row = makeRow(grid.available, grid.given, grid.nodes[0] ?? '', grid.capital)
+      const row = makeRow(grid.available, grid.given, grid.root, grid.capital)
       for (const line of grid.lines ?? []) {
         row.lines.push(line.line)
         total.lines.push(line.line)

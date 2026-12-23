@@ -730,7 +730,9 @@ sous la zone de saisie de la feuille, là où l'on tape les ordres, au-dessus de
   grilles, « Qui paie chaque ligne » et « Conservation de fin d'hiver »
   regroupent leurs lignes par grille (toutes les grilles du joueur y figurent,
   même sans ligne ; les sections s'affichent aussi sans dépense), sous un titre `Grille de ABC : X/Y R`
-  (dépensé sur disponible de la grille seule, `ABC` étant le premier nœud) pour
+  (dépensé sur disponible de la grille seule, `ABC` nommant la grille : son nœud le mieux classé, dans l'ordre capitale du
+  joueur, capitale de fief, château, village fortifié, village, dépôt de vivres,
+  l'identifiant le plus petit départageant) pour
   la première et `Grille de ABC : N R conservées` pour la seconde. Les lignes
   qu'aucune grille ne porte (refusées, hors des grilles) suivent les groupes,
   sans titre.
@@ -738,7 +740,7 @@ sous la zone de saisie de la feuille, là où l'on tape les ordres, au-dessus de
   dépenses de toutes les lignes ; un titre de grille, celles de ses lignes
   (« Qui paie chaque ligne ») ou ses stocks (« Conservation de fin d'hiver »).
   Survoler une ligne ou un stock les met en surbrillance seuls.
-- **Grille de la capitale** : son titre est `Grille capitale (ABC)`, avec un
+- **Grille de la capitale** : son titre est `Grille capitale de Bléclair (BLA)`, avec un
   `(?)` qui renvoie aux règles de la grille de ravitaillement : c'est la grille
   qui paie les ordres sans grille visée (fief, rang, annexation, enquête,
   cardinal), le total de ressources pouvant compter des dépôts d'autres

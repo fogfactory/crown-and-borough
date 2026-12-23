@@ -60,12 +60,19 @@ describe('WinterBalance', () => {
         conserved: 2,
         grids: [
           {
+            root: 'LAX',
             nodes: ['LAX', 'LCX'],
             spent: 9,
             available: 12,
             lines: [{ line: 1, spent: 9 }],
           },
-          { nodes: ['LHX'], spent: 6, available: 25, lines: [{ line: 2, spent: 6 }] },
+          {
+            root: 'LHX',
+            nodes: ['LHX'],
+            spent: 6,
+            available: 25,
+            lines: [{ line: 2, spent: 6 }],
+          },
         ],
       },
       [
@@ -91,8 +98,9 @@ describe('WinterBalance', () => {
         available: 44,
         conserved: 0,
         grids: [
-          { nodes: ['BCH'], spent: 0, available: 16 },
+          { root: 'BCH', nodes: ['BCH'], spent: 0, available: 16 },
           {
+            root: 'BLA',
             nodes: ['BLA'],
             capital: true,
             spent: 9,
@@ -132,12 +140,14 @@ describe('WinterBalance', () => {
                 conserved: 0,
                 grids: [
                   {
+                    root: 'LAX',
                     nodes: ['LAX'],
                     spent: 9,
                     available: 12,
                     lines: [{ line: 1, spent: 9 }],
                   },
                   {
+                    root: 'LHX',
                     nodes: ['LHX'],
                     spent: 6,
                     available: 25,

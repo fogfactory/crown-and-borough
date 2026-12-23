@@ -408,7 +408,8 @@ type IncomeLoss struct {
 type StockDebit struct {
 	Territory models.TerritoryID `json:"territory"`
 	Amount    int                `json:"amount"`
-	// Grid names the grid that held the stock when it was paid, by its first
-	// node; empty outside every grid. It is not part of the report.
+	// Grid names the grid that held the stock when it was paid, by its best-
+	// ranked node (see gridRoot); empty outside every grid. It is not part of
+	// the report.
 	Grid models.TerritoryID `json:"-"`
 }

@@ -77,8 +77,19 @@ function withGrids(
   } as unknown as OrdersPreview
 }
 
+const NAMES: Record<string, string> = {
+  SVT: 'Sylverte',
+  FGR: 'Fougères',
+  BCH: 'Bouchelet',
+}
+
+/** Map links of the tests: lights are spied, the communes are named. */
+function mapLinks(highlight: MapLinks['highlight']): MapLinks {
+  return { highlight, territoryName: (id: string) => NAMES[id] } as unknown as MapLinks
+}
+
 function renderDetails(highlight = vi.fn()) {
-  const links = { highlight } as unknown as MapLinks
+  const links = mapLinks(highlight)
   render(
     <LanguageProvider initialLanguage="fr">
       <MapLinksProvider value={links}>
@@ -109,8 +120,8 @@ describe('WinterLineDetails', () => {
   it('explains which stocks pay each line and why a line is refused', () => {
     renderDetails()
     const paid = document.querySelector('[data-winter-payment="1"]')
-    expect(paid?.textContent).toContain('SVT -3 R (reste 3)')
-    expect(paid?.textContent).toContain('FGR -2 R (reste 3)')
+    expect(paid?.textContent).toContain('Sylverte (SVT) -3 R (reste 3)')
+    expect(paid?.textContent).toContain('Fougères (FGR) -2 R (reste 3)')
     const refused = document.querySelector('[data-winter-payment="2"]')
     expect(refused?.textContent).toContain('hors de toutes vos grilles')
     expect(refused?.textContent).toContain('Aucun stock')
@@ -177,15 +188,21 @@ describe('WinterLineDetails', () => {
     const highlight = vi.fn()
     const grouped = withGrids(
       [
-        { nodes: ['SVT'], spent: 5, available: 6, lines: [{ line: 1, spent: 5 }] },
-        { nodes: ['FGR'], spent: 0, available: 5, lines: [] },
+        {
+          root: 'SVT',
+          nodes: ['SVT'],
+          spent: 5,
+          available: 6,
+          lines: [{ line: 1, spent: 5 }],
+        },
+        { root: 'FGR', nodes: ['FGR'], spent: 0, available: 5, lines: [] },
       ],
       { 1: 0 },
       { SVT: 0, FGR: 1 },
     )
     render(
       <LanguageProvider initialLanguage="fr">
-        <MapLinksProvider value={{ highlight } as unknown as MapLinks}>
+        <MapLinksProvider value={mapLinks(highlight)}>
           <WinterLineDetails preview={grouped} />
         </MapLinksProvider>
       </LanguageProvider>,
@@ -193,7 +210,7 @@ describe('WinterLineDetails', () => {
     const heading = document.querySelector(
       '[data-winter-payments] [data-winter-grid="SVT"]',
     ) as HTMLElement
-    expect(heading).toHaveTextContent('Grille de SVT : 5/6 R')
+    expect(heading).toHaveTextContent('Grille de Sylverte (SVT) : 5/6 R')
     fireEvent.mouseEnter(heading)
     expect(highlight).toHaveBeenLastCalledWith({ territories: [], winterLines: [1] })
     // The refused line 2 belongs to no grid: it follows the groups, with no heading.
@@ -202,7 +219,7 @@ describe('WinterLineDetails', () => {
     const stocks = document.querySelector(
       '[data-winter-conservation] [data-winter-grid="FGR"]',
     ) as HTMLElement
-    expect(stocks).toHaveTextContent('Grille de FGR : 2 R conservées')
+    expect(stocks).toHaveTextContent('Grille de Fougères (FGR) : 2 R conservées')
     fireEvent.mouseEnter(stocks)
     expect(highlight).toHaveBeenLastCalledWith(['FGR'])
   })
@@ -217,8 +234,8 @@ describe('WinterLineDetails', () => {
         available: 11,
         conserved: 0,
         grids: [
-          { nodes: ['SVT'], spent: 0, available: 6 },
-          { nodes: ['BCH'], spent: 0, available: 5 },
+          { root: 'SVT', nodes: ['SVT'], spent: 0, available: 6 },
+          { root: 'BCH', nodes: ['BCH'], spent: 0, available: 5 },
         ],
       },
     } as unknown as OrdersPreview
@@ -244,30 +261,33 @@ describe('WinterLineDetails', () => {
         ...preview.winterCost,
         grids: [
           {
+            root: 'SVT',
             nodes: ['SVT'],
             capital: true,
             spent: 5,
             available: 6,
             lines: [{ line: 1, spent: 5 }],
           },
-          { nodes: ['FGR'], spent: 0, available: 5 },
+          { root: 'FGR', nodes: ['FGR'], spent: 0, available: 5 },
         ],
       },
     } as unknown as OrdersPreview
     render(
       <LanguageProvider initialLanguage="fr">
-        <WinterLineDetails preview={grouped} onOpenRules={onOpenRules} />
+        <MapLinksProvider value={mapLinks(vi.fn())}>
+          <WinterLineDetails preview={grouped} onOpenRules={onOpenRules} />
+        </MapLinksProvider>
       </LanguageProvider>,
     )
     expect(
       document.querySelector('[data-winter-payments] [data-winter-grid="SVT"]'),
-    ).toHaveTextContent('Grille capitale (SVT) : 5/6 R')
+    ).toHaveTextContent('Grille capitale de Sylverte (SVT) : 5/6 R')
     expect(
       document.querySelector('[data-winter-conservation] [data-winter-grid="SVT"]'),
-    ).toHaveTextContent('Grille capitale (SVT) :')
+    ).toHaveTextContent('Grille capitale de Sylverte (SVT) :')
     expect(
       document.querySelector('[data-winter-payments] [data-winter-grid="FGR"]'),
-    ).toHaveTextContent('Grille de FGR : 0/5 R')
+    ).toHaveTextContent('Grille de Fougères (FGR) : 0/5 R')
     // One "?" per capital title, none on the other grids.
     expect(screen.getAllByRole('button', { name: /Aide/ })).toHaveLength(2)
   })

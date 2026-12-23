@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { HelpPopover } from '@/components/HelpPopover'
-import { lightOnHover, useMapLinks } from '@/components/MapLinks'
+import { lightOnHover, TerritoryLabel, useMapLinks } from '@/components/MapLinks'
 import type { RulesSection } from '@/components/RulesPanel'
 import { useLanguage } from '@/i18n/LanguageContext'
 import {
@@ -10,6 +10,7 @@ import {
   winterBalance,
   type WinterBalanceRow,
 } from '@/lib/winter-balance'
+import { richTranslate } from '@/lib/rich-text'
 import { winterLinesMarks } from '@/lib/winter-payment'
 import { cn } from '@/lib/utils'
 import type { OrdersPreview, OrdersStatus } from '@/types'
@@ -133,9 +134,13 @@ export function GridFigure({
   const { t } = useLanguage()
   return (
     <>
-      {t(row.capital ? 'treasury.winterGridCapital' : 'treasury.winterGrid', {
-        grid: row.grid ?? '',
-      })}{' '}
+      {richTranslate(
+        t,
+        row.capital ? 'treasury.winterGridCapital' : 'treasury.winterGrid',
+        {
+          grid: <TerritoryLabel id={row.grid ?? ''} />,
+        },
+      )}{' '}
       <RowFigure row={row} sheetStatus={sheetStatus} />
     </>
   )

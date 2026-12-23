@@ -383,3 +383,62 @@ func TestWinterOrderWithoutGridDrawsOnTheCapitalGridDepotsOnly(t *testing.T) {
 		t.Errorf("sources on the grid of LHX = %v, want its depot LGX and not LBX", onGrid)
 	}
 }
+
+func TestPreviewGridCarryFallsBackOnTheDebitedStockWhenTheGridNameIsUnknown(t *testing.T) {
+	// An earlier line of the sheet can change the grids so that a debit names a
+	// grid the start of the winter does not know: the debited stock still tells.
+	state := winterGridState(t, "LCX")
+	ctx := newResolutionContext(cloneGameState(state), testBalance())
+	grids := ctx.winterGridEntryOf("P1").grids
+	gridOfRoot := gridIndexByRoot(ctx.winterGridEntryOf("P1"))
+	entry := &WinterLinePreview{
+		Line: 1, Applied: true, Cost: 3,
+		Order:  &models.WinterOrder{Type: models.WinterOrderTypeBuild},
+		Debits: []StockDebit{{Territory: "LAX", Amount: 3, Grid: "ZZZ"}},
+	}
+	carried := make([]WinterGridCost, len(grids))
+	previewGridCarry(ctx, "P1", entry, gridOfRoot, carried)
+	if carried[0].Spent != 3 || len(carried[0].Lines) != 1 {
+		t.Errorf("carried = %#v, want the 3 R of LAX counted on the capital's grid", carried)
+	}
+	if grid := previewLineGrid(ctx, "P1", entry, gridOfRoot); grid == nil || *grid != 0 {
+		t.Errorf("line grid = %v, want 0", grid)
+	}
+}
+
+func TestGridIsNamedByItsBestRankedNode(t *testing.T) {
+	state := winterGridState(t, "LCX")
+	addInfrastructure(state, models.Infrastructure{ID: "R1", Type: models.InfraTypeSupplyDepot, Level: 1, TerritoryID: "LBX"})
+	addInfrastructure(state, models.Infrastructure{ID: "R2", Type: models.InfraTypeVillage, Level: 1, Fortified: true, TerritoryID: "LDX"})
+	addInfrastructure(state, models.Infrastructure{ID: "R3", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "LEX"})
+	addInfrastructure(state, models.Infrastructure{ID: "R4", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "LFX"})
+	addInfrastructure(state, models.Infrastructure{ID: "R5", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "LGX"})
+	for _, id := range []models.TerritoryID{"LBX", "LDX", "LEX", "LFX", "LGX", "LHX"} {
+		setTerritoryOwner(state, id, "P1")
+	}
+	state.Fiefs = []models.Fief{{ID: "F1", Title: models.FiefTitleBarony, CapitalTerritoryID: "LFX", Territories: []models.TerritoryID{"LFX", "LGX", "LHX"}, OwnerID: "P1"}}
+	validateTestState(t, state)
+	ctx := newResolutionContext(cloneGameState(state), testBalance())
+
+	for _, test := range []struct {
+		nodes []models.TerritoryID
+		want  models.TerritoryID
+		why   string
+	}{
+		{[]models.TerritoryID{"LAX", "LBX", "LCX", "LDX", "LEX", "LFX"}, "LAX", "the capital of the player"},
+		{[]models.TerritoryID{"LBX", "LCX", "LDX", "LEX", "LFX"}, "LFX", "the capital of a fief before a castle"},
+		{[]models.TerritoryID{"LBX", "LCX", "LDX", "LEX"}, "LEX", "a castle before a fortified village"},
+		{[]models.TerritoryID{"LBX", "LCX", "LDX"}, "LDX", "a fortified village before a village"},
+		{[]models.TerritoryID{"LBX", "LCX"}, "LCX", "a village before a depot"},
+		{[]models.TerritoryID{"LBX"}, "LBX", "a depot alone"},
+	} {
+		if got := ctx.gridRoot("P1", supplyGrid{nodes: test.nodes}); got != test.want {
+			t.Errorf("root of %v = %s, want %s: %s", test.nodes, got, test.want, test.why)
+		}
+	}
+
+	// Equal ranks: the smallest territory id, whatever the listing order.
+	if got := ctx.gridRoot("P1", supplyGrid{nodes: []models.TerritoryID{"LGX", "LEX"}}); got != "LEX" {
+		t.Errorf("root of two castles = %s, want the smaller id LEX", got)
+	}
+}

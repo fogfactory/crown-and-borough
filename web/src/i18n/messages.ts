@@ -1645,7 +1645,7 @@ const englishMessages = {
     'No stock of a grid that holds or reaches the target can pay it.',
   'orders.winterConservationSummary': 'End-of-winter conservation · {kept} R kept',
   'orders.winterConservationGrid': 'Grid of {grid}: {kept} R kept',
-  'orders.winterConservationGridCapital': 'Capital grid ({grid}): {kept} R kept',
+  'orders.winterConservationGridCapital': 'Capital grid of {grid}: {kept} R kept',
   'orders.winterPaymentsEmpty': 'No spending on the sheet.',
   'orders.winterConservationEmpty': 'No stock holds anything.',
   'orders.winterConservationRow':
@@ -2576,7 +2576,7 @@ const englishMessages = {
   'treasury.title': 'Treasury',
   'treasury.winterBalance': 'Winter spending',
   'treasury.winterGrid': 'Grid of {grid}:',
-  'treasury.winterGridCapital': 'Capital grid ({grid}):',
+  'treasury.winterGridCapital': 'Capital grid of {grid}:',
   'treasury.capital': 'Capital:',
   'treasury.capitalHelp':
     'The capital’s grid pays the orders that name no grid (fief, rank, annexation, inquiry, cardinal). Every other grid pays only the lines aimed at it.',
@@ -4347,7 +4347,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Aucun stock d’une grille qui porte ou atteint la cible ne peut la payer.',
   'orders.winterConservationSummary': 'Conservation de fin d’hiver · {kept} R conservées',
   'orders.winterConservationGrid': 'Grille de {grid} : {kept} R conservées',
-  'orders.winterConservationGridCapital': 'Grille capitale ({grid}) : {kept} R conservées',
+  'orders.winterConservationGridCapital': 'Grille capitale de {grid} : {kept} R conservées',
   'orders.winterPaymentsEmpty': 'Aucune dépense sur la feuille.',
   'orders.winterConservationEmpty': 'Aucun stock ne contient de ressources.',
   'orders.winterConservationRow':
@@ -5305,7 +5305,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'treasury.title': 'Trésor',
   'treasury.winterBalance': "Dépenses d'hiver",
   'treasury.winterGrid': 'Grille de {grid} :',
-  'treasury.winterGridCapital': 'Grille capitale ({grid}) :',
+  'treasury.winterGridCapital': 'Grille capitale de {grid} :',
   'treasury.capital': 'Capitale :',
   'treasury.capitalHelp':
     'La grille de la capitale paie les ordres qui ne visent aucune grille (fief, rang, annexation, enquête, cardinal). Chaque autre grille ne paie que les lignes qui la visent.',
