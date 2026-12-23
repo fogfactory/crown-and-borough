@@ -293,3 +293,93 @@ func TestDemobilizeRefusesTheLastTroopOfANobleArmy(t *testing.T) {
 		t.Fatalf("A1 = %d troops, want 1 left", got)
 	}
 }
+
+func TestTroopCapBreakdownSumsToTheCap(t *testing.T) {
+	state := troopCapState(t)
+	balance := troopCapBalance().TroopCap
+	addNoble(state, "N2", "TWO", "P1", "AAA")
+	addNoble(state, "N3", "TRE", "P1", "AAA")
+	state.Nobles[1].Status = models.NobleStatusHostage
+	state.Nobles[2].Status = models.NobleStatusDungeon
+	state.Fiefs[0].Title = models.FiefTitleCounty
+	king, pope := models.NobleID("N1"), models.NobleID("N2")
+	state.King, state.Pope = &king, &pope
+	breakdown := TroopCapBreakdownOf(state, balance, "P1")
+	if want := TroopCap(state, balance, "P1"); breakdown.Total != want {
+		t.Fatalf("breakdown total = %d, want the cap %d", breakdown.Total, want)
+	}
+	if len(breakdown.Nobles) != 2 || breakdown.Nobles[1].Status != models.NobleStatusHostage {
+		t.Fatalf("nobles = %+v, want ONE and the hostage TWO", breakdown.Nobles)
+	}
+	if len(breakdown.Excluded) != 1 || breakdown.Excluded[0] != "TRE" {
+		t.Fatalf("excluded = %v, want the noble in the dungeon", breakdown.Excluded)
+	}
+	if len(breakdown.Territories) != 3 || breakdown.Territories[0] != "AAA" {
+		t.Fatalf("territories = %v, want the three cells of the fief, sorted", breakdown.Territories)
+	}
+	if len(breakdown.Ranks) != 1 || breakdown.Ranks[0].Bonus != 1 || breakdown.Ranks[0].Title != models.FiefTitleCounty {
+		t.Fatalf("ranks = %+v, want the county bonus", breakdown.Ranks)
+	}
+	if len(breakdown.Guards) != 2 || breakdown.Guards[0].Kind != TroopGuardKing || breakdown.Guards[0].Noble != "ONE" || breakdown.Guards[1].Kind != TroopGuardPope {
+		t.Fatalf("guards = %+v, want the king's and the pope's", breakdown.Guards)
+	}
+}
+
+func TestMarkedArmiesFollowTheFrozenOrderWithTheirRanking(t *testing.T) {
+	state := troopCapState(t)
+	balance := troopCapBalance()
+	resolution, err := ResolveWinter(state, balance, nil)
+	if err != nil {
+		t.Fatalf("ResolveWinter: %v", err)
+	}
+	start := newResolutionContext(cloneGameState(state), balance)
+	armies := troopCapMarkedArmies(start, "P1", resolution.Events)
+	if len(armies) != 2 {
+		t.Fatalf("armies = %+v, want two", armies)
+	}
+	first, second := armies[0], armies[1]
+	if first.Territory != "DDD" || first.Marked != 2 || first.Size != 2 || first.Partial || first.Led {
+		t.Fatalf("first = %+v, want DDD wholly marked", first)
+	}
+	if first.Grid != nil || first.Fief != nil || first.House != nil {
+		t.Fatalf("first = %+v, want no grid, outside every fief, no capital: every distance unreachable", first)
+	}
+	if second.Territory != "CCC" || second.Marked != 2 || second.Size != 4 || !second.Partial {
+		t.Fatalf("second = %+v, want CCC marked in part", second)
+	}
+	if second.Fief == nil || *second.Fief != 1 {
+		t.Fatalf("second = %+v, want one step from the capital of its fief", second)
+	}
+}
+
+func TestMarkedArmiesFlagAnArmyRaisedDuringWinter(t *testing.T) {
+	state := troopCapState(t)
+	balance := troopCapBalance()
+	start := newResolutionContext(cloneGameState(state), balance)
+	events := []Event{{Type: EventTypeTroopsDisbanded, OwnerID: "P1", ArmyID: "RAISED", TerritoryID: "EEE", Troops: 1, SizeBefore: 1, SizeAfter: 0}}
+	armies := troopCapMarkedArmies(start, "P1", events)
+	if len(armies) != 1 || !armies[0].Born || armies[0].Led {
+		t.Fatalf("armies = %+v, want one army flagged as raised during winter", armies)
+	}
+}
+
+func TestWinterStatusExplainsTheCapBeforeAnyOrder(t *testing.T) {
+	state := troopCapState(t)
+	state.Armies[0].Size = 8
+	status := TroopCapStatuses(state, troopCapBalance())["P1"]
+	if status.Breakdown == nil || status.Breakdown.Total != status.Cap {
+		t.Fatalf("breakdown = %+v, want one that sums to the cap %d", status.Breakdown, status.Cap)
+	}
+	if len(status.Armies) != len(status.Marked) {
+		t.Fatalf("armies = %+v, want one entry per marked army %v", status.Armies, status.Marked)
+	}
+	for _, army := range status.Armies {
+		if army.Marked != status.Marked[army.Territory] {
+			t.Errorf("army %+v, want %d marked troops", army, status.Marked[army.Territory])
+		}
+	}
+	state.Season = models.SeasonSpring
+	if outside := TroopCapStatuses(state, troopCapBalance())["P1"]; outside.Breakdown != nil || outside.Armies != nil {
+		t.Errorf("outside winter = %+v, want no breakdown nor armies", outside)
+	}
+}

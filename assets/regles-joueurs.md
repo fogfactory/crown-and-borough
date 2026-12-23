@@ -664,7 +664,9 @@ la somme de :
 
 Une troupe au-delà du plafond ne se recrute pas. Celles qui le dépassent au
 début de l'hiver disparaissent à la fin, sauf si la maison relève le plafond ou
-licencie elle-même (`D T XXX`).
+licencie elle-même (`D T XXX`). Sous le compteur de la feuille d'hiver, un bloc
+repliable détaille le calcul du plafond et la liste ordonnée des armées qui
+disparaîtraient.
 
 ![La feuille d'hiver et la carte face à un plafond de troupes dépassé](/rules/fr/troop-cap.webp)
 

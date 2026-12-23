@@ -443,3 +443,30 @@ func TestFindSupplyZoneOccupiedSourceIsUnavailable(t *testing.T) {
 		t.Errorf("occupied source error = %v, want ErrSupplyLineNoSource", err)
 	}
 }
+
+func TestFindSupplyZonePotentialIgnoresEnemyArmies(t *testing.T) {
+	state := testState(t,
+		[]models.Territory{
+			supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
+			supplyTerritory("BBB", "BBB", models.TerrainPlain, "AAA", "CCC"),
+			supplyTerritory("CCC", "CCC", models.TerrainPlain, "BBB", "DDD"),
+			supplyTerritory("DDD", "DDD", models.TerrainPlain, "CCC", "EEE"),
+			supplyTerritory("EEE", "EEE", models.TerrainPlain, "DDD"),
+		},
+		[]models.Army{{ID: "A1", OwnerID: "P2", TerritoryID: "BBB", Size: 2}},
+	)
+	setTerritoryOwner(state, "AAA", "P1")
+	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "AAA"})
+	validateTestState(t, state)
+
+	zone, err := FindSupplyZone(state, testBalance(), "AAA")
+	if err != nil {
+		t.Fatalf("FindSupplyZone: %v", err)
+	}
+	if want := []models.TerritoryID{"AAA"}; !reflect.DeepEqual(zone.Reachable, want) {
+		t.Errorf("reachable = %v, want %v (the army on BBB stops the flux)", zone.Reachable, want)
+	}
+	if want := []models.TerritoryID{"AAA", "BBB", "CCC", "DDD"}; !reflect.DeepEqual(zone.Potential, want) {
+		t.Errorf("potential = %v, want %v", zone.Potential, want)
+	}
+}

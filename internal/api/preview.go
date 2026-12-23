@@ -42,6 +42,11 @@ type TroopCapPreviewView struct {
 	Vanish int `json:"vanish"`
 	// Marked is the troops that would vanish, by territory of their army.
 	Marked map[models.TerritoryID]int `json:"marked,omitempty"`
+	// Breakdown is the cap term by term; its total is Cap.
+	Breakdown engine.TroopCapBreakdown `json:"breakdown"`
+	// Armies are the armies that would vanish, in the order of the list frozen
+	// at the opening of winter.
+	Armies []engine.TroopCapMarkedArmy `json:"armies"`
 }
 
 // ChainPreviewView lists the order lines of one drafted chain that parse.
@@ -211,7 +216,7 @@ func previewView(state *models.GameState, balance assetgen.Balance, playerID mod
 		view.WinterCost = winterCostView(*preview.WinterCost)
 	}
 	if preview.TroopCap != nil {
-		view.TroopCap = &TroopCapPreviewView{Cap: preview.TroopCap.Cap, Total: preview.TroopCap.Total, Vanish: preview.TroopCap.Vanish, Marked: preview.TroopCap.Marked}
+		view.TroopCap = &TroopCapPreviewView{Cap: preview.TroopCap.Cap, Total: preview.TroopCap.Total, Vanish: preview.TroopCap.Vanish, Marked: preview.TroopCap.Marked, Breakdown: preview.TroopCap.Breakdown, Armies: preview.TroopCap.Armies}
 	}
 	return view, nil
 }

@@ -485,11 +485,13 @@ const englishMessages = {
   'orders.giftNoToken': 'No embassy token left: a gift costs one.',
   'orders.giftAlreadyOrdered': 'A house sends one gift per turn.',
   'orders.giftNoHouse': 'There is no other house to give a card to.',
-  'orders.giftHint': 'The card arrives next turn; the house receiving it cannot refuse it.',
+  'orders.giftHint':
+    'The card arrives next turn; the house receiving it cannot refuse it.',
   'reports.gifts.title': 'Gifts and hand',
   'reports.gifts.given': '{player} gave {card} to {other}.',
   'reports.gifts.received': '{player} received {card} from {other}.',
-  'reports.gifts.rejected': 'The gift of {card} by {player} to {other} did not take place: {reason}.',
+  'reports.gifts.rejected':
+    'The gift of {card} by {player} to {other} did not take place: {reason}.',
   'reports.gifts.overflow': '{player} lost {card}, above the hand limit.',
   'reports.gifts.unknownCard': 'a card',
   'reports.gifts.reason.no_embassy_token': 'no embassy token',
@@ -497,7 +499,8 @@ const englishMessages = {
   'reports.gifts.reason.gift_self': 'a house cannot give to itself',
   'reports.gifts.reason.unknown_player': 'no such house',
   'reports.gifts.reason.gift_limit_sent': 'one gift per house and turn',
-  'reports.gifts.reason.gift_limit_received': 'the receiving house had already received a gift this turn',
+  'reports.gifts.reason.gift_limit_received':
+    'the receiving house had already received a gift this turn',
   'app.noOwner': 'Nobody',
   'app.resolve': 'Resolve',
   'app.resolveTitle':
@@ -732,6 +735,8 @@ const englishMessages = {
     "Where each army's rations come from, and whether they suffice",
   'legend.supplyKey': 'Grid and supply lines',
   'legend.supplyKeyHint': 'The colour is the house; the pattern is the state',
+  'legend.supplyFootprint': 'Supply footprint of the selected castle: its grid and the range around it',
+  'legend.supplyPotential': 'Potential range: the footprint with no enemy army in the way (to plan conquests)',
   'legend.gridActive': 'Active link: both nodes belong to the same house',
   'legend.gridInactive':
     'Inactive link: between two houses, or toward a neutral settlement',
@@ -777,8 +782,43 @@ const englishMessages = {
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': 'Winter order diagnostics',
   'orders.troopCap': 'Troops: {total}/{cap}',
-  'orders.troopCapMarked': 'Armies that would be demobilized ({count})',
-  'orders.troopCapMarkedArmy': '{territory}: {count} troops',
+  'troopCap.summary': 'Troop cap: {cap} · armies to demobilize ({count})',
+  'troopCap.calculation': 'Cap: {cap}',
+  'troopCap.topic': 'the troop cap',
+  'troopCap.help':
+    'A house keeps at most as many troops as its nobles, its territories, the rank of its fiefs and the guards of the king, the queen and the pope allow. Troops above the cap vanish at the end of winter.',
+  'troopCap.nobles': 'Nobles: {count} × {each} = {sum}',
+  'troopCap.hostage': '(hostage, counted)',
+  'troopCap.excluded': 'In a dungeon, not counted:',
+  'troopCap.territories':
+    'Territories of fiefs or of the capital: {count} × {each} = {sum}',
+  'troopCap.rank': 'Fief rank, {title}: +{bonus}, fief of',
+  'troopCap.guard.king': 'Guard of the king: +{amount}, held by',
+  'troopCap.guard.queen': 'Guard of the queen: +{amount}, held by',
+  'troopCap.guard.regent':
+    'Guard of the regent queen (queen and king): +{amount}, held by',
+  'troopCap.guard.pope': 'Papal guard: +{amount}, held by',
+  'troopCap.total': 'Total = cap: {cap}',
+  'troopCap.armiesTitle': 'Armies to demobilize',
+  'troopCap.none': 'No troop exceeds the cap: no army would be demobilized.',
+  'troopCap.armiesIntro':
+    '{vanish} troops would vanish at the end of winter, in this order:',
+  'troopCap.colon': ': ',
+  'troopCap.armyWhole': '{marked} troops, the whole army',
+  'troopCap.armyPartial': '{marked} of {size} troops',
+  'troopCap.led': 'led by a noble (last resort, keeps one troop)',
+  'troopCap.notLed': 'no noble',
+  'troopCap.born': 'raised during winter, at the end of the list',
+  'troopCap.distances': 'distance to the grid / the fief capital / the house capital:',
+  'troopCap.grid': 'grid',
+  'troopCap.fief': 'fief',
+  'troopCap.house': 'house',
+  'troopCap.order':
+    'Order: armies without a noble first, then those led by a noble; in each group the farthest from the supply grid, then from the capital of its fief, then from the capital of the house (∞ when nothing reaches it), then the territory code.',
+  'troopCap.frozen':
+    'The order of the list is frozen when winter opens: founding a fief or building a depot does not change it. Raising the cap or dismissing troops spares the armies at the end of the list first.',
+  'troopCap.levers':
+    'To lower the excess: dismiss troops (D T), found a fief or annex a territory, raise a fief in rank (T R), play a noble card (R N) or a royal or papal dignity.',
   'orders.troopCapOver':
     'Troops: {total}/{cap}, {vanish} would vanish at the end of winter (D T to dismiss them, or raise the cap)',
   'orders.submittedEditable':
@@ -3166,11 +3206,13 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.giftNoToken': 'Plus de jeton d’ambassade : un don en coûte un.',
   'orders.giftAlreadyOrdered': 'Une maison envoie un seul don par tour.',
   'orders.giftNoHouse': 'Aucune autre maison à qui donner une carte.',
-  'orders.giftHint': 'La carte arrive au tour suivant ; la maison qui la reçoit ne peut pas la refuser.',
+  'orders.giftHint':
+    'La carte arrive au tour suivant ; la maison qui la reçoit ne peut pas la refuser.',
   'reports.gifts.title': 'Dons et main',
   'reports.gifts.given': '{player} a donné {card} à {other}.',
   'reports.gifts.received': '{player} a reçu {card} de {other}.',
-  'reports.gifts.rejected': 'Le don de {card} par {player} à {other} n’a pas eu lieu : {reason}.',
+  'reports.gifts.rejected':
+    'Le don de {card} par {player} à {other} n’a pas eu lieu : {reason}.',
   'reports.gifts.overflow': '{player} a perdu {card}, au-dessus de la limite de main.',
   'reports.gifts.unknownCard': 'une carte',
   'reports.gifts.reason.no_embassy_token': 'aucun jeton d’ambassade',
@@ -3178,7 +3220,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.gifts.reason.gift_self': 'une maison ne peut pas se donner une carte',
   'reports.gifts.reason.unknown_player': 'maison inconnue',
   'reports.gifts.reason.gift_limit_sent': 'un seul don par maison et par tour',
-  'reports.gifts.reason.gift_limit_received': 'la maison destinataire avait déjà reçu un don ce tour',
+  'reports.gifts.reason.gift_limit_received':
+    'la maison destinataire avait déjà reçu un don ce tour',
   'app.noOwner': 'Personne',
   'app.resolve': 'Résoudre',
   'app.resolveTitle':
@@ -3418,6 +3461,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'legend.supplyLinesHint': "D'où vient chaque ration des armées, et si elles suffisent",
   'legend.supplyKey': 'Grille et lignes de ravitaillement',
   'legend.supplyKeyHint': 'La couleur est la maison ; le motif est l’état',
+  'legend.supplyFootprint': 'Emprise de ravitaillement du château sélectionné : sa grille et la portée autour',
+  'legend.supplyPotential': 'Portée potentielle : l’emprise sans armée ennemie en travers (pour préparer les conquêtes)',
   'legend.gridActive': 'Lien actif : les deux nœuds sont de la même maison',
   'legend.gridInactive': 'Lien inactif : entre deux maisons, ou vers une place neutre',
   'legend.gridCut': 'Lien coupé par une armée adverse',
@@ -3463,8 +3508,45 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': "Diagnostics des ordres d'hiver",
   'orders.troopCap': 'Troupes : {total}/{cap}',
-  'orders.troopCapMarked': 'Armées qui seraient démobilisées ({count})',
-  'orders.troopCapMarkedArmy': '{territory} : {count} troupes',
+  'troopCap.summary': 'Plafond de troupes : {cap} · armées à démobiliser ({count})',
+  'troopCap.calculation': 'Plafond : {cap}',
+  'troopCap.topic': 'le plafond de troupes',
+  'troopCap.help':
+    'Une maison garde au plus autant de troupes que ses nobles, ses territoires, le rang de ses fiefs et les gardes du roi, de la reine et du pape le permettent. Les troupes au-delà du plafond disparaissent à la fin de l’hiver.',
+  'troopCap.nobles': 'Nobles : {count} × {each} = {sum}',
+  'troopCap.hostage': '(otage, compté)',
+  'troopCap.excluded': 'Au cachot, non comptés :',
+  'troopCap.territories':
+    'Territoires de fiefs ou de la capitale : {count} × {each} = {sum}',
+  'troopCap.rank': 'Rang de fief, {title} : +{bonus}, fief de',
+  'troopCap.guard.king': 'Garde du roi : +{amount}, tenue par',
+  'troopCap.guard.queen': 'Garde de la reine : +{amount}, tenue par',
+  'troopCap.guard.regent':
+    'Garde de la reine régente (reine et roi) : +{amount}, tenue par',
+  'troopCap.guard.pope': 'Garde papale : +{amount}, tenue par',
+  'troopCap.total': 'Total = plafond : {cap}',
+  'troopCap.armiesTitle': 'Armées à démobiliser',
+  'troopCap.none':
+    'Aucune troupe ne dépasse le plafond : aucune armée ne serait démobilisée.',
+  'troopCap.armiesIntro':
+    '{vanish} troupes disparaîtraient à la fin de l’hiver, dans cet ordre :',
+  'troopCap.colon': ' : ',
+  'troopCap.armyWhole': '{marked} troupes, toute l’armée',
+  'troopCap.armyPartial': '{marked} troupes sur {size}',
+  'troopCap.led': 'commandée par un noble (dernier recours, garde une troupe)',
+  'troopCap.notLed': 'sans noble',
+  'troopCap.born': 'levée pendant l’hiver, en fin de liste',
+  'troopCap.distances':
+    'distance à la grille / à la capitale du fief / à la capitale de la maison :',
+  'troopCap.grid': 'grille',
+  'troopCap.fief': 'fief',
+  'troopCap.house': 'maison',
+  'troopCap.order':
+    'Ordre : d’abord les armées sans noble, puis celles commandées par un noble ; dans chaque groupe, la plus éloignée de la grille de ravitaillement, puis de la capitale de son fief, puis de la capitale de la maison (∞ si rien ne l’atteint), enfin le code du territoire.',
+  'troopCap.frozen':
+    'L’ordre de la liste est figé à l’ouverture de l’hiver : fonder un fief ou construire un dépôt ne le change pas. Relever le plafond ou licencier des troupes épargne d’abord les armées en fin de liste.',
+  'troopCap.levers':
+    'Pour réduire l’excès : licencier des troupes (D T), fonder un fief ou annexer un territoire, monter un fief d’un rang (T R), jouer une carte de noble (R N) ou une dignité royale ou papale.',
   'orders.troopCapOver':
     'Troupes : {total}/{cap}, {vanish} disparaîtraient à la fin de l’hiver (D T pour les licencier, ou relevez le plafond)',
   'orders.submittedEditable':
@@ -4348,7 +4430,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Aucun stock d’une grille qui porte ou atteint la cible ne peut la payer.',
   'orders.winterConservationSummary': 'Conservation de fin d’hiver · {kept} R conservées',
   'orders.winterConservationGrid': 'Grille de {grid} : {kept} R conservées',
-  'orders.winterConservationGridCapital': 'Grille capitale de {grid} : {kept} R conservées',
+  'orders.winterConservationGridCapital':
+    'Grille capitale de {grid} : {kept} R conservées',
   'orders.winterPaymentsEmpty': 'Aucune dépense sur la feuille.',
   'orders.winterConservationEmpty': 'Aucun stock ne contient de ressources.',
   'orders.winterConservationStock': '{territory} :',
@@ -5215,9 +5298,12 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'simulator.running': 'Simulation…',
   'simulator.restart': 'Recommencer',
   'simulator.attacksAria': 'Attaques des ordres saisis',
-  'simulator.cardSlaughter': 'Jouer une carte Massacre sur l’attaque de {origin} vers {target}',
-  'simulator.cardAmbush': 'Jouer une carte Embuscade sur l’attaque de {origin} vers {target}',
-  'simulator.cardTunnel': 'Jouer une carte Souterrain sur l’attaque de {origin} vers {target}',
+  'simulator.cardSlaughter':
+    'Jouer une carte Massacre sur l’attaque de {origin} vers {target}',
+  'simulator.cardAmbush':
+    'Jouer une carte Embuscade sur l’attaque de {origin} vers {target}',
+  'simulator.cardTunnel':
+    'Jouer une carte Souterrain sur l’attaque de {origin} vers {target}',
   'simulator.reportTitle': 'Rapport simulé',
   'simulator.noReport': 'Lancez la simulation pour lire son rapport.',
   'simulator.hypotheses': 'Hypothèses',

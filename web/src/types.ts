@@ -1044,6 +1044,8 @@ export interface SupplyLine {
   distance: number
   path: string[]
   reachable: string[]
+  /** Reachable with every enemy army ignored (contains `reachable`). */
+  potential?: string[]
   selfSupplied: boolean
 }
 
@@ -1199,6 +1201,10 @@ export interface OrdersPreview {
     vanish: number
     /** Troops that would vanish, by army territory. */
     marked?: Record<string, number>
+    /** The cap term by term; `breakdown.total` is `cap`. */
+    breakdown?: TroopCapBreakdown
+    /** Armies that would vanish, in the order of the list frozen at the opening of winter. */
+    armies?: TroopCapMarkedArmy[]
   }
   winterCost?: {
     spent: number
@@ -1551,11 +1557,50 @@ export interface MoveReport extends TransferInterception {
   troopsMerged?: number
 }
 
+export interface TroopCapBreakdown {
+  /** Nobles counted (free or hostage), `perNoble` each. */
+  nobles: Array<{ code: string; status: string }>
+  /** Nobles in a dungeon, counted for nobody. */
+  excluded?: string[]
+  perNoble: number
+  /** Cells held through a fief or the capital castle, `perTerritory` each. */
+  territories: string[]
+  perTerritory: number
+  ranks?: Array<{ fief: string; capital: string; title: string; bonus: number }>
+  /** Guards of the king, the queen (or regent) and the pope the house owns. */
+  guards?: Array<{
+    kind: 'king' | 'queen' | 'regent' | 'pope'
+    noble: string
+    amount: number
+  }>
+  total: number
+}
+
+/** An army the end of winter would demobilize; a null distance is unreachable (infinite). */
+export interface TroopCapMarkedArmy {
+  territory: string
+  marked: number
+  size: number
+  /** A free noble of the house stands on the army: touched last, keeps one troop. */
+  led?: boolean
+  /** Troops of the army stay. */
+  partial?: boolean
+  /** Raised during winter: ranked after the frozen list, with no distances. */
+  born?: boolean
+  grid: number | null
+  fief: number | null
+  house: number | null
+}
+
 export interface TroopCapStatus {
   cap: number
   total: number
   /** Winter only: the troops marked for demobilization, by army territory. */
   marked?: Record<string, number>
+  /** Winter only: the cap term by term, before any order is drafted. */
+  breakdown?: TroopCapBreakdown
+  /** Winter only: the armies that would be demobilized, in order. */
+  armies?: TroopCapMarkedArmy[]
 }
 
 export interface WinterInvestmentReport {

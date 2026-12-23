@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
@@ -43,7 +44,10 @@ type SupplyLine struct {
 	Distance          int                  `json:"distance"`
 	Path              []models.TerritoryID `json:"path"`
 	Reachable         []models.TerritoryID `json:"reachable"`
-	SelfSupplied      bool                 `json:"selfSupplied"`
+	// Potential is Reachable as it would be with no enemy army on the board:
+	// the full range of the grid, to plan conquests. It contains Reachable.
+	Potential    []models.TerritoryID `json:"potential"`
+	SelfSupplied bool                 `json:"selfSupplied"`
 }
 
 // TransferLine projects an action-turn resource transfer. The path is
@@ -153,9 +157,11 @@ func projectSupplyLine(
 		Demand:            demand,
 		Path:              []models.TerritoryID{},
 		Reachable:         []models.TerritoryID{},
+		Potential:         []models.TerritoryID{},
 	}
 	plan := newSupplyPlan(ctx, army.OwnerID)
 	line.Reachable = sortedSupplyTerritories(plan.reachableFrom(territoryID))
+	line.Potential = potentialSupplyZone(ctx, army.OwnerID, territoryID, false, line.Reachable)
 	if demand <= 0 {
 		line.SelfSupplied = true
 		return line
@@ -233,13 +239,15 @@ func projectSupplyZone(ctx *resolutionContext, territoryID models.TerritoryID) (
 		return SupplyLine{}, fmt.Errorf("%w at %q", ErrSupplyLineNoSource, territoryID)
 	}
 	sourceID := territoryID
+	reachable := sortedSupplyTerritories(newSupplyPlan(ctx, ownerID).zoneOf(territoryID))
 	return SupplyLine{
 		Kind:         SupplyLineKindSource,
 		Territory:    territoryID,
 		ArmyOwner:    ownerID,
 		Source:       &sourceID,
 		Path:         []models.TerritoryID{},
-		Reachable:    sortedSupplyTerritories(newSupplyPlan(ctx, ownerID).zoneOf(territoryID)),
+		Reachable:    reachable,
+		Potential:    potentialSupplyZone(ctx, ownerID, territoryID, true, reachable),
 		SelfSupplied: false,
 	}, nil
 }
@@ -308,6 +316,34 @@ func controlledSupplyOwner(ctx *resolutionContext, territoryID models.TerritoryI
 		return controllerID, true
 	}
 	return "", false
+}
+
+// potentialSupplyZone is the supply range of the grid territoryID belongs to
+// (as a node when isNode, else as a cell in range of it) with every enemy army
+// ignored: no cut splits the grid and no army stops the flux. A stock cell
+// outside every grid covers its own range. The reachable cells are always
+// part of it, so it stays a superset even for a stock cell the grids miss.
+func potentialSupplyZone(ctx *resolutionContext, ownerID models.PlayerID, territoryID models.TerritoryID, isNode bool, reachable []models.TerritoryID) []models.TerritoryID {
+	zone := make(map[models.TerritoryID]int)
+	for _, id := range reachable {
+		zone[id] = 0
+	}
+	nodeInGrid := false
+	for _, grid := range ctx.buildGrids(ownerID, ctx.controllerNow, true) {
+		isGridNode := isNode && slices.Contains(grid.nodes, territoryID)
+		if isNode && !isGridNode {
+			continue
+		}
+		coverage := ctx.rangeBFS(grid.nodes, nil)
+		if _, inRange := coverage[territoryID]; isGridNode || (!isNode && inRange) {
+			nodeInGrid = nodeInGrid || isGridNode
+			mergeCoverage(zone, coverage)
+		}
+	}
+	if isNode && !nodeInGrid {
+		mergeCoverage(zone, ctx.rangeBFS([]models.TerritoryID{territoryID}, nil))
+	}
+	return sortedSupplyTerritories(zone)
 }
 
 func sortedSupplyTerritories(reachable map[models.TerritoryID]int) []models.TerritoryID {
