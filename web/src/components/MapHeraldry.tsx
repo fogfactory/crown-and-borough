@@ -562,7 +562,7 @@ function nichePath(top: number): string {
  * the crown of its highest title (a bare brass outline for a courtesy title;
  * the king adds a sceptre); a bishop a chasuble, a mitre and a crosier in
  * the tint of its bishopric; a cardinal a scarlet mozzetta and a tasselled
- * hat, with a crosier veiled in its house tincture; the pope a white robe, a
+ * hat, with a crosier veiled in the tint of its bishopric; the pope a white robe, a
  * tiara and a ferula. A crown replaces the mitre or the hat, and rings the
  * pope's tiara. A hostage wears a sash in its captor's colors; a prisoner
  * stands in a dungeon niche with a ball and chain. An excommunicated noble's
@@ -643,7 +643,7 @@ export function NoblePawn({
             <path d={CROSIER} stroke={CROWN_FILL} strokeWidth={1} />
             <path
               d={CROSIER_VEIL}
-              fill={robe === 'cardinal' ? color : bishopric}
+              fill={bishopric}
               stroke={MAP_INK}
               strokeWidth={0.5}
               data-attribute="crosier-veil"

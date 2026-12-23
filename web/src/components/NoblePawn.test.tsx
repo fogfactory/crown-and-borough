@@ -43,12 +43,12 @@ describe('NoblePawn attire', () => {
     )
   })
 
-  it("veils a cardinal's crosier in the house tincture", () => {
+  it("veils a cardinal's crosier in its bishopric tint", () => {
     const svg = pawn({ crosier: true, robe: 'cardinal', bishopricColor: '#5f7d8c' })
 
     expect(svg.querySelector('[data-attribute="crosier-veil"]')).toHaveAttribute(
       'fill',
-      '#b3322b',
+      '#5f7d8c',
     )
     expect(svg.querySelector('[data-attribute="cardinal-hat"]')).not.toBeNull()
     expect(svg.querySelector('[data-attribute="mitre"]')).toBeNull()
