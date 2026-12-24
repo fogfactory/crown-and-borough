@@ -370,12 +370,13 @@ Le même paquet sert le front et le MCP : le MCP n'est qu'un second adaptateur.
 
 ### Serveur MCP (Go), lecture seule
 
-Outils, tous sans effet de bord et sans accès à une partie :
+Outils, tous sans effet de bord et sans accès à une partie (livrés dans
+`internal/mcp`, annotés `readOnlyHint`) :
 
 | Outil | Paramètres | Retour |
 |---|---|---|
 | `search` | `query`, `lang?`, `limit?` | Slides, concepts et règles classés |
-| `get_journey` | `id`, `lang?` | Parcours et decks ordonnés |
+| `get_journey` | `id?`, `lang?` | Sans `id` : le catalogue des parcours et des profils. Avec un parcours : ses decks. Avec un profil : ses decks, déjà réduits à l'essentiel |
 | `get_deck` | `id`, `lang?` | Deck et slides |
 | `get_concept` | `name`, `lang?` | Définition, alias, citations |
 | `get_rule` | `rule_id`, `lang?` | Texte canonique du passage |
@@ -389,7 +390,10 @@ existant sous `/mcp`, sans authentification car il ne sert que le corpus
 public. Décision : le **SDK Go officiel** de MCP, plutôt qu'un handler
 JSON-RPC écrit à la main. La dépendance est acceptée pour suivre l'évolution du
 protocole ; elle reste confinée à un seul paquet (`internal/mcp`) qui
-n'importe que l'index du codex, pour que le reste du serveur n'en dépende pas.
+n'importe que le chargeur du codex et des règles, pour que le reste du
+serveur n'en dépende pas. Le transport est sans session (`Stateless`) et
+répond en JSON : `GET /mcp` renvoie 405. Chaque outil rend un texte Markdown
+pour le modèle et une sortie structurée validée par un schéma.
 
 **Objectif.** Donner aux agents IA le même accès au codex que les humains, pour
 qu'ils apprennent et vérifient les règles **à la demande** plutôt que de les
@@ -409,8 +413,8 @@ de `balance.yaml` et l'identifiant de chaque règle citée. Un assistant sans MC
 dispose de l'API REST ou de `GET /api/rules`.
 
 - **Exposition publique, sans authentification** : comme `/api/codex/…`, le
-  serveur ne sert que du texte de règles, jamais de donnée de partie. La limite
-  de requêtes du serveur s'applique.
+  serveur ne sert que du texte de règles, jamais de donnée de partie. Les appels
+  `POST /mcp` ont leur propre seau de limitation de débit (classe `mcp`).
 - **Pas d'accès à sa partie** : l'assistant ne voit pas la situation du joueur,
   qui doit la décrire. Lire l'état d'une partie serait une fonction à part,
   authentifiée, hors périmètre de cette spécification.
@@ -442,8 +446,9 @@ entières (`full`) ou un résumé (`compact`) dans le prompt système. Deux voie
 3. **Deck pilote et parcours par persona** : faits.
 4. **API REST et vue front** : faites, y compris le choix du profil.
 5. **Parcours thématiques** : six livrés ; voir la liste « reste à écrire » en 3.1.
-6. **MCP** et branchement des bots (mode `rules: codex`) : à faire, en dernier ;
-   le transport retenu est le SDK Go officiel.
+6. **MCP** : fait (`/mcp`, SDK Go officiel v1.9.1). Le branchement des bots de
+   la ligue (mode `rules: codex` ou function calling) reste à trancher avec
+   elle.
 
 ## 7. Questions ouvertes
 

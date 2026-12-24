@@ -226,7 +226,46 @@ func loadCodexLanguage(dir string, balance Balance) (CodexLanguage, error) {
 	if err := corpus.validate(); err != nil {
 		return corpus, err
 	}
+	corpus.fillEmpty()
 	return corpus, nil
+}
+
+// fillEmpty replaces the nil lists and maps by empty ones, so that a corpus
+// always serializes as JSON arrays and objects, never null.
+func (l *CodexLanguage) fillEmpty() {
+	list := func(values *[]string) {
+		if *values == nil {
+			*values = []string{}
+		}
+	}
+	for index := range l.Journeys {
+		list(&l.Journeys[index].Decks)
+	}
+	for index := range l.Concepts {
+		list(&l.Concepts[index].Aliases)
+		list(&l.Concepts[index].Cites)
+		list(&l.Concepts[index].See)
+	}
+	for index := range l.Tracks {
+		if l.Tracks[index].Steps == nil {
+			l.Tracks[index].Steps = []CodexStep{}
+		}
+	}
+	for index := range l.Decks {
+		deck := &l.Decks[index]
+		list(&deck.Prerequisites)
+		list(&deck.Concepts)
+		if deck.BalanceAssumptions == nil {
+			deck.BalanceAssumptions = map[string]string{}
+		}
+		for slideIndex := range deck.Slides {
+			slide := &deck.Slides[slideIndex]
+			list(&slide.Cites)
+			list(&slide.GDD)
+			list(&slide.Concepts)
+			list(&slide.Tracks)
+		}
+	}
 }
 
 // Kinds of the journey and concept blocks.

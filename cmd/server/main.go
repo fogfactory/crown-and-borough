@@ -17,6 +17,7 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/auth"
 	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/engine"
+	codexmcp "github.com/fogfactory/crown-and-borough/internal/mcp"
 	"github.com/fogfactory/crown-and-borough/internal/notify"
 	"github.com/fogfactory/crown-and-borough/internal/store"
 	firestorestore "github.com/fogfactory/crown-and-borough/internal/store/firestore"
@@ -360,6 +361,8 @@ func newApplicationServer(options serverOptions) *http.ServeMux {
 	})
 	mux.Handle("GET /api/rules", api.RulesHandler(options.Rules))
 	mux.Handle("/api/codex/", api.CodexHandler(options.Codex, options.Rules))
+	// The codex for AI assistants: read-only, public, no game data.
+	mux.Handle("/mcp", codexmcp.NewHandler(options.Codex, options.Rules))
 	profiles, _ := options.Store.(store.ProfileStore)
 	// The chat is online only: hotseat has no accounts to sign messages for.
 	var chat *store.ChatService
