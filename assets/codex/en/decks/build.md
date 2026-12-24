@@ -12,6 +12,7 @@ concepts: [winter-sheet, troop-cap]
 kind: slide
 id: recruit
 title: Recruiting and disbanding
+why: "You need a free noble on the spot or next to it: an army far from your nobles cannot be reinforced. Troops above the cap vanish at winter's end."
 cites: [rules-winter-sheet, rules-troop-cap]
 concepts: [troop-cap]
 tracks: [diplomacy]
@@ -33,6 +34,7 @@ unless you raise the cap or disband them yourself.
 kind: slide
 id: infrastructure-costs
 title: Mill, castle, depot
+why: "A mill tops up the stock of the nearest village or castle every season: build it where your armies eat. Without a castle on its capital, no fief is possible."
 cites: [rules-winter-sheet, rules-infrastructures]
 concepts: [winter-sheet]
 tracks: [fief]
@@ -50,6 +52,7 @@ A new mill is built on an empty territory **next to a castle or a village**.
 kind: slide
 id: what-to-build
 title: What to build?
+why: "A depot lets you feed an army far from your castles. Without it, that army risks famine."
 cites: [rules-infrastructures]
 concepts: [supply-grid]
 ---

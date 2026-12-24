@@ -12,6 +12,7 @@ concepts: [bishop]
 kind: slide
 id: church-basics
 title: Les évêchés
+why: "Les évêques ne rapportent aucun point, mais ils votent aux élections d'évêque et deux d'entre eux peuvent oindre un roi."
 cites: [rules-church]
 concepts: [bishop]
 tracks: [diplomacy, fief]
@@ -72,6 +73,7 @@ vote au conclave, **enquête**, **juge** (avec un autre cardinal) et peut lever 
 kind: slide
 id: pope
 title: Le pape
+why: "Le pape peut excommunier un rival ou dissoudre un mariage qui menace votre alliance."
 cites: [rules-pope, rules-vote]
 concepts: [bishop]
 tracks: [fief, veteran]

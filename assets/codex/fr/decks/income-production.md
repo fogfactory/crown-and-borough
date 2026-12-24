@@ -12,6 +12,7 @@ concepts: [fief, occupation]
 kind: slide
 id: seigneurial-rent
 title: La rente des fiefs
+why: "La rente de fief ne peut pas être interceptée, mais perdre la capitale fait perdre la rente de tout le fief : gardez-la."
 cites: [rules-income]
 concepts: [fief]
 ---
@@ -27,6 +28,7 @@ Chaque saison d'action, un territoire de **fief** rapporte
 kind: slide
 id: occupation-income
 title: Le revenu d'occupation
+why: "Occuper avec un noble vous rapporte la rente et en prive son propriétaire."
 cites: [rules-income]
 concepts: [occupation]
 ---

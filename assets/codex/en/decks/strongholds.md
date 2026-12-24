@@ -32,6 +32,7 @@ A territory holds **a single** infrastructure.
 kind: slide
 id: active-inert
 title: Active or inert
+why: "An inert castle gives neither defense nor supply: keep it in a fief or garrisoned."
 cites: [rules-infrastructures]
 concepts: [supply-grid]
 tracks: [fief, veteran]
@@ -48,6 +49,7 @@ capital. Infrastructure is **built** in winter and **pillaged**.
 kind: slide
 id: pillage
 title: Pillaging
+why: "Pillage earns {{pillage_bonus}} R and wrecks the enemy's production; a pillaged castle falls to ruin, so garrison yours."
 cites: [rules-pillage]
 concepts: [pillage]
 tracks: [diplomacy, fief, veteran]

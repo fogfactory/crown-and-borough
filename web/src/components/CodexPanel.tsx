@@ -415,7 +415,7 @@ function DeckViewer({ deck, onClose }: { deck: CodexDeck; onClose: () => void })
 }
 
 function SlideView({ slide }: { slide: CodexSlide }) {
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   return (
     <article className="space-y-3 rounded-lg sm:border sm:border-line sm:bg-paper-50 sm:p-6">
       <h3 className="font-display text-base text-ink-900 sm:text-lg">{slide.title}</h3>
@@ -431,6 +431,11 @@ function SlideView({ slide }: { slide: CodexSlide }) {
           {slide.body}
         </ReactMarkdown>
       </div>
+      {slide.why && (
+        <p className="rounded-md border-l-4 border-brass-700 bg-paper-100 px-3 py-2 text-sm text-ink-900">
+          <span className="font-semibold">{t('codex.why')}</span> {slide.why}
+        </p>
+      )}
       <ConceptChips ids={slide.concepts} />
       <RuleCites ids={slide.cites} />
     </article>

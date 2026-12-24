@@ -28,6 +28,7 @@ The interface offers help for most orders, but you can also write them by hand.
 kind: slide
 id: paying
 title: Paying, and building only at home
+why: "An order you cannot fully pay is refused and nothing is taken: check the stocks of the grid reaching the territory."
 cites: [rules-winter-sheet]
 concepts: [winter-sheet, supply-grid]
 tracks: [diplomacy, fief]

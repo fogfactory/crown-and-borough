@@ -143,6 +143,7 @@ type codexSlide struct {
 	ID    string   `json:"id"`
 	Title string   `json:"title"`
 	Body  string   `json:"body"`
+	Why   string   `json:"why"`
 	Cites []string `json:"cites"`
 }
 
@@ -162,6 +163,9 @@ func writeCodexDeck(out *strings.Builder, deck codexDeck, level int, withBodies 
 	}
 	for _, slide := range deck.Slides {
 		fmt.Fprintf(out, "\n%s# %s\n\n%s\n", heading, slide.Title, strings.TrimSpace(slide.Body))
+		if slide.Why != "" {
+			fmt.Fprintf(out, "At stake: %s\n", slide.Why)
+		}
 		if len(slide.Cites) > 0 {
 			fmt.Fprintf(out, "Rules: %s\n", strings.Join(slide.Cites, ", "))
 		}

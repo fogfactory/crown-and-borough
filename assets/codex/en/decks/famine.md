@@ -35,6 +35,7 @@ value** `s` is the largest size it could have fed.
 kind: slide
 id: famine-lasts
 title: When hunger lasts
+why: "Two hungry seasons in a row: pillage, then troop losses, then the army and its nobles are gone."
 cites: [rules-famine]
 concepts: [famine]
 tracks: [fief, veteran]

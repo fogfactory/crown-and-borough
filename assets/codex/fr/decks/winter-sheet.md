@@ -29,6 +29,7 @@ L'interface propose des aides pour la plupart des ordres, mais tu peux aussi les
 kind: slide
 id: paying
 title: Payer, et ne bâtir que chez soi
+why: "Un ordre que vous ne pouvez pas payer en entier est refusé sans rien prélever : vérifiez les stocks de la grille qui atteint le territoire."
 cites: [rules-winter-sheet]
 concepts: [winter-sheet, supply-grid]
 tracks: [diplomacy, fief]

@@ -12,6 +12,7 @@ concepts: [border]
 kind: slide
 id: border-table
 title: Ce que traverse chaque frontière
+why: "Une frontière de marais ou de lac arrête les attaques : elle vous protège, et elle vous arrête aussi."
 cites: [rules-borders]
 concepts: [border]
 tracks: [diplomacy, fief, veteran]

@@ -12,6 +12,7 @@ concepts: [prosperity]
 kind: slide
 id: stocks-melt
 title: Les stocks fondent
+why: "Les stocks fondent chaque hiver : dépensez-les avant (recruter, construire) plutôt que de thésauriser."
 cites: [rules-winter-stocks]
 concepts: [supply-grid]
 tracks: [diplomacy, veteran]
@@ -29,6 +30,7 @@ La fin d'hiver réduit les stocks en trois temps :
 kind: slide
 id: prosperity
 title: La prospérité
+why: "Chaque tranche de {{prosperity_loss_threshold}} R perdue fait grandir un village quelque part : votre gaspillage peut enrichir un voisin."
 cites: [rules-prosperity]
 concepts: [prosperity]
 tracks: [veteran]

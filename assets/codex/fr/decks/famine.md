@@ -36,6 +36,7 @@ pu nourrir.
 kind: slide
 id: famine-lasts
 title: Quand la faim dure
+why: "Deux saisons de faim de suite : pillage, puis pertes de troupes, puis l'armée disparaît avec ses nobles."
 cites: [rules-famine]
 concepts: [famine]
 tracks: [fief, veteran]

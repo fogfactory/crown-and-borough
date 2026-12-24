@@ -32,6 +32,7 @@ else that turn. A **famished** army cannot transfer.
 kind: slide
 id: transfer-limits
 title: Cap and interception
+why: "A third army on the path takes the convoy: check the route before sending."
 cites: [rules-transfers]
 concepts: [transfer]
 tracks: [veteran]

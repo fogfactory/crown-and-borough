@@ -106,7 +106,7 @@ see: [seasons-and-sealing]
 kind: concept
 id: seal
 name: Seal
-aliases: [sealing, draft]
+aliases: [sealing, sketch, draft]
 definition: The check and locking of a house's orders; only sealed orders are read by the resolution.
 cites: [rules-sealing]
 see: [seasons-and-sealing]

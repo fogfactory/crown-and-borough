@@ -338,3 +338,23 @@ func TestResolveTrackSkimKeepsTheTaggedSlides(t *testing.T) {
 		t.Error("an unknown track was resolved")
 	}
 }
+
+// A "why" is rendered like a body and exists in every language or in none.
+func TestShippedCodexWhyIsRenderedAndAligned(t *testing.T) {
+	codex, _ := loadShippedCodex(t)
+	french, _ := codex.Language(DefaultRulesLanguage)
+	for _, language := range codex.Languages() {
+		corpus, _ := codex.Language(language)
+		for index, deck := range corpus.Decks {
+			for position, slide := range deck.Slides {
+				where := fmt.Sprintf("%s: slide %s/%s", language, deck.ID, slide.ID)
+				if strings.Contains(slide.Why, "{{") {
+					t.Errorf("%s: why has an unrendered placeholder: %s", where, slide.Why)
+				}
+				if got, want := slide.Why != "", french.Decks[index].Slides[position].Why != ""; got != want {
+					t.Errorf("%s: why is present in one language only", where)
+				}
+			}
+		}
+	}
+}

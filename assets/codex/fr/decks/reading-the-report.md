@@ -12,6 +12,7 @@ concepts: [report]
 kind: slide
 id: after-resolution
 title: Après la résolution
+why: "Lisez d'abord les erreurs : les lignes écartées sont le plus sûr moyen de perdre un tour."
 cites: [rules-seasons]
 concepts: [report]
 ---
@@ -42,6 +43,7 @@ Tu vois le détail de **tes** combats ; les autres, le résultat.
 kind: slide
 id: discarded-orders
 title: Ordres écartés, maisons sans ordres
+why: "Si vous figurez parmi les maisons sans ordres, les vôtres n'ont pas été lus : scellez plus tôt."
 cites: [rules-sealing]
 concepts: [report, seal]
 ---

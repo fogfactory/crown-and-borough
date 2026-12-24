@@ -16,6 +16,7 @@ export interface CodexSlide {
   check?: CodexCheck | null
   image?: string
   image_alt?: string
+  why?: string
   body: string
 }
 

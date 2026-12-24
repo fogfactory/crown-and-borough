@@ -12,6 +12,7 @@ concepts: [retreat]
 kind: slide
 id: retreat-where
 title: Où recule une armée délogée
+why: "Une armée délogée sans issue est détruite et ses nobles capturés ou tués : gardez un territoire ami vide derrière votre front."
 cites: [rules-retreat, rules-retreats]
 concepts: [retreat]
 tracks: [diplomacy, fief]

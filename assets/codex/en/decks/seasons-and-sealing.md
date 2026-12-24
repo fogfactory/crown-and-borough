@@ -43,24 +43,25 @@ You cannot see the others' orders before the resolution.
 ---
 kind: slide
 id: draft-and-seal
-title: Draft and seal
+title: Sketch and seal
+why: "One error rejects all sealed orders: seal early enough to break the seal and fix it."
 cites: [rules-sealing]
 concepts: [seal]
 tracks: [diplomacy]
 check:
-  question: "All the other houses have sealed, not you: your draft is saved. What happens?"
+  question: "All the other houses have sealed, not you: your sketch is saved. What happens?"
   options:
     - "The turn waits: it resolves when every house has sealed."
-    - "The turn is resolved without you, with your draft."
+    - "The turn is resolved without you, with your sketch."
     - "The turn is resolved without you, and your orders are lost."
   answer: 0
-  explain: "Only sealed orders are read. The turn waits, unless the host forces the resolution or the deadline arrives: your draft is then sealed for you, with its valid lines."
+  explain: "Only sealed orders are read. The turn waits, unless the host forces the resolution or the deadline arrives: your sketch is then sealed for you, with its valid lines."
 ---
 
 | State | Meaning |
 |---|---|
 | **Pending** | nothing saved |
-| **Drafted** | saved, not checked |
+| **Sketched** | saved, not checked |
 | **Sealed** | checked, read by the resolution |
 
 **Sealing** checks the orders: one error makes them **all** rejected.
@@ -70,12 +71,13 @@ check:
 kind: slide
 id: when-time-runs-out
 title: If you did not seal in time
+why: "At the deadline your sketch is sealed with its valid lines only: an invalid chain is discarded whole."
 cites: [rules-sealing]
 concepts: [seal]
 tracks: [diplomacy]
 ---
 
-If the host resolves before you, or at the deadline, your draft is **sealed for
+If the host resolves before you, or at the deadline, your sketch is **sealed for
 you**, with its **valid lines** only. An invalid chain is discarded entirely.
 
 With nothing valid, your house plays **without orders**. The report explains

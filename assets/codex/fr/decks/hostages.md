@@ -12,6 +12,7 @@ concepts: [hostage, noble]
 kind: slide
 id: captured-noble
 title: Otage ou donjon
+why: "Les ordres d'un otage sont lus par son geôlier, et ses titres comptent pour lui, sauf au cachot."
 cites: [rules-hostages]
 concepts: [hostage]
 tracks: [diplomacy, fief]

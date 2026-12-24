@@ -12,6 +12,7 @@ concepts: [retreat]
 kind: slide
 id: retreat-where
 title: Where a dislodged army falls back
+why: "A dislodged army with no exit is destroyed and its nobles captured or killed: keep an empty friendly territory behind your front."
 cites: [rules-retreat, rules-retreats]
 concepts: [retreat]
 tracks: [diplomacy, fief]

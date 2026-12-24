@@ -78,6 +78,7 @@ gives no vote or power before the **following winter**.
 kind: slide
 id: royal-powers
 title: What the crown earns
+why: "The crown pays 1 R per fief on the map each action season, plus a guard. A king in the dungeon leaves the regency to the queen."
 cites: [rules-royal-powers]
 concepts: [crown]
 tracks: [diplomacy, fief, veteran]

@@ -57,6 +57,7 @@ Symbols: `A` attack, `S` support, `M` maneuver, `P` pillage, `T` transfer.
 kind: slide
 id: chain-breaks
 title: When the chain breaks
+why: "One impossible line drops the whole chain and the army just defends: check each line still fits where the army will be."
 cites: [rules-chain, rules-sealing]
 concepts: [chain]
 tracks: [veteran]
@@ -71,6 +72,7 @@ A **writing mistake** is caught earlier, when you seal.
 kind: slide
 id: loops
 title: "Loops: retry until it works"
+why: "A loop keeps retrying: good for a stubborn attack, risky if the target changes."
 cites: [rules-loops]
 concepts: [loop]
 tracks: [diplomacy, veteran]
@@ -90,6 +92,7 @@ season after.
 kind: slide
 id: replace-a-chain
 title: Replacing a chain
+why: "A new chain cancels the running one: rewrite it only to change your plan, never to repeat it."
 cites: [rules-chain-replace]
 concepts: [chain, noble]
 tracks: [veteran]

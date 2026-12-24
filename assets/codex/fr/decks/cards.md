@@ -12,6 +12,7 @@ concepts: [calamity, bonus-card]
 kind: slide
 id: hand-and-decks
 title: La main et les deux decks
+why: "Avec une main pleine vous ne piochez plus : jouez ou défaussez (`D C`) pour continuer à piocher."
 cites: [rules-hand]
 concepts: [bonus-card]
 tracks: [diplomacy, fief]
@@ -23,7 +24,7 @@ Ta main compte au plus **{{special_orders.hand_limit}} cartes**, tirées de deux
 decks communs : **nobles** et **événements** (cartes bonus et calamités).
 
 À la fin de chaque tour d'action, tu **pioches** jusqu'à
-{{special_orders.draw_orders_limit}} cartes d'événements.
+{{special_orders.draw_orders_limit}} cartes d'événements, tant que ta main a de la place.
 
 Tu peux **donner** une carte à une autre maison contre un **jeton
 d'ambassade**.
@@ -32,6 +33,7 @@ d'ambassade**.
 kind: slide
 id: calamities
 title: Les trois calamités
+why: "Une calamité est annoncée au début de sa saison : jouez la carte qui l'annule dans vos ordres de cette saison."
 cites: [rules-calamities]
 concepts: [calamity]
 tracks: [diplomacy, fief, veteran]
@@ -47,6 +49,7 @@ tracks: [diplomacy, fief, veteran]
 kind: slide
 id: calamity-cycle
 title: Le cycle d'une calamité
+why: "La première année n'en subit aucune ; dès la deuxième, attendez-vous à en subir une et gardez un remède prêt."
 cites: [rules-calamities]
 concepts: [calamity]
 tracks: [diplomacy, veteran]
@@ -79,6 +82,7 @@ région et par saison.
 kind: slide
 id: revolt
 title: La révolte
+why: "Sur une armée affamée, une révolte peut la rendre neutre et tuer ses nobles libres : nourrissez vos armées."
 cites: [rules-bonus-cards]
 concepts: [bonus-card]
 tracks: [fief, veteran]

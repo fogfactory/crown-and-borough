@@ -74,6 +74,7 @@ ROS M BOI/2 BEA+
 kind: slide
 id: maneuver-arrival
 title: Nobles, chaîne et arrivée
+why: "Un groupe envoyé sur un territoire tenu ou disputé retourne à son point de départ : vous perdez la saison."
 cites: [rules-maneuver]
 concepts: [maneuver]
 tracks: [diplomacy, veteran]
@@ -93,6 +94,7 @@ affectés. `*NNN` envoie un noble ailleurs.
 kind: slide
 id: ephemeral-control
 title: Hors fief, le contrôle est éphémère
+why: "Hors fief, un territoire conquis est perdu dès que vous le quittez."
 cites: [rules-control]
 concepts: [control, fief]
 tracks: [diplomacy, veteran]
@@ -115,6 +117,7 @@ Les **fiefs**, fondés l'hiver, rendent ton contrôle durable.
 kind: slide
 id: solid-fiefs
 title: Un fief est solide
+why: "Seule la prise de la capitale d'un fief avec un noble libre le fait tomber : gardez vos capitales."
 cites: [rules-control]
 concepts: [fief, occupation]
 tracks: [diplomacy, veteran]
@@ -131,6 +134,7 @@ point d'influence compris.
 kind: slide
 id: occupied-squares
 title: Ce que change l'occupation
+why: "Un territoire occupé ne rapporte aucune rente et coupe votre ravitaillement : reprenez-le d'abord."
 cites: [rules-control]
 concepts: [occupation]
 tracks: [veteran]

@@ -32,6 +32,7 @@ rien d'autre ce tour-là. Une armée **affamée** ne peut pas transférer.
 kind: slide
 id: transfer-limits
 title: Plafond et interception
+why: "Une troisième armée sur le chemin prend le convoi : vérifiez la route avant d'envoyer."
 cites: [rules-transfers]
 concepts: [transfer]
 tracks: [veteran]

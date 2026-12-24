@@ -12,6 +12,7 @@ concepts: [prosperity]
 kind: slide
 id: stocks-melt
 title: Stocks melt
+why: "Stocks melt every winter: spend them before (recruit, build) rather than hoard."
 cites: [rules-winter-stocks]
 concepts: [supply-grid]
 tracks: [diplomacy, veteran]
@@ -29,6 +30,7 @@ The end of winter reduces stocks in three steps:
 kind: slide
 id: prosperity
 title: Prosperity
+why: "Every {{prosperity_loss_threshold}} R lost makes a village grow somewhere: your waste can enrich a neighbor."
 cites: [rules-prosperity]
 concepts: [prosperity]
 tracks: [veteran]

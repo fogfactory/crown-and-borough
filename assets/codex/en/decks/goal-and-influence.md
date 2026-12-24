@@ -12,6 +12,7 @@ concepts: [influence, fief, house, head-alliance]
 kind: slide
 id: win-with-titles
 title: You win with titles
+why: "Plan your first fief from the first winter: it is the most direct source of points."
 cites: [rules-essentials, rules-victory]
 concepts: [influence, fief]
 tracks: [diplomacy, fief]

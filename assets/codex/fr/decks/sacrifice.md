@@ -12,6 +12,7 @@ concepts: [sacrifice]
 kind: slide
 id: bet-troops
 title: Parier des troupes
+why: "Un pari ne paie que s'il fait basculer une égalité ou une défaite de peu ; sinon vous perdez des troupes pour rien."
 cites: [rules-sacrifice]
 concepts: [sacrifice]
 tracks: [diplomacy, fief]
@@ -32,6 +33,7 @@ soutiens.
 kind: slide
 id: bet-loss
 title: Ce que coûte la mise
+why: "Une attaque ratée, égalité comprise, perd toutes les troupes pariées."
 cites: [rules-sacrifice]
 concepts: [sacrifice]
 tracks: [diplomacy, fief, veteran]

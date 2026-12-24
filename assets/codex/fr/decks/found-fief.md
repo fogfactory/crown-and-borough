@@ -12,6 +12,7 @@ concepts: [fief, capital]
 kind: slide
 id: fief-ranks
 title: Le rang d'un fief
+why: "Le rang ne change pas votre score. Il relève votre plafond de troupes, le poids de vos nobles en mariage et ce que vous pourrez détacher."
 cites: [rules-fiefs]
 concepts: [fief, capital]
 tracks: [diplomacy, fief]
@@ -33,6 +34,7 @@ quel que soit son rang.
 kind: slide
 id: found-fief
 title: Fonder un fief
+why: "Seul un fief rapporte un point, et il reste à vous même occupé. Sans fief, un territoire redevient neutre dès que votre armée part."
 cites: [rules-fiefs, rules-winter-sheet]
 concepts: [fief, capital]
 tracks: [diplomacy, fief, veteran]
@@ -53,6 +55,7 @@ par territoire.
 kind: slide
 id: grow-fief
 title: Agrandir et monter en rang
+why: "Annexer rapporte de la rente et du plafond de troupes pour {{costs.annex_per_territory}} R par territoire. Monter de rang relève le plafond et le poids de vos mariages."
 cites: [rules-fiefs, rules-winter-sheet]
 concepts: [fief]
 tracks: [veteran]
@@ -72,6 +75,7 @@ T R HUG ROS
 kind: slide
 id: split-fief
 title: Scinder un fief
+why: "Un grand fief peut en donner un nouveau, donc un point de plus. Prévoyez un château sur la nouvelle capitale : {{costs.castle}} R."
 cites: [rules-fiefs]
 concepts: [fief]
 tracks: [veteran]

@@ -34,6 +34,7 @@ capture or a trial reveals them.
 kind: slide
 id: bastard
 title: The bastard
+why: "A bastard raises your noble cap, but cannot reign and their marriage is no alliance."
 cites: [rules-dignities]
 concepts: [dignity]
 tracks: [fief]
@@ -71,7 +72,7 @@ no marriage; **free**: marriage allowed.
 | Dignity | Marriage | Effect |
 |---|---|---|
 | D'Arc | Blocked | +1 strength |
-| Châtelaine | Free | chains of her fief |
+| Castellan | Free | chains of her castle owner's fiefs |
 | Abbess | Blocked | chains of her region |
 | Herbalist | Blocked | anti-plague, her army eats 2 less |
 | Astrologer | Free | upcoming calamities |
@@ -80,6 +81,7 @@ no marriage; **free**: marriage allowed.
 kind: slide
 id: hidden-dignities
 title: Hidden dignities
+why: "An unmasked D'Éon, Witch or Enchantress is excommunicated at once: a hidden dignity is a gamble."
 cites: [rules-dignities]
 concepts: [dignity]
 tracks: [fief, veteran]

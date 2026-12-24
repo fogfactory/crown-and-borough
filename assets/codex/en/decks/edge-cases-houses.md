@@ -79,7 +79,7 @@ concepts: [bonus-card]
 - Two **taxes** on a fief do not stack; the **lord's** comes before the royal one.
 - Competing **tithes**: the bishop, then the cardinals (who share the output),
   then the pope.
-- A Abundant harvest that cancels the bad harvest **cancels pending revolts**.
+- An Abundant harvest that cancels the bad harvest **cancels pending revolts**.
 
 ---
 kind: slide

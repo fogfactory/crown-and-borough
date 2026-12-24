@@ -78,6 +78,7 @@ pouvoir avant l'**hiver suivant**.
 kind: slide
 id: royal-powers
 title: Ce que rapporte la couronne
+why: "La couronne rapporte 1 R par fief de la carte à chaque saison d'action, plus une garde. Un roi au cachot laisse la régence à la reine."
 cites: [rules-royal-powers]
 concepts: [crown]
 tracks: [diplomacy, fief, veteran]

@@ -49,6 +49,9 @@ type CodexCheck struct {
 	Explain  string   `yaml:"explain" json:"explain"`
 }
 
+// maxCodexWhyWords keeps a "why" to a glance.
+const maxCodexWhyWords = 35
+
 // CodexSlide is one short, focused explanation. Cites are anchors of the
 // player rules; GDD are anchors of the game design document.
 type CodexSlide struct {
@@ -63,6 +66,9 @@ type CodexSlide struct {
 	Image    string      `yaml:"image" json:"image,omitempty"`
 	ImageAlt string      `yaml:"image_alt" json:"image_alt,omitempty"`
 	Check    *CodexCheck `yaml:"check" json:"check"`
+	// Why is what the player stands to gain or risk, in one short sentence,
+	// placeholders rendered. It never justifies a design choice.
+	Why string `yaml:"why" json:"why,omitempty"`
 	// Body is the Markdown of the slide, placeholders rendered.
 	Body string `yaml:"-" json:"body"`
 }
@@ -305,6 +311,11 @@ func loadCodexDeck(path string, balance Balance) (CodexDeck, error) {
 			return deck, fmt.Errorf("%s: slide %q: %w", path, slide.ID, err)
 		}
 		slide.Body = strings.TrimSpace(body)
+		why, err := renderCodexText(slide.Why, balance)
+		if err != nil {
+			return deck, fmt.Errorf("%s: slide %q: why: %w", path, slide.ID, err)
+		}
+		slide.Why = strings.TrimSpace(why)
 		deck.Slides = append(deck.Slides, slide)
 	}
 	if err := checkAssumptions(deck, balance); err != nil {
@@ -415,6 +426,9 @@ func (l CodexLanguage) validateDeck(deck CodexDeck, decks, concepts, journeys ma
 		}
 		if strings.TrimSpace(slide.Title) == "" || strings.TrimSpace(slide.Body) == "" {
 			return fmt.Errorf("slide %s/%s needs a title and a body", deck.ID, slide.ID)
+		}
+		if words := len(strings.Fields(slide.Why)); words > maxCodexWhyWords {
+			return fmt.Errorf("slide %s/%s: why has %d words, at most %d", deck.ID, slide.ID, words, maxCodexWhyWords)
 		}
 		if (slide.Image == "") != (slide.ImageAlt == "") {
 			return fmt.Errorf("slide %s/%s: image and image_alt go together", deck.ID, slide.ID)

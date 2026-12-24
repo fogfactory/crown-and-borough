@@ -12,6 +12,7 @@ concepts: [bishop]
 kind: slide
 id: church-basics
 title: The bishoprics
+why: "Bishops earn no points, but they vote in bishop elections and two of them can anoint a king."
 cites: [rules-church]
 concepts: [bishop]
 tracks: [diplomacy, fief]
@@ -70,6 +71,7 @@ and can levy the **tithe**.
 kind: slide
 id: pope
 title: The pope
+why: "The pope can excommunicate a rival or dissolve a marriage that threatens your alliance."
 cites: [rules-pope, rules-vote]
 concepts: [bishop]
 tracks: [fief, veteran]

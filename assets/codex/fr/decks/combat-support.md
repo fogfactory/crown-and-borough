@@ -42,7 +42,7 @@ tracks: [diplomacy, veteran]
 | ![](/rules/icons/army.webp) Armée | sa **taille** | |
 | ![](/rules/icons/noble.webp) Noble libre **sur la case** | **+{{noble_command_bonus}}** | |
 | Armées qui **soutiennent** | leur taille | sans leur noble |
-| ![](/rules/icons/castle.webp) Château | **+{{castle_defense_bonus}}** | défense seulement |
+| ![](/rules/icons/castle.webp) Château actif | **+{{castle_defense_bonus}}** | défense seulement |
 | ![](/rules/icons/castle-capital.webp) Cité | **+{{city_defense_bonus}}** | défense seulement |
 
 ---
@@ -92,6 +92,7 @@ joueur. Elle doit être **voisine** (frontière simple ou marais). Une armée qu
 kind: slide
 id: cutting-support
 title: Couper un soutien
+why: "Attaquez le soutien d'un rival depuis une autre direction : même une attaque ratée coupe le soutien."
 cites: [rules-support-cut]
 concepts: [support-cut]
 tracks: [diplomacy, veteran]
@@ -117,6 +118,7 @@ soutien ; une armée **affamée** ne soutient pas.
 kind: slide
 id: failed-attacks-block
 title: Une attaque ratée bloque quand même
+why: "Une attaque repoussée bloque encore sa destination : même une attaque perdue peut priver un rival."
 cites: [rules-failed-attack, rules-head-on]
 concepts: [head-on]
 tracks: [veteran]
@@ -140,6 +142,7 @@ destination.
 kind: slide
 id: maneuver-strength
 title: Les troupes qui partent ne pèsent rien
+why: "Les troupes qui partent ne pèsent rien : un groupe en mouvement affaiblit le territoire qu'il quitte."
 cites: [rules-maneuver, rules-maneuver-combat]
 concepts: [maneuver]
 tracks: [diplomacy, veteran]

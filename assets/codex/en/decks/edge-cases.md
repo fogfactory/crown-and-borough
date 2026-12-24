@@ -68,7 +68,7 @@ replaces it.
 The ruined castle of a **fief capital** remains the capital: the fief holds,
 **undefended**, and only `C C` can be built there.
 
-A **famished** army pillaging its territory can bring down a fief's capital.
+A **famished** army pillaging its territory can ruin a fief's capital castle.
 
 ---
 kind: slide
@@ -126,5 +126,5 @@ A turn resolves as soon as **every house has sealed**, and the host can
 **force** the resolution.
 
 With a pace, each turn has a **deadline**: a fixed time every 1 to 7 days, or a
-maximum duration from 1 h to 30 days. At the deadline, drafts are **sealed for
+maximum duration from 1 h to 30 days. At the deadline, sketches are **sealed for
 their authors**.

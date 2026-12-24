@@ -47,6 +47,7 @@ stocks** of the grid, nearest first. It eats the stock of its own territory firs
 kind: slide
 id: cut-the-grid
 title: Cutting the grid
+why: "An army on your rival's path starves them without a fight. Check your own routes for the same trap."
 cites: [rules-supply-network]
 concepts: [supply-grid, occupation]
 tracks: [diplomacy, fief, veteran]
@@ -71,6 +72,7 @@ Cutting a rival's grid leaves them famished without fighting.
 kind: slide
 id: foresee-famine
 title: Seeing famine coming
+why: "The estimate ignores cards and last-minute transfers: keep a margin."
 cites: [rules-supply-network]
 concepts: [supply-grid]
 tracks: [veteran]

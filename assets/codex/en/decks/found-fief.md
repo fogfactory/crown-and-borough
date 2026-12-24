@@ -12,6 +12,7 @@ concepts: [fief, capital]
 kind: slide
 id: fief-ranks
 title: The rank of a fief
+why: "The rank does not change your score. It raises your troop cap, the weight of your nobles in marriages and what you can split off later."
 cites: [rules-fiefs]
 concepts: [fief, capital]
 tracks: [diplomacy, fief]
@@ -33,6 +34,7 @@ whatever its rank.
 kind: slide
 id: found-fief
 title: Founding a fief
+why: "Only a fief scores, and it stays yours even occupied. Without one, a territory turns neutral as soon as your army leaves."
 cites: [rules-fiefs, rules-winter-sheet]
 concepts: [fief, capital]
 tracks: [diplomacy, fief, veteran]
@@ -53,6 +55,7 @@ per territory.
 kind: slide
 id: grow-fief
 title: Growing and ranking up
+why: "Annexing adds rent and troop cap for {{costs.annex_per_territory}} R a territory. Ranking up raises the cap and the weight of your marriages."
 cites: [rules-fiefs, rules-winter-sheet]
 concepts: [fief]
 tracks: [veteran]
@@ -72,6 +75,7 @@ T R HUG ROS
 kind: slide
 id: split-fief
 title: Splitting a fief
+why: "A large fief can give birth to a new one, hence one more point. Plan a castle on the new capital: {{costs.castle}} R."
 cites: [rules-fiefs]
 concepts: [fief]
 tracks: [veteran]

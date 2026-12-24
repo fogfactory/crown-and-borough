@@ -44,6 +44,7 @@ Tu ne vois pas les ordres des autres avant la résolution.
 kind: slide
 id: draft-and-seal
 title: Esquisser et sceller
+why: "Une seule erreur fait rejeter tous les ordres scellés : scellez assez tôt pour pouvoir rompre le sceau et corriger."
 cites: [rules-sealing]
 concepts: [seal]
 tracks: [diplomacy]
@@ -70,6 +71,7 @@ check:
 kind: slide
 id: when-time-runs-out
 title: Si tu n'as pas scellé à temps
+why: "À l'échéance, votre brouillon est scellé avec ses seules lignes valides : une chaîne invalide est écartée entière."
 cites: [rules-sealing]
 concepts: [seal]
 tracks: [diplomacy]

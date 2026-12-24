@@ -12,6 +12,7 @@ concepts: [winter-sheet, troop-cap]
 kind: slide
 id: recruit
 title: Recruter et licencier
+why: "Il faut un noble libre sur place ou à côté : une armée loin de vos nobles ne se renforce pas. Les troupes au-delà du plafond disparaissent à la fin de l'hiver."
 cites: [rules-winter-sheet, rules-troop-cap]
 concepts: [troop-cap]
 tracks: [diplomacy]
@@ -33,6 +34,7 @@ disparaissent, sauf si tu relèves le plafond ou licencies toi-même.
 kind: slide
 id: infrastructure-costs
 title: Moulin, château, dépôt
+why: "Un moulin alimente chaque saison le stock du village ou du château voisin : posez-le là où vos armées mangent. Sans château sur sa capitale, pas de fief possible."
 cites: [rules-winter-sheet, rules-infrastructures]
 concepts: [winter-sheet]
 tracks: [fief]
@@ -50,6 +52,7 @@ Un nouveau moulin se bâtit sur une case vide **voisine d'un château ou d'un vi
 kind: slide
 id: what-to-build
 title: Que bâtir ?
+why: "Un dépôt permet de nourrir une armée loin de vos châteaux. Sans lui, elle risque la famine."
 cites: [rules-infrastructures]
 concepts: [supply-grid]
 ---

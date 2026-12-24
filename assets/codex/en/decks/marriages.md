@@ -12,6 +12,7 @@ concepts: [head-alliance, influence-marriage]
 kind: slide
 id: marry-two-orders
 title: One marriage, two orders
+why: "Without the partner's reciprocal order the marriage is refused: agree in the chat first."
 cites: [rules-marriages]
 concepts: [head-alliance]
 tracks: [diplomacy]
@@ -33,6 +34,7 @@ A bishop, a cardinal or the pope cannot marry.
 kind: slide
 id: marriage-weight
 title: The weight of a marriage
+why: "A higher-titled noble weighs more: raising a fief's rank also improves your chance of the head marriage."
 cites: [rules-marriages]
 concepts: [head-alliance]
 tracks: [diplomacy, fief, veteran]
@@ -53,6 +55,7 @@ duke {{alliance.title_rank.duchy}}, king {{alliance.crown_rank}}.
 kind: slide
 id: head-or-influence
 title: Head or influence marriage
+why: "The head marriage wins together, and neither house can win alone. Influence marriages earn the spouse's titles."
 cites: [rules-marriages, rules-victory]
 concepts: [head-alliance, influence-marriage]
 tracks: [diplomacy, fief, veteran]

@@ -12,6 +12,7 @@ concepts: [head-alliance, influence-marriage]
 kind: slide
 id: marry-two-orders
 title: Un mariage, deux ordres
+why: "Sans l'ordre réciproque du partenaire, le mariage est refusé : accordez-vous d'abord dans le chat."
 cites: [rules-marriages]
 concepts: [head-alliance]
 tracks: [diplomacy]
@@ -33,6 +34,7 @@ Un évêque, un cardinal ou le pape ne peut pas se marier.
 kind: slide
 id: marriage-weight
 title: Le poids d'un mariage
+why: "Un noble plus titré pèse plus : monter un fief de rang améliore aussi vos chances d'obtenir le mariage de tête."
 cites: [rules-marriages]
 concepts: [head-alliance]
 tracks: [diplomacy, fief, veteran]
@@ -53,6 +55,7 @@ duc {{alliance.title_rank.duchy}}, roi {{alliance.crown_rank}}.
 kind: slide
 id: head-or-influence
 title: Mariage de tête ou d'influence
+why: "Le mariage de tête gagne à deux, aucune maison ne peut gagner seule. Les mariages d'influence rapportent les titres du conjoint."
 cites: [rules-marriages, rules-victory]
 concepts: [head-alliance, influence-marriage]
 tracks: [diplomacy, fief, veteran]

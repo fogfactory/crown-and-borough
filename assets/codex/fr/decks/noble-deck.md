@@ -12,6 +12,7 @@ concepts: [noble, dignity]
 kind: slide
 id: draw-nobles
 title: Piocher dans le deck commun
+why: "Chaque noble vous permet de commander une armée de plus. Avec une main pleine, vous ne tirez rien."
 cites: [rules-noble-deck]
 concepts: [noble]
 tracks: [diplomacy, fief]
@@ -56,6 +57,7 @@ Il donne ses **ordres dès la saison suivante**.
 kind: slide
 id: noble-limit
 title: Un nombre de nobles limité
+why: "Peu de nobles, peu d'armées commandées. Un bâtard relève la limite."
 cites: [rules-noble-deck]
 concepts: [noble]
 tracks: [veteran]

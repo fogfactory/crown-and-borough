@@ -42,7 +42,7 @@ tracks: [diplomacy, veteran]
 | ![](/rules/icons/army.webp) Army | its **size** | |
 | ![](/rules/icons/noble.webp) Free noble **on the territory** | **+{{noble_command_bonus}}** | |
 | **Supporting** armies | their size | without their noble |
-| ![](/rules/icons/castle.webp) Castle | **+{{castle_defense_bonus}}** | defense only |
+| ![](/rules/icons/castle.webp) Active castle | **+{{castle_defense_bonus}}** | defense only |
 | ![](/rules/icons/castle-capital.webp) City | **+{{city_defense_bonus}}** | defense only |
 
 ---
@@ -91,6 +91,7 @@ A support adds the **size** of the supporting army, for any player. It must be *
 kind: slide
 id: cutting-support
 title: Cutting a support
+why: "Attack a rival's supporter from another direction: even a failed attack cuts the support."
 cites: [rules-support-cut]
 concepts: [support-cut]
 tracks: [diplomacy, veteran]
@@ -116,6 +117,7 @@ support; a **famished** army cannot support.
 kind: slide
 id: failed-attacks-block
 title: A failed attack still blocks
+why: "A repelled attack still blocks its destination: even a doomed attack can deny a rival."
 cites: [rules-failed-attack, rules-head-on]
 concepts: [head-on]
 tracks: [veteran]
@@ -138,6 +140,7 @@ attackers.
 kind: slide
 id: maneuver-strength
 title: Troops that leave weigh nothing
+why: "Troops that leave weigh nothing: a group on the move weakens the territory it leaves."
 cites: [rules-maneuver, rules-maneuver-combat]
 concepts: [maneuver]
 tracks: [diplomacy, veteran]

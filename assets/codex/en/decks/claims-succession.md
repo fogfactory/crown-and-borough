@@ -31,6 +31,7 @@ the oldest Claim to the newest. A Claim is **public**.
 kind: slide
 id: usurpation
 title: Heir or usurper
+why: "When a holder dies, a free noble standing on the fief's capital takes it and the heir is exiled: watch who stands there."
 cites: [rules-claims]
 concepts: [claim]
 tracks: [veteran]

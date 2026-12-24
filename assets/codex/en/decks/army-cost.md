@@ -12,6 +12,7 @@ concepts: [ration, troop-cap, army]
 kind: slide
 id: rations-double
 title: Each troop doubles the need
+why: "Splitting pays: two armies of 2 eat {{army_cost.2}} + {{army_cost.2}}, one army of 4 eats {{army_cost.4}}."
 cites: [rules-army-cost]
 concepts: [ration]
 tracks: [diplomacy, fief]
@@ -37,6 +38,7 @@ A big army is a trap: it costs **more than the sum of its parts**.
 kind: slide
 id: terrain-feeds
 title: The terrain feeds first
+why: "Where the ground feeds little, the army depends on your grid: watch the path to your stocks."
 cites: [rules-supply-network]
 concepts: [ration]
 tracks: [fief]
@@ -58,6 +60,7 @@ The rest comes from the **supply grid**.
 kind: slide
 id: troop-cap
 title: A troop cap per house
+why: "Founding, annexing and ranking up raise your cap. Troops above it vanish at the end of winter."
 cites: [rules-troop-cap]
 concepts: [troop-cap]
 tracks: [diplomacy, fief]

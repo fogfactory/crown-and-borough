@@ -34,6 +34,7 @@ enquête, une capture ou un procès les révèle.
 kind: slide
 id: bastard
 title: Le bâtard
+why: "Un bâtard relève votre limite de nobles, mais ne peut pas régner et son mariage n'est pas une alliance."
 cites: [rules-dignities]
 concepts: [dignity]
 tracks: [fief]
@@ -80,6 +81,7 @@ mariage ; **libre** : mariage permis.
 kind: slide
 id: hidden-dignities
 title: Les dignités cachées
+why: "Une D'Éon, une sorcière ou une enchanteresse démasquée est aussitôt excommuniée : une dignité cachée est un pari."
 cites: [rules-dignities]
 concepts: [dignity]
 tracks: [fief, veteran]

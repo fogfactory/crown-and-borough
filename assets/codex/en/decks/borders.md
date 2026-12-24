@@ -12,6 +12,7 @@ concepts: [border]
 kind: slide
 id: border-table
 title: What each border lets through
+why: "A marsh or lake border stops attacks: it shields you, and it stops you too."
 cites: [rules-borders]
 concepts: [border]
 tracks: [diplomacy, fief, veteran]

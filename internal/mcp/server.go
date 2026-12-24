@@ -289,6 +289,9 @@ func writeDeck(out *strings.Builder, deck assetgen.CodexDeck, level int) {
 	fmt.Fprintf(out, "%s %s (%s)\n%s\n", heading, deck.Title, deck.ID, deck.Summary)
 	for _, slide := range deck.Slides {
 		fmt.Fprintf(out, "\n%s# %s [%s]\n\n%s\n", heading, slide.Title, slide.ID, slide.Body)
+		if slide.Why != "" {
+			fmt.Fprintf(out, "\nAt stake: %s\n", slide.Why)
+		}
 		if slide.Check != nil {
 			fmt.Fprintf(out, "\nQuiz: %s\n", slide.Check.Question)
 			for index, option := range slide.Check.Options {

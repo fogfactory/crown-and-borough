@@ -12,6 +12,7 @@ concepts: [hostage, noble]
 kind: slide
 id: captured-noble
 title: Hostage or dungeon
+why: "A hostage's orders are read by their captor, and their titles count for the captor unless they sit in the dungeon."
 cites: [rules-hostages]
 concepts: [hostage]
 tracks: [diplomacy, fief]

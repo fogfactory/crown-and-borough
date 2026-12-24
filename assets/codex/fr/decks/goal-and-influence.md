@@ -12,6 +12,7 @@ concepts: [influence, fief, house, head-alliance]
 kind: slide
 id: win-with-titles
 title: On gagne avec des titres
+why: "Préparez votre premier fief dès le premier hiver : c'est la source de points la plus directe."
 cites: [rules-essentials, rules-victory]
 concepts: [influence, fief]
 tracks: [diplomacy, fief]

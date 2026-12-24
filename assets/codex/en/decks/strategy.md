@@ -82,7 +82,7 @@ tracks: [fief]
 **Why**: everything is resolved **at the same time** and intentions are secret, so
 promises are your only information about the others.
 
-**Tip**: talk in the chat before sealing, **draft** early, and only seal once
+**Tip**: talk in the chat before sealing, **sketch** early, and only seal once
 your deals are made. You can **break the seal** as long as the turn is not
 resolved.
 

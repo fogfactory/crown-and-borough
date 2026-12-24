@@ -32,6 +32,7 @@ Une case porte **une seule** infrastructure.
 kind: slide
 id: active-inert
 title: Actif ou inerte
+why: "Un château inerte ne donne ni défense ni ravitaillement : gardez-le dans un fief ou occupé."
 cites: [rules-infrastructures]
 concepts: [supply-grid]
 tracks: [fief, veteran]
@@ -49,6 +50,7 @@ même comme capitale de fief. Les infrastructures se **bâtissent** en hiver et 
 kind: slide
 id: pillage
 title: Piller
+why: "Piller rapporte {{pillage_bonus}} R et ruine la production adverse ; un château pillé tombe en ruine : gardez le vôtre."
 cites: [rules-pillage]
 concepts: [pillage]
 tracks: [diplomacy, fief, veteran]

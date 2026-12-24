@@ -12,6 +12,7 @@ concepts: [noble, dignity]
 kind: slide
 id: draw-nobles
 title: Drawing from the shared deck
+why: "Each noble lets you command one more army. With a full hand you draw nothing."
 cites: [rules-noble-deck]
 concepts: [noble]
 tracks: [diplomacy, fief]
@@ -56,6 +57,7 @@ The noble gives **orders from the next season**.
 kind: slide
 id: noble-limit
 title: A limited number of nobles
+why: "Few nobles means few armies commanded. A bastard raises the limit."
 cites: [rules-noble-deck]
 concepts: [noble]
 tracks: [veteran]

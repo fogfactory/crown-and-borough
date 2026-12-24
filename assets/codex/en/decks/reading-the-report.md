@@ -12,6 +12,7 @@ concepts: [report]
 kind: slide
 id: after-resolution
 title: After the resolution
+why: "Read the errors first: set-aside lines are the surest way to lose a turn."
 cites: [rules-seasons]
 concepts: [report]
 ---
@@ -20,7 +21,7 @@ The **turn report** is available at the start of the next season. Look for:
 
 1. what **changed hands**;
 2. **your combats**, with their detail;
-3. the **errors**: discarded orders, dropped chains.
+3. the **errors**: orders set aside, dropped chains.
 
 Also check that your armies are still fed.
 
@@ -41,12 +42,13 @@ You see the detail of **your** combats; the others see the outcome.
 ---
 kind: slide
 id: discarded-orders
-title: Discarded orders, houses without orders
+title: Orders set aside, houses without orders
+why: "If you are listed under no orders, yours were not read: seal earlier."
 cites: [rules-sealing]
 concepts: [report, seal]
 ---
 
-- **"Discarded orders"**: only you read it; each chain or line discarded, with
+- **"Orders set aside"**: only you read it; each chain or line set aside, with
   the reason.
 - **"No orders this turn"**: visible to all; the houses with no sealed orders.
 

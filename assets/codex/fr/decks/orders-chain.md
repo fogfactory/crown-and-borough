@@ -57,6 +57,7 @@ Symboles : `A` attaque, `S` soutien, `M` manœuvre, `P` pillage, `T` transfert.
 kind: slide
 id: chain-breaks
 title: Quand la chaîne casse
+why: "Une seule ligne impossible abandonne toute la chaîne et l'armée ne fait que défendre : vérifiez que chaque ligne convient à l'endroit où sera l'armée."
 cites: [rules-chain, rules-sealing]
 concepts: [chain]
 tracks: [veteran]
@@ -71,6 +72,7 @@ Une **erreur d'écriture** est repérée plus tôt, au moment de sceller.
 kind: slide
 id: loops
 title: "Les boucles : retenter jusqu'à réussir"
+why: "Une boucle réessaie sans cesse : utile pour une attaque obstinée, risquée si la cible change."
 cites: [rules-loops]
 concepts: [loop]
 tracks: [diplomacy, veteran]
@@ -91,6 +93,7 @@ d'après.
 kind: slide
 id: replace-a-chain
 title: Remplacer une chaîne
+why: "Une nouvelle chaîne annule celle en cours : ne la réécrivez que pour changer de plan, jamais pour la répéter."
 cites: [rules-chain-replace]
 concepts: [chain, noble]
 tracks: [veteran]

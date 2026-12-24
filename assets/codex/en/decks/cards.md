@@ -12,6 +12,7 @@ concepts: [calamity, bonus-card]
 kind: slide
 id: hand-and-decks
 title: The hand and the two decks
+why: "With a full hand you no longer draw: play or discard (`D C`) to keep drawing."
 cites: [rules-hand]
 concepts: [bonus-card]
 tracks: [diplomacy, fief]
@@ -23,7 +24,7 @@ Your hand holds at most **{{special_orders.hand_limit}} cards**, drawn from two
 shared decks: **nobles** and **events** (bonus cards and calamities).
 
 At the end of each action season, you **draw** up to
-{{special_orders.draw_orders_limit}} event cards.
+{{special_orders.draw_orders_limit}} event cards, as long as your hand has room.
 
 You can **give** a card to another house for an **embassy token**.
 
@@ -31,6 +32,7 @@ You can **give** a card to another house for an **embassy token**.
 kind: slide
 id: calamities
 title: The three calamities
+why: "A calamity is announced at the start of its season: play the card that cancels it in your orders that season."
 cites: [rules-calamities]
 concepts: [calamity]
 tracks: [diplomacy, fief, veteran]
@@ -46,6 +48,7 @@ tracks: [diplomacy, fief, veteran]
 kind: slide
 id: calamity-cycle
 title: The cycle of a calamity
+why: "The first year suffers none; from the second, expect one and keep a counter ready."
 cites: [rules-calamities]
 concepts: [calamity]
 tracks: [diplomacy, veteran]
@@ -78,6 +81,7 @@ season.
 kind: slide
 id: revolt
 title: The revolt
+why: "On a famished army, a revolt can turn it neutral and kill its free nobles: feed your armies."
 cites: [rules-bonus-cards]
 concepts: [bonus-card]
 tracks: [fief, veteran]

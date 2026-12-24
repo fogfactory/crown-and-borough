@@ -12,6 +12,7 @@ concepts: [fief, occupation]
 kind: slide
 id: seigneurial-rent
 title: Fief rent
+why: "Fief rent cannot be intercepted, but losing the capital loses the whole fief's rent: garrison it."
 cites: [rules-income]
 concepts: [fief]
 ---
@@ -27,6 +28,7 @@ with a village, +1 R for the fief's capital.
 kind: slide
 id: occupation-income
 title: Occupation income
+why: "Occupying with a noble earns you the rent and denies it to its owner."
 cites: [rules-income]
 concepts: [occupation]
 ---

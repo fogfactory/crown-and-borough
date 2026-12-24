@@ -48,6 +48,7 @@ le stock de sa case.
 kind: slide
 id: cut-the-grid
 title: Couper la grille
+why: "Une armée sur le chemin de votre rival l'affame sans combat. Vérifiez vos propres routes contre le même piège."
 cites: [rules-supply-network]
 concepts: [supply-grid, occupation]
 tracks: [diplomacy, fief, veteran]
@@ -72,6 +73,7 @@ Couper la grille d'un rival, c'est l'affamer sans le combattre.
 kind: slide
 id: foresee-famine
 title: Voir venir la famine
+why: "L'estimation ignore les cartes et les transferts de dernière minute : gardez une marge."
 cites: [rules-supply-network]
 concepts: [supply-grid]
 tracks: [veteran]

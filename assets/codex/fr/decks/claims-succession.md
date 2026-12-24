@@ -32,6 +32,7 @@ Claim le plus ancien au plus récent. Un Claim est **public**.
 kind: slide
 id: usurpation
 title: Héritier ou usurpateur
+why: "À la mort du titulaire, un noble libre présent sur la capitale du fief le prend et l'héritier est exilé : surveillez qui s'y trouve."
 cites: [rules-claims]
 concepts: [claim]
 tracks: [veteran]

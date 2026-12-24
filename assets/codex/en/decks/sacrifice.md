@@ -12,6 +12,7 @@ concepts: [sacrifice]
 kind: slide
 id: bet-troops
 title: Wagering troops
+why: "A wager only pays when it tips a tie or a narrow loss; otherwise you lose troops for nothing."
 cites: [rules-sacrifice]
 concepts: [sacrifice]
 tracks: [diplomacy, fief]
@@ -30,6 +31,7 @@ The wager adds to the **attack's** strength, but **not** to its supports'.
 kind: slide
 id: bet-loss
 title: What the wager costs
+why: "A failed attack, a tie included, loses every wagered troop."
 cites: [rules-sacrifice]
 concepts: [sacrifice]
 tracks: [diplomacy, fief, veteran]

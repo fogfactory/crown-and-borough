@@ -12,6 +12,7 @@ concepts: [ration, troop-cap, army]
 kind: slide
 id: rations-double
 title: Chaque troupe double le besoin
+why: "Diviser rapporte : deux armées de 2 mangent {{army_cost.2}} + {{army_cost.2}}, une armée de 4 mange {{army_cost.4}}."
 cites: [rules-army-cost]
 concepts: [ration]
 tracks: [diplomacy, fief]
@@ -39,6 +40,7 @@ parties**.
 kind: slide
 id: terrain-feeds
 title: Le terrain nourrit d'abord
+why: "Là où le sol nourrit peu, l'armée dépend de votre grille : surveillez le chemin vers vos stocks."
 cites: [rules-supply-network]
 concepts: [ration]
 tracks: [fief]
@@ -60,6 +62,7 @@ Le reste vient de la **grille de ravitaillement**.
 kind: slide
 id: troop-cap
 title: Un plafond de troupes par maison
+why: "Fonder, annexer et monter de rang relèvent votre plafond. Les troupes au-delà disparaissent à la fin de l'hiver."
 cites: [rules-troop-cap]
 concepts: [troop-cap]
 tracks: [diplomacy, fief]
