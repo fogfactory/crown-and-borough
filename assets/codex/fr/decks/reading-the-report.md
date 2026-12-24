@@ -50,7 +50,7 @@ concepts: [report, seal]
   la raison.
 - **« Sans ordres ce tour »** : visible de tous ; les maisons sans ordre scellé.
 
-Si tu y figures, ton armée n'a rien fait : scelle plus tôt.
+Si tu y figures, tes ordres n'ont pas été lus : scelle plus tôt.
 
 ---
 kind: slide

@@ -14,6 +14,7 @@ id: four-seasons
 title: Quatre saisons par an
 cites: [rules-seasons]
 concepts: [season]
+tracks: [diplomacy]
 ---
 
 | Saison | Type |
@@ -47,13 +48,13 @@ cites: [rules-sealing]
 concepts: [seal]
 tracks: [diplomacy]
 check:
-  question: "Tu as enregistré une esquisse mais tu ne l'as pas scellée. Le tour est résolu. Que deviennent tes ordres ?"
+  question: "Toutes les autres maisons ont scellé, pas toi : ton esquisse est enregistrée. Que se passe-t-il ?"
   options:
-    - "Ils sont écartés : seuls des ordres scellés sont lus."
-    - "Ils sont joués normalement."
-    - "Ils sont joués à la saison suivante."
+    - "Le tour attend : il se résout quand toutes les maisons ont scellé."
+    - "Le tour est résolu sans toi, avec ton esquisse."
+    - "Le tour est résolu sans toi, et tes ordres sont perdus."
   answer: 0
-  explain: "Seuls des ordres scellés sont lus par la résolution. Seule exception : si l'hôte déclenche la résolution, ton esquisse est scellée à ta place avec ses lignes valides."
+  explain: "Seuls des ordres scellés sont lus. Le tour attend, sauf si l'hôte force la résolution ou si l'échéance arrive : ton esquisse est alors scellée à ta place, avec ses lignes valides."
 ---
 
 | État | Sens |

@@ -57,7 +57,7 @@ concepts: [winter-sheet]
 tracks: [veteran]
 ---
 
-Un **don** de ressources à un autre joueur est gratuit.
+Un **don** de ressources à un autre joueur ne coûte que les R donnés.
 
 Tous les dons sont payés **avant** les autres ordres, mais les R donnés
 n'arrivent qu'**une fois tous les dons payés** : ils financent les dépenses de

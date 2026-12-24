@@ -37,7 +37,7 @@ tracks: [diplomacy, veteran]
 without you having to beat it.
 
 **Tip**: before launching a big attack, look for the army that **supports** your
-opponent and whose square you can reach from another direction.
+opponent and whose territory you can reach from another direction.
 
 ---
 kind: slide
@@ -63,7 +63,7 @@ concepts: [supply-grid]
 tracks: [diplomacy, fief, veteran]
 ---
 
-**Why**: an enemy army on a path **cuts** your grid, and a starving army can
+**Why**: an enemy army on a path **cuts** your grid, and a famished army can
 neither attack nor support.
 
 **Tip**: watch the announced **famine risk** before sealing, and leave a free
@@ -96,7 +96,7 @@ tracks: [veteran]
 ---
 
 **Why**: only the **head marriage**, the best-ranked, forms the alliance that
-wins together; the others only earn the spouse's titles.
+wins together; the others strengthen the alliance or earn the spouse's titles.
 
 **Tip**: before writing a marriage, compare its **weight** with the ones you
 already have. A poorly ranked marriage can tie you to a useful partner without

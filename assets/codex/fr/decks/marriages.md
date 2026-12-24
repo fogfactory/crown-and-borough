@@ -35,7 +35,7 @@ id: marriage-weight
 title: Le poids d'un mariage
 cites: [rules-marriages]
 concepts: [head-alliance]
-tracks: [veteran]
+tracks: [diplomacy, fief, veteran]
 image: "/rules/{lang}/marriages.webp"
 image_alt: Deux mariages entre la maison bleue et la maison rouge
 ---
@@ -57,9 +57,9 @@ cites: [rules-marriages, rules-victory]
 concepts: [head-alliance, influence-marriage]
 tracks: [diplomacy, fief, veteran]
 check:
-  question: "Deux maisons sont unies par deux mariages. Lequel forme l'alliance qui gagne ensemble ?"
+  question: "Deux maisons sont unies par deux mariages de poids différents. Lequel forme l'alliance qui gagne ensemble ?"
   options:
-    - "Le plus ancien."
+    - "Le plus ancien, quel que soit son poids."
     - "Celui dont l'époux le plus faible pèse le plus : le mariage de tête."
     - "Les deux, ensemble."
   answer: 1
@@ -77,7 +77,7 @@ Les mariages se classent par **poids**.
 ---
 kind: slide
 id: bastard-marriage
-title: Le mariage d'un bâtard
+title: Cas particuliers du mariage
 cites: [rules-marriages, rules-dignities]
 concepts: [head-alliance]
 tracks: [veteran]

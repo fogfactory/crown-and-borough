@@ -22,7 +22,7 @@ image_alt: A house's hand in the order sheet
 Your hand holds at most **{{special_orders.hand_limit}} cards**, drawn from two
 shared decks: **nobles** and **events** (bonus cards and calamities).
 
-At the end of each action turn, you **draw** up to
+At the end of each action season, you **draw** up to
 {{special_orders.draw_orders_limit}} event cards.
 
 You can **give** a card to another house for an **embassy token**.
@@ -48,19 +48,19 @@ id: calamity-cycle
 title: The cycle of a calamity
 cites: [rules-calamities]
 concepts: [calamity]
-tracks: [veteran]
+tracks: [diplomacy, veteran]
 ---
 
 1. **Set aside**: a drawn calamity is kept for the **next year** (the first year
    suffers none).
 2. **Scheduling** in winter: a season and a region **at random**.
-3. **Announcement**: at the start of each action turn, the calamities of the
+3. **Announcement**: at the start of each action season, the calamities of the
    season are **public**, so they can be cancelled with bonus cards.
 
 ---
 kind: slide
 id: weather-cards
-title: Good weather and good harvest
+title: Fair weather and abundant harvest
 cites: [rules-bonus-cards]
 concepts: [bonus-card]
 tracks: [diplomacy]
@@ -68,10 +68,10 @@ tracks: [diplomacy]
 
 | | Card | Effect |
 |---|---|---|
-| ![](/icons/sun.svg) | Good weather `P BT XXX` | cancels bad weather, otherwise doubles production |
-| ![](/icons/wheat.svg) | Good harvest `P RA XXX` | cancels bad harvest, otherwise doubles rations and income |
+| ![](/icons/sun.svg) | Fair weather `P FW XXX` | cancels bad weather, otherwise doubles production |
+| ![](/icons/wheat.svg) | Abundant harvest `P AH XXX` | cancels bad harvest, otherwise doubles rations and income |
 
-`XXX` is the region's chief place. The bonus applies **once** per region and
+`XXX` is the region's seed village. The bonus applies **once** per region and
 season.
 
 ---
@@ -83,14 +83,15 @@ concepts: [bonus-card]
 tracks: [fief, veteran]
 ---
 
-![](/icons/uprising.svg) `P RE TER` raises {{special_orders.effects.revolt_army_min_size}} to
+![](/icons/uprising.svg) `P RV TER` raises {{special_orders.effects.revolt_army_min_size}} to
 {{special_orders.effects.revolt_army_max_size}} neutral **rebels** who attack the
 occupier of the territory.
 
 It is played on a territory whose region suffers a **bad harvest**, whose fief
-or bishopric was **taxed**, or where a lady was executed.
+or bishopric was **taxed** (this season or the last), or whose region saw a lady
+**executed by trial** last season.
 
-On a **starving army**, it can turn it neutral.
+On a **famished army**, it can turn it neutral: its free nobles die.
 
 ---
 kind: slide
@@ -103,8 +104,8 @@ tracks: [veteran]
 
 | Card | Effect |
 |---|---|
-| Taxes | seigneurial or royal tax, or tithe |
-| Secret passage | frees a noble, or ignores walls |
+| Tax | seigneurial or royal tax, or tithe |
+| Tunnel | frees a noble, or ignores walls |
 | Ambush | captures a noble of the beaten army |
 | Slaughter | the attack's opponents lose troops |
 | Reinforcement | adds troops to an army |

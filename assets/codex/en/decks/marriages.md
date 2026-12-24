@@ -35,7 +35,7 @@ id: marriage-weight
 title: The weight of a marriage
 cites: [rules-marriages]
 concepts: [head-alliance]
-tracks: [veteran]
+tracks: [diplomacy, fief, veteran]
 image: "/rules/{lang}/marriages.webp"
 image_alt: Two marriages between the blue house and the red house
 ---
@@ -57,9 +57,9 @@ cites: [rules-marriages, rules-victory]
 concepts: [head-alliance, influence-marriage]
 tracks: [diplomacy, fief, veteran]
 check:
-  question: "Two houses are united by two marriages. Which one forms the alliance that wins together?"
+  question: "Two houses are united by two marriages of different weights. Which one forms the alliance that wins together?"
   options:
-    - "The oldest one."
+    - "The oldest one, whatever its weight."
     - "The one whose weaker spouse weighs the most: the head marriage."
     - "Both, together."
   answer: 1
@@ -76,7 +76,7 @@ Marriages are ranked by **weight**.
 ---
 kind: slide
 id: bastard-marriage
-title: A bastard's marriage
+title: Special cases of marriage
 cites: [rules-marriages, rules-dignities]
 concepts: [head-alliance]
 tracks: [veteran]

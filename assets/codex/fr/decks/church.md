@@ -14,7 +14,7 @@ id: church-basics
 title: Les évêchés
 cites: [rules-church]
 concepts: [bishop]
-tracks: [diplomacy]
+tracks: [diplomacy, fief]
 ---
 
 ![](/rules/icons/bishop.webp) La carte est divisée en **évêchés** : les mêmes régions que les calamités.
@@ -35,11 +35,12 @@ tracks: [fief, veteran]
 ---
 
 Un évêché sans évêque ouvre une élection quand **chacun de ses villages et
-châteaux** est tenu par un joueur.
+châteaux** est tenu par un joueur. Les candidatures se déclarent au **tour
+d'appel**, avant l'hiver.
 
 ```text
-K E HUG ROS
-V E HUG ROS
+K E HUG BEU
+V E HUG BEU
 ```
 
 Une voix par village ou château dans l'évêché (2 pour le chef-lieu), plus 1 par
@@ -59,8 +60,8 @@ Un **cardinal** est un évêque promu, par une **carte** ou par une **enchère**
 d'hiver :
 
 ```text
-D N HUG CAR
-N C HUG 5
+D N HUG CAR   # par une carte
+N C HUG {{religion.cardinal_cost}}   # par une enchère
 ```
 
 Il pèse 2 voix aux élections d'évêques, **donne l'onction** du roi à lui seul,

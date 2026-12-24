@@ -2,7 +2,7 @@
 kind: deck
 id: found-fief
 title: Founding and growing a fief
-summary: The only way to make your control lasting and to earn points.
+summary: How to make your control lasting and to score points through fiefs.
 journey: winter-building
 position: 3
 minutes: 4

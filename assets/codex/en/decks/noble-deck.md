@@ -47,10 +47,10 @@ check:
 R N HUG ROS
 ```
 
-The noble arrives **with the army** that is there. If it receives a move order
-the same season, the noble follows it.
+The noble arrives **with the army** that is there. If the army receives a move
+order the same season, the noble follows it.
 
-They give their **orders from the next season**.
+The noble gives **orders from the next season**.
 
 ---
 kind: slide

@@ -32,7 +32,7 @@ concepts: [occupation]
 ---
 
 A territory **occupied** by your army yields {{seigneurial_rent}} R (+1 R with a
-village) to **your capital**, if one of your **nobles** is on the square.
+village) to **your capital**, if one of your **nobles** is on the territory.
 
 It also works on a territory of an opposing fief. It does not add to the rent
 of a fief of the same player.
@@ -51,4 +51,4 @@ concepts: [supply-grid]
 | ![](/rules/icons/mill.webp) Mill of level `N` | `N` R, paid to the nearby village or castle |
 
 Stocks only move to **feed an army**: transfer `T`, or winter. An army that
-occupies a square can **consume** the stock found there.
+occupies a territory can **consume** the stock found there.

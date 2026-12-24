@@ -24,7 +24,7 @@ R T ROS
 D T ROS
 ```
 
-Recruter une troupe coûte **{{costs.troop}} R** ; en licencier une est gratuit.
+Recruter une troupe coûte **{{costs.troop}} R** et demande un **noble libre** à toi sur la case ou à côté ; en licencier une est gratuit.
 
 Le **plafond** limite le recrutement. Les troupes en trop au début de l'hiver
 disparaissent, sauf si tu relèves le plafond ou licencies toi-même.
@@ -43,6 +43,8 @@ tracks: [fief]
 | ![](/rules/icons/mill.webp) Moulin, ou amélioration | `C M XXX` | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} R |
 | ![](/rules/icons/castle.webp) Château, ou village fortifié | `C C XXX` | {{costs.castle}} R |
 | ![](/rules/icons/depot.webp) Dépôt de vivres | `C D XXX` | {{costs.supply_depot}} R |
+
+Un nouveau moulin se bâtit sur une case vide **voisine d'un château ou d'un village**.
 
 ---
 kind: slide

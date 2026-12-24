@@ -49,7 +49,7 @@ id: calamity-cycle
 title: Le cycle d'une calamité
 cites: [rules-calamities]
 concepts: [calamity]
-tracks: [veteran]
+tracks: [diplomacy, veteran]
 ---
 
 1. **Mise de côté** : une calamité piochée est gardée pour l'**année suivante**
@@ -89,9 +89,10 @@ tracks: [fief, veteran]
 l'occupant du territoire.
 
 Elle se joue sur un territoire dont la région subit une **mauvaise récolte**, dont
-le fief ou l'évêché a été **taxé**, ou où une dame a été exécutée.
+le fief ou l'évêché a été **taxé** (cette saison ou la précédente), ou dont la
+région a vu une dame **exécutée par procès** la saison précédente.
 
-Sur une **armée affamée**, elle peut la rendre neutre.
+Sur une **armée affamée**, elle peut la rendre neutre : ses nobles libres meurent.
 
 ---
 kind: slide

@@ -14,7 +14,7 @@ id: king-basics
 title: The king and the queen
 cites: [rules-crown]
 concepts: [crown]
-tracks: [diplomacy]
+tracks: [diplomacy, fief]
 ---
 
 ![](/rules/icons/king.webp) The **king** is a man, **not a bastard**, who cannot be pope. He reigns **for
@@ -44,7 +44,7 @@ An election opens at the start of winter when the throne is **vacant** and:
 K R HUG
 ```
 
-The candidate: a man, free or hostage, not a bastard, not excommunicated, who
+Candidacy on the **call turn**, before winter. The candidate: a man, free or hostage, not a bastard, not excommunicated, who
 holds **a fief**, and is no bishop, cardinal or pope.
 
 ---

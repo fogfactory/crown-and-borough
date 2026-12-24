@@ -86,7 +86,7 @@ concepts: [house, noble, army]
 
 Tu diriges une **maison**. Au départ :
 
-- ![](/rules/icons/castle-capital.webp) une **capitale** : {{starting_resources}} R de stock et une armée de
+- ![](/rules/icons/castle-capital.webp) une **capitale** : {{starting_resources}} R (ressources) de stock et une armée de
   {{starting_troops}} troupes ;
 - ![](/rules/icons/noble.webp) {{starting_nobles}} **nobles** libres, qui donnent les ordres ;
 - ![](/rules/icons/army.webp) {{starting_outposts}} **avant-postes** d'une troupe.

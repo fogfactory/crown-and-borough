@@ -33,7 +33,7 @@ A **bastard** only receives a new fief if they are the **last** of the line. A
 bastard card played on an **heir** cancels their Claim.
 
 Dignity bonuses are **suspended in the dungeon**. A **hostage lady** keeps them,
-and her jailer also enjoys the passive bonuses.
+and her captor also enjoys the passive bonuses.
 
 ---
 kind: slide
@@ -79,7 +79,7 @@ concepts: [bonus-card]
 - Two **taxes** on a fief do not stack; the **lord's** comes before the royal one.
 - Competing **tithes**: the bishop, then the cardinals (who share the output),
   then the pope.
-- A Good harvest that cancels the bad harvest **cancels pending revolts**.
+- A Abundant harvest that cancels the bad harvest **cancels pending revolts**.
 
 ---
 kind: slide
@@ -89,9 +89,9 @@ cites: [rules-card-details]
 concepts: [bonus-card]
 ---
 
-- **Neutral** armies lose a troop every season their square does not feed them.
-- **Secret passage**: the noble reappears free on the capital, otherwise on the
+- **Neutral** armies lose a troop every season their territory does not feed them.
+- **Tunnel**: the noble reappears free on the capital, otherwise on the
   smallest castle.
 - **Ambush**: the first of the line of succession is captured.
-- **Reinforcement**: refused, card kept, if the square has no army.
-- Resolution order: **Secret passage**, then **Assassination**, then **Justice**.
+- **Reinforcement**: refused, card kept, if the territory has no army.
+- Resolution order: **Tunnel**, then **Assassination**, then **Justice**.

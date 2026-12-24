@@ -2,7 +2,7 @@
 kind: deck
 id: move-and-take
 title: Moving and holding territories
-summary: Read the map, advance one square and understand who controls what.
+summary: Read the map, advance one territory and understand who controls what.
 journey: first-turn
 position: 4
 minutes: 6
@@ -27,18 +27,18 @@ marsh, lake, mountains) limits what passes.
 ---
 kind: slide
 id: advance-one-square
-title: Advancing one square
+title: Advancing one territory
 cites: [rules-combat, rules-borders]
 concepts: [trigram]
 ---
 
-Toward a **free square**, an army advances without fighting.
+Toward a **free territory**, an army advances without fighting.
 
 ```text
 ROS A BOI
 ```
 
-**One square at most per season**, across a plain border. A held square
+**One territory at most per season**, across a plain border. A held territory
 triggers a combat.
 
 ---
@@ -69,7 +69,6 @@ ROS M BOI/2 BEA+
 - `TER`: 1 troop · `TER/N`: N troops · `TER+`: all remaining troops.
 - Unassigned troops **stay** where they are.
 
-`M` replaces `H`, `J` and `D`, which are deprecated.
 
 ---
 kind: slide
@@ -82,13 +81,13 @@ tracks: [diplomacy, veteran]
 
 Groups **leave at the end of the turn** and arrive **at the same time**:
 
-- empty, uncontested square: the group settles there;
+- empty, uncontested territory: the group settles there;
 - allied army: it joins it;
-- square held by the enemy, taken or contested: it **goes back** to its
-  starting square.
+- territory held by the enemy, taken or contested: it **goes back** to its
+  starting territory.
 
 The **chain follows** the group of the last destination, with the unassigned
-nobles. `*NOBLE` sends a noble elsewhere.
+nobles. `*NNN` sends a noble elsewhere.
 
 ---
 kind: slide
@@ -98,17 +97,17 @@ cites: [rules-control]
 concepts: [control, fief]
 tracks: [diplomacy, veteran]
 check:
-  question: "Your army leaves a territory that belongs to no fief. Who does it belong to afterward?"
+  question: "Your army leaves a territory that belongs to no fief and is not your capital. Who does it belong to afterward?"
   options:
     - "To nobody: it turns neutral as soon as the army leaves."
     - "To you, as long as nobody takes it."
     - "To the nearest army."
   answer: 0
-  explain: "Outside a fief, a square belongs to a player as long as one of their armies stands there, and turns neutral as soon as it leaves."
+  explain: "Outside a fief, a territory belongs to a player as long as one of their armies stands there, and turns neutral as soon as it leaves."
 ---
 
-**Outside a fief**, a square is yours **as long as one of your armies stands on
-it**. When it leaves, the square turns neutral.
+**Outside a fief**, a territory is yours **as long as one of your armies stands on
+it**. When it leaves, the territory turns neutral.
 
 **Fiefs**, founded in winter, make your control lasting.
 
@@ -121,7 +120,7 @@ concepts: [fief, occupation]
 tracks: [diplomacy, veteran]
 ---
 
-The squares of a fief ![](/rules/icons/shield-fief.webp) **stay with their owner**, even when
+The territories of a fief ![](/rules/icons/shield-fief.webp) **stay with their owner**, even when
 occupied.
 
 Only taking the **fief's capital** brings it down, and it takes an army with a
@@ -137,9 +136,9 @@ concepts: [occupation]
 tracks: [veteran]
 ---
 
-A greyed shield ![](/rules/icons/shield-grey.webp) marks a square **occupied by the enemy**. It:
+A greyed shield ![](/rules/icons/shield-grey.webp) marks a territory **occupied by the enemy**. It:
 
-- cuts your **supply** (see "Feeding your armies");
+- cuts your **supply** (see the journey "Feeding your armies");
 - refuses any **winter investment**;
 - pays **no rent**;
 - keeps its stocks, which the occupier can consume.

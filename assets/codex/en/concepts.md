@@ -27,7 +27,7 @@ kind: concept
 id: support-cut
 name: Cut support
 aliases: [cutting]
-definition: A support cancelled because the supporting army is attacked by another player from a square other than the supported one, even if the attack fails.
+definition: A support cancelled because the supporting army is attacked by another player from a territory other than the supported one, even if the attack fails.
 cites: [rules-support-cut]
 see: [combat-support]
 ---
@@ -90,7 +90,7 @@ see: [orders-chain]
 kind: concept
 id: army
 name: Army
-aliases: [armies, troops]
+aliases: [armies]
 definition: The only force of a territory, of a given size in troops, which carries out one line of its chain per season.
 cites: [rules-houses]
 see: [goal-and-influence]
@@ -139,7 +139,7 @@ kind: concept
 id: occupation
 name: Occupation
 aliases: [occupying]
-definition: The presence of an army on a neutral or controlled territory; a square occupied by the enemy cuts its owner's supply grid.
+definition: The presence of an army on a neutral or controlled territory; a territory occupied by the enemy cuts its owner's supply grid.
 cites: [rules-control]
 see: [move-and-take]
 ---
@@ -171,7 +171,7 @@ kind: concept
 id: hostage
 name: Hostage
 aliases: [hostages]
-definition: A noble captured by another player's army; their titles earn influence for their jailer as long as they are not put in the dungeon.
+definition: A noble captured by another player's army; their titles earn influence for their captor as long as they are not put in the dungeon.
 cites: [rules-victory]
 see: [goal-and-influence]
 ---
@@ -202,7 +202,7 @@ see: [supply-grid]
 kind: concept
 id: famine
 name: Famine
-aliases: [starving, starving army]
+aliases: [famished, famished army]
 definition: "The state of an army short of rations: it defends at reduced strength, can neither attack nor support, and loses troops if the hunger lasts."
 cites: [rules-famine]
 see: [famine]
@@ -291,7 +291,7 @@ kind: concept
 id: retreat
 name: Retreat
 aliases: [retreats, dislodged, dislodged army]
-definition: "The fall back of an army chased from its square by a winning attack: to an empty square of its own, to another empty square, or by merging with a neighboring army; with no exit it is destroyed."
+definition: "The fall back of an army chased from its territory by a winning attack: to an empty territory of its own, to another empty territory, or by merging with a neighboring army; with no exit it is destroyed."
 cites: [rules-retreat]
 see: [retreats]
 ---
@@ -306,8 +306,8 @@ see: [borders]
 kind: concept
 id: sacrifice
 name: Sacrifice
-aliases: [bet, sacrificing troops]
-definition: "A bet of extra troops by an army led by a free noble, added to its attack and lost if the attack fails."
+aliases: [wager, sacrificing troops]
+definition: "A wager of extra troops by an army led by a free noble, added to its attack and lost if the attack fails."
 cites: [rules-sacrifice]
 see: [sacrifice]
 ---
@@ -315,7 +315,7 @@ kind: concept
 id: pillage
 name: Pillage
 aliases: [pillaging, pillaged]
-definition: "The P order degrades the infrastructure of the square and yields resources and its stock."
+definition: "The P order degrades the infrastructure of the territory and yields resources and its stock."
 cites: [rules-pillage]
 see: [strongholds]
 ---
@@ -323,6 +323,6 @@ kind: concept
 id: transfer
 name: Transfer
 aliases: [transfers, T order]
-definition: "An order by which an army sends resources from its square's stock to a castle, a village, a depot or another owner's army."
+definition: "An order by which an army sends resources from its territory's stock to a castle, a village, a depot or another owner's army."
 cites: [rules-transfers]
 see: [transfers]

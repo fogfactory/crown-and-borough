@@ -10,10 +10,10 @@ done_when: You know what earns points, how to seal orders and how to read your r
 kind: journey
 id: support-and-standoffs
 title: Combat, support and standoffs
-goal: Predict the outcome of an action season by comparing strengths square by square.
+goal: Predict the outcome of an action season by comparing strengths territory by territory.
 audience: both
 decks: [combat-support, retreats, borders, sacrifice, strongholds]
-done_when: You can tell who enters a square, which supports count and which are cut.
+done_when: You can tell who enters a territory, which supports count and which are cut.
 ---
 kind: journey
 id: feeding-armies

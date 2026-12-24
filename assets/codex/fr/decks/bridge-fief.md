@@ -39,7 +39,7 @@ Un noble envoie une **chaîne** à une armée, avec une ligne par saison. Il fau
 ---
 kind: slide
 id: no-dice
-title: Pas de dés, des forces à comparer
+title: Pas de dés au combat, des forces à comparer
 cites: [rules-army-strength]
 concepts: [strength, support]
 ---

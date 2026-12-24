@@ -41,7 +41,7 @@ check:
   explain: "If the total available is not enough, or the target is outside every grid of the player, the order is refused and nothing is taken."
 ---
 
-The cost is taken from the **stock of the targeted square**, then from the
+The cost is taken from the **stock of the targeted territory**, then from the
 stocks of the **supply grid** that reaches it, nearest first.
 
 You only build **at home**: the territory must be yours and **not occupied** by
@@ -56,7 +56,7 @@ concepts: [winter-sheet]
 tracks: [veteran]
 ---
 
-A **gift** of resources to another player is free.
+A **gift** of resources to another player costs only the R given.
 
 All gifts are paid **before** the other orders, but the gifted R only arrive
 **once every gift is paid**: they fund their recipient's spending, but **cannot

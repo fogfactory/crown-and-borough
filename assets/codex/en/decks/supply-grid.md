@@ -38,10 +38,10 @@ image: "/rules/{lang}/territory.webp"
 image_alt: A fief whose grid is cut by an enemy army
 ---
 
-The grid links points at most **{{supply_range}} squares** apart.
+The grid links points at most **{{supply_range}} territories** apart.
 
-An army within {{supply_range}} squares of one of them draws from **all the
-stocks** of the grid, nearest first. It eats the stock of its own square first.
+An army within {{supply_range}} territories of one of them draws from **all the
+stocks** of the grid, nearest first. It eats the stock of its own territory first.
 
 ---
 kind: slide
@@ -51,7 +51,7 @@ cites: [rules-supply-network]
 concepts: [supply-grid, occupation]
 tracks: [diplomacy, fief, veteran]
 check:
-  question: "An enemy army sits on the path between your army and your castle. What happens to supply?"
+  question: "An enemy army sits on the **only** path between your army and your castle. What happens to supply?"
   options:
     - "Nothing changes: the grid goes around."
     - "The enemy army eats the castle's stock."
@@ -65,7 +65,7 @@ An **enemy or neutral** army on the path **cuts the link**.
 A point **occupied by the enemy** leaves the grid. A castle, village or depot
 that an army occupies in enemy land joins **its occupier's** grid.
 
-Cutting a rival's grid starves them without fighting.
+Cutting a rival's grid leaves them famished without fighting.
 
 ---
 kind: slide

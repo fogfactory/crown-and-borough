@@ -69,7 +69,6 @@ ROS M BOI/2 BEA+
 - `TER` : 1 troupe · `TER/N` : N troupes · `TER+` : toutes les troupes restantes.
 - Les troupes non affectées **restent** sur place.
 
-`M` remplace `H`, `J` et `D`, dépréciés.
 
 ---
 kind: slide
@@ -88,7 +87,7 @@ Les groupes **partent en fin de tour** et arrivent **en même temps** :
   départ.
 
 La **chaîne suit** le groupe de la dernière destination, avec les nobles non
-affectés. `*NOBLE` envoie un noble ailleurs.
+affectés. `*NNN` envoie un noble ailleurs.
 
 ---
 kind: slide
@@ -98,7 +97,7 @@ cites: [rules-control]
 concepts: [control, fief]
 tracks: [diplomacy, veteran]
 check:
-  question: "Ton armée quitte un territoire qui ne fait partie d'aucun fief. À qui appartient-il ensuite ?"
+  question: "Ton armée quitte un territoire qui ne fait partie d'aucun fief et n'est pas ta capitale. À qui appartient-il ensuite ?"
   options:
     - "À personne : il redevient neutre dès que l'armée part."
     - "À toi, tant que personne ne le prend."
@@ -139,7 +138,7 @@ tracks: [veteran]
 
 Un blason grisé ![](/rules/icons/shield-grey.webp) marque une case **occupée par l'ennemi**. Elle :
 
-- coupe ton **ravitaillement** (voir « Nourrir ses armées ») ;
+- coupe ton **ravitaillement** (voir le parcours « Nourrir ses armées ») ;
 - refuse tout **investissement d'hiver** ;
 - ne verse **pas de rente** ;
 - garde ses stocks, que l'occupant peut consommer.

@@ -96,7 +96,8 @@ tracks: [veteran]
 ---
 
 **Pourquoi** : seul le **mariage de tête**, le mieux classé, forme l'alliance qui
-gagne ensemble ; les autres rapportent seulement les titres du conjoint.
+gagne ensemble ; les autres renforcent l'alliance ou rapportent les titres du
+conjoint.
 
 **Conseil** : avant d'écrire un mariage, compare son **poids** à ceux que tu as
 déjà. Un mariage mal classé peut te lier à un partenaire utile sans te donner

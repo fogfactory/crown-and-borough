@@ -14,7 +14,7 @@ id: church-basics
 title: The bishoprics
 cites: [rules-church]
 concepts: [bishop]
-tracks: [diplomacy]
+tracks: [diplomacy, fief]
 ---
 
 ![](/rules/icons/bishop.webp) The map is divided into **bishoprics**: the same regions as the calamities.
@@ -34,14 +34,15 @@ tracks: [fief, veteran]
 ---
 
 A bishopric without a bishop opens an election when **each of its villages and
-castles** is held by a player.
+castles** is held by a player. Candidacies are declared on the **call turn**,
+before winter.
 
 ```text
-K E HUG ROS
-V E HUG ROS
+K E HUG BEU
+V E HUG BEU
 ```
 
-One vote per village or castle in the bishopric (2 for the chief place), plus 1
+One vote per village or castle in the bishopric (2 for the seed village), plus 1
 per bishop, 2 per cardinal, 3 for the pope. The best placed wins, **alone in the
 lead**.
 
@@ -57,8 +58,8 @@ tracks: [diplomacy, fief]
 A **cardinal** is a promoted bishop, through a **card** or a winter **bid**:
 
 ```text
-D N HUG CAR
-N C HUG 5
+D N HUG CAR   # with a card
+N C HUG {{religion.cardinal_cost}}   # with a bid
 ```
 
 They weigh 2 votes in bishop elections, **give the king's anointing** on their

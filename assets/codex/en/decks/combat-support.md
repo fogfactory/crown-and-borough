@@ -18,6 +18,7 @@ id: all-at-once
 title: Everyone plays at the same time
 cites: [rules-seasons, rules-chain]
 concepts: [chain]
+tracks: [diplomacy, veteran]
 ---
 
 The engine reads **all intentions together** before moving a single army: no
@@ -25,7 +26,7 @@ first come, first served.
 
 An army with no chain is **No Orders**: it stays put and defends.
 
-To predict a turn, **compare strengths**, square by square.
+To predict a turn, **compare strengths**, territory by territory.
 
 ---
 kind: slide
@@ -39,7 +40,7 @@ tracks: [diplomacy, veteran]
 | | Strength | |
 |---|---|---|
 | ![](/rules/icons/army.webp) Army | its **size** | |
-| ![](/rules/icons/noble.webp) Free noble **on the square** | **+{{noble_command_bonus}}** | |
+| ![](/rules/icons/noble.webp) Free noble **on the territory** | **+{{noble_command_bonus}}** | |
 | **Supporting** armies | their size | without their noble |
 | ![](/rules/icons/castle.webp) Castle | **+{{castle_defense_bonus}}** | defense only |
 | ![](/rules/icons/castle-capital.webp) City | **+{{city_defense_bonus}}** | defense only |
@@ -47,19 +48,20 @@ tracks: [diplomacy, veteran]
 ---
 kind: slide
 id: who-enters
-title: Who enters the square?
+title: Who enters the territory?
 cites: [rules-army-strength, rules-stalemate, rules-head-on]
+gdd: [gdd-armies-force]
 concepts: [strength, stalemate, head-on]
 image: /codex/tie.svg
-image_alt: "Two armies of strength 3 attack the same empty square: none enters"
+image_alt: "Two armies of strength 3 attack the same empty territory: none enters"
 check:
-  question: "Two armies of strength 3 attack the same empty square. What happens?"
+  question: "Two armies of strength 3 attack the same empty territory. What happens?"
   options:
     - "The older one enters."
     - "They both enter and merge."
     - "Neither enters: it is a stalemate."
   answer: 2
-  explain: "The top strength must be strictly unique among attackers. A tie blocks everyone, even on an empty square."
+  explain: "The top strength must be strictly unique among attackers. A tie blocks everyone, even on an empty territory."
 ---
 
 **The strongest wins, if it is alone at the top.**
@@ -76,7 +78,7 @@ id: support-basics
 title: Supporting an army
 cites: [rules-orders-table, rules-support]
 concepts: [support]
-tracks: [diplomacy]
+tracks: [diplomacy, veteran]
 ---
 
 `XXX S YYY` supports the **defense** of the army staying on `YYY`.
@@ -101,14 +103,14 @@ check:
     - "Yes, any attack cuts."
     - "Only if the attack succeeds."
   answer: 0
-  explain: "An attack coming from the destination of an offensive support (or from the supported square in defense) does not cut. And a failed attack still cuts when it comes from elsewhere."
+  explain: "An attack coming from the destination of an offensive support (or from the supported territory in defense) does not cut. And a failed attack still cuts when it comes from elsewhere."
 ---
 
 A support is **cut** if the supporting army is attacked by **another player**,
-**from a square other than the one supported**.
+**from a territory other than the one supported**.
 
 The attack **does not need to succeed**. A **dislodged** army also loses its
-support; a **starving** army cannot support.
+support; a **famished** army cannot support.
 
 ---
 kind: slide
@@ -118,13 +120,13 @@ cites: [rules-failed-attack, rules-head-on]
 concepts: [head-on]
 tracks: [veteran]
 check:
-  question: "An attack on Beaufort is repelled. A second, weaker army also aimed at Beaufort. Can it enter?"
+  question: "An attack is repelled. Does it still block its destination for the other attackers?"
   options:
-    - "Yes: the square is free."
-    - "No: the repelled attack still blocks Beaufort."
-    - "Yes, if it wins a head-on."
+    - "No: once it is repelled, the territory is free for the others."
+    - "Yes, unless it lost a head-on."
+    - "Yes, in every case."
   answer: 1
-  explain: "The only exception is an attack that lost a head-on: it does not block its destination."
+  explain: "A repelled attack keeps forbidding its destination to the other attackers. The only exception: one that lost a head-on does not block its destination."
 ---
 
 A **repelled** attack keeps forbidding its destination to the other
@@ -141,7 +143,7 @@ concepts: [maneuver]
 tracks: [diplomacy, veteran]
 ---
 
-A maneuver `M` (see "Moving") is **planned at the start of the turn** and
+A maneuver `M` (see "Moving and holding territories") is **planned at the start of the turn** and
 **applied at the end**. During the turn:
 
 - the troops that **stay** make the army's strength;
@@ -149,7 +151,7 @@ A maneuver `M` (see "Moving") is **planned at the start of the turn** and
 - the army neither attacks nor supports.
 
 A group whose destination is held, taken or contested **goes back to its
-starting square**.
+starting territory**.
 
 ---
 kind: slide
@@ -162,8 +164,8 @@ image: /codex/worked-turn.svg
 image_alt: Rosemont attacks Beaufort with Fougères-du-Marais' support, 4 against 3
 ---
 
-Hugues attacks Beaufort (Brune) from Rosemont, with Fougères-du-Marais'
-support:
+Hugues attacks Beaufort (Brune) from Rosemont (ROS), with Fougères-du-Marais'
+(FOU) support:
 
 ```text
 ROS A BEA

@@ -24,7 +24,7 @@ R T ROS
 D T ROS
 ```
 
-Recruiting a troop costs **{{costs.troop}} R**; disbanding one is free.
+Recruiting a troop costs **{{costs.troop}} R** and needs a **free noble** of yours on the territory or next to it; disbanding one is free.
 
 The **cap** limits recruitment. Extra troops at the start of winter disappear,
 unless you raise the cap or disband them yourself.
@@ -43,6 +43,8 @@ tracks: [fief]
 | ![](/rules/icons/mill.webp) Mill, or upgrade | `C M XXX` | {{costs.mill_levels.0}} / {{costs.mill_levels.1}} / {{costs.mill_levels.2}} R |
 | ![](/rules/icons/castle.webp) Castle, or fortified village | `C C XXX` | {{costs.castle}} R |
 | ![](/rules/icons/depot.webp) Supply depot | `C D XXX` | {{costs.supply_depot}} R |
+
+A new mill is built on an empty territory **next to a castle or a village**.
 
 ---
 kind: slide

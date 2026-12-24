@@ -14,7 +14,7 @@ id: claims
 title: Les prétentions
 cites: [rules-claims]
 concepts: [claim]
-tracks: [fief]
+tracks: [fief, veteran]
 ---
 
 Un noble recruté pendant un **mariage** entre l'un des tiens et un noble **fieffé
@@ -62,5 +62,5 @@ toujours en dernier.
 Un noble ne reçoit un titre que si les nobles **du même sexe** placés avant lui
 en ont déjà un au moins équivalent. Le clergé ne bloque personne.
 
-Si un titulaire meurt sans héritier, son fief devient **vacant** : il reste à ton
-joueur, et `T A` le réattribue.
+Si un titulaire meurt sans héritier, son fief devient **vacant** : il reste à ta
+maison, et `T A` le réattribue.

@@ -14,6 +14,7 @@ id: four-seasons
 title: Four seasons a year
 cites: [rules-seasons]
 concepts: [season]
+tracks: [diplomacy]
 ---
 
 | Season | Type |
@@ -47,13 +48,13 @@ cites: [rules-sealing]
 concepts: [seal]
 tracks: [diplomacy]
 check:
-  question: "You saved a draft but did not seal it. The turn is resolved. What happens to your orders?"
+  question: "All the other houses have sealed, not you: your draft is saved. What happens?"
   options:
-    - "They are discarded: only sealed orders are read."
-    - "They are played normally."
-    - "They are played next season."
+    - "The turn waits: it resolves when every house has sealed."
+    - "The turn is resolved without you, with your draft."
+    - "The turn is resolved without you, and your orders are lost."
   answer: 0
-  explain: "Only sealed orders are read by the resolution. One exception: if the host triggers the resolution, your draft is sealed for you with its valid lines."
+  explain: "Only sealed orders are read. The turn waits, unless the host forces the resolution or the deadline arrives: your draft is then sealed for you, with its valid lines."
 ---
 
 | State | Meaning |

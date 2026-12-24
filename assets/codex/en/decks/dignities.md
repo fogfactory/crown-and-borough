@@ -17,7 +17,8 @@ concepts: [dignity]
 tracks: [diplomacy]
 ---
 
-A dignity card is played on any noble, yours or another's:
+A dignity card is played on a noble, yours or another's (a lady's dignities, on
+a lady):
 
 ```text
 D N HUG ARC
@@ -48,8 +49,8 @@ check:
 
 The **bastard** can be played on any noble.
 
-- It **raises your cap** of nobles.
-- It **closes the line of succession**.
+- They **raise your cap** of nobles.
+- They **close the line of succession**.
 - They **cannot be king**.
 - Their marriage is **not an alliance**.
 
@@ -72,7 +73,7 @@ no marriage; **free**: marriage allowed.
 | D'Arc | Blocked | +1 strength |
 | Châtelaine | Free | chains of her fief |
 | Abbess | Blocked | chains of her region |
-| Herbalist | Blocked | anti-plague, −2 rations |
+| Herbalist | Blocked | anti-plague, her army eats 2 less |
 | Astrologer | Free | upcoming calamities |
 
 ---
@@ -84,13 +85,13 @@ concepts: [dignity]
 tracks: [fief, veteran]
 ---
 
-All **free** for marriage, and **hidden**:
+All **free** (marriage is allowed) and **hidden**:
 
 | Dignity | Effect |
 |---|---|
 | D'Éon | passes as a man; reveals the chains of her region |
-| Correspondent | hostage: jailer's orders |
-| Spy | hostage: jailer's hand |
+| Correspondent | hostage: captor's orders |
+| Spy | hostage: captor's hand |
 | Poisoner | +1 ration for enemy armies of her region |
 | Witch | draws a calamity to her region |
 | Enchantress | wards a calamity off |

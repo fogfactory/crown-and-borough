@@ -18,7 +18,7 @@ concepts: [support, support-cut]
 
 - Orders are written in secret and **resolved at the same time**.
 - A support is **cut** by an attack from **another player** coming from
-  anywhere but the supported square, even if it fails.
+  anywhere but the supported territory, even if it fails.
 - On a tie, nobody advances: **the defense holds**.
 - Circular moves succeed.
 
@@ -37,7 +37,7 @@ troops, plus **a bonus** if a free noble goes with them. A support adds the
 **size** of the supporting army.
 
 A castle gives a **defense** bonus. Predicting a combat is arithmetic, not just
-squares.
+territories.
 
 ---
 kind: slide
@@ -77,7 +77,7 @@ concepts: [army]
 ---
 
 The food cost **doubles** with each extra troop. An army far from its sources
-**starves**: it cannot attack or support.
+becomes **famished**: it cannot attack or support.
 
 That limits army size, and it is a lever to cut an opponent off from supply.
 

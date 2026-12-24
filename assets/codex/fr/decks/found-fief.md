@@ -2,7 +2,7 @@
 kind: deck
 id: found-fief
 title: Fonder et faire grandir un fief
-summary: Le seul moyen de rendre un contrôle durable et de gagner des points.
+summary: Le moyen de rendre un contrôle durable et de marquer des points par les fiefs.
 journey: winter-building
 position: 3
 minutes: 4

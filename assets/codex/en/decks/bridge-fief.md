@@ -39,7 +39,7 @@ A noble sends a **chain** to an army, with one line per season. You have to
 ---
 kind: slide
 id: no-dice
-title: No dice, strengths to compare
+title: No combat dice, strengths to compare
 cites: [rules-army-strength]
 concepts: [strength, support]
 ---
@@ -59,7 +59,7 @@ concepts: [army]
 ---
 
 A troop is not paid once and for all: an army needs **rations**, and its cost
-**doubles** with each extra troop. Cut off from its sources, it **starves**.
+**doubles** with each extra troop. Cut off from its sources, it becomes **famished**.
 
 A house's number of troops is also **capped**.
 

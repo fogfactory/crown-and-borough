@@ -51,6 +51,8 @@ P BEA
 Printemps : Rosemont (ROS) vers Boisrond (BOI). Été : vers Beaufort (BEA).
 Automne : pillage.
 
+Symboles : `A` attaque, `S` soutien, `M` manœuvre, `P` pillage, `T` transfert.
+
 ---
 kind: slide
 id: chain-breaks

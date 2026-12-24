@@ -18,6 +18,7 @@ id: all-at-once
 title: Tout le monde joue en même temps
 cites: [rules-seasons, rules-chain]
 concepts: [chain]
+tracks: [diplomacy, veteran]
 ---
 
 Le moteur lit **toutes les intentions ensemble**, avant de déplacer la moindre
@@ -49,6 +50,7 @@ kind: slide
 id: who-enters
 title: Qui entre sur la case ?
 cites: [rules-army-strength, rules-stalemate, rules-head-on]
+gdd: [gdd-armies-force]
 concepts: [strength, stalemate, head-on]
 image: /codex/tie.svg
 image_alt: "Deux armées de force 3 attaquent la même case vide : aucune n'entre"
@@ -76,7 +78,7 @@ id: support-basics
 title: Soutenir une armée
 cites: [rules-orders-table, rules-support]
 concepts: [support]
-tracks: [diplomacy]
+tracks: [diplomacy, veteran]
 ---
 
 `XXX S YYY` soutient la **défense** de l'armée qui reste sur `YYY`.
@@ -119,13 +121,13 @@ cites: [rules-failed-attack, rules-head-on]
 concepts: [head-on]
 tracks: [veteran]
 check:
-  question: "Une attaque vers Beaufort est repoussée. Une deuxième armée, plus faible, visait aussi Beaufort. Peut-elle y entrer ?"
+  question: "Une attaque est repoussée. Bloque-t-elle encore sa destination pour les autres attaquants ?"
   options:
-    - "Oui : la case est libre."
-    - "Non : l'attaque repoussée bloque encore Beaufort."
-    - "Oui, si elle gagne un face-à-face."
+    - "Non : dès qu'elle est repoussée, la case est libre pour les autres."
+    - "Oui, sauf si elle a perdu un face-à-face."
+    - "Oui, dans tous les cas."
   answer: 1
-  explain: "Seule exception : l'attaque qui a perdu un face-à-face ne bloque pas sa destination."
+  explain: "Une attaque repoussée continue d'interdire sa destination aux autres attaquants. Seule exception : celle qui a perdu un face-à-face ne bloque pas sa destination."
 ---
 
 Une attaque **repoussée** continue d'interdire sa destination aux autres
@@ -143,7 +145,7 @@ concepts: [maneuver]
 tracks: [diplomacy, veteran]
 ---
 
-Une manœuvre `M` (voir « Se déplacer ») est **planifiée au début du tour** et
+Une manœuvre `M` (voir « Se déplacer et tenir des territoires ») est **planifiée au début du tour** et
 **appliquée à la fin**. Pendant le tour :
 
 - les troupes qui **restent** font la force de l'armée ;
@@ -164,8 +166,8 @@ image: /codex/worked-turn.svg
 image_alt: Rosemont attaque Beaufort avec le soutien de Fougères-du-Marais, 4 contre 3
 ---
 
-Hugues attaque Beaufort (Brune) depuis Rosemont, avec le soutien de
-Fougères-du-Marais :
+Hugues attaque Beaufort (Brune) depuis Rosemont (ROS), avec le soutien de
+Fougères-du-Marais (FOU) :
 
 ```text
 ROS A BEA

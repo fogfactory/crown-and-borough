@@ -20,7 +20,8 @@ La carte est découpée en **territoires**. Chaque joueur dirige une **maison**
 qui y place des **armées**.
 
 On prend des territoires en y entrant avec une armée, et on les garde en les
-défendant ou en les rattachant à un **fief**.
+défendant ou en les rattachant à un **fief** (un groupe de territoires qui rapporte
+des points).
 
 ---
 kind: slide
@@ -45,7 +46,7 @@ concepts: [chain, noble]
 ---
 
 Tu ne bouges pas de pions : tu **rédiges des consignes** pour tes armées, par
-l'intermédiaire de tes **nobles**.
+l'intermédiaire de tes **nobles** (les membres de ta famille).
 
 Le jeu les exécute, saison après saison. Il faut donc **anticiper**.
 

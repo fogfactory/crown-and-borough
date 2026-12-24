@@ -20,7 +20,7 @@ The map is cut into **territories**. Each player leads a **house** that places
 **armies** on it.
 
 You take territories by entering them with an army, and keep them by defending
-them or attaching them to a **fief**.
+them or attaching them to a **fief** (a group of territories that earns points).
 
 ---
 kind: slide
@@ -44,7 +44,7 @@ concepts: [chain, noble]
 ---
 
 You do not move pieces: you **write instructions** for your armies, through
-your **nobles**.
+your **nobles** (the members of your family).
 
 The game carries them out, season after season. So you have to **plan ahead**.
 

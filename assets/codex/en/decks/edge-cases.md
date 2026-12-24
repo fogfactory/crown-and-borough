@@ -29,7 +29,7 @@ cites: [rules-retreats]
 concepts: [retreat]
 ---
 
-On a tie within a category, the square **nearest** one of your castles or
+On a tie within a category, the territory **nearest** one of your castles or
 villages wins, then the **smallest trigram**.
 
 A **fief or capital** castle, of any player, **blocks** a retreat; an **inert**
@@ -68,7 +68,7 @@ replaces it.
 The ruined castle of a **fief capital** remains the capital: the fief holds,
 **undefended**, and only `C C` can be built there.
 
-A **starving** army pillaging its square can bring down a fief's capital.
+A **famished** army pillaging its territory can bring down a fief's capital.
 
 ---
 kind: slide
@@ -94,7 +94,7 @@ concepts: [maneuver]
 
 - A **repeated** destination adds up its troops; **a single `+`**, on the last
   one.
-- Groups of **different owners** to the same empty square **do not arrive**;
+- Groups of **different owners** to the same empty territory **do not arrive**;
   from the same owner, they **stack**.
 - **Bad weather**: a starting army hit, the order is invalid; destinations hit,
   removed.

@@ -17,8 +17,9 @@ concepts: [sacrifice]
 tracks: [diplomacy, fief]
 ---
 
-Une armée commandée par un **noble libre** peut **parier** `n` troupes de plus sur
-son attaque, au plus la taille de l'armée :
+Une armée commandée par un **noble libre** peut **parier** `n` de ses troupes, au plus la
+taille de l'armée : elles comptent une **seconde fois** dans la force de
+l'attaque :
 
 ```text
 GFO A TPR 2
@@ -62,8 +63,8 @@ tracks: [veteran]
 Grangefort attaque Terrepierre (défense **4**) avec 2 troupes + 1 noble = **3**.
 
 ```text
-GFO A TPR 1
-GFO A TPR 2
+GFO A TPR 1   # mise de 1
+GFO A TPR 2   # mise de 2
 ```
 
 - Mise **1** : force 4, égalité, l'attaque **échoue** et la troupe est perdue.

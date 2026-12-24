@@ -42,7 +42,7 @@ concepts: [ration]
 tracks: [fief]
 ---
 
-The terrain of the square feeds the army standing on it:
+The terrain of the territory feeds the army standing on it:
 
 | Terrain | Rations |
 |---|---:|

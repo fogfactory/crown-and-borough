@@ -67,11 +67,12 @@ P BEA
 ```
 
 Piller dégrade l'infrastructure de la case et rapporte **{{pillage_bonus}} R**, plus
-son stock. Une ruine ne peut pas être pillée.
+son stock. Sans infrastructure pillable, l'ordre est invalide.
 
 | Pillée | Effet |
 |---|---|
 | Château | ruine |
-| Village, moulin | −1 niveau |
+| Village | −1 niveau |
+| Moulin | −1 niveau, il disparaît au niveau 1 |
 | Village fortifié | muraille tombée |
 | Dépôt | disparaît |

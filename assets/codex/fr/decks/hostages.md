@@ -2,7 +2,7 @@
 kind: deck
 id: hostages
 title: Otages et prisonniers
-summary: Ce qui arrive à un noble capturé, et ce que ça rapporte à son geôlier.
+summary: Ce qui arrive à un noble capturé et qui lit ses ordres.
 journey: houses-and-alliances
 position: 2
 minutes: 2
@@ -47,8 +47,8 @@ Un noble capturé devient **otage par défaut**. Seul le **bâtard** va
 directement au donjon.
 
 ```text
-O N HUG
-P N HUG
+O N HUG   # otage
+P N HUG   # donjon
 ```
 
 - `O N` place le prisonnier en otage ; `P N` au donjon.

@@ -14,7 +14,7 @@ id: claims
 title: Claims
 cites: [rules-claims]
 concepts: [claim]
-tracks: [fief]
+tracks: [fief, veteran]
 ---
 
 A noble recruited during a **marriage** between one of yours and a **fief-holding
@@ -62,4 +62,4 @@ A noble only receives a title if the nobles **of the same sex** placed before
 them already hold at least an equivalent one. The clergy blocks nobody.
 
 If a holder dies with no heir, their fief becomes **vacant**: it stays with your
-player, and `T A` reassigns it.
+house, and `T A` reassigns it.

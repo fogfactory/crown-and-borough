@@ -52,7 +52,7 @@ cites: [rules-supply-network]
 concepts: [supply-grid, occupation]
 tracks: [diplomacy, fief, veteran]
 check:
-  question: "Une armée adverse se place sur le trajet entre ton armée et ton château. Que devient le ravitaillement ?"
+  question: "Une armée adverse se place sur le **seul** trajet entre ton armée et ton château. Que devient le ravitaillement ?"
   options:
     - "Rien ne change : la grille passe autour."
     - "L'armée adverse mange le stock du château."

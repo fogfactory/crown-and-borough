@@ -44,7 +44,7 @@ tracks: [fief, veteran]
 Si elle a **encore faim** au ravitaillement suivant :
 
 1. elle **pille** d'abord l'infrastructure de sa case ;
-2. sinon, elle **perd des troupes** jusqu'à revenir à `s` ;
+2. si cela ne suffit pas, elle **perd des troupes** jusqu'à revenir à `s` ;
 3. à `s = 0`, elle **disparaît**, et ses nobles meurent avec elle.
 
 ---

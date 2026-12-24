@@ -14,7 +14,7 @@ id: king-basics
 title: Le roi et la reine
 cites: [rules-crown]
 concepts: [crown]
-tracks: [diplomacy]
+tracks: [diplomacy, fief]
 ---
 
 ![](/rules/icons/king.webp) Le **roi** est un homme, **non bâtard**, qui ne peut pas être pape. Il règne
@@ -44,7 +44,7 @@ Une élection s'ouvre au début de l'hiver quand le trône est **vacant** et que
 K R HUG
 ```
 
-Le candidat : un homme, libre ou otage, non bâtard, non excommunié, qui détient
+Candidature au **tour d'appel**, avant l'hiver. Le candidat : un homme, libre ou otage, non bâtard, non excommunié, qui détient
 **un fief**, ni évêque, ni cardinal, ni pape.
 
 ---

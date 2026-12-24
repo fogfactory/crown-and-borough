@@ -90,7 +90,7 @@ see: [orders-chain]
 kind: concept
 id: army
 name: Armée
-aliases: [armées, troupes]
+aliases: [armées]
 definition: L'unique force d'un territoire, d'une certaine taille en troupes, qui exécute une ligne de sa chaîne par saison.
 cites: [rules-houses]
 see: [goal-and-influence]
@@ -171,7 +171,7 @@ kind: concept
 id: hostage
 name: Otage
 aliases: [otages]
-definition: Noble capturé par l'armée d'un autre joueur ; ses titres rapportent de l'influence à son geôlier tant qu'il n'est pas mis au cachot.
+definition: Noble capturé par l'armée d'un autre joueur ; ses titres rapportent de l'influence à son geôlier tant qu'il n'est pas mis au donjon.
 cites: [rules-victory]
 see: [goal-and-influence]
 ---

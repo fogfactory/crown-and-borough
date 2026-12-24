@@ -2,7 +2,7 @@
 kind: deck
 id: strongholds
 title: Strongholds and pillage
-summary: The infrastructure of a square, when it works and how it is pillaged.
+summary: The infrastructure of a territory, when it works and how it is pillaged.
 journey: support-and-standoffs
 position: 5
 minutes: 3
@@ -17,7 +17,7 @@ concepts: [supply-grid]
 tracks: [diplomacy]
 ---
 
-A square holds **a single** infrastructure.
+A territory holds **a single** infrastructure.
 
 | | Role |
 |---|---|
@@ -65,12 +65,13 @@ check:
 P BEA
 ```
 
-Pillaging degrades the square's infrastructure and yields **{{pillage_bonus}} R**,
-plus its stock. A ruin cannot be pillaged.
+Pillaging degrades the territory's infrastructure and yields **{{pillage_bonus}} R**,
+plus its stock. With nothing left to pillage, the order is invalid.
 
 | Pillaged | Effect |
 |---|---|
 | Castle | ruin |
-| Village, mill | −1 level |
+| Village | −1 level |
+| Mill | −1 level, it disappears at level 1 |
 | Fortified village | wall falls |
 | Depot | disappears |

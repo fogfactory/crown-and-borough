@@ -50,7 +50,7 @@ concepts: [report, seal]
   the reason.
 - **"No orders this turn"**: visible to all; the houses with no sealed orders.
 
-If you are listed, your army did nothing: seal earlier.
+If you are listed, your orders were not read: seal earlier.
 
 ---
 kind: slide

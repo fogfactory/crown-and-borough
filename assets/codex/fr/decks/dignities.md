@@ -17,8 +17,8 @@ concepts: [dignity]
 tracks: [diplomacy]
 ---
 
-Une carte de dignité se joue sur n'importe quel noble, le tien ou celui d'un
-autre :
+Une carte de dignité se joue sur un noble, le tien ou celui d'un autre (les
+dignités de dame, sur une dame) :
 
 ```text
 D N HUG ARC
@@ -73,7 +73,7 @@ mariage ; **libre** : mariage permis.
 | D'Arc | Bloquée | +1 de force |
 | Châtelaine | Libre | chaînes de son fief |
 | Abbesse | Bloquée | chaînes de sa région |
-| Herboriste | Bloquée | anti-peste, −2 rations |
+| Herboriste | Bloquée | anti-peste, son armée mange 2 de moins |
 | Astrologue | Libre | calamités à venir |
 
 ---
@@ -85,7 +85,7 @@ concepts: [dignity]
 tracks: [fief, veteran]
 ---
 
-Toutes **libres** pour le mariage, et **cachées** :
+Toutes **libres** (le mariage est permis) et **cachées** :
 
 | Dignité | Effet |
 |---|---|

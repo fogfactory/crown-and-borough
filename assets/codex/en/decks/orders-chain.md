@@ -51,6 +51,8 @@ P BEA
 Spring: Rosemont (ROS) to Boisrond (BOI). Summer: on to Beaufort (BEA).
 Autumn: pillage.
 
+Symbols: `A` attack, `S` support, `M` maneuver, `P` pillage, `T` transfer.
+
 ---
 kind: slide
 id: chain-breaks
