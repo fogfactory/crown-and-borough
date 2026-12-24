@@ -82,9 +82,40 @@ type openAIClient struct {
 	maxTokens   int
 	http        *http.Client
 	limiter     chan struct{}
+	// tools, when set, lets the model look the rules up through function
+	// calling (codex_tools in the league config).
+	tools *codexRunner
 }
 
-func (c *openAIClient) Complete(ctx context.Context, messages []Message) (string, Usage, error) {
+// toolCall is a function call requested by the model.
+type toolCall struct {
+	ID       string `json:"id"`
+	Type     string `json:"type"`
+	Function struct {
+		Name      string `json:"name"`
+		Arguments string `json:"arguments"`
+	} `json:"function"`
+}
+
+// assistantMessage is what a chat completion answers: text, or function calls.
+type assistantMessage struct {
+	Content   string
+	ToolCalls []toolCall
+}
+
+// wireMessage is a message of a conversation that includes function calls.
+type wireMessage struct {
+	Role       string     `json:"role"`
+	Content    *string    `json:"content"`
+	ToolCalls  []toolCall `json:"tool_calls,omitempty"`
+	ToolCallID string     `json:"tool_call_id,omitempty"`
+}
+
+// maxToolRounds bounds the function-calling rounds of one answer: a model that
+// keeps asking is then required to answer with what it has.
+const maxToolRounds = 6
+
+func (c *openAIClient) body(messages any) map[string]any {
 	body := map[string]any{"model": c.model, "messages": messages}
 	if c.temperature != nil {
 		body["temperature"] = *c.temperature
@@ -92,9 +123,56 @@ func (c *openAIClient) Complete(ctx context.Context, messages []Message) (string
 	if c.maxTokens > 0 {
 		body["max_tokens"] = c.maxTokens
 	}
+	return body
+}
+
+func (c *openAIClient) Complete(ctx context.Context, messages []Message) (string, Usage, error) {
+	if c.tools != nil {
+		return c.completeWithTools(ctx, messages)
+	}
+	reply, usage, err := c.chat(ctx, c.body(messages))
+	return reply.Content, usage, err
+}
+
+// completeWithTools answers after letting the model call the codex functions.
+func (c *openAIClient) completeWithTools(ctx context.Context, messages []Message) (string, Usage, error) {
+	conversation := make([]wireMessage, 0, len(messages)+2*maxToolRounds)
+	for _, message := range messages {
+		content := message.Content
+		conversation = append(conversation, wireMessage{Role: message.Role, Content: &content})
+	}
+	var total Usage
+	for round := 0; ; round++ {
+		body := c.body(conversation)
+		if round < maxToolRounds {
+			body["tools"] = c.tools.specs()
+		}
+		reply, usage, err := c.chat(ctx, body)
+		total.add(usage)
+		if err != nil {
+			return "", total, err
+		}
+		if len(reply.ToolCalls) == 0 || round >= maxToolRounds {
+			return reply.Content, total, nil
+		}
+		var content *string
+		if reply.Content != "" {
+			content = &reply.Content
+		}
+		conversation = append(conversation, wireMessage{Role: "assistant", Content: content, ToolCalls: reply.ToolCalls})
+		for _, call := range reply.ToolCalls {
+			result := c.tools.Run(ctx, call.Function.Name, call.Function.Arguments)
+			conversation = append(conversation, wireMessage{Role: "tool", Content: &result, ToolCallID: call.ID})
+		}
+	}
+}
+
+// chat sends one chat-completions request, retrying while the provider is
+// unreachable.
+func (c *openAIClient) chat(ctx context.Context, body map[string]any) (assistantMessage, Usage, error) {
 	payload, err := json.Marshal(body)
 	if err != nil {
-		return "", Usage{}, err
+		return assistantMessage{}, Usage{}, err
 	}
 	// A transport error, a 429 or a 5xx is the provider being unreachable, not
 	// the model answering badly: keep trying until the outage budget is spent.
@@ -103,31 +181,31 @@ func (c *openAIClient) Complete(ctx context.Context, messages []Message) (string
 	for attempt := 0; ; attempt++ {
 		if attempt > 0 {
 			if err := sleepCtx(ctx, backoff(attempt, lastErr)); err != nil {
-				return "", Usage{}, err
+				return assistantMessage{}, Usage{}, err
 			}
 		}
-		text, usage, retry, err := c.limitedOnce(ctx, payload)
+		reply, usage, retry, err := c.limitedOnce(ctx, payload)
 		if err == nil {
-			return text, usage, nil
+			return reply, usage, nil
 		}
 		lastErr = err
 		if !retry {
-			return "", Usage{}, err
+			return assistantMessage{}, Usage{}, err
 		}
 		if time.Since(started) > outageBudget {
-			return "", Usage{}, fmt.Errorf("model %s: %w: %v", c.model, errProviderUnavailable, lastErr)
+			return assistantMessage{}, Usage{}, fmt.Errorf("model %s: %w: %v", c.model, errProviderUnavailable, lastErr)
 		}
 	}
 }
 
 // limitedOnce holds a concurrency slot only while a request is in flight, so
 // a bot waiting out a rate limit does not block the others.
-func (c *openAIClient) limitedOnce(ctx context.Context, payload []byte) (string, Usage, bool, error) {
+func (c *openAIClient) limitedOnce(ctx context.Context, payload []byte) (assistantMessage, Usage, bool, error) {
 	select {
 	case c.limiter <- struct{}{}:
 		defer func() { <-c.limiter }()
 	case <-ctx.Done():
-		return "", Usage{}, false, ctx.Err()
+		return assistantMessage{}, Usage{}, false, ctx.Err()
 	}
 	return c.once(ctx, payload)
 }
@@ -155,10 +233,10 @@ func backoff(attempt int, last error) time.Duration {
 	return base + time.Duration(rand.Int63n(int64(time.Second)))
 }
 
-func (c *openAIClient) once(ctx context.Context, payload []byte) (string, Usage, bool, error) {
+func (c *openAIClient) once(ctx context.Context, payload []byte) (assistantMessage, Usage, bool, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+"/chat/completions", bytes.NewReader(payload))
 	if err != nil {
-		return "", Usage{}, false, err
+		return assistantMessage{}, Usage{}, false, err
 	}
 	request.Header.Set("Content-Type", "application/json")
 	if c.key != "" {
@@ -169,7 +247,7 @@ func (c *openAIClient) once(ctx context.Context, payload []byte) (string, Usage,
 	}
 	response, err := c.http.Do(request)
 	if err != nil {
-		return "", Usage{}, ctx.Err() == nil, err
+		return assistantMessage{}, Usage{}, ctx.Err() == nil, err
 	}
 	defer response.Body.Close()
 	raw, _ := io.ReadAll(response.Body)
@@ -178,15 +256,16 @@ func (c *openAIClient) once(ctx context.Context, payload []byte) (string, Usage,
 		if seconds, convErr := strconv.Atoi(response.Header.Get("Retry-After")); convErr == nil {
 			failure.after = min(time.Duration(seconds)*time.Second, 2*time.Minute)
 		}
-		return "", Usage{}, true, failure
+		return assistantMessage{}, Usage{}, true, failure
 	}
 	if response.StatusCode >= 300 {
-		return "", Usage{}, false, fmt.Errorf("model %s: %s: %s", c.model, response.Status, snippet(raw, 500))
+		return assistantMessage{}, Usage{}, false, fmt.Errorf("model %s: %s: %s", c.model, response.Status, snippet(raw, 500))
 	}
 	var reply struct {
 		Choices []struct {
 			Message struct {
-				Content string `json:"content"`
+				Content   string     `json:"content"`
+				ToolCalls []toolCall `json:"tool_calls"`
 			} `json:"message"`
 		} `json:"choices"`
 		Usage struct {
@@ -198,15 +277,20 @@ func (c *openAIClient) once(ctx context.Context, payload []byte) (string, Usage,
 		} `json:"error"`
 	}
 	if err := json.Unmarshal(raw, &reply); err != nil {
-		return "", Usage{}, true, fmt.Errorf("model %s: unreadable answer: %s", c.model, snippet(raw, 300))
+		return assistantMessage{}, Usage{}, true, fmt.Errorf("model %s: unreadable answer: %s", c.model, snippet(raw, 300))
 	}
 	if reply.Error != nil && len(reply.Choices) == 0 {
-		return "", Usage{}, true, fmt.Errorf("model %s: %s", c.model, reply.Error.Message)
+		return assistantMessage{}, Usage{}, true, fmt.Errorf("model %s: %s", c.model, reply.Error.Message)
 	}
-	if len(reply.Choices) == 0 || strings.TrimSpace(reply.Choices[0].Message.Content) == "" {
-		return "", Usage{}, true, fmt.Errorf("model %s: empty answer", c.model)
+	if len(reply.Choices) == 0 {
+		return assistantMessage{}, Usage{}, true, fmt.Errorf("model %s: empty answer", c.model)
 	}
-	return reply.Choices[0].Message.Content, Usage{Calls: 1, PromptToks: reply.Usage.Prompt, OutputToks: reply.Usage.Completion}, false, nil
+	message := reply.Choices[0].Message
+	if strings.TrimSpace(message.Content) == "" && len(message.ToolCalls) == 0 {
+		return assistantMessage{}, Usage{}, true, fmt.Errorf("model %s: empty answer", c.model)
+	}
+	answer := assistantMessage{Content: message.Content, ToolCalls: message.ToolCalls}
+	return answer, Usage{Calls: 1, PromptToks: reply.Usage.Prompt, OutputToks: reply.Usage.Completion}, false, nil
 }
 
 func snippet(raw []byte, limit int) string {

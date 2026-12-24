@@ -247,6 +247,9 @@ func (l *League) Setup(ctx context.Context) error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", player.Name, err)
 		}
+		if client, ok := llm.(*openAIClient); ok && cfg.CodexTools {
+			client.tools = newCodexRunner(cfg.Server.URL)
+		}
 		bot := &Bot{
 			cfg:     player,
 			persona: persona,
@@ -292,8 +295,16 @@ func (l *League) Setup(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("fetch rules: %w", err)
 	}
-	if cfg.Rules == "compact" {
+	switch cfg.Rules {
+	case "compact":
 		rules = compactRules(rules)
+	case "codex":
+		if rules, err = codexRules(ctx, cfg.Server.URL); err != nil {
+			return err
+		}
+	}
+	if cfg.CodexTools {
+		rules += "\n\n" + codexToolsNote
 	}
 	l.rules = rules
 	if l.mapData, err = l.bots[0].client.Map(ctx, l.gameID); err != nil {

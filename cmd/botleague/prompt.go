@@ -138,7 +138,7 @@ func renderMap(data MapData) string {
 
 // compactRules keeps the sections a bot needs on every turn.
 func compactRules(rules string) string {
-	keep := []string{"L'essentiel", "1. Une année", "2. Commander", "4. Nourrir", "5. L'hiver", "9. Fin de partie", "Annexe A", "Annexe B"}
+	keep := []string{"L'essentiel", "1. Le monde et les saisons", "2. Commander", "4. Nourrir", "5. L'hiver", "11. Fin de partie", "Annexe A", "Annexe B"}
 	var out []string
 	include := false
 	for _, line := range strings.Split(rules, "\n") {
