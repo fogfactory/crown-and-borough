@@ -93,5 +93,5 @@ Toutes **libres** pour le mariage, et **cachées** :
 | Correspondante | otage : ordres du geôlier |
 | Espionne | otage : main du geôlier |
 | Empoisonneuse | +1 ration aux armées adverses de sa région |
-| Sorcière | attire une calamité |
+| Sorcière | attire une calamité sur sa région |
 | Enchanteresse | écarte une calamité |

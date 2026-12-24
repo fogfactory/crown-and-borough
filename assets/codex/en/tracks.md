@@ -82,14 +82,14 @@ steps:
   - { deck: army-cost, mode: full }
   - { deck: supply-grid, mode: full }
   - { deck: famine, mode: full }
-done_when: You know what earns points, how to write and seal orders, move an army, predict a combat and feed your troops.
+  - { deck: reading-the-report, mode: full }
+done_when: You know what earns points, how to write and seal orders, move an army, predict a combat, feed your troops and read your turn report.
 ---
 kind: track
 id: beginner-next
 title: "Beginner: going further"
 assumes: "You read “Beginner: my first turn” and played a few seasons."
 steps:
-  - { deck: reading-the-report, mode: full }
   - { deck: retreats, mode: full }
   - { deck: borders, mode: full }
   - { deck: sacrifice, mode: full }

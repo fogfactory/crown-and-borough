@@ -139,7 +139,7 @@ tracks: [veteran]
 
 A greyed shield ![](/rules/icons/shield-grey.webp) marks a square **occupied by the enemy**. It:
 
-- cuts your **supply**;
+- cuts your **supply** (see "Feeding your armies");
 - refuses any **winter investment**;
 - pays **no rent**;
 - keeps its stocks, which the occupier can consume.

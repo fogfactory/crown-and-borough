@@ -92,5 +92,5 @@ All **free** for marriage, and **hidden**:
 | Correspondent | hostage: jailer's orders |
 | Spy | hostage: jailer's hand |
 | Poisoner | +1 ration for enemy armies of her region |
-| Witch | draws a calamity |
+| Witch | draws a calamity to her region |
 | Enchantress | wards a calamity off |

@@ -82,14 +82,14 @@ steps:
   - { deck: army-cost, mode: full }
   - { deck: supply-grid, mode: full }
   - { deck: famine, mode: full }
-done_when: Tu sais ce qui rapporte des points, écrire et sceller des ordres, déplacer une armée, prévoir un combat et nourrir tes troupes.
+  - { deck: reading-the-report, mode: full }
+done_when: Tu sais ce qui rapporte des points, écrire et sceller des ordres, déplacer une armée, prévoir un combat, nourrir tes troupes et lire ton rapport de tour.
 ---
 kind: track
 id: beginner-next
 title: "Débutant : aller plus loin"
 assumes: "Tu as lu « Débutant : mon premier tour » et joué quelques saisons."
 steps:
-  - { deck: reading-the-report, mode: full }
   - { deck: retreats, mode: full }
   - { deck: borders, mode: full }
   - { deck: sacrifice, mode: full }

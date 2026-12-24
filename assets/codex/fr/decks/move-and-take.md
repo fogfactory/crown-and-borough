@@ -139,7 +139,7 @@ tracks: [veteran]
 
 Un blason grisé ![](/rules/icons/shield-grey.webp) marque une case **occupée par l'ennemi**. Elle :
 
-- coupe ton **ravitaillement** ;
+- coupe ton **ravitaillement** (voir « Nourrir ses armées ») ;
 - refuse tout **investissement d'hiver** ;
 - ne verse **pas de rente** ;
 - garde ses stocks, que l'occupant peut consommer.
