@@ -200,6 +200,7 @@ func (b *Bot) userPrompt(ctx context.Context, phase string, state StateView, rep
 		} else if phase == models.TurnPhaseWinter {
 			p.WriteString("## Your task\nIt is winter: write your winter investment lines (orders.winter) and any card orders (orders.special). You may send last messages. Answer with the JSON object.")
 		} else {
+			p.WriteString(handReminder(state))
 			p.WriteString("## Your task\nWrite this season's orders: one chain per noble you want to use (orders.chains), card orders in orders.special. Re-read the newest chat messages first: a counter-offer may change your plan. You may send messages. Answer with the JSON object.")
 		}
 	}
@@ -216,7 +217,7 @@ func (b *Bot) ask(ctx context.Context, conversation []Message, label string) (De
 		b.callSeq++
 		seq := b.callSeq
 		b.mu.Unlock()
-		b.logCall(seq, label, conversation, answer, err)
+		b.logCall(seq, label, conversation, answer, usage, err)
 		if err != nil {
 			return Decision{}, "", err
 		}
@@ -232,12 +233,15 @@ func (b *Bot) ask(ctx context.Context, conversation []Message, label string) (De
 	return Decision{}, "", lastErr
 }
 
-func (b *Bot) logCall(seq int, label string, conversation []Message, answer string, callErr error) {
+func (b *Bot) logCall(seq int, label string, conversation []Message, answer string, usage Usage, callErr error) {
 	dir := b.path("calls")
 	_ = os.MkdirAll(dir, 0o755)
 	entry := map[string]any{"label": label, "at": time.Now().Format(time.RFC3339), "answer": answer}
 	if callErr != nil {
 		entry["error"] = callErr.Error()
+	}
+	if len(usage.Tools) > 0 {
+		entry["tools"] = usage.Tools
 	}
 	// The system prompt is identical on every call: keep only the dialogue.
 	if len(conversation) > 1 {
@@ -291,12 +295,36 @@ func (b *Bot) PlayOrders(ctx context.Context, state StateView, report string) (s
 	b.markSeen(ids)
 	b.updateMemory(decision.Memory)
 
+	// The preview tells what the engine would refuse or ignore: one chance to
+	// fix it, and what stays flagged is told to the bot next turn.
+	var flagged []string
+	if preview, previewErr := b.client.Preview(ctx, g.gameID, decision.Orders.Submission()); previewErr == nil {
+		if issues := preview.Issues(decision.Orders.Submission()); len(issues) > 0 {
+			conversation = append(conversation,
+				Message{Role: "assistant", Content: answer},
+				Message{Role: "user", Content: previewPrompt(issues)})
+			if fixed, fixedAnswer, askErr := b.ask(ctx, conversation, label+"-preview"); askErr == nil {
+				decision.Orders = fixed.Orders
+				answer = fixedAnswer
+				if again, againErr := b.client.Preview(ctx, g.gameID, decision.Orders.Submission()); againErr == nil {
+					flagged = again.Issues(decision.Orders.Submission())
+				}
+			} else {
+				flagged = issues
+			}
+		}
+	}
+
 	for attempt := 0; ; attempt++ {
 		submitErr := b.client.Submit(ctx, g.gameID, decision.Orders.Submission())
 		if submitErr == nil {
 			// Chat throttling must not delay the submission.
 			b.send(ctx, decision.Messages)
-			return summarizeOrders(decision.Orders), nil
+			summary := summarizeOrders(decision.Orders)
+			if len(flagged) > 0 {
+				summary += " [the engine flagged: " + strings.Join(flagged, " ; ") + "]"
+			}
+			return summary, nil
 		}
 		var apiErr *APIError
 		if !errors.As(submitErr, &apiErr) || apiErr.Status != 400 || attempt >= g.cfg.MaxRepairs {
@@ -318,6 +346,16 @@ func (b *Bot) PlayOrders(ctx context.Context, state StateView, report string) (s
 func (b *Bot) Pass(ctx context.Context) error {
 	err := b.client.Submit(ctx, b.league.gameID, Orders{})
 	return err
+}
+
+func previewPrompt(issues []string) string {
+	var p strings.Builder
+	p.WriteString("A dry run of your orders shows lines the engine would refuse or ignore:\n")
+	for _, issue := range issues {
+		p.WriteString("- " + issue + "\n")
+	}
+	p.WriteString("Fix them or drop the lines, keeping the rest of your plan (a card order needs room in the hand: play or discard with D C CCC first). Answer again with the full JSON object (orders replaced by the corrected set; leave messages empty).")
+	return p.String()
 }
 
 func repairPrompt(apiErr *APIError) string {
@@ -414,4 +452,30 @@ func normalizeRecipient(to string) string {
 		return "P" + match[1]
 	}
 	return to
+}
+
+// handReminder tells a bot with a full hand that drawing is blocked and what
+// it holds: a hand of unplayed cards silently stops every T N.
+func handReminder(state StateView) string {
+	limit, _ := state.Raw["handLimit"].(float64)
+	special, _ := state.Raw["specialHand"].([]any)
+	nobles, _ := state.Raw["nobleHand"].([]any)
+	held := len(special) + len(nobles)
+	if limit == 0 || held == 0 {
+		return ""
+	}
+	var cards []string
+	for _, c := range special {
+		cards = append(cards, fmt.Sprint(c))
+	}
+	for _, c := range nobles {
+		if card, ok := c.(map[string]any); ok {
+			cards = append(cards, fmt.Sprint(card["code"]))
+		}
+	}
+	text := fmt.Sprintf("## Your hand\n%d/%d cards: %s.", held, int(limit), strings.Join(cards, ", "))
+	if held >= int(limit) {
+		text += " The hand is FULL: T N draws nothing, and cards you never play block every future draw. Play a card whose condition holds, or discard one (D C CCC) this season."
+	}
+	return text + "\n\n"
 }

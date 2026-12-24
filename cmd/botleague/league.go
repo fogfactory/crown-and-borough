@@ -470,10 +470,7 @@ func (l *League) playTurn(ctx context.Context, detail GameDetail, reports map[st
 		if err != nil {
 			return fmt.Errorf("state: %w", err)
 		}
-		report := ""
-		if rounds == 0 {
-			report = reports[bot.house]
-		}
+		report := reports[bot.house]
 		summary, err := bot.PlayOrders(ctx, state, report)
 		if errors.Is(err, errProviderUnavailable) {
 			l.logf("[%s] %v", bot.cfg.Name, err)

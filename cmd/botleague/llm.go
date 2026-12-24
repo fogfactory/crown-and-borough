@@ -28,12 +28,15 @@ type Usage struct {
 	Calls      int `json:"calls"`
 	PromptToks int `json:"promptTokens"`
 	OutputToks int `json:"completionTokens"`
+	// Tools traces the codex functions a call used, for the call log.
+	Tools []string `json:"-"`
 }
 
 func (u *Usage) add(other Usage) {
 	u.Calls += other.Calls
 	u.PromptToks += other.PromptToks
 	u.OutputToks += other.OutputToks
+	u.Tools = append(u.Tools, other.Tools...)
 }
 
 // LLM completes a conversation. Implementations are safe for concurrent use.
@@ -171,6 +174,7 @@ func (c *openAIClient) completeWithTools(ctx context.Context, messages []Message
 		conversation = append(conversation, wireMessage{Role: "assistant", Content: content, ToolCalls: reply.ToolCalls})
 		for _, call := range reply.ToolCalls {
 			result := c.tools.Run(ctx, call.Function.Name, call.Function.Arguments)
+			total.Tools = append(total.Tools, fmt.Sprintf("%s(%s) -> %s", call.Function.Name, snippet([]byte(call.Function.Arguments), 200), snippet([]byte(result), 300)))
 			conversation = append(conversation, wireMessage{Role: "tool", Content: &result, ToolCallID: call.ID})
 		}
 	}

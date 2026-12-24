@@ -213,3 +213,46 @@ func TestReasoningControlInRequestBody(t *testing.T) {
 		}
 	}
 }
+
+func TestHandReminderWarnsOnAFullHand(t *testing.T) {
+	state := StateView{Raw: map[string]any{
+		"handLimit":   float64(3),
+		"specialHand": []any{"revolt", "abundant_harvest"},
+		"nobleHand":   []any{map[string]any{"code": "BAS"}},
+	}}
+	text := handReminder(state)
+	if !strings.Contains(text, "3/3") || !strings.Contains(text, "FULL") || !strings.Contains(text, "BAS") {
+		t.Errorf("full hand reminder = %q", text)
+	}
+	state.Raw["nobleHand"] = []any{}
+	if text := handReminder(state); strings.Contains(text, "FULL") || !strings.Contains(text, "2/3") {
+		t.Errorf("room left reminder = %q", text)
+	}
+	if text := handReminder(StateView{Raw: map[string]any{"handLimit": float64(3)}}); text != "" {
+		t.Errorf("empty hand reminder = %q", text)
+	}
+}
+
+func TestPreviewIssuesNameTheFlaggedLines(t *testing.T) {
+	var preview OrdersPreview
+	raw := `{"errors":[],"warnings":[{"noble":"MAI","line":1,"code":"no_target","message":"nothing there","level":"warning"}],
+	"special":[{"line":1,"status":"applied"},{"line":2,"status":"rejected","reason":"hand_full"}],
+	"winter":[{"line":2,"status":"invalid","message":"no castle"}]}`
+	if err := json.Unmarshal([]byte(raw), &preview); err != nil {
+		t.Fatal(err)
+	}
+	orders := Orders{
+		Special: []DeckOrder{{Text: "P BT FAL"}, {Text: "T N"}},
+		Winter:  []WinterOrder{{Lines: "C M GLE\nT F MAI TBL MCP VGV"}},
+	}
+	issues := preview.Issues(orders)
+	joined := strings.Join(issues, "\n")
+	for _, want := range []string{"noble MAI line 1", `card line 2 "T N" is rejected: hand_full`, `winter line 2 "T F MAI TBL MCP VGV" is invalid: no castle`} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("issues lack %q:\n%s", want, joined)
+		}
+	}
+	if len(issues) != 3 {
+		t.Errorf("got %d issues, want 3 (the applied line is not one):\n%s", len(issues), joined)
+	}
+}

@@ -30,7 +30,7 @@ You can call functions to read the player rules while you decide, instead of gue
 - search(query): finds concepts and slides, each with the rule ids it cites;
 - get_rule(rule_id): the exact text of a rule, from a cited id such as rules-support-cut;
 - get_deck(id), get_concept(name), get_journey(id): decks, definitions and learning paths.
-A rejected order line cancels your whole turn: check the syntax with get_rule before you send an unusual order. Calls are cheap but your answer is still one JSON decision.`
+The first page you were given only covers a first turn: before your first winter, read the decks build, found-fief and winter-sheet (castles, fiefs, mills, troops), and before playing or discarding a card read the deck cards. A rejected order line cancels your whole turn: check the syntax with get_rule before you send an unusual order. Calls are cheap but your answer is still one JSON decision.`
 
 // codexRunner executes the codex functions against the game server.
 type codexRunner struct {
