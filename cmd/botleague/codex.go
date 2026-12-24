@@ -46,6 +46,10 @@ func newCodexRunner(base string) *codexRunner {
 // specs describes the functions in the chat-completions "tools" format.
 func (r *codexRunner) specs() []map[string]any {
 	function := func(name, description string, properties map[string]any, required ...string) map[string]any {
+		// "required" is always a list: some providers reject null.
+		if required == nil {
+			required = []string{}
+		}
 		return map[string]any{"type": "function", "function": map[string]any{
 			"name": name, "description": description,
 			"parameters": map[string]any{"type": "object", "properties": properties, "required": required},

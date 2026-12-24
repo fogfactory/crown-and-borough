@@ -166,3 +166,36 @@ func TestConfigAcceptsTheCodexRulesMode(t *testing.T) {
 		}
 	}
 }
+
+// Providers validate the function schemas: "required" must be a list, even
+// for a function without mandatory parameter, and never null.
+func TestCodexToolSpecsAreValidSchemas(t *testing.T) {
+	raw, err := json.Marshal(newCodexRunner("http://x").specs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), `"required":null`) {
+		t.Errorf("a tool declares a null required list: %s", raw)
+	}
+	var specs []struct {
+		Function struct {
+			Name       string `json:"name"`
+			Parameters struct {
+				Type       string         `json:"type"`
+				Properties map[string]any `json:"properties"`
+				Required   []string       `json:"required"`
+			} `json:"parameters"`
+		} `json:"function"`
+	}
+	if err := json.Unmarshal(raw, &specs); err != nil {
+		t.Fatal(err)
+	}
+	if len(specs) != 5 {
+		t.Fatalf("%d tools, want 5", len(specs))
+	}
+	for _, spec := range specs {
+		if spec.Function.Parameters.Type != "object" || spec.Function.Parameters.Required == nil {
+			t.Errorf("tool %s: parameters = %+v", spec.Function.Name, spec.Function.Parameters)
+		}
+	}
+}
