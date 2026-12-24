@@ -64,6 +64,7 @@ func newLLM(provider ProviderConfig, player PlayerConfig, limiter chan struct{})
 			model:       player.Model,
 			temperature: player.Temperature,
 			maxTokens:   player.MaxTokens,
+			reasoning:   player.Reasoning,
 			http:        &http.Client{Timeout: 6 * time.Minute},
 			limiter:     limiter,
 		}, nil
@@ -79,6 +80,7 @@ type openAIClient struct {
 	headers     map[string]string
 	model       string
 	temperature *float64
+	reasoning   string
 	maxTokens   int
 	http        *http.Client
 	limiter     chan struct{}
@@ -122,6 +124,13 @@ func (c *openAIClient) body(messages any) map[string]any {
 	}
 	if c.maxTokens > 0 {
 		body["max_tokens"] = c.maxTokens
+	}
+	switch c.reasoning {
+	case "":
+	case "off":
+		body["reasoning"] = map[string]any{"enabled": false}
+	default:
+		body["reasoning"] = map[string]any{"effort": c.reasoning}
 	}
 	return body
 }

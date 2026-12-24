@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -196,6 +197,19 @@ func TestCodexToolSpecsAreValidSchemas(t *testing.T) {
 	for _, spec := range specs {
 		if spec.Function.Parameters.Type != "object" || spec.Function.Parameters.Required == nil {
 			t.Errorf("tool %s: parameters = %+v", spec.Function.Name, spec.Function.Parameters)
+		}
+	}
+}
+
+func TestReasoningControlInRequestBody(t *testing.T) {
+	for reasoning, want := range map[string]any{
+		"":    nil,
+		"off": map[string]any{"enabled": false},
+		"low": map[string]any{"effort": "low"},
+	} {
+		body := (&openAIClient{model: "m", reasoning: reasoning}).body(nil)
+		if !reflect.DeepEqual(body["reasoning"], want) {
+			t.Errorf("reasoning %q: body has %v, want %v", reasoning, body["reasoning"], want)
 		}
 	}
 }

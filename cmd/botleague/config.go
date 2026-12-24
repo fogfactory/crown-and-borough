@@ -104,6 +104,10 @@ type PlayerConfig struct {
 	// Temperature and MaxTokens tune the model calls.
 	Temperature *float64 `yaml:"temperature"`
 	MaxTokens   int      `yaml:"max_tokens"`
+	// Reasoning sets the OpenRouter reasoning control of the calls: "off" turns
+	// the model's thinking off (much faster and cheaper for reasoning models),
+	// "low", "medium" or "high" set its effort. Empty keeps the model default.
+	Reasoning string `yaml:"reasoning"`
 }
 
 var slugPattern = regexp.MustCompile(`[^a-z0-9]+`)
