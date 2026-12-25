@@ -1,5 +1,54 @@
 # Changelog
 
+## [2.4.0](https://github.com/fogfactory/crown-and-borough/compare/v2.3.0...v2.4.0) (2026-12-25)
+
+
+### Features
+
+* **botleague:** add a per-player reasoning control ([7e236c5](https://github.com/fogfactory/crown-and-borough/commit/7e236c5a1ebab9db01db9af467e825be0f7faae1))
+* **botleague:** give the bots engine feedback on their orders ([0fb901c](https://github.com/fogfactory/crown-and-borough/commit/0fb901cab2ef9866784dd940acb60d76112799a1))
+* **botleague:** let the bots read the codex ([4879e44](https://github.com/fogfactory/crown-and-borough/commit/4879e44b3ff2a205119cc14ceb611261c02bd0a7))
+* **codex:** add a why to the slides and align decks with the rules ([22a7556](https://github.com/fogfactory/crown-and-borough/commit/22a755626e0327d57040fa3d23e58aab36b34c2e))
+* **codex:** add the Learn page to the web client ([5ca067c](https://github.com/fogfactory/crown-and-borough/commit/5ca067c25e8d05a1373cf64b48a9e284eaedc515))
+* **codex:** add the learning codex loader, rule anchors and a pilot deck ([3b030f0](https://github.com/fogfactory/crown-and-borough/commit/3b030f03cf0d0d330eb58c56eff780a03c313b38))
+* **codex:** cited rules open their canonical passage; decks take the whole phone screen ([38dfc22](https://github.com/fogfactory/crown-and-borough/commit/38dfc22517d3cd6a9bebcf3c37f34dd5c074366b))
+* **codex:** learning codex loader, rule anchors and pilot deck ([5a69ef5](https://github.com/fogfactory/crown-and-borough/commit/5a69ef561c80cdbac70c8045adb2e2720dabfc68))
+* **codex:** lighter illustrations, one diagram style for combat and support ([1251b79](https://github.com/fogfactory/crown-and-borough/commit/1251b79e44c052e31e89584112e6e86247de771d))
+* **codex:** phone-sized slides with illustrations, full territory names ([b25f287](https://github.com/fogfactory/crown-and-borough/commit/b25f287261c2b8c6313aebdd72a522117242d763))
+* **codex:** profile tracks (Diplomacy, Fief, beginner, veteran) with bridge decks ([106fa29](https://github.com/fogfactory/crown-and-borough/commit/106fa2969b765792717deccbb8afa93640bd1c13))
+* **codex:** serve journeys, decks, concepts and search over /api/codex ([fa3d8a5](https://github.com/fogfactory/crown-and-borough/commit/fa3d8a56230ae06f281b3c29cfce64bf0586ca76))
+* **codex:** serve the codex over MCP at /mcp ([738a2f6](https://github.com/fogfactory/crown-and-borough/commit/738a2f6b1a93fe2f7c5082e0f27e4e5e89a3e7d4))
+* **codex:** set the profiles apart from the decks on the Learn page ([2df3274](https://github.com/fogfactory/crown-and-borough/commit/2df3274305e8475efde0b5140e672329635040ec))
+* **codex:** split the beginner profile in two stages ([67062ec](https://github.com/fogfactory/crown-and-borough/commit/67062ec573972514d5e3532f4cdf1cbaf7908604))
+
+
+### Bug Fixes
+
+* **botleague:** send an empty required list in codex tool schemas ([940975a](https://github.com/fogfactory/crown-and-borough/commit/940975a01cc1c5b7eb4199ce2172c8870645f653))
+* **codex:** clearer Diplomacy bridge, troop cap mentioned, icons in cited rules ([5babd76](https://github.com/fogfactory/crown-and-borough/commit/5babd76060a8e38b9c5cc6cc9e295895de0102a3))
+* **codex:** give the exact-name bonus only to the concept that is named ([8cac71c](https://github.com/fogfactory/crown-and-borough/commit/8cac71cf196da7f8138e9fef75bec92caa982699))
+
+
+### Documentation
+
+* **codex:** add borders, sacrifice, strongholds, transfers and tips decks ([c785499](https://github.com/fogfactory/crown-and-borough/commit/c7854990465cb2933d8ba25856fe9c4f7f337b47))
+* **codex:** add the bridge deck for Fief players ([138bff5](https://github.com/fogfactory/crown-and-borough/commit/138bff58fb356814c66c6709275458a096fe5e54))
+* **codex:** add the edge cases of houses and cards ([99e7732](https://github.com/fogfactory/crown-and-borough/commit/99e773222e31f117e3059141478797ff73a4e8c1))
+* **codex:** add the first journey, Your first turn, in French and English ([763c3df](https://github.com/fogfactory/crown-and-borough/commit/763c3dfd46f64c7ab1a647135e3d8fa9ca2883fc))
+* **codex:** add the journey Crown, Church and chance ([08f4b24](https://github.com/fogfactory/crown-and-borough/commit/08f4b24ebba706ee0c430f8fe33fc98bae34f86e))
+* **codex:** add the journey Feeding your armies ([6e5e857](https://github.com/fogfactory/crown-and-borough/commit/6e5e8576c1a5c0f7aedfb463438490ada2c4cdfe))
+* **codex:** add the journey Nobles, marriages and alliances ([51a9072](https://github.com/fogfactory/crown-and-borough/commit/51a907245bdcf69e93f8bf4257caf0c06affd670))
+* **codex:** add the journey Winter: building ([40efc27](https://github.com/fogfactory/crown-and-borough/commit/40efc277cc912df40a85fda8fb6366bfe996fcc2))
+* **codex:** add the player questions use case to the MCP goal ([ac0b07e](https://github.com/fogfactory/crown-and-borough/commit/ac0b07e8a635e01c6f5251ea475a293d93ebb33e))
+* **codex:** add the retreats deck and the veteran's edge cases ([8554fa5](https://github.com/fogfactory/crown-and-borough/commit/8554fa5c52f26d69fef646dee47730532882df24))
+* **codex:** apply the editorial review ([a9df9d1](https://github.com/fogfactory/crown-and-borough/commit/a9df9d1ab0f112bf2e6631ac3642ac91848102ba))
+* **codex:** editorial fixes, reading the report moves to the first beginner stage ([8df6f50](https://github.com/fogfactory/crown-and-borough/commit/8df6f50f60f60528d1c44fd0ee9c1e36c56f78cf))
+* **codex:** note the two-stage beginner profile for when every deck is written ([a6e1ebb](https://github.com/fogfactory/crown-and-borough/commit/a6e1ebb92765b5544035d817a1cf33f0edd885cb))
+* **codex:** proofreading pass and spec brought up to date ([8d6ae10](https://github.com/fogfactory/crown-and-borough/commit/8d6ae109538d79216fb638f60a508b8a2cf27156))
+* **codex:** state the goal of the MCP server ([99e4795](https://github.com/fogfactory/crown-and-borough/commit/99e47956eace574d111dae8162e9717a136fc1c4))
+* **codex:** teach the maneuver with the movement, keep its combat effects with the combat ([410f252](https://github.com/fogfactory/crown-and-borough/commit/410f2520b310c4c636b3ea6c420cf2a803b258cd))
+* **codex:** tighten the hidden dignities table and note D'Éon's reach ([8a981a6](https://github.com/fogfactory/crown-and-borough/commit/8a981a6774871eef17d6a8474d3377553c78c198))
+
 ## [2.3.0](https://github.com/fogfactory/crown-and-borough/compare/v2.2.0...v2.3.0) (2026-12-23)
 
 
