@@ -281,7 +281,7 @@ func (ctx *resolutionContext) gridCoverage(grid supplyGrid, ownerID models.Playe
 	})
 }
 
-// transferRoute is a shortest path over the whole support graph, armies ignored:
+// transferRoute is routeRanked over the whole support graph, armies ignored:
 // an action-turn transfer picks its path before any army moves, and the armies
 // found on it at resolution intercept the stock instead of blocking it.
 //
