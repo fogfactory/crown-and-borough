@@ -367,6 +367,8 @@ export interface Noble {
   location: string
   status: NobleStatus
   sex?: 'male' | 'female'
+  /** Turn the noble was recruited; sent to its owner only (0 or absent for a founder). */
+  placedTurn?: number
   /** Code of the spouse while the marriage is active (both spouses alive). */
   spouse?: string
   /** Permanent public distinctions the noble carries. */

@@ -306,6 +306,8 @@ type NobleView struct {
 	Location  models.TerritoryID `json:"location"`
 	Status    models.NobleStatus `json:"status"`
 	Sex       models.Sex         `json:"sex"`
+	// PlacedTurn is the turn the noble was recruited; owner only.
+	PlacedTurn int `json:"placedTurn,omitempty"`
 	// Spouse is the code of the noble this one is married to, set only while
 	// the marriage is active (both spouses alive).
 	Spouse *models.NobleCode `json:"spouse,omitempty"`
@@ -745,6 +747,11 @@ func projectStateWithForecast(state *models.GameState, viewer *models.PlayerID, 
 				continue
 			}
 			nobleView.Dignities = append(nobleView.Dignities, dignity)
+		}
+		if revealHidden {
+			// A claim needs an heir placed while the target was married to one of
+			// the player's nobles: the owner reads it to offer the right heirs.
+			nobleView.PlacedTurn = noble.PlacedTurn
 		}
 		if noble.SecretCode != "" && (revealHidden || noble.EonUnmasked) {
 			nobleView.Secret = &SecretIdentityView{Code: models.NobleCode(noble.SecretCode), Name: noble.SecretName, Sex: noble.SecretSex}

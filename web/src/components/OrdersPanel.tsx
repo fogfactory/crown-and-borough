@@ -204,6 +204,41 @@ function claimTargets(state: StateData, player: PlayerId): Noble[] {
   return [...targets.values()]
 }
 
+/**
+ * The heirs that can claim `target`: the player's nobles that are not bastards,
+ * hold no claim yet and were placed while the target was married to one of the
+ * player's nobles. Without a target, the heirs eligible for some target.
+ */
+function claimHeirs(state: StateData, player: PlayerId, target?: string): Noble[] {
+  const byCode = new Map(state.nobles.map((noble) => [noble.code, noble]))
+  const claiming = new Set(
+    (state.claims ?? []).filter((claim) => !claim.ended).map((claim) => claim.heir),
+  )
+  const covers = (heir: Noble, targetCode: string) =>
+    (state.marriages ?? []).some((marriage) => {
+      const spouseCode =
+        marriage.nobleA === targetCode
+          ? marriage.nobleB
+          : marriage.nobleB === targetCode
+            ? marriage.nobleA
+            : undefined
+      return (
+        spouseCode !== undefined &&
+        byCode.get(spouseCode)?.owner === player &&
+        marriage.turn <= (heir.placedTurn ?? 0)
+      )
+    })
+  return state.nobles.filter(
+    (noble) =>
+      noble.owner === player &&
+      !(noble.dignities ?? []).includes('bastard') &&
+      !claiming.has(noble.code) &&
+      (target
+        ? covers(noble, target)
+        : claimTargets(state, player).some((other) => covers(noble, other.code))),
+  )
+}
+
 export { appendDraftLine }
 
 function chainPlaceholder(): string {
@@ -667,8 +702,7 @@ function NobleCardActions({
   const houseName = (id: string) => playerDisplayName(id, [state.players], id)
   const nobleOptions = [...state.nobles]
     .filter((noble) => {
-      if (isClaim)
-        return noble.owner === player && !(noble.dignities ?? []).includes('bastard')
+      if (isClaim) return false
       const dignity = card.dignity ?? 'bastard'
       if (dignity === 'cardinal')
         return canReceiveCardinalCard(state, noble, player, winterDraft)
@@ -684,11 +718,20 @@ function NobleCardActions({
       value: noble.code,
       label: `${noble.name} (${noble.code})${noble.owner === player ? '' : ` · ${houseName(noble.owner)}`}`,
     }))
+  // A claim is written target first: the heirs offered are those placed while
+  // the chosen target was married to one of the player's nobles.
+  const heirsFor = (target?: string) =>
+    claimHeirs(state, player, target).map((noble) => ({
+      value: noble.code,
+      label: `${noble.name} (${noble.code})`,
+    }))
   const claimOptions = isClaim
-    ? claimTargets(state, player).map((noble) => ({
-        value: noble.code,
-        label: `${noble.name} (${noble.code})`,
-      }))
+    ? claimTargets(state, player)
+        .filter((noble) => claimHeirs(state, player, noble.code).length > 0)
+        .map((noble) => ({
+          value: noble.code,
+          label: `${noble.name} (${noble.code})`,
+        }))
     : []
   const territoryOptions = state.territories
     .filter(
@@ -720,8 +763,12 @@ function NobleCardActions({
     state.nobles.find((noble) => noble.code === code)?.name ?? code
   const fields = isClaim
     ? [
-        { key: 'heir', label: t('orders.field.heir'), options: nobleOptions },
         { key: 'target', label: t('orders.field.claimed'), options: claimOptions },
+        {
+          key: 'heir',
+          label: t('orders.field.heir'),
+          options: (values: Record<string, string>) => heirsFor(values.target),
+        },
       ]
     : isDignity
       ? [
