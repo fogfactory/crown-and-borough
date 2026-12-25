@@ -192,9 +192,10 @@ func PlanChainManeuvers(game *models.GameState, army models.Army, orders []model
 	var legs [][]ManeuverLeg
 	var here []models.NobleCode
 	size := army.Size
-	for index := max(current, 0); index < len(orders); index++ {
+	first := max(current, 0)
+	for index := first; index < len(orders); index++ {
 		order := orders[index]
-		if index == max(current, 0) {
+		if index == first {
 			here = noblesCodesAt(game.Nobles, army.TerritoryID)
 		}
 		if order.Type != models.OrderTypeManeuver {

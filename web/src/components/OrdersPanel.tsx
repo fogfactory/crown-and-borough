@@ -63,7 +63,7 @@ import {
   handOverflow,
   parseGiftLine,
 } from '@/lib/gift'
-import { playerDisplayName } from '@/lib/player-label'
+import { houseNameOf } from '@/lib/player-label'
 import { useLanguage } from '@/i18n/LanguageContext'
 import type { MessageKey, Translate } from '@/i18n/messages'
 import { DEFAULT_HAND_LIMIT } from '@/types'
@@ -205,39 +205,40 @@ function claimTargets(state: StateData, player: PlayerId): Noble[] {
 }
 
 /**
- * The heirs that can claim `target`: the player's nobles that are not bastards,
- * hold no claim yet and were placed while the target was married to one of the
- * player's nobles. Without a target, the heirs eligible for some target.
+ * The heirs that can claim each target: the player's nobles that are not
+ * bastards, hold no claim yet and were placed while the target was married to
+ * one of the player's nobles. The targets are those of `claimTargets`.
  */
-function claimHeirs(state: StateData, player: PlayerId, target?: string): Noble[] {
+function claimHeirsByTarget(state: StateData, player: PlayerId): Map<string, Noble[]> {
   const byCode = new Map(state.nobles.map((noble) => [noble.code, noble]))
   const claiming = new Set(
     (state.claims ?? []).filter((claim) => !claim.ended).map((claim) => claim.heir),
   )
-  const covers = (heir: Noble, targetCode: string) =>
-    (state.marriages ?? []).some((marriage) => {
-      const spouseCode =
-        marriage.nobleA === targetCode
-          ? marriage.nobleB
-          : marriage.nobleB === targetCode
-            ? marriage.nobleA
-            : undefined
-      return (
-        spouseCode !== undefined &&
-        byCode.get(spouseCode)?.owner === player &&
-        marriage.turn <= (heir.placedTurn ?? 0)
-      )
-    })
-  const targets = target
-    ? [target]
-    : claimTargets(state, player).map((other) => other.code)
-  return state.nobles.filter(
+  const candidates = state.nobles.filter(
     (noble) =>
       noble.owner === player &&
       !(noble.dignities ?? []).includes('bastard') &&
-      !claiming.has(noble.code) &&
-      targets.some((code) => covers(noble, code)),
+      !claiming.has(noble.code),
   )
+  const heirs = new Map<string, Noble[]>()
+  for (const target of claimTargets(state, player)) {
+    const marriages = (state.marriages ?? []).filter((marriage) => {
+      const spouse =
+        marriage.nobleA === target.code
+          ? marriage.nobleB
+          : marriage.nobleB === target.code
+            ? marriage.nobleA
+            : undefined
+      return spouse !== undefined && byCode.get(spouse)?.owner === player
+    })
+    heirs.set(
+      target.code,
+      candidates.filter((heir) =>
+        marriages.some((marriage) => marriage.turn <= (heir.placedTurn ?? 0)),
+      ),
+    )
+  }
+  return heirs
 }
 
 export { appendDraftLine }
@@ -551,9 +552,7 @@ function draftFreedNobleSlots(
   specialCount: number,
 ): number {
   // A gift leaves the hand after the draws of the turn: it frees no place for them.
-  const draft = draftLines(rawDraft)
-    .filter((line) => !parseGiftLine(line))
-    .join('\n')
+  const lines = draftLines(rawDraft).filter((line) => !parseGiftLine(line))
   const claimCards = hand.filter((card) => card.kind === 'claim').length
   const copies = new Map<string, number>()
   for (const card of hand) {
@@ -561,26 +560,30 @@ function draftFreedNobleSlots(
   }
   let others = 0
   for (const [code, count] of copies) {
-    others += Math.min(draftMentionCount(draft, code), count)
+    others += Math.min(linesMentionCount(lines, code), count)
   }
   const handCodes = new Set(hand.map((card) => card.code))
   // Discards of cards that are not noble cards (special cards) free a place too.
-  const otherDiscards = draftLines(draft).filter((line) => {
+  const otherDiscards = lines.filter((line) => {
     const match = /^D\s+C\s+([A-Z]{2,3})$/.exec(line)
     return match !== null && !handCodes.has(match[1])
   }).length
   // A special card played (`P BO …`) leaves the hand before the draw as well;
   // an appeasement (`P AG`, `P AP`) plays no card.
   const plays = Math.min(
-    draftLines(draft).filter((line) => /^P\s+(?!(AG|AP|FQ|PQ)\b)/i.test(line)).length,
+    lines.filter((line) => /^P\s+(?!(AG|AP|FQ|PQ)\b)/i.test(line)).length,
     specialCount,
   )
-  return others + otherDiscards + plays + Math.min(draftClaimCount(draft), claimCards)
+  return others + otherDiscards + plays + Math.min(claimLineCount(lines), claimCards)
 }
 
 /** Counts the `C N HHH CCC` lines of the draft: each consumes a claim card. */
 function draftClaimCount(draft: string): number {
-  return draftLines(draft).filter((line) => /^C\s+N\s+/.test(line)).length
+  return claimLineCount(draftLines(draft))
+}
+
+function claimLineCount(lines: string[]): number {
+  return lines.filter((line) => /^C\s+N\s+/.test(line)).length
 }
 
 /**
@@ -588,8 +591,12 @@ function draftClaimCount(draft: string): number {
  * hand can share a code (two bastards): each line spends one copy.
  */
 function draftMentionCount(draft: string, code: string): number {
+  return linesMentionCount(draftLines(draft), code)
+}
+
+function linesMentionCount(lines: string[], code: string): number {
   const upper = code.toUpperCase()
-  return draftLines(draft).filter((line) => {
+  return lines.filter((line) => {
     const fields = line.split(/\s+/)
     return (
       (fields[0] === 'R' &&
@@ -600,10 +607,6 @@ function draftMentionCount(draft: string, code: string): number {
       parseGiftLine(line)?.code === upper
     )
   }).length
-}
-
-function draftMentionsCard(draft: string, code: string): boolean {
-  return draftMentionCount(draft, code) > 0
 }
 
 /** The houses a card can be given to, as options of the Give control. */
@@ -638,7 +641,7 @@ function GiftLauncher({
 }) {
   const { t } = useLanguage()
   const blocker = giftBlocker(state, player, giftCount)
-  const houseName = (id: string) => playerDisplayName(id, [state.players], id)
+  const houseName = (id: string) => houseNameOf(state.players, id)
   return (
     <>
       <OrderLauncher
@@ -710,7 +713,7 @@ function NobleCardActions({
   const needsRegion = card.dignity === 'abbess'
   // A visible dignity can be played on any eligible noble, an opponent's
   // included (own nobles first); a claim needs one of the player's own nobles as heir.
-  const houseName = (id: string) => playerDisplayName(id, [state.players], id)
+  const houseName = (id: string) => houseNameOf(state.players, id)
   const nobleOptions = [...state.nobles]
     .filter((noble) => {
       if (isClaim) return false
@@ -731,14 +734,15 @@ function NobleCardActions({
     }))
   // A claim is written target first: the heirs offered are those placed while
   // the chosen target was married to one of the player's nobles.
+  const heirsByTarget = isClaim ? claimHeirsByTarget(state, player) : null
   const heirsFor = (target?: string) =>
-    claimHeirs(state, player, target).map((noble) => ({
+    (heirsByTarget?.get(target ?? '') ?? []).map((noble) => ({
       value: noble.code,
       label: `${noble.name} (${noble.code})`,
     }))
   const claimOptions = isClaim
     ? claimTargets(state, player)
-        .filter((noble) => claimHeirs(state, player, noble.code).length > 0)
+        .filter((noble) => (heirsByTarget?.get(noble.code)?.length ?? 0) > 0)
         .map((noble) => ({
           value: noble.code,
           label: `${noble.name} (${noble.code})`,
@@ -858,7 +862,7 @@ function NobleCardActions({
         <OrderLauncher
           label={t('hand.playWithEon')}
           title={t('hand.playWithEonTitle', { name: card.name ?? card.code })}
-          disabled={used || draftMentionsCard(winterDraft, eonCard.code)}
+          disabled={used || draftMentionCount(winterDraft, eonCard.code) > 0}
           fields={fields}
           buildOrder={(values) => buildOrder(values, true)}
           onConfirm={(line) => onWinterChange(appendDraftLine(winterDraft, line))}
@@ -1064,7 +1068,7 @@ function HandSection({
     () =>
       giftTargets(state.players, player).map((house) => ({
         value: house.id,
-        label: `${house.id} · ${playerDisplayName(house.id, [state.players], house.id)}`,
+        label: `${house.id} · ${houseNameOf(state.players, house.id)}`,
       })),
     [state.players, player],
   )
@@ -1089,6 +1093,7 @@ function HandSection({
     [state.nobleDeckCards, t],
   )
 
+  const seenCopies = new Map<string, number>()
   const cards: FanCard[] = [
     ...specialKinds.map((kind): FanCard => {
       const copies = specialHand.filter((card) => card === kind).length
@@ -1118,27 +1123,29 @@ function HandSection({
         ),
       }
     }),
-    ...hand.map((card, index): FanCard => ({
-      key: `noble:${card.id}`,
-      ...nobleCardFace(card, t),
+    ...hand.map((card): FanCard => {
       // Copies of a same code are discarded in hand order.
-      discarded:
-        draftDiscardCount(lines, card.code) >
-        hand.slice(0, index).filter((other) => other.code === card.code).length,
-      actions: (
-        <NobleCardActions
-          card={card}
-          player={player}
-          state={state}
-          regions={regions}
-          winterDraft={cardDraft}
-          onWinterChange={onCardDraftChange}
-          giftCount={giftCount}
-          giftHouses={giftHouses}
-          cardsOnly={cardsOnly}
-        />
-      ),
-    })),
+      const rank = seenCopies.get(card.code) ?? 0
+      seenCopies.set(card.code, rank + 1)
+      return {
+        key: `noble:${card.id}`,
+        ...nobleCardFace(card, t),
+        discarded: draftDiscardCount(lines, card.code) > rank,
+        actions: (
+          <NobleCardActions
+            card={card}
+            player={player}
+            state={state}
+            regions={regions}
+            winterDraft={cardDraft}
+            onWinterChange={onCardDraftChange}
+            giftCount={giftCount}
+            giftHouses={giftHouses}
+            cardsOnly={cardsOnly}
+          />
+        ),
+      }
+    }),
   ]
 
   return (

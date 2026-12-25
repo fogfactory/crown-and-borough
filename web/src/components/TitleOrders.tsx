@@ -10,7 +10,7 @@ import { neighborsOf, reachOfOrder } from '@/lib/borders'
 import { religiousTitlesByHolder } from '@/lib/lineage'
 import { nobleAttributesByCode } from '@/lib/noble-attributes'
 import { NEUTRAL_ARMY_COLOR } from '@/lib/map-palette'
-import { playerDisplayName } from '@/lib/player-label'
+import { houseNameOf } from '@/lib/player-label'
 import {
   CALAMITY_KINDS,
   formatCardLabel,
@@ -84,15 +84,15 @@ function shortOrderLabel(label: string): string {
 }
 
 /** The house of a noble as its display name, never the bare « P2 ». */
-function houseNameOf(state: StateData, owner: PlayerId): string {
-  return playerDisplayName(owner, [state.players], owner)
+function houseOf(state: StateData, owner: PlayerId): string {
+  return houseNameOf(state.players, owner)
 }
 
 /** A noble option: « Name (CODE) · House », the house under its display name. */
 function nobleOptionIn(state: StateData) {
   return (noble: Noble): OrderFieldOption => ({
     value: noble.code,
-    label: `${noble.name} (${noble.code}) · ${houseNameOf(state, noble.owner)}`,
+    label: `${noble.name} (${noble.code}) · ${houseOf(state, noble.owner)}`,
   })
 }
 
@@ -453,7 +453,7 @@ export function TitleOrdersSection({
               .concat(
                 (state.deceased ?? []).map((noble) => ({
                   value: noble.code,
-                  label: `✝ ${noble.name} (${noble.code}) · ${houseNameOf(state, noble.owner)} — ${aids.inquiryCosts[noble.code] ?? 0} R`,
+                  label: `✝ ${noble.name} (${noble.code}) · ${houseOf(state, noble.owner)} — ${aids.inquiryCosts[noble.code] ?? 0} R`,
                 })),
               ),
           },
@@ -841,7 +841,7 @@ export function TitleOrdersSection({
     const fiefOptions = (fiefs: typeof allFiefs): OrderFieldOption[] =>
       fiefs.map((fief) => ({
         value: fief.capital,
-        label: `${fiefOptionLabel(fief, territoryName, t)} · ${houseNameOf(state, fief.owner)}`,
+        label: `${fiefOptionLabel(fief, territoryName, t)} · ${houseOf(state, fief.owner)}`,
       }))
     const usedInDraft = (prefix: string) =>
       lines.filter((line) => line.startsWith(prefix)).length >= royal.ordersPerWinter

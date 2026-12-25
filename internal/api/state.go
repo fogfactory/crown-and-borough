@@ -1034,17 +1034,19 @@ func headSuccessor(state *models.GameState, balance assetgen.Balance, player mod
 // public, naming nobles by their public code.
 func projectReligion(state *models.GameState, codes map[models.NobleID]models.NobleCode) ([]BishopricView, []models.NobleCode, *models.NobleCode, []ExcommunicationView) {
 	bishoprics := make([]BishopricView, 0, len(state.Regions))
+	abbesses := make(map[models.TerritoryID][]models.NobleCode)
+	for _, noble := range state.Nobles {
+		if noble.Has(models.DignityAbbess) && noble.AbbeyRegion != "" {
+			abbesses[noble.AbbeyRegion] = append(abbesses[noble.AbbeyRegion], models.NobleCode(noble.Code))
+		}
+	}
 	for _, region := range state.Regions {
 		bishopric := BishopricView{Region: region.ID, Name: region.Name, Territories: append([]models.TerritoryID(nil), region.Territories...)}
 		if bishop, exists := state.BishopOf(region.ID); exists {
 			code := codes[bishop]
 			bishopric.Bishop = &code
 		}
-		for _, noble := range state.Nobles {
-			if noble.Has(models.DignityAbbess) && noble.AbbeyRegion != "" && noble.AbbeyRegion == region.Seed {
-				bishopric.Abbesses = append(bishopric.Abbesses, models.NobleCode(noble.Code))
-			}
-		}
+		bishopric.Abbesses = abbesses[region.Seed]
 		bishoprics = append(bishoprics, bishopric)
 	}
 	cardinals := make([]models.NobleCode, 0, len(state.Cardinals))

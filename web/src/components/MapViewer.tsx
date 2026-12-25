@@ -578,9 +578,9 @@ export function MapViewer({
   // The point lakes (corner contacts) the selected territory touches, by neighbour.
   const neighborLakePoints = useMemo(() => {
     const points = new Map<string, Point>()
-    if (!neighborOrders) return points
+    if (!neighborOrders || !selectedId) return points
     for (const contact of map.cornerContacts ?? []) {
-      if (contact.kind !== 'lake' || !selectedId) continue
+      if (contact.kind !== 'lake') continue
       const [first, second] = contact.between
       if (first === selectedId) points.set(second, contact.point)
       else if (second === selectedId) points.set(first, contact.point)
