@@ -13,7 +13,7 @@ kind: slide
 id: claims
 title: Claims
 cites: [rules-claims]
-concepts: [claim]
+concepts: [claim, fief, influence-marriage, head-alliance]
 tracks: [fief, veteran]
 ---
 

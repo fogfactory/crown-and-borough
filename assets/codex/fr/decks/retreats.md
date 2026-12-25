@@ -50,7 +50,7 @@ kind: slide
 id: retreats-collide
 title: Retraites simultanées
 cites: [rules-retreat, rules-retreats]
-concepts: [retreat]
+concepts: [retreat, trigram]
 tracks: [diplomacy, veteran]
 check:
   question: "Deux armées délogées n'ont pour seule issue que la même case vide. Elles appartiennent à deux joueurs différents. Que se passe-t-il ?"

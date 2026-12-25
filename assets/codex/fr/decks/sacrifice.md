@@ -7,14 +7,14 @@ journey: support-and-standoffs
 position: 4
 minutes: 3
 prerequisites: [combat-support]
-concepts: [sacrifice]
+concepts: [sacrifice, strength]
 ---
 kind: slide
 id: bet-troops
 title: Parier des troupes
 why: "Un pari ne paie que s'il fait basculer une égalité ou une défaite de peu ; sinon vous perdez des troupes pour rien."
 cites: [rules-sacrifice]
-concepts: [sacrifice]
+concepts: [sacrifice, strength]
 tracks: [diplomacy, fief]
 ---
 
@@ -35,7 +35,7 @@ id: bet-loss
 title: Ce que coûte la mise
 why: "Une attaque ratée, égalité comprise, perd toutes les troupes pariées."
 cites: [rules-sacrifice]
-concepts: [sacrifice]
+concepts: [sacrifice, strength]
 tracks: [diplomacy, fief, veteran]
 check:
   question: "Ton attaque aurait gagné même sans la mise. Combien de troupes perds-tu ?"
@@ -58,7 +58,7 @@ kind: slide
 id: bet-example
 title: Un exemple chiffré
 cites: [rules-sacrifice]
-concepts: [sacrifice]
+concepts: [sacrifice, strength]
 tracks: [veteran]
 ---
 

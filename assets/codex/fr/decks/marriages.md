@@ -14,7 +14,7 @@ id: marry-two-orders
 title: Un mariage, deux ordres
 why: "Sans l'ordre réciproque du partenaire, le mariage est refusé : accordez-vous d'abord dans le chat."
 cites: [rules-marriages]
-concepts: [head-alliance]
+concepts: [head-alliance, bishop]
 tracks: [diplomacy]
 ---
 

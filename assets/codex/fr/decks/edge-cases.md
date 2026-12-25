@@ -26,7 +26,7 @@ kind: slide
 id: retreat-ties
 title: Départages des retraites
 cites: [rules-retreats]
-concepts: [retreat]
+concepts: [retreat, trigram]
 ---
 
 À égalité dans une catégorie, la case la **plus proche** d'un de tes châteaux ou
@@ -76,7 +76,7 @@ kind: slide
 id: claims-details
 title: Les prétentions en détail
 cites: [rules-claims-details]
-concepts: [claim]
+concepts: [claim, fief]
 ---
 
 - Un héritier ne porte **qu'une** prétention ; un **bâtard** ne peut pas être
