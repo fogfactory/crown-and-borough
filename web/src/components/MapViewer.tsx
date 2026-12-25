@@ -55,7 +55,6 @@ import type { EventMarks, MapFrame } from '@/lib/map-frame'
 import { EventArrows } from '@/components/MapEventArrows'
 import {
   boundsOf,
-  centroid,
   footprintBoundary,
   pointsToPath,
   territoryCenters,
@@ -99,7 +98,6 @@ import {
   MAP_BACKGROUND,
   MAP_INK,
   MAP_PAPER_FILL,
-  MAP_PARCHMENT,
   NEUTRAL_ARMY_COLOR,
   PLAYER_PALETTE,
   PLAYER_RED,
@@ -588,13 +586,7 @@ export function MapViewer({
     return points
   }, [map.cornerContacts, selectedId, neighborOrders])
   const supplyColor = playerColors.get(selectedSupply?.armyOwner ?? '') ?? PLAYER_RED
-  const supplyPathPoints = (selectedSupply?.path ?? []).flatMap((territoryID) => {
-    const territory = map.territories.find((candidate) => candidate.id === territoryID)
-    return territory ? [centroid(territory.points)] : []
-  })
   const passableBorderDots = `0.1 ${4.5 * annotationScale}`
-  const supplyPathDash = `${8 * annotationScale} ${5 * annotationScale}`
-  const supplyEndpointDash = `${3 * annotationScale} ${3 * annotationScale}`
 
   return (
     <TooltipProvider delayDuration={100}>
@@ -951,42 +943,6 @@ export function MapViewer({
                   territories={map.territories}
                   scale={annotationScale}
                 />
-              </g>
-            )}
-
-            {supplyPathPoints.length > 0 && (
-              <g aria-label={t('map.supplyLine')} pointerEvents="none">
-                <polyline
-                  points={supplyPathPoints.map(([x, y]) => `${x},${y}`).join(' ')}
-                  fill="none"
-                  stroke={supplyColor}
-                  strokeWidth="5"
-                  strokeDasharray={supplyPathDash}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-                <circle
-                  cx={supplyPathPoints[0][0]}
-                  cy={supplyPathPoints[0][1]}
-                  r={7 * annotationScale}
-                  fill={MAP_PARCHMENT}
-                  stroke={supplyColor}
-                  strokeWidth="3"
-                  vectorEffect="non-scaling-stroke"
-                />
-                {supplyPathPoints.length > 1 && (
-                  <circle
-                    cx={supplyPathPoints[supplyPathPoints.length - 1][0]}
-                    cy={supplyPathPoints[supplyPathPoints.length - 1][1]}
-                    r={13 * annotationScale}
-                    fill="none"
-                    stroke={supplyColor}
-                    strokeWidth="2"
-                    strokeDasharray={supplyEndpointDash}
-                    vectorEffect="non-scaling-stroke"
-                  />
-                )}
               </g>
             )}
 

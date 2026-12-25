@@ -1111,7 +1111,6 @@ describe('MapViewer territorial overlays', () => {
     clickTarget(svg, armyTerritory)
 
     const supplyZone = svg.querySelector('g[aria-label="Supply zone"]')
-    const supplyPath = svg.querySelector('g[aria-label="Supply line"]')
     expect(supplyZone).toBeInTheDocument()
     expect(supplyZone?.querySelectorAll('[data-supply-territory-id]')).toHaveLength(1)
     expect(supplyZone?.querySelectorAll('[data-supply-potential-id="BRU"]')).toHaveLength(
@@ -1126,9 +1125,9 @@ describe('MapViewer territorial overlays', () => {
       supplyZone?.querySelectorAll('[data-supply-footprint-edge]').length,
     ).toBeGreaterThan(0)
     expect(svg.querySelector('#supply-zone-hatch')).toBeNull()
-    expect(supplyPath).toBeInTheDocument()
-    expect(supplyPath?.querySelector('polyline')).toHaveAttribute('points', '75,25 25,25')
-    expect(supplyPath).toHaveAttribute('pointer-events', 'none')
+    // The supply layer says it all: no straight line from the army to its source.
+    expect(svg.querySelector('g[aria-label="Supply line"]')).toBeNull()
+    expect(svg.querySelector('polyline')).toBeNull()
   })
 
   it('renders the reachable zone when a source territory is selected', () => {
