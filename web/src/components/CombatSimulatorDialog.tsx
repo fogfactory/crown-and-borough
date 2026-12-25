@@ -509,9 +509,7 @@ export function CombatSimulatorDialog({
               {Object.entries(ATTACK_CARDS).map(([card, { label }]) => {
                 const played = cardsPlayed.some(
                   (play) =>
-                    play.card === card &&
-                    play.origin === origin &&
-                    play.target === target,
+                    play.card === card && play.origin === origin && play.target === target,
                 )
                 return (
                   <button
@@ -531,9 +529,7 @@ export function CombatSimulatorDialog({
                         : 'border-line-strong bg-paper-50 text-ink-700 hover:bg-paper-200',
                     )}
                     onClick={() =>
-                      setText((current) =>
-                        toggleAttackCard(current, card, origin, target),
-                      )
+                      setText((current) => toggleAttackCard(current, card, origin, target))
                     }
                   >
                     {card}

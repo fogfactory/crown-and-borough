@@ -49,9 +49,6 @@ func splitNobleDraws(cardOrders map[models.PlayerID][]models.WinterOrder) (other
 				others[playerID] = append(others[playerID], order)
 			}
 		}
-		if _, kept := others[playerID]; !kept {
-			others[playerID] = nil
-		}
 	}
 	return others, draws
 }

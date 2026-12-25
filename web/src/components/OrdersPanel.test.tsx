@@ -814,6 +814,17 @@ describe('OrdersPanel noble deck (winter)', () => {
     ).toBeEnabled()
   })
 
+  it('does not count an appeasement as a card played', () => {
+    const full = {
+      ...deckState,
+      specialHand: ['fair_weather', 'fair_weather'] as CardKind[],
+    }
+    renderDeckAction('P AG HUG ROS\n', vi.fn(), full)
+    expect(
+      screen.getByRole('button', { name: /Piocher une carte de noble/ }),
+    ).toBeDisabled()
+  })
+
   it('disables the draw on an empty deck', () => {
     renderDeckAction('', vi.fn(), { ...deckState, nobleDeckSize: 0 })
     expect(

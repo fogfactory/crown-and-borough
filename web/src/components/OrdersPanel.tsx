@@ -569,9 +569,10 @@ function draftFreedNobleSlots(
     const match = /^D\s+C\s+([A-Z]{2,3})$/.exec(line)
     return match !== null && !handCodes.has(match[1])
   }).length
-  // A special card played (`P BO …`) leaves the hand before the draw as well.
+  // A special card played (`P BO …`) leaves the hand before the draw as well;
+  // an appeasement (`P AG`, `P AP`) plays no card.
   const plays = Math.min(
-    draftLines(draft).filter((line) => /^P\s/i.test(line)).length,
+    draftLines(draft).filter((line) => /^P\s+(?!(AG|AP|FQ|PQ)\b)/i.test(line)).length,
     specialCount,
   )
   return others + otherDiscards + plays + Math.min(draftClaimCount(draft), claimCards)
