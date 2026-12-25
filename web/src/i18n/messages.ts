@@ -2548,7 +2548,7 @@ const englishMessages = {
   'simulator.title': 'Combat simulator: {territory}',
   'simulator.close': 'Close the simulator',
   'simulator.help':
-    'Type the orders to test, one per line, one chain per army. The noble’s code on a line of its own before its orders is optional. A line starting with P (a card played, for example P BO BLA FGR) or D C is a card order: it is read on its own, outside the chains, and the card is supplied for you. An army without orders stays still. Nothing is saved.',
+    'Type the orders to test, one per line, each for the army standing on the territory it starts from (a single season is played). The noble’s code on a line of its own is optional and ignored. A line starting with P (a card played, for example P BO BLA FGR) or D C is a card order: it is read on its own, and the card is supplied for you. An army without orders stays still. Nothing is saved.',
   'simulator.ordersLabel': 'Orders',
   'simulator.ordersAria': 'Orders to simulate',
   'simulator.ordersPlaceholder':
@@ -5360,7 +5360,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'simulator.title': 'Simulateur de combats : {territory}',
   'simulator.close': 'Fermer le simulateur',
   'simulator.help':
-    'Saisissez les ordres à tester, un par ligne, une chaîne par armée. Le code du noble sur une ligne à part avant ses ordres est facultatif. Une ligne commençant par P (une carte jouée, par exemple P BO BLA FGR) ou D C est un ordre de carte : elle est lue à part, hors des chaînes, et la carte vous est fournie. Une armée sans ordres reste immobile. Rien n’est enregistré.',
+    'Saisissez les ordres à tester, un par ligne, chacun pour l’armée qui se trouve sur son territoire d’origine (une seule saison est jouée). Le code du noble sur une ligne à part est facultatif et ignoré. Une ligne commençant par P (une carte jouée, par exemple P BO BLA FGR) ou D C est un ordre de carte : elle est lue à part, et la carte vous est fournie. Une armée sans ordres reste immobile. Rien n’est enregistré.',
   'simulator.ordersLabel': 'Ordres',
   'simulator.ordersAria': 'Ordres à simuler',
   'simulator.ordersPlaceholder':

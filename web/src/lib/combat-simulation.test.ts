@@ -102,7 +102,7 @@ describe('knownOrdersText', () => {
       'BRU',
     )
     // MAR's draft does not involve BRU; JEA's does. GUY's known chain is loaded too.
-    expect(text).toBe('ROS A BRU\n\nBRU A ROS')
+    expect(text).toBe('ROS A BRU\nBRU A ROS')
   })
 
   it('loads the chain in progress of the viewer own army, unless a draft replaces it', () => {
@@ -139,7 +139,7 @@ describe('knownOrdersText', () => {
     ).not.toContain('ROS A CHA')
     expect(
       knownOrdersText({ ...known, state: own, chainDrafts: { JEA: 'ROS A BRU' } }, 'ROS'),
-    ).toBe('ROS A BRU\n\nBRU A ROS') // the draft replaces ROS's chain; GUY's stays
+    ).toBe('ROS A BRU\nBRU A ROS') // the draft replaces ROS's chain; GUY's stays
   })
 
   it('falls back on the submitted chain and drops the header', () => {
@@ -233,25 +233,19 @@ describe('parseChainsText', () => {
     ])
   })
 
-  it('goes on with the chain from a territory its army may reach', () => {
-    // BRU is the target of the attack: BRU A CHA is the next order of the army.
+  it('makes one chain of each line: the simulation plays a single season', () => {
+    // BRU is the target of the attack, and its own army has its own order.
     const parsed = parseChainsText(state, 'ROS A BRU 1\nBRU A CHA', 'P1')
     expect(parsed.strays).toEqual([])
-    expect(parsed.chains).toEqual([
-      {
-        noble: 'ROS',
-        player: 'P1',
-        startLine: 1,
-        lineNumbers: [1, 1, 2],
-        text: 'ROS A BRU 1\nBRU A CHA',
-      },
-    ])
-    // After a support the army stays on its origin: BRU is another army.
-    const support = parseChainsText(state, 'ROS S BRU\nBRU A CHA', 'P1')
-    expect(support.chains.map((chain) => chain.noble)).toEqual(['ROS', 'BRU'])
+    expect(parsed.chains.map((chain) => [chain.noble, chain.player, chain.text])).toEqual(
+      [
+        ['ROS', 'P1', 'ROS A BRU 1'],
+        ['BRU', 'P2', 'BRU A CHA'],
+      ],
+    )
   })
 
-  it('takes a noble code as an optional header that closes the chain', () => {
+  it('ignores a noble code line, an optional header', () => {
     const parsed = parseChainsText(state, 'jea # lord\nROS A BRU\n\nGUY\nBRU A ROS\n')
     expect(parsed.strays).toEqual([])
     expect(parsed.chains).toEqual([
@@ -259,26 +253,16 @@ describe('parseChainsText', () => {
         noble: 'ROS',
         player: 'P1',
         startLine: 2,
-        lineNumbers: [2, 2, 3],
+        lineNumbers: [2, 2],
         text: 'ROS A BRU',
       },
       {
         noble: 'BRU',
         player: 'P2',
         startLine: 5,
-        lineNumbers: [5, 5, 6],
+        lineNumbers: [5, 5],
         text: 'BRU A ROS',
       },
-    ])
-  })
-
-  it('opens the chain of the army that stands where the previous line goes, after an empty line', () => {
-    const attack = parseChainsText(state, 'ROS A BRU\nBRU A ROS', 'P1')
-    expect(attack.chains.map((chain) => chain.noble)).toEqual(['ROS'])
-    const apart = parseChainsText(state, 'ROS A BRU\n\nBRU A ROS', 'P1')
-    expect(apart.chains.map((chain) => [chain.noble, chain.player])).toEqual([
-      ['ROS', 'P1'],
-      ['BRU', 'P2'],
     ])
   })
 
@@ -289,26 +273,24 @@ describe('parseChainsText', () => {
     ])
   })
 
-  it('reports the lines without territory before any chain', () => {
+  it('reports the lines that start with no territory', () => {
     const parsed = parseChainsText(
       state,
       '# note\nXXX A BRU\nnonsense\nROS A CHA\nnonsense',
     )
-    expect(parsed.strays).toEqual([{ line: 2 }, { line: 3 }])
-    expect(parsed.chains).toHaveLength(1)
-    // Once a chain is open, a line the server cannot read goes on with it.
-    expect(parsed.chains[0].text).toBe('ROS A CHA\nnonsense')
+    expect(parsed.strays).toEqual([{ line: 2 }, { line: 3 }, { line: 5 }])
+    expect(parsed.chains.map((chain) => chain.text)).toEqual(['ROS A CHA'])
   })
 })
 
 describe('placeSimulationNotes', () => {
   it('puts a chain line on the line of the text, the header being line 1', () => {
-    const { chains } = parseChainsText(state, 'ROS A CHA\n\nBRU A ROS\nBRU A XXX')
+    const { chains } = parseChainsText(state, 'ROS A CHA\n\nBRU A XXX')
     const notes = placeSimulationNotes(chains, {
       errors: [
         {
           noble: 'BRU',
-          line: 3,
+          line: 2,
           source: 'chain',
           code: 'bad',
           message: 'unknown territory',
@@ -318,7 +300,7 @@ describe('placeSimulationNotes', () => {
       warnings: [
         {
           noble: 'ROS',
-          line: 2,
+          line: 1,
           source: 'chain',
           code: 'w',
           message: 'maybe',
@@ -327,23 +309,22 @@ describe('placeSimulationNotes', () => {
       ],
     })
     expect(notes.errors).toEqual([
-      { line: 4, message: 'unknown territory', level: undefined },
+      { line: 3, message: 'unknown territory', level: undefined },
       { message: 'general', level: undefined },
     ])
     expect(notes.warnings).toEqual([{ line: 1, message: 'maybe', level: 'warning' }])
   })
 
   it('offsets the lines of a chain whose header is virtual', () => {
-    const { chains } = parseChainsText(state, '# note\nROS A BRU\n\nROS A XXX', 'P1')
+    const { chains } = parseChainsText(state, '# note\nROS A BRU', 'P1')
     const notes = placeSimulationNotes(chains, {
       errors: [
         { noble: 'ROS', line: 1, source: 'chain', code: 'a', message: 'header' },
         { noble: 'ROS', line: 2, source: 'chain', code: 'b', message: 'first' },
-        { noble: 'ROS', line: 4, source: 'chain', code: 'c', message: 'last' },
       ],
       warnings: [],
     })
-    expect(notes.errors.map((error) => error.line)).toEqual([2, 2, 4])
+    expect(notes.errors.map((error) => error.line)).toEqual([2, 2])
   })
 })
 
@@ -414,16 +395,14 @@ describe('card lines', () => {
         noble: 'ROS',
         player: 'P1',
         startLine: 2,
-        // The card line, blanked, does not break the chain.
-        lineNumbers: [2, 2, 3, 4],
+        lineNumbers: [2, 2],
         text: 'ROS A BRU 1',
       },
       {
-        // The empty line before a line that starts on an army opens its chain.
         noble: 'BRU',
         player: 'P2',
         startLine: 5,
-        lineNumbers: [5, 5, 6],
+        lineNumbers: [5, 5],
         text: 'BRU A CHA',
       },
     ])

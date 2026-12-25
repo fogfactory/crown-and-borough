@@ -600,7 +600,10 @@ describe('CombatSimulatorDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
     await waitFor(() => expect(request).toHaveBeenCalled())
     expect(request.mock.calls[0][0]).toEqual({
-      chains: [{ player: 'P1', noble: 'ROS', text: 'ROS A BRU 1\n\n\nBRU A ROS' }],
+      chains: [
+        { player: 'P1', noble: 'ROS', text: 'ROS A BRU 1' },
+        { player: 'P1', noble: 'BRU', text: 'BRU A ROS' },
+      ],
       special: 'P BO ROS BRU\n\nD C XYZ',
       hypotheses: [],
     })
