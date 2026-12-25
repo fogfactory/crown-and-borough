@@ -1097,7 +1097,6 @@ describe('MapViewer territorial overlays', () => {
       demand: 1,
       source: 'BRU',
       distance: 1,
-      path: ['BRU', 'ROS'],
       reachable: ['ROS'],
       potential: ['ROS', 'BRU'],
       selfSupplied: false,
@@ -1125,9 +1124,6 @@ describe('MapViewer territorial overlays', () => {
       supplyZone?.querySelectorAll('[data-supply-footprint-edge]').length,
     ).toBeGreaterThan(0)
     expect(svg.querySelector('#supply-zone-hatch')).toBeNull()
-    // The supply layer says it all: no straight line from the army to its source.
-    expect(svg.querySelector('g[aria-label="Supply line"]')).toBeNull()
-    expect(svg.querySelector('polyline')).toBeNull()
   })
 
   it('renders the reachable zone when a source territory is selected', () => {
@@ -1157,7 +1153,6 @@ describe('MapViewer territorial overlays', () => {
       demand: 0,
       source: 'ROS',
       distance: 0,
-      path: [],
       reachable: ['ROS', 'BRU'],
       selfSupplied: false,
     }
@@ -1182,7 +1177,6 @@ describe('MapViewer territorial overlays', () => {
       demand: 0,
       source: null,
       distance: 0,
-      path: [],
       reachable: ['ROS'],
       selfSupplied: true,
     })
@@ -1217,7 +1211,6 @@ describe('MapViewer territorial overlays', () => {
       demand: 0,
       source: 'ROS',
       distance: 0,
-      path: [],
       reachable: ['ROS', 'BRU'],
       selfSupplied: false,
     })
@@ -1251,7 +1244,6 @@ describe('MapViewer territorial overlays', () => {
       demand: 1,
       source: 'BRU',
       distance: 0,
-      path: ['BRU'],
       reachable: ['BRU'],
       selfSupplied: false,
     })

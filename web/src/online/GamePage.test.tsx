@@ -141,7 +141,6 @@ const supplyLine: SupplyLine = {
   demand: 0,
   source: null,
   distance: 0,
-  path: [],
   reachable: ['ROS'],
   selfSupplied: true,
 }

@@ -129,7 +129,6 @@ const supplyLine: SupplyLine = {
   demand: 5,
   source: 'ROS',
   distance: 0,
-  path: ['ROS'],
   reachable: ['ROS'],
   selfSupplied: false,
 }
@@ -901,7 +900,6 @@ describe('App command/report tabs', () => {
       demand: 0,
       source: 'BRU',
       distance: 0,
-      path: [],
       reachable: ['ROS', 'BRU'],
       selfSupplied: false,
     }
