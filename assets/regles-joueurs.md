@@ -1251,7 +1251,7 @@ joueurs, arrondi au supérieur).
 | | Calamité | Effet sur sa région |
 |---|---|---|
 | <img src="/icons/reaper-scythe.svg" width="22" alt=""> | Peste | Divise les armées par {{special_orders.effects.plague_army_divisor}} (une troupe au moins), et chaque noble présent a {{special_orders.effects.plague_noble_mortality_percentage}} % de chances de mourir. |
-| <img src="/icons/raining.svg" width="22" alt=""> | Mauvais temps | Bloque les mouvements qui partent de la région ou y entrent (sauf le soutien défensif) ; les moulins et les villages ne produisent rien. |
+| <img src="/icons/raining.svg" width="22" alt=""> | Mauvais temps | Bloque les mouvements qui partent de la région ou y entrent (soutiens compris, sauf un ordre autorisé par un Souterrain) ; les moulins et les villages ne produisent rien. |
 | <img src="/icons/desert-skull.svg" width="22" alt=""> | Mauvaise récolte | Supprime les rations de terrain, la rente seigneuriale et le revenu d'occupation. |
 
 **Le cycle d'une calamité.**
@@ -1279,7 +1279,7 @@ joueurs, arrondi au supérieur).
 | <img src="/icons/wheat.svg" width="22" alt=""> | Bonne récolte | `P RA XXX` | Annule la mauvaise récolte ; sinon, double les rations, la rente seigneuriale et le revenu d'occupation de la région. |
 | <img src="/icons/uprising.svg" width="22" alt=""> | Révolte | `P RE TER` | Lève des rebelles, ou retourne une armée affamée (voir ci-dessous). |
 | | Impôts | `P TX …` / `P DI …` | Taxe seigneuriale, taxe royale ou dîme. |
-| | Souterrain | `P SO …` | Fait évader un noble, ou fait ignorer les murailles à une attaque. |
+| | Souterrain | `P SO …` | Fait évader un noble, ou permet à une attaque, un soutien ou une manœuvre de passer par mauvais temps (une attaque ignore aussi les murailles). |
 | | Embuscade | `P EM AAA BBB` | Si l'attaque gagne, capture un noble de l'armée vaincue. |
 | | Boucherie | `P BO AAA BBB` | Les adversaires de l'attaque perdent des troupes, qu'elle réussisse ou non. |
 | | Renfort | `P RF TER` | Ajoute {{special_orders.effects.reinforcement_troops}} troupe(s) à l'armée de `TER`, la sienne, celle d'un adversaire ou une armée neutre. Gratuit, avant la résolution des ordres ; ignore le plafond de troupes. |
@@ -1586,7 +1586,7 @@ Le créateur d'une partie online peut la déclarer **incognito**.
 | `P TX XXX` · `P TX HHH XXX` · `P TX KKK XXX` | Taxe seigneuriale · par le titulaire · taxe royale |
 | `P DI HHH XXX` · `P DI HHH` | Dîme d'un évêché · dîme du pape |
 | `P AG HHH TER` · `P AP HHH TER` | Apaisement : rite gratuit · payant |
-| `P SO NNN` · `P SO AAA - BBB` | Souterrain : évasion · attaque sous les murailles |
+| `P SO NNN` · `P SO AAA - BBB` | Souterrain : évasion · ordre qui passe par mauvais temps |
 | `P EM AAA BBB` | Embuscade |
 | `P BO AAA BBB` | Boucherie |
 | `P RF TER` | Renfort |
@@ -1751,7 +1751,9 @@ rompre le sceau.
   de ravitaillement d'une armée de cette taille (section 4). En boucle, un stock
   insuffisant envoie ce qui reste et termine l'ordre.
 - <a id="rules-weather-chains"></a>**Mauvais temps.** Un mouvement bloqué par le mauvais temps ne casse pas la
-  chaîne : la ligne attend la saison suivante.
+  chaîne : la ligne attend la saison suivante. Un Souterrain
+  (`P SO AAA - BBB`) fait passer l'attaque, le soutien ou la manœuvre de `AAA`
+  vers `BBB`, quel que soit le temps.
 
 <a id="rules-maneuver"></a>
 
@@ -1825,7 +1827,9 @@ Exemples :
   l'ordre devient `XXX M ZZZ+`.
 - *Mauvais temps.* Une armée de départ dans une région touchée rend l'ordre
   invalide (la chaîne attend) ; les groupes dont la destination est touchée
-  sont retirés ; s'il n'en reste aucun, l'ordre est invalide.
+  sont retirés ; s'il n'en reste aucun, l'ordre est invalide. Un Souterrain
+  `P SO XXX - YYY` fait passer la destination `YYY`, même si `XXX` ou `YYY`
+  est touchée.
 
 ### Combat
 
@@ -1957,6 +1961,12 @@ Exemples :
   nourrit pas.
 - Souterrain (évasion) : le noble réapparaît libre sur la capitale de son joueur, sinon
   sur son plus petit château.
+- Souterrain (`P SO AAA - BBB`) : l'attaque `AAA A BBB`, le soutien `AAA S BBB`
+  ou `AAA S ZZZ - BBB`, ou la manœuvre `AAA M BBB …` passent par mauvais temps,
+  quel que soit le temps sur `AAA` et `BBB`. Les autres éléments de l'ordre
+  gardent leurs conditions : une origine `ZZZ` de soutien sous mauvais temps
+  l'empêche sans souterrain sur `ZZZ A BBB`, et une autre destination de
+  manœuvre sous mauvais temps ne reçoit aucune troupe.
 - Embuscade : le noble capturé est le premier de la ligne de succession
   parmi ceux de l'armée vaincue.
 - Renfort : refusé, carte conservée, si `TER` n'a pas d'armée. Les

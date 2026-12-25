@@ -1598,7 +1598,12 @@ function taxLauncher({
  * player's, whose attack is only advised), a target is a territory next to the
  * chosen origin.
  */
-function attackFieldOptions(state: StateData, mapTerritories: Territory[]) {
+function attackFieldOptions(
+  state: StateData,
+  mapTerritories: Territory[],
+  /** The orders whose reach the targets may use: attacks only unless told. */
+  verbs: Array<'A' | 'S' | 'M'> = ['A'],
+) {
   const origins = state.territories
     .filter((territory) => territory.army && territory.army.owner !== NEUTRAL_PLAYER_ID)
     .map((territory) => codeOption(territory.id))
@@ -1609,7 +1614,9 @@ function attackFieldOptions(state: StateData, mapTerritories: Territory[]) {
     const origin = mapTerritories.find((territory) => territory.id === values.origin)
     return origin
       ? allTargets.filter((option) =>
-          neighborsOf(origin, reachOfOrder('A')).includes(option.value),
+          verbs.some((verb) =>
+            neighborsOf(origin, reachOfOrder(verb)).includes(option.value),
+          ),
         )
       : allTargets
   }
@@ -1618,8 +1625,9 @@ function attackFieldOptions(state: StateData, mapTerritories: Territory[]) {
 
 /**
  * The Tunnel card has two forms: `P SO NNN` frees one of the player's detained
- * nobles, `P SO AAA - BBB` designates the player's attack from AAA to BBB,
- * which ignores the fortifications of BBB.
+ * nobles, `P SO AAA - BBB` designates the player's attack, support or
+ * manoeuvre from AAA to BBB: it goes through the bad weather of both, and an
+ * attack ignores the fortifications of BBB.
  */
 function tunnelLaunchers({
   state,
@@ -1644,7 +1652,7 @@ function tunnelLaunchers({
   const detained = state.nobles.filter(
     (noble) => noble.owner === player && noble.status !== 'free',
   )
-  const { origins, targets } = attackFieldOptions(state, mapTerritories)
+  const { origins, targets } = attackFieldOptions(state, mapTerritories, ['A', 'S', 'M'])
   return (
     <>
       {detained.length > 0 && (
@@ -1679,10 +1687,10 @@ function tunnelLaunchers({
           title={t('orders.playTunnelAttack', { card })}
           disabled={spent}
           fields={[
-            { key: 'origin', label: t('orders.field.tunnelOrigin'), options: origins },
+            { key: 'origin', label: t('orders.field.tunnelFrom'), options: origins },
             {
               key: 'target',
-              label: t('orders.field.tunnelDestination'),
+              label: t('orders.field.tunnelTo'),
               options: targets,
             },
           ]}

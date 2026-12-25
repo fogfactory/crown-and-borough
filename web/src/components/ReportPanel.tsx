@@ -1169,7 +1169,9 @@ function seasonEffectLine(
                 t,
                 effect.reason === 'tunnel_bypass'
                   ? 'reports.tunnelBypass'
-                  : 'reports.tunnelVoid',
+                  : effect.reason === 'tunnel_passage'
+                    ? 'reports.tunnelPassage'
+                    : 'reports.tunnelVoid',
                 {
                   source: territoryLabel(map, effect.target, t),
                   territory: territoryLabel(map, effect.territory, t),

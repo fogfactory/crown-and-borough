@@ -1962,13 +1962,13 @@ describe('OrdersPanel title and card order dialogs', () => {
     })
     pickHandCard()
     fireEvent.click(
-      screen.getByRole('button', { name: /^Play Tunnel \(SO\): tunneled attack/ }),
+      screen.getByRole('button', { name: /^Play Tunnel \(SO\): tunnel for an attack/ }),
     )
     const dialog = screen.getByRole('dialog')
-    fireEvent.change(within(dialog).getByLabelText('Attack origin'), {
+    fireEvent.change(within(dialog).getByLabelText('Origin of the order'), {
       target: { value: 'AAA' },
     })
-    fireEvent.change(within(dialog).getByLabelText('Attack target'), {
+    fireEvent.change(within(dialog).getByLabelText('Destination of the order'), {
       target: { value: 'BBB' },
     })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add the order' }))
@@ -2070,7 +2070,7 @@ describe('OrdersPanel title and card order dialogs', () => {
     expect(onWinterChange).toHaveBeenCalledWith(expect.stringMatching(/^P JU JAI/))
   })
 
-  it('offers only the territories next to the origin as tunneled attack targets', () => {
+  it('offers only the territories next to the origin as tunnel destinations', () => {
     const territory = (
       id: string,
       army: { owner: string; size: number; chain: null } | null,
@@ -2108,10 +2108,10 @@ describe('OrdersPanel title and card order dialogs', () => {
     )
     pickHandCard()
     fireEvent.click(
-      screen.getByRole('button', { name: /^Play Tunnel \(SO\): tunneled attack/ }),
+      screen.getByRole('button', { name: /^Play Tunnel \(SO\): tunnel for an attack/ }),
     )
     const dialog = screen.getByRole('dialog')
-    fireEvent.change(within(dialog).getByLabelText('Attack origin'), {
+    fireEvent.change(within(dialog).getByLabelText('Origin of the order'), {
       target: { value: 'AAA' },
     })
     expect(
@@ -2217,7 +2217,7 @@ describe('OrdersPanel title and card order dialogs', () => {
     expect(screen.getByRole('button', { name: /^Play Tax \(TX\)/ })).toBeTruthy()
     pickHandCard('SO')
     expect(
-      screen.getByRole('button', { name: /^Play Tunnel \(SO\): tunneled attack/ }),
+      screen.getByRole('button', { name: /^Play Tunnel \(SO\): tunnel for an attack/ }),
     ).toBeTruthy()
     pickHandCard('EM')
     expect(screen.getAllByRole('button', { name: /^Play Ambush \(EM\)/ })).toHaveLength(1)
