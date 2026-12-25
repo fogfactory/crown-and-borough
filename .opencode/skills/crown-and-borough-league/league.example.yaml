@@ -21,7 +21,8 @@ game:
 host:
   email: admin@mail.com # sign in with it in the web app to watch
 
-rules: full             # or compact (smaller prompts for small-context models)
+rules: full             # compact (smaller prompts) or codex (first-turn profile of the learning codex)
+codex_tools: false      # true: models look rules up on demand (search, get_rule...); needs tool-calling models
 negotiation_rounds: 1   # message-only rounds before the order round (0-3)
 max_repairs: 2          # fixes allowed after a rejected order
 concurrency: 3          # model calls in flight at once (free tiers rate-limit)

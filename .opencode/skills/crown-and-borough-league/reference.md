@@ -38,7 +38,7 @@ providers:                   # builtin: openrouter, zen, ollama, mock
   name: { kind: openai|mock, base_url, api_key_env, headers: {} }
 players:
   - name, email, persona, traits: {play_style, trust, tone},
-    provider, model, temperature, max_tokens
+    provider, model, temperature, max_tokens, reasoning (off|low|medium|high: OpenRouter thinking control, `off` makes reasoning models much faster)
 ```
 
 Traits: play_style = aggressive, defensive, opportunistic, mercantile, honest,

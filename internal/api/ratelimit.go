@@ -42,8 +42,9 @@ type rateLimiter struct {
 // WithRateLimit answers 429 with a Retry-After header to clients that exceed
 // a token bucket on authentication routes, on the routes that take an
 // invitation code (join, and the lobby reads with ?inviteCode=, GET included),
-// on the order preview, victory simulation and combat simulation routes, and on every other
-// mutating API request. Each of these four classes has its own bucket per client, so previews never starve
+// on the order preview, victory simulation and combat simulation routes, on the
+// POST calls of the MCP endpoint, and on every other mutating API request. Each
+// of these classes has its own bucket per client, so previews never starve
 // the submission of orders. Reads, health checks and static files are never
 // limited.
 func WithRateLimit(next http.Handler, cfg RateLimitConfig) http.Handler {
@@ -86,6 +87,9 @@ func rateClass(r *http.Request) string {
 	switch {
 	case strings.HasPrefix(path, "/api/auth/"):
 		return "auth"
+	case path == "/mcp" && r.Method == http.MethodPost:
+		// The codex for AI assistants: public, read-only, but every call is a POST.
+		return "mcp"
 	case !strings.HasPrefix(path, "/api/"):
 		return ""
 	case r.URL.Query().Has("inviteCode") || (r.Method == http.MethodPost && strings.HasSuffix(path, "/join")):

@@ -72,6 +72,14 @@ function OnlineHeader() {
               {t('nav.rules')}
             </NavLink>
             <NavLink
+              to="/codex"
+              className={({ isActive }) =>
+                `rounded-md px-2.5 py-1.5 text-sm font-semibold transition ${isActive ? 'bg-paper-100 text-brass-700 shadow-sm' : 'text-ink-500 hover:bg-paper-100 hover:text-ink-900'}`
+              }
+            >
+              {t('nav.codex')}
+            </NavLink>
+            <NavLink
               to="/faq"
               className={({ isActive }) =>
                 `rounded-md px-2.5 py-1.5 text-sm font-semibold transition ${isActive ? 'bg-paper-100 text-brass-700 shadow-sm' : 'text-ink-500 hover:bg-paper-100 hover:text-ink-900'}`
@@ -268,6 +276,7 @@ export function OnlineRoutes() {
       <Route path="/signin" element={<SignInRoute />} />
       <Route path="/finish" element={<FinishRoute />} />
       <Route path="/rules" element={<InfoRoute kind="rules" />} />
+      <Route path="/codex" element={<InfoRoute kind="codex" />} />
       <Route path="/faq" element={<InfoRoute kind="faq" />} />
       <Route path="/credits" element={<InfoRoute kind="credits" />} />
       <Route element={<RequireAuth />}>

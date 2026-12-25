@@ -247,6 +247,9 @@ func (l *League) Setup(ctx context.Context) error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", player.Name, err)
 		}
+		if client, ok := llm.(*openAIClient); ok && cfg.CodexTools {
+			client.tools = newCodexRunner(cfg.Server.URL)
+		}
 		bot := &Bot{
 			cfg:     player,
 			persona: persona,
@@ -292,8 +295,16 @@ func (l *League) Setup(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("fetch rules: %w", err)
 	}
-	if cfg.Rules == "compact" {
+	switch cfg.Rules {
+	case "compact":
 		rules = compactRules(rules)
+	case "codex":
+		if rules, err = codexRules(ctx, cfg.Server.URL); err != nil {
+			return err
+		}
+	}
+	if cfg.CodexTools {
+		rules += "\n\n" + codexToolsNote
 	}
 	l.rules = rules
 	if l.mapData, err = l.bots[0].client.Map(ctx, l.gameID); err != nil {
@@ -459,10 +470,7 @@ func (l *League) playTurn(ctx context.Context, detail GameDetail, reports map[st
 		if err != nil {
 			return fmt.Errorf("state: %w", err)
 		}
-		report := ""
-		if rounds == 0 {
-			report = reports[bot.house]
-		}
+		report := reports[bot.house]
 		summary, err := bot.PlayOrders(ctx, state, report)
 		if errors.Is(err, errProviderUnavailable) {
 			l.logf("[%s] %v", bot.cfg.Name, err)

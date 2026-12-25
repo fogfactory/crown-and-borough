@@ -1,3 +1,4 @@
+import { CodexPanel } from '@/components/CodexPanel'
 import { CreditsPanel } from '@/components/CreditsPanel'
 import { FaqPanel } from '@/components/FaqPanel'
 import { PageHeader } from '@/components/PageHeader'
@@ -5,7 +6,7 @@ import { RulesPanel } from '@/components/RulesPanel'
 import { Card, CardContent } from '@/components/ui/card'
 import { useLanguage } from '@/i18n/LanguageContext'
 
-export type InfoPageKind = 'rules' | 'faq' | 'credits'
+export type InfoPageKind = 'rules' | 'codex' | 'faq' | 'credits'
 
 const PAGES = {
   rules: { title: 'rules.pageTitle', intro: 'rules.pageIntro' },
@@ -15,6 +16,9 @@ const PAGES = {
 
 export function InfoPage({ kind }: { kind: InfoPageKind }) {
   const { t } = useLanguage()
+
+  // The codex draws its own header: it gives the screen to the deck being read.
+  if (kind === 'codex') return <CodexPanel />
 
   return (
     <div className="space-y-6">
