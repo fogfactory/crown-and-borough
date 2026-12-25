@@ -4,7 +4,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { OrdersPanel, SealOrders } from '@/components/OrdersPanel'
 import { LanguageProvider } from '@/i18n/LanguageContext'
 import { buildOrdersBody } from '@/lib/orders-body'
-import type { Noble, OrdersPreview, Region, StateData, Territory } from '@/types'
+import type {
+  CardKind,
+  Noble,
+  OrdersPreview,
+  Region,
+  StateData,
+  Territory,
+} from '@/types'
 import { withText } from '@/test/text'
 
 /** Picks the first card of the hand fan, which shows its play controls. */
@@ -781,7 +788,10 @@ describe('OrdersPanel noble deck (winter)', () => {
   })
 
   it('keeps the draw enabled when a played or discarded card frees a place', () => {
-    const full = { ...deckState, specialHand: ['fair_weather', 'fair_weather'] }
+    const full = {
+      ...deckState,
+      specialHand: ['fair_weather', 'fair_weather'] as CardKind[],
+    }
     renderDeckAction('D C ALB\n', vi.fn(), full)
     expect(
       screen.getByRole('button', { name: /Piocher une carte de noble/ }),
