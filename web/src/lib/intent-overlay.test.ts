@@ -592,6 +592,51 @@ describe('buildIntentions', () => {
     expect(intentionsWithChain[2]).toMatchObject({ type: 'pillage', turn: 3 })
   })
 
+  it('hides the installed chain of an army whose chain a draft replaces', () => {
+    const state = stateWith({
+      territories: baseState.territories.map((territory, index) =>
+        index === 0
+          ? {
+              ...territory,
+              army: {
+                owner: 'P1',
+                size: 4,
+                chain: {
+                  visibility: 'known' as const,
+                  currentIndex: 0,
+                  orders: [
+                    {
+                      type: 'attack' as const,
+                      position: 'ROS',
+                      targets: ['BRU'],
+                      liaison: 'single' as const,
+                    },
+                  ],
+                },
+              },
+            }
+          : territory,
+      ),
+      nobles: [
+        {
+          id: 'n1',
+          code: 'HUG',
+          name: 'Hugues',
+          owner: 'P1',
+          location: 'ROS',
+          status: 'free',
+        },
+      ],
+    })
+    const draft = { HUG: 'ROS A BRU' }
+
+    const without = buildIntentions(map, state, 'P1', {})
+    const replaced = buildIntentions(map, state, 'P1', draft)
+
+    expect(without.map((intention) => intention.source)).toEqual(['chain'])
+    expect(replaced.map((intention) => intention.source)).toEqual(['draft'])
+  })
+
   it('renders the current order for an installed chain', () => {
     const intentions = buildIntentions(
       map,
