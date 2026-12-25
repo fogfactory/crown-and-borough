@@ -176,7 +176,8 @@ func resolveDeckOrders(ctx *resolutionContext, deckOrders map[models.PlayerID][]
 	var queue []playedOrder
 	for _, playerID := range sortedDeckPlayerIDs(deckOrders) {
 		for _, order := range deckOrders[playerID] {
-			if order.Type == models.DeckOrderTypeGive {
+			// Discards were applied beforehand and gifts arrive at the end of the turn.
+			if order.Type == models.DeckOrderTypeGive || order.Type == models.DeckOrderTypeDiscard {
 				continue
 			}
 			queue = append(queue, playedOrder{playerID: playerID, order: order})

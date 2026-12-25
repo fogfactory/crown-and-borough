@@ -404,3 +404,17 @@ func TestEmbassyTokensStartAtTheYearlyAmount(t *testing.T) {
 		t.Fatalf("a state without counts gives %d tokens, want 1", got)
 	}
 }
+
+func TestSpecialCardDiscardIsNotRejectedAsInvalid(t *testing.T) {
+	state := giftState(t, 1)
+	holdCards(state, "P1", "C1")
+	resolution, err := ResolveWithDeckOrders(state, giftBalance(), map[models.PlayerID][]models.DeckOrder{
+		"P1": {{ID: "O1", Type: models.DeckOrderTypeDiscard, Kind: models.CardKindFairWeather}},
+	})
+	if err != nil {
+		t.Fatalf("ResolveWithDeckOrders() = %v", err)
+	}
+	if reasons := rejectionReasons(resolution.Events); len(reasons) != 0 {
+		t.Errorf("rejections = %v, want none for a discard", reasons)
+	}
+}
