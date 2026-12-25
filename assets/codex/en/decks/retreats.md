@@ -50,7 +50,7 @@ kind: slide
 id: retreats-collide
 title: Simultaneous retreats
 cites: [rules-retreat, rules-retreats]
-concepts: [retreat]
+concepts: [retreat, trigram]
 tracks: [diplomacy, veteran]
 check:
   question: "Two dislodged armies have only the same empty territory as an exit. They belong to two different players. What happens?"

@@ -10,7 +10,7 @@ kind: slide
 id: usurpation-cycle
 title: How long a usurpation lasts
 cites: [rules-usurpation]
-concepts: [claim]
+concepts: [claim, fief]
 ---
 
 - It lasts as long as **the usurper and the exiled both live**.
@@ -26,7 +26,7 @@ kind: slide
 id: bastards-and-captives
 title: Bastards and captives
 cites: [rules-bastard-details]
-concepts: [dignity]
+concepts: [dignity, fief]
 ---
 
 A **bastard** only receives a new fief if they are the **last** of the line. A
@@ -56,7 +56,7 @@ kind: slide
 id: queen-and-crown
 title: Queen, regent and crown fiefs
 cites: [rules-queen, rules-crown-fief]
-concepts: [crown]
+concepts: [crown, bishop]
 ---
 
 - The **queen** keeps her title as a **widow**, and loses it if she remarries. As
@@ -71,7 +71,7 @@ kind: slide
 id: cards-stack
 title: When cards combine
 cites: [rules-card-details]
-concepts: [bonus-card]
+concepts: [bonus-card, bishop]
 ---
 
 - Two **identical** cards on the same region: the first cancels the calamity, the

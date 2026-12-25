@@ -13,7 +13,7 @@ kind: slide
 id: king-basics
 title: The king and the queen
 cites: [rules-crown]
-concepts: [crown]
+concepts: [crown, bishop]
 tracks: [diplomacy, fief]
 ---
 
@@ -31,7 +31,7 @@ kind: slide
 id: royal-election
 title: When to elect a king
 cites: [rules-royal-election]
-concepts: [crown]
+concepts: [crown, bishop]
 tracks: [diplomacy, veteran]
 ---
 
@@ -52,7 +52,7 @@ kind: slide
 id: royal-vote
 title: Voting and being elected
 cites: [rules-royal-election]
-concepts: [crown]
+concepts: [crown, bishop]
 tracks: [fief, veteran]
 check:
   question: "A candidate has 4 votes, none from a bishop, a cardinal or the pope. Is he elected?"

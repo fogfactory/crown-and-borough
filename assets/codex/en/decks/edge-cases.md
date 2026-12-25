@@ -26,7 +26,7 @@ kind: slide
 id: retreat-ties
 title: Retreat tie-breaks
 cites: [rules-retreats]
-concepts: [retreat]
+concepts: [retreat, trigram]
 ---
 
 On a tie within a category, the territory **nearest** one of your castles or
@@ -75,7 +75,7 @@ kind: slide
 id: claims-details
 title: Claims in detail
 cites: [rules-claims-details]
-concepts: [claim]
+concepts: [claim, fief]
 ---
 
 - An heir carries **only one** claim; a **bastard** cannot be an heir.
