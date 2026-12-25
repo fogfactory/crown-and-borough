@@ -123,7 +123,9 @@ entrée d'ordre distincte :
 - **pioche** (`T N`, un ordre gratuit) : ajoute la carte du dessus du deck à
   la main de cartes de noble du joueur, au plus une fois par joueur et par
   tour d'action (`noble_draw_already_used` au-delà). La limite de main est
-  partagée avec la main d'ordres spéciaux : la main de cartes de noble
+  partagée avec la main d'ordres spéciaux, et la pioche se joue après les
+  cartes défaussées ou jouées du tour (cartes de noble et d'ordres spéciaux), qui libèrent
+  leur place : la main de cartes de noble
   (nobles et dignités) et la main d'ordres spéciaux ne peuvent ensemble
   dépasser `special_orders.hand_limit` cartes, sinon l'ordre est rejeté
   (`hand_limit_reached`). Un joueur pioche au plus `special_orders.draw_orders_limit`

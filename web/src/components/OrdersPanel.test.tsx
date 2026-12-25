@@ -1,10 +1,17 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { OrdersPanel, SealOrders } from '@/components/OrdersPanel'
 import { LanguageProvider } from '@/i18n/LanguageContext'
 import { buildOrdersBody } from '@/lib/orders-body'
-import type { Noble, OrdersPreview, Region, StateData, Territory } from '@/types'
+import type {
+  CardKind,
+  Noble,
+  OrdersPreview,
+  Region,
+  StateData,
+  Territory,
+} from '@/types'
 import { withText } from '@/test/text'
 
 /** Picks the first card of the hand fan, which shows its play controls. */
@@ -443,7 +450,7 @@ describe('OrdersPanel seasonal presentation', () => {
 
     // A forecast is a warning, not an alert.
     expect(
-      screen.getByText('Calamités à venir').closest('[data-calamity-forecast]'),
+      screen.getByText('Calamités en cours').closest('[data-calamity-forecast]'),
     ).toHaveClass('bg-warning-100')
     expect(screen.getByText(withText(/Peste \(PE\) — Été dans ROS/))).toBeInTheDocument()
     expect(
@@ -474,7 +481,7 @@ describe('OrdersPanel seasonal presentation', () => {
       </LanguageProvider>,
     )
 
-    expect(screen.getByText('Calamités à venir')).toBeInTheDocument()
+    expect(screen.getByText('Calamités en cours')).toBeInTheDocument()
     expect(
       screen.getByText(withText(/Mauvais temps \(MT\) — Printemps dans ROS/)),
     ).toBeInTheDocument()
@@ -780,6 +787,44 @@ describe('OrdersPanel noble deck (winter)', () => {
     ).toBeEnabled()
   })
 
+  it('keeps the draw enabled when a played or discarded card frees a place', () => {
+    const full = {
+      ...deckState,
+      specialHand: ['fair_weather', 'fair_weather'] as CardKind[],
+    }
+    renderDeckAction('D C ALB\n', vi.fn(), full)
+    expect(
+      screen.getByRole('button', { name: /Piocher une carte de noble/ }),
+    ).toBeEnabled()
+    cleanup()
+    renderDeckAction('R N ALB BRU\n', vi.fn(), full)
+    expect(
+      screen.getByRole('button', { name: /Piocher une carte de noble/ }),
+    ).toBeEnabled()
+  })
+
+  it('keeps the draw enabled when a special card played frees a place', () => {
+    const full = {
+      ...deckState,
+      specialHand: ['fair_weather', 'fair_weather'] as CardKind[],
+    }
+    renderDeckAction('P BT ROS\n', vi.fn(), full)
+    expect(
+      screen.getByRole('button', { name: /Piocher une carte de noble/ }),
+    ).toBeEnabled()
+  })
+
+  it('does not count an appeasement as a card played', () => {
+    const full = {
+      ...deckState,
+      specialHand: ['fair_weather', 'fair_weather'] as CardKind[],
+    }
+    renderDeckAction('P AG HUG ROS\n', vi.fn(), full)
+    expect(
+      screen.getByRole('button', { name: /Piocher une carte de noble/ }),
+    ).toBeDisabled()
+  })
+
   it('disables the draw on an empty deck', () => {
     renderDeckAction('', vi.fn(), { ...deckState, nobleDeckSize: 0 })
     expect(
@@ -846,9 +891,27 @@ describe('OrdersPanel noble deck (winter)', () => {
     )
   })
 
+  it('keeps the second copy of a dignity card playable', () => {
+    const twoBastards = {
+      ...deckState,
+      nobleHand: [
+        ...(deckState.nobleHand ?? []),
+        { id: 'c2b', kind: 'dignity' as const, code: 'BAS', dignity: 'bastard' as const },
+      ],
+    }
+    renderDeck('D N HUG BAS\n', vi.fn(), twoBastards)
+    pickHandCard('BAS')
+    expect(screen.getByRole('button', { name: 'Jouer' })).toBeEnabled()
+    cleanup()
+    renderDeck('D N HUG BAS\nD N HUG BAS\n', vi.fn(), twoBastards)
+    pickHandCard('BAS')
+    expect(screen.getByRole('button', { name: 'Jouer' })).toBeDisabled()
+  })
+
   it('offers a dignity card on any eligible noble, opponents included, own first', () => {
     const onWinterChange = renderDeck('', vi.fn(), {
       ...deckState,
+      players: [...deckState.players, { id: 'P2', name: 'Rouge', color: '#2a4a8a' }],
       nobles: [
         {
           id: 'n2',
@@ -877,7 +940,7 @@ describe('OrdersPanel noble deck (winter)', () => {
       within(dialog)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Hugues (HUG)', 'Anne (ANN) · P2'])
+    ).toEqual(['Hugues (HUG)', 'Anne (ANN) · Rouge'])
     fireEvent.change(within(dialog).getByRole('combobox'), { target: { value: 'ANN' } })
     fireEvent.click(within(dialog).getByRole('button', { name: "Ajouter l'ordre" }))
     expect(onWinterChange).toHaveBeenCalledWith('D N ANN BAS # Bâtard pour Anne\n')
@@ -1010,11 +1073,61 @@ describe('OrdersPanel noble deck (winter)', () => {
     expect(screen.queryByRole('button', { name: 'Jouer' })).toBeNull()
   })
 
+  it('offers only the heirs placed while the chosen target was married to us', () => {
+    renderDeck('', vi.fn(), {
+      ...deckState,
+      nobles: [
+        { ...deckState.nobles[0], placedTurn: 3 },
+        {
+          id: 'n4',
+          code: 'LEO',
+          name: 'Leon',
+          owner: 'P1',
+          location: 'ROS',
+          status: 'free',
+          placedTurn: 6,
+        },
+        {
+          id: 'n2',
+          code: 'ANN',
+          name: 'Anne',
+          owner: 'P2',
+          location: 'BRU',
+          status: 'free',
+        },
+        {
+          id: 'n3',
+          code: 'BOB',
+          name: 'Bob',
+          owner: 'P2',
+          location: 'BRU',
+          status: 'free',
+        },
+      ],
+      marriages: [
+        { nobleA: 'HUG', nobleB: 'ANN', turn: 2 },
+        { nobleA: 'LEO', nobleB: 'BOB', turn: 5 },
+      ],
+      nobleHand: [{ id: 'c3', kind: 'claim', code: 'CLM' }],
+    })
+    pickHandCard('CLM')
+    fireEvent.click(screen.getByRole('button', { name: 'Jouer' }))
+    const heirs = () =>
+      within(screen.getByLabelText('Héritier'))
+        .getAllByRole('option')
+        .map((o) => o.textContent)
+    // Anne's marriage dates from turn 2: both heirs were placed after it.
+    expect(heirs()).toEqual(['Hugues (HUG)', 'Leon (LEO)'])
+    // Bob's marriage dates from turn 5: Hugues was placed before it.
+    fireEvent.change(screen.getByLabelText('Noble visé'), { target: { value: 'BOB' } })
+    expect(heirs()).toEqual(['Leon (LEO)'])
+  })
+
   it('plays a claim card with an own heir on a noble married to one of ours', () => {
     const onWinterChange = renderDeck('', vi.fn(), {
       ...deckState,
       nobles: [
-        ...deckState.nobles,
+        { ...deckState.nobles[0], placedTurn: 2 },
         {
           id: 'n2',
           code: 'ANN',
@@ -1962,13 +2075,13 @@ describe('OrdersPanel title and card order dialogs', () => {
     })
     pickHandCard()
     fireEvent.click(
-      screen.getByRole('button', { name: /^Play Tunnel \(SO\): tunneled attack/ }),
+      screen.getByRole('button', { name: /^Play Tunnel \(SO\): tunnel for an attack/ }),
     )
     const dialog = screen.getByRole('dialog')
-    fireEvent.change(within(dialog).getByLabelText('Attack origin'), {
+    fireEvent.change(within(dialog).getByLabelText('Origin of the order'), {
       target: { value: 'AAA' },
     })
-    fireEvent.change(within(dialog).getByLabelText('Attack target'), {
+    fireEvent.change(within(dialog).getByLabelText('Destination of the order'), {
       target: { value: 'BBB' },
     })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add the order' }))
@@ -2070,7 +2183,7 @@ describe('OrdersPanel title and card order dialogs', () => {
     expect(onWinterChange).toHaveBeenCalledWith(expect.stringMatching(/^P JU JAI/))
   })
 
-  it('offers only the territories next to the origin as tunneled attack targets', () => {
+  it('offers only the territories next to the origin as tunnel destinations', () => {
     const territory = (
       id: string,
       army: { owner: string; size: number; chain: null } | null,
@@ -2108,10 +2221,10 @@ describe('OrdersPanel title and card order dialogs', () => {
     )
     pickHandCard()
     fireEvent.click(
-      screen.getByRole('button', { name: /^Play Tunnel \(SO\): tunneled attack/ }),
+      screen.getByRole('button', { name: /^Play Tunnel \(SO\): tunnel for an attack/ }),
     )
     const dialog = screen.getByRole('dialog')
-    fireEvent.change(within(dialog).getByLabelText('Attack origin'), {
+    fireEvent.change(within(dialog).getByLabelText('Origin of the order'), {
       target: { value: 'AAA' },
     })
     expect(
@@ -2217,7 +2330,7 @@ describe('OrdersPanel title and card order dialogs', () => {
     expect(screen.getByRole('button', { name: /^Play Tax \(TX\)/ })).toBeTruthy()
     pickHandCard('SO')
     expect(
-      screen.getByRole('button', { name: /^Play Tunnel \(SO\): tunneled attack/ }),
+      screen.getByRole('button', { name: /^Play Tunnel \(SO\): tunnel for an attack/ }),
     ).toBeTruthy()
     pickHandCard('EM')
     expect(screen.getAllByRole('button', { name: /^Play Ambush \(EM\)/ })).toHaveLength(1)

@@ -128,6 +128,7 @@ func (order buildOrder) Apply(ctx *ExecutionContext) {
 				return
 			}
 			existing.Ruined = false
+			resolution.markCastleBuilt(winterOrder.TerritoryID)
 			resolution.events = append(resolution.events, Event{
 				Type:               EventTypeBuild,
 				Phase:              winterPhase,
@@ -160,6 +161,9 @@ func (order buildOrder) Apply(ctx *ExecutionContext) {
 		resolution.removeInfrastructurePreservingStock(ruin.ID)
 	}
 	infrastructure := resolution.addWinterInfrastructure(winterOrder.InfraType, winterOrder.TerritoryID)
+	if infrastructure.Type == models.InfraTypeCastle {
+		resolution.markCastleBuilt(winterOrder.TerritoryID)
+	}
 	resolution.events = append(resolution.events, Event{
 		Type:               EventTypeBuild,
 		Phase:              winterPhase,
@@ -173,6 +177,14 @@ func (order buildOrder) Apply(ctx *ExecutionContext) {
 		Debits:             debits,
 	})
 	resolution.assignCapitalIfMissing(playerID, winterOrder, infrastructure)
+}
+
+// markCastleBuilt records a castle built or rebuilt this winter.
+func (ctx *resolutionContext) markCastleBuilt(territoryID models.TerritoryID) {
+	if ctx.castlesBuilt == nil {
+		ctx.castlesBuilt = map[models.TerritoryID]bool{}
+	}
+	ctx.castlesBuilt[territoryID] = true
 }
 
 // assignCapitalIfMissing makes infrastructure, just built or rebuilt, the

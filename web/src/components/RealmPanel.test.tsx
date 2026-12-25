@@ -96,6 +96,18 @@ describe('RealmPanel', () => {
     expect(container.querySelector('[data-bishopric="R2"]')).toHaveTextContent('vacant')
   })
 
+  it('names the abbesses of a bishopric', () => {
+    renderPanel({
+      ...state,
+      bishoprics: [
+        { region: 'R2', name: 'Brisecote', territories: [], abbesses: ['PAP'] },
+      ],
+    })
+    const row = document.querySelector('[data-bishopric="R2"] [data-abbess="PAP"]')
+    expect(row).not.toBeNull()
+    expect(row?.textContent).toContain('abbesse')
+  })
+
   it('shows a dowager queen as regent of a vacant throne', () => {
     const { container } = renderPanel({
       ...state,

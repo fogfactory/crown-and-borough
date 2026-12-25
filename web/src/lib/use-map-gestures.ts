@@ -39,7 +39,14 @@ interface GestureState {
   initialMidpoint: MapPoint
   /** Drag threshold in map units, derived from on-screen pixels. */
   threshold: number
+  /** A long press already asked for the territory info: the release selects nothing. */
+  inspected: boolean
 }
+
+/** A touch held this long, without moving, asks for the info of the territory. */
+export const LONG_PRESS_MS = 500
+/** Two taps on a territory within this delay are a double click. */
+export const DOUBLE_TAP_MS = 350
 
 type SvgPointerHandler = (event: ReactPointerEvent<SVGSVGElement>) => void
 
@@ -57,6 +64,13 @@ export interface MapGesturesOptions {
    * whether it asks to fill the active order field (Ctrl or Cmd held).
    */
   onTap: (territoryId: string | null, modifier: boolean) => void
+  /**
+   * The territory info is asked for: a double click or double tap on it, or a
+   * long press with a finger. The tap of a double click selects only once.
+   */
+  onInspect?: (territoryId: string, doubleTap: boolean) => void
+  /** Called when a new press starts: whatever the previous one opened can close. */
+  onPressStart?: () => void
 }
 
 export interface MapGestures {
@@ -88,9 +102,18 @@ export function useMapGestures({
   mapWidth,
   mapHeight,
   onTap,
+  onInspect,
+  onPressStart,
 }: MapGesturesOptions): MapGestures {
   const svgRef = useRef<SVGSVGElement>(null)
   const gestureRef = useRef<GestureState | null>(null)
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const lastTap = useRef<{ id: string; at: number } | null>(null)
+  const clearPressTimer = () => {
+    if (pressTimer.current !== null) clearTimeout(pressTimer.current)
+    pressTimer.current = null
+  }
+  useEffect(() => clearPressTimer, [])
   const [view, setView] = useState<ViewState>({ x: 0, y: 0, k: 1 })
   const [isDragging, setIsDragging] = useState(false)
 
@@ -146,19 +169,33 @@ export function useMapGestures({
     )
     event.currentTarget.setPointerCapture(event.pointerId)
     event.preventDefault()
+    onPressStart?.()
 
     const gesture = gestureRef.current
     if (!gesture) {
+      const territoryId = getTerritoryIdFromTarget(event.target)
+      clearPressTimer()
+      if (event.pointerType !== 'mouse' && territoryId && onInspect) {
+        pressTimer.current = setTimeout(() => {
+          pressTimer.current = null
+          const held = gestureRef.current
+          if (held && held.mode === 'pending' && !held.dragged) {
+            held.inspected = true
+            onInspect(territoryId, false)
+          }
+        }, LONG_PRESS_MS)
+      }
       gestureRef.current = {
         primaryId: event.pointerId,
         pointers: new Map([[event.pointerId, { start: point, last: point }]]),
         mode: 'pending',
         dragged: false,
-        territoryId: getTerritoryIdFromTarget(event.target),
+        territoryId,
         initialView: view,
         initialDistance: 0,
         initialMidpoint: point,
         threshold,
+        inspected: false,
       }
       return
     }
@@ -172,6 +209,7 @@ export function useMapGestures({
       const [first, second] = Array.from(gesture.pointers.values())
       gesture.mode = 'pinch'
       gesture.dragged = true
+      clearPressTimer()
       gesture.initialView = view
       gesture.initialDistance = Math.max(distanceBetween(first.last, second.last), 1)
       gesture.initialMidpoint = midpointOf(first.last, second.last)
@@ -212,6 +250,7 @@ export function useMapGestures({
       }
       gesture.mode = 'pan'
       gesture.dragged = true
+      clearPressTimer()
       setIsDragging(true)
     }
 
@@ -253,14 +292,31 @@ export function useMapGestures({
     }
 
     const wasPending = gesture.mode === 'pending'
+    clearPressTimer()
     gesture.pointers.delete(event.pointerId)
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
 
     if (gesture.pointers.size === 0) {
-      if (allowSelection && wasPending && !gesture.dragged) {
-        onTap(gesture.territoryId, isPickModifier(event))
+      if (allowSelection && wasPending && !gesture.dragged && !gesture.inspected) {
+        const id = gesture.territoryId
+        const now = Date.now()
+        const previous = lastTap.current
+        if (
+          id &&
+          onInspect &&
+          !isPickModifier(event) &&
+          previous?.id === id &&
+          now - previous.at <= DOUBLE_TAP_MS
+        ) {
+          // Second tap of a double click: the first one already selected it.
+          lastTap.current = null
+          onInspect(id, true)
+        } else {
+          lastTap.current = id ? { id, at: now } : null
+          onTap(id, isPickModifier(event))
+        }
       }
       gestureRef.current = null
       setIsDragging(false)

@@ -273,9 +273,12 @@ func previewSpecialCards(preview *OrdersPreview, game *models.GameState, balance
 			cardOrders = append(cardOrders, order)
 			entry.Order = &order
 		default:
-			// The discards free the places a noble draw of the same sheet needs.
-			if line.Deck != nil && line.Deck.Type == models.DeckOrderTypeDiscard {
-				discards = append(discards, *line.Deck)
+			// The cards discarded or played free the places a noble draw of the
+			// same sheet needs: a played card counts as a discarded one here.
+			if line.Deck != nil && (line.Deck.Type == models.DeckOrderTypeDiscard || line.Deck.Type == models.DeckOrderTypePlay) {
+				discard := *line.Deck
+				discard.Type = models.DeckOrderTypeDiscard
+				discards = append(discards, discard)
 			}
 			continue
 		}

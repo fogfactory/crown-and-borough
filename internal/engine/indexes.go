@@ -60,6 +60,9 @@ type resolutionContext struct {
 	// winterEventPlays holds the assassination and justice cards played on
 	// the winter sheets: the card is consumed at the start of stage 8, the death is applied at stage 9, after the trial verdicts.
 	winterEventPlays []deckOrderIntent
+	// castlesBuilt holds the territories where a castle was built or rebuilt
+	// during this winter: it cannot be the capital of a fief before the next one.
+	castlesBuilt map[models.TerritoryID]bool
 	// nobleDraws holds the players who already drew a noble card this turn
 	// (one draw per player per turn, specs/succession.md § Deck de nobles).
 	nobleDraws map[models.PlayerID]bool

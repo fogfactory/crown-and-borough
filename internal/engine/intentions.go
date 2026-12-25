@@ -103,16 +103,11 @@ func (ctx *resolutionContext) blockForBadWeather(record *orderRecord, army model
 
 func (ctx *resolutionContext) enumerateOrder(record *orderRecord, army models.Army) {
 	order := record.order
-	sourceAffected := ctx.badWeatherRegions[regionForTerritory(ctx, army.TerritoryID)]
 	if order.Type == models.OrderTypeManeuver {
-		ctx.enumerateManeuver(record, army, sourceAffected)
+		ctx.enumerateManeuver(record, army)
 		return
 	}
-	if sourceAffected || ctx.badWeatherTarget(order.TargetIDs) {
-		blockedRegion := regionForTerritory(ctx, army.TerritoryID)
-		if !sourceAffected {
-			blockedRegion = regionForTerritory(ctx, order.TargetIDs[0])
-		}
+	if blockedRegion, blocked := ctx.weatherBlock(order); blocked {
 		ctx.blockForBadWeather(record, army, blockedRegion)
 		return
 	}
@@ -154,9 +149,48 @@ func (ctx *resolutionContext) enumerateOrder(record *orderRecord, army models.Ar
 	}
 }
 
+// weatherBlock tells whether bad weather stops the order, and in which region.
+// A tunnel played from the origin to a territory lets the order reach it
+// whatever the weather on either side. The supported attack of an offensive
+// support (`S ZZZ - YYY`) is no concern of the supporter, but its origin ZZZ
+// under bad weather stops the support unless a tunnel authorizes ZZZ A YYY.
+func (ctx *resolutionContext) weatherBlock(order models.Order) (models.TerritoryID, bool) {
+	position := order.PositionID
+	if len(order.TargetIDs) > 0 && (order.Type == models.OrderTypeAttack || order.Type == models.OrderTypeSupport) {
+		destination := order.TargetIDs[len(order.TargetIDs)-1]
+		if !ctx.crossable(position, destination) {
+			return ctx.weatherRegion(position, destination), true
+		}
+		if len(order.TargetIDs) == 2 {
+			origin := order.TargetIDs[0]
+			if ctx.underBadWeather(origin) && !ctx.tunneled(origin, destination) {
+				return regionForTerritory(ctx, origin), true
+			}
+		}
+		return "", false
+	}
+	if ctx.underBadWeather(position) || ctx.badWeatherTarget(order.TargetIDs) {
+		blocked := regionForTerritory(ctx, position)
+		if !ctx.underBadWeather(position) {
+			blocked = regionForTerritory(ctx, order.TargetIDs[0])
+		}
+		return blocked, true
+	}
+	return "", false
+}
+
+// weatherRegion is the region of the bad weather that stops an order from
+// source to target: the source's when it is under it, else the target's.
+func (ctx *resolutionContext) weatherRegion(source, target models.TerritoryID) models.TerritoryID {
+	if ctx.underBadWeather(source) {
+		return regionForTerritory(ctx, source)
+	}
+	return regionForTerritory(ctx, target)
+}
+
 func (ctx *resolutionContext) badWeatherTarget(targets []models.TerritoryID) bool {
 	for _, targetID := range targets {
-		if ctx.badWeatherRegions[regionForTerritory(ctx, targetID)] {
+		if ctx.underBadWeather(targetID) {
 			return true
 		}
 	}

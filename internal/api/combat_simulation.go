@@ -216,12 +216,24 @@ func simulateCombatView(canonical *models.GameState, balance assetgen.Balance, v
 		trackTurnPrivacy(simulation.Before, result, simulation.Applied, simulation.Report)
 		report := combatOnlyReport(ProjectReport(simulation.Report, viewerID, result.Privacy))
 		state := projectStateForPlayer(result, viewerID, balance)
+		withoutCalamities(&state)
 		view.Report, view.State = &report, &state
 	}
 	for _, chain := range simulation.Chains {
 		view.Chains = append(view.Chains, SimulatedChainView{Player: chain.Player, ChainPreviewView: chainPreviewView(chain.ChainPreview)})
 	}
 	return http.StatusOK, localizedSimulationView(view, language), nil
+}
+
+// withoutCalamities empties from the resolved state of a simulation what tells
+// of the calamities: the resolved state is the one of the next season, whose
+// calamities are not yet announced to the players, and the simulation is no
+// forecast of them.
+func withoutCalamities(state *StateView) {
+	state.ActiveRegionEffects = []models.ActiveRegionEffect{}
+	state.ForecastEffects = []engine.ForecastEffect{}
+	state.Announcements = []engine.AnnouncementReport{}
+	state.CalamityForecast = nil
 }
 
 // combatEventKinds are the season effects of a simulated report that belong to
@@ -262,7 +274,6 @@ func combatOnlyReport(full TurnReportView) TurnReportView {
 		SeasonEffects: []engine.SeasonEffectReport{},
 		Rumors:        []engine.RumorReport{},
 		Cards:         []engine.CardReport{},
-		Announcements: []engine.AnnouncementReport{},
 		Fiefs:         []engine.FiefReport{},
 		Marriages:     []engine.MarriageReport{},
 		Elections:     []engine.ElectionResult{},

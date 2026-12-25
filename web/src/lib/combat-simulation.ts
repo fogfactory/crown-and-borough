@@ -64,13 +64,23 @@ function mentions(text: string, territoryId: string): boolean {
   )
 }
 
+/** The first order line of a chain text: the one the simulated season plays. */
+function firstOrderLine(body: string): string {
+  return (
+    body
+      .split('\n')
+      .find((line) => line.split('#', 1)[0].trim() !== '')
+      ?.trimEnd() ?? ''
+  )
+}
+
 /**
- * Chain text, in the usual format, of every order the viewer knows to be
- * active this turn that involves `territoryId`: the viewer's own drafts (else
- * their submitted chains) and the chains of other houses the state shows them
- * (a hostage noble's). A chain is its orders alone, with no noble's code: the
- * army on the origin of its first order carries it. Chains are separated by a
- * blank line.
+ * The order, one per line, of every chain the viewer knows to be active this
+ * turn that involves `territoryId`: the viewer's own drafts (else their
+ * submitted chains) and the chains of other houses the state shows them (a
+ * hostage noble's). The simulation plays a single season: only the order the
+ * chain plays this turn is kept, the first of a draft or the current one of a
+ * chain in progress. The army on its origin carries it.
  */
 export function knownOrdersText(known: KnownOrders, territoryId: string): string {
   const { state, chainDrafts, submission, player } = known
@@ -91,22 +101,24 @@ export function knownOrdersText(known: KnownOrders, territoryId: string): string
   }
   for (const [code, body] of own) {
     const noble = nobleAt(code)
-    if (noble?.owner !== player || body.trim() === '' || !involves(code, body)) continue
-    blocks.push(body)
+    const line = firstOrderLine(body)
+    if (noble?.owner !== player || line === '' || !involves(code, line)) continue
+    blocks.push(line)
   }
 
   for (const territory of state.territories) {
     const chain = territory.army?.chain
+    // The chain in progress of any army the viewer knows, their own included:
+    // unless a draft or a submission of its noble replaces it this turn.
     if (!chain?.noble || chain.visibility === 'hidden' || own.has(chain.noble)) continue
-    if (nobleAt(chain.noble)?.owner === player) continue
-    const orders = (chain.orders ?? []).slice(chain.currentIndex ?? 0)
-    if (orders.length === 0) continue
-    const body = orders.map((order) => formatOrderLabel(order)).join('\n')
-    if (involves(chain.noble, body) || territory.id === territoryId) {
-      blocks.push(body)
+    const order = (chain.orders ?? [])[chain.currentIndex ?? 0]
+    if (!order) continue
+    const line = formatOrderLabel(order)
+    if (involves(chain.noble, line) || territory.id === territoryId) {
+      blocks.push(line)
     }
   }
-  return blocks.join('\n\n')
+  return blocks.join('\n')
 }
 
 /** A chain read from the textarea. */
@@ -135,39 +147,16 @@ export interface StrayLine {
 }
 
 /**
- * The territories the army of a chain may stand on once `line` (an order of
- * the chain) is done: its origin, and the destinations of an attack or a
- * maneuver.
- */
-export function orderExits(line: string): string[] {
-  const words = line
-    .split('#', 1)[0]
-    .replace(/[()]/g, ' ')
-    .trim()
-    .toUpperCase()
-    .split(/\s+/)
-  const [origin, symbol, ...rest] = words
-  if (!origin) return []
-  if (symbol === 'A' && rest[0]) return [origin, rest[0]]
-  if (symbol === 'M') return [origin, ...rest.map((word) => word.split(/[/+*]/, 1)[0])]
-  return [origin]
-}
-
-/**
- * Splits the text of the simulator into chains, one per army: the orders belong
- * to the army standing on the territory they start from, whatever noble (or
- * none) commands it. A line goes on with the current chain when it starts
- * where the army of that chain may stand after its previous order (the target
- * of its attack, say: the orders of a chain are the successive seasons of one
- * army); any other line opens the chain of the army on its origin. A line that
- * holds only a noble code (a comment may follow) is an optional header: it
- * closes the current chain, and says nothing of who gives the orders. The chain
- * is keyed by its first territory and belongs to the house of the army there
- * (the viewer's when there is none); `text` holds the order lines without
- * header. A line with no territory before any chain is returned in `strays`.
+ * Reads the text of the simulator: one order per line, as the simulation plays
+ * a single season. Each line is the order of the army standing on the territory
+ * it starts from, whatever noble (or none) commands it, and makes a chain of its
+ * own, keyed by that territory; it belongs to the house of the army there (the
+ * viewer's when there is none). A line that holds only a noble code (a comment
+ * may follow) is an optional header, ignored, like the empty and the comment
+ * lines. A line that starts with no territory is returned in `strays`.
  * The card lines (`isCardLine`) are no part of the chains: they come back in
  * `special`, the text with every other line blank, so that line numbers stay
- * those of `text`; in the chains they are blank lines.
+ * those of `text`.
  */
 export function parseChainsText(
   state: StateData,
@@ -187,59 +176,29 @@ export function parseChainsText(
   const special = specialLines.join('\n').trimEnd()
   const contentOf = (line: string) => line.split('#', 1)[0].trim()
 
-  type Draft = ParsedChain & { lines: string[] }
-  const chains: Draft[] = []
+  const chains: ParsedChain[] = []
   const strays: StrayLine[] = []
-  let current: Draft | undefined
-  // Last line with content of the current chain.
-  let lastContent: string | undefined
   lines.forEach((line, index) => {
     const number = index + 1
     const content = contentOf(line)
-    if (nobles.has(content.toUpperCase())) {
-      current = undefined
-      lastContent = undefined
+    if (content === '' || nobles.has(content.toUpperCase())) return
+    const origin = content.split(/\s+/, 1)[0].toUpperCase()
+    if (!territories.has(origin)) {
+      strays.push({ line: number })
       return
     }
-    if (content !== '') {
-      const origin = content.split(/\s+/, 1)[0].toUpperCase()
-      const continues =
-        lastContent !== undefined && orderExits(lastContent).includes(origin)
-      if (!continues && territories.has(origin)) {
-        const owner = state.territories.find((item) => item.id.toUpperCase() === origin)
-          ?.army?.owner
-        current = {
-          noble: origin,
-          player: owner ?? viewer,
-          text: '',
-          startLine: number,
-          lineNumbers: [number],
-          lines: [],
-        }
-        lastContent = undefined
-        chains.push(current)
-      } else if (!current) {
-        strays.push({ line: number })
-        return
-      }
-    }
-    if (current) {
-      current.lines.push(line)
-      current.lineNumbers.push(number)
-      if (content !== '') lastContent = line
-    }
+    const owner = state.territories.find((item) => item.id.toUpperCase() === origin)?.army
+      ?.owner
+    chains.push({
+      noble: origin,
+      player: owner ?? viewer,
+      startLine: number,
+      // The server counts a virtual header as line 1: it maps to the order line.
+      lineNumbers: [number, number],
+      text: line.trimEnd(),
+    })
   })
-  return {
-    chains: chains.map((chain) => ({
-      noble: chain.noble,
-      player: chain.player,
-      startLine: chain.startLine,
-      lineNumbers: chain.lineNumbers,
-      text: chain.lines.join('\n').trimEnd(),
-    })),
-    strays,
-    special,
-  }
+  return { chains, strays, special }
 }
 
 /**

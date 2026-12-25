@@ -11,6 +11,9 @@ const (
 	TunnelEscapeReason = "tunnel_escape"
 	TunnelBypassReason = "tunnel_bypass"
 	TunnelVoidReason   = "tunnel_void"
+	// TunnelPassageReason marks a tunnel that lets an order it names (a support,
+	// a manoeuvre) go through, whatever the weather.
+	TunnelPassageReason = "tunnel_passage"
 )
 
 // tunnelCardDefinition is the tunnel card (specs/ordres-speciaux.md
@@ -40,8 +43,8 @@ func (tunnelCardDefinition) CanPlay(ctx *ExecutionContext, order models.DeckOrde
 	}
 	resolution := ctx.resolution
 	if order.SourceTerritoryID != "" {
-		if !resolution.designatedAttackPossible(ctx.playerID, order.SourceTerritoryID, order.TargetTerritoryID) {
-			return false, "tunnel_no_attack"
+		if !resolution.designatedTunnelPossible(ctx.playerID, order.SourceTerritoryID, order.TargetTerritoryID) {
+			return false, "tunnel_no_order"
 		}
 		return true, ""
 	}
@@ -76,16 +79,22 @@ func (order tunnelOrder) Apply(ctx *ExecutionContext) {
 	resolution.tunnelEscape(order.playerID, order.order)
 }
 
-// applyPendingTunnels matches each tunnel card played on an attack with the
-// attack intents enumerated for the turn: the attack then ignores the
-// fortifications of its target. An attack that did not materialize (a canceled
-// or invalid order) leaves the card consumed with no effect.
+// applyPendingTunnels matches each tunnel card with the orders enumerated for
+// the turn: an attack then ignores the fortifications of its target, a support
+// or a manoeuvre goes through the bad weather. An order that did not
+// materialize (a canceled or invalid order) leaves the card consumed with no
+// effect.
 func applyPendingTunnels(ctx *resolutionContext) {
 	for _, pending := range ctx.pendingTunnels {
 		event := ctx.attackCardEvent(EventTypeTunnel, models.CardKindTunnel, pending, TunnelVoidReason)
 		if army := ctx.designatedAttacker(pending.order); army != nil {
 			ctx.tunneledAttacks[army.ID] = true
 			event.Reason, event.ArmyID = TunnelBypassReason, army.ID
+		} else if army := ctx.startArmyAt(pending.order.SourceTerritoryID); army != nil {
+			if record := ctx.records[army.ID]; record != nil && record.outcome == "" &&
+				orderNamesTunnelTarget(record.order, army.TerritoryID, pending.order.TargetTerritoryID) {
+				event.Reason, event.ArmyID = TunnelPassageReason, army.ID
+			}
 		}
 		ctx.events = append(ctx.events, event)
 	}
