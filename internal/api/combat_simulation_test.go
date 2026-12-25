@@ -660,3 +660,19 @@ func TestCombatSimulationReportHoldsOnlyCombat(t *testing.T) {
 		t.Errorf("the simulated report holds non-combat parts: %+v", report)
 	}
 }
+
+func TestWithoutCalamitiesEmptiesWhatTellsOfTheNextSeason(t *testing.T) {
+	state := StateView{
+		ActiveRegionEffects: []models.ActiveRegionEffect{{Kind: models.CardKindPlague, RegionSeed: "AAA"}},
+		ForecastEffects:     []engine.ForecastEffect{{}},
+		Announcements:       []engine.AnnouncementReport{{Kind: models.CardKindPlague, Region: "AAA"}},
+		CalamityForecast:    []models.CardKind{models.CardKindPlague},
+	}
+	withoutCalamities(&state)
+	if len(state.ActiveRegionEffects) != 0 || len(state.ForecastEffects) != 0 || len(state.Announcements) != 0 || len(state.CalamityForecast) != 0 {
+		t.Errorf("state = %+v, want no calamity left", state)
+	}
+	if state.ActiveRegionEffects == nil || state.ForecastEffects == nil || state.Announcements == nil {
+		t.Error("the lists must serialize as [] not null")
+	}
+}
