@@ -7,7 +7,6 @@
 
 * **api:** the combat simulation shows no calamity of the next season ([f9bfdbf](https://github.com/fogfactory/crown-and-borough/commit/f9bfdbfd9ad116298d1ed4cc6fe914180e5280e9))
 * appeasements free no place for the draw, and the preview counts played cards ([fbf591d](https://github.com/fogfactory/crown-and-borough/commit/fbf591d2a456ed39f8ac53bc9c9e74cd78017412))
-* **deps:** update fontsource monorepo to v6 ([1d96771](https://github.com/fogfactory/crown-and-borough/commit/1d96771a1d5a0a07f1d935a029e673aae1d7113d))
 * **deps:** update fontsource monorepo to v6 ([7a368b6](https://github.com/fogfactory/crown-and-borough/commit/7a368b6e08132c1f8017740271fa5d3732959dcf))
 * drop the unused supply route from the supply line ([593f27c](https://github.com/fogfactory/crown-and-borough/commit/593f27cd5094d0bd89def3862d00bfb3afeff147))
 * **engine:** a castle built this winter cannot be the capital of a new fief ([b772439](https://github.com/fogfactory/crown-and-borough/commit/b772439351463346bf3e58c38cc29c1a3cfeca16))
@@ -38,7 +37,6 @@
 
 ### Documentation
 
-* **codex:** tag concepts missing from cards ([75ac31b](https://github.com/fogfactory/crown-and-borough/commit/75ac31bb06733a5f36ae9f3c75038732efdc7ef8))
 * **codex:** tag concepts missing from cards ([2f80ff0](https://github.com/fogfactory/crown-and-borough/commit/2f80ff0a3da2840ae78afd487194fe0dac23e25b))
 * **rules:** list the visible and hidden ladies' dignities ([f837bc8](https://github.com/fogfactory/crown-and-borough/commit/f837bc841b698fc352b93879cd79ff2a5ba0d0d9))
 
