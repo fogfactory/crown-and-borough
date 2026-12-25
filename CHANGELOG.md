@@ -1,5 +1,54 @@
 # Changelog
 
+## [2.4.1](https://github.com/fogfactory/crown-and-borough/compare/v2.4.0...v2.4.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **api:** the combat simulation shows no calamity of the next season ([f9bfdbf](https://github.com/fogfactory/crown-and-borough/commit/f9bfdbfd9ad116298d1ed4cc6fe914180e5280e9))
+* appeasements free no place for the draw, and the preview counts played cards ([fbf591d](https://github.com/fogfactory/crown-and-borough/commit/fbf591d2a456ed39f8ac53bc9c9e74cd78017412))
+* **deps:** update fontsource monorepo to v6 ([7a368b6](https://github.com/fogfactory/crown-and-borough/commit/7a368b6e08132c1f8017740271fa5d3732959dcf))
+* drop the unused supply route from the supply line ([593f27c](https://github.com/fogfactory/crown-and-borough/commit/593f27cd5094d0bd89def3862d00bfb3afeff147))
+* **engine:** a castle built this winter cannot be the capital of a new fief ([b772439](https://github.com/fogfactory/crown-and-borough/commit/b772439351463346bf3e58c38cc29c1a3cfeca16))
+* **engine:** a special card played frees a place for the noble draw ([4d15a37](https://github.com/fogfactory/crown-and-borough/commit/4d15a37c15b2d4c1b15221860a5592a7957cc144))
+* **engine:** a tunnel lets an attack, support or maneuver go through bad weather ([b85c67b](https://github.com/fogfactory/crown-and-borough/commit/b85c67bf6574a11ce5ca8929c68cbdba3e15371c))
+* **engine:** do not reject special card discards as invalid deck orders ([176b3a4](https://github.com/fogfactory/crown-and-borough/commit/176b3a412ede8a1ed7e430b2299d624fc0497f7a))
+* **engine:** keep the calamities of the coming seasons out of the turn report ([4993194](https://github.com/fogfactory/crown-and-borough/commit/499319481eaac1e934717d25f80c61e7a0fc9d14))
+* **engine:** no rumors in the report of the candidacy turn ([e8704e9](https://github.com/fogfactory/crown-and-borough/commit/e8704e9fccc8639b04699a0899fe3dcf95d26911))
+* **engine:** plan the nobles of the later maneuvers of a chain ([c61a337](https://github.com/fogfactory/crown-and-borough/commit/c61a3373d951d01636bf9a9ce059897da1841b73))
+* name routeRanked in the transferRoute comment ([cec0d54](https://github.com/fogfactory/crown-and-borough/commit/cec0d5484f1de04e6f947f8dc2b645965d2ad608))
+* reinforcement rumors, turn wording of the draw message, draw after freeing orders ([d0bc0e6](https://github.com/fogfactory/crown-and-borough/commit/d0bc0e6fc09195951602ecf9466455cfe6196492))
+* show the abbey bishopric in the realm tab and spell out the abbess sight rule ([268439d](https://github.com/fogfactory/crown-and-borough/commit/268439d90a060f9feb103be3e837ec13a5c83237))
+* **web:** a double click on a selected territory keeps it selected ([8386561](https://github.com/fogfactory/crown-and-borough/commit/8386561bb7165c7f141135679b6057666f37c470))
+* **web:** gifts free no place for the noble draw; reuse territory option names for fief splits ([b66d227](https://github.com/fogfactory/crown-and-borough/commit/b66d227e35bdd21e4879eb378747b41a4b412631))
+* **web:** hide the installed chain of an army whose chain a draft replaces ([b82c787](https://github.com/fogfactory/crown-and-borough/commit/b82c7879ac56180d6eee3de5f6563483f4833f03))
+* **web:** keep the second copy of a duplicated hand card playable ([15747b5](https://github.com/fogfactory/crown-and-borough/commit/15747b5cb482581db85b19a23b475757b0f77240))
+* **web:** offer only the eligible heirs once the claim target is chosen ([326460c](https://github.com/fogfactory/crown-and-borough/commit/326460c89512d6f291cbfb2980871080916055f3))
+* **web:** QA fixes on orders, cards, reports, map and simulator ([857b3b7](https://github.com/fogfactory/crown-and-borough/commit/857b3b7d41818f5223821aecc7b2a47f98a901f1))
+* **web:** remove the straight supply line, redundant with the supply layer ([a71f221](https://github.com/fogfactory/crown-and-borough/commit/a71f22164f887754a7baa4b593980219eaf8a016))
+* **web:** separate neighbour order letters by slashes and centre point-lake badges ([ac0b19b](https://github.com/fogfactory/crown-and-borough/commit/ac0b19b81b38f16d019fa707104f23f885a6089a))
+* **web:** show house names and commune names in order comboboxes ([88bf07b](https://github.com/fogfactory/crown-and-borough/commit/88bf07b5ef42506e1a70ff7739a55c70121d1013))
+* **web:** show the territory tooltip on a double click or a long press ([9e2c46a](https://github.com/fogfactory/crown-and-borough/commit/9e2c46a2a0c86fe4527b9b0d45d1ec68c1b5a7a8))
+* **web:** show winter order warnings right after the totals ([6b038ab](https://github.com/fogfactory/crown-and-borough/commit/6b038ab3689dba1c7f8c1d148fd0a7496811a53d))
+* **web:** simulator chains split on an empty line, own chains in progress loaded, restart keeps the simulated text ([438b851](https://github.com/fogfactory/crown-and-borough/commit/438b85163c58f52ec1004bdbbb44aa81d19cd45e))
+* **web:** strike only the countered calamity on the layer; label current calamities as under way ([e3e73c3](https://github.com/fogfactory/crown-and-borough/commit/e3e73c3c5e5f0712b58373916b9d5f806d7aa9d0))
+* **web:** the simulator reads one order per line, with no chain to follow ([0ea7ccc](https://github.com/fogfactory/crown-and-borough/commit/0ea7ccce212681c43f1d4d85aff65958dc13e158))
+
+
+### Documentation
+
+* **codex:** tag concepts missing from cards ([2f80ff0](https://github.com/fogfactory/crown-and-borough/commit/2f80ff0a3da2840ae78afd487194fe0dac23e25b))
+* **rules:** list the visible and hidden ladies' dignities ([f837bc8](https://github.com/fogfactory/crown-and-borough/commit/f837bc841b698fc352b93879cd79ff2a5ba0d0d9))
+
+
+### Refactoring
+
+* **engine:** one bad-weather predicate, one current-order lookup for the tunnel and attack cards ([7078a54](https://github.com/fogfactory/crown-and-borough/commit/7078a5411c23ca88c0d79c881179674931f4aed7))
+* parse the draft once for the freed places, share the house name, group abbesses in one pass ([6b20131](https://github.com/fogfactory/crown-and-borough/commit/6b20131a95f16e5af89490c45c44377c7e8f82b8))
+* **web:** compute the claim targets once per heir lookup ([2ed5625](https://github.com/fogfactory/crown-and-borough/commit/2ed5625c8308bc42dbcdd3949cdd88e2a6806e80))
+* **web:** name the cleared calamity keys and skip lake points without neighbour orders ([e1614cb](https://github.com/fogfactory/crown-and-borough/commit/e1614cb995dc5755160433ece1a71a13c816cc54))
+* **web:** the supply response check no longer requires the unused path ([e348e13](https://github.com/fogfactory/crown-and-borough/commit/e348e131f68582ef4d645486944849b379de452e))
+
 ## [2.4.0](https://github.com/fogfactory/crown-and-borough/compare/v2.3.0...v2.4.0) (2026-12-25)
 
 
