@@ -14,7 +14,7 @@ id: marry-two-orders
 title: One marriage, two orders
 why: "Without the partner's reciprocal order the marriage is refused: agree in the chat first."
 cites: [rules-marriages]
-concepts: [head-alliance]
+concepts: [head-alliance, bishop]
 tracks: [diplomacy]
 ---
 
