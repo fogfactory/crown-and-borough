@@ -307,6 +307,28 @@ describe('MapViewer touch gestures', () => {
     expect(screen.getAllByText('Alpilles').length).toBeGreaterThan(0)
   })
 
+  it('keeps the territory selected when a double tap lands on a selected one', () => {
+    const { firstTerritory, onSelect, svg } = renderMap()
+    const now = vi.spyOn(Date, 'now')
+    now.mockReturnValue(1000)
+    fireEvent.pointerDown(firstTerritory, touch(100))
+    fireEvent.pointerUp(svg, touch(100))
+    expect(onSelect).toHaveBeenLastCalledWith('ROS')
+
+    // A slow tap deselects it, then a quick second one asks for the tooltip.
+    now.mockReturnValue(3000)
+    fireEvent.pointerDown(firstTerritory, touch(100))
+    fireEvent.pointerUp(svg, touch(100))
+    expect(onSelect).toHaveBeenLastCalledWith(null)
+    now.mockReturnValue(3100)
+    fireEvent.pointerDown(firstTerritory, touch(100))
+    fireEvent.pointerUp(svg, touch(100))
+    now.mockRestore()
+
+    expect(onSelect).toHaveBeenLastCalledWith('ROS')
+    expect(screen.getAllByText('Alpilles').length).toBeGreaterThan(0)
+  })
+
   it('shows the territory tooltip on a long press without selecting', () => {
     vi.useFakeTimers()
     try {

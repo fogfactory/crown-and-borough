@@ -68,7 +68,7 @@ export interface MapGesturesOptions {
    * The territory info is asked for: a double click or double tap on it, or a
    * long press with a finger. The tap of a double click selects only once.
    */
-  onInspect?: (territoryId: string) => void
+  onInspect?: (territoryId: string, doubleTap: boolean) => void
   /** Called when a new press starts: whatever the previous one opened can close. */
   onPressStart?: () => void
 }
@@ -181,7 +181,7 @@ export function useMapGestures({
           const held = gestureRef.current
           if (held && held.mode === 'pending' && !held.dragged) {
             held.inspected = true
-            onInspect(territoryId)
+            onInspect(territoryId, false)
           }
         }, LONG_PRESS_MS)
       }
@@ -190,7 +190,7 @@ export function useMapGestures({
         pointers: new Map([[event.pointerId, { start: point, last: point }]]),
         mode: 'pending',
         dragged: false,
-        territoryId: territoryId,
+        territoryId,
         initialView: view,
         initialDistance: 0,
         initialMidpoint: point,
@@ -312,7 +312,7 @@ export function useMapGestures({
         ) {
           // Second tap of a double click: the first one already selected it.
           lastTap.current = null
-          onInspect(id)
+          onInspect(id, true)
         } else {
           lastTap.current = id ? { id, at: now } : null
           onTap(id, isPickModifier(event))

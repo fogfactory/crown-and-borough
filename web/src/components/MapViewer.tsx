@@ -309,7 +309,12 @@ export function MapViewer({
     mapWidth,
     mapHeight,
     onTap: selectTerritory,
-    onInspect: setInspectedId,
+    onInspect: (id, doubleTap) => {
+      setInspectedId(id)
+      // The first tap of a double click toggled the selection: a territory that
+      // was selected is back, as the tooltip is about it.
+      if (doubleTap && id !== selectedId) selectTerritory(id)
+    },
     onPressStart: () => setInspectedId(null),
   })
   const svgSize = useElementSize(svgRef)
