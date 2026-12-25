@@ -849,6 +849,7 @@ describe('OrdersPanel noble deck (winter)', () => {
   it('offers a dignity card on any eligible noble, opponents included, own first', () => {
     const onWinterChange = renderDeck('', vi.fn(), {
       ...deckState,
+      players: [...deckState.players, { id: 'P2', name: 'Rouge', color: '#2a4a8a' }],
       nobles: [
         {
           id: 'n2',
@@ -877,7 +878,7 @@ describe('OrdersPanel noble deck (winter)', () => {
       within(dialog)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Hugues (HUG)', 'Anne (ANN) · P2'])
+    ).toEqual(['Hugues (HUG)', 'Anne (ANN) · Rouge'])
     fireEvent.change(within(dialog).getByRole('combobox'), { target: { value: 'ANN' } })
     fireEvent.click(within(dialog).getByRole('button', { name: "Ajouter l'ordre" }))
     expect(onWinterChange).toHaveBeenCalledWith('D N ANN BAS # Bâtard pour Anne\n')

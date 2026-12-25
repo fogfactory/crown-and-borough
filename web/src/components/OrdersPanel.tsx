@@ -627,6 +627,7 @@ function NobleCardActions({
   const needsRegion = card.dignity === 'abbess'
   // A visible dignity can be played on any eligible noble, an opponent's
   // included (own nobles first); a claim needs one of the player's own nobles as heir.
+  const houseName = (id: string) => playerDisplayName(id, [state.players], id)
   const nobleOptions = [...state.nobles]
     .filter((noble) => {
       if (isClaim)
@@ -644,7 +645,7 @@ function NobleCardActions({
     .sort((a, b) => Number(b.owner === player) - Number(a.owner === player))
     .map((noble) => ({
       value: noble.code,
-      label: `${noble.name} (${noble.code})${noble.owner === player ? '' : ` · ${noble.owner}`}`,
+      label: `${noble.name} (${noble.code})${noble.owner === player ? '' : ` · ${houseName(noble.owner)}`}`,
     }))
   const claimOptions = isClaim
     ? claimTargets(state, player).map((noble) => ({
@@ -659,7 +660,7 @@ function NobleCardActions({
         territory.army?.owner === player &&
         isSettlement(territory),
     )
-    .map((territory) => ({ value: territory.id, label: territory.id }))
+    .map((territory) => ({ value: territory.id, label: territory.id, territory: true }))
   const regionOptions = regions.map((region) => ({
     value: region.seed,
     label: region.name ? `${region.name} (${region.seed})` : region.seed,

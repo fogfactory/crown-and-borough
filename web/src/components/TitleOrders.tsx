@@ -1,3 +1,4 @@
+import { playerDisplayName } from '@/lib/player-label'
 import { cloneElement } from 'react'
 
 import {
@@ -82,8 +83,17 @@ function shortOrderLabel(label: string): string {
   return label.replace(/\s*\([A-Z](?: [A-Z])*\)$/, '')
 }
 
-function nobleOption(noble: Noble): OrderFieldOption {
-  return { value: noble.code, label: `${noble.name} (${noble.code}) · ${noble.owner}` }
+/** The house of a noble as its display name, never the bare « P2 ». */
+function houseNameOf(state: StateData, owner: PlayerId): string {
+  return playerDisplayName(owner, [state.players], owner)
+}
+
+/** A noble option: « Name (CODE) · House », the house under its display name. */
+function nobleOptionIn(state: StateData) {
+  return (noble: Noble): OrderFieldOption => ({
+    value: noble.code,
+    label: `${noble.name} (${noble.code}) · ${houseNameOf(state, noble.owner)}`,
+  })
 }
 
 /** A territory option; the order dialog writes its commune name. */
@@ -171,6 +181,7 @@ export function TitleOrdersSection({
   const { t } = useLanguage()
   const links = useMapLinks()
   const territoryName = (id: string) => links?.territoryName(id)
+  const nobleOption = nobleOptionIn(state)
   const aids = state.winterAids
   // Every order below is a winter order: nothing is offered in the other seasons.
   if (state.season !== 'winter' || !aids) return null
@@ -442,7 +453,7 @@ export function TitleOrdersSection({
               .concat(
                 (state.deceased ?? []).map((noble) => ({
                   value: noble.code,
-                  label: `✝ ${noble.name} (${noble.code}) · ${noble.owner} — ${aids.inquiryCosts[noble.code] ?? 0} R`,
+                  label: `✝ ${noble.name} (${noble.code}) · ${houseNameOf(state, noble.owner)} — ${aids.inquiryCosts[noble.code] ?? 0} R`,
                 })),
               ),
           },
@@ -590,7 +601,7 @@ export function TitleOrdersSection({
                 : []),
               ...splitSites.map((site): { value: string; label: string } => ({
                 value: site.capital,
-                label: `${site.capital} · ${t(`fief.title.${site.title}` as MessageKey)}`,
+                label: `${territoryName(site.capital) ? `${territoryName(site.capital)} (${site.capital})` : site.capital} · ${t(`fief.title.${site.title}` as MessageKey)}`,
               })),
             ],
           },
@@ -828,7 +839,7 @@ export function TitleOrdersSection({
     const fiefOptions = (fiefs: typeof allFiefs): OrderFieldOption[] =>
       fiefs.map((fief) => ({
         value: fief.capital,
-        label: `${fiefOptionLabel(fief, territoryName, t)} · ${fief.owner}`,
+        label: `${fiefOptionLabel(fief, territoryName, t)} · ${houseNameOf(state, fief.owner)}`,
       }))
     const usedInDraft = (prefix: string) =>
       lines.filter((line) => line.startsWith(prefix)).length >= royal.ordersPerWinter
@@ -1638,6 +1649,7 @@ function tunnelLaunchers({
   copies: number
   add: (line: string) => void
 }) {
+  const nobleOption = nobleOptionIn(state)
   const card = formatCardLabel('tunnel', t)
   const prefix = `P ${shortCode('tunnel')}`
   const spent = lines.filter((line) => line.startsWith(prefix)).length >= copies
@@ -1727,6 +1739,7 @@ export function assassinationLauncher({
   /** Text of the button; defaults to the "play" label. */
   label?: string
 }) {
+  const nobleOption = nobleOptionIn(state)
   const card = formatCardLabel('assassination', t)
   const prefix = `P ${shortCode('assassination')}`
   const commissioners = state.nobles.filter(
@@ -1788,6 +1801,7 @@ export function justiceLauncher({
   /** Text of the button; defaults to the "play" label. */
   label?: string
 }) {
+  const nobleOption = nobleOptionIn(state)
   const card = formatCardLabel('justice', t)
   const prefix = `P ${shortCode('justice')}`
   // The King is never tried: the order would be rejected.
