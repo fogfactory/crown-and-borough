@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { OrdersPanel, SealOrders } from '@/components/OrdersPanel'
@@ -775,6 +775,19 @@ describe('OrdersPanel noble deck (winter)', () => {
   it('keeps the draw enabled while the shared hand has room', () => {
     renderDeckAction('', vi.fn(), { ...deckState, specialHand: ['fair_weather'] })
     expect(screen.getByText('Main : 3/4')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /Piocher une carte de noble/ }),
+    ).toBeEnabled()
+  })
+
+  it('keeps the draw enabled when a played or discarded card frees a place', () => {
+    const full = { ...deckState, specialHand: ['fair_weather', 'fair_weather'] }
+    renderDeckAction('D C ALB\n', vi.fn(), full)
+    expect(
+      screen.getByRole('button', { name: /Piocher une carte de noble/ }),
+    ).toBeEnabled()
+    cleanup()
+    renderDeckAction('R N ALB BRU\n', vi.fn(), full)
     expect(
       screen.getByRole('button', { name: /Piocher une carte de noble/ }),
     ).toBeEnabled()

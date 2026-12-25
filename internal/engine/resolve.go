@@ -56,7 +56,17 @@ func applyCharacterCardOrders(state *models.GameState, balance assetgen.Balance,
 	discardDeckCards(ctx, deckOrders)
 	firstNameRNG := newWinterRNG(state.Seed, state.Turn)
 	for _, playerID := range sortedPlayerIDs(state.Players) {
+		// The draw waits for the other card orders of the player: the cards
+		// they play or discard free the places it needs.
+		var draws []models.WinterOrder
 		for _, order := range cardOrders[playerID] {
+			if order.Type == models.WinterOrderTypeDrawNoble {
+				draws = append(draws, order)
+				continue
+			}
+			executeWinterOrder(ctx, playerID, order, firstNameRNG)
+		}
+		for _, order := range draws {
 			executeWinterOrder(ctx, playerID, order, firstNameRNG)
 		}
 	}

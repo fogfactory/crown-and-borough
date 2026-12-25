@@ -112,12 +112,7 @@ interface OrdersPanelProps {
 }
 
 // Dignities a married lady cannot receive (the others suit a married lady).
-const MARRIAGE_EXCLUDED_DIGNITIES: Dignity[] = [
-  'd_arc',
-  'abbess',
-  'herbalist',
-  'd_eon',
-]
+const MARRIAGE_EXCLUDED_DIGNITIES: Dignity[] = ['d_arc', 'abbess', 'herbalist', 'd_eon']
 
 // A lady dignity needs a lady; the bastard is open to any noble.
 // Dignities only their owner knows (the others see a lady without them).
@@ -285,7 +280,13 @@ export function PreviewErrors({
  * written (`warning`), will be rejected by the engine (`error`), or only call
  * for attention (`note`). The reason of a winter line is worded here.
  */
-export function PreviewWarnings({ warnings, label }: { warnings: DraftError[]; label: string }) {
+export function PreviewWarnings({
+  warnings,
+  label,
+}: {
+  warnings: DraftError[]
+  label: string
+}) {
   const { t } = useLanguage()
   if (warnings.length === 0) return null
 
@@ -502,6 +503,24 @@ export function draftHasNobleDraw(draft: string): boolean {
 /** Counts the `D C CCC` lines of the draft: each frees a hand slot. */
 function draftNobleDiscardCount(draft: string): number {
   return draftLines(draft).filter((line) => /^D\s+C\s+[A-Z]{2,3}$/.test(line)).length
+}
+
+/**
+ * Hand places the draft frees before the draw: the noble-hand cards it
+ * discards, plays or gives, and the claim cards it plays.
+ */
+function draftFreedNobleSlots(draft: string, hand: NobleCard[]): number {
+  const claimCards = hand.filter((card) => card.kind === 'claim').length
+  const others = hand.filter(
+    (card) => card.kind !== 'claim' && draftMentionsCard(draft, card.code),
+  ).length
+  const handCodes = new Set(hand.map((card) => card.code))
+  // Discards of cards that are not noble cards (special cards) free a place too.
+  const otherDiscards = draftLines(draft).filter((line) => {
+    const match = /^D\s+C\s+([A-Z]{2,3})$/.exec(line)
+    return match !== null && !handCodes.has(match[1])
+  }).length
+  return others + otherDiscards + Math.min(draftClaimCount(draft), claimCards)
 }
 
 /** Counts the `C N HHH CCC` lines of the draft: each consumes a claim card. */
@@ -949,8 +968,10 @@ function HandSection({
   const specialHand = state.specialHand ?? []
   const specialKinds = [...new Set(specialHand)]
   const specialCount = specialHand.length
+  // The draw is applied after the other card orders of the draft: the noble
+  // cards discarded, played or given free their places.
   const handFull =
-    specialCount + hand.length - draftNobleDiscardCount(cardDraft) >= handLimit
+    specialCount + hand.length - draftFreedNobleSlots(cardDraft, hand) >= handLimit
   const drawDisabled = drawn || deckSize === 0 || handFull
   // A gift can leave the hand above its limit; in an action season the cards
   // still above it at the resolution, after the discards the draft orders, go at

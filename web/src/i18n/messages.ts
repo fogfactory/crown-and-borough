@@ -736,8 +736,10 @@ const englishMessages = {
     "Where each army's rations come from, and whether they suffice",
   'legend.supplyKey': 'Grid and supply lines',
   'legend.supplyKeyHint': 'The colour is the house; the pattern is the state',
-  'legend.supplyFootprint': 'Supply footprint of the selected castle: its grid and the range around it',
-  'legend.supplyPotential': 'Potential range: the footprint with no enemy army in the way (to plan conquests)',
+  'legend.supplyFootprint':
+    'Supply footprint of the selected castle: its grid and the range around it',
+  'legend.supplyPotential':
+    'Potential range: the footprint with no enemy army in the way (to plan conquests)',
   'legend.gridActive': 'Active link: both nodes belong to the same house',
   'legend.gridInactive':
     'Inactive link: between two houses, or toward a neutral settlement',
@@ -907,7 +909,7 @@ const englishMessages = {
   'orders.handCounter':
     'Hand: {count}/{limit} cards (special: {special}, noble: {noble})',
   'orders.nobleHandFull': 'Your hand is full: play or discard a card before drawing.',
-  'orders.nobleDrawUsed': 'Draw already ordered this winter.',
+  'orders.nobleDrawUsed': 'Draw already ordered this turn.',
   'orders.nobleDeckEmpty': 'The noble deck is empty.',
   'orders.nobleHand': 'Noble hand',
   'orders.nobleHandEmpty': 'No noble card in hand.',
@@ -1126,7 +1128,7 @@ const englishMessages = {
   'orders.comment.discard': 'discard {name}',
   'orders.nobleCardsActionDescription':
     'Noble, claim and bastard cards can be played in any season: outside winter, type them with the special orders.',
-  'reports.reason.noble_draw_already_used': 'A noble card was already drawn this winter.',
+  'reports.reason.noble_draw_already_used': 'A noble card was already drawn this turn.',
   'reports.reason.noble_deck_empty': 'The noble deck is empty.',
   'reports.reason.hand_limit_reached':
     'Your hand is full (shared limit for special and noble cards).',
@@ -1571,6 +1573,11 @@ const englishMessages = {
   'rumor.tunnel.level3':
     'The whole realm talks of tunnels: no cell or rampart seems safe any more.',
   'rumor.ambush': 'Hushed voices speak of men waiting in the woods along the roads.',
+  'rumor.reinforcement.level1':
+    'A captain is said to be quietly mustering fresh recruits.',
+  'rumor.reinforcement.level2': 'Several lords are said to be calling up reinforcements.',
+  'rumor.reinforcement.level3':
+    'The whole realm talks of levies: every road echoes with marching boots.',
   'rumor.ambush.level1': 'A peddler swears he saw armed men lying in wait in a ditch.',
   'rumor.ambush.level2':
     'Whispers of ambushes laid along the roads spread through the kingdom.',
@@ -3491,8 +3498,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'legend.supplyLinesHint': "D'où vient chaque ration des armées, et si elles suffisent",
   'legend.supplyKey': 'Grille et lignes de ravitaillement',
   'legend.supplyKeyHint': 'La couleur est la maison ; le motif est l’état',
-  'legend.supplyFootprint': 'Emprise de ravitaillement du château sélectionné : sa grille et la portée autour',
-  'legend.supplyPotential': 'Portée potentielle : l’emprise sans armée ennemie en travers (pour préparer les conquêtes)',
+  'legend.supplyFootprint':
+    'Emprise de ravitaillement du château sélectionné : sa grille et la portée autour',
+  'legend.supplyPotential':
+    'Portée potentielle : l’emprise sans armée ennemie en travers (pour préparer les conquêtes)',
   'legend.gridActive': 'Lien actif : les deux nœuds sont de la même maison',
   'legend.gridInactive': 'Lien inactif : entre deux maisons, ou vers une place neutre',
   'legend.gridCut': 'Lien coupé par une armée adverse',
@@ -3665,7 +3674,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Main : {count}/{limit} cartes (spéciales : {special}, nobles : {noble})',
   'orders.nobleHandFull':
     'Votre main est pleine : jouez ou défaussez une carte avant de piocher.',
-  'orders.nobleDrawUsed': 'Pioche déjà ordonnée cet hiver.',
+  'orders.nobleDrawUsed': 'Pioche déjà ordonnée ce tour.',
   'orders.nobleDeckEmpty': 'Le deck de nobles est vide.',
   'orders.nobleHand': 'Main de nobles',
   'orders.nobleHandEmpty': 'Aucune carte de noble en main.',
@@ -3888,7 +3897,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.nobleCardsActionDescription':
     'Les cartes de noble, de prétention et de bâtard se jouent à n’importe quelle saison : hors hiver, saisis-les avec les ordres spéciaux.',
   'reports.reason.noble_draw_already_used':
-    'Une carte de noble a déjà été piochée cet hiver.',
+    'Une carte de noble a déjà été piochée ce tour.',
   'reports.reason.noble_deck_empty': 'Le deck de nobles est vide.',
   'reports.reason.hand_limit_reached':
     'Votre main est pleine (limite partagée entre cartes spéciales et cartes de noble).',
@@ -4339,6 +4348,11 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'rumor.tunnel.level3':
     'Tout le royaume parle de souterrains : ni cachot ni rempart ne semblent plus sûrs.',
   'rumor.ambush': 'On murmure que des hommes guettent dans les bois le long des routes.',
+  'rumor.reinforcement.level1':
+    'On dit qu’un capitaine lève discrètement de nouvelles recrues.',
+  'rumor.reinforcement.level2': 'On dit que plusieurs seigneurs appellent des renforts.',
+  'rumor.reinforcement.level3':
+    'Tout le royaume parle de levées : toutes les routes résonnent de pas cadencés.',
   'rumor.ambush.level1':
     'Un colporteur jure avoir vu des hommes en armes tapis dans un fossé.',
   'rumor.ambush.level2':
