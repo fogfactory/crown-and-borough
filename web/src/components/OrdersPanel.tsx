@@ -1728,6 +1728,10 @@ export function OrdersPanel({
             />
           }
         />
+        <PreviewWarnings
+          warnings={draftWarnings.winter}
+          label={t('orders.winterDiagnosticsAria')}
+        />
         <WinterLineDetails
           onOpenRules={onOpenRules}
           preview={preview ?? null}
@@ -1743,10 +1747,6 @@ export function OrdersPanel({
             onOpenRules={onOpenRules}
           />
         )}
-        <PreviewWarnings
-          warnings={draftWarnings.winter}
-          label={t('orders.winterDiagnosticsAria')}
-        />
         <RulesButton section="winter-orders" onOpenRules={onOpenRules} />
       </section>
     )
