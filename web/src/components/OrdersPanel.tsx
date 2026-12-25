@@ -543,9 +543,13 @@ function draftNobleDiscardCount(draft: string): number {
 
 /**
  * Hand places the draft frees before the draw: the noble-hand cards it
- * discards or plays, and the claim cards it plays.
+ * discards or plays, the special cards it plays and the claim cards it plays.
  */
-function draftFreedNobleSlots(rawDraft: string, hand: NobleCard[]): number {
+function draftFreedNobleSlots(
+  rawDraft: string,
+  hand: NobleCard[],
+  specialCount: number,
+): number {
   // A gift leaves the hand after the draws of the turn: it frees no place for them.
   const draft = draftLines(rawDraft)
     .filter((line) => !parseGiftLine(line))
@@ -565,7 +569,12 @@ function draftFreedNobleSlots(rawDraft: string, hand: NobleCard[]): number {
     const match = /^D\s+C\s+([A-Z]{2,3})$/.exec(line)
     return match !== null && !handCodes.has(match[1])
   }).length
-  return others + otherDiscards + Math.min(draftClaimCount(draft), claimCards)
+  // A special card played (`P BO …`) leaves the hand before the draw as well.
+  const plays = Math.min(
+    draftLines(draft).filter((line) => /^P\s/i.test(line)).length,
+    specialCount,
+  )
+  return others + otherDiscards + plays + Math.min(draftClaimCount(draft), claimCards)
 }
 
 /** Counts the `C N HHH CCC` lines of the draft: each consumes a claim card. */
@@ -1037,7 +1046,8 @@ function HandSection({
   // The draw is applied after the other card orders of the draft: the noble
   // cards discarded or played free their places.
   const handFull =
-    specialCount + hand.length - draftFreedNobleSlots(cardDraft, hand) >= handLimit
+    specialCount + hand.length - draftFreedNobleSlots(cardDraft, hand, specialCount) >=
+    handLimit
   const drawDisabled = drawn || deckSize === 0 || handFull
   // A gift can leave the hand above its limit; in an action season the cards
   // still above it at the resolution, after the discards the draft orders, go at

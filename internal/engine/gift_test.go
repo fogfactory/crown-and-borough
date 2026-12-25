@@ -418,3 +418,35 @@ func TestSpecialCardDiscardIsNotRejectedAsInvalid(t *testing.T) {
 		t.Errorf("rejections = %v, want none for a discard", reasons)
 	}
 }
+
+// A special card played frees a place for the noble draw of the same turn.
+func TestPlayedSpecialCardFreesAPlaceForTheNobleDraw(t *testing.T) {
+	build := func() *models.GameState {
+		state := giftState(t, 3)
+		state.Regions = []models.Region{{ID: "R", Seed: "AAA", Territories: []models.TerritoryID{"AAA", "BBB", "CCC"}}}
+		holdCards(state, "P1", "C1", "C2", "C3")
+		pileNobleCard(state, "ELE", "Eleonore", models.SexFemale)
+		return state
+	}
+	draw := map[models.PlayerID][]models.WinterOrder{"P1": {{ID: "T1", Type: models.WinterOrderTypeDrawNoble}}}
+	play := map[models.PlayerID][]models.DeckOrder{"P1": {{ID: "P1", Type: models.DeckOrderTypePlay, Kind: models.CardKindFairWeather, RegionSeed: "AAA"}}}
+
+	full, err := resolveFromControl(build(), giftBalance(), nil, draw, nil, nil)
+	if err != nil {
+		t.Fatalf("resolve without a play: %v", err)
+	}
+	if reasons := rejectionReasons(full.Events); len(reasons) != 1 || reasons[0] != "hand_limit_reached" {
+		t.Fatalf("rejections = %v, want hand_limit_reached with a full hand", reasons)
+	}
+
+	freed, err := resolveFromControl(build(), giftBalance(), play, draw, nil, nil)
+	if err != nil {
+		t.Fatalf("resolve with a play: %v", err)
+	}
+	if reasons := rejectionReasons(freed.Events); len(reasons) != 0 {
+		t.Fatalf("rejections = %v, want the draw to use the place of the played card", reasons)
+	}
+	if hand := freed.State.NobleDeck.Hands["P1"]; len(hand) != 1 {
+		t.Errorf("noble hand = %v, want the drawn card", hand)
+	}
+}

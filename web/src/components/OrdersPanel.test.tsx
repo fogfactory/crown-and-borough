@@ -803,6 +803,17 @@ describe('OrdersPanel noble deck (winter)', () => {
     ).toBeEnabled()
   })
 
+  it('keeps the draw enabled when a special card played frees a place', () => {
+    const full = {
+      ...deckState,
+      specialHand: ['fair_weather', 'fair_weather'] as CardKind[],
+    }
+    renderDeckAction('P BT ROS\n', vi.fn(), full)
+    expect(
+      screen.getByRole('button', { name: /Piocher une carte de noble/ }),
+    ).toBeEnabled()
+  })
+
   it('disables the draw on an empty deck', () => {
     renderDeckAction('', vi.fn(), { ...deckState, nobleDeckSize: 0 })
     expect(
