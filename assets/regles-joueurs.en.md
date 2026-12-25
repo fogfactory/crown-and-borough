@@ -877,6 +877,11 @@ kinds:
 - **Ladies' dignities** are only played on a lady, who carries at most one
   visible and one hidden. A **blocked** dignity forbids marriage; a **free**
   dignity allows it.
+- **Visible dignities** (known to everyone): D'Arc, Castellan, Abbess,
+  Herbalist, Astrologer.
+- **Hidden dignities** (known only to their player): D'Éon, Correspondent,
+  Spy, Poisoner, Witch, Enchantress. A hidden dignity can only be played on a
+  lady of your own house.
 
 | Dignity | Code | Marriage | Effect |
 |---|---|---|---|
@@ -893,7 +898,8 @@ kinds:
 | Enchantress | `ENC` | Free | Hidden: `D E NNN CAL` keeps a calamity away from her region. |
 
 Hidden dignities are known only to their player, until an inquiry, a capture
-or a trial reveals them. The finer rules of each dignity are in appendix C.
+or a trial reveals them. When the D'Éon, the Witch or the Enchantress is
+revealed she is excommunicated ex officio. The finer rules of each dignity are in appendix C.
 
 ---
 

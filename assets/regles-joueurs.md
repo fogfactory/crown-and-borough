@@ -910,6 +910,11 @@ d'influence : elle vaut par ses effets, de deux sortes :
 - **Les dignités de dame** ne se jouent que sur une dame, qui en porte au plus
   une visible et une cachée. Une dignité **bloquée** interdit le mariage ; une
   dignité **libre** le permet.
+- **Dignités visibles** (connues de tous) : D'Arc, Châtelaine, Abbesse,
+  Herboriste, Astrologue.
+- **Dignités cachées** (connues de leur seul joueur) : D'Éon, Correspondante,
+  Espionne, Empoisonneuse, Sorcière, Enchanteresse. Une dignité cachée ne se
+  joue que sur une dame de son propre joueur.
 
 | Dignité | Code | Mariage | Effet |
 |---|---|---|---|
@@ -926,7 +931,8 @@ d'influence : elle vaut par ses effets, de deux sortes :
 | Enchanteresse | `ENC` | Libre | Cachée : `D E NNN CAL` écarte une calamité de sa région. |
 
 Les dignités cachées ne sont connues que de leur joueur, jusqu'à ce qu'une
-enquête, une capture ou un procès les révèle. Les règles fines de chaque
+enquête, une capture ou un procès les révèle. La révélation de l'Éon, de la
+Sorcière ou de l'Enchanteresse entraîne leur excommunication d'office. Les règles fines de chaque
 dignité sont en annexe C.
 
 ---
