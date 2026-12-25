@@ -869,6 +869,23 @@ describe('OrdersPanel noble deck (winter)', () => {
     )
   })
 
+  it('keeps the second copy of a dignity card playable', () => {
+    const twoBastards = {
+      ...deckState,
+      nobleHand: [
+        ...(deckState.nobleHand ?? []),
+        { id: 'c2b', kind: 'dignity' as const, code: 'BAS', dignity: 'bastard' as const },
+      ],
+    }
+    renderDeck('D N HUG BAS\n', vi.fn(), twoBastards)
+    pickHandCard('BAS')
+    expect(screen.getByRole('button', { name: 'Jouer' })).toBeEnabled()
+    cleanup()
+    renderDeck('D N HUG BAS\nD N HUG BAS\n', vi.fn(), twoBastards)
+    pickHandCard('BAS')
+    expect(screen.getByRole('button', { name: 'Jouer' })).toBeDisabled()
+  })
+
   it('offers a dignity card on any eligible noble, opponents included, own first', () => {
     const onWinterChange = renderDeck('', vi.fn(), {
       ...deckState,

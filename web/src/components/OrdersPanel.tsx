@@ -511,9 +511,14 @@ function draftNobleDiscardCount(draft: string): number {
  */
 function draftFreedNobleSlots(draft: string, hand: NobleCard[]): number {
   const claimCards = hand.filter((card) => card.kind === 'claim').length
-  const others = hand.filter(
-    (card) => card.kind !== 'claim' && draftMentionsCard(draft, card.code),
-  ).length
+  const copies = new Map<string, number>()
+  for (const card of hand) {
+    if (card.kind !== 'claim') copies.set(card.code, (copies.get(card.code) ?? 0) + 1)
+  }
+  let others = 0
+  for (const [code, count] of copies) {
+    others += Math.min(draftMentionCount(draft, code), count)
+  }
   const handCodes = new Set(hand.map((card) => card.code))
   // Discards of cards that are not noble cards (special cards) free a place too.
   const otherDiscards = draftLines(draft).filter((line) => {
@@ -528,9 +533,13 @@ function draftClaimCount(draft: string): number {
   return draftLines(draft).filter((line) => /^C\s+N\s+/.test(line)).length
 }
 
-function draftMentionsCard(draft: string, code: string): boolean {
+/**
+ * Number of draft lines that spend a card of this code. Several cards of the
+ * hand can share a code (two bastards): each line spends one copy.
+ */
+function draftMentionCount(draft: string, code: string): number {
   const upper = code.toUpperCase()
-  return draftLines(draft).some((line) => {
+  return draftLines(draft).filter((line) => {
     const fields = line.split(/\s+/)
     return (
       (fields[0] === 'R' &&
@@ -540,7 +549,11 @@ function draftMentionsCard(draft: string, code: string): boolean {
       (fields[0] === 'D' && fields[1] === 'C' && fields[2] === upper) ||
       parseGiftLine(line)?.code === upper
     )
-  })
+  }).length
+}
+
+function draftMentionsCard(draft: string, code: string): boolean {
+  return draftMentionCount(draft, code) > 0
 }
 
 /** The houses a card can be given to, as options of the Give control. */
@@ -634,7 +647,8 @@ function NobleCardActions({
   const claimCardCount = (state.nobleHand ?? []).filter((c) => c.kind === 'claim').length
   const used = isClaim
     ? draftClaimCount(winterDraft) >= claimCardCount
-    : draftMentionsCard(winterDraft, card.code)
+    : draftMentionCount(winterDraft, card.code) >=
+      (state.nobleHand ?? []).filter((c) => c.code === card.code).length
   const isDignity = card.kind === 'dignity'
   // The Éon card is played with the lady card it hides (`R N CCC XXX EON`),
   // never on its own.
@@ -1041,10 +1055,13 @@ function HandSection({
         ),
       }
     }),
-    ...hand.map((card): FanCard => ({
+    ...hand.map((card, index): FanCard => ({
       key: `noble:${card.id}`,
       ...nobleCardFace(card, t),
-      discarded: draftDiscardCount(lines, card.code) > 0,
+      // Copies of a same code are discarded in hand order.
+      discarded:
+        draftDiscardCount(lines, card.code) >
+        hand.slice(0, index).filter((other) => other.code === card.code).length,
       actions: (
         <NobleCardActions
           card={card}
