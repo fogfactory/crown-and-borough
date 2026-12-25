@@ -559,6 +559,17 @@ export function MapViewer({
     () => (selectedMapTerritory ? ordersTowardsNeighbors(selectedMapTerritory) : null),
     [selectedMapTerritory],
   )
+  // The point lakes (corner contacts) the selected territory touches, by neighbour.
+  const neighborLakePoints = useMemo(() => {
+    const points = new Map<string, Point>()
+    for (const contact of map.cornerContacts ?? []) {
+      if (contact.kind !== 'lake' || !selectedId) continue
+      const [first, second] = contact.between
+      if (first === selectedId) points.set(second, contact.point)
+      else if (second === selectedId) points.set(first, contact.point)
+    }
+    return points
+  }, [map.cornerContacts, selectedId])
   const supplyColor = playerColors.get(selectedSupply?.armyOwner ?? '') ?? PLAYER_RED
   const supplyPathPoints = (selectedSupply?.path ?? []).flatMap((territoryID) => {
     const territory = map.territories.find((candidate) => candidate.id === territoryID)
@@ -1073,6 +1084,7 @@ export function MapViewer({
                 origin={selectedOrigin}
                 centers={centers}
                 orders={neighborOrders}
+                lakePoints={neighborLakePoints}
                 annotationScale={annotationScale}
               />
             )}
