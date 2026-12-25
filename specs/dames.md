@@ -166,9 +166,15 @@ L'évêché de l'abbaye est **choisi à la pose** de la dignité et définitif.
   celle de la dame : les élections restent réservées aux titres masculins) ;
 - elle peut **calmer les révoltes** comme un évêque (détail à définir avec
   les pouvoirs d'évêque, voir [religieux.md](religieux.md)) ;
-- tant qu'elle se trouve dans son évêché, elle connaît **toutes les chaînes
-  d'ordres démarrées** dans cet évêché, même si elles se poursuivent
-  ailleurs.
+- elle connaît **toutes les chaînes d'ordres démarrées** dans son évêché,
+  même si elles se poursuivent ailleurs, à une condition : elle se trouve
+  elle-même sur un territoire de cet évêché quand la chaîne est reçue (à la
+  résolution du tour). Une chaîne est « démarrée » dans l'évêché quand le
+  territoire de l'armée qui exécute son premier ordre en fait partie ;
+  l'emplacement du noble qui l'émet n'entre pas en compte. Hors de son
+  évêché, l'abbesse ne voit rien ;
+- son évêché apparaît dans l'onglet « Royaume », sous l'évêque de chaque
+  évêché.
 
 Elle est la seule dame que le [procès direct](#procès) ne peut pas
 viser : elle ne peut être jugée qu'après excommunication.

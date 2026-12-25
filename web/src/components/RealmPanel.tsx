@@ -130,6 +130,12 @@ export function RealmPanel({ state, territories = [], onOpenLineage }: RealmPane
                     </RegionLabel>
                     {' : '}
                     {holder(bishopric.bishop)}
+                    {(bishopric.abbesses ?? []).map((code) => (
+                      <span key={code} data-abbess={code}>
+                        {' · '}
+                        {t('map.hierarchyAbbess')} {holder(code)}
+                      </span>
+                    ))}
                   </li>
                 ))}
               </ul>

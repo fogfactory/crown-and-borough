@@ -303,3 +303,22 @@ func TestFiefGroupContiguousUsesCrossableBordersOnly(t *testing.T) {
 		t.Error("AAA-CCC-DDD should not be contiguous without BBB")
 	}
 }
+
+// A castle built this winter cannot found a fief before the next one.
+func TestFoundFiefOrderRejectsCastleBuiltThisWinter(t *testing.T) {
+	state := foundFiefTestState(t)
+	ctx := newResolutionContext(state, testBalance())
+	execution := &ExecutionContext{resolution: ctx, playerID: "P1"}
+	buildOrder{order: models.WinterOrder{ID: "O0", Type: models.WinterOrderTypeBuild, TerritoryID: "BBB", InfraType: models.InfraTypeCastle}}.Apply(execution)
+	if ctx.infrastructureAt("BBB") == nil || ctx.infrastructureAt("BBB").Type != models.InfraTypeCastle {
+		t.Fatalf("setup: the castle of BBB was not built: %#v", ctx.events)
+	}
+	foundFiefOrder{order: models.WinterOrder{ID: "O1", Type: models.WinterOrderTypeFoundFief, NobleCode: "HUG", TerritoryID: "BBB", TerritoryIDs: []models.TerritoryID{"BBB", "AAA", "CCC"}}}.Apply(execution)
+	event := ctx.events[len(ctx.events)-1]
+	if event.Type != EventTypeRejected || event.Reason != "fief_capital_built_this_winter" {
+		t.Fatalf("event = %#v, want fief_capital_built_this_winter", event)
+	}
+	if len(ctx.state.Fiefs) != 0 {
+		t.Errorf("fiefs = %#v, want none", ctx.state.Fiefs)
+	}
+}

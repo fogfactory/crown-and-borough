@@ -55,7 +55,6 @@ import type { EventMarks, MapFrame } from '@/lib/map-frame'
 import { EventArrows } from '@/components/MapEventArrows'
 import {
   boundsOf,
-  centroid,
   footprintBoundary,
   pointsToPath,
   territoryCenters,
@@ -99,7 +98,6 @@ import {
   MAP_BACKGROUND,
   MAP_INK,
   MAP_PAPER_FILL,
-  MAP_PARCHMENT,
   NEUTRAL_ARMY_COLOR,
   PLAYER_PALETTE,
   PLAYER_RED,
@@ -292,6 +290,15 @@ export function MapViewer({
     selectTerritory(id, isPickModifier(event))
   }
 
+  // The territory whose name and terrain tooltip is shown: asked for by a
+  // double click, or a long press on a touch screen; any other press closes it.
+  const [inspectedId, setInspectedId] = useState<string | null>(null)
+  useEffect(() => {
+    if (inspectedId === null) return
+    const timer = setTimeout(() => setInspectedId(null), 4000)
+    return () => clearTimeout(timer)
+  }, [inspectedId])
+
   const { svgRef, view, isDragging, pointerHandlers, zoomBy, frameOn } = useMapGestures({
     viewWidth,
     viewHeight,
@@ -300,6 +307,13 @@ export function MapViewer({
     mapWidth,
     mapHeight,
     onTap: selectTerritory,
+    onInspect: (id, doubleTap) => {
+      setInspectedId(id)
+      // The first tap of a double click toggled the selection: a territory that
+      // was selected is back, as the tooltip is about it.
+      if (doubleTap && id !== selectedId) selectTerritory(id)
+    },
+    onPressStart: () => setInspectedId(null),
   })
   const svgSize = useElementSize(svgRef)
   // Frame once per key, after the SVG has its size.
@@ -559,14 +573,20 @@ export function MapViewer({
     () => (selectedMapTerritory ? ordersTowardsNeighbors(selectedMapTerritory) : null),
     [selectedMapTerritory],
   )
+  // The point lakes (corner contacts) the selected territory touches, by neighbour.
+  const neighborLakePoints = useMemo(() => {
+    const points = new Map<string, Point>()
+    if (!neighborOrders || !selectedId) return points
+    for (const contact of map.cornerContacts ?? []) {
+      if (contact.kind !== 'lake') continue
+      const [first, second] = contact.between
+      if (first === selectedId) points.set(second, contact.point)
+      else if (second === selectedId) points.set(first, contact.point)
+    }
+    return points
+  }, [map.cornerContacts, selectedId, neighborOrders])
   const supplyColor = playerColors.get(selectedSupply?.armyOwner ?? '') ?? PLAYER_RED
-  const supplyPathPoints = (selectedSupply?.path ?? []).flatMap((territoryID) => {
-    const territory = map.territories.find((candidate) => candidate.id === territoryID)
-    return territory ? [centroid(territory.points)] : []
-  })
   const passableBorderDots = `0.1 ${4.5 * annotationScale}`
-  const supplyPathDash = `${8 * annotationScale} ${5 * annotationScale}`
-  const supplyEndpointDash = `${3 * annotationScale} ${3 * annotationScale}`
 
   return (
     <TooltipProvider delayDuration={100}>
@@ -622,7 +642,7 @@ export function MapViewer({
 
             <g aria-label={t('map.terrains')}>
               {map.territories.map((territory) => (
-                <Tooltip key={territory.id}>
+                <Tooltip key={territory.id} open={inspectedId === territory.id}>
                   <TooltipTrigger asChild>
                     <path
                       data-territory-id={territory.id}
@@ -926,42 +946,6 @@ export function MapViewer({
               </g>
             )}
 
-            {supplyPathPoints.length > 0 && (
-              <g aria-label={t('map.supplyLine')} pointerEvents="none">
-                <polyline
-                  points={supplyPathPoints.map(([x, y]) => `${x},${y}`).join(' ')}
-                  fill="none"
-                  stroke={supplyColor}
-                  strokeWidth="5"
-                  strokeDasharray={supplyPathDash}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-                <circle
-                  cx={supplyPathPoints[0][0]}
-                  cy={supplyPathPoints[0][1]}
-                  r={7 * annotationScale}
-                  fill={MAP_PARCHMENT}
-                  stroke={supplyColor}
-                  strokeWidth="3"
-                  vectorEffect="non-scaling-stroke"
-                />
-                {supplyPathPoints.length > 1 && (
-                  <circle
-                    cx={supplyPathPoints[supplyPathPoints.length - 1][0]}
-                    cy={supplyPathPoints[supplyPathPoints.length - 1][1]}
-                    r={13 * annotationScale}
-                    fill="none"
-                    stroke={supplyColor}
-                    strokeWidth="2"
-                    strokeDasharray={supplyEndpointDash}
-                    vectorEffect="non-scaling-stroke"
-                  />
-                )}
-              </g>
-            )}
-
             {supplyGrid && showSupplyLines && !inWinter && (
               <SupplyLinesLayer
                 part="secondary"
@@ -1073,6 +1057,7 @@ export function MapViewer({
                 origin={selectedOrigin}
                 centers={centers}
                 orders={neighborOrders}
+                lakePoints={neighborLakePoints}
                 annotationScale={annotationScale}
               />
             )}

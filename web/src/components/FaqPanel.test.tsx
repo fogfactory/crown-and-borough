@@ -25,7 +25,7 @@ describe('FaqPanel', () => {
       screen.getByText(/Comment éviter qu’une armée battue soit détruite/),
     ).toBeInTheDocument()
     expect(screen.getByText(/Comment préparer une élection/)).toBeInTheDocument()
-    expect(container.querySelectorAll('details')).toHaveLength(13)
+    expect(container.querySelectorAll('details')).toHaveLength(14)
   })
 
   it('renders the English tactical FAQ', () => {
@@ -46,6 +46,6 @@ describe('FaqPanel', () => {
       screen.getByText(/How do I keep a beaten army from being destroyed/),
     ).toBeInTheDocument()
     expect(screen.getByText(/How do I prepare an election/)).toBeInTheDocument()
-    expect(container.querySelectorAll('details')).toHaveLength(13)
+    expect(container.querySelectorAll('details')).toHaveLength(14)
   })
 })

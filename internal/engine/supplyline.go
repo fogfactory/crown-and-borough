@@ -42,7 +42,6 @@ type SupplyLine struct {
 	Demand            int                  `json:"demand"`
 	Source            *models.TerritoryID  `json:"source"`
 	Distance          int                  `json:"distance"`
-	Path              []models.TerritoryID `json:"path"`
 	Reachable         []models.TerritoryID `json:"reachable"`
 	// Potential is Reachable as it would be with no enemy army on the board:
 	// the full range of the grid, to plan conquests. It contains Reachable.
@@ -155,7 +154,6 @@ func projectSupplyLine(
 		Rations:           receivedRations[army.ID],
 		TotalDemand:       totalDemand,
 		Demand:            demand,
-		Path:              []models.TerritoryID{},
 		Reachable:         []models.TerritoryID{},
 		Potential:         []models.TerritoryID{},
 	}
@@ -175,10 +173,6 @@ func projectSupplyLine(
 	sourceID := nearest.territoryID
 	line.Source = &sourceID
 	line.Distance = nearest.distance
-	line.Path = ctx.supplyRoute(sourceID, territoryID, army.OwnerID)
-	if line.Path == nil {
-		line.Path = []models.TerritoryID{}
-	}
 	return line
 }
 
@@ -245,7 +239,6 @@ func projectSupplyZone(ctx *resolutionContext, territoryID models.TerritoryID) (
 		Territory:    territoryID,
 		ArmyOwner:    ownerID,
 		Source:       &sourceID,
-		Path:         []models.TerritoryID{},
 		Reachable:    reachable,
 		Potential:    potentialSupplyZone(ctx, ownerID, territoryID, true, reachable),
 		SelfSupplied: false,

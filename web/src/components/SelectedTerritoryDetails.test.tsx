@@ -97,7 +97,6 @@ const armySupply: SupplyLine = {
   demand: 3,
   source: 'BRU',
   distance: 2,
-  path: ['BRU', 'ROS'],
   reachable: ['ROS', 'BRU'],
   selfSupplied: false,
 }
@@ -286,7 +285,6 @@ describe('SelectedTerritoryDetails', () => {
       demand: 0,
       source: 'ROS',
       distance: 0,
-      path: [],
       reachable: ['ROS', 'BRU'],
     }
 

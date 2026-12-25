@@ -692,6 +692,20 @@ func TestDiscardFreesHandSlotForDrawInTheSameSheet(t *testing.T) {
 	validateTestState(t, freed.State)
 }
 
+func TestDrawBeforeDiscardInTheSheetStillUsesTheFreedSlot(t *testing.T) {
+	state := deckOrdersState(t)
+	for _, code := range []string{"AAB", "AAC", "AAD", "AAE"} {
+		giveNobleCard(state, "P1", code, code, models.SexMale)
+	}
+	pileNobleCard(state, "ELE", "Eleonore", models.SexFemale)
+	resolution := resolveNobleDeck(t, state, map[models.PlayerID][]models.WinterOrder{
+		"P1": {{ID: "O1", Type: models.WinterOrderTypeDrawNoble}, discardOrder("O2", "AAB")},
+	})
+	if reasons := rejectionReasons(resolution.Events); len(reasons) != 0 {
+		t.Errorf("rejections = %v, want the draw to wait for the discard", reasons)
+	}
+}
+
 func TestDiscardedNobleCardsAreReshuffledIntoTheDrawPile(t *testing.T) {
 	state := deckOrdersState(t)
 	ensureNobleDeck(state)

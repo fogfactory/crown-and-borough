@@ -629,11 +629,28 @@ export function buildIntentions(
     state.season === 'winter' && options.includeInstalledInWinter === true
   if (state.season === 'winter' && !winterInstalledOnly) return []
 
+  const ownedNobleCodes = new Set(
+    state.nobles
+      .filter((noble) => noble.owner === player && noble.status !== 'dungeon')
+      .map((noble) => noble.code),
+  )
+  // An army whose chain is being replaced by a draft shows the draft only: the
+  // installed chain would be confusing beside the orders that supersede it.
+  const replaced = new Set<string>()
+  if (!winterInstalledOnly) {
+    for (const [nobleCode, parsedOrders] of Object.entries(draftOrders)) {
+      if (!options.byArmy && !ownedNobleCodes.has(nobleCode)) continue
+      const position = parsedOrders[0]?.position
+      const army = state.territories.find((candidate) => candidate.id === position)?.army
+      if (position && army?.owner === player) replaced.add(position)
+    }
+  }
+
   const intentions: Intention[] = []
   if (options.includeInstalled !== false) {
     for (const territoryState of state.territories) {
       const army = territoryState.army
-      if (!army) continue
+      if (!army || replaced.has(territoryState.id)) continue
       const foreign = army.owner !== player
       if (foreign && !options.includeKnownForeign) continue
       const chain = army.chain
@@ -654,12 +671,6 @@ export function buildIntentions(
       )
     }
   }
-
-  const ownedNobleCodes = new Set(
-    state.nobles
-      .filter((noble) => noble.owner === player && noble.status !== 'dungeon')
-      .map((noble) => noble.code),
-  )
 
   if (!winterInstalledOnly) {
     for (const [nobleCode, parsedOrders] of Object.entries(draftOrders)) {

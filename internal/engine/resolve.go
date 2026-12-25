@@ -37,6 +37,33 @@ func isCharacterCardOrder(orderType models.WinterOrderType) bool {
 	return false
 }
 
+// splitNobleDraws separates the noble draws (T N) from the other card orders.
+func splitNobleDraws(cardOrders map[models.PlayerID][]models.WinterOrder) (others, draws map[models.PlayerID][]models.WinterOrder) {
+	others = make(map[models.PlayerID][]models.WinterOrder, len(cardOrders))
+	draws = make(map[models.PlayerID][]models.WinterOrder)
+	for playerID, playerOrders := range cardOrders {
+		for _, order := range playerOrders {
+			if order.Type == models.WinterOrderTypeDrawNoble {
+				draws[playerID] = append(draws[playerID], order)
+			} else {
+				others[playerID] = append(others[playerID], order)
+			}
+		}
+	}
+	return others, draws
+}
+
+// applyNobleDraws plays the noble draws, once the cards played and discarded of
+// the turn have left the hands.
+func (ctx *resolutionContext) applyNobleDraws(draws map[models.PlayerID][]models.WinterOrder) {
+	rng := newWinterRNG(ctx.state.Seed, ctx.state.Turn)
+	for _, playerID := range sortedPlayerIDs(ctx.state.Players) {
+		for _, order := range draws[playerID] {
+			executeWinterOrder(ctx, playerID, order, rng)
+		}
+	}
+}
+
 // applyCharacterCardOrders plays the card orders on state, in player order
 // then sheet order, and returns their events and the players who drew a noble
 // card.
@@ -56,7 +83,17 @@ func applyCharacterCardOrders(state *models.GameState, balance assetgen.Balance,
 	discardDeckCards(ctx, deckOrders)
 	firstNameRNG := newWinterRNG(state.Seed, state.Turn)
 	for _, playerID := range sortedPlayerIDs(state.Players) {
+		// The draw waits for the other card orders of the player: the cards
+		// they play or discard free the places it needs.
+		var draws []models.WinterOrder
 		for _, order := range cardOrders[playerID] {
+			if order.Type == models.WinterOrderTypeDrawNoble {
+				draws = append(draws, order)
+				continue
+			}
+			executeWinterOrder(ctx, playerID, order, firstNameRNG)
+		}
+		for _, order := range draws {
 			executeWinterOrder(ctx, playerID, order, firstNameRNG)
 		}
 	}
@@ -86,6 +123,12 @@ func resolveFromControl(game *models.GameState, balance assetgen.Balance, deckOr
 		return Resolution{}, err
 	}
 	state := cloneGameState(game)
+	// The noble draws wait for the special cards played below: a card played
+	// frees a place like a card discarded.
+	cardOrders, draws := splitNobleDraws(cardOrders)
+	if err := validateWinterPlayers(state, draws); err != nil {
+		return Resolution{}, err
+	}
 	cardEvents, nobleDraws, err := applyCharacterCardOrders(state, balance, deckOrders, cardOrders)
 	if err != nil {
 		return Resolution{}, err
@@ -103,6 +146,7 @@ func resolveFromControl(game *models.GameState, balance assetgen.Balance, deckOr
 	// random loss of the cards a gift put over the limit, the draws, and the
 	// gifts of the turn, which arrive too late to be played or lost.
 	ctx.purgeHandOverflow()
+	ctx.applyNobleDraws(draws)
 	ctx.refillHands()
 	ctx.resolveGifts(deckOrders)
 	resolveSeasonEffects(ctx)

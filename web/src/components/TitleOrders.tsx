@@ -10,6 +10,7 @@ import { neighborsOf, reachOfOrder } from '@/lib/borders'
 import { religiousTitlesByHolder } from '@/lib/lineage'
 import { nobleAttributesByCode } from '@/lib/noble-attributes'
 import { NEUTRAL_ARMY_COLOR } from '@/lib/map-palette'
+import { houseNameOf } from '@/lib/player-label'
 import {
   CALAMITY_KINDS,
   formatCardLabel,
@@ -82,8 +83,17 @@ function shortOrderLabel(label: string): string {
   return label.replace(/\s*\([A-Z](?: [A-Z])*\)$/, '')
 }
 
-function nobleOption(noble: Noble): OrderFieldOption {
-  return { value: noble.code, label: `${noble.name} (${noble.code}) · ${noble.owner}` }
+/** The house of a noble as its display name, never the bare « P2 ». */
+function houseOf(state: StateData, owner: PlayerId): string {
+  return houseNameOf(state.players, owner)
+}
+
+/** A noble option: « Name (CODE) · House », the house under its display name. */
+function nobleOptionIn(state: StateData) {
+  return (noble: Noble): OrderFieldOption => ({
+    value: noble.code,
+    label: `${noble.name} (${noble.code}) · ${houseOf(state, noble.owner)}`,
+  })
 }
 
 /** A territory option; the order dialog writes its commune name. */
@@ -171,6 +181,7 @@ export function TitleOrdersSection({
   const { t } = useLanguage()
   const links = useMapLinks()
   const territoryName = (id: string) => links?.territoryName(id)
+  const nobleOption = nobleOptionIn(state)
   const aids = state.winterAids
   // Every order below is a winter order: nothing is offered in the other seasons.
   if (state.season !== 'winter' || !aids) return null
@@ -442,7 +453,7 @@ export function TitleOrdersSection({
               .concat(
                 (state.deceased ?? []).map((noble) => ({
                   value: noble.code,
-                  label: `✝ ${noble.name} (${noble.code}) · ${noble.owner} — ${aids.inquiryCosts[noble.code] ?? 0} R`,
+                  label: `✝ ${noble.name} (${noble.code}) · ${houseOf(state, noble.owner)} — ${aids.inquiryCosts[noble.code] ?? 0} R`,
                 })),
               ),
           },
@@ -588,9 +599,11 @@ export function TitleOrdersSection({
               ...(sites.length > 0
                 ? [{ value: NEW_FIEF, label: t('orders.option.newFief') }]
                 : []),
-              ...splitSites.map((site): { value: string; label: string } => ({
+              ...splitSites.map((site): OrderFieldOption => ({
                 value: site.capital,
-                label: `${site.capital} · ${t(`fief.title.${site.title}` as MessageKey)}`,
+                label: site.capital,
+                territory: true,
+                note: t(`fief.title.${site.title}` as MessageKey),
               })),
             ],
           },
@@ -828,7 +841,7 @@ export function TitleOrdersSection({
     const fiefOptions = (fiefs: typeof allFiefs): OrderFieldOption[] =>
       fiefs.map((fief) => ({
         value: fief.capital,
-        label: `${fiefOptionLabel(fief, territoryName, t)} · ${fief.owner}`,
+        label: `${fiefOptionLabel(fief, territoryName, t)} · ${houseOf(state, fief.owner)}`,
       }))
     const usedInDraft = (prefix: string) =>
       lines.filter((line) => line.startsWith(prefix)).length >= royal.ordersPerWinter
@@ -1598,7 +1611,12 @@ function taxLauncher({
  * player's, whose attack is only advised), a target is a territory next to the
  * chosen origin.
  */
-function attackFieldOptions(state: StateData, mapTerritories: Territory[]) {
+function attackFieldOptions(
+  state: StateData,
+  mapTerritories: Territory[],
+  /** The orders whose reach the targets may use: attacks only unless told. */
+  verbs: Array<'A' | 'S' | 'M'> = ['A'],
+) {
   const origins = state.territories
     .filter((territory) => territory.army && territory.army.owner !== NEUTRAL_PLAYER_ID)
     .map((territory) => codeOption(territory.id))
@@ -1609,7 +1627,9 @@ function attackFieldOptions(state: StateData, mapTerritories: Territory[]) {
     const origin = mapTerritories.find((territory) => territory.id === values.origin)
     return origin
       ? allTargets.filter((option) =>
-          neighborsOf(origin, reachOfOrder('A')).includes(option.value),
+          verbs.some((verb) =>
+            neighborsOf(origin, reachOfOrder(verb)).includes(option.value),
+          ),
         )
       : allTargets
   }
@@ -1618,8 +1638,9 @@ function attackFieldOptions(state: StateData, mapTerritories: Territory[]) {
 
 /**
  * The Tunnel card has two forms: `P SO NNN` frees one of the player's detained
- * nobles, `P SO AAA - BBB` designates the player's attack from AAA to BBB,
- * which ignores the fortifications of BBB.
+ * nobles, `P SO AAA - BBB` designates the player's attack, support or
+ * manoeuvre from AAA to BBB: it goes through the bad weather of both, and an
+ * attack ignores the fortifications of BBB.
  */
 function tunnelLaunchers({
   state,
@@ -1638,13 +1659,14 @@ function tunnelLaunchers({
   copies: number
   add: (line: string) => void
 }) {
+  const nobleOption = nobleOptionIn(state)
   const card = formatCardLabel('tunnel', t)
   const prefix = `P ${shortCode('tunnel')}`
   const spent = lines.filter((line) => line.startsWith(prefix)).length >= copies
   const detained = state.nobles.filter(
     (noble) => noble.owner === player && noble.status !== 'free',
   )
-  const { origins, targets } = attackFieldOptions(state, mapTerritories)
+  const { origins, targets } = attackFieldOptions(state, mapTerritories, ['A', 'S', 'M'])
   return (
     <>
       {detained.length > 0 && (
@@ -1679,10 +1701,10 @@ function tunnelLaunchers({
           title={t('orders.playTunnelAttack', { card })}
           disabled={spent}
           fields={[
-            { key: 'origin', label: t('orders.field.tunnelOrigin'), options: origins },
+            { key: 'origin', label: t('orders.field.tunnelFrom'), options: origins },
             {
               key: 'target',
-              label: t('orders.field.tunnelDestination'),
+              label: t('orders.field.tunnelTo'),
               options: targets,
             },
           ]}
@@ -1727,6 +1749,7 @@ export function assassinationLauncher({
   /** Text of the button; defaults to the "play" label. */
   label?: string
 }) {
+  const nobleOption = nobleOptionIn(state)
   const card = formatCardLabel('assassination', t)
   const prefix = `P ${shortCode('assassination')}`
   const commissioners = state.nobles.filter(
@@ -1788,6 +1811,7 @@ export function justiceLauncher({
   /** Text of the button; defaults to the "play" label. */
   label?: string
 }) {
+  const nobleOption = nobleOptionIn(state)
   const card = formatCardLabel('justice', t)
   const prefix = `P ${shortCode('justice')}`
   // The King is never tried: the order would be rejected.

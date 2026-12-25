@@ -264,10 +264,12 @@ export function CombatSimulatorDialog({
     simulation.run(body)
   }
 
-  // The hypotheses stay: they are what the viewer suspects, not an order.
+  // The hypotheses stay: they are what the viewer suspects, not an order. The
+  // text goes back to what the Simulate button was given, to be edited again;
+  // the orders known at the opening come back only when nothing was simulated.
   const restart = () => {
     simulation.reset()
-    setText(knownOrdersText(known, territoryId))
+    setText(ran?.text ?? knownOrdersText(known, territoryId))
     setRan(null)
     setTab('orders')
     setFrameKey((current) => current + 1)

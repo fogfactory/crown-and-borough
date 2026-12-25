@@ -169,5 +169,9 @@ func requireLiveCastle(ctx *resolutionContext, playerID models.PlayerID, order m
 		ctx.rejectWinterOrder(playerID, order, "fief_capital_ruined")
 		return false
 	}
+	if ctx.castlesBuilt[capitalID] {
+		ctx.rejectWinterOrder(playerID, order, "fief_capital_built_this_winter")
+		return false
+	}
 	return true
 }

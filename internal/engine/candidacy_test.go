@@ -478,3 +478,23 @@ func TestPreviewOfTheCandidacyTurnReadsTheCandidaciesOnly(t *testing.T) {
 		t.Fatalf("errors = %+v, cost %v", preview.Errors, preview.WinterCost)
 	}
 }
+
+func TestCandidacyTurnReportHasNoRumors(t *testing.T) {
+	state := candidacyTurnState(t)
+	giveNobleCard(state, "P1", "ELE", "Eleonore", models.SexFemale)
+	giveNobleCard(state, "P2", "GUI", "Guy", models.SexMale)
+	if state.SpecialDeck == nil {
+		state.SpecialDeck = &models.SpecialDeck{Hands: map[models.PlayerID][]models.SpecialCardID{}}
+	}
+	if len(currentHandRumorEvents(state, 4)) == 0 {
+		t.Fatal("setup: the hands must give rumors outside the candidacy turn")
+	}
+	if report := BuildTurnReport(state, state, nil, nil); len(report.Rumors) != 0 {
+		t.Errorf("candidacy turn rumors = %v, want none", report.Rumors)
+	}
+	regular := cloneGameState(state)
+	regular.Season, regular.CandidacyTurns, regular.ElectionCall = models.SeasonAutumn, 0, nil
+	if report := BuildTurnReport(regular, regular, nil, nil); len(report.Rumors) == 0 {
+		t.Error("setup: a regular turn with the same hands must report rumors")
+	}
+}
