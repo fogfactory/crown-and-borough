@@ -271,11 +271,13 @@ l'observateur entend tout.
   moins une troupe, et peut tuer un noble selon la balance ; un noble tué reçoit
   supprimé de l'état et ne rapporte plus de points. Une chaîne émise pendant le
   tour est supprimée ; une chaîne historique déjà en cours continue.
-- Le mauvais temps bloque les attaques, manœuvres, pillages et
-  soutiens offensifs provenant de sa région ; une manœuvre dont l'armée source
+- Le mauvais temps bloque les attaques, manœuvres, pillages et soutiens
+  (offensifs ou défensifs) provenant de sa région ou visant une case de sa
+  région ; une manœuvre dont l'armée source
   est dans une région touchée est invalide, et ses groupes dont la destination
-  est touchée sont retirés ; le soutien défensif
-  reste possible. Les moulins et les villages de la région ne produisent rien.
+  est touchée sont retirés. Un [Souterrain](#souterrain) joué de `AAA` vers `BBB` fait passer
+  l'attaque, le soutien ou la manœuvre correspondants, quel que soit le temps
+  sur `AAA` et `BBB`. Les moulins et les villages de la région ne produisent rien.
 - La famine supprime les rations de terrain de chaque territoire de sa région
   la rente seigneuriale et le revenu d'occupation de la région ; la production des moulins et des
   villages n'est pas touchée.
@@ -362,15 +364,25 @@ l'ordre.
   pour que le noble ne se retrouve jamais avec une armée étrangère. Le détenteur
   voit l'évasion dans son rapport ; les autres joueurs ne voient aucune rumeur
   nominative.
-- **Attaque par souterrain** `P SO AAA - BBB` : désigne l'attaque depuis `AAA`
-  vers `BBB`, vérifiée à la soumission (`tunnel_no_attack`) selon la règle des
-  [cartes jouées sur une attaque](#cartes-jouées-sur-une-attaque). Cette attaque, et elle seule, ignore les
-  fortifications de `BBB` (bonus du château, de la cité ou du village fortifié) :
-  les autres attaquants sur `BBB` les affrontent normalement. Si l'attaque n'a
-  finalement pas lieu (ordre annulé ou invalide à la résolution), la carte est
-  consommée sans effet. Le rapport de combat signale l'attaque menée par
-  souterrain et indique, pour le défenseur, la force affrontée sans le bonus de
-  fortification en plus de sa force totale.
+- **Souterrain d'un ordre** `P SO AAA - BBB` : désigne un ordre de l'armée
+  d'`AAA` qui nomme `BBB` : une attaque `AAA A BBB`, un soutien `AAA S BBB`
+  (défensif) ou `AAA S ZZZ - BBB` (offensif, `BBB` étant le territoire attaqué),
+  une manœuvre `AAA M BBB …` qui compte `BBB` parmi ses destinations. Elle est
+  vérifiée à la soumission (`tunnel_no_order`) : un ordre de l'armée du joueur
+  doit nommer `BBB` ; pour l'armée d'un autre joueur, dont les ordres sont
+  inconnus, il suffit que `BBB` soit à portée d'une attaque, d'un soutien ou
+  d'une manœuvre. Cet ordre, et lui seul, **passe par mauvais temps** : le
+  mauvais temps sur `AAA` ou sur `BBB` ne le bloque plus. Les autres éléments
+  de l'ordre gardent leurs conditions : dans `AAA S ZZZ - BBB`, une `ZZZ` sous
+  mauvais temps empêche le soutien si aucun souterrain `P SO ZZZ - BBB` n'autorise
+  l'attaque `ZZZ A BBB` ; dans `AAA M BBB CCC`, une destination `CCC` sous
+  mauvais temps ne reçoit aucune troupe. Une attaque par souterrain ignore en
+  outre les fortifications de `BBB` (bonus du château, de la cité ou du village
+  fortifié) : les autres attaquants sur `BBB` les affrontent normalement. Si
+  l'ordre n'a finalement pas lieu (ordre annulé ou invalide à la résolution),
+  la carte est consommée sans effet. Le rapport de combat signale l'attaque
+  menée par souterrain et indique, pour le défenseur, la force affrontée sans
+  le bonus de fortification en plus de sa force totale.
 
 ### Assassinat
 

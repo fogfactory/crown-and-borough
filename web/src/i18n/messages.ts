@@ -1056,7 +1056,7 @@ const englishMessages = {
   'orders.electionVoteLaunch': 'Vote (V)',
   'orders.playSpecialCard': 'Play {card} (P)',
   'orders.playTunnelEscape': 'Play {card}: free a noble (P)',
-  'orders.playTunnelAttack': 'Play {card}: tunneled attack (P)',
+  'orders.playTunnelAttack': 'Play {card}: tunnel for an attack, support or maneuver (P)',
   'orders.playAmbush': 'Play {card}: ambush on an attack (P)',
   'orders.playSlaughter': 'Play {card}: slaughter on an attack (P)',
   'orders.playAssassination': 'Play {card}: assassinate a noble (P)',
@@ -1099,6 +1099,8 @@ const englishMessages = {
   'orders.field.votedCandidate': 'Candidate code',
   'orders.field.tunnelNoble': 'Noble to free',
   'orders.field.tunnelOrigin': 'Attack origin',
+  'orders.field.tunnelFrom': 'Origin of the order',
+  'orders.field.tunnelTo': 'Destination of the order',
   'orders.field.tunnelDestination': 'Attack target',
   'orders.field.commissioner': 'Commissioner (your free noble)',
   'orders.field.assassinationTarget': 'Noble to assassinate',
@@ -1118,7 +1120,7 @@ const englishMessages = {
   'orders.comment.playSpecial': '{card} on {target}',
   'orders.comment.revoltArmy': '{card} on the starving army at {target}',
   'orders.comment.tunnelEscape': '{card}: free {target}',
-  'orders.comment.tunnelAttack': '{card}: attack from {origin} on {target}',
+  'orders.comment.tunnelAttack': '{card}: order from {origin} to {target}',
   'orders.comment.ambush': '{card}: ambush on the attack from {origin} on {target}',
   'orders.comment.slaughter': '{card}: slaughter on the attack from {origin} on {target}',
   'orders.comment.reinforcement': '{card}: reinforce the army on {target}',
@@ -1420,8 +1422,10 @@ const englishMessages = {
     'Justice is done: {player} had noble {noble} executed at {territory} for an assassination',
   'reports.justiceNoEffect':
     '{noble} has no assassination to answer for: the Justice card has no effect',
+  'reports.tunnelPassage':
+    'The army of {source} went through a tunnel towards {territory}, whatever the weather',
   'reports.tunnelVoid':
-    'The tunnel played on the attack from {source} on {territory} had no effect: the attack did not take place',
+    'The tunnel played from {source} to {territory} had no effect: the order did not take place',
   'reports.ambushCapture':
     'Ambush: {noble} was captured when the army driven from {territory} retreated',
   'reports.reinforcement':
@@ -2036,6 +2040,9 @@ const englishMessages = {
   'faq.q13': 'How do I counter the tithes of cardinals and the pope?',
   'faq.a13':
     "Two counters:\n\n- **Tithe it yourself, with a bishop in your pocket.** A bishopric's own bishop outranks the cardinals and the pope: if your bishop plays their tithe the same turn as your opponent, you collect the mills' production. It has to be the same turn, and it does not remove the Revolt risk: any tithe, whoever collects it, makes the bishopric eligible for Revolt.\n- **Delay the constitution of the bishopric.** A bishopric without a bishop can be tithed by neither a cardinal nor the pope. It only opens to election if each of its villages and castles (ruins included) is controlled or occupied: leave one village free, out of the other players' reach, at the end of autumn (the call for candidacies), and the seat stays vacant. Nothing stops you from occupying it the rest of the time and transferring its resources: only its state at the end of autumn counts. Another player only needs to occupy it at that moment to open the election.",
+  'faq.q14': 'Can a Tunnel get my army through bad weather?',
+  'faq.a14':
+    '- Yes: `P SO AAA - BBB` lets the attack, support or maneuver of the army on AAA that names BBB go through, whatever the weather on AAA and BBB. An attack also ignores the walls of BBB.\n- The rest of the order keeps its conditions: in `AAA S ZZZ - BBB`, a ZZZ under bad weather stops the support unless another Tunnel `P SO ZZZ - BBB` allows that attack; in `AAA M BBB CCC`, a CCC under bad weather receives no troops.\n- The Tunnel only covers the pair of territories you name, in that direction.',
   'error.line': 'Line {line}: {message}',
   'error.invalidOrder': 'Invalid order',
   'error.winter.order_shape':
@@ -2704,7 +2711,8 @@ const englishMessages = {
     'Raises rebels on a territory in distress, or turns a famished army neutral.',
   'cardHelp.seigneurial_tax':
     'Doubles a fief’s income (seigneurial tax), copies a fief’s income for the king (royal tax), or diverts a bishopric’s mills (tithe).',
-  'cardHelp.tunnel': 'Frees a captive noble, or lets an attack ignore walls.',
+  'cardHelp.tunnel':
+    'Frees a captive noble, or lets an attack, support or maneuver go through bad weather (an attack also ignores walls).',
   'cardHelp.ambush': 'If your attack wins, captures a noble of the beaten army.',
   'cardHelp.slaughter':
     'The adversaries of an attack lose troops, whether it succeeds or not.',
@@ -3827,7 +3835,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.electionVoteLaunch': 'Vote (V)',
   'orders.playSpecialCard': 'Jouer {card} (P)',
   'orders.playTunnelEscape': 'Jouer {card} : évader un noble (P)',
-  'orders.playTunnelAttack': 'Jouer {card} : attaque par souterrain (P)',
+  'orders.playTunnelAttack':
+    'Jouer {card} : souterrain pour une attaque, un soutien ou une manœuvre (P)',
   'orders.playAmbush': 'Jouer {card} : embuscade sur une attaque (P)',
   'orders.playSlaughter': 'Jouer {card} : boucherie sur une attaque (P)',
   'orders.playAssassination': 'Jouer {card} : assassiner un noble (P)',
@@ -3870,6 +3879,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.field.votedCandidate': 'Code du candidat',
   'orders.field.tunnelNoble': 'Noble à évader',
   'orders.field.tunnelOrigin': 'Origine de l’attaque',
+  'orders.field.tunnelFrom': 'Origine de l’ordre',
+  'orders.field.tunnelTo': 'Destination de l’ordre',
   'orders.field.tunnelDestination': 'Cible de l’attaque',
   'orders.field.commissioner': 'Commanditaire (votre noble libre)',
   'orders.field.assassinationTarget': 'Noble à assassiner',
@@ -3889,7 +3900,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.comment.playSpecial': '{card} sur {target}',
   'orders.comment.revoltArmy': "{card} sur l'armée affamée de {target}",
   'orders.comment.tunnelEscape': '{card} : évader {target}',
-  'orders.comment.tunnelAttack': '{card} : attaque de {origin} sur {target}',
+  'orders.comment.tunnelAttack': '{card} : ordre de {origin} vers {target}',
   'orders.comment.ambush': '{card} : embuscade sur l’attaque de {origin} sur {target}',
   'orders.comment.slaughter': '{card} : boucherie sur l’attaque de {origin} sur {target}',
   'orders.comment.reinforcement': '{card} : renforce l’armée de {target}',
@@ -4192,8 +4203,10 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Justice est rendue : {player} a fait exécuter le noble {noble} à {territory} pour un assassinat',
   'reports.justiceNoEffect':
     '{noble} n’a aucun assassinat à expier : la carte Justice reste sans effet',
+  'reports.tunnelPassage':
+    'L’armée de {source} passe par un souterrain vers {territory}, quel que soit le temps',
   'reports.tunnelVoid':
-    'Le souterrain joué sur l’attaque de {source} sur {territory} est sans effet : l’attaque n’a pas eu lieu',
+    'Le souterrain joué de {source} vers {territory} est sans effet : l’ordre n’a pas eu lieu',
   'reports.ambushCapture':
     'Embuscade : {noble} est capturé quand l’armée chassée de {territory} bat en retraite',
   'reports.reinforcement':
@@ -4834,6 +4847,9 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'faq.q13': 'Comment contrer les dîmes des cardinaux et du pape ?',
   'faq.a13':
     'Deux parades :\n\n- **Dîmer soi-même, avec un évêque à ta botte.** La dîme de l’évêque d’un évêché l’emporte sur celles des cardinaux et du pape : si ton évêque joue sa dîme le même tour que l’adversaire, c’est toi qui perçois la production des moulins. Il faut le faire le même tour, et cela n’écarte pas le risque de Révolte : toute dîme, quel que soit son bénéficiaire, rend l’évêché éligible à la Révolte.\n- **Temporiser la constitution de l’évêché.** Un évêché sans évêque ne peut être dîmé ni par un cardinal ni par le pape. Il ne s’ouvre à l’élection que si chacun de ses villages et châteaux (ruines comprises) est contrôlé ou occupé : laisse un village libre, hors de portée des autres joueurs, à la fin de l’automne (l’appel aux candidatures), et le siège reste vacant. Rien n’interdit de l’occuper le reste du temps et d’en transférer les ressources : seul compte son état à la fin de l’automne. Il suffit pourtant à un autre joueur de l’occuper à ce moment pour ouvrir l’élection.',
+  'faq.q14': 'Un Souterrain fait-il passer mon armée par mauvais temps ?',
+  'faq.a14':
+    '- Oui : `P SO AAA - BBB` fait passer l’attaque, le soutien ou la manœuvre de l’armée d’AAA qui nomme BBB, quel que soit le temps sur AAA et BBB. Une attaque ignore aussi les remparts de BBB.\n- Le reste de l’ordre garde ses conditions : dans `AAA S ZZZ - BBB`, une ZZZ sous mauvais temps empêche le soutien sauf si un autre Souterrain `P SO ZZZ - BBB` autorise cette attaque ; dans `AAA M BBB CCC`, une CCC sous mauvais temps ne reçoit aucune troupe.\n- Le Souterrain ne couvre que le couple de territoires nommé, dans ce sens.',
   'error.line': 'Ligne {line} : {message}',
   'error.invalidOrder': 'Ordre invalide',
   'error.winter.order_shape':
@@ -5522,7 +5538,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'cardHelp.seigneurial_tax':
     'Double le revenu d’un fief (impôt seigneurial), copie celui d’un fief pour le roi (impôt royal) ou détourne les moulins d’un évêché (dîme).',
   'cardHelp.tunnel':
-    'Libère un noble prisonnier, ou permet à une attaque d’ignorer les remparts.',
+    'Libère un noble prisonnier, ou permet à une attaque, un soutien ou une manœuvre de passer par mauvais temps (une attaque ignore aussi les remparts).',
   'cardHelp.ambush': 'Si ton attaque l’emporte, capture un noble de l’armée battue.',
   'cardHelp.slaughter':
     'Les adversaires d’une attaque perdent des troupes, qu’elle réussisse ou non.',

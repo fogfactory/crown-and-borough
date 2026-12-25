@@ -40,20 +40,18 @@ type maneuverIntent struct {
 	blocked []bool
 }
 
-func (ctx *resolutionContext) enumerateManeuver(record *orderRecord, army models.Army, sourceAffected bool) {
+func (ctx *resolutionContext) enumerateManeuver(record *orderRecord, army models.Army) {
 	order := record.order
-	if sourceAffected {
-		ctx.blockForBadWeather(record, army, regionForTerritory(ctx, army.TerritoryID))
-		return
-	}
+	// Each destination is judged on its own: bad weather on the origin or on
+	// the destination removes it, unless a tunnel links the two.
 	blocked := make([]bool, len(order.TargetIDs))
 	liveEntries := 0
 	blockedRegion := models.TerritoryID("")
 	for index, targetID := range order.TargetIDs {
-		if ctx.badWeatherRegions[regionForTerritory(ctx, targetID)] {
+		if !ctx.crossable(army.TerritoryID, targetID) {
 			blocked[index] = true
 			if blockedRegion == "" {
-				blockedRegion = regionForTerritory(ctx, targetID)
+				blockedRegion = ctx.weatherRegion(army.TerritoryID, targetID)
 			}
 			continue
 		}

@@ -1220,7 +1220,7 @@ rounded up).
 | | Calamity | Effect on its region |
 |---|---|---|
 | <img src="/icons/reaper-scythe.svg" width="22" alt=""> | Plague | Divides armies by {{special_orders.effects.plague_army_divisor}} (one troop at least), and each noble present has a {{special_orders.effects.plague_noble_mortality_percentage}}% chance of dying. |
-| <img src="/icons/raining.svg" width="22" alt=""> | Bad weather | Blocks moves leaving or entering the region (except defensive support); mills and villages produce nothing. |
+| <img src="/icons/raining.svg" width="22" alt=""> | Bad weather | Blocks moves leaving or entering the region (supports included, except an order allowed by a Tunnel); mills and villages produce nothing. |
 | <img src="/icons/desert-skull.svg" width="22" alt=""> | Bad harvest | Removes terrain rations, seigneurial rent and occupation income. |
 
 **The life cycle of a calamity.**
@@ -1247,7 +1247,7 @@ rounded up).
 | <img src="/icons/wheat.svg" width="22" alt=""> | Abundant harvest | `P AH XXX` | Cancels a bad harvest; otherwise doubles the region's rations, seigneurial rent and occupation income. |
 | <img src="/icons/uprising.svg" width="22" alt=""> | Revolt | `P RV TER` | Raises rebels, or turns a famished army (see below). |
 | | Tax | `P TX …` / `P DI …` | Seigneurial tax, royal tax or tithe. |
-| | Tunnel | `P SO …` | Frees a noble, or lets an attack ignore walls. |
+| | Tunnel | `P SO …` | Frees a noble, or lets an attack, support or maneuver go through bad weather (an attack also ignores walls). |
 | | Ambush | `P EM AAA BBB` | If the attack wins, captures a noble of the beaten army. |
 | | Slaughter | `P BO AAA BBB` | The adversaries of the attack lose troops, whether it succeeds or not. |
 | | Reinforcement | `P RF TER` | Adds {{special_orders.effects.reinforcement_troops}} troop(s) to the army on `TER`, yours, an opponent's or a neutral army. Free, applied before the orders resolve; ignores the troop cap. |
@@ -1538,7 +1538,7 @@ card. Army orders are free.
 | `P TX XXX` · `P TX HHH XXX` · `P TX KKK XXX` | Seigneurial tax · by the holder · royal tax |
 | `P DI HHH XXX` · `P DI HHH` | Tithe on a bishopric · the pope's tithe |
 | `P FQ HHH TER` · `P PQ HHH TER` | Appeasement: free rite · paid |
-| `P SO NNN` · `P SO AAA - BBB` | Tunnel: escape · attack under the walls |
+| `P SO NNN` · `P SO AAA - BBB` | Tunnel: escape · order that goes through bad weather |
 | `P EM AAA BBB` | Ambush |
 | `P BO AAA BBB` | Slaughter |
 | `P RF TER` | Reinforcement |
@@ -1700,7 +1700,9 @@ the seal.
   the supply cost of an army of that size (section 4). As a loop, a short stock
   sends what is left and ends the order.
 - <a id="rules-weather-chains"></a>**Bad weather.** A move blocked by bad weather does not break the chain:
-  the line waits for the next season.
+  the line waits for the next season. A Tunnel
+  (`P SO AAA - BBB`) lets the attack, support or maneuver from `AAA` to `BBB`
+  go through, whatever the weather.
 
 <a id="rules-maneuver"></a>
 
@@ -1771,7 +1773,8 @@ repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
   is delivered and `ZZZ+` is not, next season the order becomes `XXX M ZZZ+`.
 - *Bad weather.* A starting army in a hit region makes the order invalid
   (the chain waits); groups whose destination is hit are dropped; if none
-  is left, the order is invalid.
+  is left, the order is invalid. A Tunnel `P SO XXX - YYY` lets the destination
+  `YYY` through even if `XXX` or `YYY` is hit.
 
 ### Combat
 
@@ -1899,6 +1902,12 @@ repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
   them.
 - Tunnel (escape): the noble reappears free on your capital, otherwise on
   your castle with the lowest code.
+- Tunnel (`P SO AAA - BBB`): the attack `AAA A BBB`, the support `AAA S BBB` or
+  `AAA S ZZZ - BBB`, or the maneuver `AAA M BBB …` go through bad weather,
+  whatever the weather on `AAA` and `BBB`. The other parts of the order keep
+  their conditions: a support origin `ZZZ` under bad weather stops it unless a
+  tunnel allows `ZZZ A BBB`, and another maneuver destination under bad
+  weather gets no troops.
 - Ambush: the captured noble is the first in line of succession among those
   of the beaten army.
 - Reinforcement: refused, and the card is kept, if `TER` holds no army.
