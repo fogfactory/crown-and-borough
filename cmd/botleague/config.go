@@ -24,9 +24,14 @@ type Config struct {
 	Providers map[string]ProviderConfig `yaml:"providers"`
 	Players   []PlayerConfig            `yaml:"players"`
 
-	// Rules is "full" (the whole player rules) or "compact" (summary,
-	// seasons, orders, order cheat sheets).
+	// Rules is "full" (the whole player rules), "compact" (summary, seasons,
+	// orders, order cheat sheets) or "codex" (the first-turn profile of the
+	// learning codex, served by the game server).
 	Rules string `yaml:"rules"`
+	// CodexTools lets the models look rules up on demand through function
+	// calling: search, get_rule, get_deck, get_concept and get_journey, read
+	// from the codex of the game server. Providers must support tool calls.
+	CodexTools bool `yaml:"codex_tools"`
 	// NegotiationRounds is the number of message-only rounds that precede the
 	// order round of every turn. Zero sends messages and orders together.
 	NegotiationRounds int `yaml:"negotiation_rounds"`
@@ -99,6 +104,10 @@ type PlayerConfig struct {
 	// Temperature and MaxTokens tune the model calls.
 	Temperature *float64 `yaml:"temperature"`
 	MaxTokens   int      `yaml:"max_tokens"`
+	// Reasoning sets the OpenRouter reasoning control of the calls: "off" turns
+	// the model's thinking off (much faster and cheaper for reasoning models),
+	// "low", "medium" or "high" set its effort. Empty keeps the model default.
+	Reasoning string `yaml:"reasoning"`
 }
 
 var slugPattern = regexp.MustCompile(`[^a-z0-9]+`)
@@ -186,11 +195,8 @@ func (c *Config) normalize(baseDir string) error {
 	if c.Game.Create && s.Mode == "hosted" {
 		return fmt.Errorf("game.create needs the emulator mode: on a hosted server the human host creates the game (tick \"Observe without playing\") and passes game.invite_url")
 	}
-	if c.Rules == "" {
-		c.Rules = "full"
-	}
-	if c.Rules != "full" && c.Rules != "compact" {
-		return fmt.Errorf("rules must be full or compact")
+	if err := c.checkRules(); err != nil {
+		return err
 	}
 	if c.MaxRepairs == 0 {
 		c.MaxRepairs = 3
@@ -245,6 +251,17 @@ func (c *Config) normalize(baseDir string) error {
 		if _, err := loadPersona(player.Persona, player.Traits); err != nil {
 			return fmt.Errorf("players[%d] (%s): %w", index, player.Name, err)
 		}
+	}
+	return nil
+}
+
+// checkRules defaults the rules mode and refuses an unknown one.
+func (c *Config) checkRules() error {
+	if c.Rules == "" {
+		c.Rules = "full"
+	}
+	if c.Rules != "full" && c.Rules != "compact" && c.Rules != "codex" {
+		return fmt.Errorf("rules must be full, compact or codex")
 	}
 	return nil
 }

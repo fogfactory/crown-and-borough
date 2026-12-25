@@ -14,6 +14,8 @@ en secret, pour aider ou frapper alliés et ennemis. Tout est ensuite résolu
 
 ---
 
+<a id="rules-essentials"></a>
+
 ## L'essentiel pour gagner
 
 ![La carte et le poste de commandement au printemps](/rules/fr/overview.webp)
@@ -38,6 +40,8 @@ en secret, pour aider ou frapper alliés et ennemis. Tout est ensuite résolu
 ---
 
 ## 1. Le monde et les saisons
+
+<a id="rules-map"></a>
 
 ### Lire la carte
 
@@ -228,7 +232,7 @@ investit, on fait divers achats, on tire des cartes, on marie ses nobles, et
 c'est là que se tiennent les élections (évêques, pape, roi). Voir la
 [section 5](#rules-winter).
 
-**Ce qui est public, ce qui est secret.** La carte, les armées, les stocks, les
+<a id="rules-visibility"></a>**Ce qui est public, ce qui est secret.** La carte, les armées, les stocks, les
 infrastructures et la position des nobles sont visibles par tous. Les
 **intentions** de chacun restent secrètes : les autres ne voient que le
 résultat. Mais certains jeux de pouvoir — otages, espions… — peuvent livrer à
@@ -246,6 +250,8 @@ vous avez pris part.
 <a id="rules-orders"></a>
 
 ## 2. Commander : nobles et chaînes
+
+<a id="rules-chain"></a>
 
 ### La chaîne d'ordres
 
@@ -278,12 +284,12 @@ abandonnée et l'armée reste sur place, « Sans Ordre ».
 > | Été | `BOI A ATL` : elle attaque ATL et y entre. | <span style="color:#b3261e">`BOI A ATL` : invalide, l'armée n'est pas en BOI. La chaîne est abandonnée.</span> |
 > | Automne | `P ATL` : elle pille ATL. | *Sans ordre : l'armée reste sur place.* |
 
-**Remplacer une chaîne.** Une nouvelle chaîne reçue par une armée remplace
+<a id="rules-chain-replace"></a>**Remplacer une chaîne.** Une nouvelle chaîne reçue par une armée remplace
 aussitôt la précédente. Chaque noble n'émet qu'une chaîne par saison. Si deux
 chaînes visent la même armée la même saison, les deux sont refusées et l'armée
 garde son ancienne chaîne.
 
-**Boucles.** Une ligne entre parenthèses, `(…)`, est retentée chaque saison
+<a id="rules-loops"></a>**Boucles.** Une ligne entre parenthèses, `(…)`, est retentée chaque saison
 au lieu de casser la chaîne, jusqu'à ce que la boucle prenne fin ; la chaîne
 passe alors à l'ordre suivant. La fin dépend de l'ordre (dernière colonne du
 tableau ci-dessous).
@@ -296,13 +302,15 @@ BOI A ATL     # puis attaque ATL
 Si l'attaque échoue au printemps puis à l'été, elle est retentée ; elle
 réussit à l'automne, et `BOI A ATL` est joué au printemps suivant.
 
+<a id="rules-orders-table"></a>
+
 ### Les ordres
 
 | Ordre | Effet | Fin de la boucle `(…)` |
 |---|---|---|
 | `XXX A YYY`<br>`XXX A YYY n` | **Attaque.** Entre sur `YYY`, de l'autre côté d'une [frontière simple](#rules-borders), en combattant si besoin. Une armée qui attaque ne reçoit aucun soutien défensif, même si son attaque échoue. Avec un noble libre à la tête de l'armée, `n` troupes peuvent être [sacrifiées](#rules-sacrifice) pour renforcer l'attaque. | À la première réussite. |
-| `XXX S YYY` | **Soutien défensif.** Renforce l'armée qui reste sur `YYY`, à condition qu'elle n'attaque pas, quel que soit son joueur. Annulé si `XXX` subit une attaque (même ratée), est délogée ou affamée. | Quand l'armée soutenue quitte `YYY` (déplacée ou délogée). Un soutien annulé ne met pas fin à la boucle : il est retenté la saison suivante. |
-| `XXX S YYY - ZZZ` | **Soutien offensif.** Renforce l'attaque de `YYY` vers `ZZZ`, quel que soit son joueur. `XXX` doit être adjacente à `ZZZ`. Annulé si `XXX` subit une attaque (sauf depuis `ZZZ`), est délogée ou affamée. | Quand l'attaque soutenue réussit, ou qu'il n'y a plus d'armée sur `YYY`. Un soutien annulé est retenté la saison suivante. |
+| <a id="rules-support"></a>`XXX S YYY` | **Soutien défensif.** Renforce l'armée qui reste sur `YYY`, à condition qu'elle n'attaque pas, quel que soit son joueur. <a id="rules-support-cut"></a>Annulé si `XXX` subit une attaque d'un autre joueur (même ratée, sauf depuis `YYY`), est délogée ou affamée. | Quand l'armée soutenue quitte `YYY` (déplacée ou délogée). Un soutien annulé ne met pas fin à la boucle : il est retenté la saison suivante. |
+| `XXX S YYY - ZZZ` | **Soutien offensif.** Renforce l'attaque de `YYY` vers `ZZZ`, quel que soit son joueur. `XXX` doit être adjacente à `ZZZ`. Annulé si `XXX` subit une attaque d'un autre joueur (sauf depuis `ZZZ`), est délogée ou affamée. | Quand l'attaque soutenue réussit, ou qu'il n'y a plus d'armée sur `YYY`. Un soutien annulé est retenté la saison suivante. |
 | `XXX M DEST1 DEST2 …` | **Manœuvre.** Déplace pacifiquement l'armée, la répartit entre des destinations (`TER/N` : N troupes, `TER+` : toutes les troupes restantes, `TER` : une troupe) ou la garde sur place, sans combattre, par une frontière simple, un marais ou un lac. Les groupes partent en fin de tour ; la chaîne suit celui de la dernière destination ([détail en annexe C](#rules-maneuver)). | Quand tous ses groupes sont livrés. |
 | `P XXX` | **Pillage.** Dégrade l'infrastructure de la case et rapporte {{pillage_bonus}} R. Sans infrastructure pillable, l'ordre est invalide. | Quand la case n'a plus d'infrastructure pillable. |
 | `XXX T YYY N` | **Transfert.** Envoie `N` R pris sur le stock de la case de l'armée vers un château ou un village actif, un dépôt de vivres, ou une armée d'un autre propriétaire, à {{supply_range}} cases ou moins de la [grille de ravitaillement](#rules-supply-network) de l'émetteur. Exécuté après les combats et les manœuvres ; l'armée ne fait rien d'autre ce tour-là ([détail en annexe C](#rules-edge-cases)). | Quand le stock ne suffit plus (il envoie alors ce qui reste). |
@@ -372,6 +380,8 @@ décide ce qui la traverse :
 Dans la suite, « voisin » désigne un territoire joint par le soutien (frontière
 simple ou marais) ; l'attaque et la manœuvre précisent leur propre voisinage.
 
+<a id="rules-army-strength"></a>
+
 ### Qui l'emporte
 
 La **force** d'une armée, en attaque comme en défense, est la somme de :
@@ -384,7 +394,7 @@ La **force** d'une armée, en attaque comme en défense, est la somme de :
   village fortifié actif, **+{{city_defense_bonus}}** avec une cité (le
   château d'une capitale de fief).
 
-La plus forte l'emporte si elle est seule en tête. En cas d'égalité, **avantage
+<a id="rules-stalemate"></a>La plus forte l'emporte si elle est seule en tête. En cas d'égalité, **avantage
 à la défense** : l'armée attaquante reste sur place. L'armée vaincue est
 **délogée** : elle bat en retraite (voir ci-dessous) et l'attaquante entre sur
 sa case.
@@ -400,7 +410,7 @@ sa case.
 
 
 - Plusieurs attaques à égalité sur une même case : aucune n'y entre.
-- Deux armées qui s'attaquent mutuellement : la plus forte déloge l'autre.
+- <a id="rules-head-on"></a>Deux armées qui s'attaquent mutuellement : la plus forte déloge l'autre.
 - Des attaques en cercle (A→B, B→C, C→A) réussissent toutes si rien ne s'y
   oppose.
 - Attaquer sa propre armée est un combat comme un autre.
@@ -426,6 +436,8 @@ son attaque (`GFO A TPR 2`), au plus la taille de l'armée.
 > égalité avec la défense : elle échoue et la troupe sacrifiée est perdue.
 > Avec `GFO A TPR 2`, elle pèse 5 et l'emporte, mais elle perd les 2 troupes
 > sacrifiées, car il les lui fallait : l'armée disparaît.
+
+<a id="rules-retreat"></a>
 
 ### Battre en retraite
 
@@ -472,6 +484,8 @@ Un noble peut envoyer des ordres à n'importe quelle armée de son joueur
 
 ## 4. Nourrir ses armées
 
+<a id="rules-army-cost"></a>
+
 ### Le coût d'une armée
 
 Le ravitaillement est calculé **à la fin de chaque saison d'action**, jamais
@@ -516,6 +530,8 @@ rédigés, en tenant compte de la calamité annoncée et des cartes bonus déjà
 écrites, mais ne prévoit ni les cartes à venir ni un transfert ou une manœuvre
 de dernière minute. Elle n'est jamais affichée en hiver.
 
+<a id="rules-income"></a>
+
 ### Revenus et production
 
 - **Rente seigneuriale** (territoires de fief) :
@@ -554,6 +570,8 @@ de dernière minute. Elle n'est jamais affichée en hiver.
     proche, sinon au château le plus proche (hors ruines, à moins de
     {{supply_range}} cases, de même allégeance : au même joueur, ou neutre pour
     un moulin neutre), sinon gardés sur place. La dîme les détourne.
+
+<a id="rules-famine"></a>
 
 ### La famine
 
@@ -599,6 +617,8 @@ infrastructure pillée s'ajoute au butin du pilleur.
 <a id="rules-winter"></a>
 
 ## 5. L'hiver : bâtir et investir
+
+<a id="rules-winter-sheet"></a>
 
 ### Les ordres d'hiver
 
@@ -682,6 +702,8 @@ premier. Une armée commandée par un noble garde toujours une troupe.*
 L'hiver sert aussi à voter dans les élections lorsque des candidats se sont
 déclarés : voir la [section 9](#rules-church).
 
+<a id="rules-winter-resolution"></a>
+
 ### La résolution de l'hiver
 
 Les ordres d'hiver se résolvent par étapes, dans un ordre fixe : sanctions du
@@ -746,6 +768,8 @@ jouent en toute saison : au printemps, en été et en automne, on les écrit dan
 la zone des ordres spéciaux ; en hiver, sur la feuille d'hiver. Elles prennent
 effet au début du tour, avant les mouvements.
 
+<a id="rules-hostages"></a>
+
 ### Otages et prisonniers
 
 Un noble capturé est détenu par le joueur dont l'armée l'a pris, soit comme
@@ -767,6 +791,8 @@ confié à un autre joueur :
 | `O N NNN` | **Otage** : place le prisonnier `NNN` en otage. | gratuit |
 | `P N NNN` | **Donjon** : place le prisonnier `NNN` au donjon. | gratuit |
 | `H N NNN XXX [O\|P]` | **Remettre** le noble `NNN` à l'armée d'un autre joueur présente sur `XXX`, sans que celui-ci ait à l'accepter. Un prisonnier garde son statut, et est libéré si l'armée est celle de son propriétaire : c'est ainsi qu'on le rend. L'un de ses nobles libres devient otage de cet autre joueur, un gage utile pour négocier, un mariage par exemple. L'option `O` ou `P` impose le statut otage ou donjon ; sans elle, le statut est conservé. | gratuit |
+
+<a id="rules-marriages"></a>
 
 ### Mariages et alliances
 
@@ -957,7 +983,7 @@ entier au conquérant, le noble devient **usurpateur** et l'ancien titulaire
 conquérant sans usurpateur ni exilé, et reste vacant. Reprendre la capitale avec
 une armée, noble ou non, restaure l'exilé. Détails en [annexe C](#rules-usurpation).
 
-**La ligne de succession** est l'ordre de recrutement des nobles d'un joueur, les
+<a id="rules-succession-line"></a>**La ligne de succession** est l'ordre de recrutement des nobles d'un joueur, les
 bâtards toujours en dernier. Un noble ne reçoit un titre que si les nobles
 **du même sexe** placés avant lui détiennent déjà un titre au moins
 équivalent. Le clergé ne bloque personne.
@@ -1006,11 +1032,15 @@ qu'il soit neutre ou contrôlé.
 
 ## 8. La royauté
 
+<a id="rules-crown"></a>
+
 ### <img src="/rules/icons/king.webp" width="28" alt=""> La couronne
 
 Le **roi** est un homme, non bâtard, qui ne peut pas être pape. Il règne à vie.
 La couronne vaut **1 point d'influence** à sa maison, en plus de ses fiefs. Son
 épouse est la **reine**.
+
+<a id="rules-royal-election"></a>
 
 ### L'élection royale
 
@@ -1047,6 +1077,8 @@ l'[appel aux candidatures](#rules-candidacies).
 
 **À la mort du roi**, son premier héritier de Claim éligible reçoit la couronne,
 sans élection. Sinon, la reine assure la régence et le trône est vacant.
+
+<a id="rules-royal-powers"></a>
 
 ### Le roi, la reine et la régente
 
@@ -1112,6 +1144,8 @@ Les conditions dépendent de l'élection :
 Une seule candidature par joueur et par élection. Les candidatures sont
 publiques et définitives.
 
+<a id="rules-vote"></a>
+
 ### Le vote
 
 Toutes les voix d'une maison vont au **même candidat**, déclaré à la même
@@ -1141,6 +1175,8 @@ Un titre religieux se perd à la mort ou par excommunication, jamais par
 capture : un évêque ou un cardinal otage garde ses voix et ses pouvoirs, au
 donjon il les garde suspendus.
 
+<a id="rules-bishops"></a>
+
 ### <img src="/rules/icons/bishop.webp" width="28" alt=""> Les évêques
 
 - **Avantages** : 1 voix aux élections, y compris royale (deux évêques donnent
@@ -1152,6 +1188,8 @@ donjon il les garde suspendus.
 |---|---|---|
 | `P DI HHH XXX` | **Dîme** : la carte Impôts jouée par l'évêque `HHH` sur son évêché (`XXX` est son chef-lieu) détourne la production des moulins de l'évêché vers la capitale du joueur ([section 10](#rules-bonus-cards)). | une carte Impôts |
 | `P AG HHH TER` · `P AP HHH TER` | **Apaiser une révolte** : retire l'armée rebelle de `TER`, par un rite gratuit (au dé, avec un risque de mort) ou payant et sans risque ([section 10](#rules-bonus-cards)). | gratuit · {{religion.appeasement_cost_base}} R pour une troupe rebelle, le double par troupe de plus |
+
+<a id="rules-cardinals"></a>
 
 ### <img src="/rules/icons/cardinal.webp" width="28" alt=""> Les cardinaux
 
@@ -1171,6 +1209,8 @@ de joueurs.
 | `Q HHH NNN` | **Enquêter** : la dignité cachée de `NNN` est révélée à tous les joueurs. L'enquête révèle aussi, à vous seul, le commanditaire d'un assassinat. Une enquête par cardinal et par hiver. | 1 à 5 R selon le rang de la cible |
 | `J HHH NNN` | **Procès** : deux cardinaux distincts écrivent le même ordre sur la même cible (un seul ne suffit pas, même avec le pape) et l'exécutent. Un cardinal ne porte qu'un procès par hiver. Cibles possibles : une dame non mariée qui porte une dignité, publique ou cachée (hors Abbesse) ; un commanditaire d'assassinat ; tout autre noble, mais excommunié au préalable par le pape. Le roi y échappe. | gratuit |
 | `P DI HHH XXX` | **Dîme** sur n'importe quel évêché constitué. | une carte Impôts |
+
+<a id="rules-pope"></a>
 
 ### <img src="/rules/icons/pope.webp" width="28" alt=""> Le pape
 
@@ -1685,7 +1725,7 @@ rompre le sceau.
 - **Soutien d'une armée adverse.** Soutenir l'armée d'un autre joueur n'est
   rappelé que par une note, sauf si l'on lit sa chaîne parce qu'un de ses nobles
   est un otage : le soutien est alors jugé comme pour ses propres armées.
-- **Soutien coupé.** Une attaque coupe un soutien dès qu'elle vise l'armée qui
+- <a id="rules-support-cut-details"></a>**Soutien coupé.** Une attaque coupe un soutien dès qu'elle vise l'armée qui
   soutient, même si elle échoue, sauf si elle vient de la case soutenue (`YYY`
   pour un soutien défensif, `ZZZ` pour un soutien offensif). Seule l'attaque
   d'un autre joueur coupe : celle d'une armée du même joueur ne coupe pas le soutien,
@@ -1700,9 +1740,9 @@ rompre le sceau.
 - **Soutien défensif.** Toute armée qui ne quitte pas sa case le reçoit, y
   compris une armée en manœuvre sur place, en soutien, en pillage ou Sans Ordre. Une
   armée qui attaque y renonce, même si son attaque échoue.
-- **Auto-capture.** Une armée peut attaquer le château vide de son propre joueur pour s'y
+- <a id="rules-self-capture"></a>**Auto-capture.** Une armée peut attaquer le château vide de son propre joueur pour s'y
   installer, sans que la défense du château la repousse.
-- **Transfert.** Le destinataire est un château ou un village actif, un dépôt
+- <a id="rules-transfers"></a>**Transfert.** Le destinataire est un château ou un village actif, un dépôt
   de vivres, ou une armée d'un autre propriétaire (joueur ou neutre) ; les
   armées et territoires de l'émetteur sont refusés. Hors de portée, l'ordre est
   invalide. Une armée qui n'est ni celle de l'émetteur ni celle du destinataire
@@ -1710,7 +1750,7 @@ rompre le sceau.
   première case ainsi tenue. Le montant est plafonné au coût
   de ravitaillement d'une armée de cette taille (section 4). En boucle, un stock
   insuffisant envoie ce qui reste et termine l'ordre.
-- **Mauvais temps.** Un mouvement bloqué par le mauvais temps ne casse pas la
+- <a id="rules-weather-chains"></a>**Mauvais temps.** Un mouvement bloqué par le mauvais temps ne casse pas la
   chaîne : la ligne attend la saison suivante.
 
 <a id="rules-maneuver"></a>
@@ -1733,7 +1773,7 @@ Exemples :
 | `BRI M ATL/2 BRI+` | Idem, et la chaîne reste avec le reste. |
 | `BRI M ATL/2*HUG NOR+` | HUG part avec les deux troupes d'ATL ; le reste, avec la chaîne, va à NOR. |
 
-- *Force pendant le tour.* L'ordre est planifié au début du tour : les
+- <a id="rules-maneuver-combat"></a>*Force pendant le tour.* L'ordre est planifié au début du tour : les
   troupes qui restent forment la force de l'armée pour tout le tour
   (défense, soutiens défensifs reçus, bonus de commandement de `+1` seulement
   si un noble reste). Les troupes qui partent n'ont aucun effet sur le
@@ -1790,7 +1830,7 @@ Exemples :
 ### Combat
 
 - Une attaque sur une case tenue par une armée du même joueur est un combat comme un autre.
-- Une attaque repoussée bloque encore sa destination, sauf si elle a perdu un
+- <a id="rules-failed-attack"></a>Une attaque repoussée bloque encore sa destination, sauf si elle a perdu un
   face-à-face.
 - Un château en ruine n'apporte aucune défense, même comme capitale de fief.
 - **Sacrifice.** Une mise supérieure à la taille de l'armée est ramenée à cette
@@ -1811,6 +1851,8 @@ Exemples :
   n'ont pas le même propriétaire. Sinon, la première (case d'origine au
   trigramme le plus petit) occupe la case et les autres la fusionnent, avec la
   règle de fusion amie : `N − 1` troupes (ou 1 si `N = 1`).
+
+<a id="rules-supply-details"></a>
 
 ### Ravitaillement
 
@@ -1838,6 +1880,8 @@ Exemples :
   du contrôleur du territoire d'origine, puis sur ses terres, puis n'importe où.
   Le village appartient au contrôleur de sa case, pas forcément au joueur dont
   la perte l'a fait naître.
+
+<a id="rules-ruins"></a>
 
 ### Ruines et capitales
 
@@ -1872,29 +1916,31 @@ Exemples :
   fief est vacant et garde son propriétaire, sans qu'aucune prétention soit
   servie ; des morts réglées à des moments différents s'appliquent l'une après
   l'autre.
-- **Bâtard** : il ne reçoit un nouveau fief que s'il est le dernier de la
+- <a id="rules-bastard-details"></a>**Bâtard** : il ne reçoit un nouveau fief que s'il est le dernier de la
   lignée. Une carte de bâtard jouée sur un héritier annule son Claim.
 - **Dignités** : leurs bonus sont suspendus au donjon. Une dame otage les
   garde, et son geôlier profite aussi des bonus passifs.
-- **D'Éon** : recrutée avec la carte de la dame, elle apparaît comme
+- <a id="rules-masks"></a>**D'Éon** : recrutée avec la carte de la dame, elle apparaît comme
   un homme. Démasquée (par capture, enquête, ou Claim visant son
   mariage), elle est excommuniée d'office.
-- **Sorcière** : `D S NNN CAL` fait frapper sa région par la première
+- <a id="rules-sorceress"></a>**Sorcière** : `D S NNN CAL` fait frapper sa région par la première
   calamité du type `CAL` (`PE`, `MT` ou `FA`) tirée cet hiver ; elle agit même
   au donjon. Démasquée, elle est excommuniée.
-- **Enchanteresse** : `D E NNN CAL` écarte de sa région la première calamité du
+- <a id="rules-enchantress"></a>**Enchanteresse** : `D E NNN CAL` écarte de sa région la première calamité du
   type `CAL` tirée cet hiver ; elle agit même au donjon. Si la Sorcière
   vise la même région et le même type, la Sorcière l'emporte. Démasquée, elle
   est excommuniée.
-- **Reine et régente** : la reine est l'épouse du roi. Elle garde son titre
+- <a id="rules-queen"></a>**Reine et régente** : la reine est l'épouse du roi. Elle garde son titre
   veuve, et le perd si elle se remarie. Régente, elle exerce les ordres
   royaux et la taxe royale.
-- **Fief de la couronne** : un fief dont le joueur n'a plus de noble passe à
+- <a id="rules-crown-fief"></a>**Fief de la couronne** : un fief dont le joueur n'a plus de noble passe à
   la couronne, s'il y a un roi. Seul `W G` l'octroie.
 - **Mariage et élections** : un noble marié ne peut pas devenir évêque ni
   pape. Il peut devenir roi.
 - **Enquête sur un mort** : elle coûte le prix du titre qu'il portait à sa
   mort.
+
+<a id="rules-card-details"></a>
 
 ### Cartes
 
@@ -1964,12 +2010,13 @@ FOU S ROS - ATL  # soutient l'attaque ROS -> ATL
 **Ce que Brune écrit.** Rien : son armée est Sans Ordre, mais elle se défend
 normalement.
 
-**La résolution.** L'attaque pèse 2 + 1 de soutien = 3, contre 2 en défense.
-Les bonus de noble s'appliquent des deux côtés et ne changent rien. Hugues
+**La résolution.** L'attaque pèse 2 troupes + 1 de noble = 3, plus 1 pour le soutien de FOU
+(le noble d'une armée soutenante n'ajoute rien), soit 4, contre 2 + 1 = 3 en
+défense. Hugues
 entre dans ATL. L'armée de Brune recule vers NOR, case vide et non attaquée,
 et MIA la suit.
 
-**Le rapport.** Brune, qui a combattu, voit le détail : 3 contre 2, avec le
+**Le rapport.** Brune, qui a combattu, voit le détail : 4 contre 3, avec le
 soutien de FOU. Un joueur extérieur voit seulement qu'ATL a changé de mains.
 
 ---

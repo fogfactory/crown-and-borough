@@ -115,6 +115,13 @@ export function SignInPage() {
           >
             {t('auth.readRules')}
           </Link>
+          {' · '}
+          <Link
+            to="/codex"
+            className="font-medium text-ink-700 underline underline-offset-4 hover:text-brass-700"
+          >
+            {t('auth.learnGame')}
+          </Link>
         </p>
         {discordUrl && (
           <p className="mt-2 text-center text-sm">

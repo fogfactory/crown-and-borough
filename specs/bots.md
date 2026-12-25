@@ -61,6 +61,22 @@ Le prompt système présente l'ordre `G CODE Pn` (champ `special`) et les jetons
 d'ambassade (`players[].embassyTokens`, public), pour que les bots échangent des
 cartes dans le cadre de leurs accords de chat.
 
+## Codex
+
+Les bots peuvent lire les règles autrement que par le prompt entier :
+
+- `rules: codex` remplace les règles par le profil « premier tour » du codex
+  (`/api/codex/tracks/beginner`), rendu en Markdown avec les identifiants de
+  règle cités ;
+- `codex_tools: true` donne aux modèles cinq fonctions (`search`, `get_rule`,
+  `get_deck`, `get_concept`, `get_journey`), les mêmes outils que le serveur MCP
+  (`/mcp`), traduites en lectures de `/api/codex/…`. Un modèle qui n'appelle
+  rien joue comme avant ; au plus 6 tours de fonctions par réponse, résultats
+  tronqués à 7 000 caractères.
+
+Le mode `compact` garde des sections des règles joueurs par leur titre : un test
+lit les vraies règles pour détecter une renumérotation.
+
 ## Limites connues
 
 - Les modèles gratuits suivent inégalement la syntaxe des ordres : le journal

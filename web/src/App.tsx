@@ -76,7 +76,7 @@ import type {
 } from '@/types'
 import { DEFAULT_PLAYER_COLOR } from '@/lib/map-palette'
 
-type HotseatView = 'game' | 'rules' | 'faq' | 'credits'
+type HotseatView = 'game' | 'rules' | 'codex' | 'faq' | 'credits'
 
 /**
  * The hotseat runs on the development games API: the server trusts the
@@ -799,7 +799,7 @@ function AppContent() {
     </div>
   )
 
-  const hotseatNav = (['game', 'rules', 'faq', 'credits'] as const).map((nextView) => (
+  const hotseatNav = (['game', 'rules', 'codex', 'faq', 'credits'] as const).map((nextView) => (
     <button
       key={nextView}
       type="button"

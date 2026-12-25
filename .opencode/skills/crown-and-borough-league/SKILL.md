@@ -95,7 +95,8 @@ people change:
 | `players[].persona` + `traits` | Catalogue id (`go run ./cmd/botleague personas`); `traits` overrides `play_style`, `trust`, `tone`. |
 | `players[].provider` / `model` | The model behind the house. |
 | `negotiation_rounds` | 0 = messages and orders in one call (cheapest); 1-3 = real back-and-forth. |
-| `rules` | `full` or `compact`. |
+| `rules` | `full`, `compact`, or `codex` (the first-turn profile of the learning codex, about a tenth of the size of the full rules). |
+| `codex_tools` | `true` lets the models call `search`, `get_rule`, `get_deck`, `get_concept` and `get_journey` on the server's codex (`/api/codex`) while they decide, up to 6 rounds per answer. The provider must support tool calls; a model that does not simply never calls them. |
 | `max_turns` / `-turns N` | Stop early. |
 | `memory_chars` | Size of each bot's private memory (default 4000). |
 
