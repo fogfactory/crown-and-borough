@@ -624,7 +624,8 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 	}
 	report.Players = buildPlayerReports(before, after, balance)
 	report.HeadAlliances = HeadAlliances(after, balance)
-	if after != nil {
+	// The call to candidacies has no rumors: nothing is played nor drawn.
+	if after != nil && (before == nil || before.Phase() != models.TurnPhaseCandidacy) {
 		report.RumorHearing = RumorHearing{Count: len(after.Players), Spread: balance.SpecialOrders.RumorsSpread}
 		for _, event := range currentHandRumorEvents(after, handLimit) {
 			report.Rumors = append(report.Rumors, RumorReport{Key: event.RumorKey, Level: event.RumorLevel})
