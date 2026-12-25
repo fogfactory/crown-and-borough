@@ -97,8 +97,9 @@ export function knownOrdersText(known: KnownOrders, territoryId: string): string
 
   for (const territory of state.territories) {
     const chain = territory.army?.chain
+    // The chain in progress of any army the viewer knows, their own included:
+    // unless a draft or a submission of its noble replaces it this turn.
     if (!chain?.noble || chain.visibility === 'hidden' || own.has(chain.noble)) continue
-    if (nobleAt(chain.noble)?.owner === player) continue
     const orders = (chain.orders ?? []).slice(chain.currentIndex ?? 0)
     if (orders.length === 0) continue
     const body = orders.map((order) => formatOrderLabel(order)).join('\n')
@@ -161,7 +162,11 @@ export function orderExits(line: string): string[] {
  * of its attack, say: the orders of a chain are the successive seasons of one
  * army); any other line opens the chain of the army on its origin. A line that
  * holds only a noble code (a comment may follow) is an optional header: it
- * closes the current chain, and says nothing of who gives the orders. The chain
+ * closes the current chain, and says nothing of who gives the orders. An empty
+ * line before such a line tells two chains apart where the text is ambiguous
+ * (`TTC A CHP`, then `CHP A BVA` for the army that stands on CHP): after it, a
+ * line that starts on a territory holding another army opens that army's chain.
+ * The chain
  * is keyed by its first territory and belongs to the house of the army there
  * (the viewer's when there is none); `text` holds the order lines without
  * header. A line with no territory before any chain is returned in `strays`.
@@ -193,9 +198,12 @@ export function parseChainsText(
   let current: Draft | undefined
   // Last line with content of the current chain.
   let lastContent: string | undefined
+  // A line the typist left empty (a card line blanked above is not one).
+  let afterBlank = false
   lines.forEach((line, index) => {
     const number = index + 1
     const content = contentOf(line)
+    if (typed[index].trim() === '') afterBlank = true
     if (nobles.has(content.toUpperCase())) {
       current = undefined
       lastContent = undefined
@@ -203,8 +211,14 @@ export function parseChainsText(
     }
     if (content !== '') {
       const origin = content.split(/\s+/, 1)[0].toUpperCase()
+      const standsAnArmy = state.territories.some(
+        (item) => item.id.toUpperCase() === origin && item.army,
+      )
       const continues =
-        lastContent !== undefined && orderExits(lastContent).includes(origin)
+        lastContent !== undefined &&
+        orderExits(lastContent).includes(origin) &&
+        !(afterBlank && standsAnArmy && origin !== current?.noble)
+      afterBlank = false
       if (!continues && territories.has(origin)) {
         const owner = state.territories.find((item) => item.id.toUpperCase() === origin)
           ?.army?.owner

@@ -502,8 +502,12 @@ describe('CombatSimulatorDialog', () => {
     expect(screen.getByLabelText('Orders to simulate')).toBeDisabled()
     expect(document.querySelector('[data-attack-card="BO"]')).toBeDisabled()
     expect(screen.getByLabelText('Territory code')).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Add a territory', hidden: true })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Decrease: Troops', hidden: true })).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: 'Add a territory', hidden: true }),
+    ).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: 'Decrease: Troops', hidden: true }),
+    ).toBeDisabled()
     expect(screen.getByRole('button', { name: /^Remove /, hidden: true })).toBeDisabled()
     // Nothing is asked of the server while locked, and the answer stays.
     await new Promise((resolve) => setTimeout(resolve, 600))
@@ -513,14 +517,31 @@ describe('CombatSimulatorDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
     expect(screen.getByRole('button', { name: 'Simulate' })).toBeEnabled()
     expect(screen.getByLabelText('Orders to simulate')).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Decrease: Troops', hidden: true })).toBeEnabled()
+    expect(
+      screen.getByRole('button', { name: 'Decrease: Troops', hidden: true }),
+    ).toBeEnabled()
+  })
+
+  it('restarts on the text the Simulate button was given, not on the opening orders', async () => {
+    renderDialog()
+    const field = screen.getByLabelText('Orders to simulate') as HTMLTextAreaElement
+    fireEvent.change(field, { target: { value: 'ROS A CHA' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
+    await waitFor(() => expect(screen.getByTestId('report')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
+    expect(
+      (screen.getByLabelText('Orders to simulate') as HTMLTextAreaElement).value,
+    ).toBe('ROS A CHA')
   })
 
   it('lets no more troops or nobles be taken away than there are, and counts quick clicks', () => {
     renderDialog()
     addTerritory('BRU')
-    const less = (name: string) => screen.getByRole('button', { name: `Decrease: ${name}` })
-    const more = (name: string) => screen.getByRole('button', { name: `Increase: ${name}` })
+    const less = (name: string) =>
+      screen.getByRole('button', { name: `Decrease: ${name}` })
+    const more = (name: string) =>
+      screen.getByRole('button', { name: `Increase: ${name}` })
     // BRU holds no army in the fixture: nothing to take away.
     expect(less('Troops')).toBeDisabled()
     fireEvent.click(more('Troops'))

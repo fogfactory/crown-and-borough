@@ -105,6 +105,43 @@ describe('knownOrdersText', () => {
     expect(text).toBe('ROS A BRU\n\nBRU A ROS')
   })
 
+  it('loads the chain in progress of the viewer own army, unless a draft replaces it', () => {
+    const own = {
+      ...state,
+      territories: state.territories.map((territory) =>
+        territory.id === 'ROS'
+          ? {
+              ...territory,
+              army: {
+                owner: 'P1',
+                size: 3,
+                chain: {
+                  visibility: 'known' as const,
+                  noble: 'JEA',
+                  currentIndex: 0,
+                  orders: [
+                    {
+                      type: 'attack',
+                      position: 'ROS',
+                      targets: ['CHA'],
+                      liaison: 'single',
+                    },
+                  ],
+                },
+              },
+            }
+          : territory,
+      ),
+    } as unknown as StateData
+    expect(knownOrdersText({ ...known, state: own }, 'ROS')).toContain('ROS A CHA')
+    expect(
+      knownOrdersText({ ...known, state: own, chainDrafts: { JEA: 'ROS A BRU' } }, 'ROS'),
+    ).not.toContain('ROS A CHA')
+    expect(
+      knownOrdersText({ ...known, state: own, chainDrafts: { JEA: 'ROS A BRU' } }, 'ROS'),
+    ).toBe('ROS A BRU\n\nBRU A ROS') // the draft replaces ROS's chain; GUY's stays
+  })
+
   it('falls back on the submitted chain and drops the header', () => {
     const text = knownOrdersText(
       {
@@ -232,6 +269,16 @@ describe('parseChainsText', () => {
         lineNumbers: [5, 5, 6],
         text: 'BRU A ROS',
       },
+    ])
+  })
+
+  it('opens the chain of the army that stands where the previous line goes, after an empty line', () => {
+    const attack = parseChainsText(state, 'ROS A BRU\nBRU A ROS', 'P1')
+    expect(attack.chains.map((chain) => chain.noble)).toEqual(['ROS'])
+    const apart = parseChainsText(state, 'ROS A BRU\n\nBRU A ROS', 'P1')
+    expect(apart.chains.map((chain) => [chain.noble, chain.player])).toEqual([
+      ['ROS', 'P1'],
+      ['BRU', 'P2'],
     ])
   })
 
@@ -367,9 +414,17 @@ describe('card lines', () => {
         noble: 'ROS',
         player: 'P1',
         startLine: 2,
-        // The card line and the blank one inside the chain do not break it.
-        lineNumbers: [2, 2, 3, 4, 5, 6],
-        text: 'ROS A BRU 1\n\n\nBRU A CHA',
+        // The card line, blanked, does not break the chain.
+        lineNumbers: [2, 2, 3, 4],
+        text: 'ROS A BRU 1',
+      },
+      {
+        // The empty line before a line that starts on an army opens its chain.
+        noble: 'BRU',
+        player: 'P2',
+        startLine: 5,
+        lineNumbers: [5, 5, 6],
+        text: 'BRU A CHA',
       },
     ])
   })
@@ -395,7 +450,9 @@ describe('card lines', () => {
 
 describe('toggleAttackCard', () => {
   it('appends the card line on a new line, with a dash for the tunnel', () => {
-    expect(toggleAttackCard('ROS A BRU', 'BO', 'ROS', 'BRU')).toBe('ROS A BRU\nP BO ROS BRU')
+    expect(toggleAttackCard('ROS A BRU', 'BO', 'ROS', 'BRU')).toBe(
+      'ROS A BRU\nP BO ROS BRU',
+    )
     expect(toggleAttackCard('ROS A BRU\n', 'SO', 'ROS', 'BRU')).toBe(
       'ROS A BRU\nP SO ROS - BRU',
     )
