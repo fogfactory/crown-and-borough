@@ -1051,11 +1051,61 @@ describe('OrdersPanel noble deck (winter)', () => {
     expect(screen.queryByRole('button', { name: 'Jouer' })).toBeNull()
   })
 
+  it('offers only the heirs placed while the chosen target was married to us', () => {
+    renderDeck('', vi.fn(), {
+      ...deckState,
+      nobles: [
+        { ...deckState.nobles[0], placedTurn: 3 },
+        {
+          id: 'n4',
+          code: 'LEO',
+          name: 'Leon',
+          owner: 'P1',
+          location: 'ROS',
+          status: 'free',
+          placedTurn: 6,
+        },
+        {
+          id: 'n2',
+          code: 'ANN',
+          name: 'Anne',
+          owner: 'P2',
+          location: 'BRU',
+          status: 'free',
+        },
+        {
+          id: 'n3',
+          code: 'BOB',
+          name: 'Bob',
+          owner: 'P2',
+          location: 'BRU',
+          status: 'free',
+        },
+      ],
+      marriages: [
+        { nobleA: 'HUG', nobleB: 'ANN', turn: 2 },
+        { nobleA: 'LEO', nobleB: 'BOB', turn: 5 },
+      ],
+      nobleHand: [{ id: 'c3', kind: 'claim', code: 'CLM' }],
+    })
+    pickHandCard('CLM')
+    fireEvent.click(screen.getByRole('button', { name: 'Jouer' }))
+    const heirs = () =>
+      within(screen.getByLabelText('Héritier'))
+        .getAllByRole('option')
+        .map((o) => o.textContent)
+    // Anne's marriage dates from turn 2: both heirs were placed after it.
+    expect(heirs()).toEqual(['Hugues (HUG)', 'Leon (LEO)'])
+    // Bob's marriage dates from turn 5: Hugues was placed before it.
+    fireEvent.change(screen.getByLabelText('Noble visé'), { target: { value: 'BOB' } })
+    expect(heirs()).toEqual(['Leon (LEO)'])
+  })
+
   it('plays a claim card with an own heir on a noble married to one of ours', () => {
     const onWinterChange = renderDeck('', vi.fn(), {
       ...deckState,
       nobles: [
-        ...deckState.nobles,
+        { ...deckState.nobles[0], placedTurn: 2 },
         {
           id: 'n2',
           code: 'ANN',
