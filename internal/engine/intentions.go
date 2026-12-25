@@ -163,15 +163,15 @@ func (ctx *resolutionContext) weatherBlock(order models.Order) (models.Territory
 		}
 		if len(order.TargetIDs) == 2 {
 			origin := order.TargetIDs[0]
-			if ctx.badWeatherRegions[regionForTerritory(ctx, origin)] && !ctx.tunneled(origin, destination) {
+			if ctx.underBadWeather(origin) && !ctx.tunneled(origin, destination) {
 				return regionForTerritory(ctx, origin), true
 			}
 		}
 		return "", false
 	}
-	if ctx.badWeatherRegions[regionForTerritory(ctx, position)] || ctx.badWeatherTarget(order.TargetIDs) {
+	if ctx.underBadWeather(position) || ctx.badWeatherTarget(order.TargetIDs) {
 		blocked := regionForTerritory(ctx, position)
-		if !ctx.badWeatherRegions[blocked] {
+		if !ctx.underBadWeather(position) {
 			blocked = regionForTerritory(ctx, order.TargetIDs[0])
 		}
 		return blocked, true
@@ -182,15 +182,15 @@ func (ctx *resolutionContext) weatherBlock(order models.Order) (models.Territory
 // weatherRegion is the region of the bad weather that stops an order from
 // source to target: the source's when it is under it, else the target's.
 func (ctx *resolutionContext) weatherRegion(source, target models.TerritoryID) models.TerritoryID {
-	if region := regionForTerritory(ctx, source); ctx.badWeatherRegions[region] {
-		return region
+	if ctx.underBadWeather(source) {
+		return regionForTerritory(ctx, source)
 	}
 	return regionForTerritory(ctx, target)
 }
 
 func (ctx *resolutionContext) badWeatherTarget(targets []models.TerritoryID) bool {
 	for _, targetID := range targets {
-		if ctx.badWeatherRegions[regionForTerritory(ctx, targetID)] {
+		if ctx.underBadWeather(targetID) {
 			return true
 		}
 	}

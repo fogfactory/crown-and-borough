@@ -11,8 +11,8 @@ const (
 	TunnelEscapeReason = "tunnel_escape"
 	TunnelBypassReason = "tunnel_bypass"
 	TunnelVoidReason   = "tunnel_void"
-	// TunnelPassageReason marks a tunnel that lets a support or a manoeuvre go
-	// through, whatever the weather.
+	// TunnelPassageReason marks a tunnel that lets an order it names (a support,
+	// a manoeuvre) go through, whatever the weather.
 	TunnelPassageReason = "tunnel_passage"
 )
 
