@@ -1,4 +1,3 @@
-import { playerDisplayName } from '@/lib/player-label'
 import { cloneElement } from 'react'
 
 import {
@@ -11,6 +10,7 @@ import { neighborsOf, reachOfOrder } from '@/lib/borders'
 import { religiousTitlesByHolder } from '@/lib/lineage'
 import { nobleAttributesByCode } from '@/lib/noble-attributes'
 import { NEUTRAL_ARMY_COLOR } from '@/lib/map-palette'
+import { playerDisplayName } from '@/lib/player-label'
 import {
   CALAMITY_KINDS,
   formatCardLabel,
@@ -599,9 +599,11 @@ export function TitleOrdersSection({
               ...(sites.length > 0
                 ? [{ value: NEW_FIEF, label: t('orders.option.newFief') }]
                 : []),
-              ...splitSites.map((site): { value: string; label: string } => ({
+              ...splitSites.map((site): OrderFieldOption => ({
                 value: site.capital,
-                label: `${territoryName(site.capital) ? `${territoryName(site.capital)} (${site.capital})` : site.capital} · ${t(`fief.title.${site.title}` as MessageKey)}`,
+                label: site.capital,
+                territory: true,
+                note: t(`fief.title.${site.title}` as MessageKey),
               })),
             ],
           },

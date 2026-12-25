@@ -962,6 +962,7 @@ const englishMessages = {
   'orders.comment.trial': 'put {name} on trial',
   'orders.comment.inquiry': 'investigate {name}',
   'orders.field.capital': 'Capital (castle)',
+  'reports.cardScheduled': '{card} scheduled for {season} in {region}',
   'reports.cardScheduledOmens': 'Strange omens point to {card} in {region}, in {season}',
   'orders.calamityWarningItemOmens': '{card} — {season} in {region} (unusual omens)',
   'reports.ritual.declared': 'Ritual prepared.',
@@ -1383,7 +1384,6 @@ const englishMessages = {
   'reports.cardPlayedAssassination':
     '{player}: {card} played on {noble}, commissioned by {commissioner}',
   'reports.cardRestored': '{player}: {card} returned to hand',
-  'reports.cardScheduled': '{card} scheduled for {season} in {region}',
   'reports.calamityApplied': '{card} active in {region}',
   'reports.calamityCanceled': '{card} canceled in {region}',
   'reports.bonusEffect': '{card} active in {region}',
@@ -3728,6 +3728,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.comment.trial': 'mettre {name} en procès',
   'orders.comment.inquiry': 'enquêter sur {name}',
   'orders.field.capital': 'Capitale (château)',
+  'reports.cardScheduled': '{card} à venir en {season} dans {region}',
   'reports.cardScheduledOmens':
     'De curieux présages annoncent {card} en {season} sur {region}',
   'orders.calamityWarningItemOmens':
@@ -4154,7 +4155,6 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.cardPlayedOnNoble': '{player} : {card} jouée sur {noble}',
   'reports.cardPlayedAssassination':
     '{player} : {card} jouée sur {noble}, commanditée par {commissioner}',
-  'reports.cardScheduled': '{card} à venir en {season} dans {region}',
   'reports.calamityApplied': '{card} active dans {region}',
   'reports.calamityCanceled': '{card} annulée dans {region}',
   'reports.bonusEffect': '{card} actif dans {region}',

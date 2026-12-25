@@ -507,9 +507,13 @@ function draftNobleDiscardCount(draft: string): number {
 
 /**
  * Hand places the draft frees before the draw: the noble-hand cards it
- * discards, plays or gives, and the claim cards it plays.
+ * discards or plays, and the claim cards it plays.
  */
-function draftFreedNobleSlots(draft: string, hand: NobleCard[]): number {
+function draftFreedNobleSlots(rawDraft: string, hand: NobleCard[]): number {
+  // A gift leaves the hand after the draws of the turn: it frees no place for them.
+  const draft = draftLines(rawDraft)
+    .filter((line) => !parseGiftLine(line))
+    .join('\n')
   const claimCards = hand.filter((card) => card.kind === 'claim').length
   const copies = new Map<string, number>()
   for (const card of hand) {
@@ -983,7 +987,7 @@ function HandSection({
   const specialKinds = [...new Set(specialHand)]
   const specialCount = specialHand.length
   // The draw is applied after the other card orders of the draft: the noble
-  // cards discarded, played or given free their places.
+  // cards discarded or played free their places.
   const handFull =
     specialCount + hand.length - draftFreedNobleSlots(cardDraft, hand) >= handLimit
   const drawDisabled = drawn || deckSize === 0 || handFull
