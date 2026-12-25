@@ -164,6 +164,24 @@ func TestCompactRulesKeepsOrderTables(t *testing.T) {
 	}
 }
 
+// The compact rules keep the seasons and the end of the game of the real
+// player rules, whose sections are renumbered from time to time.
+func TestCompactRulesKeepsTheSectionsOfTheShippedRules(t *testing.T) {
+	raw, err := os.ReadFile("../../assets/regles-joueurs.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := compactRules(string(raw))
+	for _, heading := range []string{"## 1. Le monde et les saisons", "## 2. Commander", "## 4. Nourrir ses armées", "## 11. Fin de partie et victoire", "## Annexe A"} {
+		if !strings.Contains(got, heading) {
+			t.Errorf("compactRules lost %q: the section names of the player rules changed", heading)
+		}
+	}
+	if strings.Contains(got, "## 3. Combattre") {
+		t.Error("compactRules keeps the combat section")
+	}
+}
+
 func TestUpdateMemoryKeepsAnchorAndLimit(t *testing.T) {
 	cfg := validConfig()
 	if err := cfg.normalize(t.TempDir()); err != nil {

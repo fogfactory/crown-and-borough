@@ -160,3 +160,21 @@ func TestCombatSimulationSharesTheComputeBucket(t *testing.T) {
 		t.Fatalf("order submission limited by the compute class (%d)", rec.Code)
 	}
 }
+
+func TestRateLimitCoversTheMCPEndpointOnly(t *testing.T) {
+	h := WithRateLimit(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) }),
+		RateLimitConfig{Requests: 2, Window: time.Minute, Now: func() time.Time { return time.Unix(0, 0) }})
+	for index := 0; index < 2; index++ {
+		if rec := do(h, "POST", "/mcp", "5.5.5.5:1", ""); rec.Code != http.StatusNoContent {
+			t.Fatalf("POST /mcp #%d = %d, want 204", index+1, rec.Code)
+		}
+	}
+	if rec := do(h, "POST", "/mcp", "5.5.5.5:1", ""); rec.Code != http.StatusTooManyRequests {
+		t.Errorf("third POST /mcp = %d, want 429", rec.Code)
+	}
+	for _, path := range []string{"/api/codex/search", "/healthz"} {
+		if rec := do(h, "GET", path, "5.5.5.5:1", ""); rec.Code != http.StatusNoContent {
+			t.Errorf("GET %s = %d, want 204 (reads are never limited)", path, rec.Code)
+		}
+	}
+}

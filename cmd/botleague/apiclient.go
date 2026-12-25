@@ -260,6 +260,86 @@ func (c *gameClient) Submit(ctx context.Context, id string, orders Orders) error
 	return c.do(ctx, http.MethodPost, "/api/games/"+id+"/orders", orders, nil)
 }
 
+// PreviewLine is one line of an orders preview: Status is applied, rejected,
+// invalid or discard, Reason or Message tell why not.
+type PreviewLine struct {
+	Line    int    `json:"line"`
+	Status  string `json:"status"`
+	Reason  string `json:"reason"`
+	Message string `json:"message"`
+}
+
+// OrdersPreview is the dry run of a draft: what the engine would refuse or
+// ignore, without submitting it.
+type OrdersPreview struct {
+	Errors []struct {
+		Noble   string `json:"noble"`
+		Line    int    `json:"line"`
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	} `json:"errors"`
+	Warnings []struct {
+		Noble   string `json:"noble"`
+		Line    int    `json:"line"`
+		Code    string `json:"code"`
+		Message string `json:"message"`
+		Level   string `json:"level"`
+	} `json:"warnings"`
+	Winter  []PreviewLine `json:"winter"`
+	Special []PreviewLine `json:"special"`
+}
+
+// Issues lists, one per line, what the preview says would not work.
+func (p OrdersPreview) Issues(orders Orders) []string {
+	var issues []string
+	for _, e := range p.Errors {
+		issues = append(issues, fmt.Sprintf("error, noble %s line %d (%s): %s", e.Noble, e.Line, e.Code, e.Message))
+	}
+	for _, w := range p.Warnings {
+		issues = append(issues, fmt.Sprintf("warning, noble %s line %d (%s): %s", w.Noble, w.Line, w.Code, w.Message))
+	}
+	describe := func(kind string, lines []PreviewLine, texts []string) {
+		for _, line := range lines {
+			if line.Status == "" || line.Status == "applied" {
+				continue
+			}
+			text := ""
+			if line.Line >= 1 && line.Line <= len(texts) {
+				text = texts[line.Line-1]
+			}
+			reason := line.Reason
+			if line.Message != "" {
+				reason += " " + line.Message
+			}
+			issues = append(issues, fmt.Sprintf("%s line %d %q is %s: %s", kind, line.Line, text, line.Status, strings.TrimSpace(reason)))
+		}
+	}
+	var special []string
+	for _, s := range orders.Special {
+		special = append(special, s.Text)
+	}
+	var winter []string
+	for _, w := range orders.Winter {
+		winter = append(winter, strings.Split(w.Lines, "\n")...)
+	}
+	describe("card", p.Special, special)
+	describe("winter", p.Winter, winter)
+	return issues
+}
+
+// Preview dry-runs a draft of orders.
+func (c *gameClient) Preview(ctx context.Context, id string, orders Orders) (OrdersPreview, error) {
+	if orders.Chains == nil {
+		orders.Chains = []ChainOrder{}
+	}
+	if orders.Winter == nil {
+		orders.Winter = []WinterOrder{}
+	}
+	var preview OrdersPreview
+	err := c.do(ctx, http.MethodPost, "/api/games/"+id+"/orders/preview", orders, &preview)
+	return preview, err
+}
+
 // serverVersion reads the build version of the server once it has answered: it
 // is constant for the life of the process. A failed read is not remembered.
 func (c *gameClient) serverVersion(ctx context.Context) (string, error) {

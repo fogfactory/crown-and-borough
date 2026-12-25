@@ -23,6 +23,8 @@ visibles par tous dans la v1 actuelle. Une politique de divulgation plus
 restrictive pourra être ajoutée plus tard sans modifier les combats ni le
 ravitaillement.
 
+<a id="gdd-cycle-seasons"></a>
+
 ## 2. Cycle du jeu et saisons
 
 Une année comprend quatre tours : printemps, été, automne et hiver. Le compteur
@@ -725,6 +727,8 @@ est demandé explicitement.
 
 ## 5. Armées, combats et logistique
 
+<a id="gdd-armies-force"></a>
+
 ### Armées et force
 
 Une armée est l'unique entité de force d'un territoire. Elle porte un
@@ -932,6 +936,8 @@ ensuite la règle de famine des armées neutres : elle perd une troupe par tour
 tant que la production locale de sa case ne la nourrit pas.
 
 ## 6. Ordres et chaînes de commandement
+
+<a id="gdd-chain-syntax"></a>
 
 ### Syntaxe
 
