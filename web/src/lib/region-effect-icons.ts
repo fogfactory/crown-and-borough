@@ -106,12 +106,12 @@ export function singleCanceledCalamities(
  */
 function liveCalamities(
   activeRegionEffects: ActiveRegionEffect[] | undefined,
-  canceledCalamityRegions: Set<string>,
+  clearedCalamities: Set<string>,
 ): ActiveRegionEffect[] {
   return (activeRegionEffects ?? []).filter(
     (effect) =>
       Object.hasOwn(CALAMITY_ICONS, effect.kind) &&
-      !canceledCalamityRegions.has(`${effect.kind}-${effect.regionSeed}`),
+      !clearedCalamities.has(`${effect.kind}-${effect.regionSeed}`),
   )
 }
 
@@ -119,10 +119,10 @@ function liveCalamities(
 export function calamityVeilRegions(
   activeRegionEffects: ActiveRegionEffect[] | undefined,
   regions: Region[] | undefined,
-  canceledCalamityRegions: Set<string>,
+  clearedCalamities: Set<string>,
 ): Region[] {
   const seeds = new Set(
-    liveCalamities(activeRegionEffects, canceledCalamityRegions).map(
+    liveCalamities(activeRegionEffects, clearedCalamities).map(
       (effect) => effect.regionSeed,
     ),
   )
@@ -134,7 +134,7 @@ export function calamityIconItems(
   activeRegionEffects: ActiveRegionEffect[] | undefined,
   regions: Region[] | undefined,
   territories: Territory[],
-  canceledCalamityRegions: Set<string>,
+  clearedCalamities: Set<string>,
   singleCanceled: Set<string>,
 ): CalamityIcon[] {
   const regionsBySeed = new Map((regions ?? []).map((region) => [region.seed, region]))
@@ -142,7 +142,7 @@ export function calamityIconItems(
     territories.map((territory) => [territory.id, territory]),
   )
   const items: CalamityIcon[] = []
-  for (const effect of liveCalamities(activeRegionEffects, canceledCalamityRegions)) {
+  for (const effect of liveCalamities(activeRegionEffects, clearedCalamities)) {
     const style = CALAMITY_ICONS[effect.kind as keyof typeof CALAMITY_ICONS]
     const region = regionsBySeed.get(effect.regionSeed)
     if (!region) {
@@ -186,7 +186,7 @@ export function cardIconItems(
   territories: Territory[],
   activeRegionEffects: ActiveRegionEffect[] | undefined,
   players: StateData['players'],
-  canceledCalamityRegions: Set<string>,
+  clearedCalamities: Set<string>,
 ): ScatteredIcon[] {
   const regionsBySeed = new Map((regions ?? []).map((region) => [region.seed, region]))
   const territoriesById = new Map(
@@ -233,7 +233,7 @@ export function cardIconItems(
       const canceledKind = CANCELED_KIND_BY_CARD[placement.kind]
       if (
         activeByRegion.has(`${canceledKind}-${placement.target}`) &&
-        !canceledCalamityRegions.has(`${canceledKind}-${placement.target}`)
+        !clearedCalamities.has(`${canceledKind}-${placement.target}`)
       ) {
         continue
       }
