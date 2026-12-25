@@ -7,14 +7,14 @@ journey: support-and-standoffs
 position: 4
 minutes: 3
 prerequisites: [combat-support]
-concepts: [sacrifice]
+concepts: [sacrifice, strength]
 ---
 kind: slide
 id: bet-troops
 title: Wagering troops
 why: "A wager only pays when it tips a tie or a narrow loss; otherwise you lose troops for nothing."
 cites: [rules-sacrifice]
-concepts: [sacrifice]
+concepts: [sacrifice, strength]
 tracks: [diplomacy, fief]
 ---
 
@@ -33,7 +33,7 @@ id: bet-loss
 title: What the wager costs
 why: "A failed attack, a tie included, loses every wagered troop."
 cites: [rules-sacrifice]
-concepts: [sacrifice]
+concepts: [sacrifice, strength]
 tracks: [diplomacy, fief, veteran]
 check:
   question: "Your attack would have won even without the wager. How many troops do you lose?"
@@ -56,7 +56,7 @@ kind: slide
 id: bet-example
 title: A worked example
 cites: [rules-sacrifice]
-concepts: [sacrifice]
+concepts: [sacrifice, strength]
 tracks: [veteran]
 ---
 

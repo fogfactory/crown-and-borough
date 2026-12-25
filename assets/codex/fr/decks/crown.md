@@ -13,7 +13,7 @@ kind: slide
 id: king-basics
 title: Le roi et la reine
 cites: [rules-crown]
-concepts: [crown]
+concepts: [crown, bishop]
 tracks: [diplomacy, fief]
 ---
 
@@ -31,7 +31,7 @@ kind: slide
 id: royal-election
 title: Quand élire un roi
 cites: [rules-royal-election]
-concepts: [crown]
+concepts: [crown, bishop]
 tracks: [diplomacy, veteran]
 ---
 
@@ -52,7 +52,7 @@ kind: slide
 id: royal-vote
 title: Voter et être élu
 cites: [rules-royal-election]
-concepts: [crown]
+concepts: [crown, bishop]
 tracks: [fief, veteran]
 check:
   question: "Un candidat a 4 voix, sans aucune voix d'évêque, de cardinal ni du pape. Est-il élu ?"
