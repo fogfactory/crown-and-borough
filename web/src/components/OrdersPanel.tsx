@@ -228,14 +228,15 @@ function claimHeirs(state: StateData, player: PlayerId, target?: string): Noble[
         marriage.turn <= (heir.placedTurn ?? 0)
       )
     })
+  const targets = target
+    ? [target]
+    : claimTargets(state, player).map((other) => other.code)
   return state.nobles.filter(
     (noble) =>
       noble.owner === player &&
       !(noble.dignities ?? []).includes('bastard') &&
       !claiming.has(noble.code) &&
-      (target
-        ? covers(noble, target)
-        : claimTargets(state, player).some((other) => covers(noble, other.code))),
+      targets.some((code) => covers(noble, code)),
   )
 }
 
