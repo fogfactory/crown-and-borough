@@ -8,7 +8,7 @@ import (
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
-func TestFindSupplyLineUsesGridRangeAndReconstructsPath(t *testing.T) {
+func TestFindSupplyLineUsesGridRange(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
 			supplyTerritory("AAA", "AAA", models.TerrainPlain, "BBB"),
@@ -40,9 +40,6 @@ func TestFindSupplyLineUsesGridRangeAndReconstructsPath(t *testing.T) {
 	}
 	if line.Distance != 4 || line.TerrainProduction != 1 || line.LocalProduction != 1 || line.Rations != 1 || line.TotalDemand != 2 || line.Demand != 1 {
 		t.Errorf("line details = %#v, want distance 4, mountain production 1, one ration, total demand 2, and demand 1", line)
-	}
-	if want := []models.TerritoryID{"AAA", "BBB", "CCC", "DDD", "EEE"}; !reflect.DeepEqual(line.Path, want) {
-		t.Errorf("path = %v, want %v", line.Path, want)
 	}
 	if want := []models.TerritoryID{"AAA", "BBB", "CCC", "DDD", "EEE"}; !reflect.DeepEqual(line.Reachable, want) {
 		t.Errorf("reachable = %v, want %v", line.Reachable, want)
@@ -94,9 +91,6 @@ func TestFindSupplyTraversesEnemyTerritoryWithoutArmy(t *testing.T) {
 			if line.Source == nil || *line.Source != "AAA" || line.Distance != 3 {
 				t.Errorf("line = %#v, want source AAA at distance 3", line)
 			}
-			if want := []models.TerritoryID{"AAA", "BBB", "CCC", "DDD"}; !reflect.DeepEqual(line.Path, want) {
-				t.Errorf("path = %v, want %v", line.Path, want)
-			}
 			if want := []models.TerritoryID{"AAA", "BBB", "CCC", "DDD"}; !reflect.DeepEqual(line.Reachable, want) {
 				t.Errorf("line reachable = %v, want %v", line.Reachable, want)
 			}
@@ -132,7 +126,7 @@ func TestFindSupplyStopsAtEnemyArmy(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FindSupplyLine: %v", err)
 	}
-	if line.Source != nil || len(line.Path) != 0 || len(line.Reachable) != 0 {
+	if line.Source != nil || len(line.Reachable) != 0 {
 		t.Errorf("line = %#v, want enemy army to block the source", line)
 	}
 
@@ -159,8 +153,8 @@ func TestFindSupplyLineHandlesLocalRationsAndMissingSources(t *testing.T) {
 		if !line.SelfSupplied || line.TerrainProduction != 3 || line.LocalProduction != 3 || line.Rations != 1 || line.TotalDemand != 1 || line.Demand != 0 {
 			t.Errorf("line = %#v, want local self-supply", line)
 		}
-		if line.Source != nil || len(line.Path) != 0 || len(line.Reachable) != 0 {
-			t.Errorf("local supply line = %#v, want no remote source or path", line)
+		if line.Source != nil || len(line.Reachable) != 0 {
+			t.Errorf("local supply line = %#v, want no remote source", line)
 		}
 	})
 
@@ -223,9 +217,6 @@ func TestFindSupplyLineBreaksEqualDistanceByTerritoryID(t *testing.T) {
 	if line.Source == nil || *line.Source != "AAA" {
 		t.Fatalf("source = %v, want AAA", line.Source)
 	}
-	if want := []models.TerritoryID{"AAA", "MID"}; !reflect.DeepEqual(line.Path, want) {
-		t.Errorf("path = %v, want %v", line.Path, want)
-	}
 }
 
 func TestFindSupplyZoneForControlledCastleAndVillage(t *testing.T) {
@@ -270,9 +261,6 @@ func TestFindSupplyZoneForControlledCastleAndVillage(t *testing.T) {
 			}
 			if !reflect.DeepEqual(zone.Reachable, test.wantReachable) {
 				t.Errorf("reachable = %v, want %v", zone.Reachable, test.wantReachable)
-			}
-			if len(zone.Path) != 0 {
-				t.Errorf("source zone path = %v, want no army path", zone.Path)
 			}
 		})
 	}

@@ -78,7 +78,7 @@ func TestSupplyDrawsNearestStockFirst(t *testing.T) {
 	if draws[0].amount != 7 || draws[1].amount != 1 {
 		t.Errorf("draw amounts = %d and %d, want 7 then 1", draws[0].amount, draws[1].amount)
 	}
-	if route := ctx.supplyRoute(draws[0].source, "LBX", "P1"); !slices.Equal(route, []models.TerritoryID{"LAX", "LBX"}) {
+	if route := ctx.routeRanked(draws[0].source, "LBX", "P1", true, ctx.nodeRanks("P1")); !slices.Equal(route, []models.TerritoryID{"LAX", "LBX"}) {
 		t.Errorf("first draw route = %v, want [LAX LBX]", route)
 	}
 	if ctx.state.TerritoryStates["LAX"].Resources != 0 || ctx.state.TerritoryStates["LEX"].Resources != 6 {

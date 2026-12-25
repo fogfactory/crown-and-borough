@@ -23,18 +23,8 @@ func TestBuildTurnReportProjectsCardAndSeasonEffects(t *testing.T) {
 		{Type: EventTypeNeutralArmy, Phase: 0, ArmyID: "A3", OwnerID: models.NeutralPlayerID, TerritoryID: "ROS", Troops: 2},
 	}
 	report := BuildTurnReport(before, after, events, nil)
-	if report.Winter == nil || len(report.Winter.Cards) != 1 {
-		t.Fatalf("winter cards = %#v, want one card report for the scheduled calamity without player draws", report.Winter)
-	}
-	scheduled := report.Winter.Cards[0]
-	if scheduled.EventType != EventTypeCalamityScheduled || scheduled.Kind != models.CardKindPlague || scheduled.Season != models.SeasonSpring || scheduled.Region != "ROS" {
-		t.Fatalf("scheduled card = %#v, want plague calamity scheduled for spring in ROS", scheduled)
-	}
-	if len(report.Announcements) != 1 {
-		t.Fatalf("announcements = %#v, want one pending announcement", report.Announcements)
-	}
-	if got := report.Announcements[0]; got.Kind != models.CardKindPlague || got.Season != models.SeasonSpring || got.Region != "ROS" || got.Year != 2 {
-		t.Fatalf("announcement = %#v, want plague scheduled for spring in ROS at year 2", got)
+	if report.Winter == nil || len(report.Winter.Cards) != 0 || len(report.Cards) != 0 {
+		t.Fatalf("cards = %#v / %#v, want none: the calamities of the coming seasons are not reported", report.Winter, report.Cards)
 	}
 	if len(report.SeasonEffects) != 2 {
 		t.Fatalf("season effects = %#v, want two effects", report.SeasonEffects)

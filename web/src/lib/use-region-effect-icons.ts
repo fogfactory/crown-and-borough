@@ -6,7 +6,7 @@ import {
   cardIconItems,
   countCancelingCards,
   fullyCanceledCalamities,
-  singleCanceledRegionSeeds,
+  singleCanceledCalamities,
   type CalamityIcon,
   type ScatteredIcon,
   type SpecialOrderDraft,
@@ -44,12 +44,12 @@ export function useRegionEffectIcons({
     () => countCancelingCards(specialOrders),
     [specialOrders],
   )
-  const canceledCalamityRegions = useMemo(
+  const clearedCalamities = useMemo(
     () => fullyCanceledCalamities(canceledCardCounts, state.activeRegionEffects),
     [canceledCardCounts, state.activeRegionEffects],
   )
-  const singleCanceledRegions = useMemo(
-    () => singleCanceledRegionSeeds(canceledCardCounts, state.activeRegionEffects),
+  const singleCanceled = useMemo(
+    () => singleCanceledCalamities(canceledCardCounts, state.activeRegionEffects),
     [canceledCardCounts, state.activeRegionEffects],
   )
 
@@ -60,8 +60,8 @@ export function useRegionEffectIcons({
             state.activeRegionEffects,
             map.regions,
             map.territories,
-            canceledCalamityRegions,
-            singleCanceledRegions,
+            clearedCalamities,
+            singleCanceled,
           )
         : [],
     [
@@ -69,21 +69,17 @@ export function useRegionEffectIcons({
       map.regions,
       map.territories,
       state.activeRegionEffects,
-      canceledCalamityRegions,
-      singleCanceledRegions,
+      clearedCalamities,
+      singleCanceled,
     ],
   )
 
   const calamityRegions = useMemo(
     () =>
       showCalamities
-        ? calamityVeilRegions(
-            state.activeRegionEffects,
-            map.regions,
-            canceledCalamityRegions,
-          )
+        ? calamityVeilRegions(state.activeRegionEffects, map.regions, clearedCalamities)
         : [],
-    [showCalamities, map.regions, state.activeRegionEffects, canceledCalamityRegions],
+    [showCalamities, map.regions, state.activeRegionEffects, clearedCalamities],
   )
 
   const cardIcons = useMemo(
@@ -95,7 +91,7 @@ export function useRegionEffectIcons({
             map.territories,
             state.activeRegionEffects,
             state.players,
-            canceledCalamityRegions,
+            clearedCalamities,
           )
         : [],
     [
@@ -105,7 +101,7 @@ export function useRegionEffectIcons({
       map.territories,
       state.activeRegionEffects,
       state.players,
-      canceledCalamityRegions,
+      clearedCalamities,
     ],
   )
 

@@ -48,7 +48,12 @@ import {
 import type { EventMarks } from '@/lib/map-frame'
 import { formatOrderLabel, orderTargets } from '@/lib/order-label'
 import { joinNodes, richTranslate } from '@/lib/rich-text'
-import { formatCardName, formatCardLabel, RITUAL_LETTERS, shortCode } from '@/lib/card-hand'
+import {
+  formatCardName,
+  formatCardLabel,
+  RITUAL_LETTERS,
+  shortCode,
+} from '@/lib/card-hand'
 import { calendarTurn } from '@/lib/game-progress'
 import { SEASON_LABEL_KEYS } from '@/lib/season'
 import { useLanguage } from '@/i18n/LanguageContext'
@@ -243,6 +248,7 @@ const REASON_KEYS: Record<string, MessageKey> = {
   nothing_to_pillage: 'reports.reason.nothing_to_pillage',
   ruined_infrastructure: 'reports.reason.ruined_infrastructure',
   fief_capital_ruined: 'reports.reason.fief_capital_ruined',
+  fief_capital_built_this_winter: 'reports.reason.fief_capital_built_this_winter',
   capital_castle_ruined: 'reports.reason.capital_castle_ruined',
   ruined_fief_capital_rebuild_only: 'reports.reason.ruined_fief_capital_rebuild_only',
   army_destroyed: 'reports.reason.army_destroyed',
@@ -1169,7 +1175,9 @@ function seasonEffectLine(
                 t,
                 effect.reason === 'tunnel_bypass'
                   ? 'reports.tunnelBypass'
-                  : 'reports.tunnelVoid',
+                  : effect.reason === 'tunnel_passage'
+                    ? 'reports.tunnelPassage'
+                    : 'reports.tunnelVoid',
                 {
                   source: territoryLabel(map, effect.target, t),
                   territory: territoryLabel(map, effect.territory, t),

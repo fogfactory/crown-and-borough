@@ -131,10 +131,15 @@ describe('MapViewer selection and panning', () => {
   it('selects and toggles a territory with a left click', () => {
     const { firstTerritory, onSelect, svg } = renderMap()
 
+    const now = vi.spyOn(Date, 'now')
+    now.mockReturnValue(1000)
     clickTarget(svg, firstTerritory)
     expect(onSelect).toHaveBeenLastCalledWith('ROS')
 
+    // Slower than a double click.
+    now.mockReturnValue(2000)
     clickTarget(svg, firstTerritory)
+    now.mockRestore()
     expect(onSelect).toHaveBeenLastCalledWith(null)
   })
 
@@ -1092,7 +1097,6 @@ describe('MapViewer territorial overlays', () => {
       demand: 1,
       source: 'BRU',
       distance: 1,
-      path: ['BRU', 'ROS'],
       reachable: ['ROS'],
       potential: ['ROS', 'BRU'],
       selfSupplied: false,
@@ -1106,20 +1110,20 @@ describe('MapViewer territorial overlays', () => {
     clickTarget(svg, armyTerritory)
 
     const supplyZone = svg.querySelector('g[aria-label="Supply zone"]')
-    const supplyPath = svg.querySelector('g[aria-label="Supply line"]')
     expect(supplyZone).toBeInTheDocument()
     expect(supplyZone?.querySelectorAll('[data-supply-territory-id]')).toHaveLength(1)
-    expect(supplyZone?.querySelectorAll('[data-supply-potential-id="BRU"]')).toHaveLength(1)
+    expect(supplyZone?.querySelectorAll('[data-supply-potential-id="BRU"]')).toHaveLength(
+      1,
+    )
     expect(supplyZone?.querySelector('[data-supply-potential-id]')).toHaveAttribute(
       'fill',
       'url(#supply-potential-hatch)',
     )
     expect(supplyZone?.querySelector('path')).toHaveAttribute('fill', '#a84632')
-    expect(supplyZone?.querySelectorAll('[data-supply-footprint-edge]').length).toBeGreaterThan(0)
+    expect(
+      supplyZone?.querySelectorAll('[data-supply-footprint-edge]').length,
+    ).toBeGreaterThan(0)
     expect(svg.querySelector('#supply-zone-hatch')).toBeNull()
-    expect(supplyPath).toBeInTheDocument()
-    expect(supplyPath?.querySelector('polyline')).toHaveAttribute('points', '75,25 25,25')
-    expect(supplyPath).toHaveAttribute('pointer-events', 'none')
   })
 
   it('renders the reachable zone when a source territory is selected', () => {
@@ -1149,7 +1153,6 @@ describe('MapViewer territorial overlays', () => {
       demand: 0,
       source: 'ROS',
       distance: 0,
-      path: [],
       reachable: ['ROS', 'BRU'],
       selfSupplied: false,
     }
@@ -1174,7 +1177,6 @@ describe('MapViewer territorial overlays', () => {
       demand: 0,
       source: null,
       distance: 0,
-      path: [],
       reachable: ['ROS'],
       selfSupplied: true,
     })
@@ -1209,7 +1211,6 @@ describe('MapViewer territorial overlays', () => {
       demand: 0,
       source: 'ROS',
       distance: 0,
-      path: [],
       reachable: ['ROS', 'BRU'],
       selfSupplied: false,
     })
@@ -1243,7 +1244,6 @@ describe('MapViewer territorial overlays', () => {
       demand: 1,
       source: 'BRU',
       distance: 0,
-      path: ['BRU'],
       reachable: ['BRU'],
       selfSupplied: false,
     })

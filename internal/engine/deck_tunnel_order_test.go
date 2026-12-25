@@ -112,15 +112,15 @@ func TestTunnelIsRejectedWithItsReasonAndKeepsTheCard(t *testing.T) {
 		"own army without a planned attack": {
 			prepare: func(state *models.GameState) { addAnchorArmy(t, state, "A2", "P1", "AAA") },
 			order:   models.DeckOrder{SourceTerritoryID: "AAA", TargetTerritoryID: "BBB"},
-			reason:  "tunnel_no_attack",
+			reason:  "tunnel_no_order",
 		},
 		"another player's army, territories not adjacent": {
 			order:  models.DeckOrder{SourceTerritoryID: "BBB", TargetTerritoryID: "BBB"},
-			reason: "tunnel_no_attack",
+			reason: "tunnel_no_order",
 		},
 		"no army on the origin": {
 			order:  models.DeckOrder{SourceTerritoryID: "CCC", TargetTerritoryID: "BBB"},
-			reason: "tunnel_no_attack",
+			reason: "tunnel_no_order",
 		},
 	}
 	for name, test := range cases {
@@ -240,8 +240,8 @@ func TestTunnelAttackIsRejectedForAnotherDestination(t *testing.T) {
 	orders := tunnelAttackOrders(true)
 	orders["P2"][0].TargetTerritoryID = "BBB"
 	_, err := ResolveWithDeckOrders(state, testBalance(), orders)
-	if err == nil || !strings.Contains(err.Error(), "tunnel_no_attack") {
-		t.Fatalf("error = %v, want tunnel_no_attack", err)
+	if err == nil || !strings.Contains(err.Error(), "tunnel_no_order") {
+		t.Fatalf("error = %v, want tunnel_no_order", err)
 	}
 }
 

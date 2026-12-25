@@ -16,12 +16,43 @@ describe('NeighborOrdersLayer', () => {
     ])
     const { container } = render(
       <svg>
-        <NeighborOrdersLayer origin={[0, 0]} centers={centers} orders={orders} annotationScale={1} />
+        <NeighborOrdersLayer
+          origin={[0, 0]}
+          centers={centers}
+          orders={orders}
+          annotationScale={1}
+        />
       </svg>,
     )
     const badges = container.querySelectorAll('[data-neighbor-orders-to]')
     expect(badges).toHaveLength(2)
-    expect(container.querySelector('[data-neighbor-orders-to="AAA"]')?.textContent).toBe('ASM')
-    expect(container.querySelector('[data-neighbor-orders-to="BBB"]')?.textContent).toBe('M')
+    expect(container.querySelector('[data-neighbor-orders-to="AAA"]')?.textContent).toBe(
+      'A/S/M',
+    )
+    expect(container.querySelector('[data-neighbor-orders-to="BBB"]')?.textContent).toBe(
+      'M',
+    )
+  })
+
+  it('centres the badge of a neighbour across a point lake on that point', () => {
+    const centers = new Map<string, Point>([['AAA', [100, 0]]])
+    const { container } = render(
+      <svg>
+        <NeighborOrdersLayer
+          origin={[0, 0]}
+          centers={centers}
+          orders={new Map([['AAA', ['M']]])}
+          lakePoints={new Map<string, Point>([['AAA', [40, 10]]])}
+          annotationScale={1}
+        />
+      </svg>,
+    )
+    const rect = container.querySelector('[data-neighbor-orders-to="AAA"] rect')
+    const text = container.querySelector('[data-neighbor-orders-to="AAA"] text')
+    expect(text).toHaveAttribute('x', '40')
+    expect(text).toHaveAttribute('y', '10')
+    expect(
+      Number(rect?.getAttribute('x')) + Number(rect?.getAttribute('width')) / 2,
+    ).toBe(40)
   })
 })

@@ -385,7 +385,7 @@ function AppContent() {
         }
       } else if (!path.includes('/projection?')) {
         const supply = payload as unknown as SupplyLine
-        if (!Array.isArray(supply.path) || !Array.isArray(supply.reachable)) {
+        if (!Array.isArray(supply.reachable)) {
           throw new Error('Invalid supply response')
         }
       }

@@ -295,7 +295,7 @@ func TestSupplyRoutePrefersVillageThenTrigram(t *testing.T) {
 	}, nil)
 	validateTestState(t, state)
 	ctx := newResolutionContext(state, testBalance())
-	if got := ctx.supplyRoute("SRC", "TGT", "P1"); !slices.Equal(got, []models.TerritoryID{"SRC", "AAA", "TGT"}) {
+	if got := ctx.routeRanked("SRC", "TGT", "P1", true, ctx.nodeRanks("P1")); !slices.Equal(got, []models.TerritoryID{"SRC", "AAA", "TGT"}) {
 		t.Fatalf("route = %v, want via AAA (trigram)", got)
 	}
 
@@ -305,7 +305,7 @@ func TestSupplyRoutePrefersVillageThenTrigram(t *testing.T) {
 	setTerritoryOwner(state, "BBB", "P1")
 	validateTestState(t, state)
 	ctx = newResolutionContext(state, testBalance())
-	if got := ctx.supplyRoute("SRC", "TGT", "P1"); !slices.Equal(got, []models.TerritoryID{"SRC", "CCC", "TGT"}) {
+	if got := ctx.routeRanked("SRC", "TGT", "P1", true, ctx.nodeRanks("P1")); !slices.Equal(got, []models.TerritoryID{"SRC", "CCC", "TGT"}) {
 		t.Fatalf("route = %v, want via the village CCC", got)
 	}
 }
@@ -314,10 +314,10 @@ func TestSupplyRouteAvoidsEnemyArmies(t *testing.T) {
 	state := testState(t, gridLine(4), []models.Army{{ID: "A1", OwnerID: "P2", TerritoryID: "LBX", Size: 2}})
 	validateTestState(t, state)
 	ctx := newResolutionContext(state, testBalance())
-	if got := ctx.supplyRoute("LAX", "LDX", "P1"); got != nil {
+	if got := ctx.routeRanked("LAX", "LDX", "P1", true, ctx.nodeRanks("P1")); got != nil {
 		t.Fatalf("route = %v, want none through an enemy army", got)
 	}
-	if got := ctx.supplyRoute("LDX", "LCX", "P1"); !slices.Equal(got, []models.TerritoryID{"LDX", "LCX"}) {
+	if got := ctx.routeRanked("LDX", "LCX", "P1", true, ctx.nodeRanks("P1")); !slices.Equal(got, []models.TerritoryID{"LDX", "LCX"}) {
 		t.Fatalf("route = %v, want LDX LCX", got)
 	}
 }

@@ -63,13 +63,15 @@ Périmètre retenu : **vue privée du joueur + ordres adverses saisis à la main
   que le joueur connaît, actifs dans le tour et impliquant ce territoire (ses
   propres chaînes, soumises ou en cours, via `my-submission` ; les chaînes
   d'autres maisons qu'il est déjà en droit de lire, comme celle d'un noble
-  otage). Chaque chaîne est chargée sans le code de son noble, une chaîne par
-  armée, et une soumission d'un tour précédent est ignorée. Le joueur les édite à sa guise ; rien n'est chargé qu'il ne puisse
+  otage). Le simulateur ne joue qu'une saison : seul l'ordre que chaque chaîne
+  joue ce tour est chargé, sans le code de son noble, une ligne par armée, et une
+  soumission d'un tour précédent est ignorée. Le joueur les édite à sa guise ; rien n'est chargé qu'il ne puisse
   déjà lire.
 - **Aucun noble requis** : une armée reçoit un ordre sans noble ; le simulateur
-  ne se soucie pas de qui donne les ordres. Le texte saisi se découpe en
-  chaînes par armée (l'armée sur l'origine du premier ordre) ; une ligne
-  portant seulement le code d'un noble reste acceptée et nomme la chaîne. Les
+  ne se soucie pas de qui donne les ordres. Chaque ligne du texte saisi
+  est l'ordre de l'armée qui se trouve sur son origine, sans notion de suite ;
+  une ligne portant seulement le code d'un noble reste acceptée et est
+  ignorée. Les
   nobles ne comptent que par le bonus de commandement, la mise d'un sacrifice
   et comme cible d'embuscade. Le front reporte les lignes d'erreur du serveur
   sur celles du texte tapé.

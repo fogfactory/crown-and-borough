@@ -306,6 +306,8 @@ type NobleView struct {
 	Location  models.TerritoryID `json:"location"`
 	Status    models.NobleStatus `json:"status"`
 	Sex       models.Sex         `json:"sex"`
+	// PlacedTurn is the turn the noble was recruited; owner only.
+	PlacedTurn int `json:"placedTurn,omitempty"`
 	// Spouse is the code of the noble this one is married to, set only while
 	// the marriage is active (both spouses alive).
 	Spouse *models.NobleCode `json:"spouse,omitempty"`
@@ -395,6 +397,8 @@ type BishopricView struct {
 	Name        string               `json:"name"`
 	Territories []models.TerritoryID `json:"territories"`
 	Bishop      *models.NobleCode    `json:"bishop,omitempty"`
+	// Abbesses are the abbesses whose abbey stands in the bishopric.
+	Abbesses []models.NobleCode `json:"abbesses,omitempty"`
 }
 
 // ExcommunicationView is an excommunicated noble with the reason (ex officio
@@ -744,6 +748,11 @@ func projectStateWithForecast(state *models.GameState, viewer *models.PlayerID, 
 			}
 			nobleView.Dignities = append(nobleView.Dignities, dignity)
 		}
+		if revealHidden {
+			// A claim needs an heir placed while the target was married to one of
+			// the player's nobles: the owner reads it to offer the right heirs.
+			nobleView.PlacedTurn = noble.PlacedTurn
+		}
 		if noble.SecretCode != "" && (revealHidden || noble.EonUnmasked) {
 			nobleView.Secret = &SecretIdentityView{Code: models.NobleCode(noble.SecretCode), Name: noble.SecretName, Sex: noble.SecretSex}
 		}
@@ -1025,12 +1034,19 @@ func headSuccessor(state *models.GameState, balance assetgen.Balance, player mod
 // public, naming nobles by their public code.
 func projectReligion(state *models.GameState, codes map[models.NobleID]models.NobleCode) ([]BishopricView, []models.NobleCode, *models.NobleCode, []ExcommunicationView) {
 	bishoprics := make([]BishopricView, 0, len(state.Regions))
+	abbesses := make(map[models.TerritoryID][]models.NobleCode)
+	for _, noble := range state.Nobles {
+		if noble.Has(models.DignityAbbess) && noble.AbbeyRegion != "" {
+			abbesses[noble.AbbeyRegion] = append(abbesses[noble.AbbeyRegion], models.NobleCode(noble.Code))
+		}
+	}
 	for _, region := range state.Regions {
 		bishopric := BishopricView{Region: region.ID, Name: region.Name, Territories: append([]models.TerritoryID(nil), region.Territories...)}
 		if bishop, exists := state.BishopOf(region.ID); exists {
 			code := codes[bishop]
 			bishopric.Bishop = &code
 		}
+		bishopric.Abbesses = abbesses[region.Seed]
 		bishoprics = append(bishoprics, bishopric)
 	}
 	cardinals := make([]models.NobleCode, 0, len(state.Cardinals))

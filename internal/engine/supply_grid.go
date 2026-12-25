@@ -281,16 +281,7 @@ func (ctx *resolutionContext) gridCoverage(grid supplyGrid, ownerID models.Playe
 	})
 }
 
-// supplyRoute returns a shortest path from from to to over the support graph
-// that crosses no cell held by an army of another owner (the endpoints
-// excepted), or nil when there is none. Among the shortest paths it prefers,
-// step by step, cells that are grid nodes of ownerID (village, then castle,
-// then any other node), then the smallest territory id.
-func (ctx *resolutionContext) supplyRoute(from, to models.TerritoryID, ownerID models.PlayerID) []models.TerritoryID {
-	return ctx.route(from, to, ownerID, true)
-}
-
-// transferRoute is supplyRoute over the whole support graph, armies ignored:
+// transferRoute is routeRanked over the whole support graph, armies ignored:
 // an action-turn transfer picks its path before any army moves, and the armies
 // found on it at resolution intercept the stock instead of blocking it.
 //
@@ -306,10 +297,6 @@ func (ctx *resolutionContext) transferRoute(from, to models.TerritoryID, ownerID
 		ctx.transferRanks[ownerID] = ranks
 	}
 	return ctx.routeRanked(from, to, ownerID, false, ranks)
-}
-
-func (ctx *resolutionContext) route(from, to models.TerritoryID, ownerID models.PlayerID, armiesBlock bool) []models.TerritoryID {
-	return ctx.routeRanked(from, to, ownerID, armiesBlock, ctx.nodeRanks(ownerID))
 }
 
 // nodeRanks is the preference rank of each grid node of ownerID on the current
@@ -330,6 +317,11 @@ func (ctx *resolutionContext) gridRanks(grids []supplyGrid) map[models.Territory
 	return rank
 }
 
+// routeRanked returns a shortest path from from to to over the support graph, or
+// nil when there is none; with armiesBlock it crosses no cell held by an army of
+// another owner (the endpoints excepted). Among the shortest paths it prefers,
+// step by step, cells that are grid nodes of ownerID by rank (village, then
+// castle, then any other node), then the smallest territory id.
 func (ctx *resolutionContext) routeRanked(from, to models.TerritoryID, ownerID models.PlayerID, armiesBlock bool, rank map[models.TerritoryID]int) []models.TerritoryID {
 	if ctx.territoriesByID[from] == nil || ctx.territoriesByID[to] == nil {
 		return nil

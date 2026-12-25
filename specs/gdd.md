@@ -493,7 +493,8 @@ simultanée des ordres d'armée :
   compris par retraite) une fois mouvements et retraites réglés ; une armée ou
   un noble n'est frappé qu'une fois par tour ;
 - le mauvais temps bloque les déplacements provenant de sa région et arrête
-  ses moulins et ses villages ; le Beau temps double leur production ;
+  ses moulins et ses villages, sauf pour un ordre autorisé par un Souterrain
+  (`P SO XXX - YYY`, [ordres-speciaux.md](ordres-speciaux.md#souterrain)) ; le Beau temps double leur production ;
 - la famine supprime les rations de terrain de sa région, sa rente
   seigneuriale et son revenu d'occupation ; la Récolte abondante les double ;
 - le Renfort (`P RF TER`) ajoute `special_orders.effects.reinforcement_troops`
@@ -1019,7 +1020,9 @@ sur place avant d'agir, la chaîne enchaîne des maintiens :
 `M` est soumis au mauvais temps comme les autres ordres de mouvement : armée
 source dans une région touchée, ordre invalide (la chaîne attend) ; groupes dont
 la destination est touchée, retirés ; plus aucun groupe, ordre invalide. Aucune
-exemption pour le groupe `XXX`.
+exemption pour le groupe `XXX`. Un Souterrain `P SO XXX - YYY` fait exception pour
+la destination `YYY`, quel que soit le temps sur `XXX` et `YYY` ; les autres
+destinations touchées ne reçoivent aucune troupe.
 
 Collision de chaînes : lorsqu'une armée issue d'une manœuvre fusionne avec une
 armée qui porte une chaîne, ou que des groupes de chaînes différentes se
@@ -1059,8 +1062,9 @@ soutenue occupe la case soutenue, et avance dès qu'elle ne l'occupe plus (armé
 partie par une manœuvre complète ou une attaque
 réussie, armée délogée ou détruite, case vide au début du tour), même si une
 autre armée y entre. Si aucun ordre ne suit, la chaîne est consommée. Un soutien
-défensif coupé ou sans effet n'interrompt pas la boucle, et le mauvais temps ne
-le bloque pas.
+défensif coupé ou sans effet n'interrompt pas la boucle. Le mauvais temps, lui,
+le bloque comme les autres ordres (région de l'armée ou de la case soutenue
+touchée, sauf Souterrain) : l'ordre est invalide et la chaîne attend.
 
 Une chaîne `single` se casse au premier échec. Une chaîne `loop` reste sur
 son ordre tant qu'il n'est pas accompli, puis passe à l'ordre suivant. Chaque
