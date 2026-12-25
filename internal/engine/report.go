@@ -34,12 +34,11 @@ type TurnReport struct {
 	SeasonEffects []SeasonEffectReport `json:"seasonEffects"`
 	Rumors        []RumorReport        `json:"rumors"`
 	// RumorHearing tells how many hand rumors each player hears.
-	RumorHearing  RumorHearing         `json:"rumorHearing"`
-	Cards         []CardReport         `json:"cards"`
-	Announcements []AnnouncementReport `json:"announcements"`
-	Winter        *WinterReport        `json:"winter,omitempty"`
-	Fiefs         []FiefReport         `json:"fiefs"`
-	Marriages     []MarriageReport     `json:"marriages"`
+	RumorHearing RumorHearing     `json:"rumorHearing"`
+	Cards        []CardReport     `json:"cards"`
+	Winter       *WinterReport    `json:"winter,omitempty"`
+	Fiefs        []FiefReport     `json:"fiefs"`
+	Marriages    []MarriageReport `json:"marriages"`
 	// Elections are the public results of the winter elections: candidates
 	// and total voices, never the individual ballots.
 	Elections []ElectionResult `json:"elections"`
@@ -607,7 +606,6 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 		SeasonEffects: []SeasonEffectReport{},
 		Rumors:        []RumorReport{},
 		Cards:         []CardReport{},
-		Announcements: []AnnouncementReport{},
 		Fiefs:         []FiefReport{},
 		Marriages:     []MarriageReport{},
 		Elections:     []ElectionResult{},
@@ -626,9 +624,6 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 	}
 	report.Players = buildPlayerReports(before, after, balance)
 	report.HeadAlliances = HeadAlliances(after, balance)
-	if before != nil && after != nil {
-		report.Announcements = CurrentAnnouncements(after)
-	}
 	if after != nil {
 		report.RumorHearing = RumorHearing{Count: len(after.Players), Spread: balance.SpecialOrders.RumorsSpread}
 		for _, event := range currentHandRumorEvents(after, handLimit) {
@@ -859,6 +854,12 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 			}
 			report.Winter.Rumors = append(report.Winter.Rumors, RumorReport{Key: event.RumorKey, Level: event.RumorLevel})
 		case EventTypeCalamityScheduled, EventTypeDeckDiscard, EventTypeDeckOrderPlayed, EventTypeDeckRestore:
+			// The calamities set for the coming seasons stay secret: only the
+			// one that strikes in a turn is reported (it may have been canceled).
+			// A ritual's omens are the deliberate exception.
+			if event.Type == EventTypeCalamityScheduled && !event.Ritual {
+				continue
+			}
 			card := CardReport{EventType: event.Type, Kind: event.CardKind, Player: event.OwnerID, Region: event.RegionSeed, Season: event.Season, Outcome: OutcomeSuccess, Ritual: event.Ritual,
 				Noble: event.NobleCode, NobleName: event.NobleName, Commissioner: event.CommissionerCode, CommissionerName: event.CommissionerName}
 			report.Cards = append(report.Cards, card)

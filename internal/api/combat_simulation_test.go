@@ -604,7 +604,6 @@ func TestCombatOnlyReportDropsWhatIsNotCombat(t *testing.T) {
 			{EventType: engine.EventTypeDeckOrderPlayed, Kind: models.CardKindFairWeather},
 			{EventType: engine.EventTypeCalamityScheduled, Kind: models.CardKindFamine},
 		},
-		Announcements: []engine.AnnouncementReport{{}},
 		Winter:        &engine.WinterReport{},
 		Fiefs:         []engine.FiefReport{{}},
 		Marriages:     []engine.MarriageReport{{}},
@@ -627,7 +626,7 @@ func TestCombatOnlyReportDropsWhatIsNotCombat(t *testing.T) {
 		t.Errorf("header = %+v", report.Header)
 	}
 	if len(report.Players)+len(report.Receptions)+len(report.Production)+len(report.Income)+len(report.Consumption)+
-		len(report.Transfers)+len(report.Rumors)+len(report.Announcements)+len(report.Fiefs)+len(report.Marriages)+
+		len(report.Transfers)+len(report.Rumors)+len(report.Fiefs)+len(report.Marriages)+
 		len(report.Elections)+len(report.Discards)+len(report.NoOrders)+len(report.HeadAlliances) != 0 || report.Winter != nil {
 		t.Errorf("non-combat parts kept: %+v", report)
 	}
@@ -657,7 +656,7 @@ func TestCombatSimulationReportHoldsOnlyCombat(t *testing.T) {
 		t.Fatalf("report = %+v, want the combat", report)
 	}
 	if len(report.Rumors)+len(report.Income)+len(report.Production)+len(report.Consumption)+len(report.Players)+
-		len(report.Receptions)+len(report.Announcements)+len(report.Fiefs)+len(report.Transfers)+len(report.NoOrders) != 0 || report.Winter != nil {
+		len(report.Receptions)+len(report.Fiefs)+len(report.Transfers)+len(report.NoOrders) != 0 || report.Winter != nil {
 		t.Errorf("the simulated report holds non-combat parts: %+v", report)
 	}
 }

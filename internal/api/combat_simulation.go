@@ -262,7 +262,6 @@ func combatOnlyReport(full TurnReportView) TurnReportView {
 		SeasonEffects: []engine.SeasonEffectReport{},
 		Rumors:        []engine.RumorReport{},
 		Cards:         []engine.CardReport{},
-		Announcements: []engine.AnnouncementReport{},
 		Fiefs:         []engine.FiefReport{},
 		Marriages:     []engine.MarriageReport{},
 		Elections:     []engine.ElectionResult{},

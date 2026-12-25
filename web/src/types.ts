@@ -1831,7 +1831,6 @@ export interface TurnReport {
   seasonEffects?: SeasonEffectReport[]
   rumors?: RumorReport[]
   cards?: CardReport[]
-  announcements?: AnnouncementReport[]
   winter?: WinterReport
   fiefs?: FiefReport[]
   marriages?: MarriageReport[]
