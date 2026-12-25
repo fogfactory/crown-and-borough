@@ -408,6 +408,8 @@ export interface Bishopric {
   name: string
   territories: string[]
   bishop?: string
+  /** Codes of the abbesses whose abbey stands in the bishopric. */
+  abbesses?: string[]
 }
 
 /** A noble the pope can excommunicate; `blocker` must be lifted first. */

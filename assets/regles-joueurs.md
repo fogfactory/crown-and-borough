@@ -915,7 +915,7 @@ d'influence : elle vaut par ses effets, de deux sortes :
 |---|---|---|---|
 | D'Arc | `ARC` | Bloquée | +1 de force à l'armée qu'elle commande, en attaque ou en défense (pas en soutien). |
 | Châtelaine | `CTL` | Libre | Dans un château, après chaque résolution, révèle la chaîne en cours de chaque armée sur les fiefs du propriétaire du château ; la chaîne reste connue et est rafraîchie chaque tour jusqu'à ce qu'elle soit obsolète ; une chaîne qui se termine pendant la résolution est connue pour ce tour. |
-| Abbesse | `ABB` | Bloquée | Liée à une région : révèle les chaînes émises dans cette région. |
+| Abbesse | `ABB` | Bloquée | Liée à une région (son évêché), choisie à la pose : à la résolution du tour, si elle se trouve sur un territoire de cette région, elle connaît toutes les chaînes dont la première armée y est stationnée, même si elles se poursuivent ailleurs. Hors de sa région, elle ne voit rien. Son évêché est affiché dans l'onglet « Royaume ». |
 | Herboriste | `HRB` | Bloquée | Protège de la peste sa case et ses voisines ; son armée mange 2 rations de moins. |
 | Astrologue | `AST` | Libre | Montre 4 calamités à venir ; `D A NNN CAL` en raye une par hiver. |
 | D'Éon | `EON` | Libre (avec une femme) | Cachée : jouée avec la carte de la dame (`R N CCC XXX EON`), elle apparaît comme un homme ; seul son joueur connaît son identité. Dans un château ou un village, révèle après chaque résolution la chaîne en cours de chaque armée de sa région (même mécanisme que la Châtelaine). |

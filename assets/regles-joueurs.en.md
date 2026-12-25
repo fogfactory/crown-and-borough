@@ -882,7 +882,7 @@ kinds:
 |---|---|---|---|
 | D'Arc | `ARC` | Blocked | +1 strength to the army she commands, attacking or defending (not supporting). |
 | Castellan | `CTL` | Free | In a castle, after each resolution, reveals the current chain of every army on the fiefs of the castle's owner; the chain stays known and is refreshed each turn until it is obsolete; a chain that ends during the resolution is known for that turn. |
-| Abbess | `ABB` | Blocked | Tied to a region: reveals the chains issued there. |
+| Abbess | `ABB` | Blocked | Tied to a region (her bishopric), chosen when played: at the resolution of the turn, if she stands on a territory of that region, she learns every chain whose first army stands there, even if it carries on elsewhere. Outside her region she sees nothing. Her bishopric is shown in the "Realm" tab. |
 | Herbalist | `HRB` | Blocked | Shields her territory and its neighbors from plague; her army eats 2 rations less. |
 | Astrologer | `AST` | Free | Shows 4 upcoming calamities; `D A NNN CAL` strikes one off per winter. |
 | D'Éon | `EON` | Free (with a woman) | Hidden: played with the lady's card (`R N CCC XXX EON`), she appears as a man; only you know her identity. In a castle or a village, after each resolution she reveals the current chain of every army in her region (same mechanism as the Castellan). |

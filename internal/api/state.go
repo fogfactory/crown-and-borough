@@ -395,6 +395,8 @@ type BishopricView struct {
 	Name        string               `json:"name"`
 	Territories []models.TerritoryID `json:"territories"`
 	Bishop      *models.NobleCode    `json:"bishop,omitempty"`
+	// Abbesses are the abbesses whose abbey stands in the bishopric.
+	Abbesses []models.NobleCode `json:"abbesses,omitempty"`
 }
 
 // ExcommunicationView is an excommunicated noble with the reason (ex officio
@@ -1030,6 +1032,11 @@ func projectReligion(state *models.GameState, codes map[models.NobleID]models.No
 		if bishop, exists := state.BishopOf(region.ID); exists {
 			code := codes[bishop]
 			bishopric.Bishop = &code
+		}
+		for _, noble := range state.Nobles {
+			if noble.Has(models.DignityAbbess) && noble.AbbeyRegion != "" && noble.AbbeyRegion == region.Seed {
+				bishopric.Abbesses = append(bishopric.Abbesses, models.NobleCode(noble.Code))
+			}
 		}
 		bishoprics = append(bishoprics, bishopric)
 	}

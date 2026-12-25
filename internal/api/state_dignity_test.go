@@ -345,6 +345,19 @@ func TestAbbessStillSeesOnlyTheChainsStartedInHerRegion(t *testing.T) {
 	}
 }
 
+func TestAbbessOutsideHerRegionSeesNoChain(t *testing.T) {
+	state := informationState()
+	// ZZZ lies outside the region.
+	state.Nobles = []models.Noble{
+		{ID: "N1", Code: "ELE", OwnerID: "P1", LocationID: "ZZZ", Status: models.NobleStatusFree, Sex: models.SexFemale, AbbeyRegion: "AAA", Dignities: []models.Dignity{models.DignityAbbess}},
+		{ID: "N2", Code: "HUG", OwnerID: "P2", LocationID: "AAA", Status: models.NobleStatusFree, Sex: models.SexMale},
+	}
+	inside := models.Chain{ID: "H1", NobleID: "N2", ArmyID: "A1", Orders: []models.Order{{PositionID: "AAA"}}}
+	privacy := ensurePrivacy(state)
+	recordDignityKnowledge(state, privacy, inside, state.Nobles[1], makeChainSnapshot(inside, 1))
+	wantKnown(t, privacy, "P1")
+}
+
 func TestProjectStateExposesBishopricsAndReligiousStandings(t *testing.T) {
 	state := eonState()
 	state.Nobles = append(state.Nobles, models.Noble{ID: "N2", Code: "ADE", Name: "Adhemar", Sex: models.SexMale, OwnerID: "P2", Status: models.NobleStatusDungeon})
@@ -358,7 +371,12 @@ func TestProjectStateExposesBishopricsAndReligiousStandings(t *testing.T) {
 	state.Pope = &pope
 	state.Excommunications = []models.Excommunication{{Noble: "N2", Reason: models.ExcommunicationPapal, By: "N1", Turn: 1}}
 
+	state.Nobles = append(state.Nobles, models.Noble{ID: "N3", Code: "ABB", Name: "Abbesse", Sex: models.SexFemale, OwnerID: "P1", Status: models.NobleStatusFree, AbbeyRegion: "BBB", Dignities: []models.Dignity{models.DignityAbbess}})
+
 	view := ProjectStateForPlayer(state, "P2", assetgen.Balance{})
+	if got := view.Bishoprics[1].Abbesses; len(got) != 1 || got[0] != "ABB" || len(view.Bishoprics[0].Abbesses) != 0 {
+		t.Errorf("abbesses = %v / %v, want ABB in the second bishopric only", view.Bishoprics[0].Abbesses, got)
+	}
 	if len(view.Bishoprics) != 2 || view.Bishoprics[0].Bishop == nil || *view.Bishoprics[0].Bishop != "GUI" || view.Bishoprics[1].Bishop != nil || view.Bishoprics[0].Name != "Aaa" {
 		t.Errorf("bishoprics = %+v", view.Bishoprics)
 	}
