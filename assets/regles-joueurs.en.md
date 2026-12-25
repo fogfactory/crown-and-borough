@@ -920,10 +920,11 @@ A **fief** is a group of a player's territories, held by a titled noble.
 
 - **on free territories**: at least 3 contiguous territories, controlled by the
   player but outside any fief, with no enemy army; the first, the **capital**,
-  carries a castle;
+  carries a castle that was not built or rebuilt the same winter;
 - **by splitting a fief** the player owns: you detach from a single fief a group
   of at least 3 contiguous territories, never the original fief's capital,
-  whose new capital carries a castle. Conditions:
+  whose new capital carries a castle (built or rebuilt in an earlier winter).
+  Conditions:
   - the new fief ranks strictly below the original one (a county yields a fief
     of 3 territories, a marquisate 3 or 4, a duchy 3 to 5);
   - the original fief keeps at least 3 territories in one piece;

@@ -111,8 +111,9 @@ groupe), et `YYY ZZZ …` le reste du groupe. Le groupe doit :
   (BFS restreint au groupe : frontières simples et marais, ni lacs ni
   montagnes) ;
 - être entièrement contrôlé par le joueur ;
-- avoir un château sur sa capitale (les autres territoires du groupe peuvent
-  porter d'autres châteaux, sans effet particulier) ;
+- avoir un château sur sa capitale, qui n'a pas été construit ni reconstruit
+  le même hiver (`fief_capital_built_this_winter`) ; les autres territoires
+  du groupe peuvent porter d'autres châteaux, sans effet particulier ;
 - ne contenir aucun territoire appartenant déjà à un fief ;
 - ne compter aucune armée adverse **ni NEUTRAL** (révolte) sur l'une de ses
   cases : l'une ou l'autre bloque la constitution.

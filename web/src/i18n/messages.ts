@@ -1824,6 +1824,8 @@ const englishMessages = {
   'reports.reason.nothing_to_pillage': 'Nothing left to pillage: the loop ends.',
   'reports.reason.ruined_infrastructure': 'This ruin can no longer be pillaged.',
   'reports.reason.fief_capital_ruined': "The fief capital's castle is in ruins.",
+  'reports.reason.fief_capital_built_this_winter':
+    'A castle built this winter cannot be the capital of a fief before the next one.',
   'reports.reason.capital_castle_ruined': 'A castle in ruins cannot be the capital.',
   'reports.reason.ruined_fief_capital_rebuild_only':
     "Only C C can be built on a fief capital's ruined castle.",
@@ -4613,6 +4615,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.reason.nothing_to_pillage': 'Plus rien à piller : la boucle se termine.',
   'reports.reason.ruined_infrastructure': 'Cette ruine ne peut plus être pillée.',
   'reports.reason.fief_capital_ruined': 'Le château de la capitale du fief est en ruine.',
+  'reports.reason.fief_capital_built_this_winter':
+    'Un château construit cet hiver ne peut pas être la capitale d’un fief avant l’hiver suivant.',
   'reports.reason.capital_castle_ruined':
     'Un château en ruine ne peut pas être la capitale.',
   'reports.reason.ruined_fief_capital_rebuild_only':

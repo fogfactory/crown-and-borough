@@ -955,10 +955,12 @@ titulaire.
 
 - **sur des territoires libres** : au moins 3 territoires contigus, contrôlés par
   le joueur mais hors de tout fief, sans armée adverse ; le premier, la
-  **capitale**, porte un château ;
+  **capitale**, porte un château, qui n'a pas été construit ni reconstruit
+  le même hiver ;
 - **en scindant un fief** que le joueur possède : on détache d'un même fief un
   groupe d'au moins 3 territoires contigus, sans la capitale du fief d'origine,
-  dont la nouvelle capitale porte un château. Conditions :
+  dont la nouvelle capitale porte un château (construit ou reconstruit lors
+  d'un hiver précédent). Conditions :
   - le nouveau fief a un titre strictement inférieur à celui du fief d'origine
     (un comté donne un fief de 3 territoires, un marquisat de 3 ou 4, un duché
     de 3 à 5) ;
