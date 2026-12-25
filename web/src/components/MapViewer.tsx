@@ -292,6 +292,15 @@ export function MapViewer({
     selectTerritory(id, isPickModifier(event))
   }
 
+  // The territory whose name and terrain tooltip is shown: asked for by a
+  // double click, or a long press on a touch screen; any other press closes it.
+  const [inspectedId, setInspectedId] = useState<string | null>(null)
+  useEffect(() => {
+    if (inspectedId === null) return
+    const timer = setTimeout(() => setInspectedId(null), 4000)
+    return () => clearTimeout(timer)
+  }, [inspectedId])
+
   const { svgRef, view, isDragging, pointerHandlers, zoomBy, frameOn } = useMapGestures({
     viewWidth,
     viewHeight,
@@ -300,6 +309,8 @@ export function MapViewer({
     mapWidth,
     mapHeight,
     onTap: selectTerritory,
+    onInspect: setInspectedId,
+    onPressStart: () => setInspectedId(null),
   })
   const svgSize = useElementSize(svgRef)
   // Frame once per key, after the SVG has its size.
@@ -634,7 +645,7 @@ export function MapViewer({
 
             <g aria-label={t('map.terrains')}>
               {map.territories.map((territory) => (
-                <Tooltip key={territory.id}>
+                <Tooltip key={territory.id} open={inspectedId === territory.id}>
                   <TooltipTrigger asChild>
                     <path
                       data-territory-id={territory.id}

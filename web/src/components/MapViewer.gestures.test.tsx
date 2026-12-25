@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { MapViewer } from '@/components/MapViewer'
@@ -281,12 +281,46 @@ describe('MapViewer touch gestures', () => {
   it('toggles the selection with a second touch tap', () => {
     const { firstTerritory, onSelect, svg } = renderMap()
 
+    const now = vi.spyOn(Date, 'now')
+    now.mockReturnValue(1000)
+    fireEvent.pointerDown(firstTerritory, touch(100))
+    fireEvent.pointerUp(svg, touch(100))
+    // Slower than a double tap.
+    now.mockReturnValue(2000)
+    fireEvent.pointerDown(firstTerritory, touch(100))
+    fireEvent.pointerUp(svg, touch(100))
+    now.mockRestore()
+
+    expect(onSelect).toHaveBeenLastCalledWith(null)
+  })
+
+  it('shows the territory tooltip on a double tap, selecting only once', () => {
+    const { firstTerritory, onSelect, svg } = renderMap()
+    expect(screen.queryByText('Alpilles', { selector: 'p' })).toBeNull()
+
     fireEvent.pointerDown(firstTerritory, touch(100))
     fireEvent.pointerUp(svg, touch(100))
     fireEvent.pointerDown(firstTerritory, touch(100))
     fireEvent.pointerUp(svg, touch(100))
 
-    expect(onSelect).toHaveBeenLastCalledWith(null)
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(screen.getAllByText('Alpilles').length).toBeGreaterThan(0)
+  })
+
+  it('shows the territory tooltip on a long press without selecting', () => {
+    vi.useFakeTimers()
+    try {
+      const { firstTerritory, onSelect, svg } = renderMap()
+      fireEvent.pointerDown(firstTerritory, touch(100))
+      act(() => {
+        vi.advanceTimersByTime(600)
+      })
+      fireEvent.pointerUp(svg, touch(100))
+      expect(onSelect).not.toHaveBeenCalled()
+      expect(screen.getAllByText('Alpilles').length).toBeGreaterThan(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('keeps touch panning without selecting', async () => {
