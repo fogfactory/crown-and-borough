@@ -124,7 +124,7 @@ func TestPlanManeuverToleratesMissingCounts(t *testing.T) {
 	}
 }
 
-func TestPreviewProjectsManeuverLegsForTheCurrentOrderOnly(t *testing.T) {
+func TestPreviewProjectsManeuverLegsAlongTheChain(t *testing.T) {
 	state := testState(t, maneuverMap(), []models.Army{
 		{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 4},
 		{ID: "A2", OwnerID: "P2", TerritoryID: "CCC", Size: 1},
@@ -146,7 +146,7 @@ func TestPreviewProjectsManeuverLegsForTheCurrentOrderOnly(t *testing.T) {
 	if got := legs[0][1]; got.Target != "CCC" || !got.CarriesChain || !reflect.DeepEqual(got.Nobles, []models.NobleCode{"HUG"}) {
 		t.Errorf("current order carrier = %+v, want CCC with the sheet and HUG", got)
 	}
-	if got := legs[1][0]; got.Target != "BBB" || len(got.Nobles) != 0 {
-		t.Errorf("next order = %+v, want no unclaimed nobles placed", got)
+	if got := legs[1][0]; got.Target != "BBB" || !reflect.DeepEqual(got.Nobles, []models.NobleCode{"HUG"}) {
+		t.Errorf("next order = %+v, want HUG, who rode with the sheet, still with the troops", got)
 	}
 }

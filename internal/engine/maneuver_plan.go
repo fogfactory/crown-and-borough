@@ -183,23 +183,36 @@ func (plan *ManeuverPlan) follower(groupAt map[models.TerritoryID]int) *Maneuver
 // PlanChainManeuvers plans the maneuvers of a chain carried by army, one
 // entry per order (nil for the other orders, and for those already carried
 // out), or nil when the chain has no maneuver left. Only the current order
-// knows who stands with the army; the later ones start from where it will be,
-// so their unclaimed nobles are not placed and their troops are indicative.
+// knows who stands with the army; each later maneuver starts from where the
+// previous one leaves the group that carries the sheet, with the nobles and
+// the troops of that group. After an order that is not a maneuver nobody can
+// tell who is where, so the unclaimed nobles of the next maneuver are not
+// placed and its troops are indicative.
 func PlanChainManeuvers(game *models.GameState, army models.Army, orders []models.Order, current int) [][]ManeuverLeg {
 	var legs [][]ManeuverLeg
+	var here []models.NobleCode
+	size := army.Size
 	for index := max(current, 0); index < len(orders); index++ {
 		order := orders[index]
-		if order.Type != models.OrderTypeManeuver {
-			continue
-		}
-		var here []models.NobleCode
-		if index == current {
+		if index == max(current, 0) {
 			here = noblesCodesAt(game.Nobles, army.TerritoryID)
+		}
+		if order.Type != models.OrderTypeManeuver {
+			here = nil
+			continue
 		}
 		if legs == nil {
 			legs = make([][]ManeuverLeg, len(orders))
 		}
-		legs[index] = PlanManeuver(order, army.Size, nil, here).Legs()
+		planned := PlanManeuver(order, size, nil, here).Legs()
+		legs[index] = planned
+		here = nil
+		for _, leg := range planned {
+			if leg.CarriesChain {
+				here, size = append([]models.NobleCode{}, leg.Nobles...), leg.Troops
+				break
+			}
+		}
 	}
 	return legs
 }
