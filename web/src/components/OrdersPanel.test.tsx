@@ -450,7 +450,7 @@ describe('OrdersPanel seasonal presentation', () => {
 
     // A forecast is a warning, not an alert.
     expect(
-      screen.getByText('Calamités à venir').closest('[data-calamity-forecast]'),
+      screen.getByText('Calamités en cours').closest('[data-calamity-forecast]'),
     ).toHaveClass('bg-warning-100')
     expect(screen.getByText(withText(/Peste \(PE\) — Été dans ROS/))).toBeInTheDocument()
     expect(
@@ -481,7 +481,7 @@ describe('OrdersPanel seasonal presentation', () => {
       </LanguageProvider>,
     )
 
-    expect(screen.getByText('Calamités à venir')).toBeInTheDocument()
+    expect(screen.getByText('Calamités en cours')).toBeInTheDocument()
     expect(
       screen.getByText(withText(/Mauvais temps \(MT\) — Printemps dans ROS/)),
     ).toBeInTheDocument()

@@ -78,15 +78,15 @@ export function fullyCanceledCalamities(
 }
 
 /**
- * Regions where a single canceling card counters an active calamity: the
+ * Calamities (`kind-region` keys) that a single canceling card counters: the
  * calamity icons stay until resolution, each marked with a circle-slash
- * badge.
+ * badge. Another calamity of the same region stays unmarked.
  */
-export function singleCanceledRegionSeeds(
+export function singleCanceledCalamities(
   canceledCardCounts: Map<string, number>,
   activeRegionEffects: ActiveRegionEffect[] | undefined,
 ): Set<string> {
-  const regions = new Set<string>()
+  const canceled = new Set<string>()
   for (const [key, count] of canceledCardCounts) {
     if (
       count === 1 &&
@@ -94,10 +94,10 @@ export function singleCanceledRegionSeeds(
         (effect) => `${effect.kind}-${effect.regionSeed}` === key,
       )
     ) {
-      regions.add(key.split('-')[1] ?? '')
+      canceled.add(key)
     }
   }
-  return regions
+  return canceled
 }
 
 /**
@@ -135,7 +135,7 @@ export function calamityIconItems(
   regions: Region[] | undefined,
   territories: Territory[],
   canceledCalamityRegions: Set<string>,
-  singleCanceledRegions: Set<string>,
+  singleCanceled: Set<string>,
 ): CalamityIcon[] {
   const regionsBySeed = new Map((regions ?? []).map((region) => [region.seed, region]))
   const territoriesById = new Map(
@@ -166,7 +166,7 @@ export function calamityIconItems(
           stroke: style.stroke,
           strokeWidth: style.strokeWidth,
           opacity: style.opacity,
-          canceled: singleCanceledRegions.has(effect.regionSeed),
+          canceled: singleCanceled.has(`${effect.kind}-${effect.regionSeed}`),
           placement,
         })
       }

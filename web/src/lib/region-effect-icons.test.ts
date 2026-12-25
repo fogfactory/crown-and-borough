@@ -7,7 +7,7 @@ import {
   cardIconItems,
   countCancelingCards,
   fullyCanceledCalamities,
-  singleCanceledRegionSeeds,
+  singleCanceledCalamities,
 } from '@/lib/region-effect-icons'
 import type { ActiveRegionEffect, Region, Territory } from '@/types'
 
@@ -59,7 +59,7 @@ describe('canceling cards', () => {
       ['famine-ROS', 2],
     ])
     expect(fullyCanceledCalamities(counts, effects)).toEqual(new Set(['bad_weather-ROS']))
-    expect(singleCanceledRegionSeeds(counts, effects)).toEqual(new Set(['VAL']))
+    expect(singleCanceledCalamities(counts, effects)).toEqual(new Set(['famine-VAL']))
     expect(fullyCanceledCalamities(counts, undefined)).toEqual(new Set())
   })
 })
@@ -71,7 +71,7 @@ describe('calamityIconItems', () => {
       regions,
       territories,
       new Set(['famine-VAL']),
-      new Set(['ROS']),
+      new Set(['bad_weather-ROS']),
     )
     expect(icons.length).toBeGreaterThan(0)
     expect(icons.every((icon) => icon.key.startsWith('bad_weather-ROS-'))).toBe(true)
@@ -79,6 +79,26 @@ describe('calamityIconItems', () => {
       new Set(['ROS', 'BRU']),
     )
     expect(icons.every((icon) => icon.canceled)).toBe(true)
+  })
+
+  it('strikes through only the calamity a card counters in a region with two', () => {
+    const both: ActiveRegionEffect[] = [
+      { kind: 'bad_weather', regionSeed: 'ROS', season: 'summer', year: 1 },
+      { kind: 'famine', regionSeed: 'ROS', season: 'summer', year: 1 },
+    ]
+    const icons = calamityIconItems(
+      both,
+      regions,
+      territories,
+      new Set(),
+      new Set(['famine-ROS']),
+    )
+    const famine = icons.filter((icon) => icon.key.startsWith('famine-'))
+    const weather = icons.filter((icon) => icon.key.startsWith('bad_weather-'))
+    expect(famine.length).toBeGreaterThan(0)
+    expect(weather.length).toBeGreaterThan(0)
+    expect(famine.every((icon) => icon.canceled)).toBe(true)
+    expect(weather.some((icon) => icon.canceled)).toBe(false)
   })
 })
 

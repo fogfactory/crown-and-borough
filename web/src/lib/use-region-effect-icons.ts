@@ -6,7 +6,7 @@ import {
   cardIconItems,
   countCancelingCards,
   fullyCanceledCalamities,
-  singleCanceledRegionSeeds,
+  singleCanceledCalamities,
   type CalamityIcon,
   type ScatteredIcon,
   type SpecialOrderDraft,
@@ -48,8 +48,8 @@ export function useRegionEffectIcons({
     () => fullyCanceledCalamities(canceledCardCounts, state.activeRegionEffects),
     [canceledCardCounts, state.activeRegionEffects],
   )
-  const singleCanceledRegions = useMemo(
-    () => singleCanceledRegionSeeds(canceledCardCounts, state.activeRegionEffects),
+  const singleCanceled = useMemo(
+    () => singleCanceledCalamities(canceledCardCounts, state.activeRegionEffects),
     [canceledCardCounts, state.activeRegionEffects],
   )
 
@@ -61,7 +61,7 @@ export function useRegionEffectIcons({
             map.regions,
             map.territories,
             canceledCalamityRegions,
-            singleCanceledRegions,
+            singleCanceled,
           )
         : [],
     [
@@ -70,7 +70,7 @@ export function useRegionEffectIcons({
       map.territories,
       state.activeRegionEffects,
       canceledCalamityRegions,
-      singleCanceledRegions,
+      singleCanceled,
     ],
   )
 
