@@ -194,7 +194,7 @@ func TestNobleLimitBastardBonus(t *testing.T) {
 		mutate(state)
 		balance := testBalance()
 		balance.NobleLimit, balance.NobleLimitMax = limit, limit+limitMax
-		return newResolutionContext(state, balance).nobleLimit("P1")
+		return NobleLimitOf(state, balance, "P1")
 	}
 	bastard := func(index int) func(*models.GameState) {
 		return func(state *models.GameState) { state.Nobles[index].Dignities = []models.Dignity{models.DignityBastard} }

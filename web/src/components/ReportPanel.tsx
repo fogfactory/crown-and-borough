@@ -34,6 +34,7 @@ import {
   IconMapPin,
   IconScript,
   IconSkull,
+  IconCards,
   IconSnowflake,
   IconSwords,
 } from '@tabler/icons-react'
@@ -49,6 +50,7 @@ import type { EventMarks } from '@/lib/map-frame'
 import { formatOrderLabel, orderTargets } from '@/lib/order-label'
 import { joinNodes, richTranslate } from '@/lib/rich-text'
 import {
+  formatCardCode,
   formatCardName,
   formatCardLabel,
   RITUAL_LETTERS,
@@ -93,6 +95,15 @@ import type {
 } from '@/types'
 import { DEFAULT_PLAYER_COLOR, NEUTRAL_ARMY_COLOR } from '@/lib/map-palette'
 
+/** The report line of each tunnel reason but the escape of a noble. */
+const TUNNEL_REASON_KEYS: Record<string, MessageKey> = {
+  tunnel_bypass: 'reports.tunnelBypass',
+  tunnel_bypass_weather: 'reports.tunnelBypassWeather',
+  tunnel_bypass_both: 'reports.tunnelBypassBoth',
+  tunnel_passage: 'reports.tunnelPassage',
+  tunnel_idle: 'reports.tunnelIdle',
+}
+
 const FIEF_TITLE_KEYS: Record<FiefTitle, MessageKey> = {
   barony: 'fief.title.barony',
   county: 'fief.title.county',
@@ -122,6 +133,36 @@ const OUTCOME_KEYS: Record<Outcome, MessageKey> = {
 }
 
 const REASON_KEYS: Record<string, MessageKey> = {
+  appeasement_insufficient_resources: 'reports.reason.appeasement_insufficient_resources',
+  appeasement_already_played: 'reports.reason.appeasement_already_played',
+  appeasement_no_rebel_army: 'reports.reason.appeasement_no_rebel_army',
+  appeasement_requires_cleric: 'reports.reason.appeasement_requires_cleric',
+  appeasement_requires_own_cleric: 'reports.reason.appeasement_requires_own_cleric',
+  appeasement_requires_own_bishopric: 'reports.reason.appeasement_requires_own_bishopric',
+  appeasement_requires_own_region: 'reports.reason.appeasement_requires_own_region',
+  appeasement_unknown_territory: 'reports.reason.appeasement_unknown_territory',
+  deck_order_out_of_season: 'reports.reason.deck_order_out_of_season',
+  no_card_for_kind: 'reports.reason.no_card_for_kind',
+  invalid_deck_order: 'reports.reason.invalid_deck_order',
+  ambush_no_attack: 'reports.reason.ambush_no_attack',
+  slaughter_no_attack: 'reports.reason.slaughter_no_attack',
+  reinforcement_no_army: 'reports.reason.reinforcement_no_army',
+  revolt_requires_famine_or_tax: 'reports.reason.revolt_requires_famine_or_tax',
+  tax_requires_own_issuer: 'reports.reason.tax_requires_own_issuer',
+  seigneurial_tax_requires_fief_capital: 'reports.reason.seigneurial_tax_requires_fief_capital',
+  seigneurial_tax_requires_fief_holder: 'reports.reason.seigneurial_tax_requires_fief_holder',
+  seigneurial_tax_requires_fief_owner: 'reports.reason.seigneurial_tax_requires_fief_owner',
+  tithe_requires_cleric: 'reports.reason.tithe_requires_cleric',
+  tithe_pope_takes_no_target: 'reports.reason.tithe_pope_takes_no_target',
+  tithe_requires_bishopric: 'reports.reason.tithe_requires_bishopric',
+  tithe_requires_constituted_bishopric: 'reports.reason.tithe_requires_constituted_bishopric',
+  tithe_requires_own_cleric: 'reports.reason.tithe_requires_own_cleric',
+  tithe_requires_own_bishopric: 'reports.reason.tithe_requires_own_bishopric',
+  assassination_commissioner_invalid: 'reports.reason.assassination_commissioner_invalid',
+  assassination_unknown_noble: 'reports.reason.assassination_unknown_noble',
+  assassination_own_noble: 'reports.reason.assassination_own_noble',
+  tunnel_no_order: 'reports.reason.tunnel_no_order',
+  tunnel_no_refuge: 'reports.reason.tunnel_no_refuge',
   insufficient_resources: 'reports.reason.insufficient_resources',
   transferred: 'reports.reason.transferred',
   transferred_partially: 'reports.reason.transferred_partially',
@@ -659,6 +700,16 @@ function investmentLabel(
 ): string {
   if (investment.order) return winterOrderLabel(investment.order, map, t)
   const territory = territoryCode(map, investment.territory, t)
+  if (investment.kind === 'rejected') {
+    // A card or appeasement order that did not run, written as it was typed.
+    if (investment.deckType === 'appease_rite' || investment.deckType === 'appease_paid') {
+      const symbol = investment.deckType === 'appease_rite' ? 'AG' : 'AP'
+      return `P ${symbol} ${investment.nobleCode ?? '—'} ${territory}`
+    }
+    if (investment.cardKind) {
+      return `P ${formatCardCode(investment.cardKind, t)}${investment.territory ? ` ${territory}` : ''}`
+    }
+  }
   switch (investment.kind) {
     case 'recruit':
       return investment.nobleCode
@@ -1173,11 +1224,7 @@ function seasonEffectLine(
               })
             : richTranslate(
                 t,
-                effect.reason === 'tunnel_bypass'
-                  ? 'reports.tunnelBypass'
-                  : effect.reason === 'tunnel_passage'
-                    ? 'reports.tunnelPassage'
-                    : 'reports.tunnelVoid',
+                TUNNEL_REASON_KEYS[effect.reason ?? ''] ?? 'reports.tunnelVoid',
                 {
                   source: territoryLabel(map, effect.target, t),
                   territory: territoryLabel(map, effect.territory, t),
@@ -3427,7 +3474,7 @@ function WinterOrderCard({
   return (
     <EventCard
       dense
-      icon={<IconSnowflake />}
+      icon={investment.deckType ? <IconCards /> : <IconSnowflake />}
       tone={isAutoAssignedWarning ? 'warning' : undefined}
       title={
         <>

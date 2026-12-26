@@ -744,6 +744,10 @@ export interface Player {
   arms?: Arms
   /** Embassy tokens of the house, public: a card gift (`G KIND Pn`) spends one. */
   embassyTokens?: number
+  /** Nobles of the house, its current cap (raised by its bastards) and the highest cap. */
+  nobleCount?: number
+  nobleLimit?: number
+  nobleLimitMax?: number
   capitalTerritory?: string
   /** Territory income projected for the next action turn (never in winter). */
   projectedIncome?: number
@@ -1629,6 +1633,9 @@ export interface WinterInvestmentReport {
   troops?: number
   army?: string
   order?: WinterOrder
+  /** A rejected card or appeasement order, which has no winter order: the card and the kind of order. */
+  cardKind?: CardKind
+  deckType?: 'discard_card' | 'play_card' | 'give_card' | 'appease_rite' | 'appease_paid'
   /** Present only for `dignity`. */
   dignity?: Dignity
   /** Present only for `claim`: the noble whose titles the heir claims. */
@@ -2317,6 +2324,8 @@ export interface CombatSimulationRequest {
    */
   special: string
   hypotheses: ArmyHypothesisInput[]
+  /** Run the season without the calamities announced for it. */
+  ignoreCalamities?: boolean
   /** Parse and validate only: the answer holds no report and no state. */
   preview?: boolean
 }

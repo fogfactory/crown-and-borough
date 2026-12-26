@@ -1297,7 +1297,8 @@ season:
 - `P FQ HHH TER`, the free rite, in their region: a d6 succeeds on 1 to 3,
   fails on 4 or 5, and kills the cleric on 6;
 - `P PQ HHH TER`, the paid, risk-free appeasement:
-  {{religion.appeasement_cost_base}}^size R.
+  {{religion.appeasement_cost_base}}^size R, taken from your stocks at the start of
+  the turn, before the other orders: what is left then is what the turn has to spend.
 
 **Slaughter.** `P BO AAA BBB` designates the attack from `AAA` to `BBB`, yours
 or that of another player's army; it needs no stake and no noble. Every

@@ -676,3 +676,17 @@ func TestWithoutCalamitiesEmptiesWhatTellsOfTheNextSeason(t *testing.T) {
 		t.Error("the lists must serialize as [] not null")
 	}
 }
+
+func TestDropSeasonCalamitiesKeepsTheOtherSeasons(t *testing.T) {
+	state := models.NewGameState()
+	year := state.Year()
+	state.Auguries[year] = models.YearAugury{Year: year, Calamities: []models.Calamity{
+		{Kind: models.CardKindBadWeather, Year: year, Season: state.Season, RegionSeed: "AAA"},
+		{Kind: models.CardKindFamine, Year: year, Season: models.SeasonWinter, RegionSeed: "BBB"},
+	}}
+	dropSeasonCalamities(state)
+	kept := state.Auguries[year].Calamities
+	if len(kept) != 1 || kept[0].Kind != models.CardKindFamine {
+		t.Fatalf("calamities = %#v, want only the one of another season", kept)
+	}
+}

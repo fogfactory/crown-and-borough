@@ -294,9 +294,10 @@ describe('MapViewer touch gestures', () => {
     expect(onSelect).toHaveBeenLastCalledWith(null)
   })
 
-  it('shows the territory tooltip on a double tap, selecting only once', () => {
-    const { firstTerritory, onSelect, svg } = renderMap()
-    expect(screen.queryByText('Alpilles', { selector: 'p' })).toBeNull()
+  it('asks for the territory details on a double tap, selecting only once', () => {
+    const onInspect = vi.fn()
+    const { firstTerritory, onSelect, svg } = renderMap(vi.fn(), { onInspect })
+    expect(onInspect).not.toHaveBeenCalled()
 
     fireEvent.pointerDown(firstTerritory, touch(100))
     fireEvent.pointerUp(svg, touch(100))
@@ -304,18 +305,19 @@ describe('MapViewer touch gestures', () => {
     fireEvent.pointerUp(svg, touch(100))
 
     expect(onSelect).toHaveBeenCalledTimes(1)
-    expect(screen.getAllByText('Alpilles').length).toBeGreaterThan(0)
+    expect(onInspect).toHaveBeenCalledWith('ROS')
   })
 
   it('keeps the territory selected when a double tap lands on a selected one', () => {
-    const { firstTerritory, onSelect, svg } = renderMap()
+    const onInspect = vi.fn()
+    const { firstTerritory, onSelect, svg } = renderMap(vi.fn(), { onInspect })
     const now = vi.spyOn(Date, 'now')
     now.mockReturnValue(1000)
     fireEvent.pointerDown(firstTerritory, touch(100))
     fireEvent.pointerUp(svg, touch(100))
     expect(onSelect).toHaveBeenLastCalledWith('ROS')
 
-    // A slow tap deselects it, then a quick second one asks for the tooltip.
+    // A slow tap deselects it, then a quick second one asks for the details.
     now.mockReturnValue(3000)
     fireEvent.pointerDown(firstTerritory, touch(100))
     fireEvent.pointerUp(svg, touch(100))
@@ -326,20 +328,22 @@ describe('MapViewer touch gestures', () => {
     now.mockRestore()
 
     expect(onSelect).toHaveBeenLastCalledWith('ROS')
-    expect(screen.getAllByText('Alpilles').length).toBeGreaterThan(0)
+    expect(onInspect).toHaveBeenCalledWith('ROS')
   })
 
-  it('shows the territory tooltip on a long press without selecting', () => {
+  it('asks for the territory details on a long press, selecting it', () => {
     vi.useFakeTimers()
     try {
-      const { firstTerritory, onSelect, svg } = renderMap()
+      const onInspect = vi.fn()
+      const { firstTerritory, onSelect, svg } = renderMap(vi.fn(), { onInspect })
       fireEvent.pointerDown(firstTerritory, touch(100))
       act(() => {
         vi.advanceTimersByTime(600)
       })
       fireEvent.pointerUp(svg, touch(100))
-      expect(onSelect).not.toHaveBeenCalled()
-      expect(screen.getAllByText('Alpilles').length).toBeGreaterThan(0)
+      expect(onSelect).toHaveBeenCalledTimes(1)
+      expect(onSelect).toHaveBeenCalledWith('ROS')
+      expect(onInspect).toHaveBeenCalledWith('ROS')
     } finally {
       vi.useRealTimers()
     }

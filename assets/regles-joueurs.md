@@ -1340,7 +1340,8 @@ fois par saison :
 - `P AG HHH TER`, le rite gratuit, dans sa région : un d6 réussit sur 1 à 3,
   échoue sur 4 ou 5, et tue l'ecclésiastique sur 6 ;
 - `P AP HHH TER`, l'apaisement payant et sans risque :
-  {{religion.appeasement_cost_base}}^taille R.
+  {{religion.appeasement_cost_base}}^taille R, prélevés sur tes stocks en début de
+  tour, avant les autres ordres : ce qui reste alors est ce dont le tour dispose.
 
 **Boucherie.** `P BO AAA BBB` désigne l'attaque de `AAA` vers `BBB`, celle du joueur
 ou celle d'une armée d'un autre joueur ; elle ne demande ni mise ni noble.

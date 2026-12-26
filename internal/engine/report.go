@@ -510,6 +510,10 @@ type WinterInvestmentReport struct {
 	SecretCode models.NobleCode    `json:"secretCode,omitempty"`
 	SecretName string              `json:"secretName,omitempty"`
 	Order      *models.WinterOrder `json:"order,omitempty"`
+	// CardKind and DeckType name the card or appeasement order of a rejection
+	// that has no winter order.
+	CardKind models.CardKind      `json:"cardKind,omitempty"`
+	DeckType models.DeckOrderType `json:"deckType,omitempty"`
 }
 
 // MarriageReport announces one marriage concluded this winter, or a failed
@@ -936,6 +940,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 			if event.Type == EventTypeRejected {
 				investment.Outcome = OutcomeFailure
 				investment.Cost = 0
+				investment.CardKind, investment.DeckType = event.CardKind, event.DeckType
 			}
 			if event.WinterOrder != nil {
 				order := *event.WinterOrder

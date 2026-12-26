@@ -52,6 +52,8 @@ import {
 } from '@/lib/draft-errors'
 import type { OrdersBody, OrdersDrafts } from '@/lib/orders-body'
 import { TroopCapCard } from '@/components/TroopCapCard'
+import { NobleCount } from '@/components/NobleCount'
+import { nobleFigure } from '@/lib/noble-figure'
 import { troopCardOf, troopFigure } from '@/lib/troop-cap'
 import { WinterBalance } from '@/components/WinterBalance'
 import { WinterLineDetails } from '@/components/WinterLineDetails'
@@ -493,6 +495,7 @@ function DeckOrdersSection({
   onRestore?: () => void
 }) {
   const { t } = useLanguage()
+  const houseNobles = nobleFigure(state.players.find((house) => house.id === player))
   return (
     <section className="space-y-2 rounded-lg border border-line bg-paper-100 p-3">
       <SectionHeading
@@ -522,6 +525,11 @@ function DeckOrdersSection({
         ariaLabel={t('orders.deckAria')}
       />
       <PreviewWarnings warnings={warnings} label={t('orders.specialWarningsAria')} />
+      {houseNobles && (
+        <p className="text-xs font-semibold text-ink-700" title={t('orders.nobleCountHelp')}>
+          <NobleCount figure={houseNobles} />
+        </p>
+      )}
     </section>
   )
 }
@@ -1811,6 +1819,7 @@ export function OrdersPanel({
               savedWinter={savedWinter}
               sheetStatus={sheetStatus}
               troops={troopFigure(state.troopCaps?.[player], preview?.troopCap)}
+              nobles={nobleFigure(state.players.find((house) => house.id === player))}
               onOpenRules={onOpenRules}
             />
           }

@@ -441,7 +441,11 @@ func applyManeuvers(ctx *resolutionContext) error {
 		// unless it is itself leaving with a group of its own maneuver.
 		if carrier.ChainID != nil && !leaving[*carrier.ChainID] {
 			if hostChain := ctx.chainsByID[*carrier.ChainID]; hostChain != nil {
-				remaining := hostChain.CurrentIndex < len(hostChain.Orders)-1 ||
+				// A chain paused by the bad weather retries its order next turn:
+				// it keeps orders left, like a loop.
+				record := ctx.records[carrierID]
+				pausedByWeather := record != nil && record.chainID == hostChain.ID && record.outcome == OutcomeInvalid && record.reason == badWeatherReason
+				remaining := pausedByWeather || hostChain.CurrentIndex < len(hostChain.Orders)-1 ||
 					hostChain.CurrentIndex >= 0 && hostChain.CurrentIndex < len(hostChain.Orders) && hostChain.Orders[hostChain.CurrentIndex].Liaison == models.LiaisonModeLoop
 				list = append(list, maneuverChainCandidate{chain: hostChain, hasRemaining: remaining, fromHost: true})
 			}
