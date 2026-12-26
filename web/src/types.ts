@@ -849,8 +849,8 @@ export interface TerritoryState {
   millProduction?: number
   /**
    * Present only on a mill's own territory: where that production would
-   * land (its adjacent castle under the same control, else its adjacent
-   * village, else itself, in which case this equals `id`).
+   * land (the nearest village or castle in range under the same control,
+   * else itself, in which case this equals `id`).
    */
   millDestination?: string
 }

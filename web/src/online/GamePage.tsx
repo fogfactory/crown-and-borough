@@ -1190,8 +1190,17 @@ export function GamePage() {
     showOrders: () => setActivePanel('orders'),
     selectedId,
   })
+  // The territory whose detail card is open: asked for by a double click, a
+  // long press or the Details button, and only while it stays the selected one.
+  const [detailsId, setDetailsId] = useState<string | null>(null)
+  // Asking for the details brings a phone back to the map, where their card shows.
+  const openDetails = (id: string) => {
+    setDetailsId(id)
+    if (!desktop) setActivePanel('map')
+  }
   const handleTerritorySelect = (id: string | null) => {
     setSelectedId(id)
+    setDetailsId(null)
   }
 
   const mapFrame =
@@ -1203,7 +1212,7 @@ export function GamePage() {
     state,
     selectedId,
     baseFrame: mapFrame,
-    onSelect: setSelectedId,
+    onSelect: handleTerritorySelect,
     // Phones show a linked territory or event on the map tab (charte
     // § Identifiants); a code typed in an order keeps the Orders tab.
     onShowMap: () => {
@@ -1322,7 +1331,8 @@ export function GamePage() {
   }
 
   // On the phone map view the details show in a card over the map instead.
-  const detailsOnMap = !desktop && activePanel === 'map' && Boolean(selectedTerritory)
+  const detailsOpen = Boolean(selectedTerritory) && detailsId === selectedTerritory?.id
+  const detailsOnMap = !desktop && activePanel === 'map' && detailsOpen
   // The simulator is for a viewer who plays a house, in a regular season.
   const simulatorOffered =
     combatSimulationRequest !== null &&
@@ -1346,7 +1356,7 @@ export function GamePage() {
       transferLine={transferLine}
       transferLoading={transferLoading}
       transferError={transferError}
-      onClose={closable ? () => setSelectedId(null) : undefined}
+      onClose={closable ? () => handleTerritorySelect(null) : undefined}
       onUseForOrder={fillWithSelection}
       onSimulate={
         simulatorOffered && selectedTerritory
@@ -1358,7 +1368,7 @@ export function GamePage() {
   // One element per page render, so that the cartouche following a pan or zoom
   // frame does not rebuild the sheet.
   const cartoucheDetails =
-    desktop && selectedTerritory ? renderTerritoryDetails(false) : null
+    desktop && detailsOpen ? renderTerritoryDetails(false) : null
 
   // Shown to every player and observer of a game with a rhythm, nothing else.
   const turnDeadline = parseDeadline(summary.turnDeadline)
@@ -1610,16 +1620,18 @@ export function GamePage() {
                 state={state}
                 supply={selectedSupplyLine}
                 onSelect={handleTerritorySelect}
+                onInspect={openDetails}
+                detailsOpen={detailsOpen}
                 onPick={pickOnMap}
                 selectionOverlay={
-                  desktop && selectedTerritory
+                  desktop && selectedTerritory && detailsOpen
                     ? (anchor, size) => (
                         <TerritoryCartouche
                           territoryId={selectedTerritory.id}
                           label={`${selectedTerritory.name} (${selectedTerritory.id})`}
                           anchor={anchor}
                           size={size}
-                          onClose={() => setSelectedId(null)}
+                          onClose={() => handleTerritorySelect(null)}
                           onUseForOrder={fillWithSelection}
                         >
                           {cartoucheDetails}
