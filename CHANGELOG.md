@@ -5,7 +5,6 @@
 
 ### Bug Fixes
 
-* second manual QA pass ([fe4b6cc](https://github.com/fogfactory/crown-and-borough/commit/fe4b6ccc698252400685cf75369089a939846ff8))
 * second manual QA pass ([b11bfa4](https://github.com/fogfactory/crown-and-borough/commit/b11bfa4c0f4f155ab03d4f7cc48f0e5e88d14b03))
 * **web:** open the territory detail card on a double click or a long press ([4d2fb57](https://github.com/fogfactory/crown-and-borough/commit/4d2fb57160f10b1cfc4c12c02a9fc4218e551a23))
 
