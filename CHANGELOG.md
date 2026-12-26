@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.4.3](https://github.com/fogfactory/crown-and-borough/compare/v2.4.2...v2.4.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **engine:** drop the chain of a retreating army whose emitter died ([a248b34](https://github.com/fogfactory/crown-and-borough/commit/a248b344ee57796923086b5d5b095866dc3e5ec4))
+* **engine:** drop the chain of a retreating army whose emitter died ([d5a98a0](https://github.com/fogfactory/crown-and-borough/commit/d5a98a0d4c08cb6ad7b20b8c1a9005b9f6cb2cfc))
+* third manual QA pass ([2b82fd9](https://github.com/fogfactory/crown-and-borough/commit/2b82fd9579891748c02e36d1c88860945314d7ec))
+* third manual QA pass ([f458f7a](https://github.com/fogfactory/crown-and-borough/commit/f458f7a48d1f26da53ce585288b1a1db89209b3e))
+* **web:** show the noble count under winter orders ([67c6fc5](https://github.com/fogfactory/crown-and-borough/commit/67c6fc59190a964501dc1800d27ff93ac536dc61))
+* **web:** show the noble count under winter orders and say what the bonus is ([6a2c2d5](https://github.com/fogfactory/crown-and-borough/commit/6a2c2d54069334c0f8779752b5129b7bda58907a))
+
 ## [2.4.2](https://github.com/fogfactory/crown-and-borough/compare/v2.4.1...v2.4.2) (2026-12-26)
 
 
