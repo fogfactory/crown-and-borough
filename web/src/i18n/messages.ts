@@ -787,7 +787,7 @@ const englishMessages = {
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': 'Winter order diagnostics',
   'orders.troopCap': 'Troops: {total}/{cap}',
-  'orders.nobleCount': 'Nobles: {count}/{limit} (+{spare})',
+  'orders.nobleCount': 'Nobles: {count}/{limit} (+{spare} with bastards)',
   'orders.nobleCountHelp':
     'Nobles of the house against its cap; each bastard raises the cap by one, up to the number in brackets.',
   'troopCap.summary': 'Troop cap: {cap} · armies to demobilize ({count})',
@@ -3605,7 +3605,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': "Diagnostics des ordres d'hiver",
   'orders.troopCap': 'Troupes : {total}/{cap}',
-  'orders.nobleCount': 'Nobles : {count}/{limit} (+{spare})',
+  'orders.nobleCount': 'Nobles : {count}/{limit} (+{spare} si bâtards)',
   'orders.nobleCountHelp':
     'Nobles de la maison face à son plafond ; chaque bâtard relève le plafond de un, jusqu’au nombre entre parenthèses.',
   'troopCap.summary': 'Plafond de troupes : {cap} · armées à démobiliser ({count})',
