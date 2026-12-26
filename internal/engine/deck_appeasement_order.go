@@ -155,11 +155,7 @@ func (ctx *resolutionContext) removeNobleInAction(noble models.Noble, cause mode
 		chains = append(chains, chain)
 	}
 	ctx.state.Chains = chains
-	for index := range ctx.state.Armies {
-		if chainID := ctx.state.Armies[index].ChainID; chainID != nil && dropped[*chainID] {
-			ctx.state.Armies[index].ChainID = nil
-		}
-	}
+	ctx.detachDroppedChains(dropped)
 	ctx.removeNoble(noble, cause)
 }
 
