@@ -275,3 +275,52 @@ func TestAssassinationCardEntryNamesTheVictimAndTheCommissioner(t *testing.T) {
 	}
 	t.Fatalf("no card entry in %#v", report.Cards)
 }
+
+// An army whose chain was emitted this turn by a noble assassinated the same
+// turn loses that chain; when the army is also dislodged and retreats, it must
+// not keep pointing at the dropped chain (production: army A28 referencing
+// unknown chain C107).
+func TestAssassinatedEmitterChainIsNotKeptByARetreatingArmy(t *testing.T) {
+	state := testState(t,
+		[]models.Territory{
+			territory("AAA", "AAA", "BBB", "CCC"),
+			territory("BBB", "BBB", "AAA"),
+			territory("CCC", "CCC", "AAA"),
+		},
+		[]models.Army{
+			{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 1},
+			{ID: "A2", OwnerID: "P2", TerritoryID: "BBB", Size: 3},
+		},
+	)
+	addInfrastructure(state, models.Infrastructure{ID: "I1", Type: models.InfraTypeCastle, Level: 1, TerritoryID: "CCC"})
+	setCapital(state, "P1", "I1")
+	addNoble(state, "N1", "ONE", "P1", "AAA")
+	addNoble(state, "N2", "TWO", "P2", "BBB")
+	addNoble(state, "N3", "THR", "P2", "BBB")
+	for index := range state.Nobles {
+		if state.Nobles[index].ID == "N1" {
+			state.Nobles[index].LastEmissionTurn = state.Turn
+		}
+	}
+	addChain(t, state, "A1", "N1", models.Order{Type: models.OrderTypeSupport, PositionID: "AAA", TargetIDs: []models.TerritoryID{"CCC"}})
+	addChain(t, state, "A2", "N2", models.Order{Type: models.OrderTypeAttack, PositionID: "BBB", TargetIDs: []models.TerritoryID{"AAA"}})
+	state.SpecialDeck = &models.SpecialDeck{
+		Cards:    []models.SpecialCard{{ID: "C1", Kind: models.CardKindAssassination}},
+		DrawPile: []models.SpecialCardID{},
+		Discard:  []models.SpecialCardID{},
+		Hands:    map[models.PlayerID][]models.SpecialCardID{"P2": {"C1"}},
+	}
+	validateTestState(t, state)
+
+	deckOrders := map[models.PlayerID][]models.DeckOrder{"P2": {{
+		ID: "O9", Type: models.DeckOrderTypePlay, Kind: models.CardKindAssassination,
+		CommissionerNobleID: "N3", TargetNobleID: "N1",
+	}}}
+	resolution, err := ResolveWithDeckOrders(state, testBalance(), deckOrders)
+	if err != nil {
+		t.Fatalf("ResolveWithDeckOrders: %v", err)
+	}
+	if got := armyByID(t, resolution.State, "A1"); got.ChainID != nil {
+		t.Fatalf("A1 chain = %q, want none: its chain was dropped with its emitter", *got.ChainID)
+	}
+}

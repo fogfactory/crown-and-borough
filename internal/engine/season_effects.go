@@ -631,11 +631,7 @@ func resolvePlagueMortalityFor(ctx *resolutionContext, plagueRegions map[models.
 		remainingChains = append(remainingChains, chain)
 	}
 	ctx.state.Chains = remainingChains
-	for index := range ctx.state.Armies {
-		if ctx.state.Armies[index].ChainID != nil && removedChains[*ctx.state.Armies[index].ChainID] {
-			ctx.state.Armies[index].ChainID = nil
-		}
-	}
+	ctx.detachDroppedChains(removedChains)
 	ctx.rebuildIndexes()
 	ctx.settleAfterDeaths()
 }
