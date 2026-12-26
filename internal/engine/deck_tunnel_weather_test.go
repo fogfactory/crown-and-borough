@@ -84,3 +84,18 @@ func TestTunnelManeuverFromABadWeatherOrigin(t *testing.T) {
 		t.Fatalf("record = %#v, want the untunneled destination blocked", other)
 	}
 }
+
+func TestTunnelAttackReasonTellsWhatTheTunnelGotPast(t *testing.T) {
+	order := models.DeckOrder{SourceTerritoryID: "BBB", TargetTerritoryID: "AAA"}
+
+	ctx, _ := weatherTunnelContext()
+	if got := ctx.tunnelAttackReason(order); got != TunnelBypassWeatherReason {
+		t.Fatalf("under bad weather, reason = %q, want %q", got, TunnelBypassWeatherReason)
+	}
+
+	ctx, _ = weatherTunnelContext()
+	ctx.badWeatherRegions = map[models.TerritoryID]bool{}
+	if got := ctx.tunnelAttackReason(order); got != TunnelIdleReason {
+		t.Fatalf("under clear skies and no fortifications, reason = %q, want %q", got, TunnelIdleReason)
+	}
+}

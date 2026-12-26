@@ -83,7 +83,7 @@ func (ctx *resolutionContext) progressRecord(record *orderRecord) (int, int, Pro
 	case OutcomeInvalid:
 		// Bad weather is a temporary circumstance, not a player error: the
 		// chain pauses on the same order and re-attempts it next season.
-		if record.reason == "bad_weather" {
+		if record.reason == badWeatherReason {
 			return before, before, ProgressionRetried
 		}
 		ctx.removeChain(record.chainID)

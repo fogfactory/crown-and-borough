@@ -98,7 +98,7 @@ func (ctx *resolutionContext) emitBadWeatherBlocked(army models.Army, order mode
 // region.
 func (ctx *resolutionContext) blockForBadWeather(record *orderRecord, army models.Army, region models.TerritoryID) {
 	ctx.emitBadWeatherBlocked(army, record.order, region)
-	record.invalidate("bad_weather")
+	record.invalidate(badWeatherReason)
 }
 
 func (ctx *resolutionContext) enumerateOrder(record *orderRecord, army models.Army) {
@@ -222,3 +222,7 @@ func (record *orderRecord) invalidate(reason string) {
 	record.outcome = OutcomeInvalid
 	record.reason = reason
 }
+
+// badWeatherReason is the reason of an order the bad weather held back: the
+// order is retried the next turn.
+const badWeatherReason = "bad_weather"

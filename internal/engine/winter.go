@@ -201,7 +201,7 @@ func (ctx *resolutionContext) rejectWinterOrderAt(playerID models.PlayerID, orde
 	orderCopy := order
 	ctx.events = append(ctx.events, Event{
 		Type:          EventTypeRejected,
-		Phase:         winterPhase,
+		Phase:         phaseForSeason(ctx.state.Season),
 		OwnerID:       playerID,
 		OrderID:       order.ID,
 		TerritoryID:   territoryID,

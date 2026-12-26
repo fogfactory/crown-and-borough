@@ -1082,6 +1082,7 @@ function AppContent() {
                         state={state}
                         territories={map?.territories}
                         onOpenLineage={() => setLineageOpen(true)}
+                        viewerId={selectedPlayer}
                       />
                     ) : null,
                     rules: (

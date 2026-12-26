@@ -368,6 +368,8 @@ type Event struct {
 	IndexBefore     int                 `json:"indexBefore,omitempty"`
 	IndexAfter      int                 `json:"indexAfter,omitempty"`
 	WinterOrder     *models.WinterOrder `json:"winterOrder,omitempty"`
+	// DeckType tells which deck order a rejection is about (a card played, an appeasement).
+	DeckType models.DeckOrderType `json:"deckType,omitempty"`
 
 	// CommissionerCode and CommissionerName identify the noble who commissioned
 	// an assassination (PreviousOwnerID is then the victim's owner).

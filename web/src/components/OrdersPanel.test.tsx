@@ -2632,7 +2632,7 @@ describe('revolt appeasement orders', () => {
     )
     fireEvent.change(screen.getByLabelText('Way'), { target: { value: 'paid' } })
     // Only BBB (the bishopric) is offered, with its 2^3 price.
-    expect(screen.getByText('Cost: 8 R')).toBeInTheDocument()
+    expect(screen.getByText(/^Cost: 8 R/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Add the order' }))
     expect(onSpecialChange).toHaveBeenCalledWith(
       expect.stringMatching(/^P AP RAI BBB # .*\n$/),

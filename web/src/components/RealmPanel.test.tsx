@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { RealmPanel } from '@/components/RealmPanel'
@@ -55,10 +55,15 @@ const state: StateData = {
 
 const territories = [{ id: 'FFF', name: 'Rochevent' }] as Territory[]
 
-const renderPanel = (s: StateData, onOpenLineage?: () => void) =>
+const renderPanel = (s: StateData, onOpenLineage?: () => void, viewerId?: string) =>
   render(
     <LanguageProvider initialLanguage="fr">
-      <RealmPanel state={s} territories={territories} onOpenLineage={onOpenLineage} />
+      <RealmPanel
+        state={s}
+        territories={territories}
+        onOpenLineage={onOpenLineage}
+        viewerId={viewerId}
+      />
     </LanguageProvider>,
   )
 
@@ -67,10 +72,11 @@ describe('RealmPanel', () => {
     const { container } = renderPanel(state)
 
     expect(screen.getByRole('heading', { name: 'Couronne' })).toBeInTheDocument()
-    expect(screen.getByText('Louis')).toBeInTheDocument()
-    expect(screen.getByText('(KIN)')).toBeInTheDocument()
-    expect(screen.getByText('· au cachot')).toBeInTheDocument()
-    expect(screen.getByText('Reine')).toBeInTheDocument()
+    const crown = within(container.querySelector('[data-realm-crown]') as HTMLElement)
+    expect(crown.getByText('Louis')).toBeInTheDocument()
+    expect(crown.getByText('(KIN)')).toBeInTheDocument()
+    expect(crown.getByText('· au cachot')).toBeInTheDocument()
+    expect(crown.getByText('Reine')).toBeInTheDocument()
     expect(container.querySelector('[data-crown-regent]')).not.toBeNull()
     expect(container.querySelector('[data-crown-fief="FFF"]')).toHaveTextContent(
       'Baronnie de Rochevent (FFF) · 2 territoires',
@@ -89,7 +95,11 @@ describe('RealmPanel', () => {
     const { container } = renderPanel(state)
 
     expect(screen.getByRole('heading', { name: 'Église' })).toBeInTheDocument()
-    expect(screen.getByText('Innocent')).toBeInTheDocument()
+    expect(
+      within(container.querySelector('[data-realm-church]') as HTMLElement).getByText(
+        'Innocent',
+      ),
+    ).toBeInTheDocument()
     expect(container.querySelector('[data-bishopric="R1"]')).toHaveTextContent(
       'Alpilles : Anselme (BIS)',
     )
@@ -152,5 +162,81 @@ describe('RealmPanel', () => {
       screen.getByRole('button', { name: 'Ouvrir la lignée et les alliances' }),
     )
     expect(onOpenLineage).toHaveBeenCalledOnce()
+  })
+
+  it('puts the lineage button first, then the crown, the Church and the houses', () => {
+    const { container } = renderPanel(state, vi.fn())
+
+    const order = Array.from(container.querySelectorAll('button, section')).map(
+      (element) =>
+        element.tagName === 'BUTTON'
+          ? 'lineage'
+          : (element.getAttribute('data-realm-crown') !== null && 'crown') ||
+            (element.getAttribute('data-realm-church') !== null && 'church') ||
+            'houses',
+    )
+    expect(order).toEqual(['lineage', 'crown', 'church', 'houses'])
+  })
+
+  it('lists the heirs of the crown, the prince before the princess', () => {
+    const { container } = renderPanel({
+      ...state,
+      nobles: [
+        ...state.nobles,
+        { ...noble('HUG', 'Hugues', 'P1'), sex: 'male' },
+        { ...noble('ISA', 'Isabelle', 'P2'), sex: 'female' },
+      ],
+      claims: [
+        { heir: 'ISA', target: 'QUE', spouse: 'QUE', turn: 2, rank: 2 },
+        { heir: 'HUG', target: 'KIN', spouse: 'QUE', turn: 1, rank: 1 },
+        { heir: 'ISA', target: 'PAP', spouse: 'QUE', turn: 1, rank: 1 },
+        { heir: 'BIS', target: 'KIN', spouse: 'QUE', turn: 1, rank: 3, ended: true },
+      ],
+    })
+
+    const crown = within(container.querySelector('[data-realm-crown]') as HTMLElement)
+    const labels = crown.getAllByText(/^(Prince|Princesse)$/).map((el) => el.textContent)
+    expect(labels).toEqual(['Prince', 'Princesse'])
+    expect(crown.getByText('Hugues')).toBeInTheDocument()
+    expect(crown.getByText('Isabelle')).toBeInTheDocument()
+    expect(crown.queryByText('Anselme')).toBeNull()
+  })
+
+  it('lists the houses: the viewer, their ally, then the others by score', () => {
+    const { container } = renderPanel(
+      {
+        ...state,
+        players: [
+          { id: 'P1', name: 'One', color: '#a84632' },
+          { id: 'P2', name: 'Two', color: '#315a75' },
+          { id: 'P3', name: 'Three', color: '#222222' },
+          { id: 'P4', name: 'Four', color: '#444444' },
+        ],
+        scores: {
+          P1: { total: 1 },
+          P2: { total: 2 },
+          P3: { total: 9 },
+          P4: { total: 5 },
+        },
+        victory: {
+          soloThreshold: 10,
+          allianceThreshold: 12,
+          players: {
+            P1: { mode: 'solo', required: 10 },
+            P2: { mode: 'alliance', required: 12, partner: 'P4' },
+            P3: { mode: 'solo', required: 10 },
+            P4: { mode: 'alliance', required: 12, partner: 'P2' },
+          },
+        },
+      },
+      undefined,
+      'P2',
+    )
+
+    const houses = Array.from(container.querySelectorAll('[data-house]')).map((el) =>
+      el.getAttribute('data-house'),
+    )
+    // P2 is the viewer; its partner is P4.
+    expect(houses).toEqual(['P2', 'P4', 'P3', 'P1'])
   })
 })
