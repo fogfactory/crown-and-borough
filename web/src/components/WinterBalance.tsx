@@ -163,14 +163,14 @@ export function WinterBalance({
   const { t } = useLanguage()
   const links = useMapLinks()
   const balance = winterBalance(preview, winterDraft ?? '', savedWinter)
-  if (!balance) return null
-  const total = balance.total
+  if (!balance && !troops && !nobles) return null
+  const total = balance?.total
   // With several grids, the one of the capital: what the orders that name no
   // grid draw on.
-  const capital = balance.rows.find((row) => row.capital)
+  const capital = balance?.rows.find((row) => row.capital)
   const spentOf = (row: WinterBalanceRow) => row.draftSpent + row.savedSpent
   const over =
-    spentOf(total) > total.available ||
+    (total !== undefined && spentOf(total) > total.available) ||
     (capital !== undefined && spentOf(capital) > capital.available) ||
     (troops?.vanish ?? 0) > 0
   return (
@@ -181,7 +181,7 @@ export function WinterBalance({
         aria-label={t('treasury.winterBalance')}
         data-winter-total
         tabIndex={0}
-        {...lightOnHover(links, winterLinesMarks(total.lines))}
+        {...lightOnHover(links, winterLinesMarks(total?.lines ?? []))}
         className={cn(
           'flex min-w-0 flex-1 flex-wrap gap-x-3 text-xs font-semibold',
           over ? 'text-vermilion-700' : 'text-success-700',
@@ -204,17 +204,19 @@ export function WinterBalance({
           </span>
         )}
         {nobles && <NobleCount figure={nobles} />}
-        <span>
-          {t('treasury.winterResources')}{' '}
-          <RowFigure row={total} sheetStatus={sheetStatus} bare />
-          {capital && (
-            <>
-              {' '}
-              ({t('treasury.capital')}{' '}
-              <RowFigure row={capital} sheetStatus={sheetStatus} bare />)
-            </>
-          )}
-        </span>
+        {total && (
+          <span>
+            {t('treasury.winterResources')}{' '}
+            <RowFigure row={total} sheetStatus={sheetStatus} bare />
+            {capital && (
+              <>
+                {' '}
+                ({t('treasury.capital')}{' '}
+                <RowFigure row={capital} sheetStatus={sheetStatus} bare />)
+              </>
+            )}
+          </span>
+        )}
       </p>
       {capital && <CapitalHelp topic={t('treasury.capital')} onOpenRules={onOpenRules} />}
     </div>
