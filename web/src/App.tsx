@@ -520,6 +520,11 @@ function AppContent() {
   // The territory whose detail card is open: asked for by a double click or a
   // long press, and only while it stays the selected one.
   const [detailsId, setDetailsId] = useState<string | null>(null)
+  // Asking for the details brings a phone back to the map, where their card shows.
+  const openDetails = (id: string) => {
+    setDetailsId(id)
+    if (!desktop) setActivePanel('map')
+  }
   const handleTerritorySelect = (id: string | null) => {
     setSelectedId(id)
     setDetailsId(null)
@@ -534,7 +539,7 @@ function AppContent() {
     state,
     selectedId,
     baseFrame: mapFrame,
-    onSelect: setSelectedId,
+    onSelect: handleTerritorySelect,
     // Phones show a linked territory or event on the map tab (charte
     // § Identifiants); a code typed in an order keeps the Orders tab.
     onShowMap: () => {
@@ -581,7 +586,8 @@ function AppContent() {
           state={state}
           supply={selectedSupplyLine}
           onSelect={handleTerritorySelect}
-          onInspect={setDetailsId}
+          onInspect={openDetails}
+          detailsOpen={detailsOpen}
           onPick={pickOnMap}
           selectionOverlay={
             desktop && selectedTerritory && detailsOpen

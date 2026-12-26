@@ -477,4 +477,24 @@ describe('MapViewer legend overlay', () => {
       screen.queryByRole('button', { name: 'Show legend: Display' }),
     ).not.toBeInTheDocument()
   })
+
+  it('offers a Details button for the selected territory until its details are open', () => {
+    const onInspect = vi.fn()
+    const { rerender } = render(
+      <MapViewer map={map} state={state} selectedId="ROS" onInspect={onInspect} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Details of ROS' }))
+    expect(onInspect).toHaveBeenCalledWith('ROS')
+
+    rerender(
+      <MapViewer
+        map={map}
+        state={state}
+        selectedId="ROS"
+        onInspect={onInspect}
+        detailsOpen
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Details of ROS' })).toBeNull()
+  })
 })

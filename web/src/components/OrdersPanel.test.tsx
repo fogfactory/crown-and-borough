@@ -2639,6 +2639,23 @@ describe('revolt appeasement orders', () => {
     )
   })
 
+  it('lists the rite greyed out when the cleric is not in the region of a revolt', () => {
+    renderAppease(vi.fn(), {
+      ...appeaseState,
+      territories: appeaseState.territories.filter((entry) => entry.id === 'CCC'),
+      nobles: appeaseState.nobles.map((noble) => ({
+        ...noble,
+        religiousTitle: 'cardinal' as const,
+      })),
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Rainaud · Appease a revolt/ }))
+    const rite = screen.getByRole('option', {
+      name: 'Appease (rite) (must be in the region of the revolt)',
+    })
+    expect(rite).toBeDisabled()
+    expect(screen.getByLabelText('Way')).toHaveValue('paid')
+  })
+
   it('offers nothing in winter', () => {
     renderAppease(vi.fn(), { ...appeaseState, season: 'winter', phase: 'winter' })
     expect(

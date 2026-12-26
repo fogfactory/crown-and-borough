@@ -566,10 +566,10 @@ de dernière minute. Elle n'est jamais affichée en hiver.
     s'y trouve, quel qu'en soit le propriétaire, qui n'y a pas accès.
   - **Village** : niveau de 0 (ruine) à {{village_max_level}}, il produit
     {{village_production}} R par niveau.
-  - **Moulin** de niveau `N` : il produit `N` R, versés au village le plus
-    proche, sinon au château le plus proche (hors ruines, à moins de
-    {{supply_range}} cases, de même allégeance : au même joueur, ou neutre pour
-    un moulin neutre), sinon gardés sur place. La dîme les détourne.
+  - **Moulin** de niveau `N` : il produit `N` R, versés au village ou
+    château le plus proche (à distance égale, le village ; hors ruines, à moins
+    de {{supply_range}} cases, de même allégeance : au même joueur, ou neutre
+    pour un moulin neutre), sinon gardés sur place. La dîme les détourne.
 
 <a id="rules-famine"></a>
 
@@ -1874,8 +1874,8 @@ Exemples :
   nourrir sa valeur `s`, et laisse le reste aux suivantes.
 - Sans capitale, chaque territoire verse son revenu d'occupation au château le plus
   proche, sinon au village le plus proche.
-- Un moulin neutre alimente le village neutre le plus proche, sinon le château
-  neutre le plus proche, sinon produit sur sa propre case. L'armée qui prend
+- Un moulin neutre alimente l'infrastructure neutre la plus proche (village ou château, le
+  village à distance égale), sinon produit sur sa propre case. L'armée qui prend
   un moulin ou un village trouve ce stock.
 - La distance « la plus proche » d'un moulin se compte en étapes sur les
   chemins franchissables, jusqu'à {{supply_range}} cases ; une armée adverse bloque le passage, sauf sur la

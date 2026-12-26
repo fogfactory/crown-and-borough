@@ -7,8 +7,8 @@ import (
 )
 
 // TestMillRecipientPrefersVillageOverCastle checks a level-2 mill adjacent to
-// both a castle and a village under its own control: the village wins, the
-// castle being only the fallback.
+// both a castle and a village under its own control: at equal distance the
+// village wins.
 func TestMillRecipientPrefersVillageOverCastle(t *testing.T) {
 	state := testState(t,
 		[]models.Territory{
@@ -161,10 +161,10 @@ func TestMillRecipientReachesBeyondAdjacency(t *testing.T) {
 		validateTestState(t, state)
 		return newResolutionContext(state, testBalance())
 	}
-	// supply_range is 3 in testBalance: VIL (2 steps) is in range, the village
-	// at TOO (5 steps) is not and the adjacent castle takes over.
-	if got := millRecipient(build("VIL"), "MIL"); got != "VIL" {
-		t.Errorf("millRecipient = %q, want VIL (two steps away, beats the adjacent castle)", got)
+	// supply_range is 3 in testBalance: VIL (2 steps) is in range but farther
+	// than the adjacent castle, the village at TOO (5 steps) is out of range.
+	if got := millRecipient(build("VIL"), "MIL"); got != "CAS" {
+		t.Errorf("millRecipient = %q, want CAS (the adjacent castle is nearer than the village)", got)
 	}
 	if got := millRecipient(build("TOO"), "MIL"); got != "CAS" {
 		t.Errorf("millRecipient = %q, want CAS (the village is out of range)", got)

@@ -674,6 +674,7 @@ const englishMessages = {
   'app.level': 'Level {level}',
   'app.noReport': 'No report available',
   'map.territories': 'Territory map',
+  'map.openDetails': 'Details of {territory}',
   'map.terrains': 'Terrains',
   'map.terrainTextures': 'Terrain textures',
   'map.regions': 'Regional boundaries',
@@ -1016,6 +1017,7 @@ const englishMessages = {
   'orders.field.appeaseMode': 'Way',
   'orders.appease.rebels': '{territory} · {count} rebel troops',
   'orders.appease.rite': 'Appease (rite)',
+  'orders.appease.riteUnavailable': 'Appease (rite) (must be in the region of the revolt)',
   'orders.appease.riteHelp':
     'Free, in the region where the cleric stands. A d6 removes the rebel army on 1 to 3, fails on 4 or 5, and on a 6 fails and kills the cleric.',
   'orders.appease.paid': 'Appease (paid)',
@@ -3491,6 +3493,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'app.level': 'Niveau {level}',
   'app.noReport': 'Aucun rapport disponible',
   'map.territories': 'Carte des territoires',
+  'map.openDetails': 'Détails de {territory}',
   'map.terrains': 'Terrains',
   'map.terrainTextures': 'Textures des terrains',
   'map.regions': 'Frontières régionales',
@@ -3840,6 +3843,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.field.appeaseMode': 'Voie',
   'orders.appease.rebels': '{territory} · {count} troupes rebelles',
   'orders.appease.rite': 'Apaiser (rite)',
+  'orders.appease.riteUnavailable': 'Apaiser (rite) (doit être dans la région de la révolte)',
   'orders.appease.riteHelp':
     "Gratuit, dans la région où se trouve l'ecclésiastique. Un d6 retire l'armée rebelle sur 1 à 3, échoue sur 4 ou 5, et sur 6 échoue et tue l'ecclésiastique.",
   'orders.appease.paid': 'Apaiser (payant)',
