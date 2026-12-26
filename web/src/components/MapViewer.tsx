@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -130,6 +131,8 @@ interface MapViewerProps {
   onSelect?: (id: string | null) => void
   /** The details of a territory are asked for: a double click or a long press on it. */
   onInspect?: (id: string) => void
+  /** The details of the selected territory are already shown: no button offers them. */
+  detailsOpen?: boolean
   /** Selected territory, when the page controls the selection. */
   selectedId?: string | null
   /**
@@ -187,6 +190,7 @@ export function MapViewer({
   state,
   onSelect,
   onInspect,
+  detailsOpen = false,
   selectedId: controlledSelectedId,
   onPick,
   frame,
@@ -575,6 +579,31 @@ export function MapViewer({
     }
     return points
   }, [map.cornerContacts, selectedId, neighborOrders])
+  // The Details button sits right under the label of the selected territory:
+  // read where its code is drawn, through the pan and zoom.
+  const detailsButtonFor = onInspect && selectedId && !detailsOpen ? selectedId : null
+  const [detailsButtonAt, setDetailsButtonAt] = useState<{
+    left: number
+    top: number
+  } | null>(null)
+  useLayoutEffect(() => {
+    const svg = svgRef.current
+    const code = detailsButtonFor
+      ? svg?.querySelector(`[data-territory-code="${detailsButtonFor}"]`)
+      : null
+    const host = svg?.parentElement
+    if (!code || !host) {
+      setDetailsButtonAt((current) => (current === null ? current : null))
+      return
+    }
+    const box = code.getBoundingClientRect()
+    const hostBox = host.getBoundingClientRect()
+    const left = Math.round(box.left + box.width / 2 - hostBox.left)
+    const top = Math.round(box.bottom - hostBox.top + 6)
+    setDetailsButtonAt((current) =>
+      current?.left === left && current.top === top ? current : { left, top },
+    )
+  }, [svgRef, detailsButtonFor, view, svgSize, annotationScale])
   const supplyColor = playerColors.get(selectedSupply?.armyOwner ?? '') ?? PLAYER_RED
   const passableBorderDots = `0.1 ${4.5 * annotationScale}`
 
@@ -1057,6 +1086,25 @@ export function MapViewer({
       </svg>
 
       <MapControls onZoom={onControlsZoom} />
+
+      {onInspect && detailsButtonFor && (
+        <button
+          type="button"
+          data-open-details
+          onClick={() => onInspect(detailsButtonFor)}
+          onPointerDown={(event) => event.stopPropagation()}
+          style={
+            detailsButtonAt
+              ? { left: detailsButtonAt.left, top: detailsButtonAt.top }
+              : undefined
+          }
+          className={`absolute z-10 rounded-md border border-line-strong bg-paper-50/95 px-3 py-1.5 text-xs font-semibold text-ink-700 shadow-sm hover:bg-paper-100 ${
+            detailsButtonAt ? '-translate-x-1/2' : 'bottom-3 left-3'
+          }`}
+        >
+          {t('map.openDetails', { territory: detailsButtonFor })}
+        </button>
+      )}
 
       {selectionOverlay && selectedAnchor && selectionOverlay(selectedAnchor, svgSize)}
 

@@ -1973,10 +1973,19 @@ export function AppeasementOrders({
         ? true
         : title === 'bishop' && ownRegions.has(regionSeedOf(state, entry.id) ?? ''),
     )
+    if (ritual.length === 0 && paid.length === 0) continue
+    // The rite is always listed: greyed out, with its condition, when the noble
+    // does not stand in the region of a revolt.
     const modes: OrderFieldOption[] = []
     if (ritual.length > 0) modes.push({ value: 'rite', label: t('orders.appease.rite') })
     if (paid.length > 0) modes.push({ value: 'paid', label: t('orders.appease.paid') })
-    if (modes.length === 0) continue
+    if (ritual.length === 0) {
+      modes.push({
+        value: 'rite',
+        label: t('orders.appease.riteUnavailable'),
+        disabled: true,
+      })
+    }
     launchers.push(
       <OrderLauncher
         key={`appease-${noble.code}`}

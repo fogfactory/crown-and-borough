@@ -189,7 +189,7 @@ type IncomeReport struct {
 }
 
 // MillReport is one mill's harvest-and-weather-adjusted production and its
-// single beneficiary this turn (see #195): the nearest village, else castle,
+// single beneficiary this turn (see #195): the nearest village or castle
 // in range under the mill's own allegiance, or the mill's own territory when
 // none qualifies. Suppressed is the production lost to bad weather instead.
 type MillReport struct {

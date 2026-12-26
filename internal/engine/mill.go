@@ -96,21 +96,21 @@ func millRawProduction(ctx *resolutionContext, millID models.TerritoryID, level 
 }
 
 // millRecipient is the single infrastructure credited by one mill's
-// production (economie.md, "Moulin"): the nearest village, else the nearest
-// castle, within supply_range steps of the mill and under the same allegiance
-// as the mill (a controlled mill feeds an infrastructure of the same
-// controller, a neutral mill a neutral one), else the mill's own territory.
+// production (economie.md, "Moulin"): the nearest village or castle within
+// supply_range steps of the mill and under the same allegiance as the mill (a
+// controlled mill feeds an infrastructure of the same controller, a neutral
+// mill a neutral one), else the mill's own territory.
 func millRecipient(ctx *resolutionContext, millID models.TerritoryID) models.TerritoryID {
 	return millRecipientIn(ctx, millID, ctx.controllerNow)
 }
 
 // millRecipientIn is millRecipient on the control read by view: the winter
 // upgrade payment reads the start-of-winter control, the ravitaillement the
-// current one. A village always beats a castle, however far; ruins are never
-// destinations (except a fief's capital castle, see hasActiveSettlement). The
-// path never crosses a cell held by an army of another allegiance, but may end
-// on such a cell: the stock it receives there belongs to the occupant. Ties
-// break on the ascending trigram.
+// current one. Ruins are never destinations (except a fief's capital castle,
+// see hasActiveSettlement). The path never crosses a cell held by an army of
+// another allegiance, but may end on such a cell: the stock it receives there
+// belongs to the occupant. At equal distance a village beats a castle, then
+// ties break on the ascending trigram.
 func millRecipientIn(ctx *resolutionContext, millID models.TerritoryID, view controlView) models.TerritoryID {
 	millOwner, millControlled := view(millID)
 	foreign := func(territoryID models.TerritoryID) bool {
@@ -166,14 +166,14 @@ type millCandidate struct {
 	distance    int
 }
 
-// beats orders candidates: a village over a castle, then the nearer, then the
+// beats orders candidates: the nearer, then a village over a castle, then the
 // lower trigram.
 func (candidate *millCandidate) beats(other *millCandidate) bool {
-	if candidate.village != other.village {
-		return candidate.village
-	}
 	if candidate.distance != other.distance {
 		return candidate.distance < other.distance
+	}
+	if candidate.village != other.village {
+		return candidate.village
 	}
 	return candidate.territoryID < other.territoryID
 }
