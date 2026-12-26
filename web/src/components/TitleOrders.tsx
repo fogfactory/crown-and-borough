@@ -1988,7 +1988,9 @@ export function AppeasementOrders({
           const size =
             state.territories.find((entry) => entry.id === values.territory)?.army
               ?.size ?? 0
-          return size > 0 ? t('orders.hint.cost', { cost: costBase ** size }) : null
+          return size > 0
+            ? t('orders.appease.paidHint', { cost: costBase ** size })
+            : null
         }}
         fields={[
           { key: 'mode', label: t('orders.field.appeaseMode'), options: modes },

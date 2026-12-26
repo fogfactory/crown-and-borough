@@ -517,8 +517,12 @@ function AppContent() {
     showOrders: () => setActivePanel('orders'),
     selectedId,
   })
+  // The territory whose detail card is open: asked for by a double click or a
+  // long press, and only while it stays the selected one.
+  const [detailsId, setDetailsId] = useState<string | null>(null)
   const handleTerritorySelect = (id: string | null) => {
     setSelectedId(id)
+    setDetailsId(null)
   }
 
   const mapFrame =
@@ -538,7 +542,8 @@ function AppContent() {
     },
   })
   // On the phone map view the details show in a card over the map instead.
-  const detailsOnMap = !desktop && activePanel === 'map' && Boolean(selectedTerritory)
+  const detailsOpen = Boolean(selectedTerritory) && detailsId === selectedTerritory?.id
+  const detailsOnMap = !desktop && activePanel === 'map' && detailsOpen
 
   const updateWinterDraft = (text: string) => {
     setWinterDrafts((drafts) => ({ ...drafts, [selectedPlayer]: text }))
@@ -576,16 +581,17 @@ function AppContent() {
           state={state}
           supply={selectedSupplyLine}
           onSelect={handleTerritorySelect}
+          onInspect={setDetailsId}
           onPick={pickOnMap}
           selectionOverlay={
-            desktop && selectedTerritory
+            desktop && selectedTerritory && detailsOpen
               ? (anchor, size) => (
                   <TerritoryCartouche
                     territoryId={selectedTerritory.id}
                     label={`${selectedTerritory.name} (${selectedTerritory.id})`}
                     anchor={anchor}
                     size={size}
-                    onClose={() => setSelectedId(null)}
+                    onClose={() => handleTerritorySelect(null)}
                     onUseForOrder={fillWithSelection}
                   >
                     {cartoucheDetails}
@@ -750,7 +756,7 @@ function AppContent() {
       transferLine={transferLine}
       transferLoading={transferLoading}
       transferError={transferError}
-      onClose={closable ? () => setSelectedId(null) : undefined}
+      onClose={closable ? () => handleTerritorySelect(null) : undefined}
       onUseForOrder={fillWithSelection}
       onSimulate={
         simulatorOffered && selectedTerritory
@@ -762,7 +768,7 @@ function AppContent() {
   // One element per page render, so that the cartouche following a pan or zoom
   // frame does not rebuild the sheet.
   const cartoucheDetails =
-    desktop && selectedTerritory ? renderTerritoryDetails(false) : null
+    desktop && detailsOpen ? renderTerritoryDetails(false) : null
 
   const playerPicker = (
     <div className="flex items-center gap-1.5">
@@ -1076,6 +1082,7 @@ function AppContent() {
                         state={state}
                         territories={map?.territories}
                         onOpenLineage={() => setLineageOpen(true)}
+                        viewerId={selectedPlayer}
                       />
                     ) : null,
                     rules: (

@@ -12,6 +12,8 @@ import {
 } from '@/lib/winter-balance'
 import { richTranslate } from '@/lib/rich-text'
 import { winterLinesMarks } from '@/lib/winter-payment'
+import { NobleCount } from '@/components/NobleCount'
+import type { NobleFigure } from '@/lib/noble-figure'
 import { cn } from '@/lib/utils'
 import type { OrdersPreview, OrdersStatus } from '@/types'
 
@@ -25,6 +27,8 @@ interface WinterBalanceProps {
   sheetStatus?: OrdersStatus
   /** Troops after the simulated winter against the cap; `vanish` would be demobilized. */
   troops?: { total: number; cap: number; vanish: number } | null
+  /** The nobles of the house against their cap. */
+  nobles?: NobleFigure | null
   onOpenRules?: (section: RulesSection) => void
 }
 
@@ -153,6 +157,7 @@ export function WinterBalance({
   savedWinter,
   sheetStatus,
   troops,
+  nobles,
   onOpenRules,
 }: WinterBalanceProps) {
   const { t } = useLanguage()
@@ -198,6 +203,7 @@ export function WinterBalance({
             {troops.vanish > 0 && ` (−${troops.vanish})`}
           </span>
         )}
+        {nobles && <NobleCount figure={nobles} />}
         <span>
           {t('treasury.winterResources')}{' '}
           <RowFigure row={total} sheetStatus={sheetStatus} bare />

@@ -1757,6 +1757,7 @@ export function GamePage() {
                     state={state}
                     territories={map.territories}
                     onOpenLineage={() => setLineageOpen(true)}
+                    viewerId={playerID ?? undefined}
                   />
                 ),
                 chat:

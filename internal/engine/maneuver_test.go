@@ -623,3 +623,34 @@ func TestManeuverPreciseNobleSplit(t *testing.T) {
 		t.Errorf("AAA = %+v, want it empty", army)
 	}
 }
+
+// An army whose attack is blocked by the bad weather stays home with its chain
+// paused on that order; a maneuver group arriving on it brings another chain.
+// The two compete like any two chains with orders left: the state stays valid.
+func TestManeuverOntoAnArmyPausedByBadWeatherKeepsTheChainsConsistent(t *testing.T) {
+	state := testState(t, []models.Territory{
+		territory("SFL", "SFL", "AVC"),
+		territory("AVC", "AVC", "SFL", "BVA"),
+		territory("BVA", "BVA", "AVC"),
+	}, []models.Army{
+		{ID: "A1", OwnerID: "P1", TerritoryID: "AVC", Size: 3},
+		{ID: "A2", OwnerID: "P1", TerritoryID: "SFL", Size: 2},
+		{ID: "A3", OwnerID: "P2", TerritoryID: "BVA", Size: 1},
+	})
+	for _, id := range []models.TerritoryID{"SFL", "AVC", "BVA"} {
+		state.Regions = append(state.Regions, models.Region{ID: models.RegionID(id), Seed: id, Territories: []models.TerritoryID{id}})
+	}
+	setCurrentCalamity(state, models.CardKindBadWeather, "BVA")
+	addNoble(state, "N1", "SAB", "P1", "AVC")
+	addNoble(state, "N2", "ODO", "P1", "SFL")
+	addNoble(state, "N3", "TWO", "P2", "BVA")
+	keepTestArmiesSupplied(state)
+	validateTestState(t, state)
+
+	if _, err := ResolveTurn(state, testBalance(), OrdersInput{Chains: []ChainSubmission{
+		{Player: "P1", Noble: "SAB", Text: "SAB\nAVC A BVA"},
+		{Player: "P1", Noble: "ODO", Text: "ODO\nSFL M AVC+\nAVC M BVA+"},
+	}}); err != nil {
+		t.Fatalf("ResolveTurn: %v", err)
+	}
+}

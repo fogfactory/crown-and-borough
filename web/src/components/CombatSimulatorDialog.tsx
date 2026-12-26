@@ -129,6 +129,7 @@ export function CombatSimulatorDialog({
   // The territories under hypothesis, in the order they were added.
   const [rows, setRows] = useState<HypothesisRow[]>([])
   const [addCode, setAddCode] = useState('')
+  const [ignoreCalamities, setIgnoreCalamities] = useState(false)
   // What the answer's lines refer to: the chains of the text it was sent.
   const [ran, setRan] = useState<{
     chains: ParsedChain[]
@@ -196,13 +197,17 @@ export function CombatSimulatorDialog({
       })),
       special: parsed.special,
       hypotheses: hypothesesRequest(rows),
+      ...(ignoreCalamities && { ignoreCalamities: true }),
     }),
-    [parsed, rows],
+    [parsed, rows, ignoreCalamities],
   )
   const bodyKey = useMemo(() => JSON.stringify(body), [body])
   const live = useCombatPreview(
     request,
-    body.chains.length > 0 || body.special !== '' || body.hypotheses.length > 0
+    body.chains.length > 0 ||
+      body.special !== '' ||
+      body.hypotheses.length > 0 ||
+      ignoreCalamities
       ? body
       : null,
     { chains: parsed.chains, text },
@@ -326,13 +331,23 @@ export function CombatSimulatorDialog({
 
   const tabs: Array<{ id: SimulatorTab; label: string; dot?: boolean }> = [
     { id: 'orders', label: t('simulator.ordersLabel') },
-    { id: 'hypotheses', label: t('simulator.hypotheses'), dot: hasHypotheses },
+    { id: 'hypotheses', label: t('simulator.hypotheses'), dot: hasHypotheses || ignoreCalamities },
     { id: 'report', label: t('simulator.reportTitle') },
   ]
 
   const hypothesesPanel = (
     <section aria-label={t('simulator.hypotheses')} className="space-y-2">
       <p className="text-xs text-ink-500">{t('simulator.hypothesesHelp')}</p>
+      <label className="flex items-center gap-2 text-sm text-ink-700">
+        <input
+          type="checkbox"
+          data-ignore-calamities
+          checked={ignoreCalamities}
+          disabled={locked}
+          onChange={(event) => setIgnoreCalamities(event.target.checked)}
+        />
+        {t('simulator.ignoreCalamities')}
+      </label>
       <form
         className="flex items-end gap-2"
         onSubmit={(event) => {

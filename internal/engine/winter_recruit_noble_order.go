@@ -3,14 +3,15 @@ package engine
 import (
 	"fmt"
 
+	"github.com/fogfactory/crown-and-borough/internal/db/assetgen"
 	"github.com/fogfactory/crown-and-borough/internal/models"
 )
 
-// nobleCount returns the living nobles owned by the player: free, hostage or
-// held in a dungeon. Dead and removed nobles are no longer in state.Nobles.
-func (resolution *resolutionContext) nobleCount(playerID models.PlayerID) int {
+// NobleCountOf returns the living nobles of the house: free, hostage or held in
+// a dungeon. Dead and removed nobles are no longer in state.Nobles.
+func NobleCountOf(state *models.GameState, playerID models.PlayerID) int {
 	count := 0
-	for _, noble := range resolution.state.Nobles {
+	for _, noble := range state.Nobles {
 		if noble.OwnerID == playerID {
 			count++
 		}
@@ -18,17 +19,17 @@ func (resolution *resolutionContext) nobleCount(playerID models.PlayerID) int {
 	return count
 }
 
-// nobleLimit returns the player's current noble cap: the base balance value
-// raised by the bonus of every noble of the player, whatever its status or
+// NobleLimitOf is the house's current noble cap: the base balance value
+// raised by the bonus of every noble of the house, whatever its status or
 // marriage (each bastard adds one), then clamped to the balance maximum.
-func (resolution *resolutionContext) nobleLimit(playerID models.PlayerID) int {
-	limit := resolution.balance.NobleLimit
-	for _, noble := range resolution.state.Nobles {
+func NobleLimitOf(state *models.GameState, balance assetgen.Balance, playerID models.PlayerID) int {
+	limit := balance.NobleLimit
+	for _, noble := range state.Nobles {
 		if noble.OwnerID == playerID {
 			limit += noble.NobleLimitBonus()
 		}
 	}
-	return min(limit, resolution.balance.NobleLimitMax)
+	return min(limit, balance.NobleLimitMax)
 }
 
 // recruitNobleOrder is R N XXX YYY [EON]: it plays the noble card XXX from the
@@ -60,7 +61,7 @@ func (order recruitNobleOrder) Apply(ctx *ExecutionContext) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "noble_requires_owned_army")
 		return
 	}
-	if resolution.nobleCount(playerID) >= resolution.nobleLimit(playerID) {
+	if NobleCountOf(resolution.state, playerID) >= NobleLimitOf(resolution.state, resolution.balance, playerID) {
 		resolution.rejectWinterOrder(playerID, winterOrder, "noble_limit_reached")
 		return
 	}
@@ -120,7 +121,7 @@ func (order recruitNobleOrder) Apply(ctx *ExecutionContext) {
 	// a dignity or a lady is involved.
 	resolution.events = append(resolution.events, Event{
 		Type:        EventTypeRecruit,
-		Phase:       winterPhase,
+		Phase:       phaseForSeason(resolution.state.Season),
 		OwnerID:     playerID,
 		OrderID:     winterOrder.ID,
 		TerritoryID: winterOrder.TerritoryID,
@@ -132,7 +133,7 @@ func (order recruitNobleOrder) Apply(ctx *ExecutionContext) {
 		orderCopy := winterOrder
 		resolution.events = append(resolution.events, Event{
 			Type:        EventTypeEonIdentity,
-			Phase:       winterPhase,
+			Phase:       phaseForSeason(resolution.state.Season),
 			OwnerID:     playerID,
 			OrderID:     winterOrder.ID,
 			TerritoryID: winterOrder.TerritoryID,

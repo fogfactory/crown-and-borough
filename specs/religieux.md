@@ -408,7 +408,8 @@ Deux voies :
   son propre évêché, un cardinal ou le pape sur n'importe quel territoire paient
   `religion.appeasement_cost_base` puissance la taille de l'armée rebelle
   en R (2 pour une troupe, 4 pour deux, 8 pour trois, 16 pour quatre…), prélevés
-  sur les stocks du joueur comme les investissements d'hiver. Sans les R,
+  sur les stocks du joueur comme les investissements d'hiver, **en début de tour**, avant
+les autres ordres : les R restants sont ceux dont le reste du tour dispose. Sans les R,
   l'ordre est rejeté et rien n'est retiré. Le résultat est certain.
 
 Aliases anglais : `FQ` (rite) et `PQ` (payant).

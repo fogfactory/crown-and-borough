@@ -5,15 +5,24 @@ import (
 )
 
 // Reasons carried by a tunnel event: the escape of a detained noble, an attack
-// that ignores the fortifications of its target, and a designated attack that
-// did not take place.
+// that ignores the fortifications of its target, that crosses bad weather, or
+// both, and a designated attack that did not take place.
 const (
 	TunnelEscapeReason = "tunnel_escape"
 	TunnelBypassReason = "tunnel_bypass"
-	TunnelVoidReason   = "tunnel_void"
+	// TunnelBypassWeatherReason marks a tunnel that lets an attack cross bad
+	// weather, its target having no fortifications to ignore.
+	TunnelBypassWeatherReason = "tunnel_bypass_weather"
+	// TunnelBypassBothReason marks a tunnel that lets an attack cross bad
+	// weather and ignore the fortifications of its target.
+	TunnelBypassBothReason = "tunnel_bypass_both"
+	TunnelVoidReason       = "tunnel_void"
 	// TunnelPassageReason marks a tunnel that lets an order it names (a support,
-	// a manoeuvre) go through, whatever the weather.
+	// a manoeuvre) go through bad weather.
 	TunnelPassageReason = "tunnel_passage"
+	// TunnelIdleReason marks a tunnel that met neither fortifications nor bad
+	// weather: the order took place as it would have without the card.
+	TunnelIdleReason = "tunnel_idle"
 )
 
 // tunnelCardDefinition is the tunnel card (specs/ordres-speciaux.md
@@ -89,15 +98,35 @@ func applyPendingTunnels(ctx *resolutionContext) {
 		event := ctx.attackCardEvent(EventTypeTunnel, models.CardKindTunnel, pending, TunnelVoidReason)
 		if army := ctx.designatedAttacker(pending.order); army != nil {
 			ctx.tunneledAttacks[army.ID] = true
-			event.Reason, event.ArmyID = TunnelBypassReason, army.ID
+			event.Reason, event.ArmyID = ctx.tunnelAttackReason(pending.order), army.ID
 		} else if army := ctx.startArmyAt(pending.order.SourceTerritoryID); army != nil {
 			if record := ctx.records[army.ID]; record != nil && record.outcome == "" &&
 				orderNamesTunnelTarget(record.order, army.TerritoryID, pending.order.TargetTerritoryID) {
-				event.Reason, event.ArmyID = TunnelPassageReason, army.ID
+				event.Reason, event.ArmyID = TunnelIdleReason, army.ID
+				if ctx.underBadWeather(army.TerritoryID) || ctx.underBadWeather(pending.order.TargetTerritoryID) {
+					event.Reason = TunnelPassageReason
+				}
 			}
 		}
 		ctx.events = append(ctx.events, event)
 	}
+}
+
+// tunnelAttackReason tells what the tunnel of a designated attack got past: the
+// fortifications of the target, the bad weather over either end, both or none.
+func (ctx *resolutionContext) tunnelAttackReason(order models.DeckOrder) string {
+	target := order.TargetTerritoryID
+	fortified := ctx.fortificationBonus(target) > 0 && !ctx.castleOwnedByAllAttackers(target)
+	weather := ctx.underBadWeather(order.SourceTerritoryID) || ctx.underBadWeather(target)
+	switch {
+	case fortified && weather:
+		return TunnelBypassBothReason
+	case fortified:
+		return TunnelBypassReason
+	case weather:
+		return TunnelBypassWeatherReason
+	}
+	return TunnelIdleReason
 }
 
 // tunnelDetainer returns the army of another player that holds the player's
