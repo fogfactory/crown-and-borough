@@ -690,6 +690,8 @@ const englishMessages = {
   'crown.king': 'King',
   'crown.queen': 'Queen',
   'crown.queenDowager': 'Dowager queen',
+  'crown.prince': 'Prince',
+  'crown.princess': 'Princess',
   'crown.regent': 'Regent',
   'crown.fiefs': 'Crown fiefs',
   'crown.dungeon': 'in the dungeon',
@@ -785,6 +787,9 @@ const englishMessages = {
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': 'Winter order diagnostics',
   'orders.troopCap': 'Troops: {total}/{cap}',
+  'orders.nobleCount': 'Nobles: {count}/{limit} (+{spare})',
+  'orders.nobleCountHelp':
+    'Nobles of the house against its cap; each bastard raises the cap by one, up to the number in brackets.',
   'troopCap.summary': 'Troop cap: {cap} · armies to demobilize ({count})',
   'troopCap.calculation': 'Cap: {cap}',
   'troopCap.topic': 'the troop cap',
@@ -1002,6 +1007,8 @@ const englishMessages = {
   'orders.hint.fiefTooSmall':
     'Pick at least 2 more territories next to the capital (3 in all).',
   'orders.hint.cost': 'Cost: {cost} R',
+  'orders.appease.paidHint':
+    'Cost: {cost} R, taken from your stocks at the start of the turn, before the other orders: what is left then is what the turn has to spend.',
   'orders.hint.minBid': 'Minimum bid: {cost} R',
   'orders.appease': 'Appease a revolt',
   'orders.appeaseHelp':
@@ -1411,6 +1418,12 @@ const englishMessages = {
     'Noble {noble} escaped through a tunnel from {source} to {territory}',
   'reports.tunnelBypass':
     'The attack from {source} on {territory} went through a tunnel and ignored its fortifications',
+  'reports.tunnelBypassWeather':
+    'The attack from {source} on {territory} went through a tunnel, whatever the weather',
+  'reports.tunnelBypassBoth':
+    'The attack from {source} on {territory} went through a tunnel, ignoring its fortifications and the bad weather',
+  'reports.tunnelIdle':
+    'The tunnel played from {source} to {territory} changed nothing: neither fortifications nor bad weather stood in the way',
   'reports.assassinationPublic':
     'Noble {noble} was assassinated at {territory}; nobody claims the deed',
   'reports.assassinationCommissioner':
@@ -1422,7 +1435,7 @@ const englishMessages = {
   'reports.justiceNoEffect':
     '{noble} has no assassination to answer for: the Justice card has no effect',
   'reports.tunnelPassage':
-    'The army of {source} went through a tunnel towards {territory}, whatever the weather',
+    'The army of {source} went through a tunnel towards {territory}, despite the bad weather',
   'reports.tunnelVoid':
     'The tunnel played from {source} to {territory} had no effect: the order did not take place',
   'reports.ambushCapture':
@@ -1662,6 +1675,36 @@ const englishMessages = {
   'reports.outcome.failure': 'Failure',
   'reports.outcome.invalid': 'Invalid',
   'reports.reason.insufficient_resources': 'Insufficient resources',
+  'reports.reason.invalid_deck_order': 'Invalid card order',
+  'reports.reason.no_card_for_kind': 'You hold no such card',
+  'reports.reason.deck_order_out_of_season': 'This order cannot be played in this season',
+  'reports.reason.appeasement_unknown_territory': 'Unknown territory for the appeasement',
+  'reports.reason.ambush_no_attack': 'No attack to ambush from this territory onto this target',
+  'reports.reason.slaughter_no_attack': 'No attack to slaughter from this territory onto this target',
+  'reports.reason.reinforcement_no_army': 'No army to reinforce on this territory',
+  'reports.reason.revolt_requires_famine_or_tax': 'A revolt needs a starving army or a levied tax on this territory',
+  'reports.reason.tax_requires_own_issuer': 'The noble who levies the tax must belong to your house',
+  'reports.reason.seigneurial_tax_requires_fief_capital': 'The tax targets the capital of a fief',
+  'reports.reason.seigneurial_tax_requires_fief_holder': 'The noble is not the holder of this fief',
+  'reports.reason.seigneurial_tax_requires_fief_owner': 'The tax can only be levied on a fief of your house',
+  'reports.reason.tithe_requires_cleric': 'Only a bishop, a cardinal or the pope can levy the tithe',
+  'reports.reason.tithe_pope_takes_no_target': 'The pope levies the tithe without naming a territory',
+  'reports.reason.tithe_requires_bishopric': 'The tithe targets the seat of a bishopric',
+  'reports.reason.tithe_requires_constituted_bishopric': 'The tithe needs a bishopric that is constituted',
+  'reports.reason.tithe_requires_own_cleric': 'The tithe must be levied by a cleric of your house',
+  'reports.reason.tithe_requires_own_bishopric': 'The tithe can only be levied on a bishopric of your house',
+  'reports.reason.assassination_commissioner_invalid': 'The commissioner must be a free noble of your house',
+  'reports.reason.assassination_unknown_noble': 'Unknown noble to assassinate',
+  'reports.reason.assassination_own_noble': 'You cannot assassinate a noble of your own house',
+  'reports.reason.tunnel_no_order': 'No attack or maneuver to dig a tunnel for from this territory',
+  'reports.reason.tunnel_no_refuge': 'No refuge for the escaped noble',
+  'reports.reason.appeasement_requires_own_region': 'The free rite works only in the region where the cleric stands',
+  'reports.reason.appeasement_requires_own_bishopric': 'A bishop can only pay for an appeasement in his own bishopric',
+  'reports.reason.appeasement_requires_own_cleric': 'The appeasing noble must be one of your own',
+  'reports.reason.appeasement_requires_cleric': 'Only a pope, a cardinal, a bishop or an abbess can appease a revolt',
+  'reports.reason.appeasement_no_rebel_army': 'No rebel army to calm on this territory',
+  'reports.reason.appeasement_already_played': 'This noble already played an appeasement this turn',
+  'reports.reason.appeasement_insufficient_resources': 'Not enough resources at the start of the turn to pay the appeasement',
   'reports.reason.transferred': 'Resources transferred',
   'reports.reason.transferred_partially': 'Resources partially transferred',
   'reports.reason.famished_sender': 'A famished army cannot transfer resources.',
@@ -2576,6 +2619,7 @@ const englishMessages = {
   'simulator.reportTitle': 'Simulated report',
   'simulator.noReport': 'Run the simulation to read its report.',
   'simulator.hypotheses': 'Hypotheses',
+  'simulator.ignoreCalamities': 'Ignore the calamities of the turn',
   'simulator.hypothesesActive': 'hypotheses entered',
   'simulator.tabsAria': 'Sections of the simulator',
   'simulator.hypothesesHelp':
@@ -2653,6 +2697,8 @@ const englishMessages = {
   'chat.error.loadMore': 'Older messages cannot be loaded.',
   'chat.error.dismiss': 'Dismiss',
   'realm.church': 'Church',
+  'realm.houses': 'Houses',
+  'realm.houseScore': '{score} points',
   'realm.fiefTerritories': '{count} territories',
   'realm.openLineage': 'Open lineage and alliances',
   'realm.empty': 'The kingdom has neither crown nor church yet.',
@@ -3461,6 +3507,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'crown.king': 'Roi',
   'crown.queen': 'Reine',
   'crown.queenDowager': 'Reine douairière',
+  'crown.prince': 'Prince',
+  'crown.princess': 'Princesse',
   'crown.regent': 'Régent·e',
   'crown.fiefs': 'Fiefs de la couronne',
   'crown.dungeon': 'au cachot',
@@ -3557,6 +3605,9 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.suggestionNoble': 'noble',
   'orders.winterDiagnosticsAria': "Diagnostics des ordres d'hiver",
   'orders.troopCap': 'Troupes : {total}/{cap}',
+  'orders.nobleCount': 'Nobles : {count}/{limit} (+{spare})',
+  'orders.nobleCountHelp':
+    'Nobles de la maison face à son plafond ; chaque bâtard relève le plafond de un, jusqu’au nombre entre parenthèses.',
   'troopCap.summary': 'Plafond de troupes : {cap} · armées à démobiliser ({count})',
   'troopCap.calculation': 'Plafond : {cap}',
   'troopCap.topic': 'le plafond de troupes',
@@ -3780,6 +3831,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'orders.hint.fiefTooSmall':
     'Choisissez au moins 2 territoires de plus, reliés à la capitale (3 au total).',
   'orders.hint.cost': 'Coût : {cost} R',
+  'orders.appease.paidHint':
+    'Coût : {cost} R, prélevés sur vos stocks en début de tour, avant les autres ordres : ce qui reste alors est ce dont le tour dispose.',
   'orders.hint.minBid': 'Mise minimale : {cost} R',
   'orders.appease': 'Apaiser une révolte',
   'orders.appeaseHelp':
@@ -4191,6 +4244,12 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Le noble {noble} s’évade par un souterrain de {source} vers {territory}',
   'reports.tunnelBypass':
     'L’attaque de {source} sur {territory} passe par un souterrain et ignore ses fortifications',
+  'reports.tunnelBypassWeather':
+    'L’attaque de {source} sur {territory} passe par un souterrain, malgré le mauvais temps',
+  'reports.tunnelBypassBoth':
+    'L’attaque de {source} sur {territory} passe par un souterrain : elle ignore ses fortifications et le mauvais temps',
+  'reports.tunnelIdle':
+    'Le souterrain joué de {source} vers {territory} ne change rien : ni fortifications ni mauvais temps ne barraient la route',
   'reports.assassinationPublic':
     'Le noble {noble} est assassiné à {territory} ; personne ne revendique le crime',
   'reports.assassinationCommissioner':
@@ -4202,7 +4261,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.justiceNoEffect':
     '{noble} n’a aucun assassinat à expier : la carte Justice reste sans effet',
   'reports.tunnelPassage':
-    'L’armée de {source} passe par un souterrain vers {territory}, quel que soit le temps',
+    'L’armée de {source} passe par un souterrain vers {territory}, malgré le mauvais temps',
   'reports.tunnelVoid':
     'Le souterrain joué de {source} vers {territory} est sans effet : l’ordre n’a pas eu lieu',
   'reports.ambushCapture':
@@ -4451,6 +4510,36 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'reports.outcome.failure': 'Échec',
   'reports.outcome.invalid': 'Invalidé',
   'reports.reason.insufficient_resources': 'Ressources insuffisantes',
+  'reports.reason.invalid_deck_order': "Ordre de carte invalide",
+  'reports.reason.no_card_for_kind': "Vous n’avez pas cette carte en main",
+  'reports.reason.deck_order_out_of_season': "Cet ordre ne peut pas être joué en cette saison",
+  'reports.reason.appeasement_unknown_territory': "Territoire inconnu pour l’apaisement",
+  'reports.reason.ambush_no_attack': 'Aucune attaque à embusquer depuis ce territoire vers cette cible',
+  'reports.reason.slaughter_no_attack': 'Aucune attaque à transformer en massacre depuis ce territoire vers cette cible',
+  'reports.reason.reinforcement_no_army': 'Aucune armée à renforcer sur ce territoire',
+  'reports.reason.revolt_requires_famine_or_tax': 'Une révolte exige une armée affamée ou un impôt levé sur ce territoire',
+  'reports.reason.tax_requires_own_issuer': 'Le noble qui lève l’impôt doit appartenir à votre maison',
+  'reports.reason.seigneurial_tax_requires_fief_capital': 'L’impôt vise la capitale d’un fief',
+  'reports.reason.seigneurial_tax_requires_fief_holder': 'Le noble n’est pas le titulaire de ce fief',
+  'reports.reason.seigneurial_tax_requires_fief_owner': 'L’impôt ne peut être levé que sur un fief de votre maison',
+  'reports.reason.tithe_requires_cleric': 'Seul un évêque, un cardinal ou le pape peut lever la dîme',
+  'reports.reason.tithe_pope_takes_no_target': 'Le pape lève la dîme sans désigner de territoire',
+  'reports.reason.tithe_requires_bishopric': 'La dîme vise le siège d’un évêché',
+  'reports.reason.tithe_requires_constituted_bishopric': 'La dîme exige un évêché constitué',
+  'reports.reason.tithe_requires_own_cleric': 'La dîme doit être levée par un clerc de votre maison',
+  'reports.reason.tithe_requires_own_bishopric': 'La dîme ne peut être levée que sur un évêché de votre maison',
+  'reports.reason.assassination_commissioner_invalid': 'Le commanditaire doit être un noble libre de votre maison',
+  'reports.reason.assassination_unknown_noble': 'Noble à assassiner inconnu',
+  'reports.reason.assassination_own_noble': 'Vous ne pouvez pas assassiner un noble de votre maison',
+  'reports.reason.tunnel_no_order': 'Aucune attaque ni manœuvre à faire passer par un souterrain depuis ce territoire',
+  'reports.reason.tunnel_no_refuge': 'Aucun refuge pour le noble évadé',
+  'reports.reason.appeasement_requires_own_region': "Le rite gratuit n’agit que dans la région où se trouve l’ecclésiastique",
+  'reports.reason.appeasement_requires_own_bishopric': "Un évêque ne peut payer un apaisement que dans son évêché",
+  'reports.reason.appeasement_requires_own_cleric': "Le noble qui apaise doit être l’un des vôtres",
+  'reports.reason.appeasement_requires_cleric': "Seul un pape, un cardinal, un évêque ou une abbesse peut apaiser une révolte",
+  'reports.reason.appeasement_no_rebel_army': "Aucune armée rebelle à apaiser sur ce territoire",
+  'reports.reason.appeasement_already_played': "Ce noble a déjà joué un apaisement ce tour",
+  'reports.reason.appeasement_insufficient_resources': "Ressources insuffisantes en début de tour pour payer l’apaisement",
   'reports.reason.transferred': 'Ressources transférées',
   'reports.reason.transferred_partially': 'Ressources transférées partiellement',
   'reports.reason.famished_sender':
@@ -5399,6 +5488,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'simulator.reportTitle': 'Rapport simulé',
   'simulator.noReport': 'Lancez la simulation pour lire son rapport.',
   'simulator.hypotheses': 'Hypothèses',
+  'simulator.ignoreCalamities': 'Ignorer les calamités du tour',
   'simulator.hypothesesActive': 'hypothèses saisies',
   'simulator.tabsAria': 'Sections du simulateur',
   'simulator.hypothesesHelp':
@@ -5476,6 +5566,8 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'chat.error.loadMore': 'Les messages plus anciens ne peuvent pas être chargés.',
   'chat.error.dismiss': 'Fermer',
   'realm.church': 'Église',
+  'realm.houses': 'Maisons',
+  'realm.houseScore': '{score} points',
   'realm.fiefTerritories': '{count} territoires',
   'realm.openLineage': 'Ouvrir la lignée et les alliances',
   'realm.empty': "Le royaume n'a encore ni couronne ni Église.",

@@ -80,12 +80,6 @@ import { useMapGestures } from '@/lib/use-map-gestures'
 import { useRegionEffectIcons } from '@/lib/use-region-effect-icons'
 import { useRegionLayout } from '@/lib/use-region-layout'
 import type { DisplayToggle } from '@/lib/use-intention-layers'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
 import type {
   MapData,
   PlayerId,
@@ -134,6 +128,8 @@ interface MapViewerProps {
   map: MapData
   state: StateData
   onSelect?: (id: string | null) => void
+  /** The details of a territory are asked for: a double click or a long press on it. */
+  onInspect?: (id: string) => void
   /** Selected territory, when the page controls the selection. */
   selectedId?: string | null
   /**
@@ -190,6 +186,7 @@ export function MapViewer({
   map,
   state,
   onSelect,
+  onInspect,
   selectedId: controlledSelectedId,
   onPick,
   frame,
@@ -287,17 +284,11 @@ export function MapViewer({
     }
 
     event.preventDefault()
-    selectTerritory(id, isPickModifier(event))
+    const modifier = isPickModifier(event)
+    selectTerritory(id, modifier)
+    // The keyboard has no double click: selecting a territory opens its details.
+    if (!modifier && id !== selectedId) onInspect?.(id)
   }
-
-  // The territory whose name and terrain tooltip is shown: asked for by a
-  // double click, or a long press on a touch screen; any other press closes it.
-  const [inspectedId, setInspectedId] = useState<string | null>(null)
-  useEffect(() => {
-    if (inspectedId === null) return
-    const timer = setTimeout(() => setInspectedId(null), 4000)
-    return () => clearTimeout(timer)
-  }, [inspectedId])
 
   const { svgRef, view, isDragging, pointerHandlers, zoomBy, frameOn } = useMapGestures({
     viewWidth,
@@ -307,13 +298,12 @@ export function MapViewer({
     mapWidth,
     mapHeight,
     onTap: selectTerritory,
-    onInspect: (id, doubleTap) => {
-      setInspectedId(id)
-      // The first tap of a double click toggled the selection: a territory that
-      // was selected is back, as the tooltip is about it.
-      if (doubleTap && id !== selectedId) selectTerritory(id)
+    onInspect: (id) => {
+      // A long press selects nothing, and the first tap of a double click
+      // toggled the selection: the details are about a selected territory.
+      if (id !== selectedId) selectTerritory(id)
+      onInspect?.(id)
     },
-    onPressStart: () => setInspectedId(null),
   })
   const svgSize = useElementSize(svgRef)
   // Frame once per key, after the SVG has its size.
@@ -589,553 +579,542 @@ export function MapViewer({
   const passableBorderDots = `0.1 ${4.5 * annotationScale}`
 
   return (
-    <TooltipProvider delayDuration={100}>
-      <div
-        className={`relative h-full w-full overflow-hidden ${
-          isDragging ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
+    <div
+      className={`relative h-full w-full overflow-hidden ${
+        isDragging ? 'cursor-grabbing' : 'cursor-grab'
+      }`}
+    >
+      <svg
+        ref={svgRef}
+        className="h-full w-full select-none"
+        viewBox={`${-bandMarginX} ${-bandMarginY} ${viewWidth} ${viewHeight}`}
+        preserveAspectRatio="xMidYMid meet"
+        role="group"
+        aria-label={t('map.territories')}
+        {...pointerHandlers}
+        onPointerDown={(event) => {
+          moved.current = true
+          pointerHandlers.onPointerDown(event)
+        }}
+        onWheel={() => {
+          moved.current = true
+        }}
+        style={{ touchAction: 'none' }}
       >
-        <svg
-          ref={svgRef}
-          className="h-full w-full select-none"
-          viewBox={`${-bandMarginX} ${-bandMarginY} ${viewWidth} ${viewHeight}`}
-          preserveAspectRatio="xMidYMid meet"
-          role="group"
-          aria-label={t('map.territories')}
-          {...pointerHandlers}
-          onPointerDown={(event) => {
-            moved.current = true
-            pointerHandlers.onPointerDown(event)
-          }}
-          onWheel={() => {
-            moved.current = true
-          }}
-          style={{ touchAction: 'none' }}
-        >
-          <rect width={mapWidth} height={mapHeight} fill={MAP_BACKGROUND} />
-          <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
-            <MapSvgDefs
-              territories={map.territories}
-              annotationScale={annotationScale}
-              bandMarginX={bandMarginX}
-              bandMarginY={bandMarginY}
-              viewWidth={viewWidth}
-              viewHeight={viewHeight}
-              intentionsColor={intentionsColor}
+        <rect width={mapWidth} height={mapHeight} fill={MAP_BACKGROUND} />
+        <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
+          <MapSvgDefs
+            territories={map.territories}
+            annotationScale={annotationScale}
+            bandMarginX={bandMarginX}
+            bandMarginY={bandMarginY}
+            viewWidth={viewWidth}
+            viewHeight={viewHeight}
+            intentionsColor={intentionsColor}
+          />
+          <defs>
+            <HeraldryDefs
+              armsByOwner={armsByOwner}
+              armyOwners={armyOwners}
+              occupiedOwners={occupiedOwners}
             />
-            <defs>
-              <HeraldryDefs
-                armsByOwner={armsByOwner}
-                armyOwners={armyOwners}
-                occupiedOwners={occupiedOwners}
+          </defs>
+
+          <RegionBands
+            bands={regionBands}
+            regionStyleByID={regionStyleByID}
+            regionsById={regionsById}
+            territories={map.territories}
+            mapWidth={mapWidth}
+            mapHeight={mapHeight}
+          />
+
+          <g aria-label={t('map.terrains')}>
+            {map.territories.map((territory) => (
+              <path
+                key={territory.id}
+                data-territory-id={territory.id}
+                d={pointsToPath(territory.points)}
+                fill={MAP_PAPER_FILL}
+                stroke="none"
+                tabIndex={0}
+                role="button"
+                aria-pressed={territory.id === selectedId}
+                aria-label={t('map.territoryLabel', {
+                  name: territory.name,
+                  terrain: t(TERRAIN_LABEL_KEYS[territory.terrain]),
+                })}
+                onKeyDown={(event) => handleTerritoryKeyDown(event, territory.id)}
               />
-            </defs>
+            ))}
+          </g>
 
-            <RegionBands
-              bands={regionBands}
-              regionStyleByID={regionStyleByID}
-              regionsById={regionsById}
-              territories={map.territories}
-              mapWidth={mapWidth}
-              mapHeight={mapHeight}
-            />
-
-            <g aria-label={t('map.terrains')}>
-              {map.territories.map((territory) => (
-                <Tooltip key={territory.id} open={inspectedId === territory.id}>
-                  <TooltipTrigger asChild>
-                    <path
-                      data-territory-id={territory.id}
-                      d={pointsToPath(territory.points)}
-                      fill={MAP_PAPER_FILL}
-                      stroke="none"
-                      tabIndex={0}
-                      role="button"
-                      aria-pressed={territory.id === selectedId}
-                      aria-label={t('map.territoryLabel', {
-                        name: territory.name,
-                        terrain: t(TERRAIN_LABEL_KEYS[territory.terrain]),
-                      })}
-                      onKeyDown={(event) => handleTerritoryKeyDown(event, territory.id)}
-                    />
-                  </TooltipTrigger>
-                  <TooltipContent side="top" sideOffset={8}>
-                    <div className="space-y-0.5">
-                      <p className="font-semibold">{territory.name}</p>
-                      <p>{t(TERRAIN_LABEL_KEYS[territory.terrain])}</p>
-                    </div>
-                  </TooltipContent>
-                </Tooltip>
-              ))}
-            </g>
-
-            <EngravedTerrainLayer
-              territories={map.territories}
-              annotationScale={annotationScale}
-              label={t('map.terrainTextures')}
-            />
-            {/* Water lies under every overlay: regions, veils, control, selection. */}
-            <defs>
-              <mask
-                id={lakeMaskId}
-                maskUnits="userSpaceOnUse"
-                x={-bandMarginX}
-                y={-bandMarginY}
-                width={viewWidth}
-                height={viewHeight}
-              >
-                <rect
-                  x={-bandMarginX}
-                  y={-bandMarginY}
-                  width={viewWidth}
-                  height={viewHeight}
-                  fill="white"
-                />
-                {lakes.map(({ key, shore }) => (
-                  <path key={key} d={shore} fill="black" fillRule="evenodd" />
-                ))}
-              </mask>
-            </defs>
-            <LakeLayer lakes={lakes} annotationScale={annotationScale} />
-            {regionsActive && (
-              <RegionRings
-                outlines={regionOutlines}
-                regionStyleByID={regionStyleByID}
-                regionHoleTesters={regionHoleTesters}
-                annotationScale={annotationScale}
-              />
-            )}
-
-            <g
-              aria-label={t(inWinter ? 'map.winterVeil' : 'map.seasonVeil')}
-              data-season-veil={veilSeason}
-              data-winter-veil-overlay={inWinter || undefined}
-              pointerEvents="none"
+          <EngravedTerrainLayer
+            territories={map.territories}
+            annotationScale={annotationScale}
+            label={t('map.terrainTextures')}
+          />
+          {/* Water lies under every overlay: regions, veils, control, selection. */}
+          <defs>
+            <mask
+              id={lakeMaskId}
+              maskUnits="userSpaceOnUse"
+              x={-bandMarginX}
+              y={-bandMarginY}
+              width={viewWidth}
+              height={viewHeight}
             >
               <rect
                 x={-bandMarginX}
                 y={-bandMarginY}
                 width={viewWidth}
                 height={viewHeight}
-                fill={SEASON_VEILS[veilSeason].color}
-                opacity={SEASON_VEILS[veilSeason].opacity}
+                fill="white"
               />
-            </g>
-            {inWinter && (
-              <g aria-label={t('map.winterSnow')} pointerEvents="none">
-                {map.territories.map((territory) => (
-                  <path
-                    key={territory.id}
-                    d={pointsToPath(territory.points)}
-                    fill={`url(#winter-snow-${snowPatternVariant(territory.id)})`}
-                  />
-                ))}
-              </g>
-            )}
-            <CalamityVeilLayer
-              regions={calamityRegions}
-              territories={map.territories}
-              width={mapWidth}
-              height={mapHeight}
+              {lakes.map(({ key, shore }) => (
+                <path key={key} d={shore} fill="black" fillRule="evenodd" />
+              ))}
+            </mask>
+          </defs>
+          <LakeLayer lakes={lakes} annotationScale={annotationScale} />
+          {regionsActive && (
+            <RegionRings
+              outlines={regionOutlines}
+              regionStyleByID={regionStyleByID}
+              regionHoleTesters={regionHoleTesters}
               annotationScale={annotationScale}
             />
-            {showTerritoryColors && (
-              <TerritoryColorLayer
-                territories={map.territories}
-                state={state}
-                playerColors={playerColors}
-              />
-            )}
+          )}
 
-            {(supplyReachable.size > 0 || supplyPotential.size > 0) && (
-              <g aria-label={t('map.supplyZone')} pointerEvents="none">
-                <defs>
-                  <pattern
-                    id="supply-potential-hatch"
+          <g
+            aria-label={t(inWinter ? 'map.winterVeil' : 'map.seasonVeil')}
+            data-season-veil={veilSeason}
+            data-winter-veil-overlay={inWinter || undefined}
+            pointerEvents="none"
+          >
+            <rect
+              x={-bandMarginX}
+              y={-bandMarginY}
+              width={viewWidth}
+              height={viewHeight}
+              fill={SEASON_VEILS[veilSeason].color}
+              opacity={SEASON_VEILS[veilSeason].opacity}
+            />
+          </g>
+          {inWinter && (
+            <g aria-label={t('map.winterSnow')} pointerEvents="none">
+              {map.territories.map((territory) => (
+                <path
+                  key={territory.id}
+                  d={pointsToPath(territory.points)}
+                  fill={`url(#winter-snow-${snowPatternVariant(territory.id)})`}
+                />
+              ))}
+            </g>
+          )}
+          <CalamityVeilLayer
+            regions={calamityRegions}
+            territories={map.territories}
+            width={mapWidth}
+            height={mapHeight}
+            annotationScale={annotationScale}
+          />
+          {showTerritoryColors && (
+            <TerritoryColorLayer
+              territories={map.territories}
+              state={state}
+              playerColors={playerColors}
+            />
+          )}
+
+          {(supplyReachable.size > 0 || supplyPotential.size > 0) && (
+            <g aria-label={t('map.supplyZone')} pointerEvents="none">
+              <defs>
+                <pattern
+                  id="supply-potential-hatch"
+                  width={SUPPLY_HATCH_PERIOD}
+                  height={SUPPLY_HATCH_PERIOD}
+                  patternUnits="userSpaceOnUse"
+                  patternTransform="rotate(-45)"
+                >
+                  <rect
                     width={SUPPLY_HATCH_PERIOD}
-                    height={SUPPLY_HATCH_PERIOD}
-                    patternUnits="userSpaceOnUse"
-                    patternTransform="rotate(-45)"
-                  >
-                    <rect
-                      width={SUPPLY_HATCH_PERIOD}
-                      height={SUPPLY_HATCH_STRIPE}
-                      fill={supplyColor}
-                      fillOpacity={SUPPLY_WASH_OPACITY}
-                    />
-                  </pattern>
-                </defs>
-                {map.territories.map((territory) => {
-                  const real = supplyReachable.has(territory.id)
-                  if (!real && !supplyPotential.has(territory.id)) {
-                    return null
-                  }
+                    height={SUPPLY_HATCH_STRIPE}
+                    fill={supplyColor}
+                    fillOpacity={SUPPLY_WASH_OPACITY}
+                  />
+                </pattern>
+              </defs>
+              {map.territories.map((territory) => {
+                const real = supplyReachable.has(territory.id)
+                if (!real && !supplyPotential.has(territory.id)) {
+                  return null
+                }
 
-                  return (
-                    <path
-                      key={territory.id}
-                      {...(real
-                        ? { 'data-supply-territory-id': territory.id }
-                        : { 'data-supply-potential-id': territory.id })}
-                      d={pointsToPath(territory.points)}
-                      fill={real ? supplyColor : 'url(#supply-potential-hatch)'}
-                      fillOpacity={real ? SUPPLY_WASH_OPACITY : undefined}
-                    />
-                  )
-                })}
-                {supplyPotentialBoundary.map((edge) => (
+                return (
+                  <path
+                    key={territory.id}
+                    {...(real
+                      ? { 'data-supply-territory-id': territory.id }
+                      : { 'data-supply-potential-id': territory.id })}
+                    d={pointsToPath(territory.points)}
+                    fill={real ? supplyColor : 'url(#supply-potential-hatch)'}
+                    fillOpacity={real ? SUPPLY_WASH_OPACITY : undefined}
+                  />
+                )
+              })}
+              {supplyPotentialBoundary.map((edge) => (
+                <line
+                  key={edge.key}
+                  data-supply-potential-edge
+                  x1={edge.from[0]}
+                  y1={edge.from[1]}
+                  x2={edge.to[0]}
+                  y2={edge.to[1]}
+                  stroke={supplyColor}
+                  strokeWidth={SUPPLY_POTENTIAL_OUTLINE_WIDTH}
+                  strokeDasharray={SUPPLY_POTENTIAL_DASH}
+                  strokeOpacity="0.8"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+              {supplyBoundary.map((edge) => (
+                <g key={edge.key} data-supply-footprint-edge>
                   <line
-                    key={edge.key}
-                    data-supply-potential-edge
+                    x1={edge.from[0]}
+                    y1={edge.from[1]}
+                    x2={edge.to[0]}
+                    y2={edge.to[1]}
+                    stroke={MAP_PAPER_FILL}
+                    strokeWidth={SUPPLY_OUTLINE_HALO_WIDTH}
+                    strokeOpacity="0.8"
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <line
                     x1={edge.from[0]}
                     y1={edge.from[1]}
                     x2={edge.to[0]}
                     y2={edge.to[1]}
                     stroke={supplyColor}
-                    strokeWidth={SUPPLY_POTENTIAL_OUTLINE_WIDTH}
-                    strokeDasharray={SUPPLY_POTENTIAL_DASH}
-                    strokeOpacity="0.8"
+                    strokeWidth={SUPPLY_OUTLINE_WIDTH}
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
+              ))}
+            </g>
+          )}
+
+          <g aria-label={t('map.outerBorders')} pointerEvents="none">
+            {outerBorders.map((border) => (
+              <line
+                key={border.key}
+                x1={border.from[0]}
+                y1={border.from[1]}
+                x2={border.to[0]}
+                y2={border.to[1]}
+                stroke={MAP_INK}
+                strokeWidth={OUTER_BORDER_WIDTH}
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+          </g>
+
+          <g aria-label={t('map.borders')} pointerEvents="none">
+            {/* Water covers the dotted borders it crosses. */}
+            <g mask={`url(#${lakeMaskId})`}>
+              {sharedBorders
+                .filter((border) => border.kind === 'none')
+                .map((border) => (
+                  <line
+                    key={border.key}
+                    x1={border.from[0]}
+                    y1={border.from[1]}
+                    x2={border.to[0]}
+                    y2={border.to[1]}
+                    stroke={MAP_INK}
+                    strokeOpacity="0.75"
+                    strokeWidth={PASSABLE_BORDER_WIDTH}
+                    strokeDasharray={passableBorderDots}
+                    strokeLinecap="round"
                     vectorEffect="non-scaling-stroke"
                   />
                 ))}
-                {supplyBoundary.map((edge) => (
-                  <g key={edge.key} data-supply-footprint-edge>
-                    <line
-                      x1={edge.from[0]}
-                      y1={edge.from[1]}
-                      x2={edge.to[0]}
-                      y2={edge.to[1]}
-                      stroke={MAP_PAPER_FILL}
-                      strokeWidth={SUPPLY_OUTLINE_HALO_WIDTH}
-                      strokeOpacity="0.8"
-                      strokeLinecap="round"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                    <line
-                      x1={edge.from[0]}
-                      y1={edge.from[1]}
-                      x2={edge.to[0]}
-                      y2={edge.to[1]}
-                      stroke={supplyColor}
-                      strokeWidth={SUPPLY_OUTLINE_WIDTH}
-                      strokeLinecap="round"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  </g>
-                ))}
-              </g>
-            )}
-
-            <g aria-label={t('map.outerBorders')} pointerEvents="none">
-              {outerBorders.map((border) => (
-                <line
-                  key={border.key}
-                  x1={border.from[0]}
-                  y1={border.from[1]}
-                  x2={border.to[0]}
-                  y2={border.to[1]}
-                  stroke={MAP_INK}
-                  strokeWidth={OUTER_BORDER_WIDTH}
-                  strokeLinecap="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-              ))}
             </g>
+            <ImpassableBorderChain icons={impassableBorderIcons} />
+          </g>
 
-            <g aria-label={t('map.borders')} pointerEvents="none">
-              {/* Water covers the dotted borders it crosses. */}
-              <g mask={`url(#${lakeMaskId})`}>
-                {sharedBorders
-                  .filter((border) => border.kind === 'none')
-                  .map((border) => (
-                    <line
-                      key={border.key}
-                      x1={border.from[0]}
-                      y1={border.from[1]}
-                      x2={border.to[0]}
-                      y2={border.to[1]}
-                      stroke={MAP_INK}
-                      strokeOpacity="0.75"
-                      strokeWidth={PASSABLE_BORDER_WIDTH}
-                      strokeDasharray={passableBorderDots}
-                      strokeLinecap="round"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  ))}
-              </g>
-              <ImpassableBorderChain icons={impassableBorderIcons} />
-            </g>
-
-            <g aria-label={t('map.selection')} pointerEvents="none">
-              {map.territories.map((territory) => {
-                if (
-                  highlighted.territories.includes(territory.id) &&
-                  territory.id !== selectedId
-                ) {
-                  return (
-                    <path
-                      key={territory.id}
-                      data-highlighted-territory={territory.id}
-                      d={pointsToPath(territory.points)}
-                      fill={SELECTION_HALO}
-                      fillOpacity="0.18"
-                      stroke={SELECTION_STROKE}
-                      strokeWidth={SELECTION_STROKE_WIDTH}
-                      strokeDasharray="4 3"
-                      strokeLinejoin="round"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  )
-                }
-                if (territory.id !== selectedId) {
-                  return null
-                }
-
-                const outline = pointsToPath(territory.points)
+          <g aria-label={t('map.selection')} pointerEvents="none">
+            {map.territories.map((territory) => {
+              if (
+                highlighted.territories.includes(territory.id) &&
+                territory.id !== selectedId
+              ) {
                 return (
-                  <g key={territory.id} data-selected-territory={territory.id}>
-                    <path
-                      d={outline}
-                      fill="none"
-                      stroke={SELECTION_HALO}
-                      strokeOpacity="0.3"
-                      strokeWidth={SELECTION_HALO_WIDTH * 2 * annotationScale}
-                      strokeLinejoin="round"
-                      clipPath={`url(#territory-clip-${territory.id})`}
-                    />
-                    <path
-                      d={outline}
-                      fill="none"
-                      stroke={SELECTION_STROKE}
-                      strokeWidth={SELECTION_STROKE_WIDTH}
-                      strokeLinejoin="round"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  </g>
+                  <path
+                    key={territory.id}
+                    data-highlighted-territory={territory.id}
+                    d={pointsToPath(territory.points)}
+                    fill={SELECTION_HALO}
+                    fillOpacity="0.18"
+                    stroke={SELECTION_STROKE}
+                    strokeWidth={SELECTION_STROKE_WIDTH}
+                    strokeDasharray="4 3"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
                 )
-              })}
+              }
+              if (territory.id !== selectedId) {
+                return null
+              }
+
+              const outline = pointsToPath(territory.points)
+              return (
+                <g key={territory.id} data-selected-territory={territory.id}>
+                  <path
+                    d={outline}
+                    fill="none"
+                    stroke={SELECTION_HALO}
+                    strokeOpacity="0.3"
+                    strokeWidth={SELECTION_HALO_WIDTH * 2 * annotationScale}
+                    strokeLinejoin="round"
+                    clipPath={`url(#territory-clip-${territory.id})`}
+                  />
+                  <path
+                    d={outline}
+                    fill="none"
+                    stroke={SELECTION_STROKE}
+                    strokeWidth={SELECTION_STROKE_WIDTH}
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
+              )
+            })}
+            <EventArrows
+              arrows={highlighted.arrows}
+              territories={map.territories}
+              scale={annotationScale}
+            />
+          </g>
+
+          {eventMarks && (
+            <g aria-label={t('map.reportEvent')} pointerEvents="none" data-event-marks>
+              {map.territories
+                .filter((territory) => eventMarks.territories.includes(territory.id))
+                .map((territory) => (
+                  <path
+                    key={territory.id}
+                    data-event-territory={territory.id}
+                    d={pointsToPath(territory.points)}
+                    fill={SELECTION_HALO}
+                    fillOpacity="0.25"
+                    stroke={SELECTION_STROKE}
+                    strokeWidth={SELECTION_STROKE_WIDTH * 1.4}
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
               <EventArrows
-                arrows={highlighted.arrows}
+                arrows={eventMarks.arrows}
                 territories={map.territories}
                 scale={annotationScale}
               />
             </g>
+          )}
 
-            {eventMarks && (
-              <g aria-label={t('map.reportEvent')} pointerEvents="none" data-event-marks>
-                {map.territories
-                  .filter((territory) => eventMarks.territories.includes(territory.id))
-                  .map((territory) => (
-                    <path
-                      key={territory.id}
-                      data-event-territory={territory.id}
-                      d={pointsToPath(territory.points)}
-                      fill={SELECTION_HALO}
-                      fillOpacity="0.25"
-                      stroke={SELECTION_STROKE}
-                      strokeWidth={SELECTION_STROKE_WIDTH * 1.4}
-                      strokeLinejoin="round"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  ))}
-                <EventArrows
-                  arrows={eventMarks.arrows}
-                  territories={map.territories}
-                  scale={annotationScale}
-                />
-              </g>
-            )}
-
-            {supplyGrid && showSupplyLines && !inWinter && (
-              <SupplyLinesLayer
-                part="secondary"
-                centers={supplyPoints}
-                armyPoints={supplyArmyPoints}
-                lines={supplyGrid.lines}
-                playerColors={playerColors}
-                annotationScale={annotationScale}
-              />
-            )}
-            {supplyGrid && showSupplyGrid && (
-              <SupplyGridLayer
-                centers={supplyPoints}
-                grid={supplyGrid}
-                playerColors={playerColors}
-                annotationScale={annotationScale}
-              />
-            )}
-            {supplyGrid && showSupplyLines && !inWinter && (
-              <SupplyLinesLayer
-                part="main"
-                centers={supplyPoints}
-                armyPoints={supplyArmyPoints}
-                lines={supplyGrid.lines}
-                playerColors={playerColors}
-                annotationScale={annotationScale}
-              />
-            )}
-
-            <CalamityIconLayer icons={calamityIcons} />
-            <CardIconLayer icons={cardIcons} />
-            <OwnershipLayer
-              territories={map.territories}
-              state={state}
-              annotationScale={annotationScale}
-              fiefs={state.fiefs ?? []}
-              labelLayouts={labelLayouts}
-            />
-            {showIntentions && (
-              <SupportTotalsLayer
-                intentions={anchoredIntentions}
-                armyPacks={armyPacks}
-                playerColors={playerColors}
-                annotationScale={annotationScale}
-              />
-            )}
-            <LiveLayer
-              territories={map.territories}
-              state={state}
+          {supplyGrid && showSupplyLines && !inWinter && (
+            <SupplyLinesLayer
+              part="secondary"
+              centers={supplyPoints}
+              armyPoints={supplyArmyPoints}
+              lines={supplyGrid.lines}
               playerColors={playerColors}
-              armsByOwner={armsByOwner}
-              nobleAttributes={nobleAttributes}
               annotationScale={annotationScale}
-              selectedNoble={selectedNoble}
-              compactArmies={!showOrdinaryNames}
-              labelLayouts={labelLayouts}
-              troopMarks={troopMarks}
             />
-            {supplyGrid && showSupplyLines && !inWinter && (
-              <SupplyLinesLayer
-                part="pastilles"
-                centers={supplyPoints}
-                armyPoints={supplyArmyPoints}
-                lines={supplyGrid.lines}
-                playerColors={playerColors}
-                annotationScale={annotationScale}
-              />
-            )}
+          )}
+          {supplyGrid && showSupplyGrid && (
+            <SupplyGridLayer
+              centers={supplyPoints}
+              grid={supplyGrid}
+              playerColors={playerColors}
+              annotationScale={annotationScale}
+            />
+          )}
+          {supplyGrid && showSupplyLines && !inWinter && (
+            <SupplyLinesLayer
+              part="main"
+              centers={supplyPoints}
+              armyPoints={supplyArmyPoints}
+              lines={supplyGrid.lines}
+              playerColors={playerColors}
+              annotationScale={annotationScale}
+            />
+          )}
 
-            <TerritoryLabels
+          <CalamityIconLayer icons={calamityIcons} />
+          <CardIconLayer icons={cardIcons} />
+          <OwnershipLayer
+            territories={map.territories}
+            state={state}
+            annotationScale={annotationScale}
+            fiefs={state.fiefs ?? []}
+            labelLayouts={labelLayouts}
+          />
+          {showIntentions && (
+            <SupportTotalsLayer
+              intentions={anchoredIntentions}
+              armyPacks={armyPacks}
+              playerColors={playerColors}
+              annotationScale={annotationScale}
+            />
+          )}
+          <LiveLayer
+            territories={map.territories}
+            state={state}
+            playerColors={playerColors}
+            armsByOwner={armsByOwner}
+            nobleAttributes={nobleAttributes}
+            annotationScale={annotationScale}
+            selectedNoble={selectedNoble}
+            compactArmies={!showOrdinaryNames}
+            labelLayouts={labelLayouts}
+            troopMarks={troopMarks}
+          />
+          {supplyGrid && showSupplyLines && !inWinter && (
+            <SupplyLinesLayer
+              part="pastilles"
+              centers={supplyPoints}
+              armyPoints={supplyArmyPoints}
+              lines={supplyGrid.lines}
+              playerColors={playerColors}
+              annotationScale={annotationScale}
+            />
+          )}
+
+          <TerritoryLabels
+            territories={map.territories}
+            labelLayouts={labelLayouts}
+            regionsActive={regionsActive}
+            regionBySeed={regionBySeed}
+            regionStyleByID={regionStyleByID}
+            annotationScale={annotationScale}
+          />
+
+          {regionsActive && (
+            <RegionBadges
+              regions={map.regions ?? []}
+              interiorRegionIDs={interiorRegionIDs}
               territories={map.territories}
-              labelLayouts={labelLayouts}
-              regionsActive={regionsActive}
-              regionBySeed={regionBySeed}
-              regionStyleByID={regionStyleByID}
               annotationScale={annotationScale}
             />
+          )}
 
-            {regionsActive && (
-              <RegionBadges
-                regions={map.regions ?? []}
-                interiorRegionIDs={interiorRegionIDs}
+          {showRegions && (state.activeRegionEffects?.length ?? 0) > 0 && (
+            <RegionEffectMarkers
+              effects={state.activeRegionEffects}
+              regions={map.regions}
+              territories={map.territories}
+              annotationScale={annotationScale}
+            />
+          )}
+
+          {/* Intentions draw on top in every season (layer order, charter). */}
+          {showIntentions && (
+            <IntentionsOverlay
+              intentions={anchoredIntentions}
+              annotationScale={annotationScale}
+              intentionsColor={intentionsColor}
+              borderLinks={borderLinkList}
+            />
+          )}
+
+          {neighborOrders && selectedOrigin && !inWinter && (
+            <NeighborOrdersLayer
+              origin={selectedOrigin}
+              centers={centers}
+              orders={neighborOrders}
+              lakePoints={neighborLakePoints}
+              annotationScale={annotationScale}
+            />
+          )}
+
+          {showWinterOrders &&
+            state.season === 'winter' &&
+            winterIntentions.length > 0 && (
+              <WinterOrdersOverlay
                 territories={map.territories}
+                winterIntentions={winterIntentions}
                 annotationScale={annotationScale}
+                stocks={stocks}
+                lightedLines={highlighted.winterLines}
               />
             )}
+        </g>
+      </svg>
 
-            {showRegions && (state.activeRegionEffects?.length ?? 0) > 0 && (
-              <RegionEffectMarkers
-                effects={state.activeRegionEffects}
-                regions={map.regions}
-                territories={map.territories}
-                annotationScale={annotationScale}
-              />
-            )}
+      <MapControls onZoom={onControlsZoom} />
 
-            {/* Intentions draw on top in every season (layer order, charter). */}
-            {showIntentions && (
-              <IntentionsOverlay
-                intentions={anchoredIntentions}
-                annotationScale={annotationScale}
-                intentionsColor={intentionsColor}
-                borderLinks={borderLinkList}
-              />
-            )}
+      {selectionOverlay && selectedAnchor && selectionOverlay(selectedAnchor, svgSize)}
 
-            {neighborOrders && selectedOrigin && !inWinter && (
-              <NeighborOrdersLayer
-                origin={selectedOrigin}
-                centers={centers}
-                orders={neighborOrders}
-                lakePoints={neighborLakePoints}
-                annotationScale={annotationScale}
-              />
-            )}
-
-            {showWinterOrders &&
-              state.season === 'winter' &&
-              winterIntentions.length > 0 && (
-                <WinterOrdersOverlay
-                  territories={map.territories}
-                  winterIntentions={winterIntentions}
-                  annotationScale={annotationScale}
-                  stocks={stocks}
-                  lightedLines={highlighted.winterLines}
-                />
-              )}
-          </g>
-        </svg>
-
-        <MapControls onZoom={onControlsZoom} />
-
-        {selectionOverlay && selectedAnchor && selectionOverlay(selectedAnchor, svgSize)}
-
-        <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-col gap-2">
-          <div className="flex gap-1.5">
-            {LEGEND_SECTIONS.filter(
-              (section) =>
-                (section !== 'display' || hasDisplayToggles) &&
-                (section !== 'supply' || hasSupplyLayers),
-            ).map((section) => {
-              const open = openLegends.includes(section)
-              const label = `${t(open ? 'legend.hide' : 'legend.show')}: ${t(
-                `legend.section.${section}`,
-              )}`
-              return (
-                <button
-                  key={section}
-                  type="button"
-                  data-legend-toggle={section}
-                  aria-expanded={open}
-                  aria-label={label}
-                  title={t(`legend.tip.${section}`)}
-                  className={`pointer-events-auto flex size-9 items-center justify-center rounded-lg border border-line shadow-md transition hover:bg-paper-100 hover:text-ink-900 focus-visible:ring-2 focus-visible:ring-brass-700/40 focus-visible:outline-none ${
-                    open ? 'bg-paper-100 text-ink-900' : 'bg-paper-50 text-ink-700'
-                  }`}
-                  onClick={() =>
-                    setOpenLegends((current) =>
-                      current.includes(section)
-                        ? current.filter((entry) => entry !== section)
-                        : [...current, section],
-                    )
-                  }
+      <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-col gap-2">
+        <div className="flex gap-1.5">
+          {LEGEND_SECTIONS.filter(
+            (section) =>
+              (section !== 'display' || hasDisplayToggles) &&
+              (section !== 'supply' || hasSupplyLayers),
+          ).map((section) => {
+            const open = openLegends.includes(section)
+            const label = `${t(open ? 'legend.hide' : 'legend.show')}: ${t(
+              `legend.section.${section}`,
+            )}`
+            return (
+              <button
+                key={section}
+                type="button"
+                data-legend-toggle={section}
+                aria-expanded={open}
+                aria-label={label}
+                title={t(`legend.tip.${section}`)}
+                className={`pointer-events-auto flex size-9 items-center justify-center rounded-lg border border-line shadow-md transition hover:bg-paper-100 hover:text-ink-900 focus-visible:ring-2 focus-visible:ring-brass-700/40 focus-visible:outline-none ${
+                  open ? 'bg-paper-100 text-ink-900' : 'bg-paper-50 text-ink-700'
+                }`}
+                onClick={() =>
+                  setOpenLegends((current) =>
+                    current.includes(section)
+                      ? current.filter((entry) => entry !== section)
+                      : [...current, section],
+                  )
+                }
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    className="size-4"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    {LEGEND_TOGGLE_ICONS[section]}
-                  </svg>
-                </button>
-              )
-            })}
-          </div>
-          {openLegends.map((section) => (
-            <div
-              key={section}
-              className="pointer-events-auto max-h-[calc(100vh-10rem)] w-64 max-w-[calc(100vw-1.5rem)] overflow-y-auto"
-            >
-              <MapLegend section={section} toggles={offeredToggles} />
-            </div>
-          ))}
+                  {LEGEND_TOGGLE_ICONS[section]}
+                </svg>
+              </button>
+            )
+          })}
         </div>
+        {openLegends.map((section) => (
+          <div
+            key={section}
+            className="pointer-events-auto max-h-[calc(100vh-10rem)] w-64 max-w-[calc(100vw-1.5rem)] overflow-y-auto"
+          >
+            <MapLegend section={section} toggles={offeredToggles} />
+          </div>
+        ))}
       </div>
-    </TooltipProvider>
+    </div>
   )
 }

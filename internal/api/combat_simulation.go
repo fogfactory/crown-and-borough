@@ -56,6 +56,10 @@ type combatSimulationRequest struct {
 	// designates, and supplies the combat cards the lines play.
 	Special    string                  `json:"special"`
 	Hypotheses []armyHypothesisRequest `json:"hypotheses"`
+	// IgnoreCalamities runs the season without the calamities announced for it
+	// (bad weather, famine, plague): the viewer suspects the season is calm, or
+	// wants to read the combat alone.
+	IgnoreCalamities bool `json:"ignoreCalamities,omitempty"`
 	// Preview stops after the orders were parsed and validated: the answer
 	// holds errors, warnings and chains, with a null report, and as state the
 	// one the orders run on with the hypotheses applied, never resolved. The
@@ -171,6 +175,9 @@ func simulateCombatView(canonical *models.GameState, balance assetgen.Balance, v
 	if err != nil {
 		return 0, CombatSimulationView{}, err
 	}
+	if request.IgnoreCalamities {
+		dropSeasonCalamities(redacted)
+	}
 	// The special orders belong to the houses their lines designate; the
 	// chains follow the army they start from.
 	input := engine.CombatSimulationInput{Preview: request.Preview, Special: request.Special}
@@ -223,6 +230,23 @@ func simulateCombatView(canonical *models.GameState, balance assetgen.Balance, v
 		view.Chains = append(view.Chains, SimulatedChainView{Player: chain.Player, ChainPreviewView: chainPreviewView(chain.ChainPreview)})
 	}
 	return http.StatusOK, localizedSimulationView(view, language), nil
+}
+
+// dropSeasonCalamities removes the calamities announced for the current season
+// from state, a copy made for the simulation.
+func dropSeasonCalamities(state *models.GameState) {
+	augury, exists := state.Auguries[state.Year()]
+	if !exists {
+		return
+	}
+	kept := make([]models.Calamity, 0, len(augury.Calamities))
+	for _, calamity := range augury.Calamities {
+		if calamity.Season != state.Season {
+			kept = append(kept, calamity)
+		}
+	}
+	augury.Calamities = kept
+	state.Auguries[state.Year()] = augury
 }
 
 // withoutCalamities empties from the resolved state of a simulation what tells

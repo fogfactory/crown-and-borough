@@ -129,7 +129,13 @@ type PlayerView struct {
 	Arms  *models.Arms    `json:"arms,omitempty"`
 	// EmbassyTokens is the house's embassy tokens, which a card gift spends:
 	// public, like the identifier ID the gift order names (G KIND ID).
-	EmbassyTokens       int                 `json:"embassyTokens"`
+	EmbassyTokens int `json:"embassyTokens"`
+	// NobleCount, NobleLimit and NobleLimitMax are the house's nobles, its
+	// current cap (raised by its bastards) and the highest cap the balance
+	// allows: public, like the nobles themselves.
+	NobleCount          int                 `json:"nobleCount"`
+	NobleLimit          int                 `json:"nobleLimit"`
+	NobleLimitMax       int                 `json:"nobleLimitMax"`
 	CapitalTerritory    *models.TerritoryID `json:"capitalTerritory,omitempty"`
 	ProjectedIncome     int                 `json:"projectedIncome"`
 	ProjectedMillIncome int                 `json:"projectedMillIncome"`
@@ -694,7 +700,7 @@ func projectStateWithForecast(state *models.GameState, viewer *models.PlayerID, 
 		view.Territories = append(view.Territories, territoryView)
 	}
 	for _, player := range state.Players {
-		playerView := PlayerView{ID: player.ID, Name: player.Name, Color: player.Color, Arms: player.Arms, EmbassyTokens: engine.EmbassyTokensOf(state, balance, player.ID), ProjectedIncome: projectedIncomeByPlayer[player.ID], ProjectedMillIncome: millIncomeByPlayer[player.ID], ProjectedRoyalRent: royalRentByPlayer[player.ID]}
+		playerView := PlayerView{ID: player.ID, Name: player.Name, Color: player.Color, Arms: player.Arms, EmbassyTokens: engine.EmbassyTokensOf(state, balance, player.ID), NobleCount: engine.NobleCountOf(state, player.ID), NobleLimit: engine.NobleLimitOf(state, balance, player.ID), NobleLimitMax: balance.NobleLimitMax, ProjectedIncome: projectedIncomeByPlayer[player.ID], ProjectedMillIncome: millIncomeByPlayer[player.ID], ProjectedRoyalRent: royalRentByPlayer[player.ID]}
 		if famineRisk, ok := famineRiskByPlayer[player.ID]; ok {
 			playerView.ProjectedConsumption = famineRisk.NetConsumption
 			for _, consumer := range famineRisk.Consumers {

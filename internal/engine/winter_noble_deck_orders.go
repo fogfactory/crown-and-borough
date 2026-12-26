@@ -40,7 +40,7 @@ func (order drawNobleOrder) Apply(ctx *ExecutionContext) {
 	// hand is private.
 	resolution.events = append(resolution.events, Event{
 		Type:    EventTypeNobleDraw,
-		Phase:   winterPhase,
+		Phase:   phaseForSeason(resolution.state.Season),
 		OwnerID: playerID,
 		OrderID: order.order.ID,
 	})
@@ -110,7 +110,7 @@ func (order dignityOrder) Apply(ctx *ExecutionContext) {
 	}
 	resolution.events = append(resolution.events, Event{
 		Type:      EventTypeDignity,
-		Phase:     winterPhase,
+		Phase:     phaseForSeason(resolution.state.Season),
 		OwnerID:   playerID,
 		OrderID:   winterOrder.ID,
 		NobleID:   noble.ID,
@@ -144,7 +144,7 @@ func (order discardNobleCardOrder) Apply(ctx *ExecutionContext) {
 	// Like noble_draw, the event does not name the card.
 	resolution.events = append(resolution.events, Event{
 		Type:    EventTypeNobleDiscard,
-		Phase:   winterPhase,
+		Phase:   phaseForSeason(resolution.state.Season),
 		OwnerID: playerID,
 		OrderID: order.order.ID,
 	})

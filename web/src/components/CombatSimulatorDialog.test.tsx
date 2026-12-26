@@ -156,6 +156,16 @@ describe('CombatSimulatorDialog', () => {
     expect(screen.queryByText('Line 2: not adjacent')).not.toBeInTheDocument()
   })
 
+  it('asks to ignore the calamities of the turn when the box is ticked', async () => {
+    const request = renderDialog()
+    fireEvent.click(screen.getByRole('tab', { name: 'Hypotheses' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ignore the calamities of the turn' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate' }))
+
+    await waitFor(() => expect(request).toHaveBeenCalled())
+    expect(request.mock.calls[0][0]).toMatchObject({ ignoreCalamities: true })
+  })
+
   it('keeps drawing the attacks and supports of every house over the resolved map', async () => {
     const twoHouses = {
       ...state,

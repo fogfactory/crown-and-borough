@@ -311,12 +311,22 @@ func (ctx *resolutionContext) rejectDeckOrder(playerID models.PlayerID, order mo
 	ctx.rejectDeckOrderReason(playerID, order, "no_card_for_kind")
 }
 
+// rejectDeckOrderReason reports a card or appeasement order that did not run,
+// in the season it was played (the card orders resolve first, whatever the
+// season). The event names the order so that the report can write its line.
 func (ctx *resolutionContext) rejectDeckOrderReason(playerID models.PlayerID, order models.DeckOrder, reason string) {
-	ctx.events = append(ctx.events, Event{
-		Type:    EventTypeRejected,
-		Phase:   winterPhase,
-		OwnerID: playerID,
-		OrderID: order.ID,
-		Reason:  reason,
-	})
+	event := Event{
+		Type:        EventTypeRejected,
+		Phase:       phaseForSeason(ctx.state.Season),
+		OwnerID:     playerID,
+		OrderID:     order.ID,
+		Reason:      reason,
+		CardKind:    order.Kind,
+		DeckType:    order.Type,
+		TerritoryID: order.TargetTerritoryID,
+	}
+	if noble := ctx.noblesByID[order.TargetNobleID]; noble != nil {
+		event.NobleCode = models.NobleCode(noble.Code)
+	}
+	ctx.events = append(ctx.events, event)
 }
