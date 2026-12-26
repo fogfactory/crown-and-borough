@@ -543,10 +543,10 @@ to come nor a last-minute transfer or maneuver. It is never shown in winter.
     whoever owns it; the owner cannot reach it.
   - **Village**: level from 0 (ruin) to {{village_max_level}}, it produces
     {{village_production}} R per level.
-  - **Mill** of level `N`: it produces `N` R, poured into the nearest village,
-    otherwise the nearest castle (ruins excluded, within {{supply_range}}
-    territories, of the same allegiance: the same player, or neutral for a
-    neutral mill), otherwise kept in place. The tithe diverts it.
+  - **Mill** of level `N`: it produces `N` R, poured into the nearest village
+    or castle (a village at equal distance; ruins excluded, within
+    {{supply_range}} territories, of the same allegiance: the same player, or
+    neutral for a neutral mill), otherwise kept in place. The tithe diverts it.
 
 <a id="rules-famine"></a>
 
@@ -1812,8 +1812,8 @@ repeated destination adds up its troops (`YYY/2 YYY` = `YYY/3`). Examples:
   and leaves the rest to the next ones.
 - Without a capital, each territory pays its occupation income to the nearest castle,
   otherwise to the nearest village.
-- A neutral mill feeds the nearest neutral village, otherwise the nearest
-  neutral castle, otherwise produces on its own territory. The army that takes
+- A neutral mill feeds the nearest neutral village or castle (the
+  village at equal distance), otherwise produces on its own territory. The army that takes
   a mill or a village finds that stock.
 - A mill's "nearest" distance counts steps along passable paths, up to {{supply_range}} territories; an enemy army blocks
   the way, except on the destination itself. A village always comes before a castle; between two of the

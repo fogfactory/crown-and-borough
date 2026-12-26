@@ -23,6 +23,8 @@ export interface OrderFieldOption {
   territory?: boolean
   /** Written after the territory name: « Ravinval (RVN) · starving army ». */
   note?: string
+  /** Listed but not selectable (greyed out). */
+  disabled?: boolean
 }
 
 /** One input of an order dialog: a choice among options, or a short free code. */
@@ -443,7 +445,7 @@ function OrderDialogBody({
                 className={`block w-full rounded border border-line-strong bg-paper-50 px-2 py-1 font-normal ${ring(field)}`}
               >
                 {options.map((option) => (
-                  <option key={option.value} value={option.value}>
+                  <option key={option.value} value={option.value} disabled={option.disabled}>
                     {optionLabel(option)}
                   </option>
                 ))}

@@ -207,7 +207,7 @@ ne peuvent pas entrer en conflit sur le même territoire le même tour.
 | Territoire occupé (revenu d'occupation) avec un noble de l'occupant, hors fief de l'occupant | `1` R, plus bonus de village → capitale de l'occupant | — |
 | Capitale du joueur hors fief, non occupée par l'adversaire | `1` R → capitale du joueur, sans noble | — |
 | Village de niveau `L` | `L` R (`village_production` par niveau) → son propre stock | — |
-| Moulin (niveau `N`) | `N` R (`mill_production` par niveau) → stock du village le plus proche à portée, sinon du château le plus proche à portée, de même allégeance ; sinon son propre stock | Dîme (carte Impôts jouée par un évêque ou un cardinal sur l'évêché, par le pape sur tous les évêchés constitués) : `N` R → capitale du joueur qui a joué la dîme, au lieu du village ou château |
+| Moulin (niveau `N`) | `N` R (`mill_production` par niveau) → stock du village ou château le plus proche à portée, de même allégeance ; sinon son propre stock | Dîme (carte Impôts jouée par un évêque ou un cardinal sur l'évêché, par le pape sur tous les évêchés constitués) : `N` R → capitale du joueur qui a joué la dîme, au lieu du village ou château |
 | Rente royale | 1 R par fief constitué, créé (non prélevé), → capitale du joueur du roi ; la reine reçoit la moitié arrondie au supérieur → capitale de son joueur | — ([politique.md](politique.md#rente)) |
 
 ## Production physique
@@ -241,8 +241,8 @@ contrôleur » ci-dessous), même après avoir été abandonné faute d'ancrage
 Un moulin de niveau `N` produit `N` R (`mill_production` par niveau ; `2N` sous le Beau temps, 0 sous le
 mauvais temps). Il verse sa production à **une seule** infrastructure, sans
 exigence d'adjacence, à une distance d'au plus `supply_range` cases (la portée
-de ravitaillement) : le **village le plus proche**, sinon le **château le plus
-proche**, **à condition de même allégeance** :
+de ravitaillement) : le **village ou château le plus proche** (à distance égale,
+le village, puis le trigramme le plus bas), **à condition de même allégeance** :
 
 - un moulin contrôlé par un joueur alimente une infrastructure contrôlée par
   le même joueur ;
