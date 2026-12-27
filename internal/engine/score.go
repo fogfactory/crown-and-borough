@@ -575,8 +575,9 @@ func boolInt(v bool) int {
 }
 
 // minorWinner picks, among the players linked to a major winner by a chain of
-// active marriages of any category, the one whose strongest link into that
-// chain has the highest alliance weight. A tie has no minor winner.
+// active alliances (head or secondary; a marriage with a bastard is no link),
+// the one whose strongest link into that chain has the highest alliance
+// weight. A tie has no minor winner.
 func minorWinner(state *models.GameState, balance assetgen.Balance, major []models.PlayerID) *models.PlayerID {
 	type link struct {
 		a, b   models.PlayerID
@@ -586,7 +587,7 @@ func minorWinner(state *models.GameState, balance assetgen.Balance, major []mode
 	for _, marriage := range state.Marriages {
 		weight, ok := AllianceWeight(state, balance, marriage)
 		houseA, houseB := marriageHouses(state, marriage)
-		if ok && houseA != houseB {
+		if ok && houseA != houseB && isAlliance(state, marriage) {
 			links = append(links, link{houseA, houseB, weight})
 		}
 	}

@@ -42,10 +42,11 @@ func nobleAllianceWeight(state *models.GameState, balance assetgen.AllianceBalan
 	return weight, true
 }
 
-// canBeHead reports whether the marriage can be the head of its houses: it is
-// active and neither spouse carries a dignity that bars it from being a head
-// (the bastard). Such a marriage is still an influence marriage.
-func canBeHead(state *models.GameState, marriage models.Marriage) bool {
+// isAlliance reports whether the marriage is an alliance, one that can be the
+// head of its houses and links them toward a minor victory: it is active and
+// neither spouse carries a dignity that makes it no alliance (the bastard).
+// Such a marriage is still an influence marriage for the score.
+func isAlliance(state *models.GameState, marriage models.Marriage) bool {
 	if !marriage.Active(state) {
 		return false
 	}
@@ -85,7 +86,7 @@ func AllianceWeight(state *models.GameState, balance assetgen.Balance, marriage 
 
 	houseA, houseB := marriageHouses(state, marriage)
 	for _, other := range state.Marriages {
-		if (other.NobleA == marriage.NobleA && other.NobleB == marriage.NobleB) || !canBeHead(state, other) {
+		if (other.NobleA == marriage.NobleA && other.NobleB == marriage.NobleB) || !isAlliance(state, other) {
 			continue
 		}
 		otherA, otherB := marriageHouses(state, other)
@@ -114,7 +115,7 @@ func MarriageCategory(state *models.GameState, balance assetgen.Balance, marriag
 		return "", false
 	}
 	houseA, houseB := marriageHouses(state, marriage)
-	if houseA != houseB && canBeHead(state, marriage) {
+	if houseA != houseB && isAlliance(state, marriage) {
 		heads := activeHeads(state, balance)
 		if sameMarriage(heads[houseA], marriage) && sameMarriage(heads[houseB], marriage) {
 			return AllianceHead, true
@@ -144,7 +145,7 @@ func activeHeads(state *models.GameState, balance assetgen.Balance) map[models.P
 		if houseA == houseB {
 			continue
 		}
-		if !canBeHead(state, marriage) {
+		if !isAlliance(state, marriage) {
 			continue
 		}
 		weight, _ := AllianceWeight(state, balance, marriage)
@@ -201,7 +202,7 @@ func HeadAlliances(state *models.GameState, balance assetgen.Balance) []HeadAlli
 		}
 		count := 0
 		for _, marriage := range state.Marriages {
-			if !canBeHead(state, marriage) {
+			if !isAlliance(state, marriage) {
 				continue
 			}
 			houseA, houseB := marriageHouses(state, marriage)

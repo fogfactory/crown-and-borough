@@ -502,7 +502,8 @@ titre de roi est différée à l'issue de calibrage.
   à égalité, sans hiérarchie entre eux.
 - **Victoire mineure** : parmi tous les joueurs reliés au vainqueur majeur
   par une chaîne de mariages d'alliance (tête ou secondaire, y compris
-  transitive à travers plusieurs maisons), seul celui dont le lien a le
+  transitive à travers plusieurs maisons ; un mariage avec un bâtard n'est pas
+  un maillon de la chaîne), seul celui dont le lien a le
   poids d'alliance le plus élevé obtient une victoire mineure. Les autres
   membres de la chaîne n'obtiennent rien de cette victoire.
 - **Échec** : tout joueur restant, éliminé ou non, qui n'obtient ni victoire

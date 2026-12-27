@@ -1353,7 +1353,7 @@ atteint le seuil solo : seul le score combiné contre le seuil d'alliance est
   seuil n'est atteint à la durée choisie, le score le plus élevé l'emporte,
   avec les mêmes règles de tête active.
 - **Victoire mineure** : parmi les joueurs reliés au vainqueur majeur par une
-  chaîne de mariages d'alliance, un seul obtient une victoire mineure : celui
+  chaîne de mariages d'alliance (hors mariage avec un bâtard), un seul obtient une victoire mineure : celui
   dont le lien a le poids d'alliance le plus élevé. Une égalité sur ce poids
   n'en désigne aucun.
 - **Échec** : tout autre joueur, éliminé ou non.
