@@ -45,6 +45,8 @@ type VictoryReadingView struct {
 	Victory engine.PlayerVictory  `json:"victory"`
 	Status  string                `json:"status"`
 	Missing int                   `json:"missing"`
+	// AtWinter marks a victory status that only comes at the next winter.
+	AtWinter bool `json:"atWinter,omitempty"`
 }
 
 // SimulationWarningView flags an action that went through although the game
@@ -68,7 +70,7 @@ type VictorySimulationView struct {
 func readingViews(readings map[models.PlayerID]engine.VictoryReading) map[models.PlayerID]VictoryReadingView {
 	views := make(map[models.PlayerID]VictoryReadingView, len(readings))
 	for id, reading := range readings {
-		views[id] = VictoryReadingView{Score: reading.Score, Victory: reading.Victory, Status: reading.Status, Missing: reading.Missing}
+		views[id] = VictoryReadingView{Score: reading.Score, Victory: reading.Victory, Status: reading.Status, Missing: reading.Missing, AtWinter: reading.AtWinter}
 	}
 	return views
 }

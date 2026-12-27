@@ -122,6 +122,9 @@ type VictoryReading struct {
 	Victory PlayerVictory
 	Status  string
 	Missing int
+	// AtWinter is set when the victory in Status only comes at the next winter,
+	// the state not being in winter: victory is settled at winter only.
+	AtWinter bool
 }
 
 // Simulation warning codes: an action went through although the game would not
@@ -654,9 +657,18 @@ func readVictories(state *models.GameState, balance assetgen.Balance) map[models
 	scores := ComputeScores(state, balance)
 	goals := ComputeVictoryStatus(state, balance).Players
 	var outcome VictoryOutcome
-	reached := thresholdReached(state, balance)
+	// Victory is settled in winter: out of winter, read the state as if the
+	// winter came and flag the verdict.
+	atWinter := state.Season != models.SeasonWinter
+	winterState := state
+	if atWinter {
+		copied := *state
+		copied.Season = models.SeasonWinter
+		winterState = &copied
+	}
+	reached := thresholdReached(winterState, balance)
 	if reached {
-		outcome = ResolveVictory(state, balance)
+		outcome = ResolveVictory(winterState, balance)
 	}
 	readings := make(map[models.PlayerID]VictoryReading, len(state.Players))
 	for _, player := range state.Players {
@@ -675,6 +687,7 @@ func readVictories(state *models.GameState, balance assetgen.Balance) map[models
 		default:
 			reading.Status = VictoryProjectionFailure
 		}
+		reading.AtWinter = atWinter && reading.Status != VictoryProjectionOngoing
 		readings[player.ID] = reading
 	}
 	return readings

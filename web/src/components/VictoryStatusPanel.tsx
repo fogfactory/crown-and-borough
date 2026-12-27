@@ -32,9 +32,11 @@ export interface PanelSimulation {
 function StatusBadge({
   status,
   testId,
+  atWinter = false,
 }: {
   status: VictoryProjectionStatus
   testId: string
+  atWinter?: boolean
 }) {
   const { t } = useLanguage()
   return (
@@ -43,6 +45,7 @@ function StatusBadge({
       className={`rounded border px-1.5 py-0.5 text-2xs font-bold uppercase tracking-[0.1em] ${STATUS_STYLES[status]}`}
     >
       {t(STATUS_KEYS[status])}
+      {atWinter && ` · ${t('sim.status.atWinter')}`}
     </span>
   )
 }
@@ -117,11 +120,12 @@ export function VictoryStatusPanel({
               </span>
               {after ? (
                 <>
-                  {before && before.status !== after.status && (
+                  {before && (before.status !== after.status || before.atWinter !== after.atWinter) && (
                     <>
                       <StatusBadge
                         status={before.status}
                         testId={`panel-status-before-${player.id}`}
+                        atWinter={before.atWinter}
                       />
                       <span aria-hidden="true">→</span>
                     </>
@@ -129,6 +133,7 @@ export function VictoryStatusPanel({
                   <StatusBadge
                     status={after.status}
                     testId={`panel-status-${player.id}`}
+                    atWinter={after.atWinter}
                   />
                 </>
               ) : null}
