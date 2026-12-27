@@ -801,7 +801,7 @@ Marriages are ranked by weight, the oldest first when tied:
   family is less likely to take the head marriage's place. With another house,
   they **earn points**: each house gains as many points as the titles held by
   the other house's spouse (1 per fief they hold, plus 1 if they are king).
-- A bastard's marriage is not an alliance.
+- A bastard's marriage earns points like any influence marriage, but never becomes a head marriage.
 
 > **Example.** The blue house and the red house are joined by two marriages:
 > Comte Baudouin (3rd of his house) with Comtesse Alix (5th), and Baron

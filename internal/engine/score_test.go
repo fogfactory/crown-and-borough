@@ -331,6 +331,30 @@ func TestComputeScoresInfluenceMarriageGivesSpouseTitles(t *testing.T) {
 	}
 }
 
+func TestComputeScoresBastardMarriageGivesSpouseTitles(t *testing.T) {
+	balance := allianceBalance()
+	state := marriageScoreState()
+	for i := range state.Nobles {
+		if state.Nobles[i].ID == "N1" {
+			state.Nobles[i].Dignities = []models.Dignity{models.DignityBastard}
+		}
+	}
+	state.Marriages = []models.Marriage{{NobleA: "N1", NobleB: "N3", Turn: 1}}
+	if c, ok := MarriageCategory(state, balance, state.Marriages[0]); !ok || c != AllianceSecondary {
+		t.Fatalf("category = %q, %v; want secondary", c, ok)
+	}
+	scores := ComputeScores(state, balance)
+	if want := nobleTitleCount(state, "N3"); scores["P1"].Alliance != want {
+		t.Errorf("P1 alliance bonus = %d, want %d (titles of N3)", scores["P1"].Alliance, want)
+	}
+	if want := nobleTitleCount(state, "N1"); scores["P2"].Alliance != want {
+		t.Errorf("P2 alliance bonus = %d, want %d (titles of N1)", scores["P2"].Alliance, want)
+	}
+	if scores["P1"].Ally != 0 || scores["P2"].Ally != 0 {
+		t.Errorf("no head alliance expected, got ally %d/%d", scores["P1"].Ally, scores["P2"].Ally)
+	}
+}
+
 func TestNobleTitleCountCountsEveryFiefAndTheCrown(t *testing.T) {
 	state := marriageScoreState()
 	n5 := models.NobleID("N5")

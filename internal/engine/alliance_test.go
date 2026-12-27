@@ -64,15 +64,23 @@ func TestAllianceWeightDensityBonusIsUncapped(t *testing.T) {
 	}
 }
 
-func TestAllianceWeightIgnoresBastardMarriages(t *testing.T) {
+func TestBastardMarriageIsSecondaryAndNeverHead(t *testing.T) {
 	state := allianceState()
 	state.Nobles[1].Dignities = []models.Dignity{models.DignityBastard}
 	state.Marriages = []models.Marriage{{NobleA: "N1", NobleB: "N3"}, {NobleA: "N2", NobleB: "N4"}}
-	if _, ok := AllianceWeight(state, allianceBalance(), state.Marriages[1]); ok {
-		t.Fatal("bastard marriage must have no weight")
+	if got, ok := MarriageCategory(state, allianceBalance(), state.Marriages[1]); !ok || got != AllianceSecondary {
+		t.Fatalf("bastard marriage category = %q, %v; want secondary", got, ok)
 	}
 	if got, _ := AllianceWeight(state, allianceBalance(), state.Marriages[0]); got != 3 {
 		t.Fatalf("weight = %d, want 3 (no density from a bastard marriage)", got)
+	}
+	// Alone, a bastard marriage is not a head either.
+	state.Marriages = state.Marriages[1:]
+	if got, ok := MarriageCategory(state, allianceBalance(), state.Marriages[0]); !ok || got != AllianceSecondary {
+		t.Fatalf("lone bastard marriage category = %q, %v; want secondary", got, ok)
+	}
+	if _, found := ActiveHeadMarriage(state, allianceBalance(), "P1"); found {
+		t.Fatal("a bastard marriage must not be an active head")
 	}
 }
 

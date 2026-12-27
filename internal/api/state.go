@@ -442,7 +442,7 @@ type FiefView struct {
 // spouses, so a dead spouse is still named by its code.
 //
 // Active is false once a spouse has died. Category and Weight are set only
-// for an active alliance (not for a bastard's marriage): Category is the
+// for an active marriage (a bastard's is always secondary): Category is the
 // marriage's own category (head or secondary) and Weight its alliance
 // weight. ActiveHeadFor lists the houses for which this marriage is the
 // active head (specs/succession.md § Tête active).

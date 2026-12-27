@@ -82,8 +82,8 @@ export interface House {
 }
 
 /**
- * `simple` is a standing marriage that is no alliance (a bastard's): it links
- * the spouses and weighs nothing. `ended` is a marriage that is over.
+ * `simple` is a standing marriage without category: it links the spouses and
+ * weighs nothing. `ended` is a marriage that is over.
  */
 export type EdgeKind = 'ended' | 'simple' | 'head' | 'secondary'
 
