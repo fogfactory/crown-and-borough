@@ -758,3 +758,39 @@ func TestSimulateVictoryPopeInADungeonIsElectedWithAWarning(t *testing.T) {
 		t.Fatalf("warnings = %+v, want %+v", simulation.Warnings, want)
 	}
 }
+
+func TestReadVictoriesOutsideWinterFlagsTheVictoryAtWinter(t *testing.T) {
+	state := allianceState()
+	balance := allianceBalance()
+	balance.Victory.ReferenceFiefSize = 10000
+	balance.Victory.SoloTerritoryPercent = 1
+	balance.Victory.AllianceTerritoryPercent = 1
+
+	state.Season = models.SeasonWinter
+	winter := readVictories(state, balance)
+	state.Season = models.SeasonSummer
+	summer := readVictories(state, balance)
+
+	won := false
+	for id, reading := range winter {
+		if reading.AtWinter {
+			t.Fatalf("%s: a winter reading must not be flagged", id)
+		}
+		if reading.Status != VictoryProjectionOngoing {
+			won = true
+		}
+		got := summer[id]
+		if got.Status != reading.Status {
+			t.Fatalf("%s: summer status = %q, want the winter one %q", id, got.Status, reading.Status)
+		}
+		if want := reading.Status != VictoryProjectionOngoing; got.AtWinter != want {
+			t.Fatalf("%s: AtWinter = %v, want %v", id, got.AtWinter, want)
+		}
+	}
+	if !won {
+		t.Fatal("the fixture reaches no threshold: the test proves nothing")
+	}
+	if state.Season != models.SeasonSummer {
+		t.Fatal("readVictories changed the season of the source state")
+	}
+}
