@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.4](https://github.com/fogfactory/crown-and-borough/compare/v2.4.3...v2.4.4) (2026-12-27)
+
+
+### Bug Fixes
+
+* **engine:** score a bastard's marriage as an influence marriage ([8457f62](https://github.com/fogfactory/crown-and-borough/commit/8457f62741d549a2cd61c3f4c3cb987f74516d7c))
+
 ## [2.4.3](https://github.com/fogfactory/crown-and-borough/compare/v2.4.2...v2.4.3) (2026-12-26)
 
 
