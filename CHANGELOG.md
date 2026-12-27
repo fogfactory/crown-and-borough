@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.4.5](https://github.com/fogfactory/crown-and-borough/compare/v2.4.4...v2.4.5) (2026-12-27)
+
+
+### Bug Fixes
+
+* **engine:** check victory thresholds only when winter begins ([509d46f](https://github.com/fogfactory/crown-and-borough/commit/509d46f10e757d605b426c343294283d8febbb6a))
+* **supply:** hide far cut lines and add selected-army-only supply toggle ([c40edd5](https://github.com/fogfactory/crown-and-borough/commit/c40edd55f60256d1bcb1156b6968f97b82a90c8a))
+
 ## [2.4.4](https://github.com/fogfactory/crown-and-borough/compare/v2.4.3...v2.4.4) (2026-12-27)
 
 
