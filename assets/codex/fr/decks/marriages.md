@@ -86,7 +86,7 @@ concepts: [head-alliance]
 tracks: [veteran]
 ---
 
-Le mariage d'un **bâtard** est toujours un mariage d'influence : il ne devient jamais un mariage de tête.
+Le mariage d'un **bâtard** est toujours un mariage d'influence : il ne devient jamais un mariage de tête. Il rapporte les titres du conjoint, mais ne mène à aucune victoire mineure.
 
 Les mariages se concluent **avant les élections** : un homme à la fois fiancé
 (ordre réciproque) et candidat est marié d'abord, sa **candidature est écartée**
