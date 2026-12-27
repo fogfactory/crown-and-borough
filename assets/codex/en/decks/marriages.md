@@ -85,7 +85,7 @@ concepts: [head-alliance]
 tracks: [veteran]
 ---
 
-A **bastard's** marriage is **not an alliance**.
+A **bastard's** marriage is always an influence marriage: it never becomes a head marriage.
 
 Marriages are concluded **before elections**: a man who is both engaged
 (reciprocal order) and a candidate is married first, his **candidacy is
