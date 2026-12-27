@@ -1355,11 +1355,17 @@ panel.
 | Alone | 4 | 6 | 8 | 10 | 12 | 14 | 16 |
 | In a head alliance | — | 8 | 10 | 12 | 15 | 17 | 20 |
 
-**End of game.** The game stops after the turn in which:
+**End of game.** The goals are checked only when winter begins, before any
+winter event (marriages, elections...): houses can thus react to a sufficient
+score (assassination, marriage, bastardy, conquest...) during the preceding
+seasons. The game stops when, at the start of winter:
 
 - a player without a head alliance reaches the solo goal;
-- or an allied couple together reaches the alliance goal;
-- or only one player is left;
+- or an allied couple together reaches the alliance goal.
+
+It also stops after the turn in which:
+
+- only one player is left;
 - or the last year has been played. The best score then wins.
 
 **Victory.** The winner, or the winning couple, earns a **major victory**.

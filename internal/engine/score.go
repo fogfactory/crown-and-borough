@@ -441,8 +441,15 @@ func victoryUnits(state *models.GameState, balance assetgen.Balance) []victoryUn
 	return units
 }
 
-// thresholdReached reports whether any unit crossed its threshold.
+// thresholdReached reports whether any unit crossed its threshold. Thresholds
+// are read only once the state has entered winter (the candidacy turn that
+// precedes it included), before any winter event: during the other seasons the
+// houses keep playing, and can react to a score that is high enough (an
+// assassination, a marriage, a conquest...) before the check.
 func thresholdReached(state *models.GameState, balance assetgen.Balance) bool {
+	if state.Season != models.SeasonWinter {
+		return false
+	}
 	for _, unit := range victoryUnits(state, balance) {
 		if unit.reached() {
 			return true
