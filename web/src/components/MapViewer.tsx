@@ -181,6 +181,8 @@ interface MapViewerProps {
   showSupplyGrid?: boolean
   /** Army supply lines layer of the action turns. */
   showSupplyLines?: boolean
+  /** With an army territory selected, draw only the supply lines of that army. */
+  showSelectedSupplyOnly?: boolean
   /** Priced transfer of the selected territory: its intercepted cells are marked. */
   transferLine?: TransferLine | null
 }
@@ -214,6 +216,7 @@ export function MapViewer({
   specialOrders = [],
   showSupplyGrid = false,
   showSupplyLines = false,
+  showSelectedSupplyOnly = false,
   transferLine = null,
 }: MapViewerProps) {
   const { t } = useLanguage()
@@ -532,6 +535,12 @@ export function MapViewer({
   const selectedTerritoryState = state.territories.find(
     (territoryState) => territoryState.id === selectedId,
   )
+  const supplyLines = useMemo(() => {
+    const lines = supplyGrid?.lines ?? []
+    return showSelectedSupplyOnly && selectedTerritoryState?.army
+      ? lines.filter((line) => line.army === selectedId)
+      : lines
+  }, [showSelectedSupplyOnly, selectedTerritoryState?.army, selectedId, supplyGrid])
   const selectedSupply =
     supply?.territory === selectedId &&
     ((supply.kind === 'army' && Boolean(selectedTerritoryState?.army)) ||
@@ -960,7 +969,7 @@ export function MapViewer({
               part="secondary"
               centers={supplyPoints}
               armyPoints={supplyArmyPoints}
-              lines={supplyGrid.lines}
+              lines={supplyLines}
               playerColors={playerColors}
               annotationScale={annotationScale}
             />
@@ -978,7 +987,7 @@ export function MapViewer({
               part="main"
               centers={supplyPoints}
               armyPoints={supplyArmyPoints}
-              lines={supplyGrid.lines}
+              lines={supplyLines}
               playerColors={playerColors}
               annotationScale={annotationScale}
             />
@@ -1018,7 +1027,7 @@ export function MapViewer({
               part="pastilles"
               centers={supplyPoints}
               armyPoints={supplyArmyPoints}
-              lines={supplyGrid.lines}
+              lines={supplyLines}
               playerColors={playerColors}
               annotationScale={annotationScale}
             />

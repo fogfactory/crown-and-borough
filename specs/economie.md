@@ -456,7 +456,9 @@ décrit dans la [charte graphique](charte-graphique.md).
   remplissage (pleins ou creux) dit si l'armée est ravitaillée, manque de rations ou n'a pas besoin du
   ravitaillement, des lignes secondaires joignent les autres stocks où elle
   puise, et une ligne coupée est interrompue de part et d'autre de l'armée
-  adverse. La
+  adverse, qui doit se trouver à portée de ravitaillement de l'armée (une
+  coupure plus lointaine divise la grille, visible dans sa couche, sans être une
+  ligne de l'armée). La
   couleur ne distingue que les joueurs.
 - **Dépenses d'hiver** : sur chaque stock, une icône `-X (Y)` (`X` R
   dépensées, `Y` numéro de la ligne d'ordre) et le stock restant par village.

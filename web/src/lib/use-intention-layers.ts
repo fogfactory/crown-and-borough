@@ -49,6 +49,10 @@ export function useIntentionLayers() {
     'cb.supplyLinesOverlay',
     false,
   )
+  const [showSelectedSupplyOnly, setShowSelectedSupplyOnly] = useLocalStorageState(
+    'cb.selectedSupplyOnlyOverlay',
+    false,
+  )
   const [showTerritoryColors, setShowTerritoryColors] = useLocalStorageState(
     'cb.territoryColorsOverlay',
     false,
@@ -98,6 +102,14 @@ export function useIntentionLayers() {
           when: inSupplyTurn,
         },
         {
+          id: 'selectedSupplyOnly',
+          label: 'legend.selectedSupplyOnly',
+          hints: ['legend.selectedSupplyOnlyHint'],
+          checked: showSelectedSupplyOnly,
+          onChange: setShowSelectedSupplyOnly,
+          when: inSupplyTurn,
+        },
+        {
           id: 'territoryColors',
           label: 'legend.territoryColors',
           checked: showTerritoryColors,
@@ -128,6 +140,7 @@ export function useIntentionLayers() {
         showWinterOrders,
         showSupplyGrid,
         showSupplyLines,
+        showSelectedSupplyOnly,
         showTerritoryColors,
         showRegions,
         showCalamities,
