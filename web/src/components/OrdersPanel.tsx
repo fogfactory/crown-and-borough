@@ -150,18 +150,16 @@ function canReceiveDignity(noble: Noble, dignity: Dignity): boolean {
   return !noble.spouse || !MARRIAGE_EXCLUDED_DIGNITIES.includes(dignity)
 }
 
-// The cardinal card goes on one of the player's own bishops, not yet cardinal
-// (it is no lady dignity: any sex is fine).
+// The cardinal card goes on any bishop, an opponent's included, not yet
+// cardinal (it is no lady dignity: any sex is fine).
 // A bishop already promised the title by a draft line (`N C XXX` purchase or
 // another `D N XXX CAR`) is left out: the engine rejects it as already cardinal.
 function canReceiveCardinalCard(
   state: StateData,
   noble: Noble,
-  player: PlayerId,
   winterDraft: string,
 ): boolean {
   if (
-    noble.owner !== player ||
     !(state.bishoprics ?? []).some((bishopric) => bishopric.bishop === noble.code) ||
     (state.cardinals ?? []).includes(noble.code)
   ) {
@@ -727,7 +725,7 @@ function NobleCardActions({
       if (isClaim) return false
       const dignity = card.dignity ?? 'bastard'
       if (dignity === 'cardinal')
-        return canReceiveCardinalCard(state, noble, player, winterDraft)
+        return canReceiveCardinalCard(state, noble, winterDraft)
       // A hidden dignity goes on one of your own ladies only, so the
       // order cannot be used to probe other players' hidden dignities.
       return (

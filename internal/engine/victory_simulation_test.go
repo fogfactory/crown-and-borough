@@ -577,10 +577,10 @@ func TestSimulateVictoryBastardVoidsTheAllianceAndIsRefusedTwice(t *testing.T) {
 	if !projected.IsBastard() {
 		t.Fatal("N1 is not a bastard in the projected state")
 	}
-	if !canBeHead(state, state.Marriages[0]) {
+	if !isAlliance(state, state.Marriages[0]) {
 		t.Fatal("the marriage is not an alliance before the bastard dignity")
 	}
-	if canBeHead(simulation.State, simulation.State.Marriages[0]) {
+	if isAlliance(simulation.State, simulation.State.Marriages[0]) {
 		t.Fatal("the marriage with a bastard is still an alliance")
 	}
 	for _, noble := range state.Nobles {

@@ -992,7 +992,7 @@ describe('OrdersPanel noble deck (winter)', () => {
     ).toEqual(['Eve (EVE)'])
   })
 
-  it('offers the cardinal card on own bishops that are not cardinals yet', () => {
+  it('offers the cardinal card on any bishop that is not a cardinal yet, opponents included', () => {
     renderDeck('', vi.fn(), {
       ...deckState,
       nobles: [
@@ -1048,7 +1048,7 @@ describe('OrdersPanel noble deck (winter)', () => {
       within(screen.getByRole('dialog'))
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Bernard (BER)'])
+    ).toEqual(['Bernard (BER)', expect.stringMatching(/^Daniel \(DAN\)/)])
   })
 
   it('leaves out a bishop already bought as cardinal in the draft', () => {

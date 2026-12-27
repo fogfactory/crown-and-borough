@@ -497,6 +497,18 @@ func TestJointMajorVictoryAndMinorVictoryThroughMarriageChain(t *testing.T) {
 	}
 }
 
+func TestBastardMarriageIsNoLinkToMinorVictory(t *testing.T) {
+	state, balance := victoryMarriageState(3, 1)
+	for i := range state.Nobles {
+		if state.Nobles[i].ID == "N5" {
+			state.Nobles[i].Dignities = append(state.Nobles[i].Dignities, models.DignityBastard)
+		}
+	}
+	if outcome := ResolveVictory(state, balance); outcome.Minor != nil {
+		t.Fatalf("minor = %v, want none through a bastard marriage", *outcome.Minor)
+	}
+}
+
 func TestVictoryTieBreaksOnTerritories(t *testing.T) {
 	balance := victoryBalance()
 	state := thresholdState(2)

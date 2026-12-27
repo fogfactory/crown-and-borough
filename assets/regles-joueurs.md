@@ -1416,7 +1416,8 @@ Elle s'arrête aussi, après le tour où :
 - ou la dernière année est jouée. Le meilleur score l'emporte alors.
 
 **Victoire.** Le gagnant, ou le couple gagnant, obtient une **victoire
-majeure**. Parmi les maisons liées au vainqueur par des mariages, celle du
+majeure**. Parmi les maisons liées au vainqueur par des mariages (hors mariage
+avec un bâtard), celle du
 lien le plus fort obtient une **victoire mineure**, sauf égalité. Les autres
 échouent. Les
 égalités se départagent par la victoire solo, puis le score, la couronne et
