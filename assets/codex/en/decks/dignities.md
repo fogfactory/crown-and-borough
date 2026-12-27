@@ -45,7 +45,7 @@ check:
     - "They can become king."
     - "Their marriage forms a head alliance."
   answer: 0
-  explain: "The bastard raises the noble cap and closes the line of succession; they cannot be king and their marriage is not an alliance."
+  explain: "The bastard raises the noble cap and closes the line of succession; they cannot be king and their marriage can never be a head marriage."
 ---
 
 The **bastard** can be played on any noble.

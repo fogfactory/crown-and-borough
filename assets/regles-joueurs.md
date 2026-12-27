@@ -833,7 +833,7 @@ Les mariages se classent par poids, le plus ancien d'abord à égalité :
   Avec une autre maison, ils **rapportent des points** : chaque maison gagne
   autant de points que les titres détenus par le conjoint de l'autre maison
   (1 par fief dont il est titulaire, +1 s'il est roi).
-- Le mariage d'un bâtard n'est pas une alliance.
+- Le mariage d'un bâtard rapporte des points comme tout mariage d'influence, mais ne devient jamais un mariage de tête.
 
 > **Exemple.** La maison bleue et la maison rouge sont unies par deux mariages :
 > Comte Baudouin (3<sup>e</sup> de sa maison) avec Comtesse Alix (5<sup>e</sup>), et Baron

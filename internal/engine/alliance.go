@@ -42,9 +42,10 @@ func nobleAllianceWeight(state *models.GameState, balance assetgen.AllianceBalan
 	return weight, true
 }
 
-// isAlliance reports whether the marriage is an active alliance: both spouses
-// alive and neither carrying a dignity that voids the alliance (the bastard).
-func isAlliance(state *models.GameState, marriage models.Marriage) bool {
+// canBeHead reports whether the marriage can be the head of its houses: it is
+// active and neither spouse carries a dignity that bars it from being a head
+// (the bastard). Such a marriage is still an influence marriage.
+func canBeHead(state *models.GameState, marriage models.Marriage) bool {
 	if !marriage.Active(state) {
 		return false
 	}
@@ -72,10 +73,10 @@ func marriageHouses(state *models.GameState, marriage models.Marriage) (models.P
 
 // AllianceWeight is the alliance weight of a marriage: the weaker spouse's
 // weight plus DensityBonus per other alliance between the same two players,
-// uncapped. It reports false when the marriage is not an active alliance
-// (ended by a death, or involving a bastard).
+// uncapped; a marriage with a bastard does not count toward the bonus of the
+// others. It reports false when the marriage is not active (ended by a death).
 func AllianceWeight(state *models.GameState, balance assetgen.Balance, marriage models.Marriage) (int, bool) {
-	if state == nil || !isAlliance(state, marriage) {
+	if state == nil || !marriage.Active(state) {
 		return 0, false
 	}
 	weightA, _ := nobleAllianceWeight(state, balance.Alliance, marriage.NobleA)
@@ -84,7 +85,7 @@ func AllianceWeight(state *models.GameState, balance assetgen.Balance, marriage 
 
 	houseA, houseB := marriageHouses(state, marriage)
 	for _, other := range state.Marriages {
-		if (other.NobleA == marriage.NobleA && other.NobleB == marriage.NobleB) || !isAlliance(state, other) {
+		if (other.NobleA == marriage.NobleA && other.NobleB == marriage.NobleB) || !canBeHead(state, other) {
 			continue
 		}
 		otherA, otherB := marriageHouses(state, other)
@@ -103,18 +104,17 @@ const (
 	AllianceSecondary AllianceCategory = "secondary"
 )
 
-// MarriageCategory classifies an active alliance: head when it is the active
-// head of both its houses, secondary otherwise (specs/succession.md § Tête
-// active). It is derived from the state on every call, so deaths, executions,
+// MarriageCategory classifies an active marriage: head when it is the active
+// head of both its houses, secondary otherwise, and always secondary when a
+// spouse is a bastard (specs/succession.md § Tête active). It is derived from the state on every call, so deaths, executions,
 // assassinations, claims and title changes reclassify the marriage without
-// any stored value. It reports false when the marriage is not an active
-// alliance.
+// any stored value. It reports false when the marriage is not active.
 func MarriageCategory(state *models.GameState, balance assetgen.Balance, marriage models.Marriage) (AllianceCategory, bool) {
 	if _, ok := AllianceWeight(state, balance, marriage); !ok {
 		return "", false
 	}
 	houseA, houseB := marriageHouses(state, marriage)
-	if houseA != houseB {
+	if houseA != houseB && canBeHead(state, marriage) {
 		heads := activeHeads(state, balance)
 		if sameMarriage(heads[houseA], marriage) && sameMarriage(heads[houseB], marriage) {
 			return AllianceHead, true
@@ -144,10 +144,10 @@ func activeHeads(state *models.GameState, balance assetgen.Balance) map[models.P
 		if houseA == houseB {
 			continue
 		}
-		weight, ok := AllianceWeight(state, balance, marriage)
-		if !ok {
+		if !canBeHead(state, marriage) {
 			continue
 		}
+		weight, _ := AllianceWeight(state, balance, marriage)
 		candidates = append(candidates, candidate{marriage, weight})
 	}
 	slices.SortStableFunc(candidates, func(a, b candidate) int {
@@ -201,7 +201,7 @@ func HeadAlliances(state *models.GameState, balance assetgen.Balance) []HeadAlli
 		}
 		count := 0
 		for _, marriage := range state.Marriages {
-			if !isAlliance(state, marriage) {
+			if !canBeHead(state, marriage) {
 				continue
 			}
 			houseA, houseB := marriageHouses(state, marriage)
