@@ -1110,6 +1110,15 @@ function seasonEffectLine(
               production: effect.productionLost ?? 0,
             }),
       }
+    case 'revolt_noble_death':
+      return {
+        key,
+        owner: effect.owner,
+        label: richTranslate(t, 'reports.revoltNobleDeath', {
+          noble: nobleLabel(effect.noble, effect.nobleName),
+          territory: territoryLabel(map, effect.territory, t),
+        }),
+      }
     case 'plague_noble_death':
       return {
         key,
@@ -1402,6 +1411,7 @@ function groupSeasonEffects(
       case 'bad_weather_blocked':
       case 'famine_loss':
       case 'bad_weather_loss':
+      case 'revolt_noble_death':
       case 'plague_noble_death':
       case 'plague_noble_survived':
       case 'trial':

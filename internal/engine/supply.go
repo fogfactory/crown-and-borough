@@ -767,7 +767,7 @@ func (ctx *resolutionContext) destroyStarvedArmy(armyID models.ArmyID, territory
 
 // killFreeNobles kills the free nobles of ownerID standing on territoryID: the
 // nobles of an army that vanished or changed hands with nobody to capture them.
-func (ctx *resolutionContext) killFreeNobles(ownerID models.PlayerID, territoryID models.TerritoryID, cause models.DeathCause) {
+func (ctx *resolutionContext) killFreeNobles(ownerID models.PlayerID, territoryID models.TerritoryID, cause models.DeathCause) []models.Noble {
 	var dying []models.Noble
 	for _, nobleID := range ctx.noblesAt(territoryID) {
 		noble := ctx.noblesByID[nobleID]
@@ -776,8 +776,9 @@ func (ctx *resolutionContext) killFreeNobles(ownerID models.PlayerID, territoryI
 		}
 	}
 	for _, noble := range dying {
-		ctx.removeNobleInAction(noble, cause)
+		ctx.removeNoble(noble, cause)
 	}
+	return dying
 }
 
 func (ctx *resolutionContext) resolveFamine(candidate famineCandidate) {

@@ -269,8 +269,8 @@ l'observateur entend tout.
   une fois mouvements et retraites réglés. Une armée ou un noble n'est frappé
   qu'une fois par tour. La peste réduit l'armée à `ceil(taille / divisor)`, avec au
   moins une troupe, et peut tuer un noble selon la balance ; un noble tué reçoit
-  supprimé de l'état et ne rapporte plus de points. Une chaîne émise pendant le
-  tour est supprimée ; une chaîne historique déjà en cours continue.
+  supprimé de l'état et ne rapporte plus de points. Les chaînes qu'il a émises
+  continuent : elles appartiennent aux armées auxquelles elles sont attachées.
 - Le mauvais temps bloque les attaques, manœuvres, pillages et soutiens
   (offensifs ou défensifs) provenant de sa région ou visant une case de sa
   région ; une manœuvre dont l'armée source
@@ -389,8 +389,8 @@ l'ordre.
 Carte `assassination`, code `AS`. `P AS HHH NNN` : `HHH` est le **commanditaire**,
 un noble libre du joueur (ni `hostage` ni `dungeon`), et `NNN` un noble d'un
 autre joueur, où qu'il soit et quel que soit son statut. `NNN` meurt sans jet
-de dé : mort normale ([succession.md](succession.md)) avec fiefs, prétentions,
-chaîne émise ce tour supprimée, et couronne si c'est le roi. La mort est
+de dé : mort normale ([succession.md](succession.md)) avec fiefs, prétentions
+et couronne si c'est le roi. La mort est
 enregistrée avec la cause `assassination`. Les motifs de rejet sont
 `assassination_commissioner_invalid` (`HHH` inconnu, d'un autre joueur ou non
 libre), `assassination_unknown_noble` (`NNN` inconnu ou déjà mort) et
