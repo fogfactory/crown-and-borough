@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.4.6](https://github.com/fogfactory/crown-and-borough/compare/v2.4.5...v2.4.6) (2026-12-27)
+
+
+### Bug Fixes
+
+* **engine:** report revolt noble deaths and keep chains of dead nobles ([336172f](https://github.com/fogfactory/crown-and-borough/commit/336172f93d39aa0d0b5adfd6c6e0d46864c590e9))
+* **simulation:** show the victory outside winter as coming at winter ([7bb95e7](https://github.com/fogfactory/crown-and-borough/commit/7bb95e754070b5fa978ebcbefa8129d22f2fdd21))
+
 ## [2.4.5](https://github.com/fogfactory/crown-and-borough/compare/v2.4.4...v2.4.5) (2026-12-27)
 
 
