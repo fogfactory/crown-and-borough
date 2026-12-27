@@ -1369,7 +1369,8 @@ It also stops after the turn in which:
 - or the last year has been played. The best score then wins.
 
 **Victory.** The winner, or the winning couple, earns a **major victory**.
-Among the houses linked to the winner by marriages, the one with the
+Among the houses linked to the winner by marriages (a marriage with a
+bastard does not count), the one with the
 strongest link earns a **minor victory**, unless there is a tie. The others
 fail. Ties are broken by solo victory first, then score, the crown and the
 number of territories. Players still tied win together. A game where nobody

@@ -19,7 +19,7 @@ tracks: [diplomacy, fief]
 
 The winner, or the winning couple, gets a **major victory**.
 
-Among the houses tied to the winner by **marriages**, the one with the
+Among the houses tied to the winner by **marriages** (a bastard's marriage does not count), the one with the
 **strongest bond** gets a **minor victory**, unless tied. The others fail.
 
 A game where **nobody holds a title** has no winner.

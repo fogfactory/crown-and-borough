@@ -19,7 +19,7 @@ tracks: [diplomacy, fief]
 
 Le gagnant, ou le couple gagnant, obtient une **victoire majeure**.
 
-Parmi les maisons liées au vainqueur par des **mariages**, celle du **lien le
+Parmi les maisons liées au vainqueur par des **mariages** (hors mariage avec un bâtard), celle du **lien le
 plus fort** obtient une **victoire mineure**, sauf égalité. Les autres échouent.
 
 Une partie où **personne ne détient de titre** n'a aucun vainqueur.
