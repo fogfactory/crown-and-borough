@@ -46,6 +46,7 @@ describe('useIntentionLayers', () => {
     expect(result.current.forPhase('regular')).toMatchObject({
       showSupplyGrid: false,
       showSupplyLines: false,
+      showSelectedSupplyOnly: false,
     })
     act(() => toggleOf(result.current.forPhase('regular'), 'supplyGrid').onChange(true))
     expect(result.current.forPhase('regular').showSupplyGrid).toBe(true)
@@ -61,6 +62,7 @@ describe('useIntentionLayers', () => {
       'winterOrders',
       'supplyGrid',
       'supplyLines',
+      'selectedSupplyOnly',
       'territoryColors',
       'regions',
       'calamities',
@@ -89,6 +91,7 @@ describe('useIntentionLayers', () => {
       'intentions',
       'supplyGrid',
       'supplyLines',
+      'selectedSupplyOnly',
       'territoryColors',
       'regions',
       'calamities',
