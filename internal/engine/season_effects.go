@@ -602,8 +602,6 @@ func resolvePlagueMortalityFor(ctx *resolutionContext, plagueRegions map[models.
 		}
 	}
 	ctx.state.Nobles = remainingNobles
-	removedChains := make(map[models.ChainID]bool)
-	remainingChains := ctx.state.Chains[:0]
 	for _, noble := range victims {
 		ctx.releaseNobleCards(noble)
 		ctx.state.RemovedNobles = append(ctx.state.RemovedNobles, models.RemovedNoble{
@@ -618,20 +616,6 @@ func resolvePlagueMortalityFor(ctx *resolutionContext, plagueRegions map[models.
 			InquiryCost: inquiryCosts[noble.ID],
 		})
 	}
-	for _, chain := range ctx.state.Chains {
-		if !dead[chain.NobleID] {
-			remainingChains = append(remainingChains, chain)
-			continue
-		}
-		startNoble := ctx.startNoblesByID[chain.NobleID]
-		if startNoble.LastEmissionTurn == ctx.state.Turn {
-			removedChains[chain.ID] = true
-			continue
-		}
-		remainingChains = append(remainingChains, chain)
-	}
-	ctx.state.Chains = remainingChains
-	ctx.detachDroppedChains(removedChains)
 	ctx.rebuildIndexes()
 	ctx.settleAfterDeaths()
 }

@@ -96,6 +96,7 @@ const englishMessages = {
   'sim.log.renounce_claim': '{noble} renounces the claim',
   'sim.panel': 'Victory status',
   'sim.status.ongoing': 'No victory yet',
+  'sim.status.atWinter': 'at winter',
   'sim.missing': '{count} missing',
   'sim.reached': 'Goal reached',
   'chronicle.open': 'Chronicle',
@@ -1413,6 +1414,7 @@ const englishMessages = {
     'Revolt at {territory}: the starving army of {owner} ({size} troops) turns neutral, revolt total {total}',
   'reports.armyRevolt.suppressed':
     'Revolt at {territory}: the starving army of {owner} ({size} troops) holds, revolt total {total}',
+  'reports.revoltNobleDeath': 'Noble {noble} dies with the revolted army at {territory}',
   'reports.plagueDeath': 'Noble {noble} died from plague at {territory}',
   'reports.plagueSurvived': 'Noble {noble} at {territory} survived the plague',
   'reports.trialExecuted':
@@ -2907,6 +2909,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
   'sim.log.renounce_claim': '{noble} renonce à la prétention',
   'sim.panel': 'État de victoire',
   'sim.status.ongoing': 'Pas encore de victoire',
+  'sim.status.atWinter': 'à l’hiver',
   'sim.missing': '{count} manquants',
   'sim.reached': 'Objectif atteint',
   'chronicle.open': 'Chronique',
@@ -4244,6 +4247,7 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     "Révolte à {territory} : l'armée affamée de {owner} ({size} troupes) devient neutre, total des jets {total}",
   'reports.armyRevolt.suppressed':
     "Révolte à {territory} : l'armée affamée de {owner} ({size} troupes) tient bon, total des jets {total}",
+  'reports.revoltNobleDeath': "Le noble {noble} meurt avec l'armée révoltée à {territory}",
   'reports.plagueDeath': 'Le noble {noble} meurt de la peste à {territory}',
   'reports.plagueSurvived': 'Le noble {noble} à {territory} survit à la peste',
   'reports.trialExecuted':

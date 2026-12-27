@@ -10,8 +10,7 @@ const AssassinationReason = "assassination"
 // assassinationCardDefinition is the assassination card (specs/ordres-speciaux.md
 // § Assassinat, #414): "P AS HHH NNN" has the player's free noble HHH, the
 // commissioner, kill the noble NNN of another player, wherever they are. NNN
-// dies without a roll, through the normal death path (fiefs, claims, the chain
-// emitted this turn, the crown). The commissioner and the player who played
+// dies without a roll, through the normal death path (fiefs, claims, the crown). The commissioner and the player who played
 // the card are recorded on the lineage entry of the victim
 // (models.RemovedNoble); who knows the link is derived from them and from the
 // inquiry ledger (models.GameState.KnowsAssassination). The card is consumed when it is played and the death applies
@@ -78,7 +77,7 @@ func (ctx *resolutionContext) assassinate(playerID models.PlayerID, order models
 		CommissionerCode: models.NobleCode(commissioner.Code), CommissionerName: ctx.state.NobleDisplayName(commissioner),
 		Season: ctx.state.Season, Year: ctx.state.Year(),
 	})
-	ctx.removeNobleInAction(victim, models.DeathCauseAssassination)
+	ctx.removeNoble(victim, models.DeathCauseAssassination)
 	for index := range ctx.state.RemovedNobles {
 		if ctx.state.RemovedNobles[index].ID == victim.ID {
 			ctx.state.RemovedNobles[index].Commissioner = commissioner.ID

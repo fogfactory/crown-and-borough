@@ -118,6 +118,15 @@ func TestRevoltReachingArmySizeTurnsStarvingArmyNeutralAndKillsItsNobles(t *test
 	if !died {
 		t.Errorf("removed nobles = %#v, want N1 dead of the revolt", resolution.State.RemovedNobles)
 	}
+	deaths := 0
+	for _, event := range resolution.Events {
+		if event.Type == EventTypeRevoltNobleDeath && event.NobleID == "N1" && event.OwnerID == "P1" && event.TerritoryID == "AAA" {
+			deaths++
+		}
+	}
+	if deaths != 1 {
+		t.Errorf("revolt noble death events = %d, want 1 for N1", deaths)
+	}
 	event := armyRevoltEvent(t, resolution.Events, "A1")
 	if event.Reason != ArmyRevoltNeutralizedReason || event.Troops != 3 || event.SizeBefore != 3 || event.PreviousOwnerID != "P1" {
 		t.Errorf("army revolt event = %#v, want a roll of 3 neutralizing P1's three troops", event)
@@ -240,5 +249,33 @@ func TestNeutralizedArmyFollowsTheNeutralFamineRule(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("events = %#v, want the neutral famine loss of one troop", resolution.Events)
+	}
+}
+
+func TestDeathOfANobleKeepsTheChainHeEmittedOnAnotherArmy(t *testing.T) {
+	state := armyRevoltState(t, models.TerrainPlain, models.Army{ID: "A1", OwnerID: "P1", TerritoryID: "AAA", Size: 3, Starving: true, StarvingStrength: 1})
+	state.Armies = append(state.Armies, models.Army{ID: "A2", OwnerID: "P1", TerritoryID: "BBB", Size: 2})
+	rest := models.Order{Type: models.OrderTypeManeuver, TargetIDs: []models.TerritoryID{"BBB"}, Counts: []int{models.ManeuverRest}, PositionID: "BBB"}
+	addChainOrders(t, state, "A2", "N1", rest, rest)
+	state.NextArmyID = 3
+	bbb := state.TerritoryStates["BBB"]
+	armyID := models.ArmyID("A2")
+	bbb.Army = &armyID
+	state.TerritoryStates["BBB"] = bbb
+	state.Nobles[0].LastEmissionTurn = state.Turn
+	validateTestState(t, state)
+
+	resolution, err := ResolveWithDeckOrders(state, fixedRevoltBalance(3), map[models.PlayerID][]models.DeckOrder{
+		"P2": {revoltOn("O1", "AAA")},
+	})
+	if err != nil {
+		t.Fatalf("ResolveWithDeckOrders: %v", err)
+	}
+	if !slices.ContainsFunc(resolution.State.RemovedNobles, func(removed models.RemovedNoble) bool { return removed.ID == "N1" }) {
+		t.Fatalf("removed nobles = %#v, want N1 dead of the revolt", resolution.State.RemovedNobles)
+	}
+	army := armyByID(t, resolution.State, "A2")
+	if army.ChainID == nil || !slices.ContainsFunc(resolution.State.Chains, func(chain models.Chain) bool { return chain.ArmyID == "A2" && chain.NobleID == "N1" }) {
+		t.Errorf("A2 = %+v, chains = %#v, want the chain of the dead N1 kept", army, resolution.State.Chains)
 	}
 }

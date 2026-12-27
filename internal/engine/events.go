@@ -175,6 +175,9 @@ const (
 	// EventTypeArmyRevolt is the outcome of the revolt cards played on one
 	// starving army: Troops is their summed roll, SizeBefore the army's size.
 	EventTypeArmyRevolt EventType = "army_revolt"
+	// EventTypeRevoltNobleDeath is a free noble killed with the army that turned
+	// neutral in a revolt (NobleCode, NobleName, OwnerID, TerritoryID).
+	EventTypeRevoltNobleDeath EventType = "revolt_noble_death"
 	// EventTypeSacrifice is the troops an army loses to the stake of its attack
 	// (specs/sacrifice.md): Troops is the loss, SizeBefore and SizeAfter the
 	// army, Reason "capped" when the stake was cut to the army size.
