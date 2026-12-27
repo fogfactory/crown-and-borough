@@ -328,12 +328,15 @@ func (ctx *resolutionContext) ghostGrids(ownerID models.PlayerID) []ghostGrid {
 
 // cutLines lists the stocks of plan's owner an enemy army keeps army from:
 // within the range of the grid they belong to when armies are ignored, yet not
-// among reached, the candidates the army really has.
+// among reached, the candidates the army really has. Only a blocker within
+// supply_range of the army counts: a cut farther along the route splits the
+// grid, which the grid layer shows, and is no line of this army.
 func (ctx *resolutionContext) cutLines(plan *supplyPlan, army models.Army, reached []supplyCandidate, ranks map[models.TerritoryID]int, ghosts []ghostGrid) []SupplyCutLine {
 	isReached := make(map[models.TerritoryID]bool, len(reached))
 	for _, candidate := range reached {
 		isReached[candidate.territoryID] = true
 	}
+	near := ctx.rangeReach([]models.TerritoryID{army.TerritoryID})
 	var lines []SupplyCutLine
 	for _, sourceID := range sortedTerritoryMap(plan.sources) {
 		if isReached[sourceID] || sourceID == army.TerritoryID || !ctx.ownStock(sourceID, plan.ownerID) {
@@ -350,6 +353,9 @@ func (ctx *resolutionContext) cutLines(plan *supplyPlan, army models.Army, reach
 		}
 		path := ctx.routeRanked(sourceID, army.TerritoryID, plan.ownerID, false, ranks)
 		for index := 1; index < len(path)-1; index++ {
+			if _, closeBy := near[path[index]]; !closeBy {
+				continue
+			}
 			if blocker := ctx.currentArmyAt(path[index]); blocker != nil && blocker.OwnerID != plan.ownerID {
 				lines = append(lines, SupplyCutLine{Source: sourceID, At: path[index], By: blocker.OwnerID, Path: append([]models.TerritoryID{}, path...)})
 				break
