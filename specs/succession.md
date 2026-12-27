@@ -195,10 +195,11 @@ noble (`noble_already_bastard`) et ne rapporte aucun point de score.
   déjà morts ou bâtards, ou le joueur n'ayant aucun noble non bâtard). Un
   noble qui devient bâtard conserve les titres qu'il détient. Un bâtard ne
   peut pas être roi.
-- **Mariage.** Un bâtard peut se marier, mais son mariage n'est pas
-  constitutif d'une alliance : il est enregistré dans la lignée sans poids,
-  sans catégorie, sans partage de score et sans compter dans le bonus de
-  densité.
+- **Mariage.** Un bâtard peut se marier, mais son mariage n'est jamais une
+  alliance de tête : il reste un mariage d'influence (secondaire), qui rapporte
+  les titres du conjoint à la maison du bâtard et ceux du bâtard à l'autre
+  maison, sans partage de score ni victoire commune, et sans compter dans le
+  bonus de densité des autres mariages.
 - **Capture.** Un bâtard capturé en combat est placé directement au cachot,
   jamais en otage. Il reste susceptible d'être otage s'il est remis à un
   autre joueur par un effet autre que la capture (otage volontaire) ou si son
@@ -308,8 +309,9 @@ premiers héritiers. Le bonus de densité récompense à l'inverse la
 concentration de plusieurs mariages entre les deux mêmes maisons plutôt que
 leur dispersion.
 
-Un mariage dont l'un des époux est [bâtard](#bâtard) n'est pas une alliance :
-il n'a ni poids, ni catégorie, et ne compte pas dans le bonus de densité.
+Un mariage dont l'un des époux est [bâtard](#bâtard) est toujours secondaire :
+il ne peut jamais être retenu comme tête active et ne compte pas dans le bonus
+de densité des autres mariages.
 
 Le poids du couple sert à classer les alliances entre elles ; il ne fixe aucun
 seuil. Chaque alliance est soit **tête**, soit **secondaire** :

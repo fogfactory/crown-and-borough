@@ -34,7 +34,7 @@ enquête, une capture ou un procès les révèle.
 kind: slide
 id: bastard
 title: Le bâtard
-why: "Un bâtard relève votre limite de nobles, mais ne peut pas régner et son mariage n'est pas une alliance."
+why: "Un bâtard relève votre limite de nobles, mais ne peut pas régner et son mariage ne peut jamais être un mariage de tête."
 cites: [rules-dignities]
 concepts: [dignity]
 tracks: [fief]
@@ -45,7 +45,7 @@ check:
     - "Il peut devenir roi."
     - "Son mariage forme une alliance de tête."
   answer: 0
-  explain: "Le bâtard relève le plafond de nobles et ferme la ligne de succession ; il ne peut pas être roi et son mariage n'est pas une alliance."
+  explain: "Le bâtard relève le plafond de nobles et ferme la ligne de succession ; il ne peut pas être roi et son mariage ne peut jamais être un mariage de tête."
 ---
 
 Le **bâtard** se joue sur tout noble.
