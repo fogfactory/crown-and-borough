@@ -737,6 +737,9 @@ const englishMessages = {
   'legend.supplyLines': 'Supply lines',
   'legend.supplyLinesHint':
     "Where each army's rations come from, and whether they suffice",
+  'legend.selectedSupplyOnly': 'Selected army only',
+  'legend.selectedSupplyOnlyHint':
+    'With an army selected, hide the supply lines of the others',
   'legend.supplyKey': 'Grid and supply lines',
   'legend.supplyKeyHint': 'The colour is the house; the pattern is the state',
   'legend.supplyFootprint':
@@ -3557,6 +3560,9 @@ const frenchMessages: Record<keyof typeof englishMessages, string> = {
     'Liens entre nœuds, stocks, destination des moulins et coupures',
   'legend.supplyLines': 'Lignes de ravitaillement',
   'legend.supplyLinesHint': "D'où vient chaque ration des armées, et si elles suffisent",
+  'legend.selectedSupplyOnly': 'Armée sélectionnée seule',
+  'legend.selectedSupplyOnlyHint':
+    'Une armée sélectionnée : masque les lignes de ravitaillement des autres',
   'legend.supplyKey': 'Grille et lignes de ravitaillement',
   'legend.supplyKeyHint': 'La couleur est la maison ; le motif est l’état',
   'legend.supplyFootprint':

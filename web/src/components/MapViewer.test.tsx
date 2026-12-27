@@ -2367,6 +2367,47 @@ describe('MapViewer supply layers', () => {
     expect(off.container.querySelector('[data-supply-lines]')).toBeNull()
   })
 
+  it('keeps only the lines of the selected army when asked', () => {
+    const army = { owner: 'P1', size: 3, chain: null }
+    const twoArmies = {
+      ...state,
+      territories: state.territories.map((territory) => ({ ...territory, army })),
+      supplyGrid: {
+        ...supplyGrid,
+        lines: [
+          ...supplyGrid.lines,
+          {
+            owner: 'P1',
+            army: 'ROS',
+            need: 1,
+            missing: 0,
+            draws: [{ source: 'BRU', amount: 1, path: ['BRU', 'ROS'] }],
+            cuts: [],
+          },
+        ],
+      },
+    } as StateData
+    const draws = (selectedId: string | null, only: boolean) => {
+      const { container } = render(
+        <MapViewer
+          map={map}
+          state={twoArmies}
+          selectedId={selectedId}
+          showSupplyLines
+          showSelectedSupplyOnly={only}
+        />,
+      )
+      const found = Array.from(container.querySelectorAll('[data-supply-draw]')).map(
+        (node) => node.getAttribute('data-supply-draw'),
+      )
+      cleanup()
+      return found
+    }
+    expect(draws('BRU', false)).toHaveLength(2)
+    expect(draws('BRU', true)).toEqual(['BRU<-ROS'])
+    expect(draws(null, true)).toHaveLength(2)
+  })
+
   it('draws the grid in winter, but no supply line', () => {
     const { container } = renderSupply(
       { ...state, season: 'winter', phase: 'winter', supplyGrid },
