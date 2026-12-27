@@ -125,26 +125,6 @@ func (ctx *resolutionContext) removeChain(chainID models.ChainID) {
 	ctx.rebuildIndexes()
 }
 
-// detachDroppedChains clears the chain of every army that followed one of the
-// dropped chains, in the live armies and in the start-of-turn snapshot that
-// dislodged armies are rebuilt from.
-func (ctx *resolutionContext) detachDroppedChains(dropped map[models.ChainID]bool) {
-	if len(dropped) == 0 {
-		return
-	}
-	for index := range ctx.state.Armies {
-		if chainID := ctx.state.Armies[index].ChainID; chainID != nil && dropped[*chainID] {
-			ctx.state.Armies[index].ChainID = nil
-		}
-	}
-	for armyID, army := range ctx.startArmiesByID {
-		if army.ChainID != nil && dropped[*army.ChainID] {
-			army.ChainID = nil
-			ctx.startArmiesByID[armyID] = army
-		}
-	}
-}
-
 func (ctx *resolutionContext) freezeLoopSupport(armyID models.ArmyID) bool {
 	support := ctx.supports[armyID]
 	if support == nil {

@@ -97,9 +97,7 @@ func parseArmyChain(game *models.GameState, submission ChainSubmission) (*parsed
 // territoryID in the state: one standing there, else the first of the house
 // that can still exist as a chain's emitter. Which one is no matter: whatever
 // kills or captures it during the season (assassination, slaughter, plague),
-// the chain stays, for the resolution only drops the chain of a dead emitter
-// that emitted this turn (LastEmissionTurn), and AssignChainToArmy leaves it
-// untouched.
+// the chain stays: a noble's death never cancels the chain it emitted.
 func standInNoble(game *models.GameState, player models.PlayerID, territoryID models.TerritoryID) (models.Noble, bool) {
 	var fallback *models.Noble
 	for index := range game.Nobles {

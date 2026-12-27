@@ -60,6 +60,7 @@ export type EventType =
   | 'neutral_army_created'
   | 'army_revolt'
   | 'revolt_appeased'
+  | 'revolt_noble_death'
   | 'plague_noble_death'
   | 'plague_noble_survived'
   | 'trial'
