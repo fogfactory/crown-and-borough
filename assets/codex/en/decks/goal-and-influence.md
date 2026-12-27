@@ -74,8 +74,9 @@ The goal depends on the **number of players** and is shown in the scores
 panel: a **solo** goal, and a higher one for a **head alliance** (two houses
 united by a head marriage, who win together).
 
-The game ends when a player or an alliance reaches it, when only one player is
-left, or on the last year: the best score wins.
+The goal is checked only at the **start of winter**, before any winter event:
+you can react before. The game ends if a player or an alliance reached it, if
+one player is left, or on the last year: the best score wins.
 
 ---
 kind: slide

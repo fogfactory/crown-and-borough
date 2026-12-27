@@ -243,7 +243,8 @@ func TestVictoryThresholdsFollowBoardSize(t *testing.T) {
 func thresholdState(fiefsForP1 int) *models.GameState {
 	p1, p2 := models.PlayerID("P1"), models.PlayerID("P2")
 	state := &models.GameState{
-		Turn:        1,
+		Turn:        4,
+		Season:      models.SeasonWinter,
 		YearCount:   10,
 		Players:     []models.Player{{ID: p1}, {ID: p2}},
 		Territories: []models.Territory{{ID: "AAA"}, {ID: "BBB"}},
@@ -277,6 +278,21 @@ func TestGameEndsWhenSoloThresholdIsReached(t *testing.T) {
 	}
 	if winner := WinnerForFinishedGame(reached, balance); winner == nil || *winner != "P1" {
 		t.Fatalf("winner = %v, want P1", winner)
+	}
+}
+
+func TestThresholdIsOnlyReadOnceWinterBegins(t *testing.T) {
+	balance := victoryBalance()
+	state := thresholdState(2)
+	for _, season := range []models.Season{models.SeasonSpring, models.SeasonSummer, models.SeasonAutumn} {
+		state.Season = season
+		if GameFinished(state, balance) {
+			t.Fatalf("game finished in %s with the threshold reached", season)
+		}
+	}
+	state.Season = models.SeasonWinter
+	if !GameFinished(state, balance) {
+		t.Fatal("game should end as soon as winter begins with the threshold reached")
 	}
 }
 
@@ -422,7 +438,8 @@ func victoryMarriageState(p1Fiefs, p2Fiefs int) (*models.GameState, assetgen.Bal
 	balance := victoryBalance()
 	balance.Alliance = allianceBalance().Alliance
 	state := &models.GameState{
-		Turn:      1,
+		Turn:      4,
+		Season:    models.SeasonWinter,
 		YearCount: 10,
 		Players:   []models.Player{{ID: "P1"}, {ID: "P2"}, {ID: "P3"}},
 		Nobles: []models.Noble{

@@ -74,8 +74,10 @@ L'objectif dépend du **nombre de joueurs** et s'affiche dans le panneau des
 scores : un objectif **solo**, et un objectif plus élevé pour une **alliance de
 tête** (deux maisons unies par un mariage de tête, qui gagnent ensemble).
 
-La partie s'arrête quand un joueur ou une alliance l'atteint, quand il ne
-reste qu'un joueur, ou à la dernière année : le meilleur score gagne.
+L'objectif n'est vérifié qu'au **début de l'hiver**, avant tout événement
+d'hiver : tu peux réagir avant. La partie s'arrête si un joueur ou une alliance
+l'atteint, s'il ne reste qu'un joueur, ou à la dernière année : le meilleur
+score gagne.
 
 ---
 kind: slide

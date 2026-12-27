@@ -1286,10 +1286,12 @@ printemps, été, automne et hiver. Le compteur interne `year` commence à 1 ;
 l'interface affiche l'année historique `1000 + year`, soit « Année 1001 » au premier
 tour joué.
 
-La partie se termine dans l'un de ces trois cas, évalués après chaque tour :
+La partie se termine dans l'un de ces trois cas :
 
 - un seul joueur reste en lice ;
-- un joueur ou une alliance franchit son seuil de suprématie (voir ci-dessous) ;
+- un joueur ou une alliance détient son seuil de suprématie (voir ci-dessous)
+  au début de l'hiver, avant tout événement d'hiver (mariages, élections,
+  etc.) ;
 - le dernier tour de la durée choisie vient d'être résolu.
 
 Les scores sont recalculés après chaque tour et sont visibles par tous les

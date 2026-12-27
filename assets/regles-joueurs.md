@@ -1401,11 +1401,18 @@ scores.
 | Seul | 4 | 6 | 8 | 10 | 12 | 14 | 16 |
 | En alliance de tête | — | 8 | 10 | 12 | 15 | 17 | 20 |
 
-**Fin de partie.** La partie s'arrête après le tour où :
+**Fin de partie.** Les objectifs ne sont vérifiés qu'au début de l'hiver,
+avant tout événement d'hiver (mariages, élections…) : les maisons peuvent
+ainsi réagir à un score suffisant (assassinat, mariage, bâtardise, conquête…)
+pendant les saisons qui précèdent. La partie s'arrête quand, au début de
+l'hiver :
 
 - un joueur sans alliance de tête atteint l'objectif solo ;
 - ou un couple allié atteint ensemble l'objectif d'alliance ;
-- ou un seul joueur reste en lice ;
+
+Elle s'arrête aussi, après le tour où :
+
+- un seul joueur reste en lice ;
 - ou la dernière année est jouée. Le meilleur score l'emporte alors.
 
 **Victoire.** Le gagnant, ou le couple gagnant, obtient une **victoire

@@ -456,8 +456,11 @@ d'otages de chacune profitent au couple.
 
 ### Seuil de victoire et fin de partie
 
-Une partie se termine immédiatement dès qu'un joueur franchit un seuil de
-suprématie sur son score de titres. Deux seuils distincts existent, fixés
+Une partie se termine dès qu'un joueur ou une alliance détient un seuil de
+suprématie sur son score de titres au début de l'hiver, avant tout événement
+d'hiver. Les autres saisons ne vérifient pas le seuil : les maisons peuvent
+réagir à un score suffisant (assassinat, mariage, bâtardise, conquête…) avant
+cette vérification. Deux seuils distincts existent, fixés
 dans `assets/balance.yaml` en fonction du nombre de joueurs :
 
 - **seuil solo** : score individuel requis pour une victoire majeure sans
