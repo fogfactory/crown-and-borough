@@ -879,7 +879,7 @@ func BuildTurnReportWithBalance(before, after *models.GameState, events []Event,
 				EventType: event.Type, Player: event.OwnerID, Other: event.OtherPlayerID, Kind: event.CardKind,
 				CardCode: event.CardCode, CardType: event.CardType, CardName: event.CardName, Reason: event.Reason,
 			})
-		case EventTypeCalamityApplied, EventTypeCalamityCanceled, EventTypeBonusEffect, EventTypeNeutralArmy, EventTypeArmyRevolt, EventTypeRevoltAppeased, EventTypePlagueDeath, EventTypePlagueSurvived, EventTypeBadWeatherBlocked, EventTypeFamineLoss, EventTypeBadWeatherLoss, EventTypeSacrifice, EventTypeTrial, EventTypeTunnel, EventTypeAmbush, EventTypeSlaughter, EventTypeReinforcement, EventTypeAssassination, EventTypeJustice, EventTypeAssassinationRevealed, EventTypeEonUnmasked, EventTypeDignityRevealed, EventTypeExcommunication, EventTypeExcommunicationLifted:
+		case EventTypeCalamityApplied, EventTypeCalamityCanceled, EventTypeBonusEffect, EventTypeNeutralArmy, EventTypeArmyRevolt, EventTypeRevoltNobleDeath, EventTypeRevoltAppeased, EventTypePlagueDeath, EventTypePlagueSurvived, EventTypeBadWeatherBlocked, EventTypeFamineLoss, EventTypeBadWeatherLoss, EventTypeSacrifice, EventTypeTrial, EventTypeTunnel, EventTypeAmbush, EventTypeSlaughter, EventTypeReinforcement, EventTypeAssassination, EventTypeJustice, EventTypeAssassinationRevealed, EventTypeEonUnmasked, EventTypeDignityRevealed, EventTypeExcommunication, EventTypeExcommunicationLifted:
 			report.SeasonEffects = append(report.SeasonEffects, SeasonEffectReport{
 				Kind: event.Type, CardKind: event.CardKind, Region: event.RegionSeed, Season: event.Season,
 				Owner: event.OwnerID, Army: event.ArmyID, Noble: event.NobleCode, NobleName: event.NobleName,

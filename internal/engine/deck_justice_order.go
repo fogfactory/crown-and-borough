@@ -85,5 +85,5 @@ func (ctx *resolutionContext) resolveJustice(playerID models.PlayerID, order mod
 	}
 	event.Reason = JusticeExecutedReason
 	ctx.events = append(ctx.events, event)
-	ctx.removeNobleInAction(target, models.DeathCauseExecution)
+	ctx.removeNoble(target, models.DeathCauseExecution)
 }

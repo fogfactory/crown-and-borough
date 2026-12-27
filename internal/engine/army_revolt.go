@@ -36,11 +36,14 @@ func resolveArmyRevolts(ctx *resolutionContext) {
 			Troops: total, SizeBefore: army.Size, Reason: ArmyRevoltSuppressedReason,
 			Season: ctx.state.Season, Year: ctx.state.Year(),
 		}
-		if total >= army.Size {
+		neutralized := total >= army.Size
+		if neutralized {
 			event.Reason = ArmyRevoltNeutralizedReason
-			ctx.neutralizeArmy(armyID)
 		}
 		ctx.events = append(ctx.events, event)
+		if neutralized {
+			ctx.neutralizeArmy(armyID)
+		}
 	}
 	clear(ctx.armyRevoltRolls)
 }
@@ -59,5 +62,12 @@ func (ctx *resolutionContext) neutralizeArmy(armyID models.ArmyID) {
 	army.StarvingStrength = 0
 	ctx.startArmiesByID[armyID] = *army
 	delete(ctx.famished, armyID)
-	ctx.killFreeNobles(ownerID, territoryID, models.DeathCauseRevolt)
+	for _, noble := range ctx.killFreeNobles(ownerID, territoryID, models.DeathCauseRevolt) {
+		ctx.events = append(ctx.events, Event{
+			Type: EventTypeRevoltNobleDeath, Phase: phaseForSeason(ctx.state.Season),
+			RegionSeed: regionForTerritory(ctx, territoryID), TerritoryID: territoryID, OwnerID: ownerID,
+			NobleID: noble.ID, NobleCode: models.NobleCode(noble.Code), NobleName: ctx.state.NobleDisplayName(noble),
+			Season: ctx.state.Season, Year: ctx.state.Year(),
+		})
+	}
 }
