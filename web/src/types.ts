@@ -1962,6 +1962,8 @@ export interface VictoryReading {
   status: VictoryProjectionStatus
   /** Score still to gain to reach the required threshold; 0 once reached. */
   missing: number
+  /** The victory status only comes at the next winter (the state is not in winter). */
+  atWinter?: boolean
 }
 
 /** Answer of POST /api/games/{id}/victory/simulate. */
