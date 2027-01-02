@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.4.7](https://github.com/fogfactory/crown-and-borough/compare/v2.4.6...v2.4.7) (2027-01-02)
+
+
+### Bug Fixes
+
+* **engine:** exclude bastard marriages from minor victory chain ([b87979d](https://github.com/fogfactory/crown-and-borough/commit/b87979d30709169a4aa6cb268425531825784481))
+* **engine:** exclude bastard marriages from minor victory chain ([e080981](https://github.com/fogfactory/crown-and-borough/commit/e0809817fb5204e3487e7bd47e9e856d76f3b26f))
+* **web:** offer the cardinal card on opponents' bishops ([e838887](https://github.com/fogfactory/crown-and-borough/commit/e83888778651000349c5cfd507b209b146d9ecee))
+* **web:** offer the cardinal card on opponents' bishops ([eb8f5b0](https://github.com/fogfactory/crown-and-borough/commit/eb8f5b095430bd2a2021e7773197f472f17d5405))
+
 ## [2.4.6](https://github.com/fogfactory/crown-and-borough/compare/v2.4.5...v2.4.6) (2026-12-27)
 
 
